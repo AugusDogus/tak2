@@ -1,5 +1,4 @@
 // CMover: makes room where a flight ends, the save record, the type name, and the range limit of a flight.
-#define OWNS_801F8C58
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/floater.h"
@@ -9,13 +8,13 @@ extern "C" {
 extern char lbl_803736A8[], lbl_80344EA0[];     // vtables of ObbObbPair and PooledObject
 extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[];   // the last one is of CQueryXZ
 extern char lbl_80344E68[], lbl_80344E50[];     // vtables of SingleShapeInterface and PooledListChunk
-
-int MoverNavigator__Serialize(MoverNavigator* nav, MoverNavigator* record, int save);
 }
+
+enum { kMoverRecordMagic = 0x12345678 };
 
 // Saved state of a mover, in front of the record of CFloater.
 struct MoverRecord {
-    S32 magic;                      // 0x12345678, not checked
+    S32 magic;                      // kMoverRecordMagic, not checked
     F32 groundY;
     F32 stepUpHeight;               // 0x08
     F32 friction;
@@ -284,7 +283,7 @@ int CMover::Actor_v23(void* data, int save)
     MoverRecord* record = (MoverRecord*)data;
     int size = sizeof(MoverRecord);
     if (save) {
-        record->magic = 0x12345678;
+        record->magic = kMoverRecordMagic;
         record->groundY = groundY;
         record->stepUpHeight = stepUpHeight;
         record->friction = friction;

@@ -1,5 +1,4 @@
 // CRiverRunWoody, a Woody in a kayak on the river levels: construction and setup.
-#define OWNS_800DA920
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/avatar_modes.h"
@@ -9,8 +8,6 @@
 #include "game/variables.h"
 
 extern "C" {
-extern Array<GP(CRiverRunWoody)> lbl_803C6098;     // all of them
-
 // The vtables that this file emits with the destructor.
 extern const char vtable[] asm("_vt.14CRiverRunWoody");
 extern const char vtableActorInterface[] asm("_vt.14CRiverRunWoody.14ActorInterface");

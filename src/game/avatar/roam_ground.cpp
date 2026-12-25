@@ -289,7 +289,7 @@ void AvatarModeRoam__ComputeControl(AvatarModeRoam* self) { self->control.valid 
 void AvatarModeRoam__SetGround(AvatarModeRoam* self, CActor* ground)
 {
     if (ground == self->ground) return;
-    CProtagonist__AttachTo(self->avatar, ground);
+    CProtagonist__AttachTo(self->avatar, (CProtagonist*)ground);
     CActor* old = self->ground;
     if (old && IsType(old, kClass_Simple)) ((CSimple*)old)->ProtagonistOff(self->avatar);
     self->ground = ground;

@@ -1,5 +1,4 @@
-// Constructors of CSimple.
-#define OWNS_801FD57C
+// Constructors of CSimple; the rest of the class is in simple_setup.cpp, simple_transform.cpp, simple_update.cpp and simple_members.cpp.
 #include "game/functions.h"
 #include "game/simple.h"
 

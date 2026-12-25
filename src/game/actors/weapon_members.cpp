@@ -1,5 +1,4 @@
 // Short members of the weapon classes: CWeapon, ProjectileWeaponDef and ProjectileWeapon.
-#define OWNS_80182D00
 #include "game/functions.h"
 #include "game/missile.h"
 #include "game/offset.h"
@@ -8,8 +7,6 @@
 extern "C" {
 extern void* const lbl_8036E710[];      // vtable of WeaponDef
 extern void* const lbl_8036A618[];      // vtable of ProjectileWeaponDef
-
-ProjectileWeaponDef* ProjectileWeapon__GetDef(ProjectileWeapon* self);
 }
 
 inline CRigidBody::~CRigidBody() {}

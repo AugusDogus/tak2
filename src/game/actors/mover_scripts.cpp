@@ -1,5 +1,4 @@
 // Script natives of the movers: walking, probes for walls and pits, the joystick, mounts and riders, ground, gravity and density.
-#define OWNS_801DC5B0
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/flags.h"
@@ -26,7 +25,7 @@ static inline void PushVec(ts_Actor* ts, int thread, const Vec3f& v) {
 }
 
 extern "C" {
-// One step away from an actor, between the two paths that bound the mover.
+// One step away from an actor, between the path of the mover and its mate (PathFollower::boundPaths).
 void Mover__FleeActor_InsidePaths(ts_Actor* ts, int thread) {
     CActor* from = ts_PopActor(ts, thread, 0);
     float speed = ts_PopFloat(ts, thread);
@@ -139,7 +138,7 @@ void Mover__SetSeatOffset(ts_Actor* ts, int thread) {
 }
 
 void Mover__GetRider(ts_Actor* ts, int thread) {
-    ts_PushInt(ts, thread, (int)(CMover*)Mover(ts)->rider);
+    ts_PushInt(ts, thread, (int)(CActor*)Mover(ts)->rider);
 }
 
 // Pushes the heading nearest to the given one, up to 180 degrees to both sides, that is free for a length and ends above dry

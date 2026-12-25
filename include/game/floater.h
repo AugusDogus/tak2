@@ -3,29 +3,31 @@
 // Actors that move: CFloater along paths and to points, CMover on the ground, CFighter with weapons, CEnemy with an AI.
 #include "port/types.h"
 #include "math/vec.h"
+#include "math/quat.h"
 #include "game/check.h"
 #include "game/array.h"
 #include "game/ring.h"
 #include "game/simple.h"
 #include "game/weapons.h"
 
+class BezierPath;
 class CEnemy;
 class Path;
 struct ControlSurface;
 struct EnemyGroup;
+struct EnemyPiece;
 
 // Follows a path (name from matched functions). Members are named after the level settings and the script natives.
 class PathFollower {
 public:
     GP(CActor) actor;
     GP(Path) path;                  // 0x04
-    GP(Path) unk_8;                 // two paths that the follower owns and deletes
-    GP(Path) ownPath;               // 0x0C
-    S32 unk_10;
-    S32 unk_14;
-    char unk_18[4];
+    GP(Path) unk_8;                 // never set, deleted with the follower
+    GP(BezierPath) ownPath;         // 0x0C, made from points (PathFollower__SetPathFromPoints), deleted with the follower
+    GP(BezierPath) boundPaths[2];   // 0x10, path and its mate, random paths stay between them; 0 without a mate
+    F32 boundBlend;                 // 0x18, where a random path starts and ends between the two, 0 to 1
     F32 distance;                   // 0x1C, along the path (PathFollower__SetDistanceFromT)
-    F32 unk_20;
+    F32 unk_20;                     // only saved
     F32 cruiseSpeed;                // 0x24, path_target_speed
     F32 targetSpeed;                // 0x28, speed that is approached now
     F32 speed;                      // 0x2C, path_init_speed, Floater__SetPathCurrentSpeed
@@ -33,10 +35,10 @@ public:
     F32 maxGees;                    // 0x34, path_max_g, Floater__SetTurningGeesMaximum
     Vec3f dir;                      // 0x38
     Vec3f pos;                      // 0x44
-    Vec4f orientation;              // 0x50, quaternion of the direction
+    Quat orientation;               // 0x50, of the direction
     F32 heading;                    // 0x60
     F32 resetDelay;                 // 0x64, path_reset_delay
-    F32 unk_68;
+    F32 unk_68;                     // only saved, as the next one
     F32 unk_6C;
     F32 startDelay;                 // 0x70, negative until the follower starts
     U32 state;                      // 0x74, 0 waits, 1 runs, 2 brakes, 3 runs back, 4 brakes
@@ -54,7 +56,7 @@ public:
 
     PathFollower();                                                         // 0x801FCE74
     virtual ~PathFollower();                                                // slot 0, 0x801FCF3C
-    virtual void PathFollower_v01(int calcIn3D);                            // slot 1, 0x801FCFD4: reads the level settings
+    virtual void PathFollower_v01(int orFirstPath);                         // slot 1, 0x801FCFD4: reads the level settings
     virtual void PathFollower_v02(const char* name, F32 initSpeed, F32 targetSpeed, F32 accel, F32 maxG, F32 resetDelay,
         int dropOnGround, int trueGroundTest, int keepOrient, int reverseAtEnd, int faceMovementDirection, int orientYAngleOnly,
         int boundedWithMate, int calcIn3D, int orFirstPath);                // slot 2, 0x801FD230: starts on a named path
@@ -96,13 +98,20 @@ OFFSET_CHECK(PathFollower, state, 0x74);
 OFFSET_CHECK(PathFollower, keepOrient, 0x80);
 OFFSET_CHECK(PathFollower, faceForward, 0x9C);
 
+// FloaterMove::axes
+enum MoveAxis {
+    MOVE_AXIS_X = 1,
+    MOVE_AXIS_Y = 2,
+    MOVE_AXIS_Z = 4
+};
+
 // Movement of a floater to a point (descriptive name).
 struct FloaterMove {
     Vec3f from;
     Vec3f to;                       // 0x0C
     Vec3f startVel;                 // 0x18
     Vec3f endVel;                   // 0x24
-    S32 axes;                       // 0x30, 1 x, 2 y, 4 z
+    S32 axes;                       // 0x30, MoveAxis
     S32 smooth;                     // 0x34, uses the two velocities
     F32 time;                       // 0x38
     F32 oldTime;                    // 0x3C, at the start of the step
@@ -147,25 +156,37 @@ OFFSET_CHECK(CFloater, move, 0x4D8);
 // Flight under gravity to a point (name from MathUtil__AdvanceBallisticPath).
 struct BallisticPath {
     S32 active;
-    S32 unk_4;
-    S32 unk_8;
+    S32 paused;                     // 0x04, never set
+    S32 hasTarget;                  // 0x08, ends at `to` after `duration`
     Vec3f from;                     // 0x0C
     Vec3f vel;                      // 0x18, at the start
     F32 gravity;                    // 0x24
     F32 time;                       // 0x28
     F32 duration;                   // 0x2C
     Vec3f to;                       // 0x30
+
+    BallisticPath() { active = 0; }
 };
 SIZE_CHECK(BallisticPath, 0x3C);
+
+// MoverNavigator::state
+enum NavigateState {
+    NAVIGATE_TURN = 0,              // starts to turn towards the waypoint
+    NAVIGATE_TURNING = 1,           // turns on the spot
+    NAVIGATE_START = 2,
+    NAVIGATE_CURVE = 3,             // turns while it walks
+    NAVIGATE_STRAIGHT = 4,
+    NAVIGATE_ARRIVED = 5
+};
 
 // Way to a target around obstacles (name from the natives Mover__InitNavigate, Mover__Navigate).
 struct MoverNavigator {
     GP(CSimple) owner;
-    S32 state;                      // 0x04
-    GP(CActor) target;              // 0x08, 0 for a fixed point
-    GP(CActor) unk_C;
-    Vec3f targetPos;                // 0x10
-    Vec3f waypoint;                 // 0x1C
+    S32 state;                      // 0x04, NavigateState
+    GP(CActor) target;              // 0x08, 0 for a point
+    GP(Vec3f) targetPoint;          // 0x0C, point that is followed when it moves, or 0; used without a target
+    Vec3f waypoint;                 // 0x10, the point that the owner walks to now
+    Vec3f targetPos;                // 0x1C, fixed point, used without target and targetPoint
     Vec3f targetAdjust;             // 0x28, Mover__SetNavigateTargetAdjust
     F32 radius;                     // 0x34, near enough to the target
     F32 radiusSq;                   // 0x38
@@ -177,18 +198,25 @@ struct MoverNavigator {
     S32 moveAnim;                   // 0x5C
     S32 turnRightAnim;              // 0x60
     S32 turnLeftAnim;               // 0x64
-    char unk_68[8];
+    S32 blocked;                    // 0x68, directions in which something is in the way, bits of MoverNavigator__ProbeDirection
+    S32 probed;                     // 0x6C, directions that were tested
     Vec3f probe;                    // 0x70, in front of the owner
-    S32 unk_7C[5];
-    char unk_90[8];
-    S32 unk_98;
-    S32 unk_9C;
+    S32 moveWhileTurning;           // 0x7C, walks at once instead of turning on the spot
+    S32 stopAtRadius;               // 0x80
+    S32 snapToRadius;               // 0x84, put back onto the circle when it is nearer
+    S32 unk_88;
+    S32 avoidObstacles;             // 0x8C
+    S32 detour;                     // 0x90, waypoint is beside an obstacle
+    S32 detourPositive;             // 0x94, the last detour was at a positive angle
+    S32 waypointMoved;              // 0x98, waypoint or the speed changed, turns again
+    S32 leadTarget;                 // 0x9C, aims ahead of a target that moves
     S32 cliffCheck;                 // 0xA0, Mover__SetNavigateCliffCheck
 };
 SIZE_CHECK(MoverNavigator, 0xA4);
 OFFSET_CHECK(MoverNavigator, targetAdjust, 0x28);
 OFFSET_CHECK(MoverNavigator, auxIgnore, 0x3C);
 OFFSET_CHECK(MoverNavigator, probe, 0x70);
+OFFSET_CHECK(MoverNavigator, detour, 0x90);
 OFFSET_CHECK(MoverNavigator, cliffCheck, 0xA0);
 
 // Actor that walks, falls and pushes (original name, printed with its size).
@@ -205,7 +233,7 @@ public:
     S32 positionLocked;             // 0x50C, Mover__SetPositionLocked
     S32 playerDisplace;             // 0x510, Mover__SetPlayerDisplace: avatars can push it
     S32 noDisplace;                 // 0x514, never pushed out of others
-    S32 landingEventPending;        // 0x518, the next touch sends itself an event
+    S32 wallTouches;                // 0x518, steep walls ahead that it touched in this step, then it sends itself event 0x2D
     S32 oldBallistic;               // 0x51C, ballistic.active before the last change
     S32 limitBallisticRange;        // 0x520, removed when it flies too far from the start
     F32 groundY;                    // 0x524, -100000 when there is none
@@ -215,7 +243,7 @@ public:
     F32 gravity;                    // 0x534, Mover__SetGravity
     BallisticPath ballistic;        // 0x538, Mover__BallisticToTarget
     GP(ControlSurface) riderBone;   // 0x574, where a rider sits
-    GP(CMover) rider;               // 0x578, Mover__GetRider
+    GP(CActor) rider;               // 0x578, Mover__GetRider
     GP(CMover) mount;               // 0x57C, Mover__GetMount
     S32 pad;                        // 0x580, controller of the player who steers it
     GP(MoverNavigator) navigator;   // 0x584
@@ -224,7 +252,7 @@ public:
     F32 density;                    // 0x590, Mover__SetDensity
     GP(ObbShape) attachment;        // 0x594, moves with this box instead of falling
     Vec3f attachmentPos;            // 0x598, local to attachment
-    Array<GP(void)> unk_5A4;
+    Array<S32> avoidedSurfaces;     // 0x5A4, surfaces that Mover__CheckPitVector takes for a pit
     Vec3f seatOffset;               // 0x5BC, Mover__SetSeatOffset
     S32 pushedHint;                 // 0x5C8, pushHint of the last actor that pushed it
 
@@ -270,19 +298,20 @@ OFFSET_CHECK(CMover, seatOffset, 0x5BC);
 class CFighter : public CMover {
 public:
     WeaponInventory weapons;        // 0x5CC
-    S32 fireBone;                   // 0x77C, bone or point of the model that the shot leaves from
-    S32 unk_780;
-    S32 unk_784;
+    S32 weaponPart;                 // 0x77C, part of the body that holds the weapon, number of a bone name in Weapon__GetBone
+    S32 weaponEnabled;              // 0x780, Fighter__EnableWeapon
+    S32 disableOnHit;               // 0x784, a hit turns the weapon off
     F32 firePower;                  // 0x788
     S32 fireStraightUp;             // 0x78C
     S32 firePending;                // 0x790, shoots in the next update
     Vec3f fireTarget;               // 0x794
     S32 hasFireTarget;              // 0x7A0
-    RingRef<CActor> parts;          // 0x7A4, attached objects, deleted with it if parts.owns is set
+    RingRef<CActor> hitActors;      // 0x7A4, hit since the weapon was enabled, not hit again
     U32 emitter;                    // 0x7AC, id of an Emitter
-    char unk_7B0[0x10];
-    S32 unk_7C0;                    // 0x7C0, starts at 3
-    S32 unk_7C4;                    // 0x7C4, starts at 0
+    Vec3f spherePos;                // 0x7B0, of the effect "Sphere" at sphereBone
+    U8 sphereBone;                  // 0x7BC, bone "handleft"
+    S32 maxPiranhas;                // 0x7C0, as many may chase it at a time
+    S32 numPiranhas;                // 0x7C4, that chase it now
 
     CFighter();                                                             // 0x80092A8C
     CFighter(const TypeId& id);                                             // 0x80092B50
@@ -298,10 +327,11 @@ public:
     virtual void Fighter_v67();                                             // slot 67, 0x80093D64
 };
 SIZE_CHECK(CFighter, 0x7C8);
-OFFSET_CHECK(CFighter, fireBone, 0x77C);
+OFFSET_CHECK(CFighter, weaponPart, 0x77C);
 OFFSET_CHECK(CFighter, firePower, 0x788);
 OFFSET_CHECK(CFighter, fireTarget, 0x794);
 OFFSET_CHECK(CFighter, emitter, 0x7AC);
+OFFSET_CHECK(CFighter, maxPiranhas, 0x7C0);
 
 // Kinds of enemies, CEnemy::kind: the actor type minus ACTOR_TIKIMENGRUNT.
 enum EnemyKind {
@@ -323,17 +353,19 @@ enum EnemyKind {
 // The last hit that an enemy took (descriptive name).
 struct EnemyHit {
     GP(CActor) by;
-    S32 type;
-    S32 unk_8;
-    S32 unk_C;
-    S32 unk_10;
+    S32 byAvatar;                   // 0x04, or by a piranha
+    S32 byEnemy;                    // 0x08
+    S32 breaksShield;               // 0x0C, ends the phasing or drops the shield; bit 8 of CAvatar::hitFlags
+    S32 pushes;                     // 0x10, stronger push; bit 0x10 of CAvatar::hitFlags
     S32 strength;                   // 0x14
-    S32 kind;                       // 0x18
-    Vec3f point;                    // 0x1C
+    S32 kind;                       // 0x18, type of the weapon
+    Vec3f from;                     // 0x1C, position of the attacker
     Vec3f normal;                   // 0x28
-    Vec3f from;                     // 0x34
+    Vec3f point;                    // 0x34, where the weapon hit
 };
 SIZE_CHECK(EnemyHit, 0x40);
+OFFSET_CHECK(EnemyHit, from, 0x1C);
+OFFSET_CHECK(EnemyHit, point, 0x34);
 
 // Enemy with an AI (type name as CFighter, the class name is from the natives with Enemy in their name). The settings
 // have the names of the level settings, the state members are descriptive.
@@ -341,10 +373,10 @@ class CEnemy : public CFighter {
 public:
     Array<GP(void)> hitBy;          // 0x7C8
     char unk_7E0[4];
-    S32 unk_7E4;
-    F32 moveSpeed;                  // 0x7E8
+    S32 flightStarted;              // 0x7E4
+    F32 flightStart;                // 0x7E8, time when it began to fly (CEnemy__StartFlightClock)
     char happySpawner[0x34];        // 0x7EC, sHappySpawner
-    S32 unk_820;
+    GP(CActor) spawner;             // 0x820, the actor named happySpawner
     S32 kind;                       // 0x824, iEnemy_type
     S32 idleBehavior;               // 0x828, iIdleBehavior
     S32 alertType;                  // 0x82C, iAlertType
@@ -361,7 +393,7 @@ public:
     S32 groupId;                    // 0x858, iGroupID
     S32 startInactive;              // 0x85C, bStartInactive
     S32 ranged;                     // 0x860, bRanged
-    S32 unk_864;                    // 1 without level settings
+    S32 spawned;                    // 0x864, made without level settings, Enemy__KillAllSpawned removes it
     S32 patrol;                     // 0x868, bPatrol
     S32 isStationary;               // 0x86C, bStationary
     S32 teleportPoints;             // 0x870, bTeleportPoints, for ENEMY_HAPPY bHappyAttacks
@@ -378,25 +410,29 @@ public:
     GP(CEnemy) helpers[3];          // 0x89C
     char patrolPath[0x34];          // 0x8A8, sPatrolPath
     U32 effects[2];                 // 0x8DC, ids of Emitters
-    S32 unk_8E4;
+    S32 clubTrail;                  // 0x8E4, id of the attached emitter WWMaceHeadTrail
     S32 loopSounds[2];              // 0x8E8
-    S32 unk_8F0;
-    char unk_8F4[0x10];
+    GP(CActor) eagle;               // 0x8F0, the spirit eagle that carries it off, or 0
+    F32 swingPitch;                 // 0x8F4, swings while it hangs (CEnemy__UpdateSwing)
+    F32 swingRoll;                  // 0x8F8
+    F32 swingPitchRate;             // 0x8FC
+    F32 swingRollRate;              // 0x900
     S32 holding;                    // 0x904, holds its target
     GP(CActor) target;              // 0x908
     Vec3f goal;                     // 0x90C
     F32 targetDistSq;               // 0x918
     F32 targetYaw;                  // 0x91C
     F32 targetTurn;                 // 0x920, targetYaw relative to its own yaw
-    U32 unk_924;
+    U32 targetAnim;                 // 0x924, animation that the target plays
     S32 state;                      // 0x928, CEnemy__SetState
     S32 prevState;                  // 0x92C
-    S32 unk_930;
+    S32 unk_930;                    // -1 after a change to state 0
     S32 statePhase;                 // 0x934, step inside the state
-    char unk_938[8];
+    S32 unk_938;                    // -1 after a change to phase 0
+    S32 prevStatePhase;             // 0x93C
     S32 groupCount;                 // 0x940, how many of its group were in the same state
     S32 event;                      // 0x944
-    F32 unk_948;
+    F32 stateValue;                 // 0x948, of the state: time of the next loss of health or puff, force of the burst, a height
     GP(CEnemy) partner;             // 0x94C
     F32 stateTime;                  // 0x950, when the state began
     Vec3f effectPos;                // 0x954
@@ -410,17 +446,17 @@ public:
     F32 aimYaw;                     // 0x984
     F32 aimTurn;                    // 0x988, aimYaw relative to its own yaw
     F32 aimDistSq;                  // 0x98C
-    GP(void) trails[5];             // 0x990
+    GP(void) trails[5];             // 0x990, ids of attached emitters
     char unk_9A4[0x78];
-    S32 unk_A1C;
+    S32 effectsShown;               // 0xA1C
     S32 moveOn;                     // 0xA20, moves with wantedSpeed
-    S32 turnOn;                     // 0xA24, turns to wantedYaw
-    S32 unk_A28;
+    S32 turnOn;                     // 0xA24, turns to or by wantedYaw
+    S32 turnAbsolute;               // 0xA28, wantedYaw is no difference to its own yaw
     F32 wantedSpeed;                // 0xA2C
     F32 wantedYaw;                  // 0xA30
-    F32 unk_A34;
+    F32 turnTime;                   // 0xA34, seconds for the turn, 0 turns at once
     EnemyHit hit;                   // 0xA38
-    S32 unk_A78;
+    GP(EnemyPiece) pieces;          // 0xA78, list of the parts that flew off its body
     GP(EnemyGroup) group;           // 0xA7C, the enemies with the same groupId
     S32 shieldModel;                // 0xA80, model attached to a bone, the shield of a grunt
     Vec3f home;                     // 0xA84
@@ -429,12 +465,12 @@ public:
     F32 height;                     // 0xAA8
     GP(Vec3f) namedPoints[5];       // 0xAAC, level settings named_point_1 to named_point_5
     S32 namedPoint;                 // 0xAC0, index of the one it uses
-    S32 unk_AC4;
-    S32 unk_AC8;
-    GP(void) eyeGlow[2];            // 0xACC, effect WoodyEyeGlow
-    S32 eyeGlowOn;                  // 0xAD4
-    S32 unk_AD8;
-    F32 unk_ADC;
+    S32 keepMoving;                 // 0xAC4, charges or was thrown: its animation does not stop it
+    S32 madeBySpawner;              // 0xAC8, CEnemy__SpawnHelper
+    GP(void) eyeGlow[2];            // 0xACC, ids of the particles WoodyEyeGlow
+    S32 hasEyeGlow;                 // 0xAD4, both particles exist
+    S32 eyeGlowShown;               // 0xAD8
+    F32 eyeGlowPhase;               // 0xADC, of the flicker
 
     CEnemy();                                                               // 0x800B2608
     virtual ~CEnemy();                                                      // slot 6, 0x800B273C

@@ -134,7 +134,7 @@ void SwingingBlock__RammedActor(ts_Actor* ts, int thread) {
     goal += actor->pos;
     if (IsType(actor, kClass_Mover)) {
         // Keeps the velocity of the throw, not the path.
-        CMover__JumpTo((char*)actor, &goal, 5.0f);
+        CMover__JumpTo((CMover*)actor, &goal, 5.0f);
         ((CMover*)actor)->ballistic.active = 0;
         return;
     }
@@ -150,7 +150,7 @@ void SwingingBlock__RammedActor(ts_Actor* ts, int thread) {
     goal *= 3.75f;
     goal += avatar->pos;
     IgnoreActor((CSimple*)(CActor*)avatar->held, avatar);
-    CMover__JumpTo((char*)(CActor*)avatar->held, &goal, 8.0f);
+    CMover__JumpTo((CMover*)(CActor*)avatar->held, &goal, 8.0f);
     ((CMover*)(CActor*)avatar->held)->ballistic.active = 0;
 }
 

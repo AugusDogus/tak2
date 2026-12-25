@@ -1,5 +1,4 @@
 // Script natives of the pickups: creating, launching, hiding and removing them.
-#define OWNS_800134DC
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/entity.h"
@@ -10,15 +9,17 @@ extern "C" {
 extern S32 lbl_80405F88;            // random seed
 
 // Launches a feather, of a kind that depends on the health of the first player, from the point where a weapon hit the actor.
-// The argument is the record of the hit. The feather starts one unit from the point towards the actor of the record and
+// The argument is the data of the hit event. The feather starts one unit from the point towards the actor that was hit and
 // disappears after 10 seconds.
 void Pickup__SpawnFeatherFromWeaponHit(ts_Actor* ts, int thread) {
     CSimple* self = (CSimple*)ts->actorInfo.actor;
-    int hit = ts_PopInt(ts, thread);
-    Vec3f dir, start, point, unused3, unused4;
-    int unused0, unused1, unused2;
-    CActor* actor;
-    Simple__GetWeaponHitInfo(hit, &unused0, &unused1, &actor, &point, &unused3, &unused4, &unused2);
+    WeaponHitEvent* hit = (WeaponHitEvent*)ts_PopInt(ts, thread);
+    Vec3f dir, start, point, normal, hitVel;
+    Weapon* weapon;
+    S32* result;
+    Model* model;
+    CSimple* actor;
+    Simple__GetWeaponHitInfo(hit, &weapon, &result, &actor, &point, &normal, &hitVel, &model);
     dir = actor->pos - point;
     dir.Normalize();
     Vec3f& vel = dir;
@@ -27,7 +28,7 @@ void Pickup__SpawnFeatherFromWeaponHit(ts_Actor* ts, int thread) {
     vel.y = 5.0f;
     dir.x = RandRange(&lbl_80405F88, -1.0f, 1.0f);
     vel.z = RandRange(&lbl_80405F88, -1.0f, 1.0f);
-    Pickup__SpawnFeather(&start, &vel, self->visibilitySet, -1, 10.0f);
+    Pickup__SpawnFeather(start, vel, self->visibilitySet, -1, 10.0f);
 }
 
 // Replaces the emitter of the pickup by the named one.
@@ -35,7 +36,7 @@ void Pickup__OverrideEmitter(ts_Actor* ts, int thread) {
     CActor* self = ts->actorInfo.actor;
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    CPickup__SetEmitter(self, name);
+    CPickup__SetEmitter((CPickup*)self, name);
     if (owned && name) delete[] name;
 }
 
@@ -75,7 +76,7 @@ void Pickup__SetMagnetDelay(ts_Actor* ts, int thread) {
 void Pickup__Destroy(ts_Actor* ts, int thread) {
     CActor* pickup = ts_PopActor(ts, thread, 1);
     if (pickup) {
-        CPickup__NotifyTaken(pickup);
+        CPickup__NotifyTaken((CPickup*)pickup);
         CActor__MarkForDeath(pickup, 0.0f);
     }
 }
@@ -88,19 +89,19 @@ void Pickup__DisableBlowUp(ts_Actor* ts, int thread) {
 // Without effect: CPickup__SpawnedByJar is empty.
 void Pickup__SpawnedByJar(ts_Actor* ts, int thread) {
     CActor* pickup = ts_PopActor(ts, thread, 1);
-    if (pickup) CPickup__SpawnedByJar(pickup);
+    if (pickup) CPickup__SpawnedByJar((CPickup*)pickup);
 }
 
 void Pickup__Enable(ts_Actor* ts, int thread) {
     CActor* pickup = ts_PopActor(ts, thread, 0);
-    if (pickup) CPickup__Enable(pickup);
+    if (pickup) CPickup__Enable((CPickup*)pickup);
 }
 
 // Arguments: pickup, alpha that it is still drawn with, 0 to hide it completely.
 void Pickup__Disable(ts_Actor* ts, int thread) {
     CActor* pickup = ts_PopActor(ts, thread, 0);
     float alpha = ts_PopFloat(ts, thread);
-    if (pickup) CPickup__Disable(pickup, alpha);
+    if (pickup) CPickup__Disable((CPickup*)pickup, alpha);
 }
 
 // Arguments: pickup, whether it stays in place, gravity for one that does not.
@@ -119,7 +120,7 @@ void Pickup__SetStationary(ts_Actor* ts, int thread) {
 void Pickup__SetDeathTimer(ts_Actor* ts, int thread) {
     CActor* pickup = ts_PopActor(ts, thread, 1);
     float life = ts_PopFloat(ts, thread);
-    if (pickup) CPickup__SetDeathTimer(pickup, life);
+    if (pickup) CPickup__SetDeathTimer((CPickup*)pickup, life);
 }
 
 // Makes the pickup of this name come back at once if it waits for that.

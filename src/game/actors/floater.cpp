@@ -252,7 +252,7 @@ void CFloater__UpdateMovement(CFloater* self, float dt) {
                 self->rot.SetEulerSteps(self->angles);
             } else {
                 Quat orientation;
-                orientation.Assign(*(const Quat*)&self->orientation);
+                orientation.Assign(self->orientation);
                 self->rot.Assign(orientation.Matrix());
                 Matrix3__ToEulerAngles(&self->rot, &self->angles);
             }

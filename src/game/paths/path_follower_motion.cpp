@@ -37,13 +37,6 @@ enum PathFollowerState {
     kPathBrakeAtStart = 4
 };
 
-// The two paths that the random paths stay between, both 0 without a mate path.
-struct PathBounds {
-    GP(BezierPath) paths[2];
-    F32 blend;                      // where a random path starts and ends between the two, 0 to 1
-};
-#define BOUNDS(self) OFF(PathBounds, self, 0x10)
-
 void PathFollower::SetDistanceFromT(F32 t)
 {
     if (path) distance = t * CPath__GetLength(path);
@@ -93,7 +86,7 @@ void PathFollower::PathFollower_v07()
 {
     if (keepOrient || constantSpeed) {
         Quat q;
-        *(Quat*)&orientation = q.SetIdentity();
+        orientation = q.SetIdentity();
         heading = 0.0f;
         return;
     }
@@ -104,7 +97,7 @@ void PathFollower::PathFollower_v07()
     Matrix3__FromUnitDirection(&m, &forward, 2, 1, 1);
     Quat q;
     q.Set(m);
-    *(Quat*)&orientation = q.Normalize();
+    orientation = q.Normalize();
     heading = YawN(forward);
 }
 
@@ -251,7 +244,7 @@ void PathFollower__WrapDistance(PathFollower* self)
         self->distance = self->distance - length;
     }
     if (self->resetDelay != 0.0f) self->wrapped = 1;
-    if (BOUNDS(self).paths[0]) {
+    if (self->boundPaths[0]) {
         float fromEnd = self->distance;
         if (backwards) fromEnd = CPath__GetLength(self->path) - self->distance;
         PathFollower__MakeRandomPath(self);
@@ -266,22 +259,22 @@ void PathFollower__SetupBoundingMatePaths(PathFollower* self)
 {
     char name[0x68];
     BezierPath* path = (BezierPath*)(Path*)self->path;
-    BOUNDS(self).paths[0] = path;
+    self->boundPaths[0] = path;
     sprintf(name, "%sMate", (char*)path->name);
     BezierPath* mate = FindPath(PathManager_Get(), name, PathManager::kAllGroups);
-    BOUNDS(self).paths[1] = mate;
+    self->boundPaths[1] = mate;
     if (!mate) {
         sprintf(name, "%s_Mate", (char*)self->path->name);
         mate = FindPath(PathManager_Get(), name, PathManager::kAllGroups);
-        BOUNDS(self).paths[1] = mate;
+        self->boundPaths[1] = mate;
         if (!mate) {
-            BOUNDS(self).paths[0] = 0;
+            self->boundPaths[0] = 0;
             return;
         }
     }
-    BezierPath__MeasureSegments(BOUNDS(self).paths[0]);
-    BezierPath__MeasureSegments(BOUNDS(self).paths[1]);
-    BOUNDS(self).blend = RandRange(&lbl_80405F88, 0.3f, 0.7f);
+    BezierPath__MeasureSegments(self->boundPaths[0]);
+    BezierPath__MeasureSegments(self->boundPaths[1]);
+    self->boundBlend = RandRange(&lbl_80405F88, 0.3f, 0.7f);
     PathFollower__MakeRandomPath(self);
     Attr__ReadInt(gAttrReader, "draw_bounding_path", "draw_bounding_path");
 }
@@ -296,39 +289,39 @@ static inline Vec3f* Handles(const BezierPath* path) { return path->handles; }
 // the same fraction of the other one. The blend wanders from knot to knot and comes back to its first value at the end.
 void PathFollower__MakeRandomPath(PathFollower* self)
 {
-    int more = BOUNDS(self).paths[0]->pointCount < BOUNDS(self).paths[1]->pointCount;
+    int more = self->boundPaths[0]->pointCount < self->boundPaths[1]->pointCount;
     int other = more ^ 1;
-    int knots = BOUNDS(self).paths[more]->pointCount;
+    int knots = self->boundPaths[more]->pointCount;
     int total = knots * 3 - 2;
     Vec3f* points = new Vec3f[total];
     float maxDown = 0.0f;
-    float last = BOUNDS(self).blend;
+    float last = self->boundBlend;
     float maxUp = 0.0f;
     for (int i = 0; i < knots; i++) {
-        float u = SplinePath__GetSegmentStart(BOUNDS(self).paths[more], i);
-        u = u / CPath__GetLength(BOUNDS(self).paths[more]);
-        Vec3f p = PosAt(BOUNDS(self).paths[other], u);
-        Vec3f dir = DirAt(BOUNDS(self).paths[other], u);
+        float u = SplinePath__GetSegmentStart(self->boundPaths[more], i);
+        u = u / CPath__GetLength(self->boundPaths[more]);
+        Vec3f p = PosAt(self->boundPaths[other], u);
+        Vec3f dir = DirAt(self->boundPaths[other], u);
         float blend = RandRange(&lbl_80405F88, Max(0.0f, last - maxDown), Min(1.0f, last + maxUp));
         if (knots - i <= 4) {
             float range = (float)(knots - i) * 0.1f;
-            blend = Max(blend, BOUNDS(self).blend - range);
-            blend = Min(blend, BOUNDS(self).blend + range);
+            blend = Max(blend, self->boundBlend - range);
+            blend = Min(blend, self->boundBlend + range);
         }
         last = blend;
         maxUp = blend < 0.5f ? 0.15f : 0.1f;
         maxDown = blend > 0.5f ? 0.15f : 0.1f;
         float rest = 1.0f - blend;
-        points[i * 3] = Points(BOUNDS(self).paths[more])[i] * rest + p * blend;
+        points[i * 3] = Points(self->boundPaths[more])[i] * rest + p * blend;
         int k = i * 3 - 1;
         if (k > 0) {
-            Vec3f d = Handles(BOUNDS(self).paths[more])[i * 2 - 1] - BOUNDS(self).paths[more]->points[i];
+            Vec3f d = Handles(self->boundPaths[more])[i * 2 - 1] - self->boundPaths[more]->points[i];
             Vec3f handle = d * rest + dir * (blend * -d.Length());
             points[k] = points[i * 3] + handle;
         }
         k = i * 3 + 1;
         if (k < total) {
-            Vec3f d = Handles(BOUNDS(self).paths[more])[i * 2] - BOUNDS(self).paths[more]->points[i];
+            Vec3f d = Handles(self->boundPaths[more])[i * 2] - self->boundPaths[more]->points[i];
             Vec3f handle = d * rest + dir * (blend * d.Length());
             points[k] = points[i * 3] + handle;
         }
@@ -426,7 +419,7 @@ struct PathFollowerRecord {
     F32 maxGees;
     Vec3f dir;                      // 0x1C
     Vec3f pos;                      // 0x28
-    Vec4f orientation;              // 0x34
+    Quat orientation;               // 0x34
     F32 resetDelay;                 // 0x44
     F32 unk_68;
     F32 unk_6C;

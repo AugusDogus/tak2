@@ -289,7 +289,7 @@ extern "C" int CutsceneCommand__SetHidden(CutsceneCommand* self, int hide)
     switch (self->type) {
     case COMMAND_ACTOR:
         self->actor->Actor_v11(hide);
-        if (IsType(self->actor, kClass_Simple)) CSimple__HideShadow(self->actor, hide);
+        if (IsType(self->actor, kClass_Simple)) CSimple__HideShadow((CSimple*)self->actor, hide);
         break;
     case COMMAND_INSTANCE:
         if (hide) Instance__Hide_80275DE0(self->instance);

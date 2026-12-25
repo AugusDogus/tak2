@@ -1,5 +1,4 @@
 // Script natives of actors: bones, hits by weapons and pickups, level settings, the catapult, the nearest avatar or actor.
-#define OWNS_8000FE0C
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/actor_mgr.h"
@@ -21,7 +20,6 @@ extern char lbl_80404DF8[4];            // ""
 void ShowBone(CActor* actor, int bone, int show) asm("CActor__ShowBone");
 Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 void PushString(ts_Actor* ts, int thread, const char* text, int temporary, int heap) asm("ScriptPushPointer");
-// The parts of the event data that a hit script gets as its message; those with a null pointer are left out.
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
 }
 
@@ -62,11 +60,11 @@ void Actor__GetInstance(ts_Actor* ts, int thread) {
 // for the others 0.
 void Actor__WeaponHitType(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
-    int message = ts_PopInt(ts, thread);
+    WeaponHitEvent* hit = (WeaponHitEvent*)ts_PopInt(ts, thread);
     int reaction = 0;
     if (IsType(actor, kClass_Avatar)) {
         Weapon* weapon;
-        Simple__GetWeaponHitInfo(message, &weapon, 0, 0, 0, 0, 0, 0);
+        Simple__GetWeaponHitInfo(hit, &weapon, 0, 0, 0, 0, 0, 0);
         switch ((U32)weapon->def->type) {
         // The original lists more types that do the same as the default; some of these are guesses.
         case 0x1E: case 0x1F:
@@ -154,7 +152,7 @@ void Actor__SetInstanceName(ts_Actor* ts, int thread) {
     }
 }
 
-void Simple__GetAlpha(ts_Actor* ts, int thread) { ts_PushFloat(ts, thread, CSimple__GetAlpha(ts->actorInfo.actor)); }
+void Simple__GetAlpha(ts_Actor* ts, int thread) { ts_PushFloat(ts, thread, CSimple__GetAlpha((CSimple*)ts->actorInfo.actor)); }
 
 void Simple__GetHiddenFromActor(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
@@ -170,13 +168,13 @@ void Simple__ConfirmCategoryCanGrabPickup(ts_Actor* ts, int thread) { ts_PopInt(
 
 // Pushes the weapon, its type, the point that it hit and the normal there.
 void Simple__GetWeaponHitMessageInfo(ts_Actor* ts, int thread) {
-    int message = ts_PopInt(ts, thread);
-    Vec3f pos, normal, unk_10;
+    WeaponHitEvent* hit = (WeaponHitEvent*)ts_PopInt(ts, thread);
+    Vec3f pos, normal, hitVel;
     Weapon* weapon;
-    S32* response;
-    CActor* target;
-    S32 unk_14;
-    Simple__GetWeaponHitInfo(message, &weapon, &response, &target, &pos, &normal, &unk_10, &unk_14);
+    S32* result;
+    CSimple* target;
+    Model* model;
+    Simple__GetWeaponHitInfo(hit, &weapon, &result, &target, &pos, &normal, &hitVel, &model);
     ts_PushInt(ts, thread, (int)weapon);
     ts_PushInt(ts, thread, weapon->def->type);
     Vec3f* p = &pos;
@@ -190,63 +188,63 @@ void Simple__GetWeaponHitMessageInfo(ts_Actor* ts, int thread) {
 
 // Answers the message with a number, if the sender waits for one.
 void Simple__SetWeaponHitResponse(ts_Actor* ts, int thread) {
-    int message = ts_PopInt(ts, thread);
+    WeaponHitEvent* hit = (WeaponHitEvent*)ts_PopInt(ts, thread);
     int value = ts_PopInt(ts, thread);
-    S32* response = 0;
-    Simple__GetWeaponHitInfo(message, 0, &response, 0, 0, 0, 0, 0);
-    if (response) *response = value;
+    S32* result = 0;
+    Simple__GetWeaponHitInfo(hit, 0, &result, 0, 0, 0, 0, 0);
+    if (result) *result = value;
 }
 
 // Pushes the type of the weapon.
 void Simple__GetWeaponHitID(ts_Actor* ts, int thread) {
     Weapon* weapon;
-    Simple__GetWeaponHitInfo(ts_PopInt(ts, thread), &weapon, 0, 0, 0, 0, 0, 0);
+    Simple__GetWeaponHitInfo((WeaponHitEvent*)ts_PopInt(ts, thread), &weapon, 0, 0, 0, 0, 0, 0);
     ts_PushInt(ts, thread, weapon->def->type);
 }
 
 void Simple__GetWeaponDamage(ts_Actor* ts, int thread) {
     Weapon* weapon;
-    Simple__GetWeaponHitInfo(ts_PopInt(ts, thread), &weapon, 0, 0, 0, 0, 0, 0);
+    Simple__GetWeaponHitInfo((WeaponHitEvent*)ts_PopInt(ts, thread), &weapon, 0, 0, 0, 0, 0, 0);
     ts_PushFloat(ts, thread, weapon->GetDamage());
 }
 
-// Pushes the pickup, the place of the touch and the velocity.
+// Pushes the pickup, the place of the touch and the direction up.
 void Simple__GetPickupHitMessageInfo(ts_Actor* ts, int thread) {
-    int message = ts_PopInt(ts, thread);
-    Vec3f pos, vel;
+    PickupTouch* touch = (PickupTouch*)ts_PopInt(ts, thread);
+    Vec3f pos, up;
     CPickup* pickup = 0;
-    S32* response;
+    S32* result;
     Vec3f* p = &pos;
-    Pickup__GetHitResponseData(message, &pickup, p, &vel, &response);
+    Pickup__GetHitResponseData(touch, &pickup, p, &up, &result);
     ts_PushInt(ts, thread, (int)pickup);
     ts_PushFloat(ts, thread, p->x);
     ts_PushFloat(ts, thread, p->y);
     ts_PushFloat(ts, thread, p->z);
-    ts_PushFloat(ts, thread, vel.x);
-    ts_PushFloat(ts, thread, vel.y);
-    ts_PushFloat(ts, thread, vel.z);
+    ts_PushFloat(ts, thread, up.x);
+    ts_PushFloat(ts, thread, up.y);
+    ts_PushFloat(ts, thread, up.z);
 }
 
 // Pushes a PickupKind.
 void Simple__GetPickupHitType(ts_Actor* ts, int thread) {
-    int message = ts_PopInt(ts, thread);
-    Vec3f pos, vel;
+    PickupTouch* touch = (PickupTouch*)ts_PopInt(ts, thread);
+    Vec3f pos, up;
     CPickup* pickup = 0;
-    S32* response;
-    Pickup__GetHitResponseData(message, &pickup, &pos, &vel, &response);
+    S32* result;
+    Pickup__GetHitResponseData(touch, &pickup, &pos, &up, &result);
     ts_PushInt(ts, thread, pickup->kind);
 }
 
 // Answers the message: whether the pickup is taken.
 void Simple__SetPickupHitResponse(ts_Actor* ts, int thread) {
-    int message = ts_PopInt(ts, thread);
+    PickupTouch* touch = (PickupTouch*)ts_PopInt(ts, thread);
     int taken = 1;
     if (!ts_PopInt(ts, thread)) taken = 0;
-    Vec3f pos, vel;
+    Vec3f pos, up;
     CPickup* pickup = 0;
-    S32* response;
-    Pickup__GetHitResponseData(message, &pickup, &pos, &vel, &response);
-    *response = taken;
+    S32* result;
+    Pickup__GetHitResponseData(touch, &pickup, &pos, &up, &result);
+    *result = taken;
 }
 }
 

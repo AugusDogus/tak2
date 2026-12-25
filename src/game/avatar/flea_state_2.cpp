@@ -177,12 +177,12 @@ extern "C" void AvatarRoamFlea__Begin(AvatarRoamFlea* self)
     self->avatar->yaw = yaw;
     self->avatar->rot.SetRotY(self->avatar->yaw);
     self->flea->pos = self->avatar->CActor::pos;
-    CSimple__SetAngleX(self->flea, 0.0f);
-    CSimple__SetAngleY(self->flea, yaw);
-    CSimple__SetAngleZ(self->flea, 0.0f);
+    CSimple__SetAngleX((CSimple*)(CActor*)self->flea, 0.0f);
+    CSimple__SetAngleY((CSimple*)(CActor*)self->flea, yaw);
+    CSimple__SetAngleZ((CSimple*)(CActor*)self->flea, 0.0f);
     self->flea->vel.Zero();
     Flea(self)->gravity = 0.0f;
-    CSimple__SetScale(self->flea, &lbl_803C63F4);
+    CSimple__SetScale((CSimple*)(CActor*)self->flea, &lbl_803C63F4);
     CActor__StartAnimation(self->flea, ANIM_FLEA_AIM, 0, 0, 0);
     SendEvent(EVENT_GO, self->avatar, self->flea);
     self->avatar->camera->SetMode(kGeneralCam);
@@ -279,7 +279,7 @@ void AvatarRoamFlea::Think()
             }
             flea->pos += offset;
         }
-        CSimple__SetAngleY(flea, avatar->yaw);
+        CSimple__SetAngleY((CSimple*)flea, avatar->yaw);
     }
     switch (step) {
     case FLEA_AIM:
@@ -332,7 +332,7 @@ void AvatarRoamFlea::Think()
             } else {
                 ShowHint(HINT_FLEA_BITE, 0.0f);
             }
-            CSimple__ScaleToTarget(flea, &lbl_803D613C, 0.25f, 0.0f, 0);
+            CSimple__ScaleToTarget((CSimple*)flea, &lbl_803D613C, 0.25f, 0.0f, 0);
         } else {
             step = FLEA_FALL_OFF;
         }
@@ -340,14 +340,14 @@ void AvatarRoamFlea::Think()
     case FLEA_ON_TARGET:
         if (gTime.prevTime > timer) {
             SendEvent(FLEA_EVENT_TIME_UP, flea, target);
-            CSimple__ScaleToTarget(flea, &lbl_803C63F4, 0.25f, 0.0f, 0);
+            CSimple__ScaleToTarget((CSimple*)flea, &lbl_803C63F4, 0.25f, 0.0f, 0);
             step = FLEA_FALL_OFF;
         }
         break;
     case FLEA_BITE:
     case FLEA_LET_GO:
         if (gTime.prevTime > timer) {
-            CSimple__ScaleToTarget(flea, &lbl_803C63F4, 0.25f, 0.0f, 0);
+            CSimple__ScaleToTarget((CSimple*)flea, &lbl_803C63F4, 0.25f, 0.0f, 0);
             step = FLEA_DONE;
             SendEvent(FLEA_EVENT_DONE, avatar, flea);
             AvatarModeRoam__StartStandard(mode);
@@ -696,11 +696,11 @@ void AvatarRoamFlea::HandleEvent(int id, void* data, CActor* sender)
                 timer = gTime.prevTime + 1.0f;
                 flea->vel.Zero();
                 SendEvent(FLEA_EVENT_SPLAT, avatar, flea);
-                CSimple__ClearRotateToAngle(flea);
+                CSimple__ClearRotateToAngle((CSimple*)flea);
                 float x = ScriptGetVariableFloat((char*)flea->ts, TS_THREAD_AI, "fSplatXAngle");
                 float y = ScriptGetVariableFloat((char*)flea->ts, TS_THREAD_AI, "fSplatYAngle");
-                CSimple__RotateToXAngle(flea, x, 0.0f, 0.0f);
-                CSimple__RotateToYAngle(flea, y, 0.0f, 0.0f);
+                CSimple__RotateToXAngle((CSimple*)flea, x, 0.0f, 0.0f);
+                CSimple__RotateToYAngle((CSimple*)flea, y, 0.0f, 0.0f);
             }
         }
         break;

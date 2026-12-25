@@ -16,7 +16,7 @@
 #include "math/geom.h"
 #include "math/mtx.h"
 
-// A body part in the list CEnemy::unk_A78. The parts gather again when a tikimen comes back to life (state 6).
+// A body part in the list CEnemy::pieces. The parts gather again when a tikimen comes back to life (state 6).
 struct BodyPart {
     GP(CShatterPieces) body;
     GP(BodyPart) next;
@@ -68,7 +68,7 @@ void CEnemy__DropPickup(CEnemy* self)
         kind = PICKUP_DREAM_MANA;
         break;
     }
-    CPickup* pickup = (CPickup*)Pickup__CreateByKind(kind, &pos, self->visibilitySet);
+    CPickup* pickup = Pickup__CreateByKind(kind, pos, self->visibilitySet);
     if (pickup) {
         pickup->magnetDelay = 1.25f;
         CPickup__SetDeathTimer(pickup, RANDOM(6.0f, 10.0f));
@@ -77,7 +77,7 @@ void CEnemy__DropPickup(CEnemy* self)
 }
 
 // Throws count small pickups from pos. They fly away from the target, to the side that fits the blow it strikes
-// (CEnemy::unk_924 is the animation of the target).
+// (CEnemy::targetAnim is the animation of the target).
 void CEnemy__ThrowMiniPickups(CEnemy* self, int count, Vec3f* pos, Vec3f*)
 {
     Vec3f away;
@@ -95,7 +95,7 @@ void CEnemy__ThrowMiniPickups(CEnemy* self, int count, Vec3f* pos, Vec3f*)
     for (int i = 0; i < count; i++) {
         Vec3f vel;
         ZeroVec(vel);
-        switch (self->unk_924) {
+        switch (self->targetAnim) {
         case 0x3E01:
             vel.x = RANDOM(2.5f, 1.5f);
             vel.z = RANDOM(1.5f, 0.5f);
@@ -118,7 +118,7 @@ void CEnemy__ThrowMiniPickups(CEnemy* self, int count, Vec3f* pos, Vec3f*)
             break;
         }
         vel = vel * frame;
-        CPickup* pickup = (CPickup*)Pickup__CreateByKind(kind, pos, self->visibilitySet);
+        CPickup* pickup = Pickup__CreateByKind(kind, *pos, self->visibilitySet);
         if (pickup) {
             SetVel(pickup, vel);
             pickup->magnetDelay = 1.0f;
@@ -131,14 +131,14 @@ void CEnemy__ThrowMiniPickups(CEnemy* self, int count, Vec3f* pos, Vec3f*)
 // Hides the effects that are attached to the enemy.
 void CEnemy__HideEffects(CEnemy* self)
 {
-    self->unk_A1C = 0;
+    self->effectsShown = 0;
     Attacher__SetEnabledForOwner(self, 0);
 }
 
 // Shows them again.
 void CEnemy__ShowEffects(CEnemy* self)
 {
-    self->unk_A1C = 1;
+    self->effectsShown = 1;
     Attacher__SetEnabledForOwner(self, 1);
 }
 }
@@ -181,21 +181,21 @@ void CEnemy__AttachJointEffects(CEnemy* self, int color)
 }
 
 // The glow of the eyes of a grunt. It shows while the grunt is drawn, within 10 units and looks the same way as the camera
-// axis; it flickers and fades from 5 units on. unk_AD8 is set while it shows, unk_ADC is the phase of the flicker.
+// axis; it flickers and fades from 5 units on. eyeGlowShown is set while it shows, eyeGlowPhase is the phase of the flicker.
 void CEnemy__UpdateEyeGlow(CEnemy* self)
 {
     float distSq = LenSq(((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->pos - self->Pos());
     if ((self->ts->flags & kInstanceHidden) || self->ts->info->drawnFrame != lbl_803D6A94[0] || distSq > 100.0f) {
-        if (self->unk_AD8) {
+        if (self->eyeGlowShown) {
             SetParticleColor((U32)self->eyeGlow[0], lbl_804050CC);
             SetParticleColor((U32)self->eyeGlow[1], lbl_804050CC);
-            self->unk_AD8 = 0;
+            self->eyeGlowShown = 0;
         }
         return;
     }
     float dt = gTime.dt;
-    self->unk_ADC += dt * RANDOM(1.5f, 4.0f);
-    if (!self->unk_AD8) self->unk_ADC = 0.0f;
+    self->eyeGlowPhase += dt * RANDOM(1.5f, 4.0f);
+    if (!self->eyeGlowShown) self->eyeGlowPhase = 0.0f;
     Mtx44 head;
     head.Mul(*(const Mtx44*)CActor__GetBoneById(self, lbl_804050C4), self->ts->mtx);
     Vec3f dir(head.Fwd());
@@ -217,10 +217,10 @@ void CEnemy__UpdateEyeGlow(CEnemy* self)
         }
         SetParticlePos((U32)self->eyeGlow[i], head.TransformOnce(eyes[i]));
         SetParticleDir((U32)self->eyeGlow[i], dir);
-        lbl_804050D0.a = (U8)(int)(alpha * __builtin_fabsf(sinf(self->unk_ADC)));
+        lbl_804050D0.a = (U8)(int)(alpha * __builtin_fabsf(sinf(self->eyeGlowPhase)));
         SetParticleColor((U32)self->eyeGlow[i], lbl_804050D0);
     }
-    self->unk_AD8 = 1;
+    self->eyeGlowShown = 1;
 }
 }
 

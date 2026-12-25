@@ -179,10 +179,10 @@ void Fighter__FireWeaponRandomCube(ts_Actor* ts, int thread) {
 // Pushes whether a weapon is selected.
 void Fighter__WeaponSelected(ts_Actor* ts, int thread) {
     CFighter* self = (CFighter*)ts->actorInfo.actor;
-    ts_PushInt(ts, thread, WeaponInventory__GetCurrent((char*)&self->weapons, 1) ? 1 : 0);
+    ts_PushInt(ts, thread, WeaponInventory__GetCurrent(&self->weapons, 1) ? 1 : 0);
 }
 
-// This and the next four set CFighter::fireBone, the place that shots leave from. The argument is 0 for bone 0.
+// This and the next four set CFighter::weaponPart, the place that shots leave from. The argument is 0 for bone 0.
 void Fighter__SetWeaponHand(ts_Actor* ts, int thread) {
     int hand = ts_PopInt(ts, thread) != 0;
     CFighter__SetWeaponHand(ts->actorInfo.actor, hand);
@@ -236,7 +236,7 @@ void Fighter__FireWeaponSpreadArc(ts_Actor* ts, int thread) {
 void Fighter__PiranhaSearchForPrey(ts_Actor* ts, int thread) {
     CFighter* self = (CFighter*)ts->actorInfo.actor;
     void* search = (void*)ts_PopInt(ts, thread);
-    if (self->unk_7C4 < self->unk_7C0) TargetSearch__Consider(search, self);
+    if (self->numPiranhas < self->maxPiranhas) TargetSearch__Consider(search, self);
 }
 
 // Pushes whether the breath of the argument, a DragonBreathEvent, reaches the fighter. The original compares the squared

@@ -271,7 +271,7 @@ void CEnemy__FollowPathHappy(CEnemy* self)
     switch (self->statePhase) {
     case 0:
         if (CEnemy__FindHappySpawner(self)) {
-            CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_SPAWN_GREMLIN, 0, self, (void*)self->unk_820);
+            CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | EVENT_SPAWN_GREMLIN, 0, self, self->spawner);
             CEnemy__SetPhase(self, 1);
             self->busyUntil = gTime.prevTime + 5.0f;
             self->busy = 1;
@@ -356,7 +356,7 @@ void CEnemy__StateRammed(CEnemy* self)
             CEnemy__SetPhase(self, 1);
             break;
         case ENEMY_GRUNT:
-            self->unk_AC4 = 0;
+            self->keepMoving = 0;
             CEnemy__SetState(self, kEnemyStateDying);
             self->stateFlags |= 2;
             break;
@@ -369,7 +369,7 @@ void CEnemy__StateRammed(CEnemy* self)
     case 1:
         if (gTime.prevTime > self->busyUntil && self->onGround != 0) {
             self->envActiveLocked = 0;
-            self->unk_AC4 = 0;
+            self->keepMoving = 0;
             Vec3f still;
             ZeroVec(still);
             self->vel = still;
@@ -401,7 +401,7 @@ void CEnemy__StateStart(CEnemy* self)
             CEnemy__AttachJointEffects(self, 0);
             CEnemy__SetBox(self, 0.5f, 0.8f, 0.5f, 0.7f);
             CSimple__AddShadow(self, 0.5f, 0.8f);
-            if (self->unk_864 != 0) {
+            if (self->spawned != 0) {
                 CMover__MoveForward(self, 2.5f);
                 CActor__StartAnimation(self, 0x1600, 0, 0, 0);
                 CEnemy__SetState(self, kEnemyStateIdle);
@@ -448,7 +448,7 @@ void CEnemy__StateStart(CEnemy* self)
             CSimple__AddShadow(self, 1.5f, 1.5f);
             SetAlertDist(self, 15.0f);
             SetAttackRange(self, 7.0f);
-            if (self->unk_864 != 0) {
+            if (self->spawned != 0) {
                 Path* path = FindPath(GetPathManager(), "GM_WarriorSpawnPath", -1);
                 if (path != 0) {
                     self->PathFollower_v11(path);
@@ -687,7 +687,7 @@ void CEnemy__IdleSpawner(CEnemy* self)
     if (self->busy != 0) return;
     switch (self->statePhase) {
     case 0:
-        self->unk_7E4 = 0;
+        self->flightStarted = 0;
         ts_SetVarInt(self->ts, TS_THREAD_ANIM, "doWander", AsBool(self->wander));
         if (self->wander != 0) CEnemy__Wander(self);
         CEnemy__SetBox(self, 0.9f, 1.0f, 0.9f, 0.55f);
@@ -821,8 +821,8 @@ void CEnemy__IdleAngler(CEnemy* self)
 // Finds the spawner of a happy ball by the name in happySpawner. Returns 0 if it does not exist.
 int CEnemy__FindHappySpawner(CEnemy* self)
 {
-    int spawner = (int)CActorMgr__FindSimpleByName(self->happySpawner);
-    self->unk_820 = spawner;
+    CActor* spawner = (CActor*)CActorMgr__FindSimpleByName(self->happySpawner);
+    self->spawner = spawner;
     return spawner != 0;
 }
 }

@@ -76,7 +76,7 @@ int CDevice::Simple_v45()
             strcat(saveValueName, "TotemsActivated");
         }
         category |= kLayer00000004;
-        CSimple__SetBoxSize((char*)this, 0.0f, 0.0f, 0.0f);
+        CSimple__SetBoxSize(this, 0.0f, 0.0f, 0.0f);
         break;
     }
     case DEVICE_TELESCOPE: {

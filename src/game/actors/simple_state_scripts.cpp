@@ -1,5 +1,4 @@
 // Script natives of CSimple: ignored actor, distances, carrier, level of detail, shadow, surface, scale, alpha, activity.
-#define OWNS_801D938C
 #include "game/functions.h"
 #include "game/script.h"
 #include "game/simple.h"
@@ -49,7 +48,7 @@ void Simple__IgnoreActorForCollision(ts_Actor* ts, int thread) {
 void Simple__GetDistanceSquaredToTarget(ts_Actor* ts, int thread) {
     Vec3f target;
     PopVector(ts, thread, target);
-    ts_PushFloat(ts, thread, CSimple__GetDistanceSquaredTo((char*)Self(ts), &target.x));
+    ts_PushFloat(ts, thread, CSimple__GetDistanceSquaredTo(Self(ts), &target));
 }
 
 // The XZ forms take x and z of the point.
@@ -59,7 +58,7 @@ void Simple__GetXZDistanceSquaredToTarget(ts_Actor* ts, int thread) {
     target.x = ts_PopFloat(ts, thread);
     CSimple* self = Self(ts);
     SetY(target, self->pos.y);
-    ts_PushFloat(ts, thread, CSimple__GetDistanceSquaredTo((char*)self, &target.x));
+    ts_PushFloat(ts, thread, CSimple__GetDistanceSquaredTo(self, &target));
 }
 
 void Simple__GetXZDistanceToTarget(ts_Actor* ts, int thread) {
@@ -133,7 +132,7 @@ void Simple__HideShadow(ts_Actor* ts, int thread) {
 
 void Simple__SetShadowAlpha(ts_Actor* ts, int thread) {
     float alpha = ts_PopFloat(ts, thread);
-    CSimple__SetShadowAlpha((char*)Self(ts), alpha);
+    CSimple__SetShadowAlpha(Self(ts), alpha);
 }
 
 // Arguments: alpha, seconds until it is reached.
@@ -168,7 +167,7 @@ void Simple__GetScale(ts_Actor* ts, int thread) {
 void Simple__SetSourceScale(ts_Actor* ts, int thread) {
     Vec3f scale;
     PopVector(ts, thread, scale);
-    CSimple__SetSourceScale((char*)Self(ts), &scale);
+    CSimple__SetSourceScale(Self(ts), &scale);
 }
 
 // Arguments: scale, seconds until it is reached, whether the actor dies then.

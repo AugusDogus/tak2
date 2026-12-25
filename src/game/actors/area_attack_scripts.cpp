@@ -48,7 +48,6 @@ extern F32 lbl_80406F8C;            // 180 / pi
 
 CMissile* FireMissile(WeaponDef* def, Mtx33* rot, Vec3f* pos, Vec3f* vel, Vec3f* angVel, CActor* owner, Weapon* weapon,
                       Vec3f* target, int arg) asm("ProjectileWeaponDef__FireMissile");
-Weapon* SelectWeapon(WeaponInventory* weapons, int type) asm("WeaponInventory__Select");
 
 // Arguments: x, y, z, radius, power. Sends the blast to every event handler and shakes the camera.
 void TriggerGrenadeBlast(ts_Actor* ts, int thread) {
@@ -357,8 +356,8 @@ void LightningStrike(ts_Actor* ts, int thread) {
     if (found) {
         for (i = 0; i < count; i++) {
             if (!targets[i].actor) continue;
-            WeaponInventory__Add((char*)&avatar->weapons.inventory, kWeaponLightning);
-            weapon = SelectWeapon(&avatar->weapons.inventory, kWeaponLightning);
+            WeaponInventory__Add(&avatar->weapons.inventory, kWeaponLightning);
+            weapon = WeaponInventory__Select(&avatar->weapons.inventory, kWeaponLightning);
             def = weapon->def;
             pos = targets[i].actor->pos;
             pos.y += 5.0f;
@@ -372,16 +371,16 @@ void LightningStrike(ts_Actor* ts, int thread) {
     } else {
         WeaponInventory* weapons = &avatar->weapons.inventory;
         Vec3f* from = &avatar->pos;
-        WeaponInventory__Add((char*)weapons, kWeaponLightning);
-        weapon = SelectWeapon(weapons, kWeaponLightning);
+        WeaponInventory__Add(weapons, kWeaponLightning);
+        weapon = WeaponInventory__Select(weapons, kWeaponLightning);
         def = weapon->def;
         pos = *from;
         pos.y += 5.0f;
         MathUtil__OffsetPointXZByAngle((avatar->yaw + 1.57f) * lbl_80406F8C, 1.5f, from, &pos);
         CMissile* missile = FireMissile(def, &rot, &pos, &vel, &angVel, avatar, weapon, 0, 0);
         if (missile) missile->target = 0;
-        WeaponInventory__Add((char*)weapons, kWeaponLightning);
-        weapon = SelectWeapon(weapons, kWeaponLightning);
+        WeaponInventory__Add(weapons, kWeaponLightning);
+        weapon = WeaponInventory__Select(weapons, kWeaponLightning);
         def = weapon->def;
         pos = *from;
         pos.y += 5.0f;

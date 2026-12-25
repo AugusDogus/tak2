@@ -148,7 +148,7 @@ static inline void SetShotDirection(AvatarWeapons* weapons, Vec3f direction) { w
 void AvatarRoamGuardian::EndStep(F32 dt)
 {
     if (armed && loaded && (S16)CurrentAnimation(avatar) == ANIM_THROW_RELEASE) {
-        WeaponInventory__Add((char*)&avatar->weapons.inventory, item);
+        WeaponInventory__Add(&avatar->weapons.inventory, item);
         SelectWeapon(&avatar->weapons, item, count);
         avatar->weapons.scale = 5.0f;
         SetShotDirection(&avatar->weapons, avatar->rot.Fwd());

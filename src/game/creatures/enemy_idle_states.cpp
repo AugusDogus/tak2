@@ -110,7 +110,7 @@ extern "C" void CEnemy__IdleSpiderAngler(CEnemy* self)
             if (self->phasingState == kPhasingInvisible) {
                 SfxLoop__Stop(&self->loopSounds[0]);
                 Sfx__Play3D("spiderAngler_glow_loop", self, 1.0f, 0.0f, &self->loopSounds[0]);
-                self->unk_948 = 1.0f;
+                self->stateValue = 1.0f;
                 if (self->teleportPoints) {
                     TurnToward(self, *self->namedPoints[self->namedPoint]);
                     self->CActor::pos = self->aim;
@@ -182,7 +182,7 @@ extern "C" void CEnemy__IdleOctopus(CEnemy* self)
     if (self->busy) return;
     switch (self->statePhase) {
     case 0:
-        self->unk_7E4 = 0;
+        self->flightStarted = 0;
         ts_SetVarInt(self->ts, TS_THREAD_ANIM, "doWander", ToBool(self->wander));
         if (self->wander) CEnemy__Wander(self);
         self->vel = Vec3f(0.0f, 0.0f, 0.0f);
@@ -229,8 +229,8 @@ extern "C" void CEnemy__IdleShaman(CEnemy* self)
         if (self->isStationary) self->wantedSpeed = 0.0f;
         else self->wantedSpeed = 1.5f;
         self->wantedYaw = RANDOM(-1.0f, 1.0f);
-        self->unk_A34 = 0.1f;
-        self->unk_A28 = 0;
+        self->turnTime = 0.1f;
+        self->turnAbsolute = 0;
         CActor__StartAnimation(self, 0x100, 1, 0, 0);
         CEnemy__SetPhase(self, 1);
         break;
@@ -238,8 +238,8 @@ extern "C" void CEnemy__IdleShaman(CEnemy* self)
         if (self->isStationary) self->wantedSpeed = 0.0f;
         else self->wantedSpeed = 1.5f;
         self->wantedYaw = RANDOM(-1.0f, 1.0f);
-        self->unk_A34 = 0.1f;
-        self->unk_A28 = 0;
+        self->turnTime = 0.1f;
+        self->turnAbsolute = 0;
         CEnemy* partner;
         if (self->group) partner = (CEnemy*)EnemyGroup__FindNearestInState(self->group, self, kStateDying);
         else partner = 0;

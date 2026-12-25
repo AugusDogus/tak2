@@ -169,7 +169,7 @@ int CSuspensionBridge::Simple_v45()
     boardBox.hi.Set(0.1f, 0.75f, 3.5f);
     CProtagonist__CreateVolumes(this, boardCount - missingCount + 1);
     for (i = 0; i < boardCount; i++)
-        if (!missing[i]) CProtagonist__AddBoneVolume(this, CActor__GetBoneById(this, modelInfo->boardBones[i]), &boardBox);
+        if (!missing[i]) CProtagonist__AddBoneVolume(this, (Bone*)CActor__GetBoneById(this, modelInfo->boardBones[i]), &boardBox);
     CProtagonist__AddBoneVolume(this, &userBone, &userBox);
     CProtagonist__EndVolumes(this);
     Protagonist_v37(1);

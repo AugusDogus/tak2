@@ -86,8 +86,8 @@ void CEnemy__StateOnFire(CEnemy* self)
 }
 
 // The routines below have the same plan: run about in panic for some seconds, away from the target when it is near and in
-// circles otherwise, and lose health in steps. unk_948 is the time of the next step. The turn takes unk_A34 seconds; wantedYaw is
-// a heading when unk_A28 is set and an angle to turn by when it is not.
+// circles otherwise, and lose health in steps. stateValue is the time of the next step. The turn takes turnTime seconds; wantedYaw is
+// a heading when turnAbsolute is set and an angle to turn by when it is not.
 
 // A grunt burns for 5 seconds.
 void CEnemy__OnFireGrunt(CEnemy* self)
@@ -96,7 +96,7 @@ void CEnemy__OnFireGrunt(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         self->busyUntil = gTime.prevTime + 5.0f;
-        self->unk_948 = gTime.prevTime + 0.25f;
+        self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x300, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
@@ -112,9 +112,9 @@ void CEnemy__OnFireGrunt(CEnemy* self)
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
-        if (gTime.prevTime > self->unk_948) {
+        if (gTime.prevTime > self->stateValue) {
             if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("woody_on_fire_voice", self, 1.0f, 1.0f, 0);
-            self->unk_948 = gTime.prevTime + 0.25f;
+            self->stateValue = gTime.prevTime + 0.25f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
@@ -123,17 +123,17 @@ void CEnemy__OnFireGrunt(CEnemy* self)
         self->turnOn = 1;
         if (self->targetDistSq < 36.0f) {
             self->wantedYaw = self->targetYaw + kPi;
-            self->unk_A28 = 1;
-            self->unk_A34 = 0.25f;
+            self->turnAbsolute = 1;
+            self->turnTime = 0.25f;
         } else {
-            self->unk_A28 = 0;
+            self->turnAbsolute = 0;
             self->wantedYaw = kHalfPi;
-            self->unk_A34 = 0.5f;
+            self->turnTime = 0.5f;
         }
         break;
     case kPhaseEnd:
         self->moveOn = 0;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
@@ -150,7 +150,7 @@ void CEnemy__OnFireWarrior(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         self->busyUntil = gTime.prevTime + 5.0f;
-        self->unk_948 = gTime.prevTime + 0.25f;
+        self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x1300, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
@@ -168,9 +168,9 @@ void CEnemy__OnFireWarrior(CEnemy* self)
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
-        if (gTime.prevTime > self->unk_948) {
+        if (gTime.prevTime > self->stateValue) {
             if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("warrior_on_fire_voice", self, 1.0f, 1.0f, 0);
-            self->unk_948 = gTime.prevTime + 0.25f;
+            self->stateValue = gTime.prevTime + 0.25f;
             self->health -= 0.05f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
@@ -179,17 +179,17 @@ void CEnemy__OnFireWarrior(CEnemy* self)
         self->turnOn = 1;
         if (self->targetDistSq < 50.0f) {
             self->wantedYaw = self->targetYaw + kPi;
-            self->unk_A28 = 1;
-            self->unk_A34 = 0.5f;
+            self->turnAbsolute = 1;
+            self->turnTime = 0.5f;
         } else {
-            self->unk_A28 = 0;
+            self->turnAbsolute = 0;
             self->wantedYaw = kHalfPi;
-            self->unk_A34 = 0.6f;
+            self->turnTime = 0.6f;
         }
         break;
     case kPhaseEnd:
         self->moveOn = 0;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
@@ -207,7 +207,7 @@ void CEnemy__OnFireShaman(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         self->busyUntil = gTime.prevTime + 5.0f;
-        self->unk_948 = gTime.prevTime + 0.5f;
+        self->stateValue = gTime.prevTime + 0.5f;
         CActor__StartAnimation(self, 0x300, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
@@ -224,7 +224,7 @@ void CEnemy__OnFireShaman(CEnemy* self)
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
-        if (gTime.prevTime > self->unk_948) {
+        if (gTime.prevTime > self->stateValue) {
             if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 50.0f) Sfx__Play3D("shaman_on_fire_voice", self, 1.0f, 1.0f, 0);
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
@@ -232,13 +232,13 @@ void CEnemy__OnFireShaman(CEnemy* self)
         self->moveOn = 1;
         self->wantedSpeed = 4.0f;
         self->turnOn = 1;
-        self->unk_A28 = 1;
+        self->turnAbsolute = 1;
         self->wantedYaw = self->targetYaw + kPi;
-        self->unk_A34 = 0.5f;
+        self->turnTime = 0.5f;
         break;
     case kPhaseEnd:
         self->moveOn = 0;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
@@ -256,7 +256,7 @@ void CEnemy__OnFireStalker(CEnemy* self)
     case kPhaseStart:
         if (self->phasingState != 0) CEnemy__StartPhasing(self, 0);
         self->busyUntil = gTime.prevTime + 3.0f;
-        self->unk_948 = gTime.prevTime + 0.25f;
+        self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x1200, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
@@ -273,8 +273,8 @@ void CEnemy__OnFireStalker(CEnemy* self)
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
-        if (gTime.prevTime > self->unk_948) {
-            self->unk_948 = gTime.prevTime + 0.5f;
+        if (gTime.prevTime > self->stateValue) {
+            self->stateValue = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
@@ -283,17 +283,17 @@ void CEnemy__OnFireStalker(CEnemy* self)
         self->turnOn = 1;
         if (self->targetDistSq < 36.0f) {
             self->wantedYaw = self->targetYaw + kPi;
-            self->unk_A28 = 1;
-            self->unk_A34 = 0.25f;
+            self->turnAbsolute = 1;
+            self->turnTime = 0.25f;
         } else {
-            self->unk_A28 = 0;
+            self->turnAbsolute = 0;
             self->wantedYaw = kHalfPi;
-            self->unk_A34 = 0.75f;
+            self->turnTime = 0.75f;
         }
         break;
     case kPhaseEnd:
         self->moveOn = 0;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
@@ -311,7 +311,7 @@ void CEnemy__OnFireAngler(CEnemy* self)
     case kPhaseStart:
         if (self->phasingState == 4) CEnemy__StartPhasing(self, 0);
         self->busyUntil = gTime.prevTime + 5.0f;
-        self->unk_948 = gTime.prevTime + 0.25f;
+        self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x500, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
@@ -328,9 +328,9 @@ void CEnemy__OnFireAngler(CEnemy* self)
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
-        if (gTime.prevTime > self->unk_948) {
+        if (gTime.prevTime > self->stateValue) {
             if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("angler_on_fire_voice", self, 1.0f, 1.0f, 0);
-            self->unk_948 = gTime.prevTime + 0.5f;
+            self->stateValue = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
@@ -339,17 +339,17 @@ void CEnemy__OnFireAngler(CEnemy* self)
         self->turnOn = 1;
         if (self->targetDistSq < 25.0f) {
             self->wantedYaw = self->targetYaw + kPi;
-            self->unk_A28 = 1;
-            self->unk_A34 = 0.25f;
+            self->turnAbsolute = 1;
+            self->turnTime = 0.25f;
         } else {
-            self->unk_A28 = 0;
+            self->turnAbsolute = 0;
             self->wantedYaw = kHalfPi;
-            self->unk_A34 = 0.5f;
+            self->turnTime = 0.5f;
         }
         break;
     case kPhaseEnd:
         self->moveOn = 0;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
@@ -366,7 +366,7 @@ void CEnemy__OnFireImp(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         self->busyUntil = gTime.prevTime + 5.0f;
-        self->unk_948 = gTime.prevTime + 0.25f;
+        self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x200, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
@@ -383,9 +383,9 @@ void CEnemy__OnFireImp(CEnemy* self)
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
-        if (gTime.prevTime > self->unk_948) {
+        if (gTime.prevTime > self->stateValue) {
             if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("imp_on_fire_voice", self, 1.0f, 1.0f, 0);
-            self->unk_948 = gTime.prevTime + 0.5f;
+            self->stateValue = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
@@ -394,17 +394,17 @@ void CEnemy__OnFireImp(CEnemy* self)
         self->turnOn = 1;
         if (self->targetDistSq < 25.0f) {
             self->wantedYaw = self->targetYaw + kPi;
-            self->unk_A28 = 1;
-            self->unk_A34 = 0.25f;
+            self->turnAbsolute = 1;
+            self->turnTime = 0.25f;
         } else {
-            self->unk_A28 = 0;
+            self->turnAbsolute = 0;
             self->wantedYaw = kHalfPi;
-            self->unk_A34 = 0.5f;
+            self->turnTime = 0.5f;
         }
         break;
     case kPhaseEnd:
         self->moveOn = 0;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
@@ -424,7 +424,7 @@ void CEnemy__OnFirePuffer(CEnemy* self)
     Vec3f d;
     switch (self->statePhase) {
     case kPhaseStart:
-        self->unk_948 = gTime.prevTime + 0.25f;
+        self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0x300, 1, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
@@ -445,8 +445,8 @@ void CEnemy__OnFirePuffer(CEnemy* self)
         self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
         if (self->health <= 0.0f) {
             CEnemy__SetPhase(self, kPhaseEnd);
-        } else if (gTime.prevTime > self->unk_948) {
-            self->unk_948 = gTime.prevTime + 0.5f;
+        } else if (gTime.prevTime > self->stateValue) {
+            self->stateValue = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
@@ -472,7 +472,7 @@ void CEnemy__OnFireSpider(CEnemy* self)
     case kPhaseStart:
         if (self->phasingState != 0) CEnemy__StartPhasing(self, 0);
         self->busyUntil = gTime.prevTime + 3.5f;
-        self->unk_948 = gTime.prevTime + 0.25f;
+        self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0xB00, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
@@ -489,9 +489,9 @@ void CEnemy__OnFireSpider(CEnemy* self)
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
-        if (gTime.prevTime > self->unk_948) {
+        if (gTime.prevTime > self->stateValue) {
             if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("spider_on_fire_voice", self, 1.0f, 1.0f, 0);
-            self->unk_948 = gTime.prevTime + 0.5f;
+            self->stateValue = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
@@ -500,17 +500,17 @@ void CEnemy__OnFireSpider(CEnemy* self)
         self->turnOn = 1;
         if (self->targetDistSq < 25.0f) {
             self->wantedYaw = self->targetYaw + kPi;
-            self->unk_A28 = 1;
-            self->unk_A34 = 0.25f;
+            self->turnAbsolute = 1;
+            self->turnTime = 0.25f;
         } else {
-            self->unk_A28 = 0;
+            self->turnAbsolute = 0;
             self->wantedYaw = kHalfPi;
-            self->unk_A34 = 0.5f;
+            self->turnTime = 0.5f;
         }
         break;
     case kPhaseEnd:
         self->moveOn = 0;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);
@@ -528,7 +528,7 @@ void CEnemy__OnFireSpiderAngler(CEnemy* self)
     case kPhaseStart:
         if (self->phasingState == 4) CEnemy__StartPhasing(self, 0);
         self->busyUntil = gTime.prevTime + 2.5f;
-        self->unk_948 = gTime.prevTime + 0.25f;
+        self->stateValue = gTime.prevTime + 0.25f;
         CActor__StartAnimation(self, 0xA00, 0, 0, 0);
         if (self->effects[0]) KillEmitter(self->effects[0]);
         self->effectPos = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "pelvis"));
@@ -545,9 +545,9 @@ void CEnemy__OnFireSpiderAngler(CEnemy* self)
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
         }
-        if (gTime.prevTime > self->unk_948) {
+        if (gTime.prevTime > self->stateValue) {
             if (RandRange(&lbl_80405F88, 0.0f, 100.0f) < 75.0f) Sfx__Play3D("spiderAngler_on_fire_voice", self, 1.0f, 1.0f, 0);
-            self->unk_948 = gTime.prevTime + 0.5f;
+            self->stateValue = gTime.prevTime + 0.5f;
             self->health -= 0.1f;
             if (self->health <= 0.0f) CEnemy__SetPhase(self, kPhaseEnd);
         }
@@ -556,17 +556,17 @@ void CEnemy__OnFireSpiderAngler(CEnemy* self)
         self->turnOn = 1;
         if (self->targetDistSq < 50.0f) {
             self->wantedYaw = self->targetYaw + kPi;
-            self->unk_A28 = 1;
-            self->unk_A34 = 0.25f;
+            self->turnAbsolute = 1;
+            self->turnTime = 0.25f;
         } else {
-            self->unk_A28 = 0;
+            self->turnAbsolute = 0;
             self->wantedYaw = kHalfPi;
-            self->unk_A34 = 0.5f;
+            self->turnTime = 0.5f;
         }
         break;
     case kPhaseEnd:
         self->moveOn = 0;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         self->wantedSpeed = 0.0f;
         self->turnOn = 0;
         RemoveFire(self);

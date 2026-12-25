@@ -1,5 +1,4 @@
 // CShatterPieces, a flying piece of something broken: its box and mass, how it falls, takes the light of the ground and fades.
-#define OWNS_800A0A1C
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/engine.h"
@@ -11,11 +10,6 @@
 
 // Instance::flags, meaning unknown: such a piece does not take the light of the ground.
 enum { kInstanceUnk80 = 0x80 };
-
-extern "C" {
-void CShatterPieces__InitBody(CShatterPieces* self);
-void CShatterPieces__UpdateGroundLight(CShatterPieces* self);
-}
 
 inline CRigidBody::~CRigidBody() {}
 

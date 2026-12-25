@@ -477,7 +477,7 @@ void CPlant__DropFeathers(CPlant* self, int count)
             at.z = Scatter(Z(self->pos), sign);
             at.y = Y(self->pos) - 1.0f;
         }
-        Pickup__SpawnFeather(&at, &vel, self->visibilitySet, -1, 10.0f);
+        Pickup__SpawnFeather(at, vel, self->visibilitySet, -1, 10.0f);
     }
 }
 }

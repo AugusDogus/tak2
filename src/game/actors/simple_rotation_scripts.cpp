@@ -1,5 +1,4 @@
 // Script natives of CSimple: its angles, turning to an angle or a point, and its bounding box.
-#define OWNS_801D938C
 #include "game/functions.h"
 #include "game/script.h"
 #include "game/simple.h"
@@ -38,7 +37,7 @@ void Simple__GetRot(ts_Actor* ts, int thread) { PushVector(ts, thread, PopSimple
 void Simple__SetRotVel(ts_Actor* ts, int thread) {
     Vec3f vel;
     PopVector(ts, thread, vel);
-    CSimple__SetRotVel((char*)PopSimple(ts, thread), &vel.x);
+    CSimple__SetRotVel(PopSimple(ts, thread), &vel);
 }
 
 void Simple__GetRotVel(ts_Actor* ts, int thread) { PushVector(ts, thread, PopSimple(ts, thread)->angVel); }
@@ -112,7 +111,7 @@ void Simple__GetVectorAwayFromTarget(ts_Actor* ts, int thread) {
     Vec3f target;
     Vec3f away;
     PopVector(ts, thread, target);
-    CSimple__GetVectorAwayFrom((char*)Self(ts), &target.x, &away.x);
+    CSimple__GetVectorAwayFrom(Self(ts), &target, &away);
     PushVector(ts, thread, away);
 }
 
@@ -121,14 +120,14 @@ void Simple__YRotateToFaceTarget(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
     Vec3f target;
     PopVector(ts, thread, target);
-    CSimple_YRotateToFaceTarget((char*)Self(ts), &target.x, seconds, 0.0f);
+    CSimple_YRotateToFaceTarget(Self(ts), &target, seconds, 0.0f);
 }
 
 void Simple__YRotateToFaceAwayFromTarget(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
     Vec3f target;
     PopVector(ts, thread, target);
-    CSimple_YRotateToFaceAwayFromTarget((char*)Self(ts), &target.x, seconds, 0.0f);
+    CSimple_YRotateToFaceAwayFromTarget(Self(ts), &target, seconds, 0.0f);
 }
 
 // Arguments: point, turning speed in radians per second.
@@ -136,7 +135,7 @@ void Simple__YRotateToFaceTargetRotVel(ts_Actor* ts, int thread) {
     float speed = ts_PopFloat(ts, thread);
     Vec3f target;
     PopVector(ts, thread, target);
-    CSimple_YRotateToFaceTargetRotVel((char*)Self(ts), &target.x, speed, 0.0f);
+    CSimple_YRotateToFaceTargetRotVel(Self(ts), &target, speed, 0.0f);
 }
 
 // RotateTo<axis>Angle takes the angle, the seconds that the turn takes and the seconds before it starts. The forms with Actor
@@ -159,7 +158,7 @@ void Simple__RotateToXAngleRotVel(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float speed = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    CSimple__RotateToXAngleRotVel((char*)Self(ts), angle, speed, delay, 0.0f);
+    CSimple__RotateToXAngleRotVel(Self(ts), angle, speed, delay, 0.0f);
 }
 
 void Simple__RotateToYAngle(ts_Actor* ts, int thread) {
@@ -195,21 +194,21 @@ void Simple__RotateToZAngle(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    CSimple__RotateToZAngle((char*)Self(ts), angle, seconds, delay);
+    CSimple__RotateToZAngle(Self(ts), angle, seconds, delay);
 }
 
 void Simple__RotateToZAngleActor(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    CSimple__RotateToZAngle((char*)PopSimple(ts, thread), angle, seconds, delay);
+    CSimple__RotateToZAngle(PopSimple(ts, thread), angle, seconds, delay);
 }
 
 void Simple__RotateToZAngleRotVel(ts_Actor* ts, int thread) {
     float delay = ts_PopFloat(ts, thread);
     float speed = ts_PopFloat(ts, thread);
     float angle = ts_PopFloat(ts, thread);
-    CSimple__RotateToZAngleRotVel((char*)Self(ts), angle, speed, delay, 0.0f);
+    CSimple__RotateToZAngleRotVel(Self(ts), angle, speed, delay, 0.0f);
 }
 
 void Simple__RotatingToAngle(ts_Actor* ts, int thread) {

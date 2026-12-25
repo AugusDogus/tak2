@@ -67,8 +67,8 @@ extern "C" void CEnemy__WarriorDeath(CEnemy* self)
             } while (self->gunkHits > 0);
         }
         self->wantedYaw = self->targetYaw;
-        self->unk_A34 = 0.0f;
-        self->unk_A28 = 1;
+        self->turnTime = 0.0f;
+        self->turnAbsolute = 1;
         self->turnOn = 1;
         CEnemy__SetPhase(self, kPhaseBurst);
         self->respawnTime = gTime.prevTime + 2.0f;
@@ -118,7 +118,7 @@ extern "C" void CEnemy__ShamanDeath(CEnemy* self)
         v = CActor__GetBonePos(self, CActor__GetBoneMatrixAlt(self, "head"));
         SpawnEffect("GotSpirit", &v);
         ZeroVec(v);
-        v = self->Pos() - self->hit.point;
+        v = self->Pos() - self->hit.from;
         NormFast(v);
         v = v * 2.5f;
         SetY(v, 5.0f);
@@ -156,7 +156,7 @@ extern "C" void CEnemy__ShamanDeath(CEnemy* self)
 }
 
 // Grunt: thrown away from the hit and bursts when the animation is over. A hit by a warrior or a kDeathBig makes it
-// burst at once. unk_948 is the force of the burst.
+// burst at once. stateValue is the force of the burst.
 extern "C" void CEnemy__GruntDeath(CEnemy* self)
 {
     float force = 1.0f;
@@ -164,7 +164,7 @@ extern "C" void CEnemy__GruntDeath(CEnemy* self)
     switch (self->statePhase) {
     case kPhaseStart:
         if (self->group) EnemyGroup__ReleaseAttackPoint(self->group, self);
-        self->unk_948 = 0.0f;
+        self->stateValue = 0.0f;
         if (self->stateFlags & kDeathBig) {
             force = 2.25f;
             Sfx__Play3DAtPos("woody_explode", &self->CActor::pos, 0);
@@ -172,13 +172,13 @@ extern "C" void CEnemy__GruntDeath(CEnemy* self)
             center = self->CActor::pos;
             AddY(center, 1.0f);
             SpawnEffect("wGruntDie", &center);
-            self->unk_948 = force;
+            self->stateValue = force;
             CEnemy__SetPhase(self, kPhaseBurst);
         } else {
-            self->unk_948 = force;
+            self->stateValue = force;
             self->respawnTime = gTime.prevTime + 2.0f;
             Vec3f v;
-            v = Sub(self->CActor::pos, self->hit.point);
+            v = Sub(self->CActor::pos, self->hit.from);
             NormFast(v);
             v = v * 2.5f;
             SetY(v, 8.0f);
@@ -202,7 +202,7 @@ extern "C" void CEnemy__GruntDeath(CEnemy* self)
         CEnemy__HideEffects((char*)self);
         self->gravity = -9.81f;
         self->Actor_v11(1);
-        float burst = self->unk_948;
+        float burst = self->stateValue;
         CEnemy__DropPickup(self);
         CEnemy__BreakApart(self, burst);
         CProtagonist__DisableCollision(self);
@@ -221,7 +221,7 @@ extern "C" void CEnemy__GruntDeath(CEnemy* self)
                 // Goes on without a shaman, or when the only one is dead.
                 if (EnemyGroup__CountInState((char*)self->group, kStateDead, ENEMY_SHAMAN) > 0 ? shamans != 1 : shamans != 0) break;
             }
-            if (self->unk_948 > 2.0f) CEnemy__ReleaseBodyParts(self, 3.5f);
+            if (self->stateValue > 2.0f) CEnemy__ReleaseBodyParts(self, 3.5f);
             else CEnemy__ReleaseBodyParts(self, 1.0f);
             CActor__MarkForDeath(self, 0.0f);
         }

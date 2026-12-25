@@ -1,5 +1,4 @@
 // Saving of CSimple, and the small members of CSimple, PathFollower, CFloater, CRope and the query with a list of boxes.
-#define OWNS_8020B6F8
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/chain.h"
@@ -279,10 +278,13 @@ static inline void SetBoxAround(StageVolume* out, const Vec3f& center, const Vec
     out->hi = center + half;
 }
 
+// The volumes of the query, a member behind CQuery that the class does not declare.
+#define VOLUMES(query) OFF(CollisionVolumeSet*, query, 0x5C)
+
 // CQueryObbChildList::StageEntity_v00: the bounding box of the volumes, along the axes of the world.
 extern "C" int CQueryObbChildList__GetBounds(CQueryObbChildList* self, StageVolume* out)
 {
-    CollisionVolumeSet* volumes = OFF(CollisionVolumeSet*, self, 0x5C);
+    CollisionVolumeSet* volumes = VOLUMES(self);
     out->kind = 2;
     ObbShape* b = volumes->bounds;
     Vec3f e;
@@ -308,7 +310,7 @@ CollisionInterface* CQueryObbChildList::StageEntity_v01(CStageEntity* other)
 {
     int skip = Contains(ignored, (CActor*)other);
     if (skip) return 0;
-    return OFF(CollisionVolumeSet*, this, 0x5C);
+    return VOLUMES(this);
 }
 
 const char* CQueryObbChildList::GetTypeName() { return "ObbChildList"; }

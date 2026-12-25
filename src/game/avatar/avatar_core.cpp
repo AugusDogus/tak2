@@ -55,7 +55,6 @@ void AddWaterFloater(CSplashMgr* splashes, AvatarInterface* floater) asm("Water_
 Vec3f BonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
 Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
-void GetPickupTouch(PickupTouch* touch, CPickup** pickup, Vec3f* pos, Vec3f* vel, S32** taken) asm("Pickup__GetHitResponseData");
 }
 
 // More items of the avatar (AvatarItem) and flags of the pickup table (PickupFlags).
@@ -423,7 +422,7 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
     CQueryXZ query;
     CPickup* pickup;
     S32* taken;
-    GetPickupTouch(touch, &pickup, &pos, &vel, &taken);
+    Pickup__GetHitResponseData(touch, &pickup, &pos, &vel, &taken);
     if (self->healthState > 2) return;
     if (Is(pickup, PICKUP_SUN_SPRITE)) return;
     if (gLevels[Level()].flags & LEVEL_DINKY_GAME) {
@@ -690,7 +689,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             CFloater__SetStationary(held, 0);
             U8 bone;
             CActor__GetBoneMatrix(sender, "nose", &bone);
-            CSimple__SetCarrier(held, sender, bone, 0.5f);
+            CSimple__SetCarrier((CSimple*)held, sender, bone, 0.5f);
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0x2A, 0, sender, Handler(held));
             SendEvent(&gEvents, EVENT_TO_ACTORS | 0xF0, 0, held, Handler(sender));
         } else if (mode == AVATAR_MODE_ROAM) {

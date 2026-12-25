@@ -60,8 +60,8 @@ static inline void SetBusy(CEnemy* self)
 static inline void FaceTarget(CEnemy* self, float seconds)
 {
     self->wantedYaw = self->targetYaw;
-    self->unk_A34 = seconds;
-    self->unk_A28 = 1;
+    self->turnTime = seconds;
+    self->turnAbsolute = 1;
     self->turnOn = 1;
 }
 
@@ -99,9 +99,9 @@ void CEnemy__AttackHappy(CEnemy* self)
         to = self->aim;
         CEnemy__TurnToward(self, &to);
         self->turnOn = 1;
-        self->unk_A28 = 1;
+        self->turnAbsolute = 1;
         self->wantedYaw = self->aimYaw;
-        self->unk_A34 = 0.1f;
+        self->turnTime = 0.1f;
         CActor__StartAnimation(self, 0x200, 1, 0, 0);
         CEnemy__SetPhase(self, 1);
         SetBusy(self);
@@ -134,19 +134,19 @@ void CEnemy__AttackSpawner(CEnemy* self)
     case 2:
         break;
     case 0:
-        self->unk_A28 = 1;
+        self->turnAbsolute = 1;
         self->event = 0;
         self->wantedYaw = self->targetYaw;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         self->wantedSpeed = 10.0f;
         self->turnOn = 1;
         self->busyUntil = gTime.prevTime + 2.0f;
-        self->unk_AC4 = 1;
+        self->keepMoving = 1;
         CEnemy__SetPhase(self, 1);
         break;
     case 1:
         if (self->targetDistSq > self->attackRangeSq || self->busyUntil < gTime.prevTime) {
-            self->unk_AC4 = 0;
+            self->keepMoving = 0;
             CEnemy__SetState(self, kEnemyApproach);
         }
         if (self->event) {
@@ -179,15 +179,15 @@ void CEnemy__AttackStalker(CEnemy* self)
             ParticleEmitter__Kill((void*)self->effects[0]);
             self->effects[0] = 0;
         }
-        self->unk_A34 = 0.05f;
+        self->turnTime = 0.05f;
         self->wantedYaw = self->targetYaw;
-        self->unk_A28 = 1;
+        self->turnAbsolute = 1;
         self->turnOn = 1;
         if (self->targetDistSq > 4.0f) {
-            self->fireBone = 1;
+            self->weaponPart = 1;
             CActor__StartAnimation(self, 0x500, 1, 0, 0);
         } else {
-            self->fireBone = 13;
+            self->weaponPart = 13;
             CFighter__SelectWeapon(self, 25);
             CActor__StartAnimation(self, 0x600, 1, 0, 0);
         }
@@ -269,7 +269,7 @@ void CEnemy__AttackPuffer(CEnemy* self)
                 ZeroVec(v);
                 SetVel(self, v);
                 if (self->effects[0]) ParticleEmitter__Kill((void*)self->effects[0]);
-                self->fireBone = 13;
+                self->weaponPart = 13;
                 CFighter__EnableWeapon(self, 1);
                 CActor__StartAnimation(self, 0x500, 0, 0, 0);
                 self->trails[0] = Attacher__AttachActorToBone(self, self->target, CActor__GetBoneById(self, head), 1, 0.0f, 0.0f);
@@ -305,9 +305,9 @@ void CEnemy__AttackAngler(CEnemy* self)
     switch (self->statePhase) {
     case 0:
         self->wantedYaw = self->targetYaw;
-        self->fireBone = 0;
-        self->unk_A34 = 0.0f;
-        self->unk_A28 = 1;
+        self->weaponPart = 0;
+        self->turnTime = 0.0f;
+        self->turnAbsolute = 1;
         self->turnOn = 1;
         CActor__StartAnimation(self, 0xB00, 1, 0, 0);
         CEnemy__SetPhase(self, 1);
@@ -347,7 +347,7 @@ void CEnemy__AttackSpiderAng(CEnemy* self)
     }
 }
 
-// Spider: fireBone is 1 up to frame 14 of the animation and 0 after it.
+// Spider: weaponPart is 1 up to frame 14 of the animation and 0 after it.
 void CEnemy__AttackSpider(CEnemy* self)
 {
     if (self->busy) return;
@@ -363,9 +363,9 @@ void CEnemy__AttackSpider(CEnemy* self)
                 CEnemy__SetPhase(self, 5);
                 SetBusy(self);
             }
-            self->fireBone = 0;
+            self->weaponPart = 0;
         } else {
-            self->fireBone = 1;
+            self->weaponPart = 1;
         }
         break;
     case 5:
@@ -385,19 +385,19 @@ void CEnemy__AttackOctopus(CEnemy* self)
     case 2:
         break;
     case 0:
-        self->unk_A28 = 1;
+        self->turnAbsolute = 1;
         self->event = 0;
         self->wantedYaw = self->targetYaw;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         self->wantedSpeed = 10.0f;
         self->turnOn = 1;
         self->busyUntil = gTime.prevTime + 2.0f;
-        self->unk_AC4 = 1;
+        self->keepMoving = 1;
         CEnemy__SetPhase(self, 1);
         break;
     case 1:
         if (self->targetDistSq > self->attackRangeSq + 25.0f || self->busyUntil < gTime.prevTime) {
-            self->unk_AC4 = 0;
+            self->keepMoving = 0;
             CEnemy__SetState(self, kEnemyApproach);
         }
         if (self->event == 1) {
@@ -478,8 +478,8 @@ void CEnemy__AttackGrunt(CEnemy* self)
     switch (self->statePhase) {
     case 0:
         self->wantedYaw = self->targetYaw;
-        self->unk_A34 = 0.0f;
-        self->unk_A28 = 1;
+        self->turnTime = 0.0f;
+        self->turnAbsolute = 1;
         CActor__StartAnimation(self, 0x500, 1, 0, 0);
         CEnemy__SetPhase(self, 1);
         SetBusy(self);
@@ -492,8 +492,8 @@ void CEnemy__AttackGrunt(CEnemy* self)
             break;
         }
         self->wantedYaw = self->targetYaw;
-        self->unk_A34 = 0.0f;
-        self->unk_A28 = 1;
+        self->turnTime = 0.0f;
+        self->turnAbsolute = 1;
         if (self->targetDistSq <= self->attackRangeSq) CEnemy__SetPhase(self, 0);
         else CEnemy__SetState(self, kEnemyApproach);
         break;
@@ -504,10 +504,10 @@ void CEnemy__AttackGrunt(CEnemy* self)
 void CEnemy__AttackImp(CEnemy* self)
 {
     switch (self->ts->threads[0]->label) {
-    case 0x900: self->fireBone = 13; break;
-    case 0xA00: self->fireBone = 20; break;
-    case 0xB00: self->fireBone = 0; break;
-    default: self->fireBone = 13; break;
+    case 0x900: self->weaponPart = 13; break;
+    case 0xA00: self->weaponPart = 20; break;
+    case 0xB00: self->weaponPart = 0; break;
+    default: self->weaponPart = 13; break;
     }
     if (self->busy) return;
     switch (self->statePhase) {
@@ -515,8 +515,8 @@ void CEnemy__AttackImp(CEnemy* self)
         break;
     case 0:
         self->wantedYaw = self->targetYaw;
-        self->unk_A34 = 0.0f;
-        self->unk_A28 = 1;
+        self->turnTime = 0.0f;
+        self->turnAbsolute = 1;
         CActor__StartAnimation(self, 0x800, 1, 0, 0);
         CEnemy__SetPhase(self, 1);
         SetBusy(self);
@@ -558,8 +558,8 @@ void CEnemy__AttackWarrior(CEnemy* self)
         to = self->goal;
         CEnemy__TurnToward(self, &to);
         self->wantedYaw = self->aimYaw;
-        self->unk_A34 = 0.2f;
-        self->unk_A28 = 1;
+        self->turnTime = 0.2f;
+        self->turnAbsolute = 1;
         CActor__StartAnimation(self, 0x900, 0, 0, 0);
         CEnemy__SetPhase(self, 5);
         SetBusy(self);

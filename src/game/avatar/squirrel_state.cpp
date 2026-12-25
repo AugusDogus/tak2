@@ -121,7 +121,7 @@ void AvatarRoamSquirrel__StartAttack(AvatarRoamSquirrel* self)
 {
     CAvatar__StartAnimation(self->avatar, ANIM_ATTACK, 0, 0, 0, 1);
     self->unk_1F8 = 0;
-    WeaponInventory__Add((char*)&self->avatar->weapons.inventory, WEAPON_ATTACK);
+    WeaponInventory__Add(&self->avatar->weapons.inventory, WEAPON_ATTACK);
     SelectWeapon(&self->avatar->weapons, WEAPON_ATTACK, 4);
     AvatarWeapons__Show(&self->avatar->weapons, 1);
     AvatarWeapons__SetCollisionEnabled((char*)&self->avatar->weapons, 1);

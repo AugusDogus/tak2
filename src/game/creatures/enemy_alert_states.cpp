@@ -188,14 +188,14 @@ extern "C" void CEnemy__AlertOctopus(CEnemy* self)
 {
     if (self->busy) return;
     self->wantedYaw = self->targetYaw;
-    self->unk_A28 = 1;
+    self->turnAbsolute = 1;
     switch (self->statePhase) {
     case 0:
         self->moveOn = 0;
         self->turnOn = 0;
         self->event = 0;
         self->wantedSpeed = 0.0f;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         if (self->effects[0] == 0) {
             self->effects[0] = (U32)ParticleEmitter__Create("OctoHover", &self->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
             SfxLoop__Stop(&self->loopSounds[0]);
@@ -232,14 +232,14 @@ extern "C" void CEnemy__AlertOctopus(CEnemy* self)
         }
         break;
     case 1:     // flies
-        if (self->unk_7E4 == 0) CEnemy__StartFlightClock(self);
+        if (self->flightStarted == 0) CEnemy__StartFlightClock(self);
         if (self->targetDistSq > self->alertDistSq + 25.0f) {
             CActor__StartAnimation(self, 0xD00, 0, 0, 0);
             CEnemy__SetPhase(self, 5);
             self->busy = 1;
             self->busySince = gTime.prevTime;
         } else if (self->targetDistSq > self->farDistSq - 25.0f) {
-            self->unk_A34 = 0.1f;
+            self->turnTime = 0.1f;
             if (Abs(self->targetTurn) < lbl_80406F88 * 90.0f) CEnemy__Accelerate(self, 3.0f, 0.1f, CEnemy__GetFlightTime(self));
             else CEnemy__Decelerate(self, 1.0f, 0.5f, CEnemy__GetFlightTime(self));
             if (self->vel.y > 0.1f) self->gravity = -9.0f;
@@ -296,8 +296,8 @@ extern "C" void CEnemy__AlertWarrior(CEnemy* self)
         }
         TurnToward(self, self->goal);
         self->wantedYaw = self->aimYaw;
-        self->unk_A28 = 1;
-        self->unk_A34 = Abs(self->aimTurn) * 0.125f;
+        self->turnAbsolute = 1;
+        self->turnTime = Abs(self->aimTurn) * 0.125f;
         CActor__StartAnimation(self, 0x600, 0, 0, 0);
         CEnemy__SetPhase(self, 1);
         self->busy = 1;
@@ -312,8 +312,8 @@ extern "C" void CEnemy__AlertWarrior(CEnemy* self)
         if (!self->isStationary) {
             TurnToward(self, self->goal);
             self->wantedYaw = self->aimYaw;
-            self->unk_A28 = 1;
-            self->unk_A34 = 0.0f;
+            self->turnAbsolute = 1;
+            self->turnTime = 0.0f;
             self->turnOn = 1;
             if (self->targetDistSq <= self->attackRangeSq) {
                 CEnemy__SetState(self, kStateApproach);

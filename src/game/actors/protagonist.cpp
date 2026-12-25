@@ -1,5 +1,4 @@
 // CProtagonist, the actor that collides with others: its box and bone volumes, attachment to other actors, saving.
-#define OWNS_8025013C
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/actor_mgr.h"
@@ -14,11 +13,6 @@ extern "C" {
 float fabsf(float);
 void EnterProtagonists(CActorMgr* mgr, CProtagonist* actor) asm("Cast__ToProtagonist");
 void LeaveProtagonists(CActorMgr* mgr, CProtagonist* actor) asm("Cast__ToNonProtagonist");
-
-void CProtagonist__NotifyMovedTree(CProtagonist* self);
-int CProtagonist__AddBoneVolume(CProtagonist* self, Bone* bone, const Aabb* bounds);
-void CProtagonist__UpdateVolumes(CProtagonist* self);
-int CProtagonist__OwnSaveSize(CProtagonist* self);
 }
 
 inline void* operator new(unsigned, void* at) { return at; }

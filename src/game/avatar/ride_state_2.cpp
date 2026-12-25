@@ -206,7 +206,7 @@ void AvatarMountState_36BC58::AfterSteps()
     if (mode->mount && !unk_190) {
         speed = 0.0f;
         if (AvatarModeMount__IsMover(mode) && GetCreature(mode)->actorType != ACTOR_BOAR)
-            CSimple__SetRotVel((char*)GetCreature(mode), &lbl_803D613C.x);
+            CSimple__SetRotVel(GetCreature(mode), &lbl_803D613C);
     }
     AvatarRideState__UpdateHint(this);
 }

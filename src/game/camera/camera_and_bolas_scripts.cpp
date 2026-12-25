@@ -104,8 +104,8 @@ void BolasGrapnelPull(ts_Actor* ts, int thread) {
         } else {
             Vec3f goal = avatar->pos;
             MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C, 2.0f, &avatar->pos, &goal);
-            if (above > 0.5f) CMover__JumpTo((char*)target, &goal, 6.0f);
-            else CMover__JumpTo((char*)target, &goal, 3.0f);
+            if (above > 0.5f) CMover__JumpTo((CMover*)(void*)target, &goal, 6.0f);
+            else CMover__JumpTo((CMover*)(void*)target, &goal, 3.0f);
         }
         break;
     case ACTOR_BLOBBIE:

@@ -1,5 +1,4 @@
 // CWeapon, the rigid body of a missile: box, mass and inertia, launch, lift and damping.
-#define OWNS_80080204
 #include "game/functions.h"
 #include "game/missile.h"
 #include "game/model.h"
@@ -8,7 +7,6 @@
 
 extern "C" {
 int PlaySound(const char* name, CActor* actor, int, float volume) asm("Sfx__Play3DDefault");
-int CWeapon__GetRecordSize(CWeapon* self);
 }
 
 CWeapon::CWeapon(const TypeId& type) : CRigidBody(type)

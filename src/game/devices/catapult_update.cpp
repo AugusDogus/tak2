@@ -69,10 +69,10 @@ static inline void* Dust(const Wheel& wheel) { return (void*)wheel.dust; }
 static inline int IsAnimating(const CCatapult* self) { return self->ts->scriptFlags & kScriptPlaying; }
 static inline void LoadWeapon(CCatapult* self, int type)
 {
-    WeaponInventory__Add((char*)&self->weapons, type);
+    WeaponInventory__Add(&self->weapons, type);
     WeaponInventory__Select(&self->weapons, type);
 }
-static inline Weapon* CurrentWeapon(CCatapult* self) { return (Weapon*)WeaponInventory__GetCurrent((char*)&self->weapons, 0); }
+static inline Weapon* CurrentWeapon(CCatapult* self) { return (Weapon*)WeaponInventory__GetCurrent(&self->weapons, 0); }
 
 // One frame: tension display, driving with the pad of the driver, firing, brakes, sounds. Juju makes the engine and the
 // shot stronger while the driver has enough of it.
@@ -290,7 +290,7 @@ void CCatapult__UpdatePlatform(CCatapult* self)
     old = (CSimple*)(CActor*)self->platform;
     if (old) {
         old->ProtagonistOn(self);
-        CProtagonist__AttachTo(self, self->platform);
+        CProtagonist__AttachTo(self, (CProtagonist*)self->platform);
         self->platform->deathEvents |= EVENT_TO_ACTORS;
     }
 }
@@ -433,14 +433,14 @@ void CCatapult__GetSeatPosition(CCatapult* self, Vec3f* out)
 void CCatapult__ShowWeapon(CCatapult* self)
 {
     Weapon* weapon = CurrentWeapon(self);
-    if (weapon) Weapon__Show((char*)weapon);
+    if (weapon) Weapon__Show(weapon);
 }
 
 // Hides it.
 void CCatapult__HideWeapon(CCatapult* self)
 {
     Weapon* weapon = CurrentWeapon(self);
-    if (weapon) Weapon__Hide((char*)weapon);
+    if (weapon) Weapon__Hide(weapon);
 }
 
 // Lets the stone go forward, or backwards. The shot leaves with the next Actor_v12.

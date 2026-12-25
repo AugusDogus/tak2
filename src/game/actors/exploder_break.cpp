@@ -666,7 +666,7 @@ void CExploder__SpawnContents(CExploder* self)
         Vec3f vel;
         ZeroVec(vel);
         SetY(vel, 4.0f);
-        Pickup__SpawnFeather(&self->CActor::pos, &vel, self->visibilitySet, -1, 10.0f);
+        Pickup__SpawnFeather(self->CActor::pos, vel, self->visibilitySet, -1, 10.0f);
         break;
     }
     case 0x57: {
@@ -806,7 +806,7 @@ void CExploder__DropFeathers(CExploder* self, int count, const Vec3f& vel)
             Self(at).z = ScatterZ(self->Pos().z, sign);
             Self(at).y = self->Pos().y - 1.0f;
         }
-        Pickup__SpawnFeather(&at, (Vec3f*)&vel, self->visibilitySet, -1, 10.0f);
+        Pickup__SpawnFeather(at, vel, self->visibilitySet, -1, 10.0f);
     }
 }
 
@@ -841,7 +841,7 @@ void CExploder__ScatterFeathers(CExploder* self, int count)
             at.z = ScatterZ(self->Pos().z, sign);
             at.y = self->Pos().y - 1.0f;
         }
-        Pickup__SpawnFeather(&at, &vel, self->visibilitySet, -1, 10.0f);
+        Pickup__SpawnFeather(at, vel, self->visibilitySet, -1, 10.0f);
     }
 }
 }

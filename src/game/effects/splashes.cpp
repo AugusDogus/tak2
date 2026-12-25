@@ -81,7 +81,7 @@ int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
         Mtx33 rot;
         rot.SetIdentity();
         CActor__Place((char*)actor, pos, &rot);
-        CSimple__SetName((char*)actor, model);
+        CSimple__SetName(actor, model);
         actor->Simple_v45();
         actor->actorType = ActorTypeIdFromName("Splash");
         Flags category = ActorTypeCategoryFromName("Splash");
@@ -104,7 +104,7 @@ int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
         CSimple__SetAlpha(actor, 0.0f);
         CSimple__AlphaToTarget(actor, 1.0f, 0.1f, 0);
         actor->fadeOutTime = 0.1f;
-        CSimple__SetFadeOutBeforeRemoval((char*)actor, 1);
+        CSimple__SetFadeOutBeforeRemoval(actor, 1);
         CActor__MarkForDeath(actor, 0.5f);
     }
     ParticleEffect__Spawn(lbl_803A0238[kind], pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);

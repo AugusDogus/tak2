@@ -81,7 +81,7 @@ void AvatarRoamChicken__DropEgg(AvatarRoamChicken* self)
         Vec3f direction(0.0f, 0.0f, 4.25f);
         PlayFollowingSound("egg_squirt1", self->avatar, 0);
         int hand = 10;
-        WeaponInventory__Add((char*)&self->avatar->weapons.inventory, 0x36);
+        WeaponInventory__Add(&self->avatar->weapons.inventory, 0x36);
         AvatarWeapons* weapons = &self->avatar->weapons;
         WeaponInventory__Select(&weapons->inventory, 0x36);
         weapons->hand = hand;

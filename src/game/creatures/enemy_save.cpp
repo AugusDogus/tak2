@@ -49,12 +49,12 @@ struct EnemySettings {              // 0x824
 SIZE_CHECK(EnemySettings, 0xE4);
 struct EnemyStateBlock { S32 words[20]; };      // 0x928, state to stateFlags
 struct EnemyAimBlock { S32 words[6]; };         // 0x978, aim to aimDistSq
-struct EnemyMoveBlock { S32 words[6]; };        // 0xA20, moveOn to unk_A34
+struct EnemyMoveBlock { S32 words[6]; };        // 0xA20, moveOn to turnTime
 struct EnemyHitBlock { S32 words[16]; };        // 0xA38, hit
 
 // Saved part of an enemy, before the part of CFighter.
 struct EnemyRecord {
-    F32 moveSpeed;
+    F32 flightStart;
     EnemySettings settings;         // 0x004
     EnemyStateBlock state;          // 0x0E8
     EnemyAimBlock aim;              // 0x138
@@ -65,7 +65,7 @@ struct EnemyRecord {
     F32 height;                     // 0x1C0
     Vec3f halfSize;                 // 0x1C4
     S32 namedPoint;                 // 0x1D0
-    S32 unk_1D4;
+    S32 keepMoving;
     char happySpawner[0x38];        // 0x1D8
 };
 SIZE_CHECK(EnemyRecord, 0x210);
@@ -86,7 +86,7 @@ int CEnemy::Actor_v23(void* data, int save)
 {
     EnemyRecord* record = (EnemyRecord*)data;
     if (save) {
-        record->moveSpeed = moveSpeed;
+        record->flightStart = flightStart;
         record->settings = (EnemySettings&)kind;
         record->settings.holding = 0;
         record->settings.effects[0] = 0;
@@ -105,12 +105,12 @@ int CEnemy::Actor_v23(void* data, int save)
         record->home = home;
         record->startPos = startPos;
         record->namedPoint = namedPoint;
-        record->unk_1D4 = unk_AC4;
+        record->keepMoving = keepMoving;
         record->height = height;
         record->halfSize = halfSize;
         strcpy(record->happySpawner, happySpawner);
     } else {
-        moveSpeed = record->moveSpeed;
+        flightStart = record->flightStart;
         (EnemySettings&)kind = record->settings;
         (EnemyHitBlock&)hit = record->hit;
         (EnemyMoveBlock&)moveOn = record->move;
@@ -119,7 +119,7 @@ int CEnemy::Actor_v23(void* data, int save)
         home = record->home;
         startPos = record->startPos;
         namedPoint = record->namedPoint;
-        unk_AC4 = record->unk_1D4;
+        keepMoving = record->keepMoving;
         height = record->height;
         CEnemy__SetBoxFromVector(this, &record->halfSize, height);
         strcpy(happySpawner, record->happySpawner);
@@ -184,7 +184,7 @@ int CEnemy__SetBox(CEnemy* self, float x, float y, float z, float height)
     Vec3f center(0.0f, height, 0.0f);
     self->halfSize.Set(x, y, z);
     self->height = height;
-    CSimple__SetBoxSize((char*)self, x, y, z);
+    CSimple__SetBoxSize(self, x, y, z);
     if (height != NO_HEIGHT) {
         self->obbCenterLocal = center;
         SetObbCenter(self, self->obbCenterLocal * self->rot + self->CActor::pos);
@@ -200,7 +200,7 @@ void CEnemy__SetBoxFromVector(CEnemy* self, const Vec3f* halfSize, float height)
     if (halfSize->Length() <= 0.0f) return;
     self->halfSize = *halfSize;
     self->height = height;
-    CSimple__SetBoxSize((char*)self, halfSize->x, halfSize->y, halfSize->z);
+    CSimple__SetBoxSize(self, halfSize->x, halfSize->y, halfSize->z);
     if (height == NO_HEIGHT) return;
     self->obbCenterLocal = center;
     MoveObbCenter(self);

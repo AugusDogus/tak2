@@ -338,13 +338,13 @@ void CutsceneCommand__Release(CutsceneCommand* self)
                 }
             } else if (flags & kCommandRestoreStart) {
                 self->actor->pos = self->startPos;
-                CSimple__SetAngles((char*)self->actor, &self->startAngles.x);
+                CSimple__SetAngles((CSimple*)self->actor, &self->startAngles);
             } else {
                 Vec3f v = self->actor->ts->mtx.Pos();
                 self->actor->pos = v;
                 self->actor->ts->mtx.GetRot(self->actor->rot);
                 Matrix3__ToEulerAngles(&self->actor->rot, &v);
-                CSimple__SetAngles((char*)self->actor, &v.x);
+                CSimple__SetAngles((CSimple*)self->actor, &v);
             }
         }
         self->actor->Actor_v11(0);
@@ -361,7 +361,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
         if ((self->flags & kCommandRestorePose) && self->actor->ts->skeleton) Bone__ResetHierarchyAndUpdate(CActor__GetBoneById(self->actor, 0));
         Instance__SetScriptPaused(self->actor->ts, 0, -1);
         CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_CUTSCENE_RELEASED, 0, 0, self->actor);
-        if (self->flags & kCommandWasProtagonist) CProtagonist__EnableCollision(self->actor);
+        if (self->flags & kCommandWasProtagonist) CProtagonist__EnableCollision((CProtagonist*)self->actor);
         CSimple* simple = (CSimple*)(CActor*)self->actor;
         if (IsType(simple, kClass_Simple)) {
             simple->envActiveLocked = 0;

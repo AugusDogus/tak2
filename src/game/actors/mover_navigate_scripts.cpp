@@ -7,8 +7,6 @@
 
 extern "C" {
 int CreateNavigator(CMover* mover) asm("CMover__EnsureNavigator");      // unless it has one
-int Navigate(MoverNavigator* nav) asm("MoverNavigator__Update");
-int IsCliffAhead(MoverNavigator* nav) asm("MoverNavigator__IsCliffAhead");
 }
 
 static inline CMover* Mover(ts_Actor* ts) { return (CMover*)ts->actorInfo.actor; }
@@ -83,7 +81,7 @@ void Mover__SetNavigateTargetAdjust(ts_Actor* ts, int thread) {
 // One step on the way. Pushes 0 while it is under way, 1 when it has arrived, 2 when it is within the radius of the target, 3
 // when it has stopped at a cliff.
 void Mover__Navigate(ts_Actor* ts, int thread) {
-    ts_PushInt(ts, thread, Navigate(Mover(ts)->navigator));
+    ts_PushInt(ts, thread, MoverNavigator__Update(Mover(ts)->navigator));
 }
 
 // Pushes 1 if the mover can go straight to an actor, or to the point (x, z) if there is none. The probes are as long as the
@@ -109,7 +107,7 @@ void Mover__IsPathClear(ts_Actor* ts, int thread) {
     float heading = Atan2N(dx, dz);
     int clear = MoverNavigator__ProbeDirection(mover->navigator, heading, length, 0);
     SetTarget(mover->navigator, 0);
-    mover->navigator->unk_C = 0;
+    mover->navigator->targetPoint = 0;
     SetAuxIgnore(mover->navigator, 0, 0);
     ts_PushInt(ts, thread, clear);
 }
@@ -118,7 +116,7 @@ void Mover__IsPathClear(ts_Actor* ts, int thread) {
 void Mover__CheckForCliff(ts_Actor* ts, int thread) {
     CMover* mover = Mover(ts);
     CreateNavigator(mover);
-    ts_PushInt(ts, thread, IsCliffAhead(mover->navigator));
+    ts_PushInt(ts, thread, MoverNavigator__IsCliffAhead(mover->navigator));
 }
 
 // Throws the mover to a point with the given vertical speed. Pushes the time of flight in seconds.

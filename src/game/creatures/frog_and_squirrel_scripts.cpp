@@ -477,7 +477,7 @@ void Frog__RunAlongCircle(ts_Actor* ts, int thread)
     }
     Pos(self).x = X(middle) + r * sinf(angle);
     Pos(self).z = Z(middle) + r * cosf(angle);
-    CSimple__SetAngleY(self, yaw);
+    CSimple__SetAngleY((CSimple*)self, yaw);
     int far = 0;
     if (Abs(WrapPi(angle - otherAngle)) > Rad(150.0f)) far = 1;
     ts_PushInt(ts, thread, far);

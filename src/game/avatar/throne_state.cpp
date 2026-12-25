@@ -77,8 +77,8 @@ void AvatarMountState_36B560::AvatarState_v13()
 void AvatarMountState_36B560::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
-    CAvatar__StartAnimation(avatar, ANIM_RIDE_THRONE, 1, 1, 0, 1);
-    CProtagonist__AttachTo(avatar, mode->mount);
+    CAvatar__StartAnimation(avatar, 0x2E00, 1, 1, 0, 1);
+    CProtagonist__AttachTo(avatar, (CProtagonist*)mode->mount);
     CNutcracker* throne = Throne(this);
     CNutcracker__StartRide(throne, (ControllerMap*)CAvatar__GetControllerMap((char*)avatar));
     GetMountedMover(mode)->rider = (CMover*)(CActor*)avatar;

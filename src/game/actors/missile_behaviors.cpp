@@ -44,8 +44,6 @@ extern F32 lbl_80406F8C;                // 180 / pi
 
 void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
 void SendEventTo(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
-int Inventory_Add(WeaponInventory* inventory, int type) asm("WeaponInventory__Add");
-Weapon* Inventory_Select(WeaponInventory* inventory, int type) asm("WeaponInventory__Select");
 CMissile* Weapon_Launch(WeaponDef* def, Mtx33* rot, Vec3f* start, Vec3f* vel, Vec3f* angVel, CActor* owner, Weapon* weapon,
                         Vec3f* target, int) asm("ProjectileWeaponDef__FireMissile");
 CEnemy* CreateActor(const char* type, const char* model, const char*, const char*, Vec3f* pos, int visibilitySet, float yaw)
@@ -148,8 +146,8 @@ extern "C" void Merv__FireTripleShot(CAvatar* owner, Vec3f* pos, CActor* bomb)
     Vec3f places[3];
     spin.x = 0.0f; spin.y = 0.0f; spin.z = 0.0f;
     rot.SetIdentity();
-    Inventory_Add(inventory, kMissileMervShot);
-    Weapon* weapon = Inventory_Select(inventory, kMissileMervShot);
+    WeaponInventory__Add(inventory, kMissileMervShot);
+    Weapon* weapon = WeaponInventory__Select(inventory, kMissileMervShot);
     WeaponDef* def = weapon->def;
     for (i = 0; i < 3; i++) targets[i] = 0;
     float firstYaw;
@@ -293,8 +291,8 @@ extern "C" void CMissile__ThrowBackAcorn(CMissile* self, Vec3f* point, Vec3f* no
     Vec3f spin;
     if (!IsType(hit, kClass_Avatar)) return;
     WeaponInventory* inventory = &((CAvatar*)hit)->weapons.inventory;
-    Inventory_Add(inventory, kMissileReturnedAcorn);
-    Weapon* weapon = Inventory_Select(inventory, kMissileReturnedAcorn);
+    WeaponInventory__Add(inventory, kMissileReturnedAcorn);
+    Weapon* weapon = WeaponInventory__Select(inventory, kMissileReturnedAcorn);
     WeaponDef* def = weapon->def;
     Vec3f aim = self->owner->pos;
     aim.y += 0.6f;
@@ -665,7 +663,7 @@ extern "C" void CMissile__Impact(CMissile* self, Vec3f* point, Vec3f* normal, CA
     }
     if (self->weapon->deflected == 1 && CMissile__Deflect(self, point, normal, hit, type)) return;
     CActor__Place((char*)self, &self->pos, &self->rot);
-    Actor__PlaySound3D((char*)self, (int)PORT_ADDR(self->def->hitSound), 1.0f);
+    Actor__PlaySound3D(self, PORT_ADDR(self->def->hitSound), 1.0f);
     if (self->carried) {
         SendEvent(&gEvents, 0x50, 0, self, self->carried);
         CPickup* pickup = self->carried;

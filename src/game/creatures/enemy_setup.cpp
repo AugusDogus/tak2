@@ -40,11 +40,11 @@ CEnemy::CEnemy() : CFighter(kClass_Enemy[0]), hitBy(8, 8)
     int i;
     for (i = 4; i != -1; i--) {}
     for (i = 4; i != -1; i--) {}
-    unk_AC8 = 0;
+    madeBySpawner = 0;
     loopSounds[0] = 0;
     loopSounds[1] = 0;
     group = 0;
-    unk_A78 = 0;
+    pieces = 0;
     eyeGlow[0] = 0;
     eyeGlow[1] = 0;
     EnemyHit* lastHit = &hit;   // taken here for the order of the address computations
@@ -53,9 +53,9 @@ CEnemy::CEnemy() : CFighter(kClass_Enemy[0]), hitBy(8, 8)
     memset(happySpawner, 0, 50);
     memset(patrolPath, 0, 50);
     wantedSpeed = 0.0f;
-    unk_820 = 0;
+    spawner = 0;
     holding = 0;
-    unk_A1C = 0;
+    effectsShown = 0;
 }
 
 // One step of the spring of the avatar's head size, which starts again at a small size when it overshoots.
@@ -92,7 +92,7 @@ CEnemy::~CEnemy()
         if (head != 0) Bone__SetScale(head, avatar->headScale);
     }
     if (group != 0) CEnemy__LeaveGroup((char*)this);
-    if (unk_820 != 0) unk_820 = 0;
+    if (spawner != 0) spawner = 0;
     SfxLoop__Stop(&loopSounds[0]);
     SfxLoop__Stop(&loopSounds[1]);
     if (effects[0] != 0) ParticleEmitter__Kill((void*)effects[0]);
@@ -102,7 +102,7 @@ CEnemy::~CEnemy()
 static inline void SetScale(CEnemy* self, Vec3f& v, float scale)
 {
     v.z = v.y = v.x = scale;
-    CSimple__SetSourceScale((char*)self, &v);
+    CSimple__SetSourceScale(self, &v);
 }
 
 // Setup: reads the settings, loads the animations, and attaches the shield of a grunt, the mana of anglers and the eye glow.
@@ -126,20 +126,20 @@ int CEnemy::Simple_v45()
             s.x = RANDOM(0.85f, 1.25f);
             s.y = RANDOM(0.85f, 1.25f);
             s.z = s.x;
-            CSimple__SetSourceScale((char*)this, &s);
+            CSimple__SetSourceScale(this, &s);
         } else {
             SetScale(this, v, 1.0f);
         }
         if (kind == ENEMY_HAPPY && patrol != 0) SetScale(this, v, scaleHappy);
         CEnemy__JoinGroup((char*)this);
         if (kind == ENEMY_NONE) return 0;
-        unk_8F0 = 0;
+        eagle = 0;
         CActor__LoadMotionFrom(this, lbl_803A13B0[kind].path, lbl_803A13B0[kind].animations, lbl_803A13B0[kind].animScript,
                     lbl_803A13B0[kind].scriptEntry, 0, 0xFFFF);
         stateLocked = 0;
         CEnemy__SetState(this, 0);
         event = -1;
-        unk_948 = -1.0f;
+        stateValue = -1.0f;
         partner = 0;
         moveOn = 0;
         turnOn = 0;
@@ -183,23 +183,23 @@ int CEnemy::Simple_v45()
         CEnemy__TakeWeapon((char*)this);
         light.baseAmbient = SceneLights__GetAmbientColor();
         CActor__SetLightSource(this, 1);
-        unk_AC4 = 0;
+        keepMoving = 0;
         if (kind == ENEMY_GRUNT) {
             lbl_804050C4 = CActor__GetBoneMatrixAlt(this, "brow");
-            eyeGlowOn = 1;
+            hasEyeGlow = 1;
             int i;
             for (i = 0; i < 2; i++) {
                 eyeGlow[i] = (void*)Particle__SpawnOwned("WoodyEyeGlow", 0, 0, 0, 0, 0, 0, 1.0f, 1.0f);
-                if (eyeGlow[i] == 0) eyeGlowOn = 0;
+                if (eyeGlow[i] == 0) hasEyeGlow = 0;
             }
-            if (eyeGlowOn == 0) {
+            if (hasEyeGlow == 0) {
                 for (i = 0; i < 2; i++)
                     if (eyeGlow[i] != 0) Particle__KillOwned(eyeGlow[i], 0);
             }
-            if (eyeGlowOn != 0) {
+            if (hasEyeGlow != 0) {
                 Particle_SetColor((unsigned)(void*)eyeGlow[0], lbl_804050CC);
                 Particle_SetColor((unsigned)(void*)eyeGlow[1], lbl_804050CC);
-                unk_AD8 = 0;
+                eyeGlowShown = 0;
             }
         }
         if (kind == ENEMY_HAPPY) event = 0;

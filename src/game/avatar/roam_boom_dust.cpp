@@ -59,7 +59,7 @@ void AvatarRoamBoomDust::Begin()
         AvatarModeRoam__StartStandard(mode);
         return;
     }
-    CProtagonist__DisableCollision(carried);
+    CProtagonist__DisableCollision((CProtagonist*)carried);
     carried->ts->state |= kNoReceiveShadows;
     carried->ts->scriptFlags &= ~1u;
     carried->deathEvents |= EVENT_TO_AVATARS;
@@ -110,7 +110,7 @@ void AvatarRoamBoomDust::Think()
     if (carried) {
         if ((carried->ts->scriptFlags & 1) == 0) carried->ts->players[0].frame = avatar->ts->players[0].frame;
         carried->pos = avatar->pos;
-        CSimple__SetAngleY(carried, avatar->yaw);
+        CSimple__SetAngleY((CSimple*)carried, avatar->yaw);
     }
     if (slowed == 0 && CurrentAnimation(avatar) != ANIM_CARRY_LIFT) {
         avatar->tuning.minCollisionNow.front = 1.1f;
@@ -164,7 +164,7 @@ void AvatarRoamBoomDust::Think()
             Vec3f p = avatar->pos + forward * 0.6f;
             carried->pos = p;
             ZeroVec(carried->vel);
-            CProtagonist__EnableCollision(carried);
+            CProtagonist__EnableCollision((CProtagonist*)carried);
             carried->ts->state &= 0x7f;   // without kNoReceiveShadows
             CQueryXZ query;
             query.includeMask = kLayerC0000000;

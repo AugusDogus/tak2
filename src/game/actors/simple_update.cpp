@@ -1,5 +1,4 @@
 // The update of CSimple: turning, scaling and fading in time, its bounding box, its carrier, its events and its shadow.
-#define OWNS_80206BE4
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/engine.h"
@@ -75,13 +74,6 @@ int DeleteShadow(void* mgr, GP(void)* shadow) asm("Render__DeleteShadow");
 
 // sqrtf as an ordinary call, not the built-in function: CSimple__UpdateInstanceBounds needs it.
 float SquareRoot(float) asm("sqrtf");
-
-int CSimple__AngleReached(CSimple* self, float target, float from, float now);
-void CSimple__UpdateInstanceBounds(CSimple* self);
-void CSimple__UpdateObb(CSimple* self);
-void CSimple__UpdateObbFromVolumes(CSimple* self, int force, int exact);
-void CSimple__SendTouchEvents(CSimple* self, Vec3f* pos, Vec3f* normal, int surface, CActor* other);
-void CSimple__UpdateCollisionMask(CSimple* self);
 }
 
 static inline int IsNonZero(const Vec3f& v)
@@ -446,7 +438,7 @@ void CSimple__SetCarrier(CSimple* self, CActor* carrier, U8 bone, float blend)
         float mine = Yaw(b);
         self->carrierYaw = WrapPi(mine - theirs);
         self->alignToCarrier = 0.0f;
-        CProtagonist__AttachTo(self, carrier);
+        CProtagonist__AttachTo(self, (CProtagonist*)carrier);
         if (self->shadow) FadeShadow(gShadows, self->shadow, 0.0f, 1.0f);
     } else {
         if (self->carrier && !IsType(self->carrier, kClass_Simple)) {

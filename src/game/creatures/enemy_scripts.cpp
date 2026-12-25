@@ -108,7 +108,7 @@ void Enemy__KillAllSpawned() {
     ActorListNode* n = gActorMgr->protagonists.Next(0);
     while (n) {
         CEnemy* enemy = (CEnemy*)(CActor*)n->actor;
-        if (IsType(enemy, kClass_Enemy) && enemy->unk_864 == 1) CActor__MarkForDeath(enemy, 0.0f);
+        if (IsType(enemy, kClass_Enemy) && enemy->spawned == 1) CActor__MarkForDeath(enemy, 0.0f);
         n = gActorMgr->protagonists.Next(n);
     }
 }

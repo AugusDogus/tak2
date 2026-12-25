@@ -1,5 +1,4 @@
 // Weapons that fire missiles: their definition, the shot, the held weapon, and how a missile in flight is saved.
-#define OWNS_80080204
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/avatar.h"
@@ -29,13 +28,6 @@ int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, 
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 void SendEvent(CEventDispatcher* to, int id, void* data, CActor* sender, EventHandler* receiver) asm("CEventDispatcher__Send");
 void SendEventTo(CEventDispatcher* to, int id, void* data, CActor* sender, CActor* receiver) asm("CEventDispatcher__SendTo");
-
-int CMissile__GetRecordSize(CMissile* self);
-int CWeapon__GetSaveSize(CWeapon* self);
-CMissile* ProjectileWeaponDef__FireMissile(ProjectileWeaponDef* def, Mtx33* rot, Vec3f* start, Vec3f* velocity, const Vec3f& angVel, CActor* owner, Weapon* weapon,
-                      Vec3f* target, int keepSpeed);
-void CWeapon__Launch(CWeapon* self, const Mtx33* rot, const Vec3f* pos, const Vec3f* vel, const Vec3f* angVel);
-void Actor__PlaySound3D(CActor* self, const char* sound, float volume);
 }
 
 static inline void* operator new(unsigned size, int alignment) throw() { return MemAlloc(size, alignment); }
@@ -273,7 +265,7 @@ extern "C" void ProjectileWeapon__Update(ProjectileWeapon* self, CActor* owner, 
     Mtx33 barrel;
     Mtx33 rot;
     Vec3f start;
-    if (!Weapon__UpdatePose(self, (char*)owner, part, &barrel, &rot, &start, ticks, (int*)&unused)) return;
+    if (!Weapon__UpdatePose(self, owner, part, (Mat33*)&barrel, (Mat33*)&rot, &start, ticks, &unused)) return;
     if (owner->ts->players[0].frame <= ((ProjectileWeaponDef*)(WeaponDef*)self->def)->launchFrame && !*fire) return;
     ProjectileWeaponDef* d = (ProjectileWeaponDef*)(WeaponDef*)self->def;
     Vec3f v;
@@ -318,7 +310,7 @@ extern "C" void ProjectileWeapon__Update(ProjectileWeapon* self, CActor* owner, 
         } while (reserve < 0.0f);
     }
     ProjectileWeaponDef__FireMissile(d, &rot, &start, &v, Vec3f(0.0f, 0.0f, 0.0f), owner, self, target, keepSpeed);
-    Weapon__Hide((char*)self);
+    Weapon__Hide(self);
 }
 
 // The missiles of this owner or weapon forget who fired them and are removed.

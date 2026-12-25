@@ -1,5 +1,4 @@
 // Weapons: definitions, the weapon in the hand of its holder, the inventory of a holder, and the registry of all definitions.
-#define OWNS_800846A0
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/chain.h"
@@ -68,18 +67,6 @@ template <int N> struct ColliderBuffer : Colliders {
 extern "C" {
 Vec3f GetBoneStart(void* actor, int bone) asm("CActor__GetBoneStartPos");
 void SortPointers(void*, int, int, int (*)(const void*, const void*)) asm("qsort");
-
-void Weapon__Hide(Weapon* self);
-int Weapon__IsHidden(Weapon* self);
-Vec3f Weapon__GetBonePos(Weapon* self, CActor* owner, int part, U8* boneOut);
-Weapon* WeaponInventory__SelectNext(WeaponInventory* self);
-int WeaponInventory__FindEmptySlot(WeaponInventory* self);
-int WeaponInventory__FindSlot(WeaponInventory* self, int type);
-int WeaponInventory__Refill(WeaponInventory* self, int slot);
-WeaponDef* WeaponRegistry__Find(WeaponRegistry* self, U32 type);
-Weapon* WeaponRegistry__CreateWeapon(WeaponRegistry* self, int type);
-void WeaponRegistry__DestroyWeapon(WeaponRegistry* self, GP(Weapon)* slot);
-int WeaponRegistry__CompareTypes(const void* a, const void* b);
 }
 
 // ---- Definitions ----

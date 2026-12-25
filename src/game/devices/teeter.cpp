@@ -106,7 +106,7 @@ void CTeeter::ProtagonistOn(CActor* who)
         if (hasTarget) {
             CMover* rider = (CMover*)(CActor*)riders[i];
             if (IsType(rider, kClass_Mover) && !rider->ballistic.active && riderLever * lever < 0.0f)
-                CMover__JumpTo((char*)rider, &targetPos, targetYVel);
+                CMover__JumpTo(rider, &targetPos, targetYVel);
         }
     }
     if (riderCount < kMaxTeeterRiders) {

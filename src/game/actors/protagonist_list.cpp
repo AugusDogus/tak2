@@ -1,5 +1,4 @@
-// Movement of the protagonists that no other moving actor can reach: each one alone against the terrain and the static world.
-#define OWNS_8025013C
+// ProtagonistList: moves the protagonists that no other moving actor can reach, each one alone against the terrain and the static world.
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/pool.h"
@@ -17,10 +16,6 @@ enum {
 extern "C" {
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_8037FE78[];             // vtable of Contact
-
-unsigned ProtagonistList__ResolveStaticContacts(ProtagonistList* self, CProtagonist* actor, GP(PooledListChunk)* out);
-void ProtagonistList__ReportContacts(ProtagonistList* self, CProtagonist* actor, PooledListChunk* contacts);
-Contact* ProtagonistList__ChainContacts(ProtagonistList* self, PooledListChunk* contacts, CStageEntity* a, CStageEntity* b);
 }
 
 // Not near enough to be updated.

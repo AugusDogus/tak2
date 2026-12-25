@@ -64,8 +64,8 @@ enum {
 };
 
 // The point of the hit and the position of the attacker: EnemyHit has these two names the wrong way round.
-#define HIT_FROM(enemy) OFF(Vec3f, enemy, 0xA54)
-#define HIT_POINT(enemy) OFF(Vec3f, enemy, 0xA6C)
+#define HIT_FROM(enemy) (enemy)->hit.from
+#define HIT_POINT(enemy) (enemy)->hit.point
 
 extern "C" {
 extern F32 lbl_80406F70;                // pi / 2
@@ -162,10 +162,10 @@ void CEnemy__SetPhase(CEnemy* self, int phase)
     if (phase == old) return;
     if (phase == 0) {
         old = -1;
-        OFF(S32, self, 0x938) = old;
+        self->unk_938 = old;
     }
     self->statePhase = phase;
-    OFF(S32, self, 0x93C) = old;
+    self->prevStatePhase = old;
 }
 
 void CEnemy__SetPartner(CEnemy* self, CEnemy* partner) { self->partner = partner; }
@@ -177,8 +177,8 @@ void CEnemy__ApplyMovement(CEnemy* self)
 {
     if (self->moveOn && self->wantedSpeed != 0.0f) CMover__MoveForward(self, self->wantedSpeed);
     if (self->turnOn) {
-        if (self->unk_A28) CSimple__RotateToYAngle(self, self->wantedYaw, self->unk_A34, 0.0f);
-        else CSimple__RotateToYAngleRelative(self, self->wantedYaw, self->unk_A34, 0.0f);
+        if (self->turnAbsolute) CSimple__RotateToYAngle(self, self->wantedYaw, self->turnTime, 0.0f);
+        else CSimple__RotateToYAngleRelative(self, self->wantedYaw, self->turnTime, 0.0f);
         self->turnOn = 0;
     }
 }
@@ -255,21 +255,21 @@ void CEnemy__RecordHit(CEnemy* self, CActor* by, Vec3f* normal, Vec3f* point, We
     self->hit.normal = *normal;
     HIT_POINT(self) = *point;
     if (kind == kHitAcorn) {
-        self->hit.unk_8 = 0;
-        self->hit.type = 0;
+        self->hit.byEnemy = 0;
+        self->hit.byAvatar = 0;
         self->hit.strength = 0;
-        self->hit.unk_C = 0;
-        self->hit.unk_10 = 0;
+        self->hit.breaksShield = 0;
+        self->hit.pushes = 0;
     } else if (IsType(by, kClass_Enemy)) {
-        self->hit.unk_8 = 1;
-        self->hit.type = 0;
-        self->hit.unk_C = 0;
+        self->hit.byEnemy = 1;
+        self->hit.byAvatar = 0;
+        self->hit.breaksShield = 0;
         self->hit.strength = 1;
-        self->hit.unk_10 = 0;
+        self->hit.pushes = 0;
     } else if (IsType(by, kClass_Avatar)) {
         CAvatar* avatar = (CAvatar*)by;
-        self->hit.unk_8 = 0;
-        self->hit.type = 1;
+        self->hit.byEnemy = 0;
+        self->hit.byAvatar = 1;
         U32 flags = avatar->hitFlags;
         if (flags & 4) {
             self->hit.strength = 4;
@@ -279,14 +279,14 @@ void CEnemy__RecordHit(CEnemy* self, CActor* by, Vec3f* normal, Vec3f* point, We
             ShakeCamera(0.5f, 0.25f, 20.0f, 2.0f, 10.0f, gCameraMgr, self->CActor::pos);
             self->hit.strength = 2;
         }
-        if (avatar->hitFlags & 8) self->hit.unk_C = 1; else self->hit.unk_C = 0;
-        if (avatar->hitFlags & 0x10) self->hit.unk_10 = 1; else self->hit.unk_10 = 0;
+        if (avatar->hitFlags & 8) self->hit.breaksShield = 1; else self->hit.breaksShield = 0;
+        if (avatar->hitFlags & 0x10) self->hit.pushes = 1; else self->hit.pushes = 0;
     } else {
-        self->hit.unk_8 = 0;
-        self->hit.type = 0;
-        self->hit.unk_C = 0;
+        self->hit.byEnemy = 0;
+        self->hit.byAvatar = 0;
+        self->hit.breaksShield = 0;
         self->hit.strength = 1;
-        self->hit.unk_10 = 0;
+        self->hit.pushes = 0;
     }
 }
 
@@ -372,7 +372,7 @@ int CEnemy__ReactToAvatar(CEnemy* self)
         if (anim == 0x1400) return 1;
         if (anim == 0x1500) return 1;
     }
-    if (self->hit.unk_C) return CEnemy__BreakPhasingOrShield(self);
+    if (self->hit.breaksShield) return CEnemy__BreakPhasingOrShield(self);
     if (!breaksShield) return 0;
     if (CEnemy__LoseShieldToAnim(self, CurrentAnim(avatar))) return 1;
     return 0;
@@ -434,9 +434,9 @@ void CEnemy::Fighter_v66()
     Vec3f behind;
     behind.Set(0.0f, 0.0f, -1.0f);
     behind = behind * Rot() + Pos();
-    hit.type = 1;
-    hit.unk_8 = 0;
-    hit.unk_C = 1;
+    hit.byAvatar = 1;
+    hit.byEnemy = 0;
+    hit.breaksShield = 1;
     hit.strength = 0x10;
     hit.kind = kHitPiranha;
     hit.by = target;
@@ -581,9 +581,9 @@ int CEnemy__BlockWithShield(CEnemy* self, Vec3f* point, Vec3f* normal)
     if (self->kind != ENEMY_GRUNT) return 1;
     // This test is always true.
     if (self->kind == ENEMY_GRUNT) {
-        self->unk_A28 = 1;
+        self->turnAbsolute = 1;
         self->wantedYaw = self->targetYaw;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         self->turnOn = 1;
         self->moveOn = 0;
         CMover__MoveForward(self, 0.0f);
@@ -677,10 +677,10 @@ static inline void SetAreaHit(CEnemy* self, AreaAttackEvent* attack, int type, i
 {
     HIT_FROM(self) = attack->pos;
     self->hit.kind = attack->kind;
-    self->hit.type = type;
+    self->hit.byAvatar = type;
     self->hit.strength = strength;
-    self->hit.unk_8 = 0;
-    self->hit.unk_C = 0;
+    self->hit.byEnemy = 0;
+    self->hit.breaksShield = 0;
     self->hit.by = 0;
 }
 
@@ -794,10 +794,10 @@ int CEnemy__HandleBlast(CEnemy* self, BlastEvent* blast)
             if (self->group != 0) EnemyGroup__ReleaseAttackPoint(self->group, self);
             d = blast->pos - self->Pos();
             float yaw = Yaw(d);
-            self->unk_A28 = 1;
+            self->turnAbsolute = 1;
             self->turnOn = 1;
             self->wantedYaw = yaw;
-            self->unk_A34 = 0.0f;
+            self->turnTime = 0.0f;
             CActor__StartAnimation(self, 0x1A00, 1, 0, 0);
             self->busy = 1;
             self->busySince = gTime.prevTime;

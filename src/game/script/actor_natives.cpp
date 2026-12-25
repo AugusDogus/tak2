@@ -239,9 +239,9 @@ void Actor__IsHiddenActor(ts_Actor* ts, int thread)
     ts_PushInt(ts, thread, actor->ts->flags & kInstanceHidden);
 }
 
-void Actor__ToProtagonistCast(ts_Actor* ts, int thread) { CProtagonist__EnableCollision(ts_PopActor(ts, thread, 0)); }
+void Actor__ToProtagonistCast(ts_Actor* ts, int thread) { CProtagonist__EnableCollision((CProtagonist*)(void*)ts_PopActor(ts, thread, 0)); }
 
-void Actor__ToNonProtagonistCast(ts_Actor* ts, int thread) { CProtagonist__DisableCollision(ts_PopActor(ts, thread, 0)); }
+void Actor__ToNonProtagonistCast(ts_Actor* ts, int thread) { CProtagonist__DisableCollision((CProtagonist*)ts_PopActor(ts, thread, 0)); }
 
 // Pushes the height of the ground below a point, -3.39e38 if there is none.
 void Actor__FindGroundXYZ(ts_Actor* ts, int thread)

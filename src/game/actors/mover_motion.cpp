@@ -502,7 +502,7 @@ void CMover::Actor_v16()
                     CProtagonist__AttachTo(this, 0);
                 }
             } else if (found && onGround && hit.actor) {
-                CProtagonist__AttachTo(this, hit.actor);
+                CProtagonist__AttachTo(this, (CProtagonist*)hit.actor);
                 if (IsType(hit.actor, kClass_Simple)) ((CSimple*)(CActor*)hit.actor)->ProtagonistOn(this);
             }
         }
@@ -535,7 +535,7 @@ extern "C" int CMover__RespondToSurface(CMover* self, Vec3f* point, Vec3f* norma
             float wallYaw = Yaw(*normal);
             float turn = WrapPi(Self(self->angles).y - wallYaw);
             if (turn > 2.7f || turn < -2.7f) {
-                self->landingEventPending++;
+                self->wallTouches++;
             } else {
                 float speed;
                 if (turn > 0.0f) speed = Rad(-180.0f);
@@ -619,10 +619,10 @@ int CMover::Protagonist_v31(CActor* other, Contact* contact, int arg)
 // itself the event for that.
 void CMover::Protagonist_v33(CActor* other, Contact* contact)
 {
-    if (landingEventPending) {
+    if (wallTouches) {
         int event = lbl_804056E8;
         if (event) ((EventHandler&)*this).HandleEvent(event, 0, 0);
-        landingEventPending = 0;
+        wallTouches = 0;
     }
     CSimple::Protagonist_v33(other, contact);
     if (ballistic.active) {

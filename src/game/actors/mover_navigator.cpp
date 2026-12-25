@@ -1,10 +1,6 @@
 // MoverNavigator: walks a mover to an actor or a point, around obstacles and not over cliffs (Mover__InitNavigate, Mover__Navigate).
-#define OWNS_801F8C58
 #include "game/functions.h"
 #include "game/floater.h"
-#include "game/offset.h"
-#include "game/offset.h"
-#include "game/offset.h"
 #include "game/query.h"
 
 extern "C" {
@@ -15,85 +11,11 @@ extern F32 lbl_80406F70;                // pi / 2
 extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80384B20[];   // the last two: CQueryLine, CQueryXZ
 extern char lbl_80344E68[], lbl_80344E50[];     // vtables of SingleShapeInterface and PooledListChunk
 
-extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80384B20[];   // the last two: CQueryLine, CQueryXZ
-extern char lbl_80344E68[], lbl_80344E50[];     // vtables of SingleShapeInterface and PooledListChunk
-
 IgnoreList* MakeIgnoreList(CActor*, ...) asm("CCollisionMgr__MakeIgnoreList");    // the actors up to the first 0
-
-void MoverNavigator__InitToPoint(MoverNavigator* nav, float x, float z, float speed, int moveAnim, float turnSpeed, int turnRightAnim, int turnLeftAnim,
-    int moveWhileTurning, float radius, int stopAtRadius, int snapToRadius, int avoidObstacles, int leadTarget);
-void MoverNavigator__UpdateTarget(MoverNavigator* nav);
-int MoverNavigator__ProbeDirection(MoverNavigator* nav, float yaw, float dist, int bit);
-void MoverNavigator__SetDetour(MoverNavigator* nav, float yaw, float dist, int bit);
-int MoverNavigator__IsCliffAhead(MoverNavigator* nav);
-int MoverNavigator__IsCliffInDirection(MoverNavigator* nav, const Vec3f* dir);
-float MoverNavigator__ProbeDistance(CSimple* actor, float dist, float radius);
-void Mover__CompactStateList(MoverNavigator* nav);
 }
 
-// Members of MoverNavigator that the header does not name yet.
-#define NAV_POINT(nav) OFF(GP(Vec3f), nav, 0xC)             // target without an actor, followed when it moves
-#define NAV_BLOCKED(nav) OFF(S32, nav, 0x68)                // directions that something blocks, bits of ProbeBit
-#define NAV_PROBED(nav) OFF(S32, nav, 0x6C)                 // directions that were tested
-#define NAV_MOVE_WHILE_TURNING(nav) OFF(S32, nav, 0x7C)     // walks at once instead of turning on the spot
-#define NAV_STOP_AT_RADIUS(nav) OFF(S32, nav, 0x80)
-#define NAV_SNAP_TO_RADIUS(nav) OFF(S32, nav, 0x84)         // put back onto the circle when it is nearer
-#define NAV_AVOID_OBSTACLES(nav) OFF(S32, nav, 0x8C)
-#define NAV_DETOUR(nav) OFF(S32, nav, 0x90)                 // targetPos is beside an obstacle
-#define NAV_DETOUR_POSITIVE(nav) OFF(S32, nav, 0x94)        // the last detour was at a positive angle
-#define NAV_TARGET_MOVED(nav) OFF(S32, nav, 0x98)           // targetPos or the speed changed, turn again
-#define NAV_LEAD_TARGET(nav) OFF(S32, nav, 0x9C)            // aims ahead of a target that moves
-
-// targetPos is the point that the owner walks to now, waypoint the fixed target that it was given.
-
 // The owner is always a mover.
 #define OWNER(nav) ((CMover*)(CSimple*)(nav)->owner)
-
-// Members of MoverNavigator that the header does not name yet.
-#define NAV_POINT(nav) OFF(GP(Vec3f), nav, 0xC)             // target without an actor, followed when it moves
-#define NAV_BLOCKED(nav) OFF(S32, nav, 0x68)                // directions that something blocks, bits of ProbeBit
-#define NAV_PROBED(nav) OFF(S32, nav, 0x6C)                 // directions that were tested
-#define NAV_MOVE_WHILE_TURNING(nav) OFF(S32, nav, 0x7C)     // walks at once instead of turning on the spot
-#define NAV_STOP_AT_RADIUS(nav) OFF(S32, nav, 0x80)
-#define NAV_SNAP_TO_RADIUS(nav) OFF(S32, nav, 0x84)         // put back onto the circle when it is nearer
-#define NAV_AVOID_OBSTACLES(nav) OFF(S32, nav, 0x8C)
-#define NAV_DETOUR(nav) OFF(S32, nav, 0x90)                 // targetPos is beside an obstacle
-#define NAV_DETOUR_POSITIVE(nav) OFF(S32, nav, 0x94)        // the last detour was at a positive angle
-#define NAV_TARGET_MOVED(nav) OFF(S32, nav, 0x98)           // targetPos or the speed changed, turn again
-#define NAV_LEAD_TARGET(nav) OFF(S32, nav, 0x9C)            // aims ahead of a target that moves
-
-// targetPos is the point that the owner walks to now, waypoint the fixed target that it was given.
-
-// The owner is always a mover.
-#define OWNER(nav) ((CMover*)(CSimple*)(nav)->owner)
-
-// Members of MoverNavigator that the header does not name yet.
-#define NAV_POINT(nav) OFF(GP(Vec3f), nav, 0xC)             // target without an actor, followed when it moves
-#define NAV_BLOCKED(nav) OFF(S32, nav, 0x68)                // directions that something blocks, bits of ProbeBit
-#define NAV_PROBED(nav) OFF(S32, nav, 0x6C)                 // directions that were tested
-#define NAV_MOVE_WHILE_TURNING(nav) OFF(S32, nav, 0x7C)     // walks at once instead of turning on the spot
-#define NAV_STOP_AT_RADIUS(nav) OFF(S32, nav, 0x80)
-#define NAV_SNAP_TO_RADIUS(nav) OFF(S32, nav, 0x84)         // put back onto the circle when it is nearer
-#define NAV_AVOID_OBSTACLES(nav) OFF(S32, nav, 0x8C)
-#define NAV_DETOUR(nav) OFF(S32, nav, 0x90)                 // targetPos is beside an obstacle
-#define NAV_DETOUR_POSITIVE(nav) OFF(S32, nav, 0x94)        // the last detour was at a positive angle
-#define NAV_TARGET_MOVED(nav) OFF(S32, nav, 0x98)           // targetPos or the speed changed, turn again
-#define NAV_LEAD_TARGET(nav) OFF(S32, nav, 0x9C)            // aims ahead of a target that moves
-
-// targetPos is the point that the owner walks to now, waypoint the fixed target that it was given.
-
-// The owner is always a mover.
-#define OWNER(nav) ((CMover*)(CSimple*)(nav)->owner)
-
-// MoverNavigator::state
-enum NavigateState {
-    NAVIGATE_TURN = 0,          // starts to turn towards targetPos
-    NAVIGATE_TURNING = 1,       // turns on the spot
-    NAVIGATE_START = 2,
-    NAVIGATE_CURVE = 3,         // turns while it walks
-    NAVIGATE_STRAIGHT = 4,
-    NAVIGATE_ARRIVED = 5
-};
 
 // Result of Mover__Navigate.
 enum NavigateResult {
@@ -358,7 +280,7 @@ extern "C" MoverNavigator* MoverNavigator__ctor(MoverNavigator* nav, CMover* own
 {
     nav->owner = owner;
     nav->target = 0;
-    NAV_POINT(nav) = 0;
+    nav->targetPoint = 0;
     memset(nav->auxIgnore, 0, sizeof(nav->auxIgnore));
     Mover__CompactStateList(nav);
     nav->probe.Set(0.0f, 0.0f, LenXZ(nav->owner->box.box.hi) + BoxCenter(owner).z + 0.5f);
@@ -380,14 +302,14 @@ extern "C" void MoverNavigator__InitToPoint(MoverNavigator* nav, float x, float 
     int turnLeftAnim, int moveWhileTurning, float radius, int stopAtRadius, int snapToRadius, int avoidObstacles, int leadTarget)
 {
     nav->target = 0;
-    NAV_POINT(nav) = 0;
+    nav->targetPoint = 0;
     ZeroVec(nav->targetAdjust);
-    nav->waypoint.Set(x, 0.0f, z);
+    nav->targetPos.Set(x, 0.0f, z);
     Mover__CompactStateList(nav);
-    NAV_STOP_AT_RADIUS(nav) = stopAtRadius;
-    NAV_SNAP_TO_RADIUS(nav) = snapToRadius;
+    nav->stopAtRadius = stopAtRadius;
+    nav->snapToRadius = snapToRadius;
     nav->radius = radius;
-    NAV_AVOID_OBSTACLES(nav) = 0;
+    nav->avoidObstacles = 0;
     nav->radiusSq = radius * radius;
     MoverNavigator__UpdateTarget(nav);
     OWNER(nav)->moveSpeed = speed;
@@ -396,13 +318,13 @@ extern "C" void MoverNavigator__InitToPoint(MoverNavigator* nav, float x, float 
     nav->moveAnim = moveAnim;
     nav->turnRightAnim = turnRightAnim;
     nav->turnLeftAnim = turnLeftAnim;
-    NAV_MOVE_WHILE_TURNING(nav) = moveWhileTurning;
-    NAV_AVOID_OBSTACLES(nav) = avoidObstacles;
-    NAV_LEAD_TARGET(nav) = leadTarget;
+    nav->moveWhileTurning = moveWhileTurning;
+    nav->avoidObstacles = avoidObstacles;
+    nav->leadTarget = leadTarget;
     nav->cliffCheck = 1;
     memset(nav->auxIgnore, 0, sizeof(nav->auxIgnore));
     nav->state = NAVIGATE_TURN;
-    const Vec3f& goal = nav->targetPos;
+    const Vec3f& goal = nav->waypoint;
     Vec3f& pos = nav->owner->CActor::pos;
     if (Abs(pos.x - goal.x) < 0.05f && Abs(pos.z - goal.z) < 0.05f) {
         pos.x = goal.x;
@@ -419,14 +341,14 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
         Vec3f d = nav->owner->CActor::pos - lbl_803D5604;
         float distSq = LenSqXZ(d);
         if (distSq <= nav->radiusSq) {
-            if (NAV_SNAP_TO_RADIUS(nav) && distSq < nav->radiusSq) {
+            if (nav->snapToRadius && distSq < nav->radiusSq) {
                 float yaw = Atan2(lbl_803D5604.x - nav->owner->CActor::pos.x, lbl_803D5604.z - nav->owner->CActor::pos.Ref().z);
                 float s = sinf(yaw);
                 float c = cosf(yaw);
                 nav->owner->CActor::pos.x = lbl_803D5604.x - s * nav->radius;
                 nav->owner->CActor::pos.z = lbl_803D5604.z - c * nav->radius;
             }
-            if (NAV_STOP_AT_RADIUS(nav)) {
+            if (nav->stopAtRadius) {
                 CFloater__SetMovingToPos(nav->owner, 0);
                 CSimple__ClearRotateToAngle(nav->owner);
             }
@@ -441,7 +363,7 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
     float yaw;
     switch (nav->state) {
     case NAVIGATE_TURN: {
-        yaw = Atan2(nav->targetPos.x - nav->owner->CActor::pos.x, nav->targetPos.z - nav->owner->CActor::pos.z);
+        yaw = Atan2(nav->waypoint.x - nav->owner->CActor::pos.x, nav->waypoint.z - nav->owner->CActor::pos.z);
         if (Abs(WrapPi(yaw - nav->owner->angles.y)) < lbl_80406F88 * 5.0f) {
             CSimple__SetAngleY(nav->owner, yaw);
             CSimple__ClearRotateToAngle(nav->owner);
@@ -452,7 +374,7 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
             int anim = nav->turnLeftAnim;
             if (nav->owner->angVel.y > 0.0f) anim = nav->turnRightAnim;
             if (anim != -1) CActor__StartAnimation(nav->owner, (U16)anim, 1, 0, 0);
-            if (NAV_MOVE_WHILE_TURNING(nav)) {
+            if (nav->moveWhileTurning) {
                 nav->state = NAVIGATE_START;
                 CMover__MoveForward(nav->owner, OWNER(nav)->moveSpeed);
                 nav->speed = OWNER(nav)->moveSpeed;
@@ -471,34 +393,34 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
             nav->speed = OWNER(nav)->moveSpeed;
             nav->state = NAVIGATE_CURVE;
         } else {
-            OWNER(nav)->Floater_v56(&nav->targetPos, 0.0f);
+            OWNER(nav)->Floater_v56(&nav->waypoint, 0.0f);
             nav->speed = OWNER(nav)->moveSpeed;
             nav->state = NAVIGATE_STRAIGHT;
         }
         if (nav->moveAnim != -1) CActor__StartAnimation(nav->owner, (U16)nav->moveAnim, 1, 0, 0);
         break;
     case NAVIGATE_CURVE: {
-        Vec3f& goal = nav->targetPos;
+        Vec3f& goal = nav->waypoint;
         yaw = Atan2(goal.x - nav->owner->CActor::pos.x, goal.z - nav->owner->CActor::pos.z);
         if (Abs(WrapPi(yaw - nav->owner->angles.y)) < lbl_80406F88 * 5.0f) {
             CSimple__SetAngleY(nav->owner, yaw);
             CSimple__ClearRotateToAngle(nav->owner);
-        } else if (NAV_TARGET_MOVED(nav)) {
+        } else if (nav->waypointMoved) {
             CSimple__RotateToYAngleRotVel(nav->owner, yaw, nav->turnSpeed, 0.0f, 0.0f);
         } else {
             // A point inside the turning circle cannot be reached: stop and turn on the spot.
             float turnRadius = OWNER(nav)->moveSpeed / nav->turnSpeed;
-            Vec3f d = nav->owner->CActor::pos - nav->targetPos;
+            Vec3f d = nav->owner->CActor::pos - nav->waypoint;
             if (LenSqXZ(d) < (turnRadius * 4.0f) * turnRadius) {
                 float side = nav->owner->angles.y;
                 if (nav->owner->angVel.y > 0.0f) side += lbl_80406F70;
                 else side -= lbl_80406F70;
                 d = nav->owner->CActor::pos;
                 d += Vec3f(sinf(side) * turnRadius, 0.0f, cosf(side) * turnRadius);
-                if (LenSqXZ(d - nav->targetPos) < turnRadius * turnRadius) {
+                if (LenSqXZ(d - nav->waypoint) < turnRadius * turnRadius) {
                     nav->owner->vel = lbl_803D613C;
                     nav->state = NAVIGATE_TURN;
-                    NAV_MOVE_WHILE_TURNING(nav) = 0;
+                    nav->moveWhileTurning = 0;
                     return NAVIGATE_UNDER_WAY;
                 }
             }
@@ -508,14 +430,14 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
             CMover__MoveForward(nav->owner, OWNER(nav)->moveSpeed);
             nav->speed = OWNER(nav)->moveSpeed;
         } else {
-            OWNER(nav)->Floater_v56(&nav->targetPos, 0.0f);
+            OWNER(nav)->Floater_v56(&nav->waypoint, 0.0f);
             nav->speed = OWNER(nav)->moveSpeed;
             nav->state = NAVIGATE_STRAIGHT;
         }
         break;
     }
     case NAVIGATE_STRAIGHT:
-        if (NAV_TARGET_MOVED(nav)) {
+        if (nav->waypointMoved) {
             nav->state = NAVIGATE_CURVE;
         } else if (!OWNER(nav)->movingToPos) {
             nav->owner->vel = lbl_803D613C;
@@ -536,35 +458,35 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
     return NAVIGATE_UNDER_WAY;
 }
 
-// Finds out where to walk now: to the target, ahead of it if it moves (up to a quarter of a second), or, when something is
+// Finds the waypoint, where to walk now: to the target, ahead of it if it moves (up to a quarter of a second), or, when something is
 // in the way, to a point at 45 or 90 degrees beside the straight line.
 extern "C" void MoverNavigator__UpdateTarget(MoverNavigator* nav)
 {
     if (nav->target) lbl_803D5604 = nav->target->pos + nav->targetAdjust * nav->target->Rot();
-    else if (NAV_POINT(nav)) lbl_803D5604 = *NAV_POINT(nav) + nav->targetAdjust;
-    else lbl_803D5604 = nav->waypoint + nav->targetAdjust;
-    if (nav->target && NAV_LEAD_TARGET(nav) && LenSqXZ(nav->target->vel) > 0.1f * 0.1f) {
+    else if (nav->targetPoint) lbl_803D5604 = *nav->targetPoint + nav->targetAdjust;
+    else lbl_803D5604 = nav->targetPos + nav->targetAdjust;
+    if (nav->target && nav->leadTarget && LenSqXZ(nav->target->vel) > 0.1f * 0.1f) {
         Vec3f v = nav->target->vel;
         SetY(v, 0.0f);
         float seconds = LenXZ(nav->owner->CActor::pos - lbl_803D5604) / OWNER(nav)->moveSpeed;
         seconds = Min(seconds, 0.25f);
         lbl_803D5604 += v * seconds;
     }
-    if (NAV_AVOID_OBSTACLES(nav)) {
+    if (nav->avoidObstacles) {
         CMover* owner = OWNER(nav);
         float distSq = LenSqXZ(owner->CActor::pos - lbl_803D5604);
         if (distSq > 0.1f * 0.1f) {
             float dist = MoverNavigator__ProbeDistance(owner, sqrtf(distSq), nav->radius);
-            NAV_PROBED(nav) = 0;
-            NAV_BLOCKED(nav) = 0;
+            nav->probed = 0;
+            nav->blocked = 0;
             float yaw = Atan2(lbl_803D5604.x - nav->owner->CActor::pos.x, lbl_803D5604.z - nav->owner->CActor::pos.z);
             MoverNavigator__ProbeDirection(nav, yaw, dist, PROBE_AHEAD);
-            if (NAV_BLOCKED(nav) & (PROBE_AHEAD * 7)) {
+            if (nav->blocked & (PROBE_AHEAD * 7)) {
                 // Goes round on the side that it faces, or, facing the obstacle, on the side that is free.
                 int minusFirst = WrapPi(nav->owner->angles.y - yaw) <= 0.0f;
                 if (Abs(WrapPi(nav->owner->angles.y - yaw)) < lbl_80406F88 * 10.0f) {
-                    if ((NAV_BLOCKED(nav) & (PROBE_AHEAD * 6)) == PROBE_AHEAD * 2) minusFirst = 1;
-                    else if ((NAV_BLOCKED(nav) & (PROBE_AHEAD * 6)) == PROBE_AHEAD * 4) minusFirst = 0;
+                    if ((nav->blocked & (PROBE_AHEAD * 6)) == PROBE_AHEAD * 2) minusFirst = 1;
+                    else if ((nav->blocked & (PROBE_AHEAD * 6)) == PROBE_AHEAD * 4) minusFirst = 0;
                 }
                 F32 angles[4];
                 S32 bits[4];
@@ -599,31 +521,31 @@ extern "C" void MoverNavigator__UpdateTarget(MoverNavigator* nav)
                 for (int i = 0; i < 4; i++) {
                     if (MoverNavigator__ProbeDirection(nav, yaw + angles[i], dist, bits[i])) {
                         MoverNavigator__SetDetour(nav, yaw + angles[i], dist, bits[i]);
-                        NAV_DETOUR_POSITIVE(nav) = angles[i] > 0.0f;
+                        nav->detourPositive = angles[i] > 0.0f;
                         return;
                     }
                 }
                 // Nothing is free: at 90 degrees, on a side where not all three rays are blocked.
                 for (int i = 2; i < 4; i++) {
-                    if ((NAV_BLOCKED(nav) & masks[i]) != masks[i]) {
+                    if ((nav->blocked & masks[i]) != masks[i]) {
                         MoverNavigator__SetDetour(nav, yaw + angles[i], dist, bits[i]);
-                        NAV_DETOUR_POSITIVE(nav) = angles[i] > 0.0f;
+                        nav->detourPositive = angles[i] > 0.0f;
                         return;
                     }
                 }
                 MoverNavigator__SetDetour(nav, yaw + angles[2], dist, bits[2]);
-                NAV_DETOUR_POSITIVE(nav) = angles[2] > 0.0f;
+                nav->detourPositive = angles[2] > 0.0f;
                 return;
             }
         }
     }
-    NAV_TARGET_MOVED(nav) = 0;
-    if (NAV_DETOUR(nav)) NAV_TARGET_MOVED(nav) = 1;
-    NAV_DETOUR(nav) = 0;
-    if (OWNER(nav)->moveSpeed != nav->speed) NAV_TARGET_MOVED(nav) = 1;
-    Vec3f d = lbl_803D5604 - nav->targetPos;
-    if (LenSq(d) > 0.0001f) NAV_TARGET_MOVED(nav) = 1;
-    nav->targetPos = lbl_803D5604;
+    nav->waypointMoved = 0;
+    if (nav->detour) nav->waypointMoved = 1;
+    nav->detour = 0;
+    if (OWNER(nav)->moveSpeed != nav->speed) nav->waypointMoved = 1;
+    Vec3f d = lbl_803D5604 - nav->waypoint;
+    if (LenSq(d) > 0.0001f) nav->waypointMoved = 1;
+    nav->waypoint = lbl_803D5604;
 }
 
 // Whether the owner can walk dist far at this yaw. One ray starts half a unit above its position; if that one is free, or
@@ -646,14 +568,14 @@ extern "C" int MoverNavigator__ProbeDirection(MoverNavigator* nav, float yaw, fl
     query.GetRay().SetMode(kRayAny);
     query.SetIgnored(MakeIgnoreList(nav->owner, (CActor*)nav->ignore[0], (CActor*)nav->ignore[1], (CActor*)nav->ignore[2], 0), 0);
     bool hit = Find(gCollision, &query) != 0;
-    NAV_PROBED(nav) |= bit;
-    if (hit) NAV_BLOCKED(nav) |= bit;
+    nav->probed |= bit;
+    if (hit) nav->blocked |= bit;
     if (!hit || facing) {
         Vec3f side(((ObbShape*)nav->owner->ActorInterface_v14())->box.hi.x * 1.25f, 0.0f, 0.0f);
         side = side * rot;
         int bits[2];
         float signs[2];
-        if (NAV_DETOUR_POSITIVE(nav)) {
+        if (nav->detourPositive) {
             bits[0] = bit << 2;
             bits[1] = bit << 1;
             signs[0] = -1.0f;
@@ -667,9 +589,9 @@ extern "C" int MoverNavigator__ProbeDirection(MoverNavigator* nav, float yaw, fl
         for (int i = 0; i < 2; i++) {
             query.ray.start = from + side * signs[i];
             hit = Find(gCollision, &query) != 0;
-            NAV_PROBED(nav) |= bits[i];
+            nav->probed |= bits[i];
             if (hit) {
-                NAV_BLOCKED(nav) |= bits[i];
+                nav->blocked |= bits[i];
                 if (!facing) break;
             }
         }
@@ -682,18 +604,18 @@ extern "C" int MoverNavigator__ProbeDirection(MoverNavigator* nav, float yaw, fl
     return 1;
 }
 
-// Makes a detour: walks to the point at this yaw and distance from the owner, half a unit up. The last argument is not used.
+// Makes a detour: the waypoint is at this yaw and distance from the owner, half a unit up. The last argument is not used.
 extern "C" void MoverNavigator__SetDetour(MoverNavigator* nav, float yaw, float dist, int)
 {
     Mtx33 rot;
     rot.Ref().SetRotY(yaw);
     Vec3f offset(0.0f, 0.0f, dist);
     offset = offset * rot;
-    nav->targetPos = nav->owner->CActor::pos;
-    AddY(nav->targetPos, 0.5f);
-    nav->targetPos += offset;
-    NAV_DETOUR(nav) = 1;
-    NAV_TARGET_MOVED(nav) = 1;
+    nav->waypoint = nav->owner->CActor::pos;
+    AddY(nav->waypoint, 0.5f);
+    nav->waypoint += offset;
+    nav->detour = 1;
+    nav->waypointMoved = 1;
 }
 
 // Whether a cliff is in front of the owner.

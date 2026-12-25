@@ -169,11 +169,11 @@ void MathUtil__StartBallisticPath(BallisticPath* path, const Vec3f* from, const 
     path->from = *from;
     ZeroVec(path->to);
     path->vel = *vel;
-    path->unk_8 = 0;
+    path->hasTarget = 0;
     path->time = 0.0f;
     path->gravity = gravity;
     path->active = 1;
-    path->unk_4 = 0;
+    path->paused = 0;
 }
 
 // Starts a path from `from` to `to`; `mode` is a BallisticSolveMode. *vel gives the vertical speed or the speed and receives the velocity
@@ -205,12 +205,12 @@ int MathUtil__StartBallisticPathWithRise(BallisticPath* path, const Vec3f* from,
     path->from = *from;
     path->to = *to;
     path->vel = *vel;
-    path->unk_8 = 1;
+    path->hasTarget = 1;
     path->time = 0.0f;
     path->gravity = gravity;
     path->duration = t;
     path->active = 1;
-    path->unk_4 = 0;
+    path->paused = 0;
     return 1;
 }
 
@@ -274,8 +274,8 @@ int MathUtil__StartBallisticPathWithSpeed(BallisticPath* path, const Vec3f* from
 // slows the horizontal movement and only counts without a target. At the end of the path *pos is the target.
 void MathUtil__AdvanceBallisticPath(BallisticPath* path, Vec3f* pos, Vec3f* vel, float drag, float dt)
 {
-    if (path->unk_4) return;
-    if (path->unk_8) drag = 0.0f;
+    if (path->paused) return;
+    if (path->hasTarget) drag = 0.0f;
     if (drag != 0.0f) {
         vel->x -= vel->x * drag * dt;
         vel->z -= vel->z * drag * dt;
@@ -288,14 +288,14 @@ void MathUtil__AdvanceBallisticPath(BallisticPath* path, Vec3f* pos, Vec3f* vel,
     else pos->z = Z(path->vel) * t + Z(path->from);
     vel->y = path->gravity * t + Y(path->vel);
     pos->y = path->gravity * t * t * 0.5f + (Y(path->from) + Y(path->vel) * t);
-    if (path->unk_8 && t >= path->duration) *pos = path->to;
+    if (path->hasTarget && t >= path->duration) *pos = path->to;
 }
 
 void MathUtil__AdvanceBallisticPathTime(BallisticPath* path, float dt)
 {
-    if (path->unk_4) return;
+    if (path->paused) return;
     path->time += dt;
-    if (path->unk_8 && path->time >= path->duration) path->active = 0;
+    if (path->hasTarget && path->time >= path->duration) path->active = 0;
 }
 
 // Position on the path at the time t. The result is overwritten by the next call.

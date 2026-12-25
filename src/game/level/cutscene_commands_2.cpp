@@ -476,7 +476,7 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
     const Vec3f& scale = self->scale;
     if (scale.x == 0.0f || scale.y == 0.0f || scale.z == 0.0f) Instance__Hide_80275DE0(self->actor->ts);
     else if (self->flags & kCommand_Shown) Instance__Show_80275DD0(self->actor->ts);
-    if (IsType(self->actor, kClass_Simple)) CSimple__SetAlpha(self->actor, self->alpha);
+    if (IsType(self->actor, kClass_Simple)) CSimple__SetAlpha((CSimple*)self->actor, self->alpha);
     if (IsType(self->actor, kClass_Avatar)) ((CAvatar*)self->actor)->yaw = Yaw(self->actor->ts->mtx.Fwd());
     if ((self->flags & (kCommand_Animated | kCommand_AnimationLoops)) == kCommand_Animated) {
         S16 frame = (S16)((t - self->animationStart) * 30.0f);
@@ -1215,12 +1215,12 @@ CActor* CutsceneCommand__AcquireActor(CutsceneCommand* self)
                 CutsceneCommand__ExpectToken(self, kToken_Radius, kToken_Any, kToken_Any);
                 if (actor) {
                     float radius = self->floatValue;
-                    CSimple__AddShadow(actor, radius, radius);
+                    CSimple__AddShadow((CSimple*)actor, radius, radius);
                 }
                 CutsceneCommand__ExpectToken(self, kToken_Alpha, kToken_Any, kToken_Any);
                 if (actor) {
-                    CSimple__SetShadowAlpha((char*)actor, self->floatValue);
-                    CSimple__HideShadow(actor, 1);
+                    CSimple__SetShadowAlpha((CSimple*)(void*)actor, self->floatValue);
+                    CSimple__HideShadow((CSimple*)(void*)actor, 1);
                 }
             }
             if (CutsceneCommand__ReadOptionalToken(self, kToken_AlphaSort) && actor && self->intValue) actor->ts->flags |= 8;
@@ -1237,7 +1237,7 @@ CActor* CutsceneCommand__AcquireActor(CutsceneCommand* self)
             float radius = self->floatValue;
             if (radius != 0.0f) {
                 ((CSimple*)actor)->boundingRadius = radius;
-                CSimple__UpdateInstanceBounds((char*)actor);
+                CSimple__UpdateInstanceBounds((CSimple*)actor);
                 self->radiusOverridden = 1;
             }
         }
@@ -1249,7 +1249,7 @@ CActor* CutsceneCommand__AcquireActor(CutsceneCommand* self)
         int found = Contains(gActorMgr->protagonists.head, actor);
         if (found) {
             self->flags |= kCommand_WasProtagonist;
-            CProtagonist__DisableCollision(actor);
+            CProtagonist__DisableCollision((CProtagonist*)actor);
         }
     }
     if (IsType(actor, kClass_Simple)) {

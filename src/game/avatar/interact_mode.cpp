@@ -263,7 +263,7 @@ void AvatarInteractState::Begin()
         Play(this, 0x1A00);
         animation = 0x1A00;
         avatar->carried = avatar->unk_64D4;
-        CPickup__NotifyTaken(avatar->carried);
+        CPickup__NotifyTaken((CPickup*)avatar->carried);
         break;
     case INTERACT_USE_SHRINE:
         CGameMgr__ShowHint((char*)&gGame->hints, 0, 0.0f, 0);

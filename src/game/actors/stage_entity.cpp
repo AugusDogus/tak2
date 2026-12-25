@@ -1,5 +1,4 @@
 // CStageEntity: what the virtual functions do in entities that do not override them.
-#define OWNS_80253DD4
 #include "game/functions.h"
 #include "game/entity.h"
 

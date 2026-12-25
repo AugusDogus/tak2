@@ -21,8 +21,8 @@ PathFollower::PathFollower()
     path = 0;
     unk_8 = 0;
     ownPath = 0;
-    unk_10 = 0;
-    unk_14 = 0;
+    boundPaths[0] = 0;
+    boundPaths[1] = 0;
     distance = 0.0f;
     cruiseSpeed = 0.0f;
     wrapped = 0;
@@ -35,7 +35,7 @@ PathFollower::PathFollower()
     dropOnGround = 0;
     trueGroundTest = 0;
     orientYAngleOnly = 0;
-    ZeroVec(*(Vec3f*)&orientation);
+    ZeroVec(orientation.V());
     orientation.w = 1.0f;
     speed = 1.0f;
     targetSpeed = 1.0f;

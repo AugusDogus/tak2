@@ -317,7 +317,7 @@ static inline int Between(const Vec3f& p, const Vec3f& a, const Vec3f& b, float 
     return LenSq(p - a) < widthSq && LenSq(p - b) < widthSq;
 }
 
-// Runs away from `from` without leaving the corridor between its path and the mate of that path (unk_10 and unk_14, set by
+// Runs away from `from` without leaving the corridor between its path and the mate of that path (boundPaths, set by
 // PathFollower__SetupBoundingMatePaths). Several results are not used.
 extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CMover* from, float speed)
 {
@@ -326,18 +326,18 @@ extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CMover* from, float 
     float heading = self->angles.y;
     int inside = 1;
     float turnSpeed = 3.14f;
-    if (!self->unk_10) {
+    if (!self->boundPaths[0]) {
         CMover__MoveForward(self, 0.0f);
         return;
     }
     Path* side;     // the nearer border
     Path* other;
-    if (((Path*)self->unk_10)->GetDistanceAtPoint(pos) < ((Path*)self->unk_14)->GetDistanceAtPoint(pos)) {
-        side = (Path*)self->unk_10;
-        other = (Path*)self->unk_14;
+    if (((Path*)self->boundPaths[0])->GetDistanceAtPoint(pos) < ((Path*)self->boundPaths[1])->GetDistanceAtPoint(pos)) {
+        side = (Path*)self->boundPaths[0];
+        other = (Path*)self->boundPaths[1];
     } else {
-        side = (Path*)self->unk_14;
-        other = (Path*)self->unk_10;
+        side = (Path*)self->boundPaths[1];
+        other = (Path*)self->boundPaths[0];
     }
     float t = side->GetNearestDistance(pos);
     side->GetDistanceAtPoint(pos);
@@ -504,7 +504,7 @@ extern "C" float CMover__UpdateBuoyancy(CMover* self)
 // Creates the navigator on first use; returns whether there is one.
 extern "C" int CMover__EnsureNavigator(CMover* self)
 {
-    if (!self->navigator) self->navigator = (MoverNavigator*)MoverNavigator__ctor(Heap_New(sizeof(MoverNavigator)), self);
+    if (!self->navigator) self->navigator = (MoverNavigator*)MoverNavigator__ctor((MoverNavigator*)Heap_New(sizeof(MoverNavigator)), self);
     int r = 1;
     if (!self->navigator) r = 0;
     return r;

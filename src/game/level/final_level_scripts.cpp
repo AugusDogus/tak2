@@ -343,7 +343,7 @@ void Simple__OtherSimpleAlphaToTarget(ts_Actor* ts, int thread) {
     float alpha = ts_PopFloat(ts, thread);
     float seconds = ts_PopFloat(ts, thread);
     int die = ts_PopInt(ts, thread) != 0;
-    CSimple__AlphaToTarget(actor, alpha, seconds, die);
+    CSimple__AlphaToTarget((CSimple*)actor, alpha, seconds, die);
 }
 
 void FakeCredits__Roll() {

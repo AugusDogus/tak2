@@ -18,7 +18,7 @@ static inline MeleeWeaponDef* Def(MeleeWeapon* self) { return (MeleeWeaponDef*)(
 // Makes the definitions of the weapons that the level uses, 0 if one could not be made.
 extern "C" int WeaponRegistry__AddLevelWeapons(WeaponRegistry* self)
 {
-    return WeaponRegistry__Load(self, (char*)lbl_8039D6F0, lbl_80404F78);
+    return WeaponRegistry__Load(self, lbl_8039D6F0, lbl_80404F78);
 }
 
 MeleeWeaponDef::MeleeWeaponDef()
@@ -462,7 +462,7 @@ extern "C" void MeleeWeapon__Update(MeleeWeapon* self, CActor* owner, int part, 
     Mtx33 turned;
     Mat33 hand;
     Vec3f pos;
-    if (!Weapon__UpdatePose(self, (char*)owner, part, &hand, &turned, &pos, ticks, fire)) {
+    if (!Weapon__UpdatePose(self, owner, part, &hand, (Mat33*)&turned, &pos, ticks, fire)) {
         self->active = 0;
         return;
     }

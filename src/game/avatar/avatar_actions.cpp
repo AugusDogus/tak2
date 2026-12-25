@@ -402,7 +402,7 @@ int CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float ra
                         if (Is(actor, kClass_Pickup)) {
                             ((CPickup*)actor)->followingPath = 0;
                             ((CPickup*)actor)->gravity = 0.0f;
-                            CPickup__SetDeathTimer(actor, 0.0f);
+                            CPickup__SetDeathTimer((CPickup*)actor, 0.0f);
                         }
                         drawn++;
                         found = 1;
@@ -760,7 +760,7 @@ void fn_80118F90(CAvatar* self, CActor* taken)
 {
     for (ActorListNode* node = gActorMgr->all.head; node; node = gActorMgr->all.Next(node)) {
         CActor* actor = node->actor;
-        if (actor && IsType(actor, kClass_Pickup) && actor != taken && ((CPickup*)actor)->unk_63C) CPickup__SetDeathTimer(actor, 5.0f);
+        if (actor && IsType(actor, kClass_Pickup) && actor != taken && ((CPickup*)actor)->unk_63C) CPickup__SetDeathTimer((CPickup*)actor, 5.0f);
     }
 }
 

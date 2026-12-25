@@ -166,7 +166,7 @@ static inline void SelectWeapon(AvatarWeapons* weapons, int type, int hand)
 }
 static inline void EquipWeapon(AvatarInventory* self, int type, int hand)
 {
-    WeaponInventory__Add((char*)&self->avatar->weapons.inventory, type);
+    WeaponInventory__Add(&self->avatar->weapons.inventory, type);
     SelectWeapon(&self->avatar->weapons, type, hand);
     AvatarWeapons__Show(&self->avatar->weapons, 1);
 }
@@ -655,7 +655,7 @@ void AvatarInventory__ClearHand(AvatarInventory* self, int remove)
                 self->avatar->carried->pos = HandPosition(&self->avatar->weapons) + offset * self->avatar->rot;
                 self->avatar->carried->Actor_v17();
                 self->avatar->carried->Actor_v20();
-                CPickup__Release((char*)self->avatar->carried, (char*)self->avatar);
+                CPickup__Release((CPickup*)self->avatar->carried, self->avatar);
             }
             self->avatar->carried = 0;
         }
@@ -779,7 +779,7 @@ int AvatarInventory__SetGuise(AvatarInventory* self, int item, U32 flags, int sp
 // ITEM_STAYS_CARRIED, otherwise it is removed.
 void AvatarInventory__TakeCarried(AvatarInventory* self)
 {
-    CPickup__NotifyTaken(self->avatar->carried);
+    CPickup__NotifyTaken((CPickup*)self->avatar->carried);
     Take((CPickup*)self->avatar->carried);
     AvatarInventory__SetHandItem(self, ((CPickup*)self->avatar->carried)->info->inventoryId, ((CPickup*)self->avatar->carried)->id, 0);
     if (!HasFlags(self->avatar->inventory, self->avatar->inventory->handItem, ITEM_STAYS_CARRIED)) {

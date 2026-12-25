@@ -1,5 +1,4 @@
 // CShatterPieces, the flying pieces of a broken object: how they are made.
-#define OWNS_8009C584
 #include "game/functions.h"
 #include "game/pickups.h"
 

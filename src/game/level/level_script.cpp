@@ -121,8 +121,8 @@ extern "C" CSimple* Simple__CreateFromType(const char* type, const char* model, 
     Mtx33 rot;
     rot.SetRotY(yaw);
     CActor__Place((char*)actor, (void*)&pos, &rot);
-    CSimple__SetName((char*)actor, model);
-    CSimple__SetModelName((char*)actor, model);
+    CSimple__SetName(actor, model);
+    CSimple__SetModelName(actor, model);
     if (modelPath) CSimple__SetModelPath(actor, modelPath);
     actor->visibilitySet = visibilitySet;
     if (!actor->Simple_v45()) {
@@ -134,7 +134,7 @@ extern "C" CSimple* Simple__CreateFromType(const char* type, const char* model, 
         actor->category |= GetActorTypeCategory(type);
         if (script && *script) AnimScript__LoadActorThread(actor->ts, script, 0);
     }
-    if (strcasecmp(type, "banana tree") == 0) CSimple__SetName((char*)actor, type);
+    if (strcasecmp(type, "banana tree") == 0) CSimple__SetName(actor, type);
     return actor;
 }
 

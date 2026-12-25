@@ -1,5 +1,4 @@
 // CPickup, the things to collect: their setup from the table, bobbing, life and respawn, being taken, thrown and blown up.
-#define OWNS_8009932C
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -14,6 +13,9 @@
 #include "game/script.h"
 #include "game/weapons.h"
 #include "game/world.h"
+
+// ts_Actor::scriptFlags of a mover, set and cleared with CMover::onGround.
+enum { kScriptOnGround = 0x10000000 };
 
 enum {
     kPickupTypes = 54,                  // rows of the table, with "none"
@@ -84,25 +86,8 @@ void SendToHandler(CEventDispatcher* events, int id, void* data, CActor* sender,
 void SendToActor(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
 void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 Model** FindModel(LoadContext* files, const char* name, int, int) asm("LoadContext__LoadModel");
-CSimple* Simple__CreateFromType(const char* type, const char* model, const char* modelPath, const char* script, const Vec3f& pos, float yaw,
-                     int visibilitySet);
-
-void CPickup__InitMembers(CPickup* self);
-int Pickup__FindTypeByKind(int kind);
-int Pickup__FindTypeByName(const char* name);
-void CPickup__SetTypeByName(CPickup* self, const char* name);
-void CPickup__SetStationary(CPickup* self, int stationary);
-void CPickup__OnTaken(CPickup* self, CActor* taker);
-int CPickup__OfferTo(CPickup* self, CActor* other, const Vec3f& pos, const Vec3f& up);
-void CPickup__UpdateBob(CPickup* self);
-void CPickup__BlowUp(CPickup* self, int quiet);
-void CPickup__SetEmitter(CPickup* self, const char* name);
-void fn_8009C0C0(CPickup* self);
-void CPickup__SetDeathTimer(CPickup* self, float seconds);
-int CPickup__FindUnlockableId(CPickup* self, const char* name);
-void CPickup__UsePurpleFeatherModel(CPickup* self);
-CPickup* Pickup__CreateByKind(int kind, const Vec3f& pos, int visibilitySet);
-int CPickup__GetRecordSize(CPickup* self);
+CSimple* CreateFromType(const char* type, const char* model, const char* modelPath, const char* script, const Vec3f& pos, float yaw,
+                        int visibilitySet) asm("Simple__CreateFromType");
 }
 
 #define SPAWN_EFFECT(self, name) \
@@ -152,7 +137,7 @@ CPickup::CPickup(int kind, Vec3f position, int visibilitySet) : CMover(*kClass_P
     CActor::pos = position;
     int row = Pickup__FindTypeByKind(kind);
     typeIndex = row;
-    if (row >= 0) CSimple__SetName((char*)this, lbl_80358C2C[row].name);
+    if (row >= 0) CSimple__SetName(this, lbl_80358C2C[row].name);
     if (visibilitySet >= 0) this->visibilitySet = visibilitySet;
     CPickup__InitMembers(this);
 }
@@ -163,7 +148,7 @@ CPickup::CPickup(const char* name, Vec3f position) : CMover(*kClass_Pickup)
     typeIndex = -1;
     CPickup__SetTypeByName(this, name);
     CActor::pos = position;
-    CSimple__SetName((char*)this, name);
+    CSimple__SetName(this, name);
     CPickup__InitMembers(this);
 }
 
@@ -312,12 +297,12 @@ int CPickup::Simple_v45()
     if (info->flags & kPickupGroundOffset) {
         Model* model = (Model*)Database__GetReferencedObject(ts, 0);
         Vec3f offset(0.0f, -model->box.lo.y, 0.0f);
-        CSimple__SetModelOffset((char*)this, &offset, 0);
+        CSimple__SetModelOffset(this, &offset, 0);
         MoveBox(this, offset);
     }
     if (info->flags & kPickupShadow) {
         CSimple__AddShadow(this, info->shadowWidth, info->shadowLength);
-        CSimple__SetShadowAlpha((char*)this, info->shadowAlpha);
+        CSimple__SetShadowAlpha(this, info->shadowAlpha);
     }
     if (info->flags & kPickupBillboard) ts->flags |= kInstanceBillboard;
     if (info->flags & kPickupHolographic) Instance__SetHolographic(ts, 1);
@@ -382,7 +367,7 @@ void CPickup__SetStationary(CPickup* self, int stationary)
         float gravity = self->defaultGravity;
         self->onGround = stationary;
         self->gravity = gravity;
-        self->ts->scriptFlags &= ~0x10000000;
+        self->ts->scriptFlags &= ~kScriptOnGround;
     }
 }
 }
@@ -828,7 +813,7 @@ CPickup* Pickup__CreateByKind(int kind, const Vec3f& pos, int visibilitySet)
     }
     if (kind < kPickupKinds) {
         if (!lbl_803BF67C[kind]) return 0;
-        CPickup* pickup = (CPickup*)Simple__CreateFromType(lbl_803BF67C[kind], lbl_803BF67C[kind], "", "", pos, 0.0f, visibilitySet);
+        CPickup* pickup = (CPickup*)CreateFromType(lbl_803BF67C[kind], lbl_803BF67C[kind], "", "", pos, 0.0f, visibilitySet);
         pickup->excludeMask = With(With(pickup->excludeMask, kLayer00000001.v), kLayer00000020.v);
         return pickup;
     }

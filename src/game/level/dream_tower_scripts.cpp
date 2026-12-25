@@ -88,9 +88,9 @@ void Simple__HidePtr(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
     if (ts_PopInt(ts, thread) == 0) hide = 0;
     actor->Actor_v11(hide);
-    CSimple__HideShadow(actor, hide);
-    if (hide) CProtagonist__DisableCollision(actor);
-    else CProtagonist__EnableCollision(actor);
+    CSimple__HideShadow((CSimple*)actor, hide);
+    if (hide) CProtagonist__DisableCollision((CProtagonist*)actor);
+    else CProtagonist__EnableCollision((CProtagonist*)actor);
 }
 
 // Arguments: offset in the space of the actor that runs the script, size of the splash (0 to 3).
@@ -119,7 +119,7 @@ void Simple__CreateSplash(ts_Actor* ts, int thread) {
 void Simple__SetBoundingSphereRadius(ts_Actor* ts, int thread) {
     CSimple* actor = (CSimple*)ts_PopActor(ts, thread, 0);
     actor->boundingRadius = ts_PopFloat(ts, thread);
-    CSimple__UpdateInstanceBounds((char*)actor);
+    CSimple__UpdateInstanceBounds(actor);
 }
 
 // Arguments: x of the tower axis, height above the player, z of the axis. Puts the camera of the player on the

@@ -237,7 +237,7 @@ extern "C" char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* ac
             CmdCon__Print(gConsole, "Loading Env Actor-> %25s, %30s, id=%lx\n", simple->name, actor->ts->actorInfo.name,
                           actor->saveKey);
             actor->Actor_v23(data + saved->unk_34, 0);
-            if ((saved->flags & SAVED_NON_PROTAGONIST) && Cast__IsProtagonist(actor)) CProtagonist__DisableCollision(actor);
+            if ((saved->flags & SAVED_NON_PROTAGONIST) && Cast__IsProtagonist(actor)) CProtagonist__DisableCollision((CProtagonist*)actor);
         }
         data += saved->dataSize;
     }
@@ -271,12 +271,12 @@ extern "C" void SaveGame__RestoreActors(SaveGame* self, SavedPickup* pickups, Sa
                     SavedPickup* saved = SaveGame__FindSavedPickup(self, self->record->numPickups, pickups, actor);
                     if (saved) {
                         actor->pos = saved->pos;
-                        CPickup__SetTakes((char*)actor, saved->unk_29);
+                        CPickup__SetTakes((CPickup*)actor, saved->unk_29);
                         saved->key = -1;
                         Vec3f& scale = simple->scale;
                         if (scale.x == 1.0f && scale.y == 1.0f && scale.z == 1.0f) {
                             U16 flags = actor->ts->flags;
-                            CSimple__SetScale(actor, &saved->scale);
+                            CSimple__SetScale((CSimple*)actor, &saved->scale);
                             actor->ts->flags = flags;
                         }
                     } else if (simple->phaseEnabled[self->record->phase]) {
@@ -337,7 +337,7 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
         CPickup* pickup = new CPickup(savedPickup->kind, savedPickup->pos, savedPickup->unk_24);
         pickup->id = savedPickup->unk_20;
         pickup->saveKey = savedPickup->key;
-        CPickup__SetTakes((char*)pickup, savedPickup->unk_29);
+        CPickup__SetTakes(pickup, savedPickup->unk_29);
         Vec3f& scale = pickup->scale;
         if (scale.x == 1.0f && scale.y == 1.0f && scale.z == 1.0f) {
             U16 flags = pickup->ts->flags;
@@ -357,7 +357,7 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
                 // A bug of the original: this is the record after the last pickup, not that of this one.
                 pickup->id = savedPickup->unk_20;
                 pickup->saveKey = saved->key;
-                CPickup__SetTakes((char*)pickup, savedPickup->unk_29);
+                CPickup__SetTakes(pickup, savedPickup->unk_29);
                 SaveGame__PrintActor(self, "- Creating Pickup -", (char*)pickup);
                 break;
             }
@@ -376,8 +376,8 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
                     CActor__Place((char*)simple, &saved->pos, &rot);
                     if (saved->name[0]) {
                         strcpy(name, simple->name);
-                        CSimple__SetName((char*)simple, saved->name);
-                        CSimple__SetModelName((char*)simple, saved->name);
+                        CSimple__SetName(simple, saved->name);
+                        CSimple__SetModelName(simple, saved->name);
                     }
                     int visibilitySet = saved->link;
                     if (visibilitySet < 0) visibilitySet = -1;

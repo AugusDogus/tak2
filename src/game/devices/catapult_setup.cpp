@@ -484,7 +484,7 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
         IgnoreForCollision((CEnemy*)rider, Interface(*this));
         ((CEnemy*)rider)->gravity = 0.0f;
         StopCollision((CEnemy*)rider);
-        CSimple__DestroyShadow(rider);
+        CSimple__DestroyShadow((CSimple*)rider);
         break;
     }
     case EVENT_FALL_DEATH:

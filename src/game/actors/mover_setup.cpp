@@ -1,12 +1,9 @@
 // CMover, the actor that walks and falls: construction, setup from the level settings, the first look for the ground, and jumps.
-#define OWNS_801E16EC
 #include "game/functions.h"
 #include "game/floater.h"
 #include "game/model.h"
 #include "game/query.h"
 #include "game/script.h"
-
-struct PropertyStream;
 
 // A bone that the game turns by itself.
 struct ControlSurface {
@@ -21,25 +18,15 @@ SIZE_CHECK(ControlSurface, 0x44);
 // ts_Actor::scriptFlags, tells the scripts that the mover stands on the ground.
 enum { kScriptOnGround = 0x10000000 };
 
-// FloaterMove::axes
-enum { kAxisX = 1, kAxisY = 2, kAxisZ = 4 };
-
 #define NO_FLOAT 3.39e38f           // what Attr__ReadFloat gives for a missing value
 #define NO_GROUND (-100000.0f)
 
 extern "C" {
-extern PropertyStream gAttrReader;
+extern char gAttrReader[];              // reader of the level settings
 extern U32 moverLayer asm("lbl_80405BDC");      // kLayer01000000, as a plain number
-
-void fn_801E1DFC(PropertyStream* reader);
-void AttribReader_BeginSection(PropertyStream* reader, const char* section);
-float Attr__ReadFloat(PropertyStream* reader, const char* key, const char* otherKey);
-int CFloater__MoveToPosOnAxes(CFloater* self, Vec3f* to, float seconds, int axes);
-void CMover__SetStepUpHeight(CMover* self, float height);
 }
 
-// ballistic.active is cleared before the array is made, probably by a constructor of BallisticPath.
-CMover::CMover() : CFloater(kClass_Mover[0]), defaultGravity((ballistic.active = 0, -9.8f)), unk_5A4(8) {
+CMover::CMover() : CFloater(kClass_Mover[0]), defaultGravity(-9.8f), avoidedSurfaces(8) {
     riderBone = 0;
     rider = 0;
     seatOffset.Set(0.0f, 0.0f, 0.0f);
@@ -51,7 +38,7 @@ CMover::CMover() : CFloater(kClass_Mover[0]), defaultGravity((ballistic.active =
     limitBallisticRange = 0;
 }
 
-CMover::CMover(const TypeId& id) : CFloater(id), defaultGravity((ballistic.active = 0, -9.8f)), unk_5A4(8) {
+CMover::CMover(const TypeId& id) : CFloater(id), defaultGravity(-9.8f), avoidedSurfaces(8) {
     riderBone = 0;
     rider = 0;
     seatOffset.Set(0.0f, 0.0f, 0.0f);
@@ -79,9 +66,9 @@ int CMover::Simple_v45() {
     oldBallistic = 0;
     attachment = 0;
     if (hasAttributes) {
-        fn_801E1DFC(&gAttrReader);
-        AttribReader_BeginSection(&gAttrReader, "mover_info");
-        float height = Attr__ReadFloat(&gAttrReader, "mover_step_up", "stepup_height");
+        fn_801E1DFC(gAttrReader);
+        AttribReader_BeginSection(gAttrReader, "mover_info");
+        float height = Attr__ReadFloat(gAttrReader, "mover_step_up", "stepup_height");
         if (height != NO_FLOAT) CMover__SetStepUpHeight(this, height);
     } else {
         CMover__SetStepUpHeight(this, 0.0f);
@@ -96,7 +83,7 @@ int CMover::Simple_v45() {
     frictionEnabled = 1;
     density = 0.5f;
     percentSubmerged = 0.0f;
-    unk_5A4.Clear();
+    avoidedSurfaces.Clear();
     allowDisplace = 1;
     ignoreGroundCol = 0;
     keepAwayFromWall = 0;
@@ -195,7 +182,7 @@ void CMover::Simple_v50() {
 
 // With gravity the move leaves the height alone.
 int CMover::Floater_v56(Vec3f* to, F32 seconds) {
-    if (gravity < 0.0f) return CFloater__MoveToPosOnAxes(this, to, seconds, kAxisX | kAxisZ);
+    if (gravity < 0.0f) return CFloater__MoveToPosOnAxes(this, to, seconds, MOVE_AXIS_X | MOVE_AXIS_Z);
     return CFloater::Floater_v56(to, seconds);
 }
 
@@ -216,6 +203,6 @@ void CMover::Actor_v14() {
 void CMover::Protagonist_v25(F32 dt) {
     if (envActive) {
         CFloater::Protagonist_v25(dt);
-        landingEventPending = 0;
+        wallTouches = 0;
     }
 }

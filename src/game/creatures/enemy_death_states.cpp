@@ -219,7 +219,7 @@ void CEnemy__DyingSpawner(CEnemy* self)
             CActor__MarkForDeath(self, 0.0f);
         }
         self->respawnTime = gTime.prevTime + 2.0f;
-        v = self->Pos() - self->hit.point;
+        v = self->Pos() - self->hit.from;
         SetY(v, 0.0f);
         v.Normalize();
         v = v * 6.0f;
@@ -267,7 +267,7 @@ void CEnemy__DyingPuffer(CEnemy* self)
         self->envActive = 1;
         self->envActiveLocked = 1;
         CSimple__UpdateCollisionMask(self);
-        self->unk_948 = self->Pos().y;
+        self->stateValue = self->Pos().y;
         if (self->trails[0]) Attacher__FreeById(self->trails[0]);
         if (self->stateFlags & kEnemyBurstNow) {
             CEnemy__DropPickup(self);
@@ -276,15 +276,15 @@ void CEnemy__DyingPuffer(CEnemy* self)
             CActor__MarkForDeath(self, 0.0f);
         } else {
             self->gravity = -15.0f;
-            v = self->Pos() - self->hit.point;
+            v = self->Pos() - self->hit.from;
             NormFast(v);
             v = v * 6.0f;
             SetY(v, 11.0f);
             AddY(self->CActor::pos, 0.5f);
-            self->unk_A28 = 0;
+            self->turnAbsolute = 0;
             self->turnOn = 1;
             self->wantedYaw = 0.0f;
-            self->unk_A34 = 0.0f;
+            self->turnTime = 0.0f;
             CActor__StartAnimation(self, 0x600, 1, 0, 0);
             SfxLoop__Stop(&self->loopSounds[0]);
             PlayLoop("puffer_dead_spin_loop", self, &self->loopSounds[0]);
@@ -462,8 +462,8 @@ void CEnemy__DyingImp(CEnemy* self)
         v = v * 4.5f;
         CProtagonist__DisableCollision(self);
         self->wantedYaw = self->targetYaw;
-        self->unk_A34 = 0.0f;
-        self->unk_A28 = 1;
+        self->turnTime = 0.0f;
+        self->turnAbsolute = 1;
         self->turnOn = 1;
         SetY(v, 4.0f);
         self->gravity = 0.0f;

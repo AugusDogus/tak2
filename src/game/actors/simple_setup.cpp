@@ -1,5 +1,4 @@
 // CSimple: how it is set up from the settings of the level: model, place, rotation, box, animation, AI script and target.
-#define OWNS_80201F68
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/chain.h"
@@ -23,17 +22,17 @@ enum {
     kInstanceFlagsCopied = 0x7640   // and of Instance::flags
 };
 
-// Variables of the scene code, the ones that decide in which visibility set a new instance goes.
-struct VisibilityState {
+// The scene manager (graphics/scene_mgr.cpp), only the members that decide in which partition a new instance goes.
+struct SceneMgr {
     char unk_0[0x30];
-    S32 enabled;                    // 0x30, instances are put into sets
-    S32 useParts;                   // 0x34, looks for the part of a set that the instance is in
+    S32 attaching;                  // 0x30, 0: no instances are added
+    S32 usePartitions;              // 0x34, looks for the partition that the instance is in
 };
 
 extern "C" {
 extern S32 gShadows;
 extern char gAttrReader[];          // reader of the level settings
-extern VisibilityState lbl_803D6A08;
+extern SceneMgr lbl_803D6A08;
 extern char lbl_803A8040[0x64];     // directory of the models, set by CSimple__SetModelPath, may be empty
 extern S32 lbl_804056EC;            // id of the event that an object gets when it is destroyed, 0 for none
 extern const S32 lbl_80407060;      // kChainWind
@@ -47,20 +46,6 @@ Instance* FindInstance(LoadContext* files, const char* name, int, int) asm("Load
 Vec3f* FindPoint(LoadContext* files, const char* name, int) asm("NamedPoint__FindByName");
 TextureAnim* CreateTextureAnim(TextureSet* set) asm("TextureAnim__CreateForSet");
 void RefreshUvFlag(TextureAnim* anim) asm("TextureAnim__RefreshUvFlag");
-
-void CSimple__SetModelName(CSimple* self, const char* name);
-int CSimple__ReadTarget(CSimple* self);
-int CSimple__SetBoxSizeX(CSimple* self, float size);
-void CSimple__SetBoxSizeY(CSimple* self, float size);
-int CSimple__SetBoxSizeZ(CSimple* self, float size);
-void CSimple__TightenBoxXZ(CSimple* self);
-void CSimple__SetAngleX(CSimple* self, float angle);
-void CSimple__SetAngleY(CSimple* self, float angle);
-void CSimple__SetAngleZ(CSimple* self, float angle);
-void CSimple__SetRotVelX(CSimple* self, float speed);
-void CSimple__SetRotVelY(CSimple* self, float speed);
-void CSimple__SetRotVelZ(CSimple* self, float speed);
-void CSimple__SetScale(CSimple* self, const Vec3f* scale);
 }
 
 // Next setting of the section, by either of two names.
@@ -250,9 +235,9 @@ int CSimple::Simple_v45()
             }
         }
     }
-    lbl_803D6A08.enabled = 0;
+    lbl_803D6A08.attaching = 0;
     int ok = CProtagonist::Actor_v07(&model);
-    lbl_803D6A08.enabled = 1;
+    lbl_803D6A08.attaching = 1;
     if (!ok) return 0;
 
     if (sourceInstance) {
@@ -483,16 +468,16 @@ int CSimple::Simple_v45()
     if (visibilitySet != -2) {
         CActor__SetVisibilitySetByIndex(this, visibilitySet);
     } else {
-        int useParts = 1;
+        int usePartitions = 1;
         char* set = 0;
         if (hasAttributes) {
             char* s = READ_STRING("visibility_set_placement", "unsupported_key");
-            if (s && !strcasecmp(s, "world")) useParts = 0;
+            if (s && !strcasecmp(s, "world")) usePartitions = 0;
             set = READ_STRING("visibility_set_specific_set", "unsupported_key");
         }
-        lbl_803D6A08.useParts = useParts;
+        lbl_803D6A08.usePartitions = usePartitions;
         CActor__SetVisibilitySetByName(this, set);
-        lbl_803D6A08.useParts = 0;
+        lbl_803D6A08.usePartitions = 0;
     }
     Cast__AddProtagonist(gActorMgr, this);
     onActiveList = 1;

@@ -60,7 +60,7 @@ AvatarRoamFlea::AvatarRoamFlea(CAvatar* avatar, AvatarModeRoam* mode)
         flea = CreateActor("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", lbl_803D613C, -1, 0.0f);
         LoadContext__SetBasePath(&gDataPath, directory);
         if (flea) {
-            CSimple__RunAIScript(flea);
+            CSimple__RunAIScript((CSimple*)flea);
             flea->excludeMask = kLayer00200000;
             flea->category |= kLayer00001000;
             bone = CActor__GetBoneMatrixAlt(flea, "pelvis");

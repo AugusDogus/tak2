@@ -1,5 +1,4 @@
-// CWeapon, the rigid body that comes from a weapon: its save record and its type name.
-#define OWNS_800846A0
+// CWeapon, the rigid body of a missile: its save record and its type name.
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/missile.h"
@@ -12,11 +11,6 @@ struct WeaponBodyRecord {
     S32 surfaceType;
     S32 weaponType;                 // -1: no weapon to restore
 };
-
-extern "C" {
-int WeaponInventory__Add(WeaponInventory* self, int type);
-Weapon* WeaponInventory__Select(WeaponInventory* self, int type);
-}
 
 static inline CAvatar* Player(CWorld* world, unsigned i) { return i < world->numPlayers ? world->players[i] : 0; }
 

@@ -1,29 +1,9 @@
 // CSimple: size of the box, rotation to an angle or a target, turning speed, scale and alpha.
 // Angles are radians. A rotation or change of scale starts after a delay in seconds and runs in the update of the actor.
-#define OWNS_80201F68
 #include "game/functions.h"
 #include "game/model.h"
 #include "game/script.h"
 #include "game/simple.h"
-
-extern "C" {
-int CSimple__SetBoxSizeX(CSimple* self, float size);
-void CSimple__SetBoxSizeY(CSimple* self, float size);
-int CSimple__SetBoxSizeZ(CSimple* self, float size);
-void CSimple__SetAngleX(CSimple* self, float angle);
-void CSimple__SetAngleY(CSimple* self, float angle);
-void CSimple__SetAngleZ(CSimple* self, float angle);
-void CSimple__RotateToXAngle(CSimple* self, float angle, float seconds, float delay);
-void CSimple__RotateToYAngle(CSimple* self, float angle, float seconds, float delay);
-void CSimple__RotateToYAngleRotVel(CSimple* self, float angle, float speed, float delay, float maxSeconds);
-void CSimple__SetRotVelX(CSimple* self, float speed);
-void CSimple__SetRotVelY(CSimple* self, float speed);
-void CSimple__SetRotVelZ(CSimple* self, float speed);
-void CSimple__SetScale(CSimple* self, const Vec3f* factor);
-void CSimple__ScaleToTargetX(CSimple* self, float target, float seconds, float delay, int die);
-void CSimple__ScaleToTargetY(CSimple* self, float target, float seconds, float delay, int die);
-void CSimple__ScaleToTargetZ(CSimple* self, float target, float seconds, float delay, int die);
-}
 
 static inline void SetBox(ObbShape& shape, const Aabb& b)
 {

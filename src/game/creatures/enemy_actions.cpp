@@ -329,8 +329,8 @@ void CEnemy__Wander(CEnemy* self)
     }
     self->turnOn = 0;
     self->wantedYaw = self->aimYaw + veer;
-    self->unk_A34 = 0.1f;
-    self->unk_A28 = 1;
+    self->turnTime = 0.1f;
+    self->turnAbsolute = 1;
     self->moveOn = 0;
     self->wantedSpeed = self->settingSpeed;
 }
@@ -338,12 +338,12 @@ void CEnemy__Wander(CEnemy* self)
 // Starts the clock of a flight.
 void CEnemy__StartFlightClock(CEnemy* self)
 {
-    self->unk_7E4 = 1;
-    OFF(F32, self, 0x7E8) = gTime.prevTime;
+    self->flightStarted = 1;
+    self->flightStart = gTime.prevTime;
 }
 
 // Seconds since the start of the flight.
-float CEnemy__GetFlightTime(CEnemy* self) { return gTime.prevTime - OFF(F32, self, 0x7E8); }
+float CEnemy__GetFlightTime(CEnemy* self) { return gTime.prevTime - self->flightStart; }
 
 void CEnemy__Accelerate(CEnemy* self, float maxSpeed, float acceleration, float seconds)
 {
@@ -358,7 +358,7 @@ void CEnemy__Decelerate(CEnemy* self, float minSpeed, float deceleration, float 
 }
 
 // The turning rate is `rate` at the speed `fullSpeed`, and in proportion to the speed otherwise.
-void CEnemy__ScaleTurnRate(CEnemy* self, float rate, float fullSpeed) { self->unk_A34 = rate * (self->wantedSpeed / fullSpeed); }
+void CEnemy__ScaleTurnRate(CEnemy* self, float rate, float fullSpeed) { self->turnTime = rate * (self->wantedSpeed / fullSpeed); }
 
 // Rises to a height above the ground, and fades the two loop sounds in on the way. Returns whether it is there.
 int CEnemy__RiseToHeight(CEnemy* self, float height)
@@ -434,7 +434,7 @@ void CEnemy__SpawnHelper(CEnemy* self)
         IgnoreForCollision(helper, &interface);
         IgnoreForCollision(helper, (CSimple*)(CActor*)self->target);
         CActor__StartAnimation(helper, 0x400, 1, 0, 0);
-        helper->unk_AC8 = 1;
+        helper->madeBySpawner = 1;
         helper->deathEvents |= EVENT_TO_ACTORS;
         helper->health = 1.0f;
         ((HelperList*)&self->gunkHits)->Add(helper);

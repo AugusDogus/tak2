@@ -1,5 +1,4 @@
 // Script natives of colliding actors: boxes on bones, attachers, how they are pushed; then hiding and placing an actor.
-#define OWNS_801D8480
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/files.h"
@@ -12,24 +11,23 @@ extern "C" {
 extern S32 lbl_8040706C;        // 1, impotent
 extern S32 lbl_80407070;        // 2, juggernaut: cannot be pushed
 
-
 // A child OBB is a box that follows a bone; together they replace the single box around the actor. The list is made with
 // its capacity, then filled, then finished and enabled.
 void Protagonist__StartOBBChildList(ts_Actor* ts, int thread)
 {
     int capacity = ts_PopInt(ts, thread);
-    CProtagonist__CreateVolumes(ts->actorInfo.actor, capacity);
+    CProtagonist__CreateVolumes((CProtagonist*)ts->actorInfo.actor, capacity);
 }
 
 void Protagonist__AddChildOBB(ts_Actor* ts, int thread)
 {
     int owned;
     char* bone = ts_PopString(ts, thread, &owned);
-    CProtagonist__AddBoneVolumeByName(ts->actorInfo.actor, bone);
+    CProtagonist__AddBoneVolumeByName((CProtagonist*)ts->actorInfo.actor, bone);
     if (owned && bone) delete[] bone;
 }
 
-void Protagonist__FinishOBBChildList(ts_Actor* ts) { CProtagonist__EndVolumes(ts->actorInfo.actor); }
+void Protagonist__FinishOBBChildList(ts_Actor* ts) { CProtagonist__EndVolumes((CProtagonist*)ts->actorInfo.actor); }
 
 void Protagonist__EnableOBBChildList(ts_Actor* ts, int thread)
 {
@@ -45,7 +43,7 @@ void Protagonist__ScaleChildOBB(ts_Actor* ts, int thread)
     SetY(scale, ts_PopFloat(ts, thread));
     scale.x = ts_PopFloat(ts, thread);
     char* bone = ts_PopString(ts, thread, &owned);
-    CProtagonist__ScaleBoneVolume(ts->actorInfo.actor, bone, &scale);
+    CProtagonist__ScaleBoneVolume((CProtagonist*)ts->actorInfo.actor, bone, &scale);
     if (owned && bone) delete[] bone;
 }
 

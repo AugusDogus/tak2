@@ -22,7 +22,7 @@ void AvatarWeapons__SetWeapon(AvatarWeapons* self, int type, int hand);
 
 extern template struct EventFunctor<AvatarWeapons>;
 
-static inline Weapon* CurrentWeapon(AvatarWeapons* self) { return (Weapon*)WeaponInventory__GetCurrent((char*)&self->inventory, 1); }
+static inline Weapon* CurrentWeapon(AvatarWeapons* self) { return (Weapon*)WeaponInventory__GetCurrent(&self->inventory, 1); }
 static inline void Rumble(CAvatar* avatar, int strength)
 {
     ((ControllerMap*)CAvatar__GetControllerMap((char*)avatar))->device->StartRumbleFor(500, strength, 0);
@@ -127,7 +127,7 @@ void AvatarWeapons__Show(AvatarWeapons* self, int always)
     Weapon* weapon = CurrentWeapon(self);
     if (!weapon) return;
     if (!weapon->def->GetKind() && !always) return;
-    if (weapon->model->flags & kInstanceHidden) Weapon__Show((char*)weapon);
+    if (weapon->model->flags & kInstanceHidden) Weapon__Show(weapon);
 }
 
 // Hides the current weapon. The second argument is not used.
@@ -136,7 +136,7 @@ void AvatarWeapons__Hide(AvatarWeapons* self, int)
     Weapon* weapon = CurrentWeapon(self);
     if (weapon) {
         weapon->def->GetKind();
-        Weapon__Hide((char*)weapon);
+        Weapon__Hide(weapon);
     }
 }
 
@@ -181,7 +181,7 @@ void NewWeapon(AvatarWeapons* self, int thread)
 void AvatarWeapons__SetWeapon(AvatarWeapons* self, int type, int hand)
 {
     WeaponInventory* inventory = &self->inventory;
-    WeaponInventory__Add((char*)inventory, type);
+    WeaponInventory__Add(inventory, type);
     WeaponInventory__Select(inventory, type);
     self->hand = hand;
 }

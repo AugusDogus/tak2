@@ -154,7 +154,7 @@ CSimple* CreateActorByTypeName(const char* name)
     default: break;
     }
     if (actor) {
-        CSimple__SetName((char*)actor, name);
+        CSimple__SetName(actor, name);
         actor->actorType = info->type;
         Flags layers(info->layers);
         actor->collisionLayers = layers.Only(kLayer1FBFFFFF.Plus(kLayer00400000));
@@ -216,7 +216,7 @@ int Environment__Load(Environment* self, char* level)
         LoadIdleCallback();
         actor = self->actors->At(i).actor;
         self->actors->At(i).settings[1] = gAttrReader.Pos();
-        CSimple__LoadAIScript((char*)actor, 0);
+        CSimple__LoadAIScript(actor, 0);
         if (actor->ts->threads[TS_THREAD_AI]) {
             actor->ts->threads[TS_THREAD_AI]->flags |= TS_STARTED;
             CSimple__ReadAIParameters(actor);
@@ -324,7 +324,7 @@ CSimple* Environment__CreateActorFromSettings(Environment* self, char* settings,
     Flags category = ActorTypeCategoryFromName(name);
     actor->category |= category;
     Environment__SetActorType(self, actor);
-    CSimple__LoadAIScript((char*)actor, 0);
+    CSimple__LoadAIScript(actor, 0);
     ts_Thread* thread = actor->ts->threads[TS_THREAD_AI];
     if (thread) {
         thread->flags |= TS_STARTED;

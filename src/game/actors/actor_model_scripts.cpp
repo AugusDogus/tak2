@@ -118,7 +118,7 @@ void Actor__DirectionalAttachActor(ts_Actor* ts, int thread)
 void Actor__DetatchActor(ts_Actor* ts, int thread)
 {
     CActor* other = ts_PopActor(ts, thread, 1);
-    if (other) CSimple__SetCarrier(other, 0, 0xFF, 1.0f);
+    if (other) CSimple__SetCarrier((CSimple*)other, 0, 0xFF, 1.0f);
 }
 
 // Moves the texture of the actor, in texture widths and heights per second.

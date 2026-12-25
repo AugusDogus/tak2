@@ -45,7 +45,7 @@ void PropertyStream__Close(PropertyStream* self, const char* world) {
     self->cursor = 0;
     for (ActorListNode* node = gActorMgr->all.Next(0); node; node = gActorMgr->all.Next(node)) {
         CActor* actor = node->actor;
-        if (IsType(actor, kClass_Simple)) CSimple__ClearAttributes(actor);
+        if (IsType(actor, kClass_Simple)) CSimple__ClearAttributes((CSimple*)actor);
     }
 }
 

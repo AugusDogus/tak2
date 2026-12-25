@@ -157,7 +157,7 @@ void Avatar__SetHeading(ts_Actor* ts, int thread) {
 void Avatar__AddWeapon(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     int id = ts_PopInt(ts, thread);
-    WeaponInventory__Add((char*)&avatar->weapons.inventory, id);
+    WeaponInventory__Add(&avatar->weapons.inventory, id);
 }
 }
 
@@ -633,8 +633,8 @@ void Avatar__AnimateWeapon(ts_Actor* ts, int thread) {
     ts_PopInt(ts, thread);
     int id = ts_PopInt(ts, thread);
     int flags = ts_PopInt(ts, thread);
-    void* weapon = WeaponInventory__GetCurrent((char*)&avatar->weapons.inventory, 1);
-    Weapon__StartAnimation(weapon, (void*)AnimationTable__GetById(avatar->ts->animations, id), flags, 0);
+    Weapon* weapon = WeaponInventory__GetCurrent(&avatar->weapons.inventory, 1);
+    Weapon__StartAnimation(weapon, (void*)AnimationTable__GetById(avatar->ts->animations, id), (U16)flags, 0);
 }
 
 // Plays the effect of a falling body on grass, sand or any other ground below the avatar.

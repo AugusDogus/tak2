@@ -1,5 +1,4 @@
 // CRiverRunWoody, a Woody that floats down the river next to the avatar: how it is steered, attacks, crashes and dies.
-#define OWNS_800DFAA8
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/avatar.h"
@@ -29,24 +28,6 @@ extern S32 lbl_80405F88;                // state of the random numbers
 
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int group) asm("PathManager__FindPath");
-
-void CRiverRunWoody__AttackPlusX(CRiverRunWoody* self);
-void CRiverRunWoody__AttackMinusX(CRiverRunWoody* self);
-void CRiverRunWoody__UpdateAttack(CRiverRunWoody* self, CAvatar* avatar, float distance);
-void CRiverRunWoody__PushToAvatar(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt);
-void CRiverRunWoody__CheckTooFarBehind(CRiverRunWoody* self, F32* ahead, float avatarRiverDistance);
-void CRiverRunWoody__PushFromAvatar(CRiverRunWoody* self, CAvatar* avatar, float distance, float dt);
-CRiverRunWoody* CRiverRunWoody__FindNearestBuddy(CRiverRunWoody* self, F32* distanceSq, Vec3f* offset);
-void CRiverRunWoody__PushFromBuddy(CRiverRunWoody* self, CRiverRunWoody* buddy, float distanceSq, float dt, Vec3f* offset);
-void CRiverRunWoody__SetRiverDistance(CRiverRunWoody* self, float riverDistance);
-float CRiverRunWoody__GetRiverDistance(CRiverRunWoody* self);
-void CRiverRunWoody__Respawn(CRiverRunWoody* self);
-void CRiverRunWoody__PlayEffect(CRiverRunWoody* self, char* name);
-void CRiverRunWoody__Die(CRiverRunWoody* self);
-void CRiverRunWoody__AttackAll(int attack);
-void CRiverRunWoody__KillAll();
-void CRiverRunWoody__MarkAllAsWeak();
-int CRiverRunWoody__GetCount();
 }
 
 static inline CAvatar* NearestAvatar(Vec3f* point, F32* distance) { return (CAvatar*)CWorld__FindNearestPlayer(gWorld, point, distance); }
@@ -371,7 +352,7 @@ void CRiverRunWoody__MarkAllAsWeak()
 }
 
 // Number of Woodies on the river.
-int CRiverRunWoody__GetCount()
+int CRiverRunWoody__GetCount(ts_Actor*)
 {
     int n = 0;
     for (int i = 0; i < lbl_803C6098.count; i++)

@@ -1,5 +1,4 @@
 // Script natives of actors: when they are updated, variables of their script threads, how a saved game keeps them, bones, alpha.
-#define OWNS_801DAC70
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/script.h"
@@ -212,6 +211,6 @@ void Actor__GetBonePosition(ts_Actor* ts, int thread) {
 
 void Actor__SetAlpha(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
-    CSimple__SetAlpha(actor, ts_PopFloat(ts, thread));
+    CSimple__SetAlpha((CSimple*)actor, ts_PopFloat(ts, thread));
 }
 }

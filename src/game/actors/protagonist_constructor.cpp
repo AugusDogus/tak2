@@ -1,5 +1,4 @@
 // The constructor of CProtagonist; the rest of the class is in protagonist.cpp.
-#define OWNS_80249FE8
 #include "game/functions.h"
 #include "game/actor.h"
 

@@ -165,8 +165,8 @@ void CSimple__AlignWithGround(CSimple* self, float front, float back)
             if (Water__CastSegment(gWater, &seg, &water, 0) || Water__CastSegmentPools(gSplashes, &seg, &water, 0) != -1) { \
                 if (!(hit.pos.y >= water.pos.y)) blocked = bit; \
             } else { \
-                for (int i = 0; i < ((const Array<S32>&)self->unk_5A4).Count(); i++) \
-                    if (hit.surface == ((const Array<S32>&)self->unk_5A4)[i]) { blocked = bit; break; } \
+                for (int i = 0; i < self->avoidedSurfaces.Count(); i++) \
+                    if (hit.surface == self->avoidedSurfaces[i]) { blocked = bit; break; } \
             } \
         } \
     } else { \

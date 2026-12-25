@@ -269,7 +269,7 @@ void CMissile__HitTarget(CMissile* self, ActorInterface* target, Vec3f* point, V
         float loudSpeed = 1.5f;
         if (speed > 0.2f) {
             if (speed > loudSpeed) speed = loudSpeed;
-            Actor__PlaySound3D((char*)self, (int)self->def->bounceSound, speed / loudSpeed);
+            Actor__PlaySound3D(self, self->def->bounceSound, speed / loudSpeed);
         }
         if (speed < self->def->breakSpeed) return;
         SetImpact(self, point, normal, actor);
@@ -397,7 +397,7 @@ void Missile__ImpactRestorePartner(CMissile* self)
     CActor* partner = (CActor*)CEnemy__GetPartner(self->owner);
     if (partner->ts->flags & kInstanceHidden) {
         partner->Actor_v11(0);
-        CProtagonist__EnableCollision(partner);
+        CProtagonist__EnableCollision((CProtagonist*)partner);
         if (IsType(partner, kClass_Exploder)) ((CExploder*)partner)->intact = 1;
     }
 }

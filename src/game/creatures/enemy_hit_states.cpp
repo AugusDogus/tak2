@@ -43,14 +43,6 @@ struct EnemyPiece {
     F32 readyTime;              // 0x08, until then it comes in slowly
 };
 
-// Swinging of a hanging enemy, at 0x8F4.
-struct EnemySwing {
-    F32 pitch;
-    F32 roll;
-    F32 pitchRate;              // radians per second
-    F32 rollRate;
-};
-
 extern "C" {
 void CEnemy__ShamanStunned(CEnemy* self);
 void CEnemy__GruntStunned(CEnemy* self);
@@ -65,8 +57,6 @@ void CEnemy__UpdateSwing(CEnemy* self, float maxPitch, float maxRoll);
 U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 void KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 }
-
-#define SWING(self) OFF(EnemySwing, self, 0x8F4)
 
 // A macro: as a function it would load the constants in another order.
 #define SpawnEffect(name, pos) ParticleEffect__Spawn(name, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
@@ -121,7 +111,7 @@ extern "C" void CEnemy__StateRespawn(CEnemy* self)
         case ENEMY_WARRIOR:
         case ENEMY_SHAMAN:
             if (gTime.prevTime >= self->respawnTime) CEnemy__SetPhase(self, kPhaseEnd);
-            for (EnemyPiece* piece = OFF(EnemyPiece*, self, 0xA78); piece; piece = piece->next) {
+            for (EnemyPiece* piece = self->pieces; piece; piece = piece->next) {
                 if (piece->body->Pos().y < self->Pos().y - 3.0f) SetY(piece->body->pos, self->Pos().y);
                 if (piece->readyTime < gTime.prevTime + 1.0f) {
                     Vec3f v;
@@ -188,9 +178,9 @@ extern "C" void CEnemy__StateShamanCast(CEnemy* self)
         Vec3f d;
         d = partner->Pos() - self->Pos();
         self->wantedYaw = YawN(d);
-        self->unk_A28 = 1;
+        self->turnAbsolute = 1;
         self->turnOn = 1;
-        self->unk_A34 = 0.0f;
+        self->turnTime = 0.0f;
         if (partner->kind == ENEMY_SHAMAN && self->stateTime + 1.0f > gTime.prevTime) return;
         CActor__StartAnimation(self, 0x800, 1, 0, 0);
         switch (self->event) {
@@ -497,8 +487,8 @@ extern "C" void CEnemy__StateGrapnel(CEnemy* self)
         if (self->kind == ENEMY_GRUNT) Sfx__Play3D("Grunt_Grapnel", self, 1.0f, 1.0f, 0);
         else if (self->kind == ENEMY_IMP) Sfx__Play3D("Imp_Grapnel", self, 1.0f, 1.0f, 0);
         self->wantedYaw = self->targetYaw;
-        self->unk_A34 = 0.0f;
-        self->unk_A28 = 1;
+        self->turnTime = 0.0f;
+        self->turnAbsolute = 1;
         self->turnOn = 1;
         CActor__StartAnimation(self, anim, 1, 0, 0);
         CEnemy__SetPhase(self, kPhaseActive);
@@ -534,10 +524,10 @@ extern "C" void CEnemy__StateGrapnel(CEnemy* self)
 // Starts the swinging of an enemy that hangs in the air.
 extern "C" void CEnemy__StartSwing(CEnemy* self, float pitch, float roll, float pitchRate, float rollRate)
 {
-    SWING(self).pitch = pitch;
-    SWING(self).roll = roll;
-    SWING(self).pitchRate = pitchRate;
-    SWING(self).rollRate = rollRate;
+    self->swingPitch = pitch;
+    self->swingRoll = roll;
+    self->swingPitchRate = pitchRate;
+    self->swingRollRate = rollRate;
 }
 
 // One frame of the swinging: each angle turns back at its limit.
@@ -545,13 +535,13 @@ extern "C" void CEnemy__UpdateSwing(CEnemy* self, float maxPitch, float maxRoll)
 {
     maxPitch = Abs(maxPitch);
     maxRoll = Abs(maxRoll);
-    float pitch = gTime.dt * SWING(self).pitchRate + SWING(self).pitch;
-    SWING(self).pitch = pitch;
-    SWING(self).roll = gTime.dt * SWING(self).rollRate + SWING(self).roll;
-    if (pitch > maxPitch || pitch < -maxPitch) SWING(self).pitchRate = -SWING(self).pitchRate;
-    if (SWING(self).roll > maxRoll || SWING(self).roll < -maxRoll) SWING(self).rollRate = -SWING(self).rollRate;
-    CSimple__RotateToXAngle(self, SWING(self).pitch, 0.0f, 0.0f);
-    CSimple__RotateToZAngle((char*)self, SWING(self).roll, 0.0f, 0.0f);
+    float pitch = gTime.dt * self->swingPitchRate + self->swingPitch;
+    self->swingPitch = pitch;
+    self->swingRoll = gTime.dt * self->swingRollRate + self->swingRoll;
+    if (pitch > maxPitch || pitch < -maxPitch) self->swingPitchRate = -self->swingPitchRate;
+    if (self->swingRoll > maxRoll || self->swingRoll < -maxRoll) self->swingRollRate = -self->swingRollRate;
+    CSimple__RotateToXAngle(self, self->swingPitch, 0.0f, 0.0f);
+    CSimple__RotateToZAngle(self, self->swingRoll, 0.0f, 0.0f);
 }
 
 // State 24, hit by a MERV bola: the enemy rises for two seconds, hangs for two more and dies in an explosion, from which
@@ -613,14 +603,14 @@ extern "C" void CEnemy__StateMerv(CEnemy* self)
 }
 
 // State 25, hit by a juju bola: the enemy is bound for four seconds, with a puff at every third of the time that is left,
-// and dies. unk_948 is the time of the next puff, partner the generator of the swooshes around it.
+// and dies. stateValue is the time of the next puff, partner the generator of the swooshes around it.
 extern "C" void CEnemy__StateBolaBound(CEnemy* self)
 {
     if (self->busy != 0) return;
     CMover__MoveForward(self, 0.0f);
     self->moveOn = 0;
     self->turnOn = 0;
-    self->unk_A28 = 0;
+    self->turnAbsolute = 0;
     switch (self->statePhase) {
     case kPhaseStart: {
         switch (self->kind) {
@@ -632,15 +622,15 @@ extern "C" void CEnemy__StateBolaBound(CEnemy* self)
         OFF(SwooshGenerator*, self, 0x94C) = SwooshGenerator__Create("BolaBind", &self->CActor::pos, 1);
         Clock* clock = &gTime;
         self->busyUntil = clock->prevTime + 4.0f;
-        self->unk_948 = (self->busyUntil - clock->prevTime) * 0.33333334f + clock->prevTime;
+        self->stateValue = (self->busyUntil - clock->prevTime) * 0.33333334f + clock->prevTime;
         CEnemy__SetPhase(self, kPhaseActive);
         break;
     }
     case kPhaseActive: {
         Clock* clock = &gTime;
-        if (clock->prevTime > self->unk_948) {
+        if (clock->prevTime > self->stateValue) {
             SpawnEffect("BindTimer", &self->CActor::pos);
-            self->unk_948 = (self->busyUntil - clock->prevTime) * 0.33333334f + clock->prevTime;
+            self->stateValue = (self->busyUntil - clock->prevTime) * 0.33333334f + clock->prevTime;
         }
         if (clock->prevTime > self->busyUntil) {
             if (self->partner != 0) SwooshGenerator__Remove(self->partner);

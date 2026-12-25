@@ -667,7 +667,7 @@ void Boar__RammedActor(ts_Actor* ts, int thread)
     to *= 5.0f;
     to += other->CActor::pos;
     if (IsType(other, kClass_Mover)) {
-        CMover__JumpTo((char*)other, &to, 5.0f);
+        CMover__JumpTo(other, &to, 5.0f);
         other->ballistic.active = 0;
     } else {
         CAvatar* avatar = (CAvatar*)(CActor*)other;
@@ -692,7 +692,7 @@ void Boar__RammedActor(ts_Actor* ts, int thread)
                 sheep->ignoreActor = 0;
                 sheep->ignoredActor = 0;
             }
-            CMover__JumpTo((char*)(CActor*)avatar->held, &to, 8.0f);
+            CMover__JumpTo((CMover*)(CActor*)avatar->held, &to, 8.0f);
             ((CMover*)(CActor*)avatar->held)->ballistic.active = 0;
         }
     }

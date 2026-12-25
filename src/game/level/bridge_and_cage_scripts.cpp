@@ -127,7 +127,7 @@ void HangingBridge__Advance(ts_Actor* ts, int thread)
     names[3] = ts_PopString(ts, thread, &owned[3]);
     float time = ts_PopFloat(ts, thread);
     CActor* self = ts->actorInfo.actor;
-    CSimple__SetAngleY(self, SinOf(time * 0.5f) * Rad(5.0f));
+    CSimple__SetAngleY((CSimple*)self, SinOf(time * 0.5f) * Rad(5.0f));
     int i;
     for (i = 0; i < 4; i++) {
         CRope* rope = (CRope*)CActorMgr__FindSimpleByName(names[i]);
