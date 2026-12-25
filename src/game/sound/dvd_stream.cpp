@@ -1,20 +1,7 @@
 // Streams that the disc hardware plays by itself (.adp files). There can be only one at a time.
-#define OWNS_8026184C
 #include "game/functions.h"
 #include "game/sound.h"
 #include "game/offset.h"
-
-// The parts of the SDK's DVDCommandBlock and DVDFileInfo that are used here.
-struct DvdCommandBlock {
-    char unk_00[0x2C];
-    GP(void) userData;
-};
-SIZE_CHECK(DvdCommandBlock, 0x30);
-struct DvdFileInfo {
-    DvdCommandBlock block;
-    char unk_30[0xC];
-};
-SIZE_CHECK(DvdFileInfo, 0x3C);
 
 enum { kDvdResultCanceled = -3 };       // DVD_RESULT_CANCELED
 
@@ -25,23 +12,11 @@ extern DvdCommandBlock lbl_80404C9C;         // for the status requests
 extern char lbl_80382070[];             // vtable of DvdStream
 extern char lbl_803826B8[];             // vtable of Stream
 
-int DVDCancel(void* command);
+int DVDCancel(DvdCommandBlock* block);
 int DVDClose(DvdFileInfo* file);
 int DVDGetDriveStatus();
 int DVDConvertPathToEntrynum(const char* path);
-void AISetStreamVolLeft(int volume);
-void AISetStreamVolRight(int volume);
-void AISetStreamPlayState(int on);
-
-void DvdStream__PrepareCallback(int result, DvdFileInfo* file);
-void DvdStream__CommandCallback(int result, DvdCommandBlock* command);
-void DvdStream__ConvertPath(const unsigned char* from, unsigned char* to);
 }
-
-// The library functions with their real types.
-int PrepareStream(DvdFileInfo* file, int length, int offset, void (*callback)(int, DvdFileInfo*)) asm("DVDPrepareStreamAsync");
-int GetStreamStatus(DvdCommandBlock* command, void (*callback)(int, DvdCommandBlock*)) asm("DVDGetStreamErrorStatusAsync");
-int GetStreamSampleCount() asm("AIGetStreamSampleCount");
 
 // lbl_804057A4 is never read.
 extern "C" void fn_80262DAC(int value) { lbl_804057A4 = value; }
@@ -55,8 +30,8 @@ DvdStream::~DvdStream()
     AISetStreamPlayState(0);
     if (statusPending) DVDCancel(&lbl_80404C9C);
     if (prepared) {
-        DVDCancel(&lbl_80404C60);
-        DVDCancelStreamAsync(&lbl_80404C60, 0);
+        DVDCancel(&lbl_80404C60.block);
+        DVDCancelStreamAsync(&lbl_80404C60.block, 0);
     }
     if (fileOpen) DVDClose(&lbl_80404C60);
 }
@@ -74,7 +49,7 @@ int DvdStream::Play()
     return 1;
 }
 
-int DvdStream::GetPosition() { return GetStreamSampleCount(); }
+int DvdStream::GetPosition() { return AIGetStreamSampleCount(); }
 
 int DvdStream::Stop(int a)
 {
@@ -107,12 +82,12 @@ int DvdStream::Update()
     if (playing && prepared && !statusPending && !status) {
         statusPending = 1;
         statusReady = 0;
-        GetStreamStatus(&lbl_80404C9C, DvdStream__CommandCallback);
+        DVDGetStreamErrorStatusAsync(&lbl_80404C9C, DvdStream__CommandCallback);
     }
     if (!prepared && !preparing && !statusPending && !error) {
         prepareResult = 0;
         preparing = 1;
-        PrepareStream(&lbl_80404C60, 0, 0, DvdStream__PrepareCallback);
+        DVDPrepareStreamAsync(&lbl_80404C60, 0, 0, DvdStream__PrepareCallback);
     }
     return playing;
 }
@@ -157,7 +132,7 @@ extern "C" DvdStream* DvdStream__Construct_802630E8(DvdStream* self, const char*
         lbl_80404C9C.userData = self;
         lbl_80404C60.block.userData = self;
         self->preparing = 1;
-        ok = PrepareStream(&lbl_80404C60, 0, 0, DvdStream__PrepareCallback);
+        ok = DVDPrepareStreamAsync(&lbl_80404C60, 0, 0, DvdStream__PrepareCallback);
     }
     if (!ok) self->opened = ok;
     else self->opened = 1;
@@ -172,7 +147,7 @@ extern "C" void DvdStream__PrepareCallback(int result, DvdFileInfo* file)
     if (result == 0) {
         stream->prepared = 1;
         stream->Play();
-        if (!stream->looped) DVDStopStreamAtEndAsync(file, 0);
+        if (!stream->looped) DVDStopStreamAtEndAsync(&file->block, 0);
     }
 }
 

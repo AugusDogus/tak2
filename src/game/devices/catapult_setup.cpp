@@ -393,7 +393,7 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     ZeroVec(self->hitTorque);
     ZeroVec(self->hitPosition);
     self->rot.RotateY(1.5f);
-    self->soundPlayer = (SfxPlayer*)Audio__FindSfxPlayer((char*)gSound, "Sfx3D");
+    self->soundPlayer = Audio__FindSfxPlayer(gSound, "Sfx3D");
     Sfx__Play3D("rolling_01", self, 0.0f, 0.0f, &self->rollSound);
     self->tensionSound = 0;
     self->rollSurface = -1;

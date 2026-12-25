@@ -1,14 +1,6 @@
 // The policies by which a sound group without a free channel chooses the voice that loses its own.
-#define OWNS_802665F8
 #include "game/functions.h"
 #include "game/sound.h"
-
-extern "C" {
-Voice* SoundGroup__NextReclaimCandidate(VoiceReclaim* self, Voice* voice);
-Voice* SoundGroup__NextReclaimCandidateAfter(VoiceReclaim* self, Voice* voice);
-int VoiceReclaim__IsQuieter(VoiceReclaim* self, Voice* a, Voice* b);
-int VoiceReclaim__IsFarther(VoiceReclaim* self, Voice* a, float distSqA, Voice* b, float distSqB);
-}
 
 // The object of a policy (VoiceReclaimPolicy).
 extern "C" VoiceReclaim* VoiceReclaim__Get(int policy) { return lbl_803A8BE4[policy]; }
@@ -97,14 +89,14 @@ extern "C" Voice* VoiceReclaim__PickFarthest(VoiceReclaimFarthest* self, SoundDr
     Voice3D* best = 0;
     for (Voice3D* voice = SoundGroup__CastToVoice3D(self, SoundGroup__NextReclaimCandidate(self, first)); voice;
          voice = SoundGroup__CastToVoice3D(self, SoundGroup__NextReclaimCandidateAfter(self, voice))) {
-        float distSq = driver->ListenerDistanceSq((Vec3f*)Voice3D__GetWorldPosition(voice));
+        float distSq = driver->ListenerDistanceSq(Voice3D__GetWorldPosition(voice));
         if (VoiceReclaim__IsFarther(self, voice, distSq, best, bestDistSq)) {
             bestDistSq = distSq;
             best = voice;
         }
     }
     if (!candidate) return best;
-    float distSq = driver->ListenerDistanceSq((Vec3f*)Voice3D__GetWorldPosition(SoundGroup__CastToVoice3D(self, candidate)));
+    float distSq = driver->ListenerDistanceSq(Voice3D__GetWorldPosition(SoundGroup__CastToVoice3D(self, candidate)));
     if (VoiceReclaim__IsFarther(self, best, bestDistSq, candidate, distSq)) return best;
     return 0;
 }

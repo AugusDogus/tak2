@@ -133,11 +133,11 @@ void AvatarModeFloat__PlayEvent(AvatarModeFloat* mode, const char* name, int ani
         case 6: sprintf(ownLine, "fau_%s", line); break;
         case 7: sprintf(ownLine, "dju_%s", line); break;
         case 3: sprintf(ownLine, "loc_%s", line); break;
-        default: played = AvatarVoice__Say((char*)&mode->avatar->voice, line, 0, volume); break;
+        default: played = AvatarVoice__Say(&mode->avatar->voice, line, 0, volume); break;
         }
         if (!played) {
-            if (!AvatarVoice__Say((char*)&mode->avatar->voice, ownLine, 0, volume))
-                AvatarVoice__Say((char*)&mode->avatar->voice, line, 0, volume);
+            if (!AvatarVoice__Say(&mode->avatar->voice, ownLine, 0, volume))
+                AvatarVoice__Say(&mode->avatar->voice, line, 0, volume);
         }
     }
     if (name) ParticleEffect__Spawn(name, &mode->avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);

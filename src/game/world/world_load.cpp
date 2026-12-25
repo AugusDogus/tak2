@@ -276,7 +276,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     gWorldFx40 = 0;
     gCameraMgr = 0;
     gWorldObj3818 = 0;
-    Audio__PopAllLevelScopes((char*)gSound);
+    Audio__PopAllLevelScopes(gSound);
     MeshLOD__Clear((char*)&lbl_803D61C4);
     CWorld__ShutdownSound(self);
     gWorldObj410 = 0;
@@ -393,7 +393,7 @@ int CWorld__Load(CWorld* self) {
     CWorld__InitSound(self);
     Timer__GetMilliseconds();
     LoadIdleCallback();
-    CWorld__ResetVoiceOverCounts((char*)self, 0x200);
+    CWorld__ResetVoiceOverCounts(self, 0x200);
     LoadIdleCallback();
     LoadingScreen__LoadLevelArchive(&gGame->loadingScreen, CWorld__GetLevelDir(self));
     VariableContext__LoadWorldDbv(CWorld__GetLevelDir(self));

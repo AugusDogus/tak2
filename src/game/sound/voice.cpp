@@ -1,13 +1,10 @@
 // Voice, one started sound of a player: constructor, destructor and the simple accessors.
-#define OWNS_80267760
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/sound.h"
 
 extern "C" {
 extern const char voiceVtable[] asm("_vt.5Voice");
-
-int Voice__IsLooped_8026849C(Voice* self);
 }
 
 extern "C" Voice* Voice__Construct(Voice* self, SfxPlayer* player, SoundDef* def)
@@ -45,7 +42,7 @@ extern "C" SoundDef* Voice__GetDef(Voice* self) { return self->def; }
 extern "C" char* Voice__GetName(Voice* self) { return self->def->name; }
 
 // Whether the sample is looped.
-extern "C" int Voice__IsLooped_8026849C(Voice* self) { return SoundDef__IsLooped((char*)(SoundDef*)self->def); }
+extern "C" int Voice__IsLooped_8026849C(Voice* self) { return SoundDef__IsLooped(self->def); }
 
 extern "C" int Voice__HasChannel(Voice* self) { return self->channel != 0; }
 

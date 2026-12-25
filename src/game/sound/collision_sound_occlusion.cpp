@@ -1,6 +1,5 @@
 // The occlusion of sounds: a ray from the sound to the ear that collects every surface of the level between them. Also the
 // construction of the global objects of this part of the game: the occlusion, a list that nothing uses, and the clock gTime.
-#define OWNS_801C0580
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/engine.h"
@@ -23,13 +22,11 @@ extern char lbl_8037A2F8[];             // vtable of CollisionSoundOcclusion
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern List<UnusedNode> lbl_803D4A40;
 
-void Clock__Reset(Clock* clock);
-
 // Constructor of CollisionSoundOcclusion.
 CollisionSoundOcclusion* CollisionSoundOcclusion__ctor(CollisionSoundOcclusion* self)
 {
-    SoundOcclusion__Construct((char*)self);
-    self->hits = 0;
+    SoundOcclusion__Construct(self);
+    self->pair = 0;
     OFF(void*, self, 0x800) = lbl_8037A2F8;
     return self;
 }
@@ -80,29 +77,29 @@ int CollisionSoundOcclusion::Begin(const Vec3f* from, const Vec3f* to)
     ray.SetMode(kRayAll);
     CCollisionMgr* world = gCollision;
     world->pool.Rewind();
-    hits = NewPair(&world->pool, (RayShape*)&ray, (MeshShape*)(void*)world->terrain.shape);
-    if (!hits) return 0;
+    pair = NewPair(&world->pool, (RayShape*)&ray, (MeshShape*)(CollisionShape*)world->terrain.shape);
+    if (!pair) return 0;
     cursor = 0;
-    return ((RayMeshPair*)(void*)hits)->Test();
+    return pair->Test();
 }
 
 // The place and the type of the next surface; 0 at the end.
 int CollisionSoundOcclusion::Next(Vec3f* pos, unsigned char* surface)
 {
-    RayMeshPair* pair = (RayMeshPair*)(void*)hits;
+    RayMeshPair* pair = this->pair;
     if (!pair) return 0;
     int i = cursor++;
-    PooledArray<TriangleHit>* all = pair->hits;
+    PooledArray<TriangleHit>* hits = pair->hits;
     TriangleHit* hit;
-    if (!all || i < 0 || i >= all->count) hit = 0;
-    else hit = &all->data[i];
+    if (!hits || i < 0 || i >= hits->count) hit = 0;
+    else hit = &hits->data[i];
     if (!hit) return 0;
     *pos = hit->pos;
     *surface = hit->triangle->surface;
     return 1;
 }
 
-void CollisionSoundOcclusion::End() { hits = 0; }
+void CollisionSoundOcclusion::End() { pair = 0; }
 
 // Sets how much the new and the old value count in Clock::smoothDt; the two weights add up to `sum`.
 static inline void SetSmoothing(Clock& clock, float weight, float sum)

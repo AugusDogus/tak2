@@ -1,18 +1,8 @@
 // The environment sound player at work: zones with a reverb and a background sound, and the emitters that each listener hears.
-#define OWNS_802665F8
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/query.h"
 #include "game/sound.h"
-
-extern "C" {
-void SfxEnvPlayer__UpdateEnvironmentZones(SfxEnvPlayer* self, const Vec3f* pos, unsigned now);
-void SfxEnvPlayer__ReserveTriggerQuery(SfxEnvPlayer* self, int count);
-void SfxEnvPlayer__ApplyEnvironment(SfxEnvPlayer* self, int environment, float gain);
-void SfxEnvPlayer__UpdateEmitters(SfxEnvPlayer* self, const Vec3f* pos, EnvSourceLists* lists, unsigned now);
-void SfxEnvPlayer__AllocSourceLists(SfxEnvPlayer* self, EnvSourceLists* lists, int capacity);
-void SfxEnvPlayer__SwapSourceLists(SfxEnvPlayer* self, EnvSourceLists* lists);
-}
 
 // Builds the grid of the zones and tells the driver which reverb environments the level uses.
 extern "C" int SfxEnvPlayer__BuildTriggerTree(SfxEnvPlayer* self)
@@ -94,13 +84,13 @@ extern "C" EnvZone* SfxEnvPlayer__CreateZone(SfxEnvPlayer* self, EnvZoneDef* def
     AmbientTrack ambient;
     int environment = EaxEnvironment__FromName(def->environment);
     float gain = def->reverbGain;
-    AmbientTrack__InitFromDef((char*)&ambient, (char*)def);
+    AmbientTrack__InitFromDef(&ambient, def);
     ZoneShape box;
     box.SetBounds(Extent(-def->halfSize, def->halfSize));
     Vec3f unused0, unused1, unused2, unused3, unused4;  // the stack frame needs them
     box.ownRot.Assign(def->rot);
     box.SetPos(def->pos);
-    EnvZone* zone = (EnvZone*)EnvZone__Construct(operator new(sizeof(EnvZone)), self->nextZoneId++, &box, environment, gain, (int)&ambient, def->falloff);
+    EnvZone* zone = EnvZone__Construct((EnvZone*)operator new(sizeof(EnvZone)), self->nextZoneId++, &box, environment, gain, &ambient, def->falloff);
     if (!zone) return 0;
     SpatialGrid__AddZone(self->zones, zone);
     return zone;
@@ -130,7 +120,7 @@ extern "C" void SfxEnvPlayer__UpdateEnvironmentZones(SfxEnvPlayer* self, const V
         ApplyDefault(self);
         return;
     }
-    SfxEnvPlayer__ApplyEnvironment(self, best->environment, EnvZone__GetReverbGain(best, (Vec3f*)pos));
+    SfxEnvPlayer__ApplyEnvironment(self, best->environment, EnvZone__GetReverbGain(best, pos));
     AmbientMixer__QueueTrack(&self->mixer, &best->ambient);
 }
 
@@ -173,7 +163,7 @@ extern "C" void SfxEnvPlayer__UpdateEmitters(SfxEnvPlayer* self, const Vec3f* po
         int due = EnvSoundSource__CheckTriggerTime(emitter, now);
         int playing = emitter->HasVoice();
         if (!emitter->IsActive()) emitter->StopVoice();
-        else if (due && !playing) EnvSoundSource__Start(emitter, self, (void*)now);
+        else if (due && !playing) EnvSoundSource__Start(emitter, self, now);
         if (old && old->Id() == emitter->Id()) old = lists->old->Get(next++);
     }
     while (old) {

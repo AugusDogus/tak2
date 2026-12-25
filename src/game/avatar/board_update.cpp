@@ -223,8 +223,8 @@ extern "C" void AvatarBoardState__Finish(AvatarBoardState* self)
 {
     self->finished = 1;
     BoardMeter__Destroy((char*)self->avatar->playerIndex);
-    Sound__SetHandleVolume((void*)self->sounds[0], 0.0f);
-    Sound__SetHandleVolume((void*)self->sounds[1], 0.0f);
+    Sound__SetHandleVolume(self->sounds[0], 0.0f);
+    Sound__SetHandleVolume(self->sounds[1], 0.0f);
     SfxLoop__Stop(&self->sounds[7]);
 }
 

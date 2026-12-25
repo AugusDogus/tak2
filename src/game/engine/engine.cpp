@@ -30,7 +30,7 @@ CEngine* CEngine__ctor(CEngine* self) {
     EngineBase_ctor(self);
     OFF(char*, self, 0x384) = lbl_80378E18;
     CInputMgr__ctor(&self->input);
-    CSoundMgr__ctor((char*)&self->sound);
+    CSoundMgr__ctor(&self->sound);
     MemoryCard__ctor(&self->card);
     EngineConfig__SetDefaults(&self->config);
     self->startPath = 0;
@@ -113,7 +113,7 @@ int Platform__InitializeDevices(CEngine* self) {
 
 void CEngine::Shutdown() {
     gGameStatic->Shutdown();
-    Audio__Shutdown((char*)&sound);
+    Audio__Shutdown(&sound);
     CInputMgr__Shutdown((char*)&input);
     if (consoleLink) {
         CmdCon__SetOutput((char*)(CConsole*)console, 0);

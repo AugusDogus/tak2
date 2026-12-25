@@ -10,7 +10,6 @@
 #include "math/vec.h"
 
 struct Mtx44;
-struct _AXVPB;                  // AXVPB, sdk/dolphin/ax.h
 class CActor;
 
 class AmbientMixer;
@@ -23,6 +22,7 @@ class SoundDriverGcn;
 class SoundGroup;
 class SoundOcclusion;
 class Voice;
+struct RayMeshPair;
 struct SoundChannel;
 struct SoundSample;
 
@@ -59,6 +59,13 @@ enum VoiceReclaimPolicy {
     kReclaimFarthest = 4
 };
 
+// Sfx3DPlayer::frameMode
+enum SfxFrameMode {
+    kFrameNone = 0,
+    kFrameFollow = 1,           // the voices move with the frame at the source pointers
+    kFrameFrozen = 2            // the last frame was copied, its owner may go away
+};
+
 // StreamQueue::fadeMode and AmbientMixer::state
 enum StreamFadeMode {
     kStreamFadeIn = 0,
@@ -75,6 +82,7 @@ enum AmbientState {
 // StreamRequest::kind
 enum StreamRequestKind {
     kStreamDvd = 0,             // DvdStream (.adp)
+    kStreamUnsupported = 1,
     kStreamDelay = 2,           // only waits StreamRequest::delay ms
     kStreamAx = 3               // AxStream (.dsp)
 };
@@ -187,7 +195,7 @@ struct AdpcmCoefs {
 };
 SIZE_CHECK(AdpcmCoefs, 0x20);
 
-// AXPBADDR of the SDK.
+// AXPBADDR of the SDK. The addresses count nibbles.
 struct AxVoiceAddr {
     U16 loop, format;
     U16 loopHi, loopLo;
@@ -195,6 +203,89 @@ struct AxVoiceAddr {
     U16 curHi, curLo;
 };
 SIZE_CHECK(AxVoiceAddr, 0x10);
+
+// AXPBADPCM of the SDK: the decoder of a voice.
+struct AxVoiceAdpcm {
+    AdpcmCoefs coefs;
+    U16 gain, predScale, yn1, yn2;
+};
+SIZE_CHECK(AxVoiceAdpcm, 0x28);
+
+// AXPBADPCMLOOP of the SDK: the state of the decoder at the start of the loop.
+struct AxVoiceAdpcmLoop {
+    U16 predScale, yn1, yn2;
+};
+SIZE_CHECK(AxVoiceAdpcmLoop, 0x6);
+
+// AXPBSRC of the SDK: the sample rate conversion of a voice.
+struct AxVoiceSrc {
+    U16 ratioHi, ratioLo;       // source rate / output rate, 16.16
+    U16 currentAddressFrac;
+    U16 lastSamples[4];
+};
+SIZE_CHECK(AxVoiceSrc, 0xE);
+
+// AXPB::state of the SDK, set by AXSetVoiceState.
+enum AxVoiceState {
+    kAxVoiceStop = 0,
+    kAxVoiceRun = 1
+};
+
+// AXVPB of the SDK, a hardware voice. Only the members that the game reads have names; all are in sdk/dolphin/ax.h.
+struct _AXVPB {
+    char unk_000[0x14];
+    GP(void) userContext;       // 0x014, last argument of AXAcquireVoice
+    char unk_018[0x12E];
+    U16 state;                  // 0x146, pb.state, AxVoiceState
+    char unk_148[0x5E];
+    AxVoiceAddr addr;           // 0x1A6, pb.addr
+    char unk_1B6[0x76];
+
+    U32 Position() { return *(U32*)&addr.curHi; }
+};
+SIZE_CHECK(_AXVPB, 0x22C);
+OFFSET_CHECK(_AXVPB, state, 0x146);
+OFFSET_CHECK(_AXVPB, addr, 0x1A6);
+
+// The end of AXFX_REVERBSTD of the SDK.
+struct ReverbSettings {
+    F32 coloration;
+    F32 mix;
+    F32 time;                   // seconds
+    F32 damping;
+    F32 preDelay;               // seconds
+};
+SIZE_CHECK(ReverbSettings, 0x14);
+
+// AXFX_REVERBSTD of the SDK.
+struct ReverbEffect {
+    char work[0x13C];
+    U8 tempDisable;             // 0x13C
+    ReverbSettings settings;    // 0x140
+};
+SIZE_CHECK(ReverbEffect, 0x154);
+
+// ARQRequest of the SDK: a queued transfer to or from ARAM.
+struct AramRequest {
+    GP(AramRequest) next;
+    GP(void) owner;             // second argument of ARQPostRequest
+    char unk_08[0x18];
+};
+SIZE_CHECK(AramRequest, 0x20);
+
+// DVDCommandBlock and DVDFileInfo of the SDK.
+struct DvdCommandBlock {
+    char unk_00[0x2C];
+    GP(void) userData;          // 0x2C
+};
+SIZE_CHECK(DvdCommandBlock, 0x30);
+struct DvdFileInfo {
+    DvdCommandBlock block;
+    U32 start;                  // 0x30, place on the disc
+    U32 length;
+    GP(void) callback;
+};
+SIZE_CHECK(DvdFileInfo, 0x3C);
 
 // Head of a .dsp file (the SDK's DSPADPCM tool writes it).
 struct DspAdpcmHeader {
@@ -222,16 +313,15 @@ public:
     SampleFormat format;
     U32 start;                  // 0x0C, ARAM address in nibbles
     AxVoiceAddr addr;           // 0x10
-    AdpcmCoefs coefs;           // 0x20
-    U16 gain, predScale, yn1, yn2;          // 0x40
-    U16 loopPredScale, loopYn1, loopYn2;    // 0x48
+    AxVoiceAdpcm adpcm;         // 0x20
+    AxVoiceAdpcmLoop adpcmLoop; // 0x48
     // vtable pointer at 0x50
 
     virtual ~SoundSampleData();             // slot 0, 0x80262D78
 };
 SIZE_CHECK(SoundSampleData, 0x54);
-OFFSET_CHECK(SoundSampleData, coefs, 0x20);
-OFFSET_CHECK(SoundSampleData, loopPredScale, 0x48);
+OFFSET_CHECK(SoundSampleData, adpcm, 0x20);
+OFFSET_CHECK(SoundSampleData, adpcmLoop, 0x48);
 
 // Voice of the sound hardware in the driver's used or free list. Descriptive name.
 struct AxVoiceNode {
@@ -370,7 +460,7 @@ public:
     virtual int Play() = 0;                             // slot 1
     virtual int Stop(int a) = 0;                        // slot 2
     virtual int Update() = 0;                           // slot 3, 0 when the stream has ended
-    virtual int GetPosition() = 0;                      // slot 4, in samples
+    virtual int GetPosition() = 0;                      // slot 4, samples or nibbles played, negative before the start
     virtual int Stream_v05() = 0;                       // slot 5
     virtual int SetVolume(float volume) = 0;            // slot 6
     virtual int SetEffectSend(float reverb, float dry); // slot 7, 0x8026B660
@@ -408,13 +498,9 @@ OFFSET_CHECK(DvdStream, volume, 0x54);
 
 // Half of the ring buffer of an AxStream. Descriptive name.
 struct AxStreamBuffer {
-    char file[0x2C];            // DVDFileInfo (0x3C bytes) up to data
-    GP(AxStreamBuffer) self;    // 0x2C, its user data
-    U32 fileStart;
-    U32 fileLength;             // 0x34
-    GP(void) fileCallback;
+    DvdFileInfo file;           // its user data is the buffer
     GP(char) data;              // 0x3C, 0x4000 bytes
-    char request[0x20];         // 0x40, ARQRequest
+    AramRequest request;        // 0x40, its owner is the buffer
     U32 chunkSize;              // 0x60
     U32 readSize;
     S32 aram;                   // 0x68
@@ -438,8 +524,8 @@ public:
     GP(SoundDriverGcn) driver;  // 0x2C
     AxStreamBuffer buffers[2];  // 0x30
     DspAdpcmHeader header;      // 0x150
-    S32 voicePos;               // 0x1B0, ARAM address in the last frame
-    S32 position;               // samples played, -1 before the start
+    U32 voicePos;               // 0x1B0, address of the voice in the last audio frame, in nibbles
+    S32 position;               // nibbles played, -1 before the start; wrong after the first pass through both buffers
     U32 filePos;                // 0x1B8
     U32 fileEnd;
     GP(_AXVPB) voice;           // 0x1C0
@@ -621,7 +707,7 @@ public:
     virtual int StreamExists(const char* name) = 0;     // slot 10
     virtual Stream* OpenStream(const char* name, SampleFormat* format, int looped, int ax) = 0;     // slot 11
     virtual int SoundDriver_v12();                      // slot 12, 0x8026B500
-    virtual void* LoadBank(const char* name);           // slot 13, 0x8025F114
+    virtual SoundBank* LoadBank(const char* name);           // slot 13, 0x8025F114
     virtual int GetBankCount();                         // slot 14, 0x8025F378
     virtual int UnloadBank(SoundBank* bank);            // slot 15, 0x8025F384
     virtual int UnloadAllBanks();                       // slot 16, 0x8025F3D8
@@ -672,13 +758,7 @@ public:
     S32 reverbEnvironment;      // 0x37C, EaxEnvironment
     F32 reverbGain;
     GP(AxStream) axStream;      // 0x384
-    char reverb[0x13C];         // 0x388, AXFX_REVERBSTD up to tempDisableFX
-    char reverbDisable;         // 0x4C4
-    F32 reverbTime;             // 0x4C8, from lbl_803A8A04
-    F32 reverbPreDelay;
-    F32 reverbDamping;
-    F32 reverbColoration;
-    F32 reverbMix;              // 0x4D8
+    ReverbEffect reverb;        // 0x388, its settings come from lbl_803A8A04
     List<SoundChannel> channels;       // 0x4DC, channels of samples with format flag 0x10
     List<AxVoiceNode> usedNodes;       // 0x4EC
     List<AxVoiceNode> freeNodes;       // 0x4FC
@@ -708,7 +788,7 @@ public:
 SIZE_CHECK(SoundDriverGcn, 0x50C);
 OFFSET_CHECK(SoundDriverGcn, nodes, 0x7C);
 OFFSET_CHECK(SoundDriverGcn, axStream, 0x384);
-OFFSET_CHECK(SoundDriverGcn, reverbTime, 0x4C8);
+OFFSET_CHECK(SoundDriverGcn, reverb, 0x388);
 OFFSET_CHECK(SoundDriverGcn, channels, 0x4DC);
 
 // ---------------------------------------------------------------------------------------------
@@ -783,8 +863,8 @@ class Voice3D : public Voice {
 public:
     Vec3f pos;                  // 0x58
     Vec3f vel;
-    GP(Vec3f) posSource;        // 0x70, copied to pos at each update
-    GP(Vec3f) velSource;
+    GP(const Vec3f) posSource;  // 0x70, copied to pos at each update
+    GP(const Vec3f) velSource;
     Vec3f worldPos;             // 0x78
     Vec3f worldVel;
     F32 panReductionOffset;     // 0x90, added to SoundDef::panReduction
@@ -947,12 +1027,12 @@ SIZE_CHECK(Sound3DParams, 0x2C);
 class Sfx3DPlayer : public SfxPlayer {
 public:
     Sound3DParams params;       // 0x40
-    S32 frameMode;              // 0x6C, 0: none, 1: the sources, 2: the copies
+    S32 frameMode;              // 0x6C, SfxFrameMode
     Mtx33 frameRot;             // 0x70
-    GP(Mtx33) frameRotSource;   // 0x94
+    GP(const Mtx33) frameRotSource; // 0x94
     Vec3f framePos;             // 0x98
-    GP(Vec3f) framePosSource;   // 0xA4
-    GP(Vec3f) frameVelSource;   // 0xA8
+    GP(const Vec3f) framePosSource; // 0xA4
+    GP(const Vec3f) frameVelSource; // 0xA8
 
     virtual int GetKind();                              // slot 0, 0x8026B670
     virtual int Activate();                             // slot 2, 0x80264324
@@ -994,8 +1074,8 @@ SIZE_CHECK(SoundOcclusion, 0x804);
 // Occlusion by a ray through the collision world, vtable 0x8037A2F8. Descriptive name.
 class CollisionSoundOcclusion : public SoundOcclusion {
 public:
-    GP(void) hits;              // 0x804, the ray query (collision family)
-    S32 cursor;
+    GP(RayMeshPair) pair;       // 0x804, the test of the ray against the level, with the surfaces it hits
+    S32 cursor;                 // next hit
 
     virtual ~CollisionSoundOcclusion();                 // slot 0, 0x801C1024
     virtual int Begin(const Vec3f* from, const Vec3f* to);                          // slot 1, 0x801C1054
@@ -1217,7 +1297,6 @@ public:
     U32 nextUpdate;             // 0x204, ms
     S32 paused;                 // 0x208
 
-    virtual VoiceHandle* CreateVoiceForSound(const char* name);                     // slot 1, 0x80264854
     virtual void Update();                              // slot 3, 0x802666E0
     virtual ~SfxEnvPlayer();                            // slot 4, 0x80266210
 };
@@ -1262,8 +1341,8 @@ OFFSET_CHECK(CSoundMgr, players, 0x1C8);
 class AvatarVoice {
 public:
     GP(CActor) actor;           // 0: 2D sounds
-    F32 volume;
-    S32 sound;                  // 0x08, VoiceHandle*
+    F32 reverb;                 // of all lines
+    S32 sound;                  // 0x08, handle
     S32 streaming;              // the dialog queue plays its stream
     F32 streamVolume;           // 0x10
     F32 savedVolume;            // of the dialog queue

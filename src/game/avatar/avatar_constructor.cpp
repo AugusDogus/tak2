@@ -38,7 +38,7 @@ extern "C" {
 // Also clears the handles of the spirit attack: that has to happen before the text item behind them is made.
 inline AvatarVoicePart::AvatarVoicePart(CAvatar* avatar)
 {
-    AvatarVoice__Construct(this, avatar);
+    AvatarVoice__Construct((AvatarVoice*)this, avatar);
     avatar->spiritEmitter = 0;
     avatar->spiritSounds[0] = 0;
     avatar->spiritSounds[1] = 0;

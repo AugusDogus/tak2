@@ -296,7 +296,7 @@ NapalmManager::NapalmManager() : blobs(16, 16)
     }
     Audio__CreateSoundGroup3D(gSound, "Napalm", 8, kReclaimQuietest);
     sfx = CreateSfxPlayer(gSound, "napalm", "Napalm");
-    ((Sound3DParams*)Sfx3DPlayer__GetParams(sfx))->range = 20.0f;
+    Sfx3DPlayer__GetParams((Sfx3DPlayer*)sfx)->range = 20.0f;
 }
 
 NapalmManager::~NapalmManager()

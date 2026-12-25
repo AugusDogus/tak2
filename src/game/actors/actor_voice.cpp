@@ -9,8 +9,8 @@ extern "C" Vec3f GetBoneModelPos(CActor* actor, U8 bone) asm("CActor__GetBoneSta
 // Does nothing but print a message while the last line still plays.
 void CActorSoundEmitter::PlayVoice(const char* name)
 {
-    if (voice && !SfxPlayer__HasVoice(player, (int)voice)) {
-        SfxPlayer__StopVoice((int)player, &voice);
+    if (voice && !SfxPlayer__HasVoice(player, voice)) {
+        SfxPlayer__StopVoice(player, &voice);
     } else if (voice) {
         DebugPrintf("CActorSoundEmitter::PlayVoice() : effect dropped (voice already playing): %s.\n", name);
         return;
@@ -23,7 +23,7 @@ void CActorSoundEmitter::PlayVoice(const char* name)
     U8 bone;
     if (CActor__GetBoneMatrix(owner, "head", &bone)) pos = GetBoneModelPos(owner, bone);
     else DebugPrintf("CActorSoundEmitter::PlayVoice() : missing head bone.\n");
-    Sfx3DPlayer__SetVoicePosition(player, started, (int)&pos);
+    Sfx3DPlayer__SetVoicePosition((Sfx3DPlayer*)player, started, &pos);
     if (!SfxPlayer__StartVoice(player, started))
         DebugPrintf("CActorSoundEmitter::PlayVoice() : voice effect dropped (play failed): %s.\n", name);
     voice = started;
@@ -31,8 +31,8 @@ void CActorSoundEmitter::PlayVoice(const char* name)
 
 void CActorSoundEmitter::StopVoice()
 {
-    SfxPlayer__StopVoice((int)player, &voice);
+    SfxPlayer__StopVoice(player, &voice);
     voice = 0;
 }
 
-int CActorSoundEmitter::IsVoicePlaying() { return SfxPlayer__HasVoice(player, (int)voice); }
+int CActorSoundEmitter::IsVoicePlaying() { return SfxPlayer__HasVoice(player, voice); }

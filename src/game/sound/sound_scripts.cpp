@@ -1,5 +1,4 @@
 // Script natives for sound effects and voice-overs, and a few others: actor checks, device ids, avatar launches, preloading.
-#define OWNS_80093D68
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/avatar.h"
@@ -34,9 +33,6 @@ static inline float DistanceSq(const Vec3f& a, const Vec3f& b) {
 static inline float Heading(const Vec3f& from, const Vec3f& to) { return Atan2(to.x - from.x, to.z - from.z); }
 
 extern "C" {
-// The handle of the started sound goes to *handle. Without one the sound is not tracked.
-int PlaySfx2D(const char* name, float volume, S32* handle, float pitch) asm("Sfx__Play2D");
-
 // Pushes 1 if the popped pointer is an actor that still exists and is no pickup that has been taken.
 void CheckActorValid(ts_Actor* ts, int thread) {
     CActor* actor = (CActor*)ts_PopInt(ts, thread);
@@ -72,7 +68,7 @@ void Device__GetID(ts_Actor* ts, int thread) {
 void Sound__Play2DSfx(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
-    PlaySfx2D(name, ts_PopFloat(ts, thread), 0, 0.0f);
+    Sfx__Play2D(name, ts_PopFloat(ts, thread), 0, 0.0f);
     if (owned && name) delete[] name;
 }
 
@@ -82,7 +78,7 @@ void Sound__Play2DSfxLoop(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     float volume = ts_PopFloat(ts, thread);
     S32 handle = 0;
-    PlaySfx2D(name, volume, &handle, 0.0f);
+    Sfx__Play2D(name, volume, &handle, 0.0f);
     ts_PushInt(ts, thread, handle);
     if (owned && name) delete[] name;
 }
@@ -171,13 +167,13 @@ void Sound__Kill3DSfxLoop(ts_Actor* ts, int thread) {
 void Sound__ChangePitch(ts_Actor* ts, int thread) {
     float pitch = ts_PopFloat(ts, thread);
     int handle = ts_PopInt(ts, thread);
-    if (handle) Sound__SetHandlePitch((char*)handle, pitch);
+    if (handle) Sound__SetHandlePitch(handle, pitch);
 }
 
 void Sound__ChangeVolume(ts_Actor* ts, int thread) {
     float volume = ts_PopFloat(ts, thread);
     int handle = ts_PopInt(ts, thread);
-    if (handle) Sound__SetHandleVolume((void*)handle, volume);
+    if (handle) Sound__SetHandleVolume(handle, volume);
 }
 
 // Turns an avatar to a point and makes it jump there. The jump rises this high above the start or the point, whichever is higher.

@@ -1,13 +1,6 @@
 // Voice, one started sound of a player: starting, stopping, pausing, and handing volume, pitch and effects to its channel.
-#define OWNS_802684E0
 #include "game/functions.h"
 #include "game/sound.h"
-
-extern "C" {
-void Voice__ScheduleRetry(Voice* self, int now);
-void Voice__StopChannel(Voice* self);
-void Voice__StopForRestart(Voice* self);
-}
 
 // Takes the channel away for another voice; this one may start again later.
 extern "C" void Voice__Reclaim(Voice* self, int now)
@@ -105,9 +98,9 @@ int Voice::PlayChannel(int now)
     if (state == kVoicePlaying) Voice__StopForRestart(this);
     state = kVoicePlaying;
     ApplyAll();
-    startTime = now + fn_80262948((int)(SoundChannel*)channel);
+    startTime = now + fn_80262948(channel);
     if (oneShot) nextUpdate = startTime;
-    SoundChannel__Start((char*)(SoundChannel*)channel, Voice__IsLooped_8026849C(this));
+    SoundChannel__Start(channel, Voice__IsLooped_8026849C(this));
     return 1;
 }
 
@@ -145,7 +138,7 @@ extern "C" int Voice__IsLocked(Voice* self) { return self->locked > 0; }
 void Voice::RandomizeVariation()
 {
     randomVolume = SoundDef__RandomVolume(def);
-    randomPitch = SoundDef__RandomPitch((char*)(SoundDef*)def);
+    randomPitch = SoundDef__RandomPitch(def);
 }
 
 float Voice::ComputeVolume()
@@ -165,7 +158,7 @@ void Voice::ApplyEffectSend()
 {
     if (channel) {
         if (__builtin_fabsf(channel->ReverbSend() - reverb) >= 1e-07f || __builtin_fabsf(channel->DrySend() - dry) >= 1e-07f)
-            SoundChannel__SetEffectSend((char*)(SoundChannel*)channel, reverb, dry);
+            SoundChannel__SetEffectSend(channel, reverb, dry);
     }
 }
 

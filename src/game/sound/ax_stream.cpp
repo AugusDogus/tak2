@@ -1,13 +1,10 @@
 // Streams that a hardware voice decodes from ARAM (.dsp files).
-#define OWNS_8026184C
 #include "game/functions.h"
 #include "game/sound.h"
 
-enum { kVoiceStateStop = 0, kVoiceStateRun = 1 };           // of AXSetVoiceState
-
 extern "C" {
-int DVDCancel(void* file);
-int DVDClose(void* file);
+int DVDCancel(DvdCommandBlock* block);
+int DVDClose(DvdFileInfo* file);
 }
 
 inline Stream::~Stream() {}
@@ -16,8 +13,8 @@ AxStream::~AxStream()
 {
     driver->axStream = 0;
     for (int i = 0; i < 2; i++) {
-        if (buffers[i].reading) DVDCancel(&buffers[i]);
-        if (buffers[i].open) DVDClose(&buffers[i]);
+        if (buffers[i].reading) DVDCancel(&buffers[i].file.block);
+        if (buffers[i].open) DVDClose(&buffers[i].file);
         while (buffers[i].uploading) {}
         if (buffers[i].data) MemFree(buffers[i].data);
     }
@@ -31,7 +28,7 @@ int AxStream::Play()
         int wait;
         if (ready) {
             playing = 1;
-            AXSetVoiceState(voice, kVoiceStateRun);
+            AXSetVoiceState(voice, kAxVoiceRun);
             wait = 0;
         } else {
             wait = 1;

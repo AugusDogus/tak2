@@ -79,7 +79,7 @@ static inline AvatarSurface* FindSurface(AvatarBoardState* s, int type)
 {
     return (AvatarSurface*)AvatarSurfaceRecord__Find(lbl_8040513C, s->unk_958, type);
 }
-static inline void SetVolume(S32 sound, float volume) { Sound__SetHandleVolume((void*)sound, volume); }
+static inline void SetVolume(S32 sound, float volume) { Sound__SetHandleVolume(sound, volume); }
 
 extern "C" {
 // The rotation of the avatar, turned by the angles of the trick (about y, then z, then x of the board).

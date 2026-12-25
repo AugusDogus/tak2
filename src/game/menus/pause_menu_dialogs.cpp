@@ -127,8 +127,8 @@ static inline void RecordCheat(int buttons) {
 // Shows or removes the box for a stream or disc error, then hands the buttons of every player to
 // whatever is open: the alchemy screen, the pause menu, the title screen, a message or the warp dialog.
 void PauseMenu::PollInput() {
-    int musicError = StreamQueue__GetStreamError((char*)&gSound->music);
-    int dialogError = StreamQueue__GetStreamError((char*)&gSound->dialog);
+    int musicError = StreamQueue__GetStreamError(&gSound->music);
+    int dialogError = StreamQueue__GetStreamError(&gSound->dialog);
     int discError = lbl_804055C8;
     RumbleSwitch* rumble = (RumbleSwitch*)gInput->GetPlayerDevice(0);
     if (musicError || dialogError || discError) {

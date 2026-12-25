@@ -1,17 +1,8 @@
 // StreamQueue: plays queued music or speech streams one after the other, with fades.
-#define OWNS_80260044
 #include "game/functions.h"
 #include "game/sound.h"
 
 extern "C" {
-void StreamQueue__Kill(StreamQueue* self);
-int StreamQueue__AddRequest(StreamQueue* self, float fadeIn, const char* name, int looped, float reverb, StreamCallback onStart, StreamCallback onStop,
-                void* user, int kind);
-void StreamQueue__ExtractBaseName(StreamQueue* self, const char* path, char* out);
-void StreamQueue__ApplyVolume(StreamQueue* self);
-int StreamQueue__StartNext(StreamQueue* self);
-void StreamQueue__StopCurrent(StreamQueue* self);
-
 extern S32 lbl_8040578C;                    // kStreamAx
 extern S32 lbl_804070BC;                    // SampleFormat::flags of a stream
 }
@@ -254,7 +245,7 @@ extern "C" int StreamQueue__StartNext(StreamQueue* self)
         self->stream = 0;
         if (request->kind == kStreamDvd) {
             self->stream = self->driver->OpenStream(request->name, &format, request->looped, 0);
-        } else if (request->kind == 1) {        // not supported
+        } else if (request->kind == kStreamUnsupported) {
         } else if (request->kind == kStreamAx) {
             self->stream = self->driver->OpenStream(request->name, &format, request->looped, 1);
         }

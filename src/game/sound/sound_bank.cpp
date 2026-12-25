@@ -1,5 +1,4 @@
 // SoundBank, a loaded bank file: its tables, the search for a sound by name, the random ranges of a sound.
-#define OWNS_8025DAE0
 #include "game/functions.h"
 #include "game/sound.h"
 
@@ -16,10 +15,6 @@ extern const S32 lbl_804070B0;          // 0x20000
 extern const S32 lbl_804070B4;          // 0x10000000
 
 void* CopyBytes(void*, const void*, unsigned) asm("memcpy");   // a call without varargs flag
-int SoundBank__FindSoundIndex(SoundBank* self, const char* name);
-int SoundBank__FindAliasIndex(SoundBank* self, const char* name);
-SoundDef* SoundBank__ResolveEntry(SoundBank* self, SoundVariation* variation);
-void SoundBank__Release(SoundBank* self);
 }
 
 // Sets the format of an ADPCM sample from the head of its data.

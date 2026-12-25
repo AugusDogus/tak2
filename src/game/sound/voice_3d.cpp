@@ -1,5 +1,4 @@
 // Voice3D, a sound at a place in the world: its position and velocity, and the volume, pan, doppler pitch and occlusion that follow from them.
-#define OWNS_80267760
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/sound.h"
@@ -8,18 +7,10 @@
 
 extern "C" {
 extern const char voice3DVtable[] asm("_vt.7Voice3D");
-
-float Voice3D__GetMinDistance(Voice3D* self);
-float Voice3D__GetMaxDistance(Voice3D* self);
-int Voice3D__UpdateSpatialization(Voice3D* self, unsigned now);
-void Voice3D__ApplySpatialization(Voice3D* self);
-Sfx3DPlayer* Voice3D__GetPlayer(Voice3D* self);
-Voice* Voice__Construct(Voice* self, SfxPlayer* player, SoundDef* def);
-int Voice__IsLooped_8026849C(Voice* self);
 }
 
 static inline bool IsZero(float f) { return !(Abs(f) >= 0.0000001f); }
-static inline Sound3DParams* GetParams(Voice3D* voice) { return (Sound3DParams*)Sfx3DPlayer__GetParams(Voice3D__GetPlayer(voice)); }
+static inline Sound3DParams* GetParams(Voice3D* voice) { return Sfx3DPlayer__GetParams(Voice3D__GetPlayer(voice)); }
 
 extern "C" Voice3D* Voice3D__Construct(Voice3D* self, SfxPlayer* player, SoundDef* def)
 {
@@ -57,7 +48,7 @@ extern "C" void Voice3D__SetStaticPosition(Voice3D* self, const Vec3f& pos)
 }
 
 // The voice follows *source from now on.
-extern "C" void Voice3D__SetPositionSource(Voice3D* self, Vec3f* source)
+extern "C" void Voice3D__SetPositionSource(Voice3D* self, const Vec3f* source)
 {
     self->posSource = source;
     Voice3D__ApplySpatialization(self);
@@ -72,7 +63,7 @@ extern "C" void Voice3D__SetFixedPosition(Voice3D* self, const Vec3f& vel)
 }
 
 // The velocity follows *source from now on.
-extern "C" void Voice3D__SetVelocitySource(Voice3D* self, Vec3f* source)
+extern "C" void Voice3D__SetVelocitySource(Voice3D* self, const Vec3f* source)
 {
     self->velSource = source;
     Voice3D__ApplySpatialization(self);
@@ -142,7 +133,7 @@ void Voice3D::Update(unsigned now)
 void Voice3D::RandomizeVariation()
 {
     Voice::RandomizeVariation();
-    if (Abs(range) < 0.0000001f) range = SoundDef__GetRange((char*)(SoundDef*)def);
+    if (Abs(range) < 0.0000001f) range = SoundDef__GetRange(def);
 }
 
 float Voice3D::ComputeVolume() { return Voice::ComputeVolume() * distanceGain * occlusionVolume; }
@@ -168,23 +159,16 @@ void Voice3D::ApplyPitch() { Voice3D__ApplySpatialization(this); }
 void Voice3D::ApplyAll()
 {
     SoundChannel* c = channel;
-    if (c) SoundChannel__SetVolumeAndPan((char*)c, ComputeVolume(), pan);
+    if (c) SoundChannel__SetVolumeAndPan(c, ComputeVolume(), pan);
     Voice::ApplyEffectSend();
     Voice::ApplyPitch();
 }
 
-// Values of Sfx3DPlayer::frameMode.
-enum {
-    kFrameNone = 0,
-    kFrameSources = 1,
-    kFrameCopies = 2
-};
-
 static inline Vec3f PosToWorld(Sfx3DPlayer* player, const Vec3f& v)
 {
     if (player->frameMode == kFrameNone) return v;
-    if (player->frameMode == kFrameSources) return (v * *player->frameRotSource).Ref() + *player->framePosSource;
-    if (player->frameMode == kFrameCopies) return (v * player->frameRot).Ref() + player->framePos;
+    if (player->frameMode == kFrameFollow) return (v * *player->frameRotSource).Ref() + *player->framePosSource;
+    if (player->frameMode == kFrameFrozen) return (v * player->frameRot).Ref() + player->framePos;
     return v;
 }
 
@@ -193,8 +177,8 @@ static inline Vec3f VelToWorld(Sfx3DPlayer* player, const Vec3f& v)
 {
     Vec3f r;
     if (player->frameMode == kFrameNone) r = v;
-    else if (player->frameMode == kFrameSources) r = *player->frameRotSource * v;
-    else if (player->frameMode == kFrameCopies) r = player->frameRot * v;
+    else if (player->frameMode == kFrameFollow) r = *player->frameRotSource * v;
+    else if (player->frameMode == kFrameFrozen) r = player->frameRot * v;
     if (player->frameVelSource) Self(r) += *player->frameVelSource;
     return r;
 }

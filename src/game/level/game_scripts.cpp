@@ -72,8 +72,8 @@ void Game__QuitGame() {
         gWorld->currentGameSpeed = 0.0f;
         gWorld->gameSpeed = 0.0f;
         Audio__Pause(gSound, 0);
-        StreamQueue__SetVolume(gSound, gGame->setup.musicVolume * 0.25f);
-        SfxEnvPlayer__Pause((char*)Sound__GetEnvPlayer());
+        StreamQueue__SetVolume(&gSound->music, gGame->setup.musicVolume * 0.25f);
+        SfxEnvPlayer__Pause(Sound__GetEnvPlayer());
         for (unsigned int i = 0; i < gWorld->setup->numPlayers;) gInput->GetPlayerDevice(i++)->StopRumble(1);
         CWorld__SetPlayerControl(gWorld, 0);
         gGame->unk_00CC = 1;
@@ -203,9 +203,9 @@ void Game__ChangeMusic(ts_Actor* ts, int thread) {
     int owned = 0;
     char* name = ts_PopString(ts, thread, &owned);
     if (strlen(name)) {
-        StreamQueue__ClearPending(gSound);
-        StreamQueue__FadeOut(gSound, 1.0f);
-        MusicStreamQueue__Queue((char*)PORT_ADDR(gSound), name, 1, 0.1f, 0.0f);
+        StreamQueue__ClearPending(&gSound->music);
+        StreamQueue__FadeOut(&gSound->music, 1.0f);
+        MusicStreamQueue__Queue(&gSound->music, name, 1, 0.1f, 0.0f);
     }
 }
 

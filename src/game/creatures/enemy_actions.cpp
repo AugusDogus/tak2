@@ -367,8 +367,8 @@ int CEnemy__RiseToHeight(CEnemy* self, float height)
     Vec3f vel(0.0f, 0.0f, 0.0f);
     float level = CActor__GetHeightAboveGround(self);
     if (level > height) {
-        Sound__SetHandleVolume((void*)self->loopSounds[0], 1.0f);
-        Sound__SetHandleVolume((void*)self->loopSounds[1], 1.0f);
+        Sound__SetHandleVolume(self->loopSounds[0], 1.0f);
+        Sound__SetHandleVolume(self->loopSounds[1], 1.0f);
         self->vel = vel;
         self->gravity = -0.5f;
         done = 1;
@@ -376,8 +376,8 @@ int CEnemy__RiseToHeight(CEnemy* self, float height)
         level = height - level;
         level /= height;
         level = 1.0f - level;
-        Sound__SetHandleVolume((void*)self->loopSounds[0], level);
-        Sound__SetHandleVolume((void*)self->loopSounds[1], level);
+        Sound__SetHandleVolume(self->loopSounds[0], level);
+        Sound__SetHandleVolume(self->loopSounds[1], level);
         SetY(vel, 0.2f);
         self->gravity = 0.0f;
         self->vel = vel;

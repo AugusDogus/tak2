@@ -1,24 +1,10 @@
 // SoundDriverGcn, the sound hardware of the GameCube: creation, start and end, sample rate and output mode.
-#define OWNS_80260044
 #include "game/functions.h"
 #include "game/sound.h"
 #include "game/offset.h"
 
 extern "C" {
-void* SoundDriver__ReverbAlloc(int size);
-int SoundDriver__ReverbFree(void* block);
-SoundDriverGcn* SoundDriver__Construct(SoundDriverGcn* self);
-
-void ARQInit();
-void AIInit(void* stack);
-void AXInit();
-void ARStartDMA(int toMainMemory, void* mainMemory, int aram, int size);
-int ARGetDMAStatus();
 void DCStoreRange(void* start, int size);
-void AISetStreamVolLeft(int volume);
-void AISetStreamVolRight(int volume);
-void AISetStreamPlayState(int on);
-void AISetDSPSampleRate(int rate);
 
 extern char lbl_80382740[];                 // vtable of SoundDriverGcn
 extern F32 lbl_80405790;                    // output rate in Hz
@@ -67,7 +53,7 @@ template <class T> static inline void InitList(List<T>* list)
 // Constructor of SoundDriverGcn.
 extern "C" SoundDriverGcn* SoundDriver__Construct(SoundDriverGcn* self)
 {
-    SoundDriver__ConstructBase((char*)self);
+    SoundDriver__ConstructBase(self);
     OFF(void*, self, 0x60) = lbl_80382740;
     InitList(&self->channels);
     InitList(&self->usedNodes);
@@ -84,7 +70,7 @@ SoundDriverGcn::~SoundDriverGcn()
 }
 
 // Callback of the auxiliary bus.
-extern "C" void SoundDriver__ReverbCallback(int buffers, int reverb)
+extern "C" void SoundDriver__ReverbCallback(void* buffers, ReverbEffect* reverb)
 {
     AXFXReverbStdCallback(buffers, reverb);
 }
@@ -98,8 +84,8 @@ int SoundDriverGcn::Initialize(int)
     AXInit();
     AXSetCompressor(0);
     MIXInit();
-    AXRegisterCallback((void*)SoundDriver__AxFrameCallback);
-    AXFXSetHooks((void*)SoundDriver__ReverbAlloc, (void*)SoundDriver__ReverbFree);
+    AXRegisterCallback(SoundDriver__AxFrameCallback);
+    AXFXSetHooks(SoundDriver__ReverbAlloc, SoundDriver__ReverbFree);
     CEngine* engine = gEngine;
     reverbEnvironment = 0;
     int start = ((int)engine->vmemEnd + 7) & ~7;

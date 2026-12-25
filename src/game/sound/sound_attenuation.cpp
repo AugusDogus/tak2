@@ -1,5 +1,4 @@
 // Volume and pan of a sound at a distance from the listener, and the base classes of the sound zones and spawners.
-#define OWNS_8026B89C
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/sound.h"

@@ -1,5 +1,4 @@
 // MusicStreamQueue, the queue of the music streams, and its table of the music tracks that the driver defines.
-#define OWNS_8025DAE0
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/sound.h"
@@ -8,10 +7,6 @@ inline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" {
 extern void* lbl_80382210[];      // vtable of MusicStreamQueue
-
-StreamQueue* StreamQueue__Construct(StreamQueue* self);
-void MusicStreamQueue__CopyTracks(MusicStreamQueue* self);
-void MusicStreamQueue__ClearTracks(MusicStreamQueue* self);
 }
 
 // Constructor.
@@ -66,7 +61,7 @@ extern "C" void MusicStreamQueue__CopyTracks(MusicStreamQueue* self)
             for (int k = 0; k < track.partCount; k++) {
                 MusicTrackPart* part = &track.parts[k];
                 MusicTrackPartDef* partDef = &def->parts[k];
-                part->kind = 2;
+                part->kind = kStreamDelay;
                 strncpy(part->name, partDef->name, 0x3F);
                 part->unk_88 = partDef->unk_44;
                 part->unk_44 = partDef->unk_40;

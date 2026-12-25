@@ -188,8 +188,8 @@ void AvatarRoamGuardian__DropFireball(AvatarRoamGuardian* self)
     self->item = -1;
     self->avatar->unk_6374 = HOLDS_NOTHING;
     if (self->unk_19C) {
-        if (IsPlaying(self->unk_19C)) SfxLoop__Stop(&self->unk_19C);
-        Sound__ReleaseHandle(&self->unk_19C);
+        if (IsPlaying(self->unk_19C)) SfxLoop__Stop((S32*)&self->unk_19C);
+        Sound__ReleaseHandle((S32*)&self->unk_19C);
         self->unk_19C = 0;
     }
     if (self->light) {

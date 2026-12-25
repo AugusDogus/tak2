@@ -379,8 +379,8 @@ void AvatarModeRoam::AvatarMode_v04()
         } else {
             PlaySound("tak_respawn", 1.0f, &sound, 0.0f);
         }
-        Sound__SetHandleVolumeAndPitch(sound, 1.0f, 1.0f);
-        if (sound) VoiceHandle__Destroy(sound, 3);
+        Sound__SetHandleVolumeAndPitch((S32)sound, 1.0f, 1.0f);
+        if (sound) VoiceHandle__Destroy((VoiceHandle*)sound, 3);
         PlayRespawnVoiceOver((char*)(CAvatar*)avatar);
     }
     avatar->unk_636C++;

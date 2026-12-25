@@ -1,38 +1,13 @@
 // The GameCube sound driver: output mode, streams, samples in ARAM, reverb, hardware voices and the audio interrupt.
-#define OWNS_8026184C
 #include "game/functions.h"
 #include "game/sound.h"
 #include "game/offset.h"
 
-// Settings of the reverb effect: the end of the SDK's AXFX_REVERBSTD.
-struct ReverbParams {
-    F32 coloration;
-    F32 mix;
-    F32 time;                   // seconds
-    F32 damping;
-    F32 preDelay;               // seconds
-};
-
-// AXPBSRC of the SDK: sample rate conversion of a voice.
-struct AxVoiceSrc {
-    U16 ratioHi, ratioLo;       // source rate / output rate, 16.16
-    U16 currentAddressFrac;
-    U16 lastSamples[4];
-
-    void SetRatio(float ratio)
-    {
-        U32 fixed = (U32)(ratio * 65536.0f);
-        ratioHi = fixed >> 16;
-        ratioLo = fixed;
-    }
-};
-
 enum { kSoundModeMono = 0, kSoundModeStereo = 1 };          // of OSSetSoundMode and MIXSetSoundMode
-enum { kVoiceStateStop = 0, kVoiceStateRun = 1 };           // of AXSetVoiceState
 
 extern "C" {
 extern char lbl_80382710[];                                 // vtable of SoundSample
-extern ReverbParams lbl_803A8A04[24];                       // by EaxEnvironment
+extern ReverbSettings lbl_803A8A04[24];                       // by EaxEnvironment
 extern AxVoiceSrc lbl_803A89F4;
 extern F32 lbl_80405790;                                    // output rate, 32000 Hz
 extern F32 lbl_804057A0;                                    // scale of the pan
@@ -42,30 +17,18 @@ extern S32 lbl_804070E8;                                    // 127: surround pan
 
 void DCStoreRange(void* start, int size);
 void DCInvalidateRange(void* start, int size);
-void ARStartDMA(int type, void* ram, int aram, int size);
-int ARGetDMAStatus();
 int OSEnableInterrupts();
 void OSRestoreInterrupts(int enabled);
-
-// Defined in this file or in sound_channel.cpp.
-void SoundDriver__LoadReverbPreset(SoundDriverGcn* self);
-void SoundDriver__AxVoiceLostCallback(_AXVPB* voice);
-float SoundDriver__GetMasterVolume();
-void SoundDriver__SetOutputModeGain(int mode);
-int SoundChannel__IsPlaying(SoundChannel* self);
-int SoundChannel__Pause(SoundChannel* self);
-int SoundChannel__Resume(SoundChannel* self);
-SoundSampleData* SoundSampleData__Construct(SoundSampleData* self, SoundDriverRef* ref, const DspAdpcmHeader* header, U32 aram, const SampleFormat* format);
 }
 
-// The same functions with their real types.
-AxStream* AxStream__Construct(void* self, const char* name, const char* path, int looped) asm("AxStream__Construct_80263604");
-DvdStream* DvdStream__Construct(void* self, const char* path, int looped) asm("DvdStream__Construct_802630E8");
-SoundBank* SoundBankGcn__Construct(void* self, SoundDriverGcn* driver) asm("SoundBankGcn__Construct_80263E80");
-void SetAuxA(_AXVPB* voice, int volume) asm("MIXSetAuxA");
-_AXVPB* AcquireVoice(int priority, void (*onLost)(_AXVPB*), AxVoiceNode* user) asm("AXAcquireVoice");
-
 inline void* operator new(unsigned, void* at) { return at; }
+
+static inline void SetRatio(AxVoiceSrc& src, float ratio)
+{
+    U32 fixed = (U32)(ratio * 65536.0f);
+    src.ratioHi = fixed >> 16;
+    src.ratioLo = fixed;
+}
 
 // Volume (0 to 1) in 0.1 dB, the unit of the MIX library.
 static inline int VolumeToMix(float volume) { return lbl_804070D0 * Sound__VolumeToLogHundredths(volume) / -10000; }
@@ -129,12 +92,12 @@ Stream* SoundDriverGcn::OpenStream(const char* name, SampleFormat* format, int l
     Stream* stream;
     if (ax) {
         Path__BuildWithExtension(path, GetStreamDirectory(), name, GetAxStreamExtension());
-        axStream = AxStream__Construct(::operator new(sizeof(AxStream)), name, path, looped);
+        axStream = AxStream__Construct_80263604((AxStream*)::operator new(sizeof(AxStream)), name, path, looped);
         stream = axStream;
         axStream->driver = this;
     } else {
         Path__BuildWithExtension(path, GetStreamDirectory(), name, GetDvdStreamExtension());
-        stream = DvdStream__Construct(::operator new(sizeof(DvdStream)), path, looped);
+        stream = DvdStream__Construct_802630E8((DvdStream*)::operator new(sizeof(DvdStream)), path, looped);
     }
     if (!stream->opened) {
         delete stream;
@@ -181,7 +144,7 @@ void SoundDriverGcn::ResumeChannels()
 
 SoundBank* SoundDriverGcn::CreateBank()
 {
-    return SoundBankGcn__Construct(::operator new(sizeof(SoundBankGcn)), this);
+    return SoundBankGcn__Construct_80263E80((SoundBankGcn*)::operator new(sizeof(SoundBankGcn)), this);
 }
 
 // Gives back the ARAM of the bank and of all banks loaded after it.
@@ -198,13 +161,13 @@ int SoundDriverGcn::SetReverbEnvironment(int env, float gain)
     if (old != env) {
         if (old) {
             AXRegisterAuxACallback(0, 0);
-            AXFXReverbStdShutdown(reverb);
+            AXFXReverbStdShutdown(&reverb);
         }
         reverbEnvironment = env;
         if (!env) return 1;
         SoundDriver__LoadReverbPreset(this);
-        AXFXReverbStdInit(reverb);
-        AXRegisterAuxACallback((void*)SoundDriver__ReverbCallback, reverb);
+        AXFXReverbStdInit(&reverb);
+        AXRegisterAuxACallback(SoundDriver__ReverbCallback, &reverb);
     }
     return 1;
 }
@@ -214,10 +177,10 @@ extern "C" int SoundDriver__ApplyReverbSend(SoundDriverGcn* self, _AXVPB* voice,
 {
     if (voice) {
         if (self->reverbEnvironment == 0) {
-            SetAuxA(voice, lbl_804070D0);
+            MIXSetAuxA(voice, lbl_804070D0);
         } else {
-            if (reverb) SetAuxA(voice, VolumeToMix(self->reverbGain));
-            else SetAuxA(voice, lbl_804070D0);
+            if (reverb) MIXSetAuxA(voice, VolumeToMix(self->reverbGain));
+            else MIXSetAuxA(voice, lbl_804070D0);
             if (dry == 0) MIXSetInput(voice, lbl_804070D0);
         }
     }
@@ -227,12 +190,12 @@ extern "C" int SoundDriver__ApplyReverbSend(SoundDriverGcn* self, _AXVPB* voice,
 extern "C" void SoundDriver__LoadReverbPreset(SoundDriverGcn* self)
 {
     int env = self->reverbEnvironment;
-    self->reverbDisable = 0;
-    OFF(ReverbParams, self, 0x4C8).coloration = lbl_803A8A04[env].coloration;
-    OFF(ReverbParams, self, 0x4C8).mix = lbl_803A8A04[env].mix;
-    OFF(ReverbParams, self, 0x4C8).time = lbl_803A8A04[env].time;
-    OFF(ReverbParams, self, 0x4C8).damping = lbl_803A8A04[env].damping;
-    OFF(ReverbParams, self, 0x4C8).preDelay = lbl_803A8A04[env].preDelay;
+    self->reverb.tempDisable = 0;
+    self->reverb.settings.coloration = lbl_803A8A04[env].coloration;
+    self->reverb.settings.mix = lbl_803A8A04[env].mix;
+    self->reverb.settings.time = lbl_803A8A04[env].time;
+    self->reverb.settings.damping = lbl_803A8A04[env].damping;
+    self->reverb.settings.preDelay = lbl_803A8A04[env].preDelay;
 }
 
 // Takes a free voice and sets it up for a sample; 0 when none is available.
@@ -241,18 +204,18 @@ extern "C" AxVoiceNode* SoundDriver__AcquireAxVoice(SoundDriverGcn* self, SoundS
     AxVoiceSrc unused;                          // the original has it too
     AxVoiceNode* node = self->freeNodes.Next(0);
     if (!node) return 0;
-    _AXVPB* voice = AcquireVoice(1, SoundDriver__AxVoiceLostCallback, node);
+    _AXVPB* voice = AXAcquireVoice(1, SoundDriver__AxVoiceLostCallback, node);
     if (!voice) return 0;
     self->freeNodes.Remove(node);
     node->voice = voice;
-    lbl_803A89F4.SetRatio((float)(U32)sample->format.rate / lbl_80405790);
+    SetRatio(lbl_803A89F4, (float)(U32)sample->format.rate / lbl_80405790);
     MIXInitChannel(voice, 1, VolumeToMix(SoundDriver__GetMasterVolume()), lbl_804070D0, lbl_804070D0, lbl_804070DC, lbl_804070E8, 0);
     AXSetVoiceAddr(voice, &sample->addr);
     AXSetVoiceSrcType(voice, 1);
     AXSetVoiceSrc(voice, &lbl_803A89F4);
-    AXSetVoiceAdpcm(voice, &sample->coefs);
-    AXSetVoiceAdpcmLoop(voice, &sample->loopPredScale);
-    AXSetVoiceState(voice, kVoiceStateStop);
+    AXSetVoiceAdpcm(voice, &sample->adpcm);
+    AXSetVoiceAdpcmLoop(voice, &sample->adpcmLoop);
+    AXSetVoiceState(voice, kAxVoiceStop);
     self->usedNodes.AddHead(node);
     return node;
 }
@@ -285,21 +248,21 @@ extern "C" void SoundDriver__AxFrameCallback()
         if (stream) {
             _AXVPB* voice = stream->voice;
             int state = 0;
-            U32 pos = OFF(U32, voice, 0x1B2);           // pb.addr.currentAddressHi, Lo
-            if (voice) state = OFF(U16, voice, 0x146);  // pb.state
-            if (state == kVoiceStateRun) {
-                if (pos < (U32)stream->voicePos) {
+            U32 pos = voice->Position();
+            if (voice) state = voice->state;
+            if (state == kAxVoiceRun) {
+                if (pos < stream->voicePos) {
                     if (stream->buffers[1].finished) stream->playing = 0;
                     AxStream__UploadBuffer(&stream->buffers[1]);
                 } else {
                     U32 middle = (U32)stream->buffers[1].aram * 2;
-                    if (pos >= middle && (U32)stream->voicePos < middle) {
+                    if (pos >= middle && stream->voicePos < middle) {
                         if (stream->buffers[0].finished) stream->playing = 0;
                         AxStream__UploadBuffer(&stream->buffers[0]);
                     }
                 }
             }
-            if (state == kVoiceStateRun) {
+            if (state == kAxVoiceRun) {
                 U32 last = stream->voicePos;
                 int played;
                 int total;
@@ -326,7 +289,7 @@ extern "C" void SoundDriver__AxFrameCallback()
 // Called by the AX library when it takes a voice away for one with a higher priority.
 extern "C" void SoundDriver__AxVoiceLostCallback(_AXVPB* voice)
 {
-    AxVoiceNode* node = OFF(AxVoiceNode*, voice, 0x14); // userContext
+    AxVoiceNode* node = (AxVoiceNode*)voice->userContext;
     MIXReleaseChannel(voice);
     AXFreeVoice(voice);
     node->voice = 0;

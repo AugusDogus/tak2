@@ -294,7 +294,7 @@ void CRiverRunWoody__PlayEffect(CRiverRunWoody* self, char* name)
     char line[100];
     strcpy(line, name);
     strcat(line, "2");
-    AvatarVoice__Say((char*)&self->voice, line, 0, full);
+    AvatarVoice__Say(&self->voice, line, 0, full);
     ParticleEffect__Spawn(name, at, 0, 0, 0, 0.0f, full, 0, full, full, 0, -1, 0, 0);
 }
 

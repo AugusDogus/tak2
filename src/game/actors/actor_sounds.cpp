@@ -45,9 +45,9 @@ void CActorSoundEmitter::PlaySoundNoOffset(const char* sound)
 void CActorSoundEmitter::PlaySound(const char* sound, Vec3f* offset)
 {
     VoiceHandle* handle = player->CreateVoiceForSound(sound);
-    Sfx3DPlayer__SetVoicePosition(player, handle, (int)offset);
+    Sfx3DPlayer__SetVoicePosition((Sfx3DPlayer*)player, handle, offset);
     SfxPlayer__StartVoice(player, handle);
-    ActorSfxPlayer__ReleaseUnlessLooped(player, (int)handle);
+    ActorSfxPlayer__ReleaseUnlessLooped((ActorSfxPlayer*)player, handle);
 }
 
 // Plays a sound at the start of a bone, or at the origin of the actor if the bone does not exist.

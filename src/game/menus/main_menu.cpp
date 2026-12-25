@@ -183,7 +183,7 @@ int MainMenu::MainMenu_v40() {
 void MainMenu::PlayMovie(const char* name) {
     gGame->moviePlaying = 1;
     Hide();
-    StreamQueue__Kill(gSound);
+    StreamQueue__Kill(&gSound->music);
     Audio__Pause(gSound, 1);
     void* movies = FmvQueue__Construct(::operator new(sizeof(FmvQueue)));
     int done = 0;
@@ -366,11 +366,11 @@ void MainMenu::Choose(int id) {
         if (lbl_803C64B4.menuItems[0] == -1) {
             Sfx__Play2D("menu_error", 1.0f, 0, 2.0f);
         } else {
-            StreamQueue__FadeOut(gSound, 1.0f);
+            StreamQueue__FadeOut(&gSound->music, 1.0f);
             gSound->music.cycle = 0;
             gSound->music.delayFrames = 3;
-            StreamQueue__SetVolume(gSound, gGame->setup.musicVolume);
-            StreamQueue__ClearPending(gSound);
+            StreamQueue__SetVolume(&gSound->music, gGame->setup.musicVolume);
+            StreamQueue__ClearPending(&gSound->music);
             gSound->music.Queue(lbl_80390F8C[lbl_803C64B4.menuItems[0]].sound, 1, 4.0f, 0.0f);
         }
         break;

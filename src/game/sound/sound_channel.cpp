@@ -1,10 +1,7 @@
 // Samples in ARAM and the channels that play them on a hardware voice.
-#define OWNS_8026184C
 #include "game/functions.h"
 #include "game/sound.h"
 #include "game/offset.h"
-
-enum { kVoiceStateStop = 0, kVoiceStateRun = 1 };           // of AXSetVoiceState
 
 extern "C" {
 extern char lbl_80382728[];                                 // vtable of SoundSampleData
@@ -14,33 +11,20 @@ extern F32 lbl_804057A0;                                    // scale of the pan,
 extern S32 lbl_804070A8;                                    // 0x10: format flag of samples whose channels the driver keeps
 extern S32 lbl_804070BC;                                    // 0x10007: default format flags
 extern S32 lbl_804070D0;                                    // -904: silence, in 0.1 dB
-
-// Defined in sound_driver_gcn.cpp or further down.
-AxVoiceNode* SoundDriver__AcquireAxVoice(SoundDriverGcn* driver, SoundSampleData* sample);
-int SoundDriver__ApplyReverbSend(SoundDriverGcn* driver, _AXVPB* voice, int reverb, int dry);
-void SoundDriver__ReleaseAxVoice(SoundDriverGcn* driver, AxVoiceNode* node);
-void SoundDriver__LinkActiveChannel(SoundDriverRef* ref, SoundChannel* channel);
-int SoundChannel__SetSampleRate(SoundChannel* self, int rate);
 }
-
-// The library functions with their real types.
-void SetPan(_AXVPB* voice, int pan) asm("MIXSetPan");
-int SetSrcRatio(_AXVPB* voice, float ratio) asm("AXSetVoiceSrcRatio");
-
-static inline U16 VoiceStateOf(_AXVPB* voice) { return OFF(U16, voice, 0x146); }        // pb.state
 
 extern "C" int SoundChannel__Start(SoundChannel* self, int highPriority)
 {
     if (self->node->voice) {
         if (highPriority) AXSetVoicePriority(self->node->voice, 31);
-        AXSetVoiceState(self->node->voice, kVoiceStateRun);
+        AXSetVoiceState(self->node->voice, kAxVoiceRun);
     }
     return 1;
 }
 
-extern "C" int SoundChannel__Stop(SoundChannel* self)
+extern "C" int SoundChannel__Stop(SoundChannel* self, int unused)
 {
-    if (self->node->voice) AXSetVoiceState(self->node->voice, kVoiceStateStop);
+    if (self->node->voice) AXSetVoiceState(self->node->voice, kAxVoiceStop);
     return 1;
 }
 
@@ -50,7 +34,7 @@ extern "C" int SoundChannel__IsPlaying(SoundChannel* self)
     _AXVPB* voice = self->node->voice;
     if (!voice) return 0;
     if (!self->paused) {
-        if (VoiceStateOf(voice) == kVoiceStateStop) return 0;
+        if (voice->state == kAxVoiceStop) return 0;
     }
     return 1;
 }
@@ -59,9 +43,9 @@ extern "C" int SoundChannel__Pause(SoundChannel* self)
 {
     if (!self->node->voice) {
         self->paused = 0;
-    } else if (VoiceStateOf(self->node->voice) != kVoiceStateStop) {
+    } else if (self->node->voice->state != kAxVoiceStop) {
         self->paused = 1;
-        AXSetVoiceState(self->node->voice, kVoiceStateStop);
+        AXSetVoiceState(self->node->voice, kAxVoiceStop);
     }
     return 1;
 }
@@ -72,8 +56,7 @@ extern "C" int SoundChannel__Resume(SoundChannel* self)
         self->paused = 0;
         _AXVPB* voice = self->node->voice;
         if (voice) {
-            U32 pos = OFF(U32, voice, 0x1B2);               // pb.addr.currentAddressHi, Lo
-            if (pos >= self->sample->start) AXSetVoiceState(voice, kVoiceStateRun);
+            if (voice->Position() >= self->sample->start) AXSetVoiceState(voice, kAxVoiceRun);
         }
     }
     return 1;
@@ -94,7 +77,7 @@ extern "C" int SoundChannel__SetPan(SoundChannel* self, float pan)
 {
     self->pan = pan;
     _AXVPB* voice = self->node->voice;
-    if (voice) SetPan(voice, (int)(pan * lbl_804057A0 * 64.0f + 64.0f));
+    if (voice) MIXSetPan(voice, (int)(pan * lbl_804057A0 * 64.0f + 64.0f));
     return 1;
 }
 
@@ -128,7 +111,7 @@ extern "C" int SoundChannel__SetSampleRate(SoundChannel* self, int rate)
 {
     self->sampleRate = rate;
     _AXVPB* voice = self->node->voice;
-    if (voice) SetSrcRatio(voice, (float)rate / lbl_80405790);
+    if (voice) AXSetVoiceSrcRatio(voice, (float)rate / lbl_80405790);
     return 1;
 }
 
@@ -143,7 +126,8 @@ extern "C" int SoundChannel__SetEffectSend(SoundChannel* self, float reverb, flo
     return 1;
 }
 
-extern "C" int fn_80262948() { return 0; }
+// Milliseconds before the sound starts.
+extern "C" int fn_80262948(SoundChannel* self) { return 0; }
 
 extern "C" SoundChannel* SoundChannel__Construct(SoundChannel* self, SoundSample* sample, AxVoiceNode* node)
 {
@@ -162,8 +146,8 @@ SoundChannel::~SoundChannel()
     SoundDriver__ReleaseAxVoice(sample->ref->driver, node);
 }
 
-// Makes a stopped channel for the sample; 0 when no voice is free.
-extern "C" SoundChannel* SoundChannel__Create(SoundSample* sample)
+// Makes a stopped channel for the sample; 0 when no voice is free. The name of the sound is not used.
+extern "C" SoundChannel* SoundChannel__Create(SoundSample* sample, const char* name)
 {
     AxVoiceNode* node = SoundDriver__AcquireAxVoice(sample->ref->driver, sample);
     if (!node) return 0;
@@ -226,14 +210,14 @@ extern "C" SoundSampleData* SoundSampleData__Construct(SoundSampleData* self, So
     self->addr.endLo = header->loopEnd + aram;
     self->addr.curHi = (header->current + aram) >> 16;
     self->addr.curLo = header->current + aram;
-    self->coefs = header->coefs;
-    self->gain = header->gain;
-    self->predScale = header->predScale;
-    self->yn1 = header->yn1;
-    self->yn2 = header->yn2;
-    self->loopPredScale = header->loopPredScale;
-    self->loopYn1 = header->loopYn1;
-    self->loopYn2 = header->loopYn2;
+    self->adpcm.coefs = header->coefs;
+    self->adpcm.gain = header->gain;
+    self->adpcm.predScale = header->predScale;
+    self->adpcm.yn1 = header->yn1;
+    self->adpcm.yn2 = header->yn2;
+    self->adpcmLoop.predScale = header->loopPredScale;
+    self->adpcmLoop.yn1 = header->loopYn1;
+    self->adpcmLoop.yn2 = header->loopYn2;
     return self;
 }
 

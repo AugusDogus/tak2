@@ -53,7 +53,7 @@ extern "C" void FmvQueue__Destroy(FmvQueue* self, int flags)
 // Opens the player and suspends the game's sound. Returns 0 if the player does not open.
 extern "C" int FmvQueue__Open(FmvQueue* self, DiscErrorText errorText)
 {
-    Audio__SuspendForMovie((int)gSound);
+    Audio__SuspendForMovie(gSound);
     void* player = MoviePlayer__Construct(::operator new(1));
     self->player = player;
     if (!player) return 0;
@@ -132,7 +132,7 @@ extern "C" void FmvQueue__Close(FmvQueue* self)
         if (self->player) MoviePlayer__Destroy(self->player, 3);
         self->player = 0;
     }
-    Audio__ResumeAfterMovie((int)gSound);
+    Audio__ResumeAfterMovie(gSound);
 }
 
 extern "C" int FmvQueue__SkipCallback(void* queue)

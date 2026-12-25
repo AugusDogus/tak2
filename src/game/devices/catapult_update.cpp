@@ -537,7 +537,7 @@ int CCatapult__WindUp(CCatapult* self)
                 self->tensionPitch = 0.0f;
             } else {
                 self->tensionPitch = 8.0f - self->tension * 8.0f;
-                SfxPlayer__SetVoicePitch(self->soundPlayer, (void*)self->tensionSound, self->tensionPitch);
+                SfxPlayer__SetVoicePitch((SfxPlayer*)self->soundPlayer, (VoiceHandle*)self->tensionSound, self->tensionPitch);
             }
         }
     }
@@ -684,7 +684,7 @@ void CCatapult__UpdateSurfaces(CCatapult* self)
     if (sum == -4) current = -1;
     if (current != self->rollSurface) {
         if (self->rollSound) {
-            SfxPlayer__StopVoice((int)PORT_ADDR(self->soundPlayer), &self->rollSound);
+            SfxPlayer__StopVoice((SfxPlayer*)self->soundPlayer, (VoiceHandle**)&self->rollSound);
             self->rollSound = 0;
         }
         if (current == self->woodSurface || current == self->stoneSurface || current == self->bounceSurface || current == 0)
@@ -698,8 +698,8 @@ void CCatapult__UpdateSurfaces(CCatapult* self)
     float pitch = Clamp(self->driveSpeed * 3.0f - 24.0f, -24.0f, 24.0f);
     if (current == -1) volume = 0.0f;
     if (self->soundPlayer && self->rollSound) {
-        SfxPlayer__SetVoiceVolume(self->soundPlayer, (void*)self->rollSound, volume);
-        SfxPlayer__SetVoicePitch(self->soundPlayer, (void*)self->rollSound, pitch);
+        SfxPlayer__SetVoiceVolume((SfxPlayer*)self->soundPlayer, (VoiceHandle*)self->rollSound, volume);
+        SfxPlayer__SetVoicePitch((SfxPlayer*)self->soundPlayer, (VoiceHandle*)self->rollSound, pitch);
     }
     self->rollSurface = current;
     if (current == -1) {

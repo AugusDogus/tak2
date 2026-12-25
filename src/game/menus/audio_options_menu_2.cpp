@@ -65,7 +65,7 @@ static inline int VolumeSteps(float volume) { return (int)(volume * 10.0f + 0.5f
 // Builds the screen from the current settings and opens it.
 void AudioOptionsMenu::Setup() {
     int level = gWorld->setup->level;
-    int output = Audio__GetOutputMode((char*)gSound);
+    int output = Audio__GetOutputMode(gSound);
     switch (output) {
     case 0: oldMode = 0; break;
     case 1: oldMode = 1; break;
@@ -128,7 +128,7 @@ void AudioOptionsMenu::Setup() {
     title.SetColor(one, one, one, one);
     title.SetLayer(kGadgetLayer);
 
-    mode = Audio__GetOutputMode((char*)gSound);
+    mode = Audio__GetOutputMode(gSound);
     if (mode == 1) {
         stereo.Init(GetTextures(), kImageStereoOn, 0, 1, 1);
         mono.Init(GetTextures(), kImageMonoOff, 0, 1, 1);
@@ -177,7 +177,7 @@ void AudioOptionsMenu::Setup() {
     }
 
     frame.SetLayer(kFrameLayer);
-    StreamQueue__SetPaused(gSound, 0);
+    StreamQueue__SetPaused(&gSound->music, 0);
     const char* track = gLevels[level].music;
     if (strlen(track)) gSound->music.Queue(track, 1, 4.0f, 0.0f);
     gSound->music.cycle = 0;
@@ -453,7 +453,7 @@ void AudioOptionsMenu::OnSelect() {
             gWorld->mainMenu->Setup();
         } else {
             Audio__Pause(gSound, 0);
-            StreamQueue__SetVolume(gSound, gGame->setup.musicVolume * 0.25f);      // the music is quiet in the pause menu
+            StreamQueue__SetVolume(&gSound->music, gGame->setup.musicVolume * 0.25f);      // the music is quiet in the pause menu
             gWorld->hud->OpenPauseList();
         }
         break;

@@ -1,5 +1,4 @@
 // Small functions of the sound classes: sample flags, default answers of the driver, and the destructors of streams, zones and fade curves.
-#define OWNS_8026A334
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/offset.h"

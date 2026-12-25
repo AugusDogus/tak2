@@ -22,5 +22,5 @@ AvatarRoamSheep::AvatarRoamSheep(CAvatar* owner, AvatarModeRoam* mode)
 
 AvatarRoamSheep::~AvatarRoamSheep()
 {
-    if (emitter) SfxLoop__Stop(&emitter);
+    if (emitter) SfxLoop__Stop((S32*)&emitter);
 }

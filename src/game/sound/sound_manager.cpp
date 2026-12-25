@@ -1,5 +1,4 @@
 // The sound manager ("Audio"): music and dialog queues, volumes, banks, sound groups with their aliases, and players.
-#define OWNS_8025A980
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/sound.h"
@@ -34,28 +33,8 @@ template <> inline int RingRef<SoundGroupAlias>::Delete(int i) {
 // The word has no known meaning; the manager sets it in its pools.
 template <class T> static inline void SetPoolWord(NodePool<T>* pool, int value) { pool->unk_0C = value; }
 
-struct DatabaseChunk;               // game/files.h
-
 extern "C" {
 extern const char lbl_803821D0[];    // vtable of DialogStreamQueue
-
-// Constructors and a few functions with their real types.
-int LoadBankFromImage(SoundDriver* driver, SoundBankFile* file, DatabaseChunk* chunk, SoundBank** bank) asm("SoundDriver__LoadBankFromImage");
-Sfx2DPlayer* Sfx2DPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("Sfx2DPlayer__Construct");
-Sfx3DPlayer* Sfx3DPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("Sfx3DPlayer__Construct");
-ActorSfxPlayer* ActorSfxPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("ActorSfxPlayer__Construct");
-SfxEnvPlayer* SfxEnvPlayer_Construct(void* self, const char* name, SoundDriver* driver, SoundGroup* group) asm("SfxEnvPlayer__Construct");
-// The driver ignores the argument that the declaration in functions.h has; this call does not pass one.
-void CreateVoiceHandlePool() asm("VoiceHandle__CreatePool");
-
-void Audio__Shutdown(CSoundMgr* self);
-void Audio__StopAll(CSoundMgr* self, int keepGroups);
-float Audio__GetMasterDialogVolume(CSoundMgr* self);
-int Audio__GetMaxChannels(CSoundMgr* self);
-int Audio__GetAllocatedChannels(CSoundMgr* self);
-SoundGroup* Audio__FindSoundGroup(CSoundMgr* self, const char* name);
-SoundGroupAlias* Audio__FindSoundGroupAlias(CSoundMgr* self, const char* name);
-void Audio__RecycleSoundGroup(CSoundMgr* self, SoundGroup* group);
 
 static inline void ConstructDialogQueue(DialogStreamQueue* queue) {
     StreamQueue__Construct(queue);
@@ -90,7 +69,7 @@ extern "C" {
 int Audio__InitializeDriver(CSoundMgr* self, int arg) {
     self->driver = SoundDriver__Create(arg, self->path);
     if (self->driver == 0) return 0;
-    CreateVoiceHandlePool();
+    VoiceHandle__CreatePool();
     self->music.Initialize(self->driver);
     self->dialog.Initialize(self->driver);
     return 1;
@@ -196,16 +175,16 @@ int Audio__PopAllLevelScopes(CSoundMgr* self) {
     return result;
 }
 
-// Makes a bank of the file image in a database chunk (type 0x302); 0 if that fails.
-int Audio__LoadBankFromImage(CSoundMgr* self, SoundBankFile* file, DatabaseChunk* chunk, SoundBank** bank) {
+// Makes a bank of the file image in a database chunk (type 0x302); 0 if that fails. The size is not used.
+int Audio__LoadBankFromImage(CSoundMgr* self, SoundBankFile* file, DatabaseChunk* chunk, SoundBank** bank, int* size) {
     int result;
-    if (self->driver) result = LoadBankFromImage(self->driver, file, chunk, bank);
+    if (self->driver) result = SoundDriver__LoadBankFromImage(self->driver, file, chunk, bank);
     else result = 0;
     return result;
 }
 
-void* Audio__LoadBank(CSoundMgr* self, const char* name) {
-    void* bank;
+SoundBank* Audio__LoadBank(CSoundMgr* self, const char* name) {
+    SoundBank* bank;
     if (self->driver) bank = self->driver->LoadBank(name);
     else bank = 0;
     return bank;
@@ -289,43 +268,43 @@ int Audio__GetAllocatedChannels(CSoundMgr* self) {
     return sum;
 }
 
-SfxPlayer* Audio__CreateSfx2DPlayer(CSoundMgr* self, const char* name, const char* groupName) {
+Sfx2DPlayer* Audio__CreateSfx2DPlayer(CSoundMgr* self, const char* name, const char* groupName) {
     if (!self->driver) return 0;
     SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
-    SfxPlayer* player = Sfx2DPlayer_Construct(operator new(sizeof(Sfx2DPlayer)), name, self->driver, group);
+    Sfx2DPlayer* player = Sfx2DPlayer__Construct((Sfx2DPlayer*)operator new(sizeof(Sfx2DPlayer)), name, self->driver, group);
     if (!player) return 0;
     self->players.AddTail(player);
     return player;
 }
 
 // Creates a Sfx3DPlayer.
-SfxPlayer* Audio__CreateSfx3DPlayer(CSoundMgr* self, const char* name, const char* groupName) {
+Sfx3DPlayer* Audio__CreateSfx3DPlayer(CSoundMgr* self, const char* name, const char* groupName) {
     if (!self->driver) return 0;
     SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
-    SfxPlayer* player = Sfx3DPlayer_Construct(operator new(sizeof(Sfx3DPlayer)), name, self->driver, group);
+    Sfx3DPlayer* player = Sfx3DPlayer__Construct((Sfx3DPlayer*)operator new(sizeof(Sfx3DPlayer)), name, self->driver, group);
     if (!player) return 0;
     self->players.AddTail(player);
     return player;
 }
 
 // Creates an ActorSfxPlayer.
-SfxPlayer* Audio__CreateActorSfxPlayer(CSoundMgr* self, const char* name, const char* groupName) {
+ActorSfxPlayer* Audio__CreateActorSfxPlayer(CSoundMgr* self, const char* name, const char* groupName) {
     if (!self->driver) return 0;
     SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
-    SfxPlayer* player = ActorSfxPlayer_Construct(operator new(sizeof(ActorSfxPlayer)), name, self->driver, group);
+    ActorSfxPlayer* player = ActorSfxPlayer__Construct((ActorSfxPlayer*)operator new(sizeof(ActorSfxPlayer)), name, self->driver, group);
     if (!player) return 0;
     self->players.AddTail(player);
     return player;
 }
 
-SfxPlayer* Audio__CreateSfxEnvPlayer(CSoundMgr* self, const char* name, const char* groupName) {
+SfxEnvPlayer* Audio__CreateSfxEnvPlayer(CSoundMgr* self, const char* name, const char* groupName) {
     if (!self->driver) return 0;
     SoundGroup* group = Audio__FindSoundGroup(self, groupName);
     if (!group) return 0;
-    SfxPlayer* player = SfxEnvPlayer_Construct(operator new(sizeof(SfxEnvPlayer)), name, self->driver, group);
+    SfxEnvPlayer* player = SfxEnvPlayer__Construct((SfxEnvPlayer*)operator new(sizeof(SfxEnvPlayer)), name, self->driver, group);
     if (!player) return 0;
     self->players.AddTail(player);
     return player;

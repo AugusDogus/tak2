@@ -1,5 +1,4 @@
 // Sound groups: voices that share a limited number of channels, their second names, and the 2D and 3D kinds.
-#define OWNS_802684E0
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/sound.h"
@@ -10,36 +9,13 @@ extern "C" {
 extern const char soundGroupVtable[] asm("_vt.10SoundGroup");
 extern const char soundGroup2DVtable[] asm("_vt.12SoundGroup2D");
 extern const char soundGroup3DVtable[] asm("_vt.12SoundGroup3D");
-
-// The voice functions with their real types.
-Voice2D* Voice2D_Construct(void* self, SfxPlayer* player, SoundDef* def) asm("Voice2D__Construct");
-SoundChannel* CreateChannel(SoundSample* sample, const char* name) asm("SoundChannel__Create");   // the name is not used
-
-void Voice__Reclaim(Voice* self, int now);
-U32 Voice__GetNextRetry(Voice* self);
-void Voice__ScheduleRetry(Voice* self, int now);
-int Voice__IsFinished(Voice* self);
-U32 Voice__GetNextUpdate(Voice* self);
-void Voice__SetHandle(Voice* self, VoiceHandle* handle);
-VoiceHandle* Voice__GetHandle(Voice* self);
-void Voice__Pause(Voice* self);
-void Voice__Resume(Voice* self);
-int Voice__IsPaused(Voice* self);
-int Voice__IsOneShot(Voice* self);
-int Voice__IsLooped_802689FC(Voice* self);
-
-void SoundGroup__ReleaseVoice(SoundGroup* self, Voice* voice);
-Voice* SoundGroup__NextVoiceForPlayer(SoundGroup* self, SfxPlayer* player, Voice* previous);
-int SoundGroup__ReclaimVoice(SoundGroup* self, Voice* candidate);
-void SoundGroup__OnReclaim(SoundGroup* self, Voice* voice);
-void SoundGroup__ReleaseAllVoices(SoundGroup* self);
 }
 
 // The voices of the pools are constructed only if there was memory for them.
 static inline Voice* ConstructVoice(Voice2D* voice, SfxPlayer* player, SoundDef* def)
 {
     if (!voice) return 0;
-    return Voice2D_Construct(voice, player, def);
+    return Voice2D__Construct(voice, player, def);
 }
 static inline Voice* ConstructVoice(Voice3D* voice, SfxPlayer* player, SoundDef* def)
 {
@@ -117,10 +93,10 @@ extern "C" int SoundGroup__StartVoice(SoundGroup* self, Voice* voice)
     if (sample) {
         SoundChannel* channel = 0;
         if (voice->Start()) {
-            channel = CreateChannel(sample, name);
+            channel = SoundChannel__Create(sample, name);
             if ((channel && SoundGroup__CountActiveChannels(self) < self->maxChannels)
                 || (self->reclaimCount++, SoundGroup__ReclaimVoice(self, voice))) {
-                if (!channel) channel = CreateChannel(sample, name);
+                if (!channel) channel = SoundChannel__Create(sample, name);
                 if (channel) {
                     Voice__SetChannel(voice, channel);
                     return 1;

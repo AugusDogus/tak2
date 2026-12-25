@@ -1,5 +1,4 @@
 // The time curves of the sound system.
-#define OWNS_802665F8
 #include "game/functions.h"
 #include "game/sound.h"
 

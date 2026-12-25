@@ -457,7 +457,7 @@ DatabaseFile* Database__ParseFile(const char* name, int keepBuffer, DatabaseChun
             if (lbl_803D6DE0.flags & kDbFileKeepAlignment) lbl_803D6DE0.chunk.flags &= ~kChunkDiscard;
             break;
         case 0x302:
-            Audio__LoadBankFromImage(gSound, (int)data, (int)&lbl_803D6DE0.chunk, (int)&out, &size);
+            Audio__LoadBankFromImage(gSound, (SoundBankFile*)data, &lbl_803D6DE0.chunk, (SoundBank**)&out, &size);
             break;
         case 0x6B: case 0x300: case 0x301: case kChunkSkipped:
             break;

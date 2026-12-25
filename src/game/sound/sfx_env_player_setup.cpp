@@ -1,5 +1,4 @@
 // SfxEnvPlayer, the player of the environment sounds: its life and the entry of the emitters of a level.
-#define OWNS_80264854
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/query.h"
@@ -10,14 +9,6 @@ inline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" {
 extern char lbl_80382290[];             // vtable of SfxEnvPlayer
-
-
-AmbientMixer* AmbientMixer__Construct(AmbientMixer* self);
-void AmbientMixer__SetPlayer(AmbientMixer* self, SfxPlayer* player);
-void AmbientMixer__Stop(AmbientMixer* self);
-EnvSoundEmitter* EnvSoundEmitter__Construct(EnvSoundEmitter* self, int id, const char* name, const Vec3f* pos, float range, float volume,
-                             float pitch, float panReductionOffset, float innerRadiusOffset, int minDelay, int maxDelay);
-void SfxEnvPlayer__ClearEmitters(SfxEnvPlayer* self);
 
 // Returns a double: the original converts the range back to float.
 static inline double RangeOf(const EnvSoundDef* def) { return def->range; }
@@ -100,6 +91,6 @@ int SfxEnvPlayer__BuildEmitterGrid(SfxEnvPlayer* self)
 }
 
 // Adds a zone of the level.
-bool SfxEnvPlayer__AddZone(SfxEnvPlayer* self, EnvZoneDef* def) { return SfxEnvPlayer__CreateZone(self, (int)def) != 0; }
+bool SfxEnvPlayer__AddZone(SfxEnvPlayer* self, EnvZoneDef* def) { return SfxEnvPlayer__CreateZone(self, def) != 0; }
 
 }

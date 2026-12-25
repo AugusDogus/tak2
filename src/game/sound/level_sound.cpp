@@ -1,5 +1,4 @@
 // The sound of a level: its banks and players, occlusion, music, voice-overs, and the volume while a voice-over runs.
-#define OWNS_8006B2F0
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/camera.h"
@@ -8,18 +7,6 @@
 #include "game/save.h"
 #include "game/sound.h"
 #include "game/world.h"
-
-extern "C" {
-void CWorld__DuckVolume(CWorld* self, float music, float sfx, int duckMusic, int duckSfx);
-
-// The names are pointers here.
-Sfx3DPlayer* CreateSfx3DPlayer(CSoundMgr* sound, const char* name, const char* group) asm("Audio__CreateSfx3DPlayer");
-int RemoveSoundGroup(CSoundMgr* sound, const char* name) asm("Audio__DestroySoundGroup");
-Sound3DParams* GetSound3DParams(Sfx3DPlayer* player) asm("Sfx3DPlayer__GetParams");
-int DestroySfxPlayer(CSoundMgr* sound, void* player, int) asm("Audio__DestroySfxPlayer");
-int PushListener(CSoundMgr* sound, CCameraMgr* view) asm("Audio__PushLevelScope");
-int PopAllListeners(CSoundMgr* sound) asm("Audio__PopAllLevelScopes");
-}
 
 // Opens the sound bank of the level, <first letter>\<name>, and one listener for each player.
 // (For the level "none" the path is not set.)
@@ -31,11 +18,11 @@ extern "C" int CWorld__InitSound(CWorld* self) {
     Sfx__Init3D(path, 25, 16);
     Audio__CreateSoundGroupAlias(gSound, "EnvironmentalAI", Sfx__Get3DGroupName());
     Audio__CreateSoundGroup3D(gSound, "Plants", 4, 3);
-    Sfx3DPlayer* plants = CreateSfx3DPlayer(gSound, "plants", "Plants");
+    Sfx3DPlayer* plants = Audio__CreateSfx3DPlayer(gSound, "plants", "Plants");
     self->environmentSounds = (SfxEnvPlayer*)plants;
-    GetSound3DParams(plants)->range = 40.0f;
-    PushListener(gSound, gCameraMgr);
-    if (self->setup->numPlayers == 2) PushListener(gSound, &gCameraMgr[1]);
+    Sfx3DPlayer__GetParams(plants)->range = 40.0f;
+    Audio__PushLevelScope(gSound, &gCameraMgr->view);
+    if (self->setup->numPlayers == 2) Audio__PushLevelScope(gSound, &gCameraMgr[1].view);
     return 1;
 }
 
@@ -63,19 +50,19 @@ extern "C" void CWorld__InitSoundOcclusion(CWorld* self) {
     Sfx__SetSurfaceOcclusion(19, 0.9f, 1.0f);
     Sfx__SetSurfaceOcclusion(19, 1.0f, 1.0f);        // replaces the line before
     Sfx__SetOcclusionEnabled(1);
-    Sound__RegisterEnvSoundTables((int)(DatabaseFile*)gLevelDbl[0]);
+    Sound__RegisterEnvSoundTables(gLevelDbl[0]);
     Sound__BuildEnvSoundTrees();
 }
 
 // Undoes CWorld__InitSound.
 extern "C" void CWorld__ShutdownSound(CWorld* self) {
     Audio__StopAll(gSound, 1);
-    DestroySfxPlayer(gSound, self->environmentSounds, 0);
+    Audio__DestroySfxPlayer(gSound, self->environmentSounds, 0);
     self->environmentSounds = 0;
-    RemoveSoundGroup(gSound, "Plants");
-    RemoveSoundGroup(gSound, "EnvironmentalAI");
+    Audio__DestroySoundGroup(gSound, "Plants");
+    Audio__DestroySoundGroup(gSound, "EnvironmentalAI");
     Sfx__Shutdown3D();
-    PopAllListeners(gSound);
+    Audio__PopAllLevelScopes(gSound);
 }
 
 // Starts the music of the level. restart: ends the current music first, over a second.
@@ -89,7 +76,7 @@ extern "C" void CWorld__StartMusic(CWorld* self, int restart) {
     StreamQueue__SetVolume(&gSound->music, gGame->setup.musicVolume);
     StreamQueue__ClearPending(&gSound->music);
     const char* music = gLevels[self->setup->level].music;
-    if (strlen(music)) MusicStreamQueue__Queue((char*)&gSound->music, music, 1, 4.0f, 0.0f);
+    if (strlen(music)) MusicStreamQueue__Queue(&gSound->music, music, 1, 4.0f, 0.0f);
 }
 
 // Flags of a voice-over. Without one it is VOICE_INTERRUPT.
@@ -163,7 +150,7 @@ extern "C" int CWorld__PlayVoiceOver(CWorld* self, const char* name, unsigned fl
         float reverb;
         if (flags & VOICE_REVERB) reverb = 1.0f;
         else reverb = 0.0f;
-        DialogStreamQueue__Queue((char*)&gSound->dialog, (char*)name, 0, 0.0f, reverb);
+        DialogStreamQueue__Queue(&gSound->dialog, name, 0, 0.0f, reverb);
         if (entry || (flags & VOICE_COUNTED)) {
             count++;
             if (count > 0xFF) count = 0xFF;

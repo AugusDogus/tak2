@@ -1,14 +1,11 @@
 // SfxPlayer, the owner of a set of sound effects: makes, starts, changes and stops its voices.
-#define OWNS_80264854
 #include "game/functions.h"
 #include "game/sound.h"
 
-extern "C" Voice* SfxPlayer__GetVoice(SfxPlayer* self, VoiceHandle* handle);
-
-static inline Voice* FirstVoice(SfxPlayer* player) { return (Voice*)SoundGroup__FirstVoiceForPlayer(player->group, player); }
+static inline Voice* FirstVoice(SfxPlayer* player) { return SoundGroup__FirstVoiceForPlayer(player->group, player); }
 static inline Voice* NextVoice(SfxPlayer* player, Voice* voice)
 {
-    return (Voice*)SoundGroup__NextVoiceForPlayer(player->group, player, voice);
+    return SoundGroup__NextVoiceForPlayer(player->group, player, voice);
 }
 
 // Makes a voice for a sound of the loaded banks, 0 if there is none. It is silent until SfxPlayer__StartVoice.
@@ -17,9 +14,9 @@ extern "C" VoiceHandle* SfxPlayer__CreateVoiceForSound(SfxPlayer* self, const ch
     GP(SoundBank) bank = 0;
     SoundDef* def = self->driver->FindSound(name, &bank);
     if (!def) return 0;
-    Voice* voice = (Voice*)SoundGroup__CreateVoice(self->group, self, def);
+    Voice* voice = SoundGroup__CreateVoice(self->group, self, def);
     if (!voice) return 0;
-    return (VoiceHandle*)Voice__GetHandle(voice);
+    return Voice__GetHandle(voice);
 }
 
 extern "C" {
@@ -69,8 +66,8 @@ int SfxPlayer__IsVoiceLooped(SfxPlayer* self, VoiceHandle* handle)
     return voice ? Voice__IsLooped_8026849C(voice) : 0;
 }
 
-// Stops the voice, deletes its handle and clears the caller's pointer to it. Returns nothing.
-int SfxPlayer__StopVoice(SfxPlayer* self, GP(VoiceHandle)* handle)
+// Stops the voice, deletes its handle and clears the caller's pointer to it.
+void SfxPlayer__StopVoice(SfxPlayer* self, GP(VoiceHandle)* handle)
 {
     Voice* voice = SfxPlayer__GetVoice(self, *handle);
     if (voice) Voice__StopChannel(voice);
@@ -78,8 +75,7 @@ int SfxPlayer__StopVoice(SfxPlayer* self, GP(VoiceHandle)* handle)
     *handle = 0;
 }
 
-// Returns nothing.
-int SfxPlayer__StopAllVoices(SfxPlayer* self)
+void SfxPlayer__StopAllVoices(SfxPlayer* self)
 {
     for (Voice* voice = FirstVoice(self); voice; voice = NextVoice(self, voice)) Voice__StopChannel(voice);
 }
@@ -113,8 +109,8 @@ void SfxPlayer::Update()
 extern "C" Voice* SfxPlayer__GetVoice(SfxPlayer* self, VoiceHandle* handle)
 {
     if (!handle) return 0;
-    Voice* voice = (Voice*)VoiceHandle__GetVoice(handle);
+    Voice* voice = VoiceHandle__GetVoice(handle);
     if (!voice) return 0;
-    if ((SfxPlayer*)Voice__GetPlayer(voice) != self) return 0;
+    if (Voice__GetPlayer(voice) != self) return 0;
     return voice;
 }

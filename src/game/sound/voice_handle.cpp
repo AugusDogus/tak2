@@ -1,5 +1,4 @@
 // VoiceHandle, the reference to a Voice that outlives it, and the pool from which the handles come.
-#define OWNS_8026A334
 #include "game/functions.h"
 #include "game/sound.h"
 
@@ -37,7 +36,7 @@ extern "C" Voice* VoiceHandle__GetVoice(VoiceHandle* self) { return self->voice;
 extern "C" void VoiceHandle__ClearVoice(VoiceHandle* self) { self->voice = 0; }
 
 // operator new of VoiceHandle; the size is not used.
-extern "C" VoiceHandle* VoiceHandle__Alloc(int) { return lbl_804057A8->Alloc(); }
+extern "C" VoiceHandle* VoiceHandle__Alloc(int size) { return lbl_804057A8->Alloc(); }
 
 // The result of the test for a looped sample is not used.
 void VoiceHandle::operator delete(void* p)

@@ -126,7 +126,7 @@ int CWorld::Update() {
         else gGame->idleTime = 0.0f;
         if (gGame->idleTime > 30.0f) {
             gGame->moviePlaying = 1;
-            StreamQueue__Kill(gSound);
+            StreamQueue__Kill(&gSound->music);
             FmvQueue* movies = (FmvQueue*)FmvQueue__Construct(::operator new(sizeof(FmvQueue)));
             S32 done = 0;
             FmvQueue__AddMovie(movies, lbl_8039AA7C[gGame->nextIdleMovie], 1);
@@ -467,7 +467,7 @@ void CWorld__LeaveLevel_800680E4(CWorld* self, int level, int fade) {
     } else {
         if (!Fade__IsFadingOut(0) && !Fade__IsFadedOut(0)) {
             Fade__StartOutPreset(fade, 0, 0);
-            StreamQueue__FadeOut(gSound, 1.0f);
+            StreamQueue__FadeOut(&gSound->music, 1.0f);
         }
         self->leaving = 1;
         CPersistentData__SetInt(&gGame->persistentData, "last_fade", fade);
@@ -507,8 +507,8 @@ void CWorld__ApplyPause(CWorld* self) {
             self->gameSpeed = 0.0f;
             if (stopSound) {
                 Audio__Pause(gSound, 0);
-                StreamQueue__SetVolume(gSound, gGame->setup.musicVolume * 0.25f);
-                SfxEnvPlayer__Pause((char*)Sound__GetEnvPlayer());
+                StreamQueue__SetVolume(&gSound->music, gGame->setup.musicVolume * 0.25f);
+                SfxEnvPlayer__Pause(Sound__GetEnvPlayer());
             }
             for (unsigned i = 0; i < self->setup->numPlayers;) gInput->GetPlayerDevice(i++)->StopRumble(1);
             CWorld__SetPlayerControl(self, 0);
@@ -528,9 +528,9 @@ void CWorld__ApplyPause(CWorld* self) {
         self->currentGameSpeed = 1.0f;
         self->gameSpeed = 1.0f;
         if (stopSound) {
-            StreamQueue__SetVolume(gSound, gGame->setup.musicVolume);
+            StreamQueue__SetVolume(&gSound->music, gGame->setup.musicVolume);
             Audio__Resume(gSound, 1);
-            SfxEnvPlayer__Resume((char*)Sound__GetEnvPlayer());
+            SfxEnvPlayer__Resume(Sound__GetEnvPlayer());
         }
         if (!self->controlWasOff) CWorld__SetPlayerControl(self, 1);
         self->hud->ClosePauseList();

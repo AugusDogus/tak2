@@ -1,5 +1,4 @@
 // AmbientMixer, which fades between the background sounds of the zones, and AmbientTrack, one such sound.
-#define OWNS_80264854
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/sound.h"
@@ -8,32 +7,6 @@ extern "C" {
 extern char lbl_80382318[];             // vtables of FadeCurve, FadeInCurve and FadeOutCurve
 extern char lbl_803822C8[];
 extern char lbl_803822F0[];
-
-int SetVoicePan(float pan, SfxPlayer* player, VoiceHandle* voice) asm("Sfx2DPlayer__SetPan");
-
-int SfxPlayer__SetVoiceVolume(SfxPlayer* player, VoiceHandle* voice, float volume);
-int SfxPlayer__StartVoice(SfxPlayer* player, VoiceHandle* voice);
-int SfxPlayer__StopVoice(SfxPlayer* player, GP(VoiceHandle)* voice);
-
-void AmbientMixer__StopVoices(AmbientMixer* self);
-void AmbientMixer__StartTrack(AmbientMixer* self, float volume);
-void AmbientMixer__BeginFadeIn(AmbientMixer* self, unsigned now, float volume);
-void AmbientMixer__BeginFadeOut(AmbientMixer* self, unsigned now);
-void AmbientMixer__SwitchToPendingTrack(AmbientMixer* self, unsigned now);
-unsigned AmbientMixer__ComputeNextTriggerTime(AmbientMixer* self, unsigned now);
-
-int AmbientTrack__Reset(AmbientTrack* self);
-int AmbientTrack__IsEmpty(AmbientTrack* self);
-int AmbientTrack__Differs(AmbientTrack* a, AmbientTrack* b);
-AmbientTrack* AmbientTrack__Copy(AmbientTrack* self, const AmbientTrack* other);
-int AmbientTrack__HasRepeatDelay(AmbientTrack* self);
-char* AmbientTrack__GetName(AmbientTrack* self);
-int AmbientTrack__IsStereo(AmbientTrack* self);
-float AmbientTrack__GetVolume(AmbientTrack* self);
-int AmbientTrack__GetMinDelay(AmbientTrack* self);
-int AmbientTrack__GetMaxDelay(AmbientTrack* self);
-float AmbientTrack__GetFadeIn(AmbientTrack* self);
-float AmbientTrack__GetFadeOut(AmbientTrack* self);
 }
 
 static inline float Seconds(unsigned ms) { return (float)ms * 0.001f; }
@@ -160,11 +133,11 @@ void AmbientMixer__StartTrack(AmbientMixer* self, float volume)
     strcat(rightName, "R");
     self->left = self->player->CreateVoiceForSound(leftName);
     SfxPlayer__SetVoiceVolume(self->player, self->left, AmbientTrack__GetVolume(track) * volume);
-    SetVoicePan(-1.0f, self->player, self->right);      // a slip of the original: the left voice is meant
+    Sfx2DPlayer__SetPan((Sfx2DPlayer*)(SfxPlayer*)self->player, self->right, -1.0f);      // a slip of the original: the left voice is meant
     SfxPlayer__StartVoice(self->player, self->left);
     self->right = self->player->CreateVoiceForSound(rightName);
     SfxPlayer__SetVoiceVolume(self->player, self->right, AmbientTrack__GetVolume(track) * volume);
-    SetVoicePan(1.0f, self->player, self->right);
+    Sfx2DPlayer__SetPan((Sfx2DPlayer*)(SfxPlayer*)self->player, self->right, 1.0f);
     SfxPlayer__StartVoice(self->player, self->right);
 }
 
@@ -227,8 +200,8 @@ AmbientTrack* AmbientTrack__InitFromDef(AmbientTrack* self, const EnvZoneDef* de
     return self;
 }
 
-// Returns nothing.
-int AmbientTrack__Reset(AmbientTrack* self)
+// No sound.
+void AmbientTrack__Reset(AmbientTrack* self)
 {
     self->name[0] = 0;
     self->stereo = 0;

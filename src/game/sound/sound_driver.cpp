@@ -1,6 +1,5 @@
 // SoundDriver, the part of the sound driver that does not depend on the hardware: its banks and listeners. The last function
 // is the constructor of StreamQueue.
-#define OWNS_8025DAE0
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/offset.h"
@@ -16,13 +15,6 @@ extern void* lbl_80382250[];      // vtable of StreamQueue
 extern void* lbl_80382318[];      // vtable of FadeCurve
 extern void* lbl_803822C8[];      // vtable of FadeInCurve
 extern void* lbl_803822F0[];      // vtable of FadeOutCurve
-
-SoundListener* SoundListener__Construct(void* mem, Mtx44* view);
-SoundBank* SoundBank__Construct(void* mem, SoundDriver* driver);
-int SoundBank__GetSampleCount(SoundBank* bank);
-SoundSample* SoundBank__GetSample(SoundBank* bank, int i);
-SoundDef* SoundBank__FindSound(SoundBank* bank, const char* name);
-void Dba__BuildPath(const char* name, const char* directory, char* out);
 }
 
 // Constructor.
@@ -64,7 +56,7 @@ void SoundDriver::Update()
 }
 
 // Loads a bank file and waits for it. The result is the sound bank in the database, 0 if the file cannot be opened.
-void* SoundDriver::LoadBank(const char* name)
+SoundBank* SoundDriver::LoadBank(const char* name)
 {
     char path[0x80];
     int data;
@@ -72,14 +64,14 @@ void* SoundDriver::LoadBank(const char* name)
     int done;
     Dba__BuildPath(name, GetBankDirectory(), path);
     void* file = UberFile__OpenAsync(path, &data, &size);
-    void* bank;
+    SoundBank* bank;
     if (file) {
         do {
             LoadIdleCallback();
         } while (FileHandle__WaitForCompletion(file, 0, 0, 0, &done) != 1);
         FileHandle__Close(file, 0);
         int database = Database__LoadFromMemory(path, data, size, 0, 0, 0);
-        bank = dblFindSection(kChunkSoundBank, "1000", (void*)database, 0);
+        bank = (SoundBank*)dblFindSection(kChunkSoundBank, "1000", (void*)database, 0);
     } else {
         bank = 0;
     }

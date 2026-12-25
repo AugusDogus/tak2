@@ -96,13 +96,13 @@ inline void GameTimer::Update(float value) {
 extern "C" {
 void PauseMusic(ts_Actor* ts, int thread) {
     int paused = ts_PopInt(ts, thread) != 0;
-    StreamQueue__SetPaused(gSound, paused);
+    StreamQueue__SetPaused(&gSound->music, paused);
 }
 
 // Fades the music out in a second and forgets the queued pieces.
 void StopMusic() {
-    StreamQueue__FadeOut(gSound, 1.0f);
-    StreamQueue__ClearPending(gSound);
+    StreamQueue__FadeOut(&gSound->music, 1.0f);
+    StreamQueue__ClearPending(&gSound->music);
 }
 
 void QueueMusic(ts_Actor* ts, int thread) {

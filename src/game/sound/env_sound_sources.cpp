@@ -1,6 +1,5 @@
 // Sources of the environment sounds: zones with a reverb and a background sound, emitters at a fixed place, and sounds that
 // a spawner scatters around the listener.
-#define OWNS_80264854
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/sound.h"
@@ -11,18 +10,6 @@ extern char lbl_80382418[];             // vtable of EnvZone
 extern char lbl_803823D0[];             // vtable of EnvSoundSource
 extern char lbl_803823A8[];             // vtables of EnvSoundEmitter
 extern char lbl_80382368[];
-
-int SetVoicePosition(Sfx3DPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
-int SetVoicePanReduction(Sfx3DPlayer* player, VoiceHandle* voice, float offset) asm("Sfx3DPlayer__SetVoicePanReductionOffset");
-int SetVoiceInnerRadius(float offset, Sfx3DPlayer* player, VoiceHandle* voice) asm("Sfx3DPlayer__SetVoiceInnerRadiusOffset");
-int SetVoiceRange(float range, Sfx3DPlayer* player, VoiceHandle* voice) asm("Sfx3DPlayer__SetVoiceRange");
-
-int SfxPlayer__SetVoiceVolume(SfxPlayer* player, VoiceHandle* voice, float volume);
-int SfxPlayer__SetVoicePitch(SfxPlayer* player, VoiceHandle* voice, float pitch);
-int SfxPlayer__StartVoice(SfxPlayer* player, VoiceHandle* voice);
-int SfxPlayer__IsVoiceLooped(SfxPlayer* player, VoiceHandle* voice);
-int SfxPlayer__StopVoice(SfxPlayer* player, GP(VoiceHandle)* voice);
-AmbientTrack* AmbientTrack__Copy(AmbientTrack* self, const AmbientTrack* other);
 }
 
 static inline float Product(const Vec3f& v) { return v.x * v.y * v.z; }
@@ -93,9 +80,9 @@ EnvSoundSource::~EnvSoundSource() { EnvSoundSource::StopVoice(); }
 void EnvSoundSource::StopVoice()
 {
     if (!voice) return;
-    Voice* playing = (Voice*)VoiceHandle__GetVoice(voice);
+    Voice* playing = VoiceHandle__GetVoice(voice);
     if (playing) {
-        SfxPlayer__StopVoice((SfxPlayer*)Voice__GetPlayer(playing), &voice);
+        SfxPlayer__StopVoice(Voice__GetPlayer(playing), &voice);
     } else {
         delete voice;
         voice = 0;
@@ -148,10 +135,10 @@ extern "C" void EnvSoundSource__Start(EnvSoundEmitter* self, Sfx3DPlayer* player
     self->voice = player->CreateVoiceForSound(self->name);
     SfxPlayer__SetVoiceVolume(player, self->voice, self->volume);
     SfxPlayer__SetVoicePitch(player, self->voice, self->pitch);
-    SetVoicePanReduction(player, self->voice, self->panReductionOffset);
-    SetVoiceInnerRadius(self->innerRadiusOffset, player, self->voice);
-    SetVoicePosition(player, self->voice, &self->center);
-    SetVoiceRange(self->radius, player, self->voice);
+    Sfx3DPlayer__SetVoicePanReductionOffset(player, self->voice, self->panReductionOffset);
+    Sfx3DPlayer__SetVoiceInnerRadiusOffset(player, self->voice, self->innerRadiusOffset);
+    Sfx3DPlayer__SetVoicePosition(player, self->voice, &self->center);
+    Sfx3DPlayer__SetVoiceRange(player, self->voice, self->radius);
     SfxPlayer__StartVoice(player, self->voice);
     if (!SfxPlayer__IsVoiceLooped(player, self->voice)) {
         if (!self->IsTimed()) {
@@ -182,10 +169,10 @@ extern "C" void EnvSoundSource__Update(EnvSoundPoint* self, SoundDriver* driver,
     self->voice = player->CreateVoiceForSound(self->name);
     SfxPlayer__SetVoiceVolume(player, self->voice, self->spawn.volume);
     SfxPlayer__SetVoicePitch(player, self->voice, self->spawn.pitch);
-    SetVoicePosition(player, self->voice, &self->spawn.pos);
+    Sfx3DPlayer__SetVoicePosition(player, self->voice, &self->spawn.pos);
     Sfx3DPlayer__SetVoiceVelocity(player, self->voice, &self->spawn.vel);
-    SetVoicePanReduction(player, self->voice, self->spawn.panReductionOffset);
-    SetVoiceInnerRadius(self->spawn.innerRadiusOffset, player, self->voice);
+    Sfx3DPlayer__SetVoicePanReductionOffset(player, self->voice, self->spawn.panReductionOffset);
+    Sfx3DPlayer__SetVoiceInnerRadiusOffset(player, self->voice, self->spawn.innerRadiusOffset);
     SfxPlayer__StartVoice(player, self->voice);
     if (!SfxPlayer__IsVoiceLooped(player, self->voice)) {
         delete self->voice;

@@ -562,7 +562,7 @@ extern "C" int CutscenePlayer__Play(CutscenePlayer* self, const char* name, int 
     } else {
         sprintf(path, "CutScene\\%s\\%s.cut", CWorld__GetLevelDir(gWorld), name);
     }
-    StreamQueue__SetPaused(gSound, 1);
+    StreamQueue__SetPaused(&gSound->music, 1);
     self->unk_A4 = 30;              // frames until the streams go on
     self->uberFile = UberFile__OpenAsync(path, (int*)&self->text, (int*)&self->textSize);
     if (!self->uberFile) {
@@ -828,7 +828,7 @@ extern "C" void CutscenePlayer__Update(CutscenePlayer* self)
         self->flags &= ~CUTSCENE_START_SOUND;
         if (self->movie[0]) {       // name of the sound
             StreamQueue__Kill(&gSound->dialog);
-            if (DialogStreamQueue__QueueWithCallbacks((char*)&gSound->dialog, (int)self->movie, (void*)CutscenePlayer__OnSoundStart, 0, self, 0, 0.0f, 0.0f)) {
+            if (DialogStreamQueue__QueueWithCallbacks(&gSound->dialog, (const char*)self->movie, (StreamCallback)CutscenePlayer__OnSoundStart, 0, self, 0, 0.0f, 0.0f)) {
                 self->flags |= CUTSCENE_WAITS_FOR_SOUND;
                 self->unk_A0 = Timer__GetMilliseconds() + 3000;
             }
@@ -856,7 +856,7 @@ extern "C" void CutscenePlayer__Update(CutscenePlayer* self)
         if (self->flags & 0x4000000) SceneMgr__SetPartitionMode(2);
         self->flags |= CUTSCENE_STARTED;
     }
-    if (self->unk_A4 > 0 && --self->unk_A4 == 0) StreamQueue__SetPaused(gSound, 0);
+    if (self->unk_A4 > 0 && --self->unk_A4 == 0) StreamQueue__SetPaused(&gSound->music, 0);
     self->time += gTime.dt;
     if (self->time > self->length) self->time = self->length;
     CutsceneCommand* c;

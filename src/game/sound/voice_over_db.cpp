@@ -1,5 +1,4 @@
 // The voice-over table (gVoiceOver): groups of lines read from a text file, and the choice of the next line of a group.
-#define OWNS_80033030
 #include "game/functions.h"
 #include "game/array.h"
 #include "game/files.h"
@@ -25,10 +24,6 @@ struct VoiceOverLineName { char text[kLineNameSize]; };
 extern "C" {
 extern S32 lbl_80405F88;            // random number stream
 extern const S32 lbl_80390DF0[];    // kStepCount primes from 101 to 199
-int VoiceOverDB__GetLineType(VoiceOverDB* db, const char* text);
-void VoiceOverDB__GetQuotedText(VoiceOverDB* db, char* to, const char* text, int size);
-const char* VoiceOverDB__NextLine(VoiceOverDB* db, const char* name);
-void VoiceOverEntry__StartRound(VoiceOverEntry* group, int randomStart);
 }
 
 static inline void AddLine(VoiceOverEntry* group, char* line) { group->lines.Add(line); }
@@ -79,7 +74,7 @@ extern "C" void VoiceOverDB__dtor(VoiceOverDB* db, int flags)
 }
 
 // Reads the table file. A group starts with its name; the mode has to stand before its first line.
-extern "C" void VoiceOverDB__Load(VoiceOverDB* db, char* path)
+extern "C" void VoiceOverDB__Load(VoiceOverDB* db, const char* path)
 {
     PORT_TEMP0(char, text[kTextSize]);
     PORT_TEMP0(char, name[kTextSize]);

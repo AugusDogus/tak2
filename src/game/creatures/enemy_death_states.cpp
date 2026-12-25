@@ -130,8 +130,8 @@ void CEnemy__DyingHappy(CEnemy* self)
         v.Set(0.0f, 4.0f, -2.0f);
         v = v * self->Rot();
         CActor__StartAnimation(self, 0x300, 1, 0, 0);
-        Sound__Play3DWithSourceAndVolumePitch("happy_hit", (void*)&self->Pos(), 1.0f, 0.0f, 0);
-        Sound__Play3DWithSourceAndVolumePitch("happy_hit_voice", (void*)&self->Pos(), 1.0f, 0.0f, 0);
+        Sound__Play3DWithSourceAndVolumePitch("happy_hit", &self->Pos(), 1.0f, 0.0f, 0);
+        Sound__Play3DWithSourceAndVolumePitch("happy_hit_voice", &self->Pos(), 1.0f, 0.0f, 0);
         Sfx__Play3D("happy_spinning_loop", self, 1.0f, 0.0f, (int*)&self->loopSounds[0]);
         self->busyUntil = gTime.prevTime + 2.0f;
         if (self->prevState == kEnemyStateBurning) {

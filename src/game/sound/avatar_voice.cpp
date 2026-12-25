@@ -1,28 +1,17 @@
 // Speech of the avatar and of floaters: one line at a time, as a sound effect or as a stream of the dialog queue.
-// AvatarVoice::volume is used as the reverb level of the lines, not as their volume.
-#define OWNS_801C9E10
 #include "game/functions.h"
 #include "game/sound.h"
 #include "game/offset.h"
 
 extern "C" {
 extern const char AvatarVoice__vtable[] asm("_vt.11AvatarVoice");
-int PlaySound2D(const char* name, float volume, VoiceHandle** handle, float pitch) asm("Sfx__Play2D");
-int PlaySound3D(const char* name, CActor* actor, float volume, float pitch, VoiceHandle** handle) asm("Sfx__Play3D");
-int QueueStream(StreamQueue* queue, const char* name, StreamCallback onStart, StreamCallback onStop, void* user, int looped,
-                float fadeIn, float reverb) asm("DialogStreamQueue__QueueWithCallbacks");
-float AvatarVoice__ScaleVolume(float volume);
-int AvatarVoice__PollSound(AvatarVoice* self);
-int AvatarVoice__Stop(AvatarVoice* self);
-void AvatarVoice__BeginStream(AvatarVoice* self);
-void AvatarVoice__EndStream(AvatarVoice* self);
 
 // Constructor. Without an actor the sounds are 2D.
 AvatarVoice* AvatarVoice__Construct(AvatarVoice* self, CActor* actor) {
     self->sound = 0;
     OFF(const char*, self, 0x18) = AvatarVoice__vtable;
     self->actor = actor;
-    self->volume = 1.0f;
+    self->reverb = 1.0f;
     self->streaming = 0;
     return self;
 }
@@ -35,7 +24,7 @@ extern "C" {
 int AvatarVoice__Say(AvatarVoice* self, const char* name, int priority, float volume) {
     if (self->IsBusy(priority, 0)) {
         CActor* actor = self->actor;
-        void* sound = self->PlaySound(name, actor, AvatarVoice__ScaleVolume(volume), self->volume);
+        void* sound = self->PlaySound(name, actor, AvatarVoice__ScaleVolume(volume), self->reverb);
         if (sound) {
             self->Cancel(priority);
             self->sound = (int)sound;
@@ -48,9 +37,9 @@ int AvatarVoice__Say(AvatarVoice* self, const char* name, int priority, float vo
 // Speaks a line as a stream of the dialog queue; 0 if the voice is busy or the stream is missing.
 int AvatarVoice__SayStream(AvatarVoice* self, const char* name, int priority, float volume) {
     if (!self->IsBusy(priority, 1)) return 0;
-    if (!StreamQueue__StreamExists((char*)&gSound->dialog, (void*)name)) return 0;
+    if (!StreamQueue__StreamExists(&gSound->dialog, name)) return 0;
     self->Cancel(priority);
-    return self->PlayStream(name, AvatarVoice__ScaleVolume(volume), self->volume);
+    return self->PlayStream(name, AvatarVoice__ScaleVolume(volume), self->reverb);
 }
 
 // Forgets a sound that has ended. Returns 1 while the voice speaks.
@@ -120,21 +109,21 @@ int AvatarVoice::Cancel(int priority) {
 
 // Returns the handle of the sound, 0 on failure.
 void* AvatarVoice::PlaySound(const char* name, CActor* actor, float volume, float reverb) {
-    VoiceHandle* handle;
+    S32 handle;
     int started;
-    if (actor == 0) started = PlaySound2D(name, volume, &handle, 0.0f);
-    else started = PlaySound3D(name, actor, volume, 0.0f, &handle);
+    if (actor == 0) started = Sfx__Play2D(name, volume, &handle, 0.0f);
+    else started = Sfx__Play3D(name, actor, volume, 0.0f, &handle);
     void* result;
     if (started) {
         Sound__SetHandleVolumeAndPitch(handle, reverb, 1.0f);   // despite its name it sets the reverb and dry levels
-        result = handle;
+        result = (void*)handle;
     } else
         result = 0;
     return result;
 }
 
 int AvatarVoice::PlayStream(const char* name, float volume, float reverb) {
-    StreamQueue* dialog = &gSound->dialog;
+    DialogStreamQueue* dialog = &gSound->dialog;
     streamVolume = volume;
-    return QueueStream(dialog, name, (StreamCallback)AvatarVoice__BeginStream, (StreamCallback)AvatarVoice__EndStream, this, 0, 0.0f, reverb);
+    return DialogStreamQueue__QueueWithCallbacks(dialog, name, (StreamCallback)AvatarVoice__BeginStream, (StreamCallback)AvatarVoice__EndStream, this, 0, 0.0f, reverb);
 }

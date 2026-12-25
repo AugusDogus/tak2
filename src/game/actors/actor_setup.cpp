@@ -65,7 +65,7 @@ void CActor__ctor_8023A9C0(CActor* self)
     self->active = 1;
     self->saveKey = IdGenerator__Allocate((char*)&gScriptSystem);
     self->unk_118 = 0;
-    self->sounds = new CActorSoundEmitter(self, Sfx__GetEnvGroupName());
+    self->sounds = new CActorSoundEmitter(self, (int)Sfx__GetEnvGroupName());
 }
 }
 

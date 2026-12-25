@@ -1,5 +1,4 @@
 // SoundListener, the ear of a view: its position and its smoothed velocity.
-#define OWNS_8025DAE0
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/sound.h"
