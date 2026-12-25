@@ -152,8 +152,8 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
             if (!found) i = -1;
             if (!ReadToken(self, kToken_Loop)) return 0;
             if (i != -1) {
-                int flags = 0x20;
-                if (self->intValue) flags = 0x20 | kAnimLoop;
+                int flags = kAnimNoBlend;
+                if (self->intValue) flags = kAnimNoBlend | kAnimLoop;
                 if (IsType(self->actor, kClass_Simple)) flags |= 0x400;
                 CActor__StartAnimationById(self->actor, i, flags, 0, 0, 0);
                 self->flags |= kCommandFlag_Animated;

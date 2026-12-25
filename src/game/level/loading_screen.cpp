@@ -673,7 +673,7 @@ void LoadingScreen__DrawFrame() {
         int normal = other ^ 1;
         bool isNormal = normal != 0;
         if ((gLoadingNormalAnimation && !isNormal) || (!gLoadingNormalAnimation && isNormal)) {
-            AnimScript__StartAnimation(&gLoadingTak, normal ? kNormalAnimation : kOtherAnimation, frame, kAnimLoop | 0x80, -1);
+            AnimScript__StartAnimation(&gLoadingTak, normal ? kNormalAnimation : kOtherAnimation, frame, kAnimLoop | kAnimAdvanceInBlend, -1);
             gLoadingNormalAnimation = normal;
         }
         gLoadingSlowMotion = slow;

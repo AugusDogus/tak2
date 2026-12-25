@@ -953,7 +953,7 @@ void SecondaryModel__Dropped1(SecondaryModel* self)
         }
         fprintf(file, "      Loc: [%f, %f, %f]\n", vert.pos.x, vert.pos.y, vert.pos.z);
         fprintf(file, "      Front Side Vertices: %d, Back Side Vertices: %d\n", vert.front, vert.back);
-        fprintf(file, "      Thickness %s (%f)\n", vert.radius != vert.pos.x ? "ON" : "OFF", vert.radius);
+        fprintf(file, "      Thickness %s (%f)\n", vert.flags & kClothVertexRadius ? "ON" : "OFF", vert.radius);
         fprintf(file, "      Neighbors (%d)\n", vert.cornerEnd);
         for (j = 0; corner < def->corners + vert.cornerEnd; j++, corner++) {
             fprintf(file, "         Neighbor %d: Node %d%s\n", j, *corner & kClothIndexMask, *corner & kClothRunEnd ? "(End Neighbor)" : "");

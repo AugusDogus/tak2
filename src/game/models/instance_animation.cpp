@@ -23,7 +23,8 @@ extern "C" Skeleton* Instance__GetSkeleton(ts_Actor* ts) { return ts->skeleton; 
 
 // Starts an animation on one of the four players. flags: kAnim bits. `arg` is handed to the function that applies it. With
 // allGroups it moves every bone, not just the groups that the animation names. Stopping the player clears the animation it was
-// playing, so kAnimNoBlendIfSame does not find the same one after it here: the new one blends in. With kAnimAdvanceInBlend `current` is left as it is.
+// playing, so kAnimNoBlendIfSame does not find the same one after it here: the new one blends in. With
+// kAnimAdvanceInBlend `current` is left as it is.
 extern "C" void Instance__StartAnimation(int arg, ts_Actor* ts, Animation* anim, int flags, int allGroups, int priority, int player)
 {
     U32 groupMask = 0xFFFFFFFF;
