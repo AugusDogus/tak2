@@ -19,14 +19,17 @@ References are checked only once all instructions of the function are equal.
 
 import argparse
 import difflib
+import fcntl
+import random
 import re
 import shlex
 import struct
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
-from typing import Dict, List, NamedTuple, Optional, Set, Tuple
+from typing import IO, Dict, List, NamedTuple, Optional, Set, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "G2FE78"
@@ -422,7 +425,49 @@ def check_names(retail: Retail, results: List[Result]) -> None:
                 result.assumed.append(assumption)
 
 
+class Slot:
+    """Limits how many copies work at once on a shared machine: one per file in build/slots.
+
+    Without that directory there is no limit. A process that holds a slot can nest freely.
+    """
+
+    held = 0
+
+    def __enter__(self) -> None:
+        Slot.held += 1
+        files = sorted((ROOT / "build" / "slots").glob("[0-9]*"))
+        if Slot.held > 1 or not files:
+            return
+        began, told = time.monotonic(), False
+        while True:
+            for path in random.sample(files, len(files)):
+                handle = path.open()
+                try:
+                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    self.handle = handle
+                    return
+                except OSError:
+                    handle.close()
+            if not told and time.monotonic() - began > 3:
+                told = True
+                print("strict: waiting for a slot (build/slots); score many variants with bulk.py instead", file=sys.stderr)
+            time.sleep(0.05)
+
+    def __exit__(self, *_: object) -> None:
+        Slot.held -= 1
+        handle, self.handle = self.handle, None
+        if handle is not None:
+            handle.close()
+
+    handle: Optional[IO[str]] = None
+
+
 def compile_source(source: Path, version: str, flags: str, output: Path) -> int:
+    with Slot():
+        return run_compiler(source, version, flags, output)
+
+
+def run_compiler(source: Path, version: str, flags: str, output: Path) -> int:
     source = source.resolve()
     if ROOT in source.parents:
         source = source.relative_to(ROOT)  # as ninja names it, for __FILE__
@@ -482,4 +527,6 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    with Slot():
+        status = main()
+    sys.exit(status)
