@@ -5,6 +5,11 @@
 #include "game/inline/zones.h"
 #include "game/query.h"
 
+// The ray of CQueryXZ goes from 20 above the origin to 20 below it.
+F32 kQueryXZHeight = 20.0f;
+F32 kQueryXZBottom = -20.0f;        // no code uses it
+F32 kQueryXZLength = 40.0f;
+
 // Copies what is known about the pair. The copy is not the kept hit of the ray.
 static inline void Copy(RayObbPair& to, const RayObbPair& from)
 {

@@ -6,7 +6,7 @@
 #include "game/pickups.h"
 #include "game/script.h"
 #include "game/simple.h"
-#include "game/inline/level_animals.h"
+#include "game/inline/animals.h"
 
 static inline U32 ScriptFlag(CSimple* actor, U32 flag) { return actor->ts->scriptFlags & flag; }
 

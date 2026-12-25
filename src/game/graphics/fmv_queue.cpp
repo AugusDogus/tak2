@@ -5,10 +5,7 @@
 #include "game/sound.h"
 #include "game/inline/placement_new.h"
 
-extern "C" {
-extern S32 gMoviesInSubdirs;                // movies lie in directories named by their first letter
-
-}
+S32 gMoviesInSubdirs = 0;               // movies lie in directories named by their first letter
 
 static inline int IsAnyButtonPressed()
 {

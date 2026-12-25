@@ -4,10 +4,12 @@
     unit.py NAME [-n COUNT] [--object FILE] [--section .rodata ...] [--dump]
     unit.py NAME --convert
     unit.py --all
+    unit.py --uses START END
 
 Prints the functions that differ, then for each data section the first differences: what retail has at an address, what the
 unit has instead, and which function uses it. Works for units that are not converted as well. The place of a section
 comes from splits.txt, or else from the retail code that uses it. Exit status is 0 only if everything is equal.
+--uses lists the variables or constants of a stretch of retail with the units that use them, to find where a unit's data ends.
 """
 
 import argparse
@@ -38,6 +40,7 @@ ADDR32, ADDR16_LO, ADDR16_HA, REL24, REL14, SDA21 = 1, 4, 6, 10, 11, 109
 FIELD = {ADDR32: 0xFFFFFFFF, ADDR16_LO: 0xFFFF, ADDR16_HA: 0xFFFF, REL24: 0x03FFFFFC, REL14: 0xFFFC, SDA21: 0x1FFFFF}
 # Names g++ makes: _vt.6CActor _._6CActor __6CActor Update__6CActorf
 MANGLED = re.compile(r"_vt[.$]|_[.$]_|\w*?__C?(?:\d|[Qt]\d|F)")
+NEIGHBOURS = 6  # variables on each side that say to which units one can belong; more than one, since some lie out of order
 ALIASES = re.compile(r"^\s*(\w+) = (\w+);", re.M)
 
 
@@ -70,6 +73,21 @@ class Retail:
         self.by_address = {address: name for name, (section, address) in self.symbols.items()}
         script = (CONFIG / "ldscript.lcf").read_text(encoding="utf-8")
         self.aliases = {new: old for new, old in ALIASES.findall(script)}
+        # Units in the order of the link, which is that of their sections too
+        self.units = sorted((r[".text"][0], r[".text"][1], unit) for unit, r in units.retail_ranges(CONFIG / "units.tsv").items() if ".text" in r)
+
+        splits = (CONFIG / "splits.txt").read_text(encoding="utf-8")
+        self.owned = sorted((int(a, 16), int(b, 16)) for a, b in re.findall(r"(?m)^\t\.(?!text)\w+\s+start:0x(\w+) end:0x(\w+)", splits))
+
+    def is_owned(self, address: int) -> bool:
+        """Whether splits.txt gives this data to a source file."""
+        i = bisect.bisect_right(self.owned, (address, 0xFFFFFFFF)) - 1
+        return i >= 0 and address < self.owned[i][1]
+
+    def unit_of(self, address: int) -> int:
+        """Number of the unit that a function belongs to, or -1."""
+        i = bisect.bisect_right([start for start, _, _ in self.units], address) - 1
+        return i if i >= 0 and address < self.units[i][1] else -1
 
     def address(self, name: str) -> Optional[int]:
         name = self.names.get(name, name)
@@ -102,6 +120,21 @@ class Retail:
             old.unlink(missing_ok=True)
         cache.write_bytes(marshal.dumps(found))
         return found
+
+
+def describe_uses(retail: Retail, start: int, end: int) -> List[str]:
+    """Variables or constants between two addresses, with the units whose code uses them."""
+    names = {address: name for address, _, name in retail.functions}
+    uses = retail.uses()
+    lines = []
+    for address in sorted(a for a in retail.by_address if start <= a < end):
+        users: Dict[str, List[str]] = {}
+        for function in uses.get(address, []):
+            i = retail.unit_of(function)
+            users.setdefault(retail.units[i][2] if i >= 0 else "library", []).append(names[function])
+        text = "; ".join(f"{unit}: {', '.join(names[:2])}{f' and {len(names) - 2} more' if len(names) > 2 else ''}" for unit, names in users.items())
+        lines.append(f"0x{address:08X} {retail.by_address[address]} (0x{retail.sizes.get(address, 0):X})   {text or 'no code uses it'}")
+    return lines
 
 
 def disassemble(code: bytes, labels: Dict[int, str]) -> List[str]:
@@ -181,6 +214,11 @@ class Unit:
         return next((h[5] for n, h in zip(self.sections, self.elf.sections) if n == section), 0)
 
 
+def aligned_end(section: str, end: int) -> int:
+    """End of a section with the padding behind it, which belongs to its range in splits.txt."""
+    return -(-end // sn_sda.SDATA_ALIGNMENT) * sn_sda.SDATA_ALIGNMENT if section == ".sdata" else end
+
+
 class Report:
     def __init__(self, retail: Retail, unit: Unit, ranges: Dict[str, Tuple[int, int]], certain: Dict[str, Tuple[int, int]]) -> None:
         self.retail, self.unit, self.ranges, self.certain = retail, unit, ranges, certain
@@ -189,6 +227,7 @@ class Report:
         names = {address: name for address, _, name in retail.functions}
         self.uses: Dict[int, List[str]] = {}
         self.own: Dict[str, List[int]] = {}  # section -> addresses that only this unit uses
+        self.owners: Dict[str, List[Tuple[int, int]]] = {}  # section -> addresses that only one unit uses, with its number
         for address, users in retail.uses().items():
             here = [names[a] for a in users if start <= a < end]
             if here:
@@ -196,6 +235,9 @@ class Report:
                 name = retail.by_address.get(address)
                 if name and len(here) == len(users):
                     self.own.setdefault(retail.symbols[name][0], []).append(address)
+            owner = {retail.unit_of(a) for a in users}
+            if len(owner) == 1 and address in retail.by_address:
+                self.owners.setdefault(retail.symbols[retail.by_address[address]][0], []).append((address, owner.pop()))
         self.pairs = self.align()
         self.bases: Dict[str, Dict[int, int]] = {}  # section -> retail address of offset 0 -> number of uses that say so
         self.renamed: Dict[str, str] = {}  # guesses: functions that the link step dropped, by their size
@@ -251,6 +293,11 @@ class Report:
                 continue
             self.equal.append((ours, theirs))
             bad += [f"reference  {label}: {text}" for text in self.references(entries, theirs[0] - ours[0])]
+        for name, value, _, _, _, shndx in unit.symbols:  # globals under their own names also say where their section is
+            section = unit.sections[shndx] if 0 < shndx < len(unit.sections) else ""
+            if section in (".data", ".sdata", ".sbss", ".bss") and retail.symbols.get(name, ("",))[0] == section:
+                base = retail.symbols[name][1] - value
+                self.bases.setdefault(section, {}).setdefault(base, 1)
         return bad
 
     def references(self, entries: List[Tuple[int, int, int, int]], shift: int) -> List[str]:
@@ -329,13 +376,19 @@ class Report:
         """Range of a section in retail: from splits.txt, or around the variables that only this unit uses."""
         if section in self.certain:
             return self.certain[section]
+        # Variables that other units use as well count if this unit defines them
+        size = self.unit.size(section)
+        defined = [base for base in self.bases.get(section, {}) if section != ".rodata"]
+        if section != ".rodata" and defined and not self.own.get(section):
+            start = max(defined, key=lambda base: self.bases[section][base])
+            return start, aligned_end(section, start + size)
         own = self.own.get(section, [])
         if section == ".rodata" or not own:
             return self.ranges.get(section)
-        start, last = min(own), max(own)
+        start, last = min([*own, *defined]), max(own)
         # symbols.txt often counts variables behind the last one to it that no code uses. They can be another unit's.
         end = last + self.retail.sizes.get(last, 4)
-        return start, min(end, max(last + 4, start + self.unit.size(section)))
+        return start, aligned_end(section, min(end, max(last + 4, start + size)))
 
     def unused(self, section: str, end: int) -> List[str]:
         """What lies between a section placed by use and the next variable that code uses."""
@@ -486,7 +539,7 @@ class Report:
                     return [f"not converted: the place of {section} is unknown; write it into splits.txt"]
                 if place[0] + size > place[1] and section == ".rodata":
                     return [f"not converted: {section} is longer than retail's"]
-                end = place[1] if section == ".rodata" else place[0] + size
+                end = place[1] if section == ".rodata" else aligned_end(section, place[0] + size)
                 lines.append(f"\t{section:<11} start:0x{place[0]:08X} end:0x{end:08X}\n")
                 boundaries += [place[0], end]
         cut_symbols(boundaries)
@@ -541,6 +594,34 @@ class Report:
         lines = [f"  0x{address:08X}  {name}{'   used by ' + ', '.join(self.uses[address][:2]) if address in self.uses else ''}" for address, name in names[:count]]
         return [f"declared extern, but in the unit's own .rodata: {len(names)}", *lines] if names else []
 
+    def unclaimed(self, count: int) -> List[str]:
+        """Variables that no file in splits.txt owns, that several units use, and that lie where its own variables would be."""
+        unit, retail = self.unit, self.retail
+        me = retail.unit_of(self.ranges[".text"][0])
+        referred = {retail.address(unit.symbols[symbol][0]) for entries in unit.relocations.values() for _, _, symbol, _ in entries}
+        defined = {base + value for section, votes in self.bases.items() for base in votes
+                   for _, value, _, _, _, shndx in unit.symbols if 0 < shndx < len(unit.sections) and unit.sections[shndx] == section}
+        lines = []
+        for section in (".data", ".sdata", ".sbss", ".bss"):
+            owners = sorted(self.owners.get(section, []))
+            single = {address for address, _ in owners}
+            place = self.place(section) if unit.size(section) else None
+            for address, name in retail.by_address.items():
+                if retail.symbols[name][0] != section or address in single or address in defined or retail.is_owned(address):
+                    continue
+                if place and place[0] <= address < place[1]:
+                    continue
+                i = bisect.bisect(owners, (address, -1))
+                before = max((n for _, n in owners[max(0, i - NEIGHBOURS) : i]), default=-1)
+                after = min((n for _, n in owners[i : i + NEIGHBOURS]), default=len(retail.units))
+                if before <= me <= after and address in retail.uses():
+                    others = {retail.units[n][2] for n in map(retail.unit_of, retail.uses().get(address, [])) if n >= 0}
+                    text = f"used by {', '.join(sorted(others)[:4])}{' ...' if len(others) > 4 else ''}"
+                    lines.append((address not in referred, address, f"  0x{address:08X}  {name}, {section}, {text}"))
+        lines.sort()
+        shown = [text for _, _, text in lines[:count]] + ([f"  ... {len(lines) - count} more (-n)"] if len(lines) > count else [])
+        return [f"variables of retail that this unit perhaps has to define, by their place: {len(lines)}", *shown] if lines else []
+
 
 def compile_unit(name: str, output: Path) -> str:
     """Compile a unit; returns the compiler's errors."""
@@ -592,7 +673,7 @@ def check(retail: Retail, name: str, args: argparse.Namespace) -> Tuple[bool, Li
         equal, text = report.compare_data(section, args.count, args.dump)
         good &= equal
         lines += text
-    lines += report.foreign(args.count)
+    lines += report.foreign(args.count) + report.unclaimed(args.count * 2)
     if args.names:
         add_names({**report.renamed, **report.new_names()})
         lines.append(f"cxx_names.tsv: {len(report.renamed) + len(report.new_names())} names added; run this again")
@@ -614,8 +695,12 @@ def main() -> int:
     parser.add_argument("--convert", action="store_true", help="if all is equal, replace the parts by the unit in splits.txt and add its names to cxx_names.tsv")
     parser.add_argument("--force", action="store_true", help="convert a unit that still differs")
     parser.add_argument("--all", action="store_true", help="one line for each unit")
+    parser.add_argument("--uses", nargs=2, metavar=("START", "END"), type=lambda text: int(text, 16), help="who uses the variables or constants between two addresses")
     args = parser.parse_args()
     retail = Retail()
+    if args.uses:
+        print("\n".join(describe_uses(retail, *args.uses)))
+        return 0
     if args.all:
         names = sorted(p.stem for p in (ROOT / "src" / units.UNIT_DIR).glob("*.cpp"))
         with ThreadPoolExecutor(8) as pool:

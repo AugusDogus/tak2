@@ -10739,6 +10739,7 @@ address	name	origin	evidence
 804058E4	gGfxContext	descriptive	
 804058EC	gTexBinds	descriptive	TexBindTable*, all texture ids
 80405900	kQueryXZHeight	descriptive	20, height from which CQueryXZ starts
+80405904	kQueryXZBottom	descriptive	-20, no code uses it
 80405908	kQueryXZLength	descriptive	40, length of the ray of CQueryXZ
 80405910	gShownDebugGroup	descriptive	the group of debug windows that is shown
 80405914	gDebugConsole	descriptive	target of the debug windows

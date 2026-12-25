@@ -8,7 +8,7 @@
 #include "game/menu.h"
 #include "game/script.h"
 #include "game/world.h"
-#include "game/inline/level_animals.h"
+#include "game/inline/animals.h"
 
 extern "C" {
 void RespawnWoody(CActor* woody) asm("CRiverRunWoody__Respawn");

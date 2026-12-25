@@ -22,7 +22,7 @@ game/units/telescope_state.cpp:
 	.text       start:0x8000435C end:0x8000512C
 	.rodata     start:0x80344EB8 end:0x803451B0
 	.bss        start:0x803BE9AC end:0x803BEA98
-	.sdata      start:0x80404CE0 end:0x80404CE4
+	.sdata      start:0x80404CE0 end:0x80404CE8
 	.sbss       start:0x80405B44 end:0x80405B50
 
 game/units/stick_camera.cpp:
@@ -34,7 +34,7 @@ game/units/level_scripts.cpp:
 	.rodata     start:0x803453C8 end:0x803456D8
 	.data       start:0x80390900 end:0x803909A8
 	.bss        start:0x803BEA98 end:0x803BEC18
-	.sdata      start:0x80404CE4 end:0x80404D40
+	.sdata      start:0x80404CE8 end:0x80404D40
 
 game/creatures/animal_scripts.cpp:
 	.text       start:0x80006CC4 end:0x8000B974
@@ -136,7 +136,7 @@ game/units/actor_search.cpp:
 	.text       start:0x8002F040 end:0x8002F9E4
 	.rodata     start:0x80347770 end:0x80347938
 	.bss        start:0x803BEF60 end:0x803BF0E0
-	.sdata      start:0x80404E0C end:0x80404E68
+	.sdata      start:0x80404E10 end:0x80404E68
 
 game/script/register_natives.cpp:
 	.text       start:0x8002F9E4 end:0x80033030
@@ -1757,8 +1757,10 @@ game/collision/mesh_faces.cpp:
 game/collision/pair_destructors.cpp:
 	.text       start:0x802378C0 end:0x802383FC
 
-game/graphics/fmv_queue.cpp:
+game/units/fmv_queue.cpp:
 	.text       start:0x802383FC end:0x80238B2C
+	.rodata     start:0x8037FF98 end:0x80380088
+	.sdata      start:0x80405760 end:0x80405768
 
 game/graphics/movie_player.cpp:
 	.text       start:0x80238B2C end:0x80239820
@@ -2172,7 +2174,7 @@ game/units/debug_windows.cpp:
 	.rodata     start:0x80384DD0 end:0x80384F70
 	.data       start:0x803A96CC end:0x803A96D8
 	.bss        start:0x803DAFC0 end:0x803DAFE8
-	.sdata      start:0x80405910 end:0x8040591C
+	.sdata      start:0x80405910 end:0x80405920
 
 game/menus/ui_animator.cpp:
 	.text       start:0x802C6838 end:0x802C76AC

@@ -6,6 +6,7 @@
 #include "game/sound.h"
 #include "game/text.h"
 #include "game/texture.h"
+#include "game/inline/movie.h"
 
 enum {
     kThreadStackSize = 0x8000,
@@ -127,9 +128,9 @@ extern "C" void MoviePlayer__Destroy(void* self, int flags)
 // Makes the path on the disc from the name of a movie.
 extern "C" void MoviePlayer__BuildPath(const char* name, char* path)
 {
-    strcpy(path, "data_gcn/fmv/");
+    strcpy(path, MovieFolder());
     strcat(path, name);
-    strcat(path, ".bik");
+    strcat(path, MovieExtension());
     char* p = path;
     for (U8 c = *p; c; c = *++p) {
         if (c == '\\') *p = '/';

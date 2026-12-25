@@ -351,6 +351,7 @@ def adopt_vtables(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: "Dol
 
 STT_FUNC, STT_SECTION = 2, 3
 CONSTRUCTORS = ("_GLOBAL_.I.", "_GLOBAL_.D.")
+SDATA_ALIGNMENT = 8
 
 
 def own_data(
@@ -480,6 +481,10 @@ def own_data(
     for start, end in reversed(cuts):
         code = code[:start] + code[end:]
     elf.contents[text] = code
+
+    # The assembler asks for 4 here, but in retail the .sdata of every source file of the game starts at a multiple of 8.
+    if ".sdata" in sections:
+        elf.sections[sections.index(".sdata")][8] = SDATA_ALIGNMENT
 
     # The lists of these functions are written out in src/libgcc/ctor_lists.c
     for i, hdr in enumerate(elf.sections):
