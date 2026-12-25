@@ -32,16 +32,11 @@ CameraLOD::CameraLOD()
     level = kLodComputed;
 }
 
-// Nothing uses this one and the game does not have its code: only its constants, which are those of the first, tell of it.
-CameraLOD::CameraLOD(CCameraMgr* camera, const char* name)
+// Not in retail, whose linker drops what nothing calls: only its constants, which are those of the first, tell of it. The code is a guess.
+CameraLOD::CameraLOD(CCameraMgr*, const char*)
 {
-    for (int i = 0; i < 4; i++) cameras[i] = 0;
-    cameraCount = 0;
     LODScale = 100.0f;
-    F32* values = &ONCAMERA;
-    for (int i = 0; i < 6; i++) values[i] = 0.0f;
-    level = kLodComputed;
-    CameraLOD__Initialize(this, camera, name);
+    ONCAMERA = 0.0f;
 }
 
 extern "C" {

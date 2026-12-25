@@ -108,18 +108,11 @@ SidePathCamera::SidePathCamera()
     unk_01C = 0;
 }
 
-// Not in retail: its linker dropped what nothing calls, but kept the string and the constant. As PathCamera__SetPath.
-extern "C" int SidePathCamera__Dropped(SidePathCamera* self, const char* name)
+// Not in retail, see follow_camera.cpp: by the text it was SidePathCamera::SetPath, probably like PathCamera__SetPath.
+extern "C" void SidePathCamera__Dropped(SidePathCamera* self, const char* name)
 {
-    Path* old = self->path;
-    self->path = PathManager__FindPath(GetPathMgr(), name, -1);
-    if (self->path) {
-        self->distance = 0.0f;
-        return 1;
-    }
-    self->path = old;
+    self->distance = 0.0f;
     DebugPrintf("SidePathCamera::SetPath() : Path %s not found!\n", name);
-    return 0;
 }
 
 // Looks at the target from the path, by default "camera_fly", or along the path without a target. Afterwards the camera

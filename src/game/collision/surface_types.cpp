@@ -287,7 +287,8 @@ int SurfaceType__ParseKinetic(CSurfaceTable* self, const char* value)
     return kSurfaceDefault;
 }
 
-// Writes the table to a text file. Retail's linker dropped the function; its code is a guess after TableSet__Save.
+// Wrote the table to a text file. Not in retail: its linker dropped the function and kept the strings. The code is a guess after
+// TableSet__Save.
 void SurfaceType__Dropped1(CSurfaceTable* self, const char* path)
 {
     char message[0x80];         // never shown

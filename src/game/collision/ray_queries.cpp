@@ -136,7 +136,7 @@ extern "C" int CollisionVolumeSet__CastRay(CollisionVolumeSet* self, RayShape* r
     return best;
 }
 
-// Stands for a function that retail does not have: its linker dropped what nothing calls, but kept the constants.
+// Not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
 void CollisionVolumeSet__Dropped(F32* out) { out[0] = 2.0f; out[1] = 1.0f; }
 
 void CQueryXZ::Begin() { ray.Begin(); }

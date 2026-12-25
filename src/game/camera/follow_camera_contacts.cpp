@@ -11,6 +11,7 @@
 
 static inline int IsHidden(CStageEntity* entity) { return ((CActor*)entity)->ts->flags & kInstanceHidden; }
 
+// Not in retail, see follow_camera.cpp: the constants are those of TerrainTriangle::Shade.
 extern "C" float FollowCamera__Dropped4(const TerrainTriangle* triangle)
 {
     if (!triangle) return 0.0f;

@@ -44,21 +44,12 @@ extern "C" int FlexibleCamera__AddWeightedBehavior(FlexibleCamera* self, int sta
     return e.id;
 }
 
-// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
-// The same with the weight 1.
-extern "C" int FlexibleCamera__Dropped1(FlexibleCamera* self, int stage, FCB_Behavior* behavior, float seconds)
+// Not in retail, see follow_camera.cpp: by the constants it added a behaviour with the weight 1.
+extern "C" void FlexibleCamera__Dropped1(FCBEntry* e, float seconds)
 {
-    FCBEntry e;
-    e.removeWhenDone = 0;
-    e.weight = 0.0f;
-    e.stage = stage;
-    e.behavior = behavior;
-    e.id = self->nextId++;
-    e.wantedWeight = 1.0f;
-    e.rate = __builtin_fabsf(seconds) < kTiny ? 0.0f : 1.0f / seconds;
-    behavior->Start();
-    self->behaviors.Add(e);
-    return e.id;
+    e->weight = 0.0f;
+    e->wantedWeight = 1.0f;
+    e->rate = __builtin_fabsf(seconds) < kTiny ? 0.0f : 1.0f / seconds;
 }
 
 // Removes the behaviours of a stage or all of them (kFCBAll), at once or after a fade.
@@ -198,7 +189,8 @@ extern "C" void FlexibleCamera__RemoveBehaviorAt(FlexibleCamera* self, int index
     list.RemoveAt(index);
 }
 
-// Names of the stages (FCBStage), probably for a debug text.
+// Not in retail, see follow_camera.cpp: names of the stages, probably for a debug text. The names are retail's; which stage each belongs
+// to is a guess.
 extern "C" const char* FlexibleCamera__Dropped2(int stage)
 {
     switch (stage) {

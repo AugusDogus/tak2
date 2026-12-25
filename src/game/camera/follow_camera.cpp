@@ -239,7 +239,7 @@ FollowCamera::FollowCamera() : box(&boxRot, &boxCentre, 0)
 }
 
 // The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the strings and constants. The code
-// is a guess.
+// is a guess, here and in the other files of the cameras, and no larger than these need.
 extern "C" void FollowCamera__Dropped1(FollowCamera* self)
 {
     DebugPrintf("FOLLOWCAM pos[XYZ]: %.3f  %.1f  %.1f", self->eye.x, self->eye.y, self->eye.z);
@@ -491,6 +491,7 @@ extern "C" void FollowCamera__Turn(FollowCamera* self, Vec3f*, float rate, float
 // Called for action 18 of the controls while the follow camera is current.
 extern "C" void FollowCamera__OnTestAction(FollowCamera*) {}
 
+// Not in retail, see above: by the constants a value from -1 to 1.
 extern "C" float FollowCamera__Dropped2(float turn) { return turn < -1.0f ? -1.0f : turn > 1.0f ? 1.0f : turn; }
 
 // Heading in degrees, -180 to 180, of the way from a point to (x, z). Returns 0 and leaves *heading alone if they are the same.
@@ -676,6 +677,7 @@ extern "C" void FollowCamera__ComputeGoal(FollowCamera* self, float distance, fl
     }
 }
 
+// Not in retail, see above: 5 and 0.8 are left, what for is not known.
 extern "C" void FollowCamera__Dropped3(F32* speed, F32* height) { *speed = 5.0f; *height = 0.8f; }
 
 // Drops a breadcrumb at pos if it is at least 0.25 away from the last one.

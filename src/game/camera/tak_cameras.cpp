@@ -21,7 +21,7 @@ void TakFreeCamera::OnActivate()
     AddY(eye, 1.0f);
 }
 
-// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
+// Not in retail, see follow_camera.cpp: a point half a metre above the target.
 extern "C" void TakFreeCamera__Dropped(TakFreeCamera* self) { self->eye = self->target->pos + Vec3f(0.0f, 0.5f, 0.0f); }
 
 void TakFreeCamera::ComputeMatrix(Mtx44* out) { FreeCamera::ComputeMatrix(out); }
@@ -71,12 +71,8 @@ extern "C" Vec3f TakFirstPersonCamera__GetEyePos(TakFirstPersonCamera* self)
     return r;
 }
 
-extern "C" void TakFirstPersonCamera__Dropped(TakFirstPersonCamera* self, Mtx44* out)
-{
-    Vec3f at(self->eye + self->dir);
-    Vec3f up(0.0f, 1.0f, 0.0f);
-    Mtx44__LookAt(&self->eye, &at, &up, out);
-}
+// Not in retail, see follow_camera.cpp: by the constants an up vector.
+extern "C" void TakFirstPersonCamera__Dropped(Vec3f* up) { up->Set(0.0f, 1.0f, 0.0f); }
 
 // Free flight with the first controller: the stick turns the view, the C stick moves the eye along it, at most 4 m/s.
 void PadFirstPersonCamera::ComputeMatrix(Mtx44* out)
@@ -121,6 +117,7 @@ extern "C" void TakBanjoCamera__Spin(TakBanjoCamera* self, float spin, float dec
     if (self->fixedDirection == 0) BanjoCamera__SetSpin(self, spin, decay);
 }
 
+// Not in retail, see follow_camera.cpp: by the constants no lead, and half of the movement.
 extern "C" void TakBanjoCamera__Dropped1(TakBanjoCamera* self)
 {
     BanjoCamera__SetLeadDistance(self, 0.0f);
@@ -148,6 +145,7 @@ extern "C" void TakBanjoCamera__SetFixedDirection(TakBanjoCamera* self, int fixe
     else BanjoCamera__SetFollow(self, 0.5f);
 }
 
+// Two functions that are not in retail, see follow_camera.cpp: by the constants they restored the normal settings.
 extern "C" void TakBanjoCamera__Dropped2(TakBanjoCamera* self)
 {
     BanjoCamera__SetLeadDistance(self, 0.0f);
@@ -287,16 +285,15 @@ extern "C" void TakBanjoCamera__SwingBehindTarget(TakBanjoCamera* self)
     self->seated = 1;
 }
 
-// Turns the camera by the angle with this cosine, at most 5 radians.
-extern "C" void TakBanjoCamera__Dropped4(TakBanjoCamera* self, float c, float side, float decay)
+// Not in retail, see follow_camera.cpp: the limits of a cosine, as in TakBanjoCamera__SwingBehindTarget, and of an angle.
+extern "C" float TakBanjoCamera__Dropped4(float c, float side, float angle)
 {
     if (c > 1.0f) c = 1.0f;
     if (c < -1.0f) c = -1.0f;
-    float angle = kPI - ACos(c);
     if (side < 0.0f) angle = -angle;
     if (angle > 5.0f) angle = 5.0f;
     if (angle < -5.0f) angle = -5.0f;
-    TakBanjoCamera__Spin(self, angle, decay);
+    return angle * c;
 }
 
 // ---- Spectator camera ----
@@ -329,6 +326,7 @@ void SpectatorCamera::ComputeMatrix(Mtx44* out)
     Mtx44__LookAt(&eye, &at, &up, out);
 }
 
+// Not in retail, see follow_camera.cpp: as TakFreeCamera__Dropped.
 extern "C" void SpectatorCamera__Dropped(SpectatorCamera* self) { self->eye = self->target->pos + Vec3f(0.0f, 0.5f, 0.0f); }
 
 extern "C" void SpectatorCamera__SetEye(SpectatorCamera* self, const Vec3f* eye) { self->eye = *eye; }
