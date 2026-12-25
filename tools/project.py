@@ -693,13 +693,15 @@ def generate_build_ninja(
     mwcc_sjis_extab_implicit: List[Optional[Path]] = [*mwcc_sjis_implicit, dtk]
 
     # SN ProDG (ngccc), selected with a "ProDG/<version>" compiler version
+    # through tools/prodg_cc.py, which keeps parallel compiles from sharing temporary files
     ngccc = compiler_path / "ngccc.exe"
-    if os.name == "nt":
-        prodg_env = f"cmd /c set SN_NGC_PATH={compiler_path}&& "
-    else:
-        prodg_env = f"env SN_NGC_PATH={compiler_path} "
-    prodg_cmd = f"{prodg_env}{wrapper_cmd}{ngccc} $cflags -MMD -c $in -o $out"
-    prodg_implicit: List[Optional[Path]] = [compilers_implicit or ngccc, wrapper_implicit]
+    prodg_cc = config.tools_dir / "prodg_cc.py"
+    prodg_wrapper = f"--wrapper {wrapper} " if wrapper else ""
+    prodg_cmd = (
+        f"$python {prodg_cc} --dir {compiler_path} {prodg_wrapper}"
+        f"--depfile $basefile.d -o $out -- $cflags $in"
+    )
+    prodg_implicit: List[Optional[Path]] = [compilers_implicit or ngccc, wrapper_implicit, prodg_cc]
 
     # MWLD
     mwld = compiler_path / "mwldeppc.exe"
