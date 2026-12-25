@@ -1,67 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-float fn_8018C860(float, float);         // pow
-int fn_8018123C(float, float);           // |a| below b
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-// Signed power of one offset component.
-static inline float Pull(float d, float ad, float power)
-{
-    float p = fn_8018C860(ad, power);
-    float sgn;
-    if (fn_8018123C(d, 1e-07f))
-        sgn = 0.0f;
-    else if (!OLe(d, 0.0f))
-        sgn = 1.0f;
-    else
-        sgn = -1.0f;
-    return Mulf(p, sgn);
-}
-// Camera spring step (sp: +8 mass, +0xc damping, +0x10 power, +0x14 velocity): pulls the current point (cam+0x8c)
-// toward the wanted one (cam+0x80) with a force |offset|^power per axis; velocity = velocity * damping + force / mass
-// * dt, snapped to zero when both it and the impulse are small. Returns the moved point.
-extern "C" Vec3f* fn_80107BA0(Vec3f* out, char* sp, char* cam, float dt)
-{
-    float cx = F(F32, cam, 0x8c), cy = F(F32, cam, 0x90), cz = F(F32, cam, 0x94);
-    float dx = F(F32, cam, 0x80) - cx, dy = F(F32, cam, 0x84) - cy, dz = F(F32, cam, 0x88) - cz;
-    float adx = Fabs(dx), ady = Fabs(dy), adz = Fabs(dz);
-    float fx = Pull(dx, adx, F(F32, sp, 0x10));
-    float fy = Pull(dy, ady, F(F32, sp, 0x10));
-    float fz = Pull(dz, adz, F(F32, sp, 0x10));
-    float inv = 1.0f / F(F32, sp, 8);
-    float ax = Mulf(Mulf(fx, inv), dt), ay = Mulf(Mulf(fy, inv), dt), az = Mulf(Mulf(fz, inv), dt);
-    float vx = F(F32, sp, 0x14), vy = F(F32, sp, 0x18), vz = F(F32, sp, 0x1c);
-    if (!OGe(Mulf(vx, vx) + Mulf(vy, vy) + Mulf(vz, vz), 0.01f) && !OGe(Mulf(ax, ax) + Mulf(ay, ay) + Mulf(az, az), 0.01f)) {
-        F(F32, sp, 0x14) = 0.0f;
-        F(F32, sp, 0x1c) = 0.0f;
-        F(F32, sp, 0x18) = 0.0f;
-    } else {
-        float k = F(F32, sp, 0xc);
-        float nx = Mulf(F(F32, sp, 0x14), k) + ax, ny = Mulf(F(F32, sp, 0x18), k) + ay, nz = Mulf(F(F32, sp, 0x1c), k) + az;
-        F(F32, sp, 0x14) = nx;
-        F(F32, sp, 0x18) = ny;
-        F(F32, sp, 0x1c) = nz;
-    }
-    float mx = Mulf(F(F32, sp, 0x14), dt), mz = Mulf(F(F32, sp, 0x1c), dt), my = Mulf(F(F32, sp, 0x18), dt);
-    out->z = cz + mz;
-    out->y = cy + my;
-    out->x = cx + mx;
-    return out;
-}
 // ppcdiff-run: PPC_RET=fn_8018123C=0 PPC_RETF=fn_8018C860=2.0 PPC_ARGS=a1=0x92400000,a2=0x92500000,a3=0x92600000,f1=0.016 PPC_POKE=a2+8=0x40800000,a2+0xc=0x3f666666,a2+0x10=0x3fc00000,a2+0x14=0xbc068057,a2+0x18=0xbb49de3f,a2+0x1c=0x3b17c1b1,a3+0x80=0x3f063e1a,a3+0x84=0x4042c682,a3+0x88=0xc030e5f0,a3+0x8c=0x404cd973,a3+0x90=0x4038920c,a3+0x94=0x3f81f84b
 // ppcdiff-run: PPC_RET=fn_8018123C=0 PPC_RETF=fn_8018C860=2.0 PPC_ARGS=a1=0x92400000,a2=0x92500000,a3=0x92600000,f1=0.016 PPC_POKE=a2+8=0x3f800000,a2+0xc=0x3f666666,a2+0x10=0x3fc00000,a2+0x14=0x401b71a1,a2+0x18=0xbf4381d5,a2+0x1c=0x3fc57503,a3+0x80=0xbe80f64c,a3+0x84=0x3e66a8ce,a3+0x88=0x403bab3b,a3+0x8c=0x3fad7c32,a3+0x90=0x4007900e,a3+0x94=0xbf6f0829
 // ppcdiff-run: PPC_RET=fn_8018123C=0 PPC_RETF=fn_8018C860=2.0 PPC_ARGS=a1=0x92400000,a2=0x92500000,a3=0x92600000,f1=0.016 PPC_POKE=a2+8=0x40800000,a2+0xc=0x3f666666,a2+0x10=0x3fc00000,a2+0x14=0xbf85c18d,a2+0x18=0xbff0e6bf,a2+0x1c=0xbf3a7f07,a3+0x80=0xbf77f8de,a3+0x84=0xbd906818,a3+0x88=0x40496abd,a3+0x8c=0xc03e9654,a3+0x90=0x3eb95ccd,a3+0x94=0x4032f9b0
@@ -86,3 +22,37 @@ extern "C" Vec3f* fn_80107BA0(Vec3f* out, char* sp, char* cam, float dt)
 // ppcdiff-run: PPC_RET=fn_8018123C=0 PPC_RETF=fn_8018C860=0.001 PPC_ARGS=a1=0x92400000,a2=0x92500000,a3=0x92600000,f1=0.016 PPC_POKE=a2+8=0x3f800000,a2+0xc=0x3f666666,a2+0x10=0x3fc00000,a2+0x14=0x3b841484,a2+0x18=0x3b88866f,a2+0x1c=0x3bace04f,a3+0x80=0xc023a9f2,a3+0x84=0xc07bc6bc,a3+0x88=0x403ec87c,a3+0x8c=0xbff7d081,a3+0x90=0x3d286f35,a3+0x94=0xbe822596
 // ppcdiff-run: PPC_RET=fn_8018123C=1 PPC_RETF=fn_8018C860=2.0 PPC_ARGS=a1=0x92400000,a2=0x92500000,a3=0x92600000,f1=0.016 PPC_POKE=a2+8=0x40800000,a2+0xc=0x3f666666,a2+0x10=0x3fc00000,a2+0x14=0x3feb0391,a2+0x18=0x3f17e8e8,a2+0x1c=0x403e416f,a3+0x80=0xc0870472,a3+0x84=0xc0362348,a3+0x88=0x3fdd7d51,a3+0x8c=0xbea086a2,a3+0x90=0x3f0cc699,a3+0x94=0xc0464e9a
 // ppcdiff-run: PPC_RET=fn_8018123C=0 PPC_RETF=fn_8018C860=2.0 PPC_ARGS=a1=0x92400000,a2=0x92500000,a3=0x92600000,f1=0.016 PPC_POKE=a2+8=0x40800000,a2+0xc=0x3f666666,a2+0x10=0x3fc00000,a2+0x14=0xbf758435,a2+0x18=0x3fea953d,a2+0x1c=0xbf4e112b,a3+0x80=0x40008ff1,a3+0x84=0xc06246ef,a3+0x88=0xc05f71c3,a3+0x8c=0xc03573c4,a3+0x90=0xc0995b47,a3+0x94=0xbfbbd3a0
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" float fn_8018C860(float, float);   // pow
+extern "C" int fn_8018123C(float, float);     // |a| below b
+struct Cam { char p0[0x80]; Vec3f goal; Vec3f pos;
+    Vec3f Pos() const { return pos; } Vec3f Goal() const { return goal; } };
+struct Spring { char p0[8]; F32 mass, damping, power; Vec3f vel; };
+static inline float Sign(float v)
+{
+    if (fn_8018123C(v, 1e-07f)) return 0.0f;
+    if (!(v <= 0.0f)) return 1.0f;
+    return -1.0f;
+}
+static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+// Camera spring step: pulls the current point toward the goal with a force |offset|^power per axis;
+// velocity = velocity * damping + force / mass * dt, cleared when both it and the impulse are small.
+// Returns the moved point.
+extern "C" Vec3f fn_80107BA0(Spring* s, Cam* o, float dt)
+{
+    Vec3f p = o->Pos();
+    Vec3f g = o->Goal();
+    Vec3f d = g - p;
+    Vec3f a = Abs(d);
+    d.Set(fn_8018C860(a.x, s->power) * Sign(d.x), fn_8018C860(a.y, s->power) * Sign(d.y), fn_8018C860(a.z, s->power) * Sign(d.z));
+    Vec3f f = d * (1.0f / s->mass);
+    Vec3f dv = f * dt;
+    if (!(LenSq(s->vel) >= 0.01f) && !(LenSq(dv) >= 0.01f))
+        Zero(s->vel);
+    else
+        s->vel = s->vel * s->damping + dv;
+    return p + s->vel * dt;
+}

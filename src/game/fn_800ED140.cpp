@@ -6,41 +6,57 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0xa8=0,a1+0xac=1,a1+0x1c8=0xbf800000
 // ppcdiff-run: --sane PPC_POKE=a1+0xa8=1,a1+0xac=0,a1+0x1c8=0x3f800000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0xa8=1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
+struct Mat3 : Mtx33 {
+    Vec3f operator*(const Vec3f& v) const {
+        return Vec3f(v.x * m[0] + v.y * m[1] + v.z * m[2],
+                     v.x * m[3] + v.y * m[4] + v.z * m[5],
+                     v.x * m[6] + v.y * m[7] + v.z * m[8]);
+    }
+};
+// Contact record of a wheel.
+struct Hit {
+    Vec3f pos;                           // +0x00
+    Vec3f normal;                        // +0x0c
+    Vec3f local;                         // +0x18
+    F32 speed;                           // +0x24
+    U8 kind;                             // +0x28
+};
+struct Wheel {
+    char pad0[0x24]; F32 radius; F32 f28; F32 f2c; char pad30[0x40 - 0x30];
+    F32 f40; U8 kind; char pad45[3]; GP(struct Body) body; char pad4c[0x58 - 0x4c];
+    Mtx33 m58; Vec3f pos7c; Vec3f vel88; F32 speed; F32 angle; F32 hold; F32 fa0; char pada4[4];
+    S32 fa8; S32 fac; Vec3f normalB0; GP(struct Surface) surface; char padc0[4]; S32 fc4; char padc8[0xd8 - 0xc8];
+    Vec3f vd8; Vec3f ve4; Vec3f vf0; char padfc[0x114 - 0xfc]; Mtx33 m114; char pad138[0x140 - 0x138];
+    F32 f140, f144, f148, f14c, f150, f154, f158; S32 driven; F32 torque; F32 drag;
+    Mat3 rot;                            // +0x168
+    Vec3f v18c; Vec3f v198; Vec3f v1a4; Vec3f v1b0; Vec3f v1bc; F32 side; char pad1cc[0x22c - 0x1cc]; GP(void) trail;
+};
 // End contact of a wheel/slider (s) at height a, writing a contact record (hit) of kind 6 for side +0x1c8: the
 // local contact point is (a mix of +0x198 / +0x1a4 / +0x18c, +0x158, the height reduced by the side reach and
 // +0xa0, over +0x24). Without the +0xa8 / +0xac flags the point must lie within the ellipse +0x140 / +0x148
 // widened by b, else 0 is returned. Otherwise the point is turned by the frame +0x168 (hit +0xc), the direction
 // (+0x198, 0, height / +0x1b8 - +0x1ac) and the side are stored and 1 is returned.
-extern "C" int fn_800ED140(char* s, char* hit, float a, float b)
+extern "C" int fn_800ED140(Wheel* s, Hit* hit, float a, float b)
 {
-    F(U8, hit, 0x28) = 6;
-    float side = F(F32, s, 0x1c8);
-    float d = a - side * (F(F32, s, 0x28) + F(F32, s, 0x150));
-    if (!OLt(side, 0.0f)) d = d - F(F32, s, 0xa0);
-    else d = d + F(F32, s, 0xa0);
-    F(F32, hit, 0x18) = (F(F32, s, 0x198) + F(F32, s, 0x1a4)) * F(F32, s, 0x1b0) - F(F32, s, 0x18c) * F(F32, s, 0x1bc);
-    float y = F(F32, s, 0x158);
-    F(F32, hit, 0x1c) = y;
-    float reach = y + b;
-    float q = d / F(F32, s, 0x24);
-    F(F32, hit, 0x20) = q;
-    float u = F(F32, hit, 0x18) / F(F32, s, 0x140);
-    float v = q / F(F32, s, 0x148);
-    if (F(S32, s, 0xa8) == 0 && F(S32, s, 0xac) == 0 && !OLe(u * u + v * v, reach * reach)) return 0;
-    F32* m = (F32*)(s + 0x168);
-    float x = F(F32, hit, 0x18), yy = F(F32, hit, 0x1c), z = F(F32, hit, 0x20);
-    float ox = z * m[2] + (x * m[0] + yy * m[1]);
-    float oy = z * m[5] + (x * m[3] + yy * m[4]);
-    float oz = z * m[8] + (x * m[6] + yy * m[7]);
-    F(F32, hit, 0xc) = ox;
-    F(F32, hit, 0x14) = oz;
-    F(F32, hit, 0x10) = oy;
-    F(F32, hit, 4) = 0.0f;
-    F(F32, hit, 0) = F(F32, s, 0x198);
-    F(F32, hit, 8) = F(F32, hit, 0x20) / F(F32, s, 0x1b8) - F(F32, s, 0x1ac);
-    F(F32, hit, 0x24) = F(F32, s, 0x1c8);
+    hit->kind = 6;
+    float d = a - s->side * (s->f28 + s->f150);
+    if (!(s->side < 0.0f)) d -= s->fa0;
+    else d += s->fa0;
+    Vec3f& p = hit->local;
+    p.x = (s->v198.x + s->v1a4.x) * s->v1b0.x - s->v18c.x * s->v1bc.x;
+    p.y = s->f158;
+    float r = p.y + b;
+    p.z = d / s->radius;
+    float x = p.x / s->f140;
+    float z = p.z / s->f148;
+    if (s->fa8 == 0 && s->fac == 0 && !(x * x + z * z <= r * r)) return 0;
+    Vec3f& q = hit->local;
+    hit->normal = s->rot * q;
+    hit->pos.x = s->v198.x;
+    hit->pos.y = 0.0f;
+    hit->pos.z = q.z / s->v1b0.z - s->v1a4.z;
+    hit->speed = s->side;
     return 1;
 }

@@ -5,34 +5,25 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0x10=0x3f800000,a1+0x14=0,a1+0x18=0,a2+0=0x3f800000,a2+4=0,a2+8=0
 // ppcdiff-run: --sane PPC_POKE=a1+0x10=0x3f800000,a1+0x14=0,a1+0x18=0,a2+0=0xbf800000,a2+4=0,a2+8=0,a1+0x3c=0,a1+0x40=0,a1+0x44=0,a1+0x20=0x42c80000
 // ppcdiff-run: --sane PPC_POKE=a1+0x10=0x3f800000,a1+0x14=0,a1+0x18=0,a2+0=0xbf800000,a2+4=0,a2+8=0,a1+0x3c=0,a1+0x40=0,a1+0x44=0,a1+0x20=0x3f800000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-static inline float Mulf(float a, float b)
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline float DistSq(const Vec3f& a, const Vec3f& b) { return LenSq(a - b); }
+static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+struct Contact { char p0[8]; F32 radius, dist2; Vec3f p10; S32 hasAxis; F32 f20; Vec3f axis; Vec3f dir; Vec3f pos; };
+// Second pass of the contact report: a point p on the far side of the centre from the nearest point; the one closest to
+// the mirrored nearest point gives the constraint axis.
+extern "C" void fn_80108ED0(Contact* c, Vec3f* p)
 {
-    volatile float r = a * b;
-    return r;
-}
-// Report a contact point p to the sphere query (s; centre +0x3c, nearest point so far +0x10): a point other than
-// the nearest one that lies on the far side of the centre (dot of the two offsets <= 0) sets +0x1c and, when it is
-// closer to the mirrored position than the best so far (+0x20, squared), is kept: its squared distance in +0x20
-// and its offset from the nearest point in +0x24.
-extern "C" void fn_80108ED0(char* s, Vec3f* p)
-{
-    if (p->x == F(F32, s, 0x10) && p->y == F(F32, s, 0x14) && p->z == F(F32, s, 0x18)) return;
-    float cx = F(F32, s, 0x3c), cy = F(F32, s, 0x40), cz = F(F32, s, 0x44);
-    float qx = F(F32, s, 0x10), qy = F(F32, s, 0x14), qz = F(F32, s, 0x18);
-    float ax = qx - cx, ay = qy - cy, az = qz - cz;
-    float bx = p->x - cx, by = p->y - cy, bz = p->z - cz;
-    if (OGt(Mulf(ax, bx) + Mulf(ay, by) + Mulf(az, bz), 0.0f)) return;
-    float ex = ax - bx, ey = ay - by, ez = az - bz;
-    float d2 = Mulf(ex, ex) + Mulf(ey, ey) + Mulf(ez, ez);
-    F(S32, s, 0x1c) = 1;
-    if (OGe(d2, F(F32, s, 0x20))) return;
-    F(F32, s, 0x20) = d2;
-    float ox = p->x - qx, oz = p->z - qz, oy = p->y - qy;
-    F(F32, s, 0x24) = ox;
-    F(F32, s, 0x2c) = oz;
-    F(F32, s, 0x28) = oy;
+    if (Same(*p, c->p10)) return;
+    Vec3f a, b;
+    a = c->p10 - c->pos;
+    b = *p - c->pos;
+    if (Dot(a, b) > 0.0f) return;
+    float d2 = LenSq(a - b);
+    c->hasAxis = 1;
+    if (d2 >= c->f20) return;
+    c->f20 = d2;
+    c->axis = *p - c->p10;
 }

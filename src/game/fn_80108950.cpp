@@ -7,55 +7,47 @@
 // ppcdiff-run: --sane PPC_POKE=a2+0x1c=0x92100000,0x9210001c=0x92200000,0x92100028=0,0x92200034=0,0x92300018=2,0x92300020=0x92400000,0x92400000=0x92500000,0x9240004c=0x92510000
 // ppcdiff-run: PPC_POKE=a2+0x1c=0
 // ppcdiff-plain: off random list lengths hit the step limit; the explicit runs cover every path
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+struct Contact { char p0[8]; F32 radius, dist2; Vec3f p10; S32 hasAxis; F32 f20; Vec3f axis; Vec3f dir; Vec3f pos; S32 self; };
+struct Idx24 { U8 b[3]; int Get() const { return b[0] | (b[1] << 8) | (b[2] << 16); } };
+struct Tri { char p0[6]; U8 owner; U8 f7; Vec3f n; S32 i0, i1; Idx24 i2; U8 pool; Vec3f N() const { return n; }
+    const Vec3f& V0() const; const Vec3f& V1() const; const Vec3f& V2() const; };
+struct Cell { GP(Tri) tri; char p4[0x48]; };
+struct TriList { char p0[0x18]; S32 count; S32 f1c; GP(Cell) cells; int Count() const { return count; } Tri* At(int i) const { return cells[i].tri; } Cell& operator[](int i) { return cells[i]; } };
+struct Hits { char p0[0xc]; GP(TriList) list; int Count() const { return list ? list->Count() : 0; } Tri* At(int i) const { return (*list)[i].tri; } };
+struct Body { char p0[0x28]; Hits hits; };
+struct Node { char p0[0x1c]; GP(Body) body; char p20[8]; GP(Node) next; };
+struct Hit { char p0[0x1c]; GP(Node) first; };
 extern "C" {
-extern GP(char) lbl_803A81F4[];          // vertex pools by index
-int fn_80108C38(char* s, Vec3f* n, char* a, char* b, Vec3f* p);   // in a2=3 a3=3 a4=3 a5=3 out a5=3
-void fn_80108EA0(char* s, Vec3f* p, int c);     // in a2=3
+extern GP(Vec3f) lbl_803A81F4[];
+int fn_80108C38(Contact*, Vec3f* n, const Vec3f* a, const Vec3f* b, Vec3f* out);
+void fn_80108EA0(Contact*, Vec3f*, int);
 }
-static inline float Mulf(float a, float b)
+inline const Vec3f& Tri::V0() const { return lbl_803A81F4[pool][i0]; }
+inline const Vec3f& Tri::V1() const { return lbl_803A81F4[pool][i1]; }
+inline const Vec3f& Tri::V2() const { return lbl_803A81F4[pool][i2.Get()]; }
+// Contacts of the query sphere with every triangle of the hit bodies that is not its own: in front of the plane, the
+// closest point on an edge (fn_80108C38) or else the projection on the plane is reported to fn_80108EA0.
+extern "C" void fn_80108950(Contact* c, Hit* h, int second)
 {
-    volatile float r = a * b;
-    return r;
-}
-// Sphere query against collision groups: for every group in the list a+0x1c (next +0x28) and every triangle of its
-// mesh (0x4c-byte entries at mesh+0x20, each pointing at a triangle) whose owner byte +6 is not the query's own id
-// (+0x48): if the centre (+0x3c) is in front of the plane (normal +8, vertices from the pool chosen by byte +0x1f,
-// indices +0x14, +0x18 and the 24-bit +0x1c), the closest point is looked for on the three edges (fn_80108C38), else
-// it is the projection of the centre on the plane; the point is reported to fn_80108EA0.
-extern "C" void fn_80108950(char* s, char* a, int c)
-{
-    for (char* node = F(GP(char), a, 0x1c); node != 0; node = F(GP(char), node, 0x28)) {
-        char* g = F(GP(char), node, 0x1c) + 0x28;
-        char* m = F(GP(char), g, 0xc);
-        S32 n = 0;
-        if (m != 0) n = F(S32, m, 0x18);
-        for (S32 i = 0; i < n; i++) {
-            char* t = F(GP(char), F(GP(char), F(GP(char), g, 0xc), 0x20), i * 0x4c);
-            if (F(U8, t, 6) == F(S32, s, 0x48)) continue;
-            PORT_TEMP0(Vec3f, nrm);
-            PORT_TEMP0(Vec3f, p);
-            nrm.x = F(F32, t, 8); nrm.y = F(F32, t, 0xc); nrm.z = F(F32, t, 0x10);
-            char* pool = lbl_803A81F4[F(U8, t, 0x1f)];
-            char* v0 = pool + F(S32, t, 0x14) * 0xc;
-            char* v1 = pool + F(S32, t, 0x18) * 0xc;
-            char* v2 = pool + (F(U8, t, 0x1c) | (F(U8, t, 0x1d) << 8) | (F(U8, t, 0x1e) << 16)) * 0xc;
-            p.x = F(F32, s, 0x3c) - F(F32, v0, 0);
-            p.y = F(F32, s, 0x40) - F(F32, v0, 4);
-            p.z = F(F32, s, 0x44) - F(F32, v0, 8);
-            float dist = Mulf(nrm.x, p.x) + Mulf(nrm.y, p.y) + Mulf(nrm.z, p.z);
-            if (OLe(dist, 0.0f)) continue;
-            if (fn_80108C38(s, &nrm, v0, v1, &p) == 0 && fn_80108C38(s, &nrm, v1, v2, &p) == 0 &&
-                fn_80108C38(s, &nrm, v2, v0, &p) == 0) {
-                float px = F(F32, s, 0x3c) - Mulf(nrm.x, dist);
-                float py = F(F32, s, 0x40) - Mulf(nrm.y, dist);
-                float pz = F(F32, s, 0x44) - Mulf(nrm.z, dist);
-                p.x = px; p.y = py; p.z = pz;
-            }
-            fn_80108EA0(s, &p, c);
+    for (Node* k = h->first; k; k = k->next) {
+        Hits& t = k->body->hits;
+        int n = t.Count();
+        for (int i = 0; i < n; i++) {
+            Tri* r = t.At(i);
+            if (r->owner == c->self) continue;
+            PORT_TEMP(Vec3f, nrm)(r->N());
+            const Vec3f& a = r->V0();
+            const Vec3f& b = r->V1();
+            const Vec3f& e = r->V2();
+            PORT_TEMP(Vec3f, p)(c->pos - a);
+            float d = Dot(nrm, p);
+            if (d <= 0.0f) continue;
+            if (!fn_80108C38(c, &nrm, &a, &b, &p) && !fn_80108C38(c, &nrm, &b, &e, &p) && !fn_80108C38(c, &nrm, &e, &a, &p))
+                p = c->pos - nrm * d;
+            fn_80108EA0(c, &p, second);
         }
     }
 }

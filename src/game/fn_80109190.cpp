@@ -4,40 +4,28 @@
 // ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_RET=fn_801084D4=0x92000000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=f1=0.5 PPC_RET=fn_801084D4=0x92000000
 // ppcdiff-run: PPC_CMPVALS=1 PPC_RET=fn_801084D4=0x92000000
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Rail { char p0[0x3c]; Vec3f pos; S32 self; F32 radius, push; };
+struct Cam { char p0[0x8c]; Vec3f pos; };
+struct Hits;
 extern "C" {
-void fn_80108824(Vec3f* out, char* c);             // out a1=3   point on the rail at the current parameter
-char* fn_801084D4(char* p, float r);               // rail segment at a parameter
-void fn_8010817C(char* p, char* l, int f);         // segment end data (f: 0 start, 1 end)
-void fn_80108248(Vec3f* out, char* c);             // out a1=3   rail direction
-extern const float lbl_8035F488[];                 // 1e-7
+Vec3f fn_80108824(Rail*, Cam*, float);     // the pushed-out point for the default radius
+Hits* fn_801084D4(Rail*, float);           // sphere query around pos
+void fn_8010817C(Rail*, Hits*, int);         // collects the contacts (pass 0 and 1)
+Vec3f fn_80108248(Rail*);                  // push-out vector
 }
-static inline float Fabs(float x) { return __builtin_fabsf(x); }
-// Equivalent (75%): the original keeps the x product in a register and reloads y/z of the scaled direction before the add.
-// Camera rail position: with a zero blend the other camera's position (+0x8c) is returned; otherwise the rail
-// point at the current parameter is taken (kept at +0x3c) and, when the parameter lies on a segment, both segment
-// ends are refreshed and the rail direction scaled by +0x50 is added.
-extern "C" Vec3f fn_80109190(char* c, char* other, float t)
+// Camera point pushed out of the scene: the first pass (fn_80108824) with the default radius, then a second sphere
+// query with its own radius and push factor.
+extern "C" Vec3f fn_80109190(Rail* o, Cam* cam, float t)
 {
-    if (!OGe(Fabs(t), lbl_8035F488[0])) {
-        return F(Vec3f, other, 0x8c);
+    if (!(__builtin_fabsf(t) >= 1e-07f)) return cam->pos;
+    o->pos = fn_80108824(o, cam, t);
+    Hits* h = fn_801084D4(o, o->radius);
+    if (h) {
+        fn_8010817C(o, h, 0);
+        fn_8010817C(o, h, 1);
+        Vec3f d = fn_80108248(o) * o->push; return o->pos + d;
     }
-    Vec3f* pos = &F(Vec3f, c, 0x3c);
-    Vec3f p;
-    fn_80108824(&p, c);
-    *pos = p;
-    char* seg = fn_801084D4(c, F(F32, c, 0x4c));
-    if (seg != 0) {
-        fn_8010817C(c, seg, 0);
-        fn_8010817C(c, seg, 1);
-        Vec3f d;
-        fn_80108248(&d, c);
-        float s = F(F32, c, 0x50);
-        p.Set(d.x * s, d.y * s, d.z * s);
-        return *pos + p;
-    }
-    return *pos;
+    return o->pos;
 }

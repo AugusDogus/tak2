@@ -1,79 +1,96 @@
 // ppcdiff-run: PPC_FEWVALS=3
 // ppcdiff-run: PPC_SEEDSTUB=1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-extern "C" {
-float fn_8018CF54(float);                // sqrt
-}
-// out = M * v, the matrix rows dotted against v (column-vector form).
-static inline void MulCol(const F32* m, float x, float y, float z, float* o)
+#include "math/vec.h"
+struct M33 : Mtx33 {
+    M33() {}
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    M33 operator*(const M33& b) const
+    {
+        M33 r;
+        r.m[0] = m[0] * b.m[0] + m[1] * b.m[3] + m[2] * b.m[6];
+        r.m[1] = m[0] * b.m[1] + m[1] * b.m[4] + m[2] * b.m[7];
+        r.m[2] = m[0] * b.m[2] + m[1] * b.m[5] + m[2] * b.m[8];
+        r.m[3] = m[3] * b.m[0] + m[4] * b.m[3] + m[5] * b.m[6];
+        r.m[4] = m[3] * b.m[1] + m[4] * b.m[4] + m[5] * b.m[7];
+        r.m[5] = m[3] * b.m[2] + m[4] * b.m[5] + m[5] * b.m[8];
+        r.m[6] = m[6] * b.m[0] + m[7] * b.m[3] + m[8] * b.m[6];
+        r.m[7] = m[6] * b.m[1] + m[7] * b.m[4] + m[8] * b.m[7];
+        r.m[8] = m[6] * b.m[2] + m[7] * b.m[5] + m[8] * b.m[8];
+        return r;
+    }
+    Vec3f operator*(const Vec3f& v) const {
+        return Vec3f(v.x * m[0] + v.y * m[1] + v.z * m[2],
+                     v.x * m[3] + v.y * m[4] + v.z * m[5],
+                     v.x * m[6] + v.y * m[7] + v.z * m[8]);
+    }
+    Vec3f Row1() const { return Vec3f(m[3], m[4], m[5]); }
+    void SetCols(const Vec3f& a, const Vec3f& b, const Vec3f& c)
+    {
+        m[0] = a.x; m[3] = a.y; m[6] = a.z;
+        m[1] = b.x; m[4] = b.y; m[7] = b.z;
+        m[2] = c.x; m[5] = c.y; m[8] = c.z;
+    }
+};
+struct Body { char pad0[0x34]; Vec3f pos; M33 rot; Vec3f vel; Vec3f spin; };
+struct Surface;
+struct Wheel {
+    F32 rest;                            // +0x00
+    char pad4[0xc - 4]; F32 sideC, sideB, sideA, f18, f1c, f20;
+    F32 radius; F32 f28; F32 f2c; S32 f30; char pad34[0x40 - 0x34];
+    F32 f40; U8 state; char pad45[3]; GP(Body) body;
+    Vec3f anchor;                        // +0x4c, on the body
+    M33 frame;                           // +0x58, on the body
+    Vec3f grip; Vec3f gripLocal; F32 speed; F32 angle; F32 hold; F32 fa0; char pada4[4];
+    S32 fa8; S32 fac; Vec3f force; GP(Surface) surface; S32 part; GP(Surface) hitSurface; S32 hitPart;
+    Vec3f hitVel;                        // +0xcc
+    Vec3f hitPos;                        // +0xd8
+    Vec3f hitNormal;                     // +0xe4
+    Vec3f local;                         // +0xf0
+    char padfc[0x108 - 0xfc];
+    Vec3f worldAnchor;                   // +0x108
+    M33 worldFrame;                      // +0x114
+    S32 f138; F32 length;                // +0x13c
+    F32 f140, f144, f148, f14c, f150, f154, f158; S32 driven; F32 torque; F32 drag;
+    M33 rot;                             // +0x168
+    Vec3f v18c; Vec3f v198; Vec3f v1a4; Vec3f v1b0; Vec3f v1bc; F32 side;
+};
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
 {
-    o[0] = z * m[2] + (x * m[0] + y * m[1]);
-    o[1] = z * m[5] + (x * m[3] + y * m[4]);
-    o[2] = z * m[8] + (x * m[6] + y * m[7]);
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
 }
-// out = v * R (row-vector form).
-static inline void MulRow(const F32* r, const float* v, F32* o)
-{
-    float x = v[2] * r[6] + (v[0] * r[0] + v[1] * r[3]);
-    float z = v[2] * r[8] + (v[0] * r[2] + v[1] * r[5]);
-    float y = v[2] * r[7] + (v[0] * r[1] + v[1] * r[4]);
-    o[0] = x;
-    o[2] = z;
-    o[1] = y;
-}
-static inline float Gain(float k, float a, float t, float c)
-{
-    return k / fn_8018CF54(a * t * t + c);
-}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+static inline void Norm(Vec3f& d) { float l = d.Length(); d *= 1.0f / l; }
+static inline float Gain(float a, float b, float c, float v) { return c / fn_8018CF54(a + b * v * v); }
 // Set up the tether frame of the tongue grab: a basis (target direction v, perpendicular n and v x n) in p+0x168,
 // the grab points in that basis (p+0x18c, +0x198, +0x1a4), a ratio (p+0x1c8) and the four spring gain terms
 // (p+0x1b0, +0x1b8, +0x1bc, +0x1c4). The zero components are multiplied for real, as in the original.
-extern "C" void fn_800EC6F0(char* p)
+extern "C" void fn_800EC6F0(Wheel* w)
 {
-    const F32* M = &F(F32, p, 0x114);
-    volatile float zero = 0.0f;
-    float v[3];
-    MulCol(M, F(F32, p, 0xe4), F(F32, p, 0xe8), F(F32, p, 0xec), v);
-    float ny = -v[2], nz = v[1];
-    float inv = 1.0f / fn_8018CF54(ny * ny + nz * nz);
-    nz = nz * inv;
-    float nx = zero * inv;
-    ny = ny * inv;
-    float cx = v[1] * nz - ny * v[2];
-    float cz = v[0] * ny - nx * v[1];
-    float cy = nx * v[2] - v[0] * nz;
-    F32* R = &F(F32, p, 0x168);
-    R[0] = cx; R[3] = cy; R[6] = cz;
-    R[1] = v[0]; R[4] = v[1]; R[7] = v[2];
-    R[2] = nx; R[5] = ny; R[8] = nz;
-    char* o = F(GP(char), p, 0x48);
-    float dz = F(F32, o, 0x6c) - F(F32, p, 0xd4), dy = F(F32, o, 0x68) - F(F32, p, 0xd0), dx = F(F32, o, 0x64) - F(F32, p, 0xcc);
-    float d2[3];
-    MulCol(&F(F32, o, 0x40), dx, dy, dz, d2);
-    float ax = F(F32, o, 0x70), ay = F(F32, o, 0x74), az = F(F32, o, 0x78);
-    float bx = F(F32, p, 0xf0), by = F(F32, p, 0xf4), bz = F(F32, p, 0xf8);
-    float ccx = ay * bz - by * az;
-    float ccz = ax * by - bx * ay;
-    float ccy = bx * az - ax * bz;
-    float r[3];
-    MulCol(&F(F32, p, 0x58), d2[0] + ccx, d2[1] + ccy, d2[2] + ccz, r);
-    MulRow(R, r, &F(F32, p, 0x18c));
-    F(F32, p, 0x1c8) = F(F32, p, 0x194) / F(F32, p, 0x24);
-    float ex = F(F32, p, 0x7c) - F(F32, p, 0xd8), ez = F(F32, p, 0x84) - F(F32, p, 0xe0), ey = F(F32, p, 0x80) - F(F32, p, 0xdc);
-    float q[3];
-    MulCol(M, ex, ey, ez, q);
-    MulRow(R, q, &F(F32, p, 0x198));
-    float y = F(F32, p, 0x13c) - F(F32, p, 0);
-    float x0 = zero;
-    float gx = x0 * R[0] + y * R[3];
-    float gy = x0 * R[1] + y * R[4];
-    float gz = x0 * R[2] + y * R[5];
-    F(F32, p, 0x1a4) = gx;
-    F(F32, p, 0x1ac) = gz;
-    F(F32, p, 0x1a8) = gy;
-    F(F32, p, 0x1b0) = Gain(F(F32, p, 0x14), F(F32, p, 0x10), F(F32, p, 0x174), F(F32, p, 0xc));
-    F(F32, p, 0x1b8) = Gain(F(F32, p, 0x14), F(F32, p, 0x10), F(F32, p, 0x17c), F(F32, p, 0xc));
-    F(F32, p, 0x1bc) = Gain(F(F32, p, 0x20), F(F32, p, 0x1c), F(F32, p, 0x174), F(F32, p, 0x18));
-    F(F32, p, 0x1c4) = Gain(F(F32, p, 0x20), F(F32, p, 0x1c), F(F32, p, 0x17c), F(F32, p, 0x18));
+    Vec3f n = w->worldFrame * w->hitNormal;
+    Vec3f fwd(0.0f, -n.Ref().z, n.Ref().y);
+    Norm(fwd);
+    w->rot.SetCols(Cross(n, fwd), n, fwd);
+    Body* b = w->body;
+    Vec3f& hub = w->v18c;
+    hub = w->frame * (b->rot * (b->vel - w->hitVel) + Cross(b->spin, w->local)) * w->rot;
+    w->side = hub.z / w->radius;
+    w->v198 = w->worldFrame * (w->grip - w->hitPos) * w->rot;
+    w->v1a4.Set(0.0f, w->length - w->rest, 0.0f);
+    w->v1a4 = w->v1a4 * w->rot;
+    Vec3f& g = w->v1b0;
+    g.x = w->sideA / fn_8018CF54(w->sideB * w->rot.m[3] * w->rot.m[3] + w->sideC);
+    g.z = w->sideA / fn_8018CF54(w->sideB * w->rot.m[5] * w->rot.m[5] + w->sideC);
+    Vec3f& h = w->v1bc;
+    h.x = w->f20 / fn_8018CF54(w->f1c * w->rot.m[3] * w->rot.m[3] + w->f18);
+    h.z = w->f20 / fn_8018CF54(w->f1c * w->rot.m[5] * w->rot.m[5] + w->f18);
 }

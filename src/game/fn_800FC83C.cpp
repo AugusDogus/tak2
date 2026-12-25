@@ -10,79 +10,106 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
 // ppcdiff_c: frange=4 zeroish=fn_800F65B0
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#define VEC_ONE 1.0f
 #include "math/vec.h"
-struct TypeId2 { S32 val; S32 mask; };
-extern "C" {
-extern TypeId2 lbl_803C5D1C[];
-extern GP(char) lbl_80404F64;
-void fn_800F65B0(char*, int, int, S32*);
-void fn_800FED0C(char*, int);
-void fn_800FED44(char*, float);
-float fn_8018CF54(float);
-}
-struct PGlobals { char pad[0x3dc]; GP(char) players[2]; U32 count; char* Get(unsigned i) { return i < count ? players[i] : 0; } };
-static inline bool IsS(int id, TypeId2* t) { return (id & t->mask) == t->val; }
 
-// Camera follow speed update: move the camera p toward `out` along the current direction, with speed
-// state p+0xf0 (acceleration p+0xec, limit p+0xf4); `out` is replaced by the stepped position.
-extern "C" void fn_800FC83C(char* p, Vec3f* out, float a, float b) {
-    char* o = F(GP(char), p, 0x10);
-    int m = F(S32, o, 0x32c);
-    F(S32, p, 0x140) = 0;
-    fn_800F65B0(p, m, F(S32, o + 0x40c, m * 4), (S32*)(p + 0x140));
-    Vec3f Dc;
-    Vec3f n;
-    Dc = *out - F(Vec3f, p, 0x30);
-    n = Dc;
-    float len = fn_8018CF54((n * n).Ref().Sum());
-    if (!IsZero(len, 1.0f)) n *= VEC_ONE / len;
-    Vec3f C2 = F(Vec3f, F(GP(char), p, 0x10), 0x64);
-    float f31 = F(F32, p, 0xe8);
-    float dist = fn_8018CF54((Dc * Dc).Ref().Sum());
-    int w = 0;
-    if (F(S32, p, 0x13c) != 0 && m == 0xb) {
-        char* t = F(GP(char), F(GP(char), p, 0x10) + 0x40c, F(S32, F(GP(char), p, 0x10), 0x32c) * 4);
-        char* q = F(GP(char), t, 0x2828);
-        if (q != 0 && IsS(F(S32, q, 0), lbl_803C5D1C)) w = (F(S32, q, 0x1fc) == 10);
+struct TypeId { S32 val; S32 mask; };
+struct Item {
+    S32 type;                       // +0x00
+    U8 pad4[0x1fc - 4];
+    S32 kind;                       // +0x1fc
+    bool IsA(const TypeId& t) const { return (type & t.mask) == t.val; }
+};
+struct Holder { U8 pad0[0x2828]; GP(Item) item; };
+struct Player {
+    U8 pad0[0x64];
+    Vec3f vel;                      // +0x64
+    U8 pad70[0x32c - 0x70];
+    S32 hand;                       // +0x32c
+    U8 pad330[0x40c - 0x330];
+    GP(Holder) held[8];             // +0x40c
+    Holder* Held() { return held[hand]; }
+};
+struct Hero { U8 pad0[0x5bdc]; S32 fast; };
+struct Level { S32 f0; S32 id; };
+struct World {
+    U8 pad0[0x3a0];
+    GP(Level) level;                // +0x3a0
+    U8 pad3a4[0x3dc - 0x3a4];
+    GP(Hero) players[2];            // +0x3dc
+    U32 count;                      // +0x3e4
+    Hero* Get(U32 i) { return i < count ? players[i] : 0; }
+};
+struct Camera {
+    U8 pad0[0x10];
+    GP(Player) player;              // +0x10
+    U32 flags;                      // +0x14
+    U8 pad18[0x30 - 0x18];
+    Vec3f eye;                      // +0x30
+    U8 pad3c[0xb4 - 0x3c];
+    U32 mode;                       // +0xb4
+    U8 padb8[0xcc - 0xb8];
+    F32 gap;                        // +0xcc
+    U8 padd0[0xe8 - 0xd0];
+    F32 speed;                      // +0xe8
+    F32 accel;                      // +0xec
+    F32 cur;                        // +0xf0
+    F32 limit;                      // +0xf4
+    U8 padf8[0x100 - 0xf8];
+    F32 reach;                      // +0x100
+    U8 pad104[0x13c - 0x104];
+    S32 slow;                       // +0x13c
+    S32 holding;                    // +0x140
+};
+
+extern "C" {
+extern TypeId lbl_803C5D1C[];
+extern GP(World) lbl_80404F64;
+void fn_800F65B0(Camera*, int, Holder*, S32*);
+void fn_800FED0C(Camera*, int);
+void fn_800FED44(Camera*, float);
+}
+
+// Camera follow speed update: moves the camera towards `out` along the current direction with the speed state
+// cur (acceleration accel, limit limit); `out` is replaced by the stepped position.
+extern "C" void fn_800FC83C(Camera* c, Vec3f* out, float dt, float scale)
+{
+    Holder* held = c->player->Held();
+    int hand = c->player->hand;
+    c->holding = 0;
+    fn_800F65B0(c, hand, held, &c->holding);
+    Vec3f d, n, vel;
+    d = *out - c->eye;
+    n = d;
+    n.Normalize();
+    vel = c->player->vel;
+    float speed = c->speed;
+    float dist = d.Length();
+    int busy = 0;
+    if (c->slow && hand == 11) {
+        Item* it = c->player->Held()->item;
+        if (it && it->IsA(lbl_803C5D1C[0])) busy = it->kind == 10;
     }
-    int skip = 1;
-    if (dist < fabsf(F(F32, p, 0x100)) && f31 < 0.5f && !(F(U32, p, 0x14) & 0xa0200)
-        && !(m == 4 && F(S32, p, 0x140) == 0) && m != 6 && m != 2 && m != 5 && F(S32, p, 0x13c) != 0 && w == 0) {
-        fn_800FED0C(p, 1);
-        skip = 0;
-    }
-    if (skip) {
-        if (!(F(U32, p, 0xb4) & 4) || (F(U32, p, 0x14) & 0x200)) {
-            if (F(F32, p, 0xf0) < F(F32, p, 0xf4)) F(F32, p, 0xf0) = a * F(F32, p, 0xec) + F(F32, p, 0xf0);
-            if (m == 4 && F(S32, p, 0x140) == 0) {
-                if (F(U32, p, 0x14) & 0x180040) {
-                    fn_800FED0C(p, 1);
-                    fn_800FED44(p, 6.0f);
-                } else {
-                    fn_800FED44(p, 35.0f);
-                }
-            } else {
-                if (f31 < 29.0f && F(F32, p, 0xf0) >= 29.0f) F(F32, p, 0xf0) = 29.0f;
-                if (F(F32, p, 0xf0) > F(F32, p, 0xf4)) F(F32, p, 0xf0) = F(F32, p, 0xf4);
-            }
+    if (dist < fabsf(c->reach) && speed < 0.5f && !(c->flags & 0xa0200) && !(hand == 4 && c->holding == 0)
+        && hand != 6 && hand != 2 && hand != 5 && c->slow && !busy) {
+        fn_800FED0C(c, 1);
+    } else if (!(c->mode & 4) || (c->flags & 0x200)) {
+        if (c->cur < c->limit) c->cur += dt * c->accel;
+        if (!(hand == 4 && c->holding == 0)) {
+            if (speed < 29.0f && c->cur >= 29.0f) c->cur = 29.0f;
+            if (c->cur > c->limit) c->cur = c->limit;
+        } else if (c->flags & 0x180040) {
+            fn_800FED0C(c, 1);
+            fn_800FED44(c, 6.0f);
+        } else {
+            fn_800FED44(c, 35.0f);
         }
     }
-    if (f31 < F(F32, p, 0xf4) && fabsf(F(F32, p, 0xcc)) < fabsf(F(F32, p, 0x100)) && n.y < 0.8f) {
-        f31 = F(F32, p, 0xf0);
-    } else {
-        f31 = F(F32, p, 0xf0) + F(F32, p, 0xf0);
-    }
-    if (F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) == 0x28) {
-        char* pl = ((PGlobals*)lbl_80404F64)->Get(0);
-        if (F(S32, pl, 0x5bdc) != 0) f31 = f31 * 10.0f;
-    }
-    f31 = f31 * (b * a);
-    Vec3f v = Vec3f(n.x * f31, n.y * f31, n.z * f31);
-    if (dist > fn_8018CF54((v * v).Ref().Sum())) {
-        Vec3f st = n * f31;
-        *out = F(Vec3f, p, 0x30) + st;
-    }
+    if (speed < c->limit && fabsf(c->gap) < fabsf(c->reach) && n.y < 0.8f)
+        speed = c->cur;
+    else
+        speed = c->cur * 2.0f;
+    if (lbl_80404F64->level->id == 0x28 && lbl_80404F64->Get(0)->fast) speed *= 10.0f;
+    speed *= scale * dt;
+    if (dist > (n * speed).Length()) *out = c->eye + n * speed;
 }

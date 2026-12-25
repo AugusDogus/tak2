@@ -42,177 +42,408 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000,a4=0x92700000,f1=1.0 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_802DD678:a3+4=0x3f000000;fn_800FEA0C:a1+0x254=0x40800000;fn_800F9D80:a1+0x254=0x40800000;fn_800F9FF0:a1+0x254=0x40800000;fn_800FA068:a1+0x254=0x40800000 PPC_RET=fn_802DD678=1,fn_802FC184=0,fn_800FEA0C=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x803C5D1C=1,0x803C5D20=0xff,0x803C5C5C=2,0x803C5C60=0xff,0x803C5C6C=3,0x803C5C70=0xff,0x92500010=0x92510000,0x9251032c=7,0x92500258=3,0x92800018=0x92830000,0x92800028=0,0x92830000=1,0x92830080=0x92840000,0x92840002=0x00000000,0x92500014=0,0x92500244=0x3f800000,0x92500248=0,0x9250024c=0,0x9250022c=0x3f800000,0x92500230=0,0x92500234=0,0x92600000=0,0x92600004=0x3f800000,0x92600008=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000,a4=0x92700000,f1=1.0 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_802DD678:a3+4=0x3f000000;fn_800FEA0C:a1+0x254=0x3e800000;fn_800F9D80:a1+0x254=0x3e800000;fn_800F9FF0:a1+0x254=0x3e800000;fn_800FA068:a1+0x254=0x3e800000 PPC_RET=fn_802DD678=1,fn_802FC184=0,fn_800FEA0C=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x803C5D1C=1,0x803C5D20=0xff,0x803C5C5C=2,0x803C5C60=0xff,0x803C5C6C=3,0x803C5C70=0xff,0x92500010=0x92510000,0x9251032c=0,0x92500258=3,0x92800018=0x92830000,0x92800028=0,0x92830000=3,0x92830080=0x92840000,0x92840002=0x00000000,0x92500014=0,0x92500244=0x3f800000,0x92500248=0,0x9250024c=0,0x9250022c=0x3f800000,0x92500230=0,0x92500234=0,0x92600000=0,0x92600004=0x3f800000,0x92600008=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000,a4=0x92700000,f1=1.0 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_802DD678:a3+4=0x3f000000;fn_800FEA0C:a1+0x254=0x40800000;fn_800F9D80:a1+0x254=0x40800000;fn_800F9FF0:a1+0x254=0x40800000;fn_800FA068:a1+0x254=0x40800000 PPC_RET=fn_802DD678=1,fn_802FC184=0,fn_800FEA0C=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x803C5D1C=1,0x803C5D20=0xff,0x803C5C5C=2,0x803C5C60=0xff,0x803C5C6C=3,0x803C5C70=0xff,0x92500010=0x92510000,0x9251032c=7,0x92500258=3,0x92800018=0x92830000,0x92800028=0,0x92830000=9,0x92830080=0x92840000,0x92840002=0x00000000,0x92500014=0,0x92500244=0x3f800000,0x92500248=0,0x9250024c=0,0x9250022c=0x3f800000,0x92500230=0,0x92500234=0,0x92600000=0,0x92600004=0x3f800000,0x92600008=0
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
 #include "math/vec.h"
-#include "game/rayhit.h"
-#include "game/segquery.h"
-#include "game/qexclude.h"
-extern "C" {
-void fn_8021D378(void* mgr, void* node, void* pool, void* query);   // in a4=38 ign a4=29 a4=30 a4=31 a4=32 a4=33 a4=35 a4=34 a4=36 a4=37
-}
-extern "C" {
-extern S32 lbl_803C5CEC[];               // sphere query filter
-extern char lbl_80373530[];              // sphere query vtable
-extern int lbl_80405C0C, lbl_80405C14;
-extern RhTypeId lbl_803C5D1C[], lbl_803C5C5C[];
-extern F32 lbl_8035ED78[];
-extern GP(char) lbl_80405948;
-extern GP(char) lbl_804060DC;
-int fn_802DD678(char*, F32*, F32*, int);     // in a2=6 // out a3=3
-int fn_802FC184(char*, F32*, F32*, int);     // in a2=6 // out a3=3
-int fn_800FEA0C(char*, char*, int);
-void fn_800F9D80(char*, char*, int);
-void fn_800F9FF0(char*, char*, int);
-void fn_800FA068(char*, char*, int);
-float fn_8018CF54(float);
-void fn_80181AE4(void*, int);            // sphere query dtor
-}
-struct V3 { F32 x, y, z; };
+#include "game/vtab.h"
 
-// Visit the contacts of the sphere query hit list: the usual handler per object type.
-static inline void Contacts(char* self, char* node, int w) {
-    for (char* e = F(char*, node, 0x14); e; e = F(char*, e, 0x28)) {
-        char* o = F(char*, e, 0x18);
-        if (RhIsType(o, lbl_803C5D1C) && fn_800FEA0C(self, o, 0)) continue;
-        if (RhIsType(o, lbl_803C5C5C)) { fn_800F9D80(self, e, w); continue; }
-        if (RhIsType(o, lbl_803C5C6C)) { fn_800F9FF0(self, e, w); continue; }
-        if (F(unsigned short, F(char*, o, 0x80), 2) & 1) continue;
-        if (RhIsType(o, lbl_803C5D1C) && (F(unsigned, self, 0x14) & 0x40000)) continue;
-        fn_800FA068(self, e, w);
+typedef unsigned SizeT;
+struct Pool;
+struct Mark;
+struct Chunk {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    Chunk() {}
+    virtual ~Chunk();
+};
+extern "C" Chunk* fn_80181434(Chunk*, Pool*);   // constructor of the marker node
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    S32 size;
+    S32 top;
+    S32 last;
+    S32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    void* Alloc(unsigned n)
+    {
+        if ((unsigned)(top + n) >= (unsigned)limit) return 0;
+        Chunk* p = (Chunk*)(base + top);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return p;
     }
+    void Free(Chunk* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
+        } else {
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((Chunk*)(base + n->prev))->self = n->self;
+        }
+    }
+    void Rewind();
+};
+struct Mark {
+    GP(Chunk) node;
+    GP(Mark) prev;
+    GP(Mark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    Mark() { Clear(); }
+    void Release()
+    {
+        if (node) {
+            Pool* p = node->pool;
+            if (this == p->marks) p->marks = prev;
+            prev->next = next;
+            if (next) next->prev = prev;
+            node->~Chunk();
+            p->Free(node);
+            Clear();
+        }
+    }
+    void Set(Pool* p)
+    {
+        Release();
+        int off = p->top;
+        Chunk* n = (Chunk*)p->Alloc(sizeof(Chunk));
+        if (n) {
+            fn_80181434(n, p);
+            node = n;
+            prev = p->marks;
+            next = 0;
+            top = p->top;
+            last = off;
+            p->marks->next = this;
+            p->marks = this;
+        }
+    }
+};
+inline void Pool::Rewind()
+{
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+// Collision query classes: CStageEntity <- CQuery <- CQuerySeg (segment). Vtable pointers are plain members here.
+struct Obj;
+struct Id16 { S32 w[4]; };
+struct Flags { U32 v; Flags() {} Flags(const Flags& o) : v(o.v) {}
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; }
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; } };
+struct Sphere;
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+extern "C" {
+extern Id16 lbl_803C5CEC;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405C0C, lbl_80405C14;
+extern char lbl_80381640[], lbl_8037FC10[], lbl_80373530[], lbl_80344E68[], lbl_80344E50[];
+extern GP(Pool) lbl_80405754;                 // shape pool
+}
+struct StageEntity {
+    Id16 id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24;
+    GP(Obj) f28;
+    GP(void) f2c;
+    GP(char) vt;
+    StageEntity(const Id16& i) {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        f24 = 1;
+        f28 = 0;
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Sphere) shape;
+    Filter() { vt = lbl_80344E68; shape = 0; }
+    void SetShape(Sphere* s) { shape = s; }
+};
+struct Targets : Chunk {
+    char p14[4];
+    S32 count; S32 f1c; GP(GP(Obj)) ids;
+};
+extern "C" Targets* fn_8021E898(Pool*, ...);     // array of the objects in the list, up to the first 0
+struct Query;
+struct QueryVt : StageEntity {
+    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(Targets) targets;
+    S32 owns;
+    Mark mark;
+    Query(const Id16& i) : QueryVt(i) {
+        f10 |= lbl_80405BC8;
+        targets = 0;
+        owns = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    void SetTargets() {
+        if (targets == 0) {
+            f24 = 0;
+            f28 = 0;
+            return;
+        }
+        int n = targets->count;
+        if (n > 1) {
+            f24 = 1;
+        } else {
+            f24 = 0;
+            if (n == 1) f28 = targets->ids[0];
+            else f28 = 0;
+        }
+    }
+    void FreeTargets() {
+        if (owns) {
+            mark.Release();
+            if (targets) {
+                Targets* t = targets;
+                if (t->pool) {
+                    t->~Targets();
+                    t->pool->Free(t);
+                } else
+                    delete t;
+            }
+        }
+    }
+    void SetTarget(Obj* o) {
+        FreeTargets();
+        if (f34) {
+            f28 = o;
+            f24 = 0;
+        }
+        if (!o) {
+            targets = 0;
+            owns = 0;
+        } else {
+            targets = fn_8021E898(lbl_80405754, o, 0);
+            Pool* p = lbl_80405754;
+            owns = 1;
+            mark.Set(p);
+        }
+    }
+};
+struct Hit;
+struct Result {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    GP(void) vt;
+    GP(Hit) hits;
+    void* operator new(SizeT n) { return ::operator new(n); }
+    void* operator new(SizeT n, Pool* p) throw() { return p->Alloc(n); }
+    Result(Pool* p) { vt = lbl_80344E50; pool = p; hits = 0; }
+};
+static inline Result* NewResult(Pool* p) { if (p) return new (p) Result(p); return new Result(p); }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
+{
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free((Chunk*)n);
+    } else
+        Dtor(n, 3);
 }
 
-// Sphere (centre c, radius r) vs the world for character self: collect the contacts from a sphere query (excluding self's body), find the
-// ground under the sphere with two segment probes, and return the push-out vector in out (0 on no contact, ground lift when only the ground
-// is touched). Returns whether a push was produced.
-extern "C" int fn_800F905C(char* self, F32* c, float r, F32* out) {
-    PORT_TEMP0(RayQuery, sq);
-    char* Q = (char*)&sq;
-    char* R = Q + 0x5c;
-    F(int, Q, 0x00) = lbl_803C5CEC[0];
-    F(int, Q, 0x04) = lbl_803C5CEC[1];
-    F(int, Q, 0x08) = lbl_803C5CEC[2];
-    F(int, Q, 0x0c) = lbl_803C5CEC[3];
-    F(int, Q, 0x10) = lbl_80405BBC;
-    F(int, Q, 0x14) = lbl_80405BEC;
-    F(int, Q, 0x18) = lbl_80405BBC;
-    F(int, Q, 0x1c) = lbl_80405BBC;
-    F(int, Q, 0x20) = lbl_80405BBC;
-    F(int, Q, 0x24) = 1;
-    F(int, Q, 0x28) = 0;
-    F(int, Q, 0x2c) = 0;
-    F(void*, Q, 0x30) = lbl_80381640;
-    F(void*, Q, 0x30) = lbl_8037FC10;
-    F(void*, Q, 0x38) = lbl_80344E68;
-    F(int, Q, 0x3c) = 0;
-    F(int, Q, 0x48) = 0;
-    F(int, Q, 0x4c) = 0;
-    F(int, Q, 0x50) = 0;
-    F(int, Q, 0x54) = 0;
-    F(int, Q, 0x58) = -1;
-    F(int, Q, 0x10) |= lbl_80405BC8;
-    F(int, Q, 0x40) = 0;
-    F(int, Q, 0x44) = 0;
-    F(int, Q, 0x24) = 1;
-    F(int, Q, 0x28) = 0;
-    F(int, Q, 0x34) = 0;
-    F(void*, Q, 0x30) = lbl_80373530;
-    F(int, R, 0) = 4;
-    F(float, R, 0x04) = 0.0f;
-    F(float, R, 0x08) = 0.0f;
-    F(float, R, 0x0c) = 0.0f;
-    F(float, R, 0x10) = 0.0f;
-    F(int, Q, 0x34) = 1;
-    F(char*, Q, 0x2c) = R;
-    F(char*, Q, 0x3c) = R;
-    char* sh = F(char*, Q, 0x40);
-    if (!sh) {
-        F(int, Q, 0x28) = 0;
-        F(int, Q, 0x24) = 0;
-    } else if (F(int, sh, 0x18) > 1) {
-        F(int, Q, 0x24) = 1;
-    } else {
-        F(int, Q, 0x24) = 0;
-        if (F(int, sh, 0x18) == 1) F(int, Q, 0x28) = F(int, F(char*, sh, 0x20), 0);
-        else F(int, Q, 0x28) = 0;
+struct Engine;
+extern "C" {
+extern GP(Engine) lbl_80405750;
+void fn_8021D378(Engine*, Result*, Pool*, Query*);
+}
+struct Engine {
+    S32 f0;
+    Pool pool;
+    Result* Find(Query* q)
+    {
+        Pool* p = &pool;
+        Result* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D378(this, n, p, q);
+        if (!n->hits) {
+            Delete(n);
+            n = 0;
+        }
+        return n;
     }
-    F(float, R, 0x08) = c[1];
-    F(float, R, 0x04) = c[0];
-    F(float, R, 0x0c) = c[2];
-    F(float, R, 0x10) = r;
-    char* owner = F(char*, self, 0x10);
-    QueryExclude(Q, owner);
-    unsigned fl = lbl_80405C0C | lbl_80405C14;
-    F(unsigned, Q, 0x1c) = fl;
-    F(unsigned, R, 0x1c) = fl;
-    F(unsigned, R, 0x14) = fl;
-    SegPoolReset();
-    char* node = SegQueryCast(&sq);
-    if (F(int, self, 0x258)) F(int, self, 0x258) = F(int, self, 0x258) - 1;
-    float seg[6];
-    seg[0] = c[0]; seg[1] = r * 0.5f + c[1]; seg[2] = c[2];
-    PORT_TEMP0(V3, lo);
-    lo.x = c[0]; lo.y = c[1] - r; lo.z = c[2];
-    seg[3] = lo.x; seg[4] = lo.y; seg[5] = lo.z;
-    if (F(int, F(char*, self, 0x10), 0x32c) == 7) {
-        seg[1] = seg[1] + 0.75f;
-        seg[4] = seg[4] - 0.75f;
+};
+struct Sphere {
+    S32 type;
+    Vec3f center;
+    F32 radius;
+    Sphere() { type = 4; ZeroVec(center); radius = 0.0f; }
+    void At(const Vec3f& c, float r) { center = c; radius = r; }
+};
+struct SphereQueryVt : Query {
+    SphereQueryVt(const Id16& i) : Query(i) { vt = lbl_80373530; }
+};
+struct SphereQuery : SphereQueryVt {
+    Sphere sphere;
+    SphereQuery(const Id16& i = lbl_803C5CEC) : SphereQueryVt(i) {
+        f34 = 1;
+        f2c = &sphere;
+        filter.SetShape(&sphere);
+        SetTargets();
     }
-    float gh[3];
-    bool ground = false;
-    float lift = 0.0f;
-    if (fn_802DD678(lbl_80405948, seg, gh, 0) != 0 || fn_802FC184(lbl_804060DC, seg, gh, 0) != -1) {
-        ground = true;
-        lift = r - (c[1] - gh[1]);
-        if (!OGe(lift, 0.0f)) lift = 0.0f;
+    void Destroy(int) asm("fn_80181AE4");         // destructor
+};
+
+struct TypeId { U32 value, mask; };
+struct ObjInfo { U16 f0, flags; };
+struct Obj { U32 type; char p4[0x80 - 4]; GP(ObjInfo) info; };
+struct Hit { char p0[0x18]; GP(Obj) obj; GP(void) touches; char p20[8]; GP(Hit) next; };
+struct Player : Obj { char p84[0x32c - 0x84]; S32 hand; };
+struct Ground { Vec3f pos, normal; GP(void) surface; };
+struct Seg {
+    Vec3f a, b;
+    Seg() {}
+    Seg(const Vec3f& p, const Vec3f& q) : a(p), b(q) {}
+    Seg& operator=(const Seg& o) { a = o.a; b = o.b; return *this; }
+};
+struct Camera {
+    char p0[0x10];
+    GP(Player) player;              // +0x10
+    U32 flags;                      // +0x14
+    char p18[0x220 - 0x18];
+    Vec3f pos;                      // +0x220  centre of the query
+    Vec3f delta;                    // +0x22c  pos - nearest
+    Vec3f nearest;                  // +0x238
+    Vec3f second;                   // +0x244  offset of the second point from the nearest
+    F32 secondDist;                 // +0x250
+    F32 nearestDist;                // +0x254
+    S32 state;                      // +0x258
+};
+extern "C" {
+extern TypeId lbl_803C5C6C[], lbl_803C5C5C[], lbl_803C5D1C[];
+extern GP(void) lbl_80405948;
+extern GP(void) lbl_804060DC;
+int fn_802DD678(void*, Seg*, Ground*, int);   // ray vs world
+int fn_802FC184(void*, Seg*, Ground*, int);   // ray vs objects (-1: none)
+int fn_800FEA0C(Camera*, Obj*, int);
+void fn_800F9D80(Camera*, Hit*, int);
+void fn_800F9FF0(Camera*, Hit*, int);
+void fn_800FA068(Camera*, Hit*, int);
+}
+static inline bool IsType(Obj* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+
+// Sphere (centre p, radius r) against the world for a camera: collects the contacts of a sphere query that leaves
+// out the player, finds the ground under the sphere with two segment probes and writes the push-out vector to out
+// (the ground lift when only the ground is touched). Returns whether a push was produced.
+extern "C" int fn_800F905C(Camera* c, const Vec3f* p, float r, Vec3f* out)
+{
+    SphereQuery q;
+    Sphere& s = q.sphere;
+    s.At(*p, r);
+    q.SetTarget(c->player);
+    q.f1c = lbl_80405C0C | lbl_80405C14;
+    lbl_80405750->pool.Rewind();
+    Result* res = lbl_80405750->Find(&q);
+    int ground = 0;
+    if (c->state) c->state--;
+    float lift;
+    Vec3f top;
+    Ground hit;
+    Vec3f low = *p;
+    top = low;
+    low.y -= r;
+    top.y += r * 0.5f;
+    Seg s0(top, low);
+    {
+        Seg sg;
+        sg = s0;
+        if (c->player->hand == 7) {
+            sg.a.y += 0.75f;
+            sg.b.y -= 0.75f;
+        }
+        if (fn_802DD678(lbl_80405948, &sg, &hit, 0) || fn_802FC184(lbl_804060DC, &sg, &hit, 0) != -1) {
+            ground = 1;
+            lift = r - (p->y - hit.pos.y);
+            if (lift < 0.0f) lift = 0.0f;
+        }
     }
-    if (node) {
-        char* cp = self + 0x220;
-        F(float, cp, 0) = c[0]; F(float, cp, 4) = c[1]; F(float, cp, 8) = c[2];
-        float r2 = r * r;
-        F(float, self, 0x254) = lbl_8035ED78[0];
-        Contacts(self, node, 0);
-        F(float, self, 0x250) = lbl_8035ED78[0];
-        Contacts(self, node, 1);
-        float d2 = F(float, self, 0x254);
-        if (!OGe(d2, r2)) {
-            float len = fn_8018CF54(d2);
+    if (res) {
+        Hit* h;
+        c->pos = *p;
+        float rr = r * r;
+        c->nearestDist = 3.39e38f;
+        for (h = res->hits; h; h = h->next) {
+            Obj* o = h->obj;
+            if (IsType(o, lbl_803C5D1C) && fn_800FEA0C(c, o, 0)) continue;
+            if (IsType(o, lbl_803C5C5C)) {
+                fn_800F9D80(c, h, 0);
+            } else if (IsType(o, lbl_803C5C6C)) {
+                fn_800F9FF0(c, h, 0);
+            } else {
+                if (o->info->flags & 1) continue;
+                if (IsType(o, lbl_803C5D1C) && (c->flags & 0x40000)) continue;
+                fn_800FA068(c, h, 0);
+            }
+        }
+        c->secondDist = 3.39e38f;
+        for (h = res->hits; h; h = h->next) {
+            Obj* o = h->obj;
+            if (IsType(o, lbl_803C5D1C) && fn_800FEA0C(c, o, 0)) continue;
+            if (IsType(o, lbl_803C5C5C)) {
+                fn_800F9D80(c, h, 1);
+            } else if (IsType(o, lbl_803C5C6C)) {
+                fn_800F9FF0(c, h, 1);
+            } else {
+                if (o->info->flags & 1) continue;
+                if (IsType(o, lbl_803C5D1C) && (c->flags & 0x40000)) continue;
+                fn_800FA068(c, h, 1);
+            }
+        }
+        if (c->nearestDist < rr) {
+            float len = fn_8018CF54(c->nearestDist);
             if (!IsZero(len, r)) {
-                float k = r / len - 1.0f;
-                F32* v = (F32*)(self + 0x22c);
-                PORT_TEMP0(V3, o);
-                o.x = v[0] * k; o.y = v[1] * k; o.z = v[2] * k;
-                out[0] = o.x; out[1] = o.y; out[2] = o.z;
-                if (F(int, self, 0x258)) {
-                    F32* u = (F32*)(self + 0x244);
-                    PORT_TEMP0(V3, t);
-                    t.x = out[0] * u[0]; t.y = out[1] * u[1]; t.z = out[2] * u[2];
-                    float num = t.x + t.y + t.z;
-                    PORT_TEMP0(V3, uq);
-                    uq.z = u[2] * u[2]; uq.y = u[1] * u[1]; uq.x = u[0] * u[0];
-                    float den = fn_8018CF54(uq.x + uq.y + uq.z);
-                    float s = num / den;
-                    PORT_TEMP0(V3, p);
-                    p.x = u[0] * s; p.z = u[2] * s; p.y = u[1] * s;
-                    PORT_TEMP0(V3, q);
-                    q.x = out[0] - p.x; q.y = out[1] - p.y; q.z = out[2] - p.z;
-                    out[0] = q.x; out[1] = q.y; out[2] = q.z;
+                *out = c->delta * (r / len - 1.0f);
+                if (c->state) {
+                    Vec3f along, dir;
+                    dir = c->pos - c->nearest;
+                    float k = Dot(*out, c->second) / c->second.Length();
+                    along = c->second * k;
+                    *out = *out - along;
                 }
-                if (ground && !OGe(out[1], lift)) out[1] = lift;
-                fn_80181AE4(&sq, 2);
+                if (ground && out->y < lift) out->y = lift;
+                q.Destroy(2);
                 return 1;
             }
         }
     }
-    if (!ground) {
-        fn_80181AE4(&sq, 2);
-        return 0;
+    if (ground) {
+        out->Set(0.0f, lift, 0.0f);
+        q.Destroy(2);
+        return 1;
     }
-    out[1] = lift;
-    out[2] = 0.0f;
-    out[0] = 0.0f;
-    fn_80181AE4(&sq, 2);
-    return 1;
+    q.Destroy(2);
+    return 0;
 }
