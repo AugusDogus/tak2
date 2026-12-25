@@ -240,6 +240,11 @@ extern "C" RayHit* FloatingBody__FindSurface(FloatingBody* self)
     return &self->surfaceHit;
 }
 
+#ifdef WHOLE_UNIT
+// Not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
+extern "C" float FloatingBody__Dropped(FloatingBody* self, float depth) { return depth * 0.4f + 0.05f; }
+#endif
+
 // The actor touches something. Returns result flags for CProtagonist::ResolveContact.
 int FloatingBody::Touch(CStageEntity* other, Contact* contact, int skip)
 {

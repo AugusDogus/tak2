@@ -100,11 +100,11 @@ static inline void SetPose(Wheel& wheel, const Vec3f& mount, const Mat33& rot)
     Wheel__UpdatePosition(&wheel);
 }
 
-static inline void SetBrakeTorques(Wheel& wheel, float minTorque, float dynamicRatio, float torqueRange)
+static inline void SetBrakeTorques(Wheel& wheel, float minStatic, float maxStatic, float maxDynamic)
 {
-    wheel.dynamicBrakeRatio = dynamicRatio;
-    wheel.minStaticBrakeTorque = minTorque;
-    wheel.staticBrakeTorqueRange = torqueRange;
+    wheel.dynamicBrakeRatio = maxDynamic / maxStatic;
+    wheel.minStaticBrakeTorque = minStatic;
+    wheel.staticBrakeTorqueRange = maxStatic - minStatic;
 }
 
 // Sets the brake, from 0 to 1.
@@ -374,7 +374,7 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     for (a = 0; a <= 1; a = next) {
         next = a + 1;
         for (s = 0; s <= 1; s++) {
-            SetBrakeTorques(self->axles[a].side[s], 10.0f, 1.0f, 690.0f);
+            SetBrakeTorques(self->axles[a].side[s], 10.0f, 700.0f, 700.0f);
             SetBrake(self->axles[a].side[s], 0.0f);
             Wheel__ProbeGround(&self->axles[a].side[s].wheel);
             Wheel__CreateGroundEmitter(&self->axles[a].side[s].wheel, 0);
@@ -417,6 +417,14 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     CCatapult__Reset(self);
 }
 
+#ifdef WHOLE_UNIT
+// Not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
+void CCatapult__Dropped(CCatapult* self, float t)
+{
+    for (int s = 0; s <= 1; s++) SetBrake(self->axles[0].side[s].wheel, t);
+}
+#endif
+
 // Puts the catapult back to its start, at rest.
 void CCatapult__Reset(CCatapult* self)
 {
@@ -454,6 +462,9 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
     switch ((U32)(U16)id) {
     case kEventTuningChanged:
         CCatapult__ApplyTuning(this);
+        break;
+    case kEventStopFiring:
+        fireTime = kCatapultNoShot;
         break;
     case kEventRevive:
         CCatapult__Reset(this);
@@ -493,9 +504,6 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
             CCatapult__Break(this);
         }
         if (automatic) fireTime = kCatapultNoShot;
-        break;
-    case kEventStopFiring:
-        fireTime = kCatapultNoShot;
         break;
     case EVENT_ACTOR_REMOVED:
         for (int a = 0; a <= 1; a++)

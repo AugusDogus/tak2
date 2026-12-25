@@ -149,7 +149,7 @@ void CNutcracker::PreUpdate() {
         Vec3f forward, side;
         forward = rot.Row(2);
         side = rot.Row(0);
-        float down = -Dot(forward, up);
+        float down = Dot(forward, up) * -1.0f;
         if (down > 0.0f) rideSpeed = (rideSpeed + down * downhillGain) * speedKept;
         else rideSpeed = (rideSpeed + down * uphillGain) * speedKept;
         rideSpeed = Clamp(rideSpeed, minSpeed, maxSpeed);

@@ -138,6 +138,139 @@ void DinkyProgressMeters::Update() {
     else SetAlpha(this, 0xFF);
 }
 
+// Place of the label of every entry of a menu.
+DinkyMenuPlace gDinkyMenuPlaces[13] = {
+    { 0, 0, 0.5f, 0.5f },
+    { -213, 30, 1.0f, 0.5f },
+    { 0, 0, 0.5f, 0.5f },
+    { 0, 0, 0.5f, 0.5f },
+    { 0, 0, 0.5f, 0.5f },
+    { 141, 121, 0.0f, 0.0f },
+    { 197, -87, 0.0f, 0.5f },
+    { 211, -38, 0.0f, 0.5f },
+    { 203, 57, 0.0f, 0.5f },
+    { -13, -181, 0.0f, 1.0f },
+    { 0, 0, 0.5f, 0.5f },
+    { -189, -167, 0.5f, 1.0f },
+    { 182, -147, 0.0f, 1.0f },
+};
+
+// Texts of the menus. The entries are the buttons of the controller, in the order of gDinkyMenuPlaces.
+DinkyMenu gDinkyMenus[26] = {
+    { { { 0 } } },
+    { { { 0 } } },
+    { { { 0 } } },
+    {   // 3
+        { { 0 }, { 1, "Turn/\nMove" }, { 0 }, { 0 }, { 0 }, { 1, "Attack" }, { 1, "Grenade" }, { 0 }, { 1, "Jump" }, { 0 }, { 0 },
+          { 1, "Mana Boost" }, { 0 } },
+        "Win at Least 5 Rounds"
+    },
+    {   // 4
+        { { 0 }, { 1, "Turn/\nMove" }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 1, "Jump" }, { 0 }, { 0 }, { 1, "Mana Boost" }, { 0 } },
+        0, "Avoid the Darts!", "Activate Extra Dart Pads", "Deactivate Dart Pads"
+    },
+    {   // 5
+        { { 0 }, { 1, "Turn/\nMove" }, { 0 }, { 0 }, { 0 }, { 1, "Attack" }, { 1, "Throw/\nRanged" }, { 0 }, { 1, "Jump" }, { 0 }, { 0 },
+          { 1, "Mana Boost" }, { 0 } },
+        "Collect 30 feathers in 45 Seconds", "Collect more feathers than your opponent", "Temporary Feather Magnet", "Lose Feathers"
+    },
+    {   // 6
+        { { 0 }, { 1, "Turn/\nMove" }, { 0 }, { 0 }, { 0 }, { 1, "Tongue Grab" }, { 0 }, { 0 }, { 1, "Jump" }, { 0 }, { 0 }, { 0 }, { 0 } },
+        "Finish course in 60 seconds", "Be the first player to finish the course"
+    },
+    {   // 7
+        { { 0 }, { 1, "Turn/\nMove" }, { 0 }, { 0 }, { 0 }, { 1, "Attack" }, { 0 }, { 0 }, { 1, "Jump" }, { 0 }, { 0 }, { 1, "Mana Boost" },
+          { 0 } },
+        "Throw magic orbs to defeat Pins and Needles", "Throw magic orbs to defeat your opponent", "Shrink Your Head", "Grow Your Head"
+    },
+    {   // 8
+        { { 0 }, { 1, "Turn/\nSpeed Up/\nSlow\nDown" }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 1, "Duck" }, { 1, "Jump" }, { 0 }, { 0 },
+          { 0 }, { 0 } },
+        0, "Finish the course before your opponent"
+    },
+    {   // 9
+        { { 0 }, { 1, "Turn/\nSpeed Up/\nSlow\nDown" }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 1, "Duck" }, { 1, "Jump" }, { 0 }, { 0 },
+          { 0 }, { 0 } },
+        "Don\222t let your barrel break\nbefore finishing the course"
+    },
+    {   // 10
+        { { 0 }, { 1, "Turn/\nMove" }, { 0 }, { 0 }, { 0 }, { 1, "Attack" }, { 1, "Throw/\nRanged" }, { 0 }, { 1, "Jump" }, { 0 }, { 0 },
+          { 1, "Mana Boost" }, { 0 } },
+        "Save orange mummies, help green mummies fall\nScore 1500 pts in 90 sec\ngreen 100 orange -50",
+        "Keep the most mummies on the platform", "Start Opposing Mummies on Fire", "Start Your Mummies on Fire"
+    },
+    {   // 11
+        { { 0 }, { 1, "Turn/\nMove" }, { 0 }, { 0 }, { 0 }, { 1, "Attack" }, { 1, "Brake" }, { 0 }, { 1, "Jump" }, { 0 }, { 0 }, { 0 },
+          { 0 } },
+        "Use power ups to defeat Pins and Needles", "Use power ups to defeat your opponent", "Regain Health", "Lose Magic Blasts"
+    },
+    {   // 12
+        { { 0 }, { 1, "Turn/\nPitch\nin Air" }, { 1, 0 }, { 0 }, { 0 }, { 1, "Launch Stone" }, { 0 }, { 1, "Brake/\nBack up" },
+          { 1, "Gas" }, { 0 }, { 0 }, { 1, "Mana Boost" }, { 0 } },
+        0, "Be the first player to complete 5 laps", "Replenish Mana", "Lose Mana"
+    },
+    {   // 13
+        { { 0 }, { 1, "Turn/Aim" }, { 0 }, { 0 }, { 0 }, { 1, "Shoot" }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 } },
+        "Launch chickens at targets\nto score 20000 points in 1 minute", "Launch chickens at targets\nto score the most points in 1 minute",
+        "Big Points!!", "Lose Points!!"
+    },
+    {   // 14
+        { { 0 }, { 1, "Turn/\nBrake" }, { 0 }, { 0 }, { 0 }, { 1, "Grab" }, { 1, "Grind" }, { 0 }, { 1, "Jump" },
+          { 1, "Drift Right In Air" }, { 0 }, { 1, "Drift Left In Air" }, { 1, "Turbo" } },
+        "Finish the course within 2 minutes 30 seconds", "Finish the course before your opponent"
+    },
+    {   // 15
+        { { 0 }, { 1, "Turn/\nMove" }, { 0 }, { 0 }, { 0 }, { 1, "Attack" }, { 1, "Throw/\nRanged" }, { 0 }, { 1, "Jump" }, { 0 }, { 0 },
+          { 1, "Mana Boost" }, { 0 } },
+        0, "Send the most chickens over the net", "Add Chicken on Opponent's Side", "Add Chicken on Your Side"
+    },
+    {   // 16
+        { { 0 }, { 1, "Turn/\nBrake" }, { 0 }, { 0 }, { 0 }, { 1, "Grab" }, { 1, "Grind" }, { 0 }, { 1, "Jump" },
+          { 1, "Drift Right In Air" }, { 0 }, { 1, "Drift Left In Air" }, { 1, "Turbo" } },
+        "Land tricks to score 50000 points\nin 2 minutes 30 seconds", "Land tricks to score the most points\nin 2 minutes 30 seconds"
+    },
+    {   // 17
+        { { 0 }, { 1, "Turn/\nBrake" }, { 0 }, { 0 }, { 0 }, { 1, "Grab" }, { 1, "Grind" }, { 0 }, { 1, "Jump" },
+          { 1, "Drift Right In Air" }, { 0 }, { 1, "Drift Left In Air" }, { 1, "Turbo" } },
+        "Land enough jumps to be airborne\nfor at least 1 minute", "Land enough jumps to be airborne\nlonger than your opponent"
+    },
+    {   // 18
+        { { 0 }, { 1, "Turn/Aim" }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 1, "Launch\nFlea" }, { 0 }, { 0 }, { 0 }, { 0 } },
+        "Bite Skunks to score at least\n50000 points in 1 minute\nRed 5000  Green 7500  Blue 10000\nYellow 20000  Purple -10000"
+    },
+    {   // 19
+        { { 0 }, { 1, "Turn/\nPitch\nin Air" }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 1, "Jump/\nGlide" }, { 0 }, { 0 }, { 0 },
+          { 0 } },
+        "Use the squirrel glide to reach the exit", 0, "Gain Mana", "Lose Mana"
+    },
+    {   // 20
+        { { 0 }, { 1, "Turn" }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 1, "Jump" }, { 0 }, { 0 }, { 0 }, { 0 } },
+        0, "Collect the most feathers", "More Barrels Fall on Your Opponent", "More Barrels Fall on You"
+    },
+    {   // 21
+        { { 0 }, { 1, "Turn/\nPitch\nin Air" }, { 0 }, { 0 }, { 0 }, { 1, "Launch Stone" }, { 0 }, { 1, "Brake/\nBack up" }, { 1, "Gas" },
+          { 0 }, { 0 }, { 1, "Mana Boost" }, { 0 } },
+    },
+    {   // 22
+        { { 0 }, { 1, "Turn/\nSpeed Up/\nSlow\nDown" }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 1, "Duck" }, { 1, "Jump" }, { 0 }, { 0 },
+          { 0 }, { 0 } },
+    },
+    {   // 23
+        { { 0 }, { 1, "Turn/\nSpeed Up/\nSlow\nDown" }, { 0 }, { 0 }, { 0 }, { 1, "Attack" }, { 0 }, { 1, "Roll" }, { 1, "Jump" }, { 0 },
+          { 0 }, { 0 }, { 0 } },
+    },
+    {   // 24
+        { { 0 }, { 1, "Turn/\nSpeed Up/\nSlow\nDown" }, { 0 }, { 0 }, { 0 }, { 0 }, { 0 }, { 1, "Roll" }, { 1, "Jump" }, { 0 }, { 0 },
+          { 1, "Juju hover" }, { 0 } },
+    },
+    {   // 25
+        { { 0 }, { 1, "Move\nLeft\nRight" }, { 0 }, { 0 }, { 0 }, { 1, "Catch\nBlue\nMagic" }, { 1, "Throw" }, { 1, "Catch\nBlue\nMagic" },
+          { 0 }, { 0 }, { 0 }, { 0 }, { 0 } },
+    },
+};
+
+DinkyMenu* gDinkyMenu = 0;
+
 extern "C" {
 
 // Image of the controller in the database of the level, always the first.
@@ -330,10 +463,10 @@ DinkySplitScreenBorder::DinkySplitScreenBorder() {
     if (IsSplitSideBySide()) {
         bar.quad = 0;
         float middle = 0.5f;
+        float top = 0.0f;
         float width = 0.12f;
         float right = middle + width * 0.5f;
         float left = middle - width * 0.5f;
-        float top = 0.0f;
         float bottom = 1.0f;
         bar.height = 1.0f;
         corners[0].Set(right, top, 0.0f);

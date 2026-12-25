@@ -237,6 +237,16 @@ extern "C" FollowCamera* FollowCamera__ctor(FollowCamera* self)
     return self;
 }
 
+#ifdef WHOLE_UNIT
+// The functions named Dropped are not in retail: its linker dropped what nothing calls, but kept the strings and constants. The code
+// is a guess.
+extern "C" void FollowCamera__Dropped1(FollowCamera* self)
+{
+    DebugPrintf("FOLLOWCAM pos[XYZ]: %.3f  %.1f  %.1f", self->eye.x, self->eye.y, self->eye.z);
+    DebugPrintf("FOLLOWCAM rot[XY]: %.3f  %.1f", self->angles.x, self->angles.y);
+}
+#endif
+
 // Adds a step to the time that is done; the last step is cut to end exactly with the frame.
 static inline void Advance(float& done, float& step, const float& frame)
 {
@@ -268,9 +278,9 @@ void FollowCamera::ComputeMatrix(Mtx44* out)
     target->isOnGround->Get(&grounded);
     if (target->mode == AVATAR_MODE_LEDGE) grounded = 1;
     if (grounded) flags |= kFollowGrounded;
-    float maxStep = 1.0f / 30.0f;
     float frame = gTime.dt;
     up.Set(0.0f, 1.0f, 0.0f);
+    float maxStep = 1.0f / 30.0f;
     FollowCamera__ComputeFocus(this, &newFocus, frame, 0);
     if (target->mode == AVATAR_MODE_ZIPLINE) AddY(newFocus, 1.5f);
     float startHeading = Deg(WrapPiN(target->yaw));
@@ -482,6 +492,10 @@ extern "C" void FollowCamera__Turn(FollowCamera* self, Vec3f*, float rate, float
 // Called for action 18 of the controls while the follow camera is current.
 extern "C" void FollowCamera__OnTestAction(FollowCamera*) {}
 
+#ifdef WHOLE_UNIT
+extern "C" float FollowCamera__Dropped2(float turn) { return turn < 0.0f ? -1.0f : 1.0f; }
+#endif
+
 // Heading in degrees, -180 to 180, of the way from a point to (x, z). Returns 0 and leaves *heading alone if they are the same.
 extern "C" int Camera__TryComputeHeadingBetweenXZPoints(Vec3f* from, float x, float z, F32* heading)
 {
@@ -664,6 +678,10 @@ extern "C" void FollowCamera__ComputeGoal(FollowCamera* self, float distance, fl
         goal->z += offset.z;
     }
 }
+
+#ifdef WHOLE_UNIT
+extern "C" void FollowCamera__Dropped3(F32* speed, F32* height) { *speed = 5.0f; *height = 0.8f; }
+#endif
 
 // Drops a breadcrumb at pos if it is at least 0.25 away from the last one.
 extern "C" void FollowCamera__DropCrumb(FollowCamera* self, Vec3f* pos)

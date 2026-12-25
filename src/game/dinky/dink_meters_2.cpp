@@ -102,8 +102,10 @@ void DinkMeters__GetIconQuad(DinkMeters* self, DinkMeter* meter, Vec3f* corners,
 
 // Cell i of the row below the meter, 32 wide.
 void DinkMeters__GetCellQuad(DinkMeters* self, DinkMeter* meter, Vec3f* corners, Vec2f* uvs, int i) {
-    float x = (float)i * 32.0f + meter->x;
-    float right = x + 32.0f;
+    float x = 0.0f;
+    float width = 32.0f;
+    x = (float)i * width + meter->x;
+    float right = x + width;
     float y = meter->height + meter->y;
     float bottom = y + meter->height;
     float left = x * (1.0f / 512.0f);
@@ -113,6 +115,16 @@ void DinkMeters__GetCellQuad(DinkMeters* self, DinkMeter* meter, Vec3f* corners,
     SetCorners(corners, left, top, right, bottom);
     SetTexCoords(uvs, 1.0f, 1.0f);
 }
+
+#ifdef WHOLE_UNIT
+// Not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess: a line of text with the wins.
+void DinkMeters__Dropped1(TextItem* text) {
+    text->SetPivot(0.0f, 0.5f);
+    text->SetPos(50.0f, 10.0f);
+    CTextItem__SetTextStyle(text, 32.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+}
+void DinkMeters__Dropped2(TextItem* text, int wins) { CTextItem__SetText(text, CMenuItem__Printf("Wins:  %i", wins)); }
+#endif
 
 // Image with the portrait of the character that the player chose.
 int DinkMeters__GetPortraitImage(int player) {

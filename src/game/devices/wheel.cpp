@@ -77,6 +77,11 @@ void Wheel__StopGrass(Wheel* self)
     if (self->grassSpray && Emitter__IsActive(self->grassSpray)) StopEmitter(self->grassSpray);
 }
 
+#ifdef WHOLE_UNIT
+// Not in retail: its linker dropped what nothing calls, but kept the constant. The code is a guess.
+float Wheel__Dropped(Wheel* self) { return (self->travelTop + self->travelBottom) * 0.5f; }
+#endif
+
 // Casts the suspension axis from its top to its lowest point and keeps the nearest hit, or that lowest point. Returns whether
 // something was hit; pickups do not count.
 int Wheel__ProbeGround(Wheel* self)

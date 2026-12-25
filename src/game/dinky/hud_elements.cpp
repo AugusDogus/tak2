@@ -23,6 +23,13 @@ extern void* const DinkyScore__vtable[];      // DinkyScore
 extern void* const DinkyLap__vtable[];      // DinkyLap
 extern void* const DinkyGoingWrongWay__vtable[];      // DinkyGoingWrongWay
 }
+
+DinkyHudElement* gDinkyHudElements[10] = { 0 };
+S32 gDinkyStartUpMenuShown = 0;
+S32 gDinkyModalShown = 0;
+extern "C" U32 kPlayerColors[3];
+U32 kPlayerColors[3] = { 0xFF7F00FF, 0x00FF00FF, 0xFFFFFFFF };  // of the two players and of a tie, RGBA
+
 void CloseStartUpMenu() asm("DinkyMenu__Close");
 void SelectTextures(int textures) asm("EffectHandle__SelectTextureSet");
 
@@ -99,6 +106,11 @@ extern "C" void DinkyHud__Clear()
         }
     }
 }
+
+#ifdef WHOLE_UNIT
+// Not in retail: its linker dropped what nothing calls, but kept the constants. The code is a guess.
+void DinkyHud__Dropped(F32* out) { out[0] = 1.0f; out[1] = 2.0f; }
+#endif
 
 DinkyCountDown::DinkyCountDown(int seconds, int isModal)
 {
