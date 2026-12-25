@@ -84,7 +84,7 @@ void CAvatar__SetHealth(CAvatar* self, float health)
         if (onCatapult) {
             SendEvent(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_DIED, 0, self, 0);
             CAvatar__StartAnimation(self, 0, 1, 1, 0, 1);
-        } else if (self->mode == AVATAR_MODE_UPDRAFT && AvatarModeUpdraft__GetStateId((char*)&self->updraftMode) == 3) {
+        } else if (self->mode == AVATAR_MODE_UPDRAFT && AvatarModeUpdraft__GetStateId(&self->updraftMode) == 3) {
             CAvatar__StartAnimation(self, 0x7600, 1, 1, 0, 1);
             SendEvent(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_DIED, 0, self, 0);
         } else {

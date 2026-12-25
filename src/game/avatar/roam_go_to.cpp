@@ -46,8 +46,8 @@ void AvatarRoam_36D4E0::Begin()
 {
     AvatarGoal g;
     GetGoal(avatar, &g);
-    CActor__SetAnimScriptVarInt((char*)avatar, "translationAllowed", 1, 0);
-    CActor__SetAnimScriptVarInt((char*)avatar, "rotationAllowed", 1, 0);
+    CActor__SetAnimScriptVarInt(avatar, "translationAllowed", 1, 0);
+    CActor__SetAnimScriptVarInt(avatar, "rotationAllowed", 1, 0);
     CAvatar__SetInputMap(avatar, &inputs);
     if (g.kind == 5) CAvatar__StartAnimation(avatar, 0x7300, 1, 0, 0, 1);
     else CAvatar__StartAnimation(avatar, 0x200, 1, 0, 0, 1);

@@ -153,11 +153,11 @@ int CAvatar::Protagonist_v32(CActor* other, Contact* contact)
     if (healthState > 2) return 0;
     if (IsType(other, kClass_Rope)) {
         int current = mode;
-        if (current == AVATAR_MODE_ROAM || current == AVATAR_MODE_SWIM) return AvatarModeRope__TryRetrieve((char*)&ropeMode, other);
+        if (current == AVATAR_MODE_ROAM || current == AVATAR_MODE_SWIM) return AvatarModeRope__TryRetrieve(&ropeMode, (CRope*)other);
     }
     if (IsType(other, kClass_Zipline)) {
         int current = mode;
-        if (current == AVATAR_MODE_ROAM || current == AVATAR_MODE_SWIM) return AvatarModeZipline__TryGrab((char*)&ziplineMode, other);
+        if (current == AVATAR_MODE_ROAM || current == AVATAR_MODE_SWIM) return AvatarModeZipline__TryGrab(&ziplineMode, (CZipline*)other);
     }
     return state->AvatarState_v17(other, contact);
 }

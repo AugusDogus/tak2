@@ -40,9 +40,9 @@ void AvatarRoamTransform::TuningChanged() {}
 // Handler for pressing input 4: once the avatar is on the ground.
 extern "C" void AvatarRoamTransform__OnButton(AvatarRoamTransform* self)
 {
-    if (AvatarGetScriptVarInt((char*)(CAvatar*)self->avatar, "onGround", 0)) {
+    if (AvatarGetScriptVarInt((CAvatar*)self->avatar, "onGround", 0)) {
         CAvatar__StartAnimation(self->avatar, kAnimTransformLanded, 1, 1, 0, 1);
-        CActor__SetAnimScriptVarInt((char*)(CAvatar*)self->avatar, "onGround", 0, 0);
+        CActor__SetAnimScriptVarInt((CAvatar*)self->avatar, "onGround", 0, 0);
     }
 }
 

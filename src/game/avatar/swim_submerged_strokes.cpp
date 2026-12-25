@@ -31,7 +31,7 @@ void CompleteStroke(AvatarSwimSubmerged* self, int thread)
     } else if (!(self->unk_1AC > 0.0f)) {
         AvatarSwimSubmerged__StartKick(self);
     } else {
-        CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_STROKE, thread);
+        CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, thread);
         self->unk_1A4 = SWIM_STROKE;
     }
 }
@@ -47,13 +47,13 @@ void MidDive(AvatarSwimSubmerged* self)
 void CompleteDive(AvatarSwimSubmerged* self, int thread)
 {
     self->mode->unk_5BC = 0;
-    AvatarModeSwim__SetPitch((char*)self->mode, self->SwimDivePitch);
+    AvatarModeSwim__SetPitch(self->mode, self->SwimDivePitch);
     if (!self->unk_1A8) {
         AvatarSwimSubmerged__StartGlide(self);
     } else if (!(self->unk_1AC > 0.0f)) {
         AvatarSwimSubmerged__StartKick(self);
     } else {
-        CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_STROKE, thread);
+        CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, thread);
         self->unk_1A4 = SWIM_STROKE;
     }
 }
@@ -66,7 +66,7 @@ void AvatarSwimSubmerged__StartKick(AvatarSwimSubmerged* self)
     AvatarInputMap* inputs = &self->inputs;
     inputs->handlers[INPUT_SWIM][INPUT_PRESSED] = &self->on_104;
     inputs->handlers[INPUT_SWIM][INPUT_RELEASED] = &self->on_154;
-    CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_KICK, 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_KICK, 0);
     self->unk_1A8 = held;
 }
 
@@ -78,7 +78,7 @@ void AvatarSwimSubmerged__StartGlide(AvatarSwimSubmerged* self)
     AvatarInputMap* inputs = &self->inputs;
     inputs->handlers[INPUT_SWIM][INPUT_PRESSED] = &self->on_124;
     inputs->handlers[INPUT_SWIM][INPUT_RELEASED] = &self->on_114;
-    CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_GLIDE, 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_GLIDE, 0);
     self->unk_1A8 = held;
 }
 }
@@ -118,7 +118,7 @@ void AvatarSwimSubmerged::BeginStep(F32 dt)
 void AvatarSwimSubmerged::Step(F32 dt)
 {
     if (unk_1A4 == SWIM_STROKE || unk_1A4 == SWIM_DIVE) unk_1AC = unk_1B0 - dt;
-    AvatarModeSwim__Step((int)mode, dt);
+    AvatarModeSwim__Step(mode, dt);
 }
 
 // Button handler: with empty hands, picks up an object in front of the swimmer, within 1.5 units and 90 degrees to each side.

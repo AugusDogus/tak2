@@ -16,8 +16,7 @@ struct AvatarTuningMethods : AvatarTuning {
 extern "C" {
 extern S32 lbl_8040511C;                    // number of AvatarTuning, they share the tables
 extern GP(SurfaceTable) lbl_80406414;       // tables\AvaSurf.tbd, avatar surfaces against those of the level
-extern GP(SurfaceRecord) lbl_80406418;      // its properties
-extern GP(SurfaceRecord) lbl_8040513C;      // the same
+extern GP(AvatarSurfaceRecord) lbl_80406418;    // its properties, the same as lbl_8040513C
 
 void AvatarConfig__RegisterFloatSetting(AvatarTuning* self, F32* target, const char* name, float value, float min, float max, int notify);
 void AvatarConfig__RegisterStringSetting(AvatarTuning* self, char* target, const char* name, const char* value, int size, int notify);
@@ -42,10 +41,10 @@ AvatarTuning::AvatarTuning()
         NameList__Load((char*)gAvatarSurfaceTypes, "tables\\AvaType.tbl");
         lbl_80406414 = (SurfaceTable*)AvatarSurfaceTable__ctor(operator new(sizeof(SurfaceTable)));
         AvatarSurfaceTable__SetTypes((char*)lbl_80406414, (int*)gAvatarSurfaceTypes, (int*)gSurfaces);
-        lbl_8040513C = lbl_80406418 = (SurfaceRecord*)AvatarSurfaceRecord__ctor(operator new(0x30));
+        lbl_8040513C = lbl_80406418 = AvatarSurfaceRecord__ctor((AvatarSurfaceRecord*)operator new(sizeof(AvatarSurfaceRecord)));
         TableSet__AddRecord((char*)lbl_80406414, (char*)lbl_80406418);
         TableSet__Load(lbl_80406414, "tables\\AvaSurf.tbd");
-        fn_8014A70C((char*)lbl_80406418);
+        fn_8014A70C(lbl_80406418);
     }
     lbl_8040511C++;
 }

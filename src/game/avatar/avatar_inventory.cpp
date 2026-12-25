@@ -637,13 +637,13 @@ void AvatarInventory__ClearHand(AvatarInventory* self, int remove)
     case AVATAR_ITEM_JUJU:
         break;
     case ITEM_THWARK:
-        Avatar__ShowWeaponBone((char*)self->avatar, WEAPON_THWARK, 0);
+        Avatar__ShowWeaponBone(self->avatar, WEAPON_THWARK, 0);
         break;
     case ITEM_BOLAS:
-        Avatar__ShowWeaponBone((char*)self->avatar, WEAPON_BOLAS, 0);
+        Avatar__ShowWeaponBone(self->avatar, WEAPON_BOLAS, 0);
         break;
     case ITEM_CLAWS:
-        Avatar__ShowWeaponBone((char*)self->avatar, WEAPON_CLAWS, 0);
+        Avatar__ShowWeaponBone(self->avatar, WEAPON_CLAWS, 0);
         break;
     case ITEM_SUN_SPRITE:
     case ITEM_MAGIC_SPHERE:
@@ -687,7 +687,7 @@ int AvatarInventory__SetHandItem(AvatarInventory* self, U32 item, int flags, int
     case ITEM_THWARK:
         weapon = WEAPON_THWARK;
         EquipWeapon(self, WEAPON_THWARK, 0xF);
-        Avatar__ShowWeaponBone((char*)self->avatar, WEAPON_THWARK, 1);
+        Avatar__ShowWeaponBone(self->avatar, WEAPON_THWARK, 1);
         self->unk_1C4 = ITEM_THWARK;
         break;
     case ITEM_BOLAS:

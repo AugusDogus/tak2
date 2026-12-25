@@ -1256,7 +1256,7 @@ public:
 };
 SIZE_CHECK(SurfSurfRecord, 0x30);
 
-// How an avatar moves on a surface, tables\AvaSurf.tbd (field names original, record type "AvaSurf", vtable 0x8036ADD0).
+// How an avatar moves on a surface, tables\AvaSurf.tbd (field names original, record type "AvaSurf").
 struct AvatarSurface {
     F32 staticCOF;
     F32 dynamicCOF;             // 0x04
@@ -1272,9 +1272,28 @@ struct AvatarSurface {
 };
 SIZE_CHECK(AvatarSurface, 0x2C);
 
+// Vtables 0x8036ADD0 and, for the table side, 0x8036AD50.
+class AvatarSurfaceRecord : public SurfaceRecordOf<AvatarSurface> {
+public:
+    virtual ~AvatarSurfaceRecord();                             // AvatarSurfaceRecord__dtor
+    virtual void AllocateCells(int count);                      // 0x80149E30
+    virtual int ReadProperty(const char* name, int pair);       // 0x80149F3C
+    virtual void WriteProperties(int pair);                     // 0x8014A410
+    virtual void FreeCells();                                   // 0x8014A6CC
+    virtual void GetCellOf(int row, int column, AvatarSurface* out);        // 0x8014A714
+    virtual void SetCellOf(int row, int column, const AvatarSurface* v);    // AvaSurf__SetPairProperties
+    virtual int Save(const char* name);                         // AvaSurf__Save
+    virtual int AddName(const char* name, int isRow);           // AvaSurf__AddName
+    virtual const char* GetTypeName();                          // AvaSurf__GetTypeName, "AvaSurf"
+    virtual int GetVersion();                                   // AvaSurf__GetVersion
+    virtual void RecordTable_v12();                             // 0x8014A710
+};
+SIZE_CHECK(AvatarSurfaceRecord, 0x30);
+
 extern "C" {
 extern GP(CSurfaceTable) gSurfaces;             // the types of the level
 extern GP(SurfacePairMap) gSurfaceMaterials;    // the pairs of these types
 extern SurfSurfRecord lbl_803D3C58;             // its SurfSurf record
+extern GP(AvatarSurfaceRecord) lbl_8040513C;    // how the avatar moves on each pair of avatar and level surface
 }
 #endif

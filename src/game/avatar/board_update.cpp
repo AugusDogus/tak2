@@ -58,7 +58,6 @@ int SayLine(CAvatar*, const char* line, float chance) asm("CAvatar__Say");
 
 extern F32 lbl_80406F8C;                // 180 / pi
 extern S32 lbl_80405F88;                // random seed
-extern GP(char) lbl_8040513C;           // the AvatarSurface records by pairs of surface types
 extern char lbl_803E0370[];             // display shake
 extern char lbl_803A369C[];             // the tricks that count during a boost
 extern S32 lbl_8040514C;                // debug switch, 1: the board stands still and the path of the rail is shown
@@ -117,7 +116,7 @@ static inline bool SameSign(float a, float b)
 }
 
 // Script method: always answers 1.
-extern "C" void GetBoardWallOrientation(AvatarBoardState* self, int thread) { AvatarPushInt((char*)self->avatar, 1, thread); }
+extern "C" void GetBoardWallOrientation(AvatarBoardState* self, int thread) { AvatarPushInt(self->avatar, 1, thread); }
 
 // The end of the ride goes to the script of the level as well.
 void AvatarBoardState::HandleEvent(int id, void* data, CActor* sender)
@@ -144,7 +143,7 @@ void AvatarBoardState::Touch(CActor* other, Contact* contact)
     // Compares the state, not the avatar, so it is always surfaceB.
     if ((void*)this == (void*)contact->b) id = surfaceA;
     else id = surfaceB;
-    AvatarSurface* surface = (AvatarSurface*)AvatarSurfaceRecord__Find(lbl_8040513C, unk_958, id);
+    AvatarSurface* surface = AvatarSurfaceRecord__Find(lbl_8040513C, unk_958, id);
     if (!AvatarBoardState__IsSurfaceFrictionless(this, surface) && AvatarBoardState__IsSurfaceRideable(this, (char*)surface)) return;
     if (AvatarBoardState__IsSurfaceFrictionless(this, surface)) {
         boostTime = 0.0f;
@@ -180,8 +179,8 @@ void AvatarBoardState::Touch(CActor* other, Contact* contact)
         AvatarBoardState__Crash(this, strength * 4.0f);
         Vec3f offset = ToLocal(point - avatar->pos, avatar->rot);
         float yaw = Atan2N(-normal.x, -normal.z);
-        AvatarTrickTracker__DropTrick(tricks, 0.0f, (char*)avatar->input);
-        AvatarTrickTracker__Fail((char*)tricks);
+        AvatarTrickTracker__DropTrick(tricks, 0.0f, avatar->input);
+        AvatarTrickTracker__Fail(tricks);
         AvatarTrickTracker__TurnTo(tricks, 0, 0.0f);
         AvatarTrickTracker__TurnTo(tricks, 1, 0.0f);
         AvatarTrickTracker__TurnTo(tricks, 2, 0.0f);
@@ -373,7 +372,7 @@ void AvatarBoardState::Step(F32 dt)
         AvatarTrickTracker* tricks = &tracker;
         TextItem* text = &scoreText;
         AvatarTrickTracker__Clear(tricks);
-        AvatarTrickTracker__Fail((char*)tricks);
+        AvatarTrickTracker__Fail(tricks);
         CTextItem__SetText(text, "");
         CMenuItem__Draw(text);
         if (avatar->snowSprayEmitter) Emitter__Deactivate((void*)avatar->snowSprayEmitter);
@@ -456,7 +455,7 @@ void AvatarBoardState::Step(F32 dt)
     }
     if (unk_944 == 0) {
         AvatarBoardState__UpdateGrounded(this, dt);
-        CActor__SetAnimScriptVarInt((char*)avatar, "onGround", grounded, 0);
+        CActor__SetAnimScriptVarInt(avatar, "onGround", grounded, 0);
         AvatarBoardState__GetTrickMatrix(this, &m);
         pos = avatar->pos;
         boardUp = m.Up();
@@ -489,7 +488,7 @@ void AvatarBoardState::Step(F32 dt)
         }
         if (boostTime > 0.0f && (int)tracker.lanes != (int)lbl_803A369C) {
             AvatarTrickTracker__ClearTricks(&tracker);
-            AvatarTrickTracker__AddTricks(&tracker, lbl_803A369C);
+            AvatarTrickTracker__AddTricks(&tracker, (BoardTrick**)lbl_803A369C);
             tracker.lanes = lbl_803A369C;
         }
         if (!grounded) {
@@ -505,7 +504,7 @@ void AvatarBoardState::Step(F32 dt)
                 unk_938 = 0.0f;
             }
             AvatarBoardState__UpdateAir(this, ts, dt);
-            AvatarTrickTracker__UpdateInAir(&tracker, dt, &result, (char*)avatar->input);
+            AvatarTrickTracker__UpdateInAir(&tracker, dt, &result, avatar->input);
             AvatarBoardState__ApplyTrickResult(this, &result, dt);
         } else {
             unk_93C = 1;
@@ -518,7 +517,7 @@ void AvatarBoardState::Step(F32 dt)
                     else AvatarTrickTracker__SetAngle(&tracker, Angles(&tracker).y - 180.0f, 1);
                     flipped ^= 1;
                 }
-                AvatarTrickTracker__Land(&tracker, dt, &result, (char*)avatar->input, &pos, &boardUp, &right, &normal, 0);
+                AvatarTrickTracker__Land(&tracker, dt, &result, avatar->input, &pos, &boardUp, &right, &normal, 0);
                 AvatarBoardState__ApplyTrickResult(this, &result, dt);
             }
             // The time of the last jump stays on the screen for 5 seconds.
@@ -538,7 +537,7 @@ void AvatarBoardState::Step(F32 dt)
             }
             airTime = 0.0f;
             AvatarBoardState__UpdateGround(this, ts, dt);
-            AvatarTrickTracker__UpdateOnGround(&tracker, dt, &result, (char*)avatar->input, &pos, &boardUp, &right, &normal);
+            AvatarTrickTracker__UpdateOnGround(&tracker, dt, &result, avatar->input, &pos, &boardUp, &right, &normal);
             AvatarBoardState__ApplyTrickResult(this, &result, dt);
         }
     }

@@ -54,8 +54,8 @@ void AvatarRoamWeb::Begin()
     if (CAvatar__IsInputHeld((char*)avatar, INPUT_JUMP)) flags |= WEB_JUMP_HELD;
     else flags &= ~WEB_JUMP_HELD;
     CAvatar__StartAnimation(avatar, ANIM_WEB, 1, 1, 0, 1);
-    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Upright);
-    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
+    AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Upright);
+    AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
     FindWeb(this);
 }
 

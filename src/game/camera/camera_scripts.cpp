@@ -291,7 +291,7 @@ void Camera__SmoothGetLook(ts_Actor* ts, int thread) {
 void Camera__DisableUserInput() {
     CWorld__SetPlayerControl(gWorld, 0);
     CAvatar* avatar = gWorld->GetPlayer(0);
-    if (avatar) CActor__SetAnimScriptVarInt((char*)avatar, "rollHitWall", 1, 0);
+    if (avatar) CActor__SetAnimScriptVarInt(avatar, "rollHitWall", 1, 0);
 }
 
 void Camera__EnableUserInput() { CWorld__SetPlayerControl(gWorld, 1); }
@@ -299,7 +299,7 @@ void Camera__EnableUserInput() { CWorld__SetPlayerControl(gWorld, 1); }
 void Camera__DisableUserInputMaster() {
     CWorld__SetPlayerControl(gWorld, 0);
     CAvatar* avatar = gWorld->GetPlayer(0);
-    if (avatar) CActor__SetAnimScriptVarInt((char*)avatar, "rollHitWall", 1, 0);
+    if (avatar) CActor__SetAnimScriptVarInt(avatar, "rollHitWall", 1, 0);
     gWorld->inputDisabled = 1;
 }
 

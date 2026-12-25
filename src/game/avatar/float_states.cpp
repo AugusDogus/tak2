@@ -366,21 +366,21 @@ void AvatarFloatKayakState__JumpPressed(AvatarFloatKayakState* self)
 {
     if (self->jumpTime < self->mode->tuning->MinTimeBetweenJumps) return;
     if (self->jumping || self->ducking) return;
-    if (!AvatarGetScriptVarInt((char*)self->avatar, "RR_jump_enabled", 0)) return;
+    if (!AvatarGetScriptVarInt(self->avatar, "RR_jump_enabled", 0)) return;
     FloatingBody* body = &self->mode->body;
     if (body->submersion <= 0.0f) return;
     if (HasHardSurface(self->mode)) {
         float up = self->mode->tuning->JumpReleaseForceScale;
         body->riding = 1;
         AddImpulse(self->mode, self->mode->body.surface.ToLocal(Vec3f(0.0f, up, 0.0f)), gTime.dt);
-        CActor__SetAnimScriptVarInt((char*)self->avatar, "jumpType", 1, 0);
+        CActor__SetAnimScriptVarInt(self->avatar, "jumpType", 1, 0);
         AvatarModeFloat__PlayEvent(self->mode, "Float_JumpTrigger", ANIM_JUMP, 0.0f);
         self->jumpTime = 0.0f;
     } else {
         CurrentAnimation(self->avatar);
         self->jumpTime = 0.0f;
         self->jumping = 1;
-        CActor__SetAnimScriptVarInt((char*)self->avatar, "jumpType", 0, 0);
+        CActor__SetAnimScriptVarInt(self->avatar, "jumpType", 0, 0);
         AvatarModeFloat__PlayEvent(self->mode, "Float_JumpCharge", ANIM_JUMP, 0.0f);
     }
 }
@@ -393,7 +393,7 @@ void AvatarFloatKayakState__JumpReleased(AvatarFloatKayakState* self)
     float up = self->jumpTime * self->mode->tuning->JumpReleaseForceScale / self->mode->tuning->MaxJumpPressTime;
     self->mode->body.riding = 1;
     AddImpulse(self->mode, Vec3f(0.0f, up, 0.0f), gTime.dt);
-    CActor__SetAnimScriptVarInt((char*)self->avatar, "jumpType", 1, 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "jumpType", 1, 0);
     AvatarModeFloat__PlayEvent(self->mode, "Float_JumpTrigger", ANIM_JUMP, 0.0f);
     self->jumpTime = 0.0f;
     self->jumping = 0;

@@ -572,7 +572,7 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
             case PICKUP_TIKI:
                 PersistentData__AddValue(&gGame->persistentData, "tiki", "", Level(), 1);
                 if (PersistentData__TallyDataByNameImpl(&gGame->persistentData, "tiki") == 1)
-                    CActor__SetAnimScriptVarInt((char*)self, "bPostPickupVO", 1, 0);
+                    CActor__SetAnimScriptVarInt(self, "bPostPickupVO", 1, 0);
                 break;
             case PICKUP_BOLA_HEAD:
                 PersistentData__AddValue(&gGame->persistentData, "bolahead", "", Level(), 1);
@@ -717,7 +717,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         if (dying && holdCount <= 0) removed = true;
         if (!removed) {
             CAvatar__Say((char*)this, "fall_to_death", 1.0f);
-            CActor__SetAnimScriptVarInt((char*)this, "falling_to_death", 1, 0);
+            CActor__SetAnimScriptVarInt(this, "falling_to_death", 1, 0);
         }
         if (held) state->HandleEvent(id, held, sender);
         else state->HandleEvent(id, 0, sender);

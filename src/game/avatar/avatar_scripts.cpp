@@ -290,10 +290,10 @@ void Avatar__SetAnim2ThwarkState(ts_Actor* ts, int thread) {
     CAvatar* avatar = PopAvatar(ts, thread);
     int state = ts_PopInt(ts, thread);
     if (!state) {
-        int emitter = AvatarGetScriptVarInt((char*)avatar, "thwarkChargeEmitterHandle", 0);
+        int emitter = AvatarGetScriptVarInt(avatar, "thwarkChargeEmitterHandle", 0);
         if (emitter) {
             Attacher__FreeById((void*)emitter);
-            CActor__SetAnimScriptVarInt((char*)avatar, "thwarkChargeEmitterHandle", 0, 0);
+            CActor__SetAnimScriptVarInt(avatar, "thwarkChargeEmitterHandle", 0, 0);
         }
     }
     Avatar__SetThwarkState(avatar, state);
@@ -519,7 +519,7 @@ void Avatar__SetAnimScriptVarInt(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     int value = ts_PopInt(ts, thread);
-    CActor__SetAnimScriptVarInt((char*)gWorld->GetPlayer(0), name, value, 0);
+    CActor__SetAnimScriptVarInt(gWorld->GetPlayer(0), name, value, 0);
 }
 
 }

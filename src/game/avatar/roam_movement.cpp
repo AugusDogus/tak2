@@ -143,12 +143,12 @@ AvatarState* AvatarModeRoam::Begin()
         else NEXT_STATE(this) = &standard;
     }
     CURRENT_STATE(this) = NEXT_STATE(this);
-    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "onGround", Bool(onGround), 0);
-    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "underControl", Bool(underControl), 0);
+    CActor__SetAnimScriptVarInt((CAvatar*)avatar, "onGround", Bool(onGround), 0);
+    CActor__SetAnimScriptVarInt((CAvatar*)avatar, "underControl", Bool(underControl), 0);
     AvatarSetScriptVarFloat(avatar, "turnRate", 0.0f, 0);
     AvatarSetScriptVarFloat(avatar, "longitudinalSpeed", 0.0f, 0);
     AvatarSetScriptVarFloat(avatar, "verticalSpeed", 0.0f, 0);
-    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "jujuOn", 0, 0);
+    CActor__SetAnimScriptVarInt((CAvatar*)avatar, "jujuOn", 0, 0);
     unk_2958 = 0;
     CURRENT_STATE(this)->Begin();
     CURRENT_STATE(this)->moving = 0;
@@ -172,13 +172,13 @@ void AvatarModeRoam::End()
     CAvatar__SetNoCollideActor((char*)(CAvatar*)avatar, 0);
     avatar->ignoreActor = 0;
     Avatar__SetThwarkState(avatar, 0);
-    Avatar__ShowWeaponBone((char*)(CAvatar*)avatar, 3, 0);
-    int emitter = AvatarGetScriptVarInt((char*)(CAvatar*)avatar, "thwarkChargeEmitterHandle", 0);
+    Avatar__ShowWeaponBone((CAvatar*)avatar, 3, 0);
+    int emitter = AvatarGetScriptVarInt((CAvatar*)avatar, "thwarkChargeEmitterHandle", 0);
     if (emitter != 0) {
         Attacher__FreeById((void*)emitter);
-        CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "thwarkChargeEmitterHandle", 0, 0);
+        CActor__SetAnimScriptVarInt((CAvatar*)avatar, "thwarkChargeEmitterHandle", 0, 0);
     }
-    Avatar__ResetBolas((char*)(CAvatar*)avatar);
+    Avatar__ResetBolas((CAvatar*)avatar);
 }
 
 int AvatarModeRoam::WantsControl() { return 1; }
@@ -194,8 +194,8 @@ AvatarState* AvatarModeRoam::Continue()
             onGround = 0;
             AvatarModeRoam__SetGround(this, 0);
             unk_2830 = 0.0f;
-            CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "onGround", 0, 0);
-            CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "underControl", 0, 0);
+            CActor__SetAnimScriptVarInt((CAvatar*)avatar, "onGround", 0, 0);
+            CActor__SetAnimScriptVarInt((CAvatar*)avatar, "underControl", 0, 0);
             NEXT_STATE(this) = &goTo;
         }
         target.kind = 0;
@@ -234,8 +234,8 @@ static inline float BoneHeight(CAvatar* a, int bone) { return CActor__GetBoneEnd
 // (unk_28D8, unk_28DC is the change). The lift is only used while unk_28D4 is set.
 void AvatarModeRoam__UpdateScriptLimits(AvatarModeRoam* self)
 {
-    self->unk_281C = !AvatarGetScriptVarInt((char*)(CAvatar*)self->avatar, "rotationAllowed", 0);
-    self->unk_2820 = !AvatarGetScriptVarInt((char*)(CAvatar*)self->avatar, "translationAllowed", 0);
+    self->unk_281C = !AvatarGetScriptVarInt((CAvatar*)self->avatar, "rotationAllowed", 0);
+    self->unk_2820 = !AvatarGetScriptVarInt((CAvatar*)self->avatar, "translationAllowed", 0);
     self->unk_28BC = self->onGround;
     float lift = 0.0f;
     if (self->unk_28D4) {

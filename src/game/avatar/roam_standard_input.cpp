@@ -344,7 +344,7 @@ void AvatarRoamStandard__JumpAtMount(AvatarRoamStandard* self)
 // Dash in the air, only out of a jump that still rises fast enough.
 void AvatarRoamStandard__MidAirDash(AvatarRoamStandard* self)
 {
-    if (Avatar__GetThwarkState((char*)self->avatar)) return;
+    if (Avatar__GetThwarkState(self->avatar)) return;
     if (!self->canDoubleJump) return;
     AvatarModeRoam* mode = self->mode;
     int onGround = mode->onGround;

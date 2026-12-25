@@ -40,9 +40,9 @@ enum {
     kRightFoot = 2
 };
 
-static inline int SurfaceType(AvatarModeRoam* self) { return AvatarRoamTuning__GetFootEffect((char*)&self->tuning, self->surface); }
-static inline void PushResult(CAvatar* avatar, int value, int thread) { AvatarPushInt((char*)avatar, value, thread); }
-static inline int PopInt(CAvatar* avatar, int thread) { return AvatarPopInt((char*)avatar, thread); }
+static inline int SurfaceType(AvatarModeRoam* self) { return AvatarRoamTuning__GetFootEffect(&self->tuning, self->surface); }
+static inline void PushResult(CAvatar* avatar, int value, int thread) { AvatarPushInt(avatar, value, thread); }
+static inline int PopInt(CAvatar* avatar, int thread) { return AvatarPopInt(avatar, thread); }
 static inline void SpawnEffect(const char* name, Vec3f* pos, float scale)
 {
     ParticleEffect__Spawn(name, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, scale, 0, -1, 0, 0);

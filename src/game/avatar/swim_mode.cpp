@@ -91,7 +91,7 @@ void AvatarModeSwim__SetStateIndex(AvatarModeSwim* self, int state);
 void AvatarModeSwim__TrackWaterLevel(AvatarModeSwim* self);
 void AvatarModeSwim__BeginStep(AvatarModeSwim* self);
 void AvatarModeSwim__Step(AvatarModeSwim* self, float dt);
-void AvatarModeSwim__EndStep(AvatarModeSwim* self);
+void AvatarModeSwim__EndStep(AvatarModeSwim* self, float dt);
 }
 
 static inline int Cast(CQueryXZ& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
@@ -399,7 +399,7 @@ void AvatarModeSwim__Step(AvatarModeSwim* self, float dt)
 
 // End of a time step: finds the surface again. Out of the water it is taken to be as far above the feet as before (at least
 // SurfaceThreshold). Also ends SWIM_DIVING when the avatar is deep enough or rises.
-void AvatarModeSwim__EndStep(AvatarModeSwim* self)
+void AvatarModeSwim__EndStep(AvatarModeSwim* self, float dt)
 {
     S32 wet;
     self->avatar->inWater->Get(&wet);
@@ -430,7 +430,7 @@ void AvatarModeSwim::Hit(const Vec3f&, const Vec3f&, int, int, int, float, float
     if (avatar->healthState <= HEALTH_LOW && avatar->ts->threads[0]->label != ANIM_RESPAWNED) {
         CAvatar__AdjustHealth(avatar, -power);
         PlayHitVoiceOver((char*)avatar);
-        CActor__SetAnimScriptVarInt((char*)avatar, "swimCommand", SWIM_COMMAND_HURT, 0);
+        CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_COMMAND_HURT, 0);
     }
 }
 
@@ -636,7 +636,7 @@ void AvatarSwimState::BeginStep(F32) { AvatarModeSwim__BeginStep(mode); }
 
 void AvatarSwimState::Step(F32 dt) { AvatarModeSwim__Step(mode, dt); }
 
-void AvatarSwimState::EndStep(F32) { AvatarModeSwim__EndStep(mode); }
+void AvatarSwimState::EndStep(F32 dt) { AvatarModeSwim__EndStep(mode, dt); }
 
 void AvatarSwimState::AfterSteps() {}
 

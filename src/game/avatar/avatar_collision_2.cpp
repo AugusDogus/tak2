@@ -35,10 +35,10 @@ extern "C" {
 // Script method: a new box from the script stack, bottom, top, half width and front (the back is the same). It is used at once.
 void UpdateCollision_8011D3C0(AvatarTuning* self, int thread)
 {
-    self->collisionGoal.bottom = AvatarPopFloat((char*)self->avatar, thread);
-    self->collisionGoal.top = AvatarPopFloat((char*)self->avatar, thread);
-    self->collisionGoal.halfWidth = AvatarPopFloat((char*)self->avatar, thread);
-    float front = AvatarPopFloat((char*)self->avatar, thread);
+    self->collisionGoal.bottom = AvatarPopFloat(self->avatar, thread);
+    self->collisionGoal.top = AvatarPopFloat(self->avatar, thread);
+    self->collisionGoal.halfWidth = AvatarPopFloat(self->avatar, thread);
+    float front = AvatarPopFloat(self->avatar, thread);
     self->collisionGoal.front = front;
     self->collisionGoal.back = -front;
     self->collisionNow = self->collisionGoal;

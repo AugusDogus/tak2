@@ -56,7 +56,7 @@ void AvatarModeSwim::Init()
     avatar->waterMaterial = &waterMaterial;
     Bind(waterFlow, this, &AvatarModeSwim::ComputeWater);
     avatar->waterFlow = &waterFlow;
-    AvatarSwimTuning__Register((char*)&tuning, (char*)&avatar->tuning);
+    AvatarSwimTuning__Register(&tuning, &avatar->tuning);
     depth = 3.0f;
     surface.AvatarSwimSurface::Init();
     submerged.AvatarSwimSubmerged::Init();

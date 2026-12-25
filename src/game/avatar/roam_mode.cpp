@@ -133,7 +133,7 @@ void AvatarModeRoam::Init()
     control.Init(this, &AvatarModeRoam::ComputeControl);
     avatar->control = &control;
     SetControl(avatar, 1);
-    AvatarRoamTuning__Register((char*)&tuning, (char*)&avatar->tuning);
+    AvatarRoamTuning__Register(&tuning, &avatar->tuning);
     standard.AvatarRoamStandard::Init();
     sheep.AvatarRoamSheep::Init();
     carry.AvatarRoamBoomDust::Init();
@@ -353,11 +353,11 @@ void AvatarModeRoam::Place(Vec3f* pos, float heading)
     AvatarGoal none;
     none.kind = 0;
     SetGoal(avatar->goal, none);
-    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "onGround", Bool(onGround), 0);
+    CActor__SetAnimScriptVarInt((CAvatar*)avatar, "onGround", Bool(onGround), 0);
     AvatarSetScriptVarFloat(avatar, "turnRate", 0.0f, 0);
     AvatarSetScriptVarFloat(avatar, "longitudinalSpeed", 0.0f, 0);
     AvatarSetScriptVarFloat(avatar, "verticalSpeed", 0.0f, 0);
-    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "underControl", 1, 0);
+    CActor__SetAnimScriptVarInt((CAvatar*)avatar, "underControl", 1, 0);
     SetNextState(this, &standard);
     OFF(AvatarRoamState*, this, 0x63C)->Place(pos, heading);
 }

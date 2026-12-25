@@ -24,16 +24,17 @@ int Avatar__CanUseThwark(CAvatar* self);
 void Avatar__ShowWeaponBone(CAvatar* self, int weapon, int show);
 int Avatar__GetThwarkBone(CAvatar* self);
 
-// Makes a function callable from the scripts. Declared with a result that it does not set, like the next one.
-int AvatarRegisterScriptFunction(CAvatar* self, void* function, const char* name, int arg)
+// Makes a function callable from the scripts; it gets the owner as its last argument. `unused` is always 0. Like the
+// next one it is declared int and returns nothing.
+int AvatarRegisterScriptFunction(CAvatar* self, void* function, const char* name, void* owner, int unused)
 {
-    ts_RegisterNative(function, name, arg);
+    ts_RegisterNative(function, name, (int)owner);
 }
 
 // The same for a method, called through a functor.
-int AvatarRegisterScriptMethod(CAvatar* self, void* functor, const char* name)
+int AvatarRegisterScriptMethod(CAvatar* self, Functor* method, const char* name, int unused)
 {
-    ts_RegisterNative((void*)MemberFunctorCallback, name, (int)functor);
+    ts_RegisterNative((void*)MemberFunctorCallback, name, (int)method);
 }
 
 // Script stack and variables of the avatar.

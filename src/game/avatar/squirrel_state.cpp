@@ -146,7 +146,7 @@ void AvatarRoamSquirrel__Flap(AvatarRoamSquirrel* self)
         self->unk_1F8 = 0;
         self->unk_1F0 = 0.0f;
     }
-    CActor__SetAnimScriptVarInt((char*)self->avatar, "squirrelFlap", 1, 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "squirrelFlap", 1, 0);
     float lift = self->meter;
     if (lift <= 0.0f) {
         self->meter = self->mode->tuning.LiftTargetStep;
@@ -180,7 +180,7 @@ void AvatarRoamSquirrel__OnJumpPressed(AvatarRoamSquirrel* self)
         self->shownMeter = lift;
         self->savedMeter = lift;
         self->unk_1F0 = tuning->FlapTime;
-        CActor__SetAnimScriptVarInt((char*)self->avatar, "squirrelFlap", 1, 0);
+        CActor__SetAnimScriptVarInt(self->avatar, "squirrelFlap", 1, 0);
     } else {
         CAvatar__StartAnimation(avatar, ANIM_GLIDE, 0, 0, 0, 1);
         self->unk_1F8 = 1;
@@ -250,8 +250,8 @@ void AvatarRoamSquirrel::Begin()
     roam->toesRightBone = right;
     startTime = gTime.prevTime;
     unk_1F8 = 0;
-    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Squirrel);
-    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.SquirrelAir);
+    AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Squirrel);
+    AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.SquirrelAir);
     avatar->squirrelMeter->Get(&meter);
     float lift = meter;
     shownMeter = lift;
@@ -261,20 +261,20 @@ void AvatarRoamSquirrel::Begin()
     unk_21C = 0;
     if (mode->onGround) {
         unk_1FC = 1;
-        CActor__SetAnimScriptVarInt((char*)avatar, "squirrelFlap", 0, 0);
+        CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 0, 0);
         unk_1F0 = 0.0f;
     } else {
         unk_1FC = 0;
         if (ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)avatar), 0, 0)) {
             unk_1F0 = 0.0f;
-            CActor__SetAnimScriptVarInt((char*)avatar, "squirrelFlap", 1, 0);
+            CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
         } else {
             unk_1F0 = mode->tuning.FlapTime;
-            CActor__SetAnimScriptVarInt((char*)avatar, "squirrelFlap", 1, 0);
+            CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
         }
     }
     CAvatar__SetInputMap(avatar, &inputs);
-    CActor__SetAnimScriptVarInt((char*)avatar, "underControl", 1, 0);
+    CActor__SetAnimScriptVarInt(avatar, "underControl", 1, 0);
     CAvatar__StartAnimation(avatar, ANIM_STAND, 1, 1, 0, 1);
     {
         LazyValueBase* control = avatar->control;
@@ -339,9 +339,9 @@ void AvatarRoamSquirrel::AfterSteps()
                 unk_1F0 = 0.0f;
                 if (avatar->Protagonist_v41()->y < 0.0f) {
                     if (AvatarInput__IsHeld((char*)avatar->input, INPUT_JUMP)) {
-                        CActor__SetAnimScriptVarInt((char*)avatar, "squirrelFlap", 1, 0);
+                        CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
                     } else {
-                        CActor__SetAnimScriptVarInt((char*)avatar, "squirrelFlap", 0, 0);
+                        CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 0, 0);
                         unk_1F8 = 0;
                     }
                 }
@@ -367,7 +367,7 @@ void AvatarRoamSquirrel::AfterSteps()
             meter = mode->tuning.LiftTargetMin;
             shownMeter = 0.0f;
             savedMeter = 0.0f;
-            CActor__SetAnimScriptVarInt((char*)avatar, "squirrelFlap", 0, 0);
+            CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 0, 0);
             unk_1F0 = 0.0f;
             CAvatar__UseGlideCamera(avatar, 0);
             if (unk_1F8) unk_1F8 = 0;
@@ -416,12 +416,12 @@ void AvatarRoamSquirrel__OnStick(AvatarRoamSquirrel* self, float x, float y)
     if (self->unk_21C) return;
     AvatarModeRoam* mode = self->mode;
     if (mode->onGround) {
-        AvatarRoamState__OnStick((char*)self, x, y);
+        AvatarRoamState__OnStick(self, x, y);
     } else if (self->unk_1F8) {
         self->unk_1F4 = x;
-        AvatarRoamState__SteerFromStick((char*)self, x, y, mode->tuning.SquirrelMaxFlapSpeed);
+        AvatarRoamState__SteerFromStick(self, x, y, mode->tuning.SquirrelMaxFlapSpeed);
     } else {
-        AvatarRoamState__SteerFromStick((char*)self, x, y, mode->tuning.SquirrelMaxGlideSpeed);
+        AvatarRoamState__SteerFromStick(self, x, y, mode->tuning.SquirrelMaxGlideSpeed);
     }
 }
 

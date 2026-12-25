@@ -100,7 +100,7 @@ int AvatarRoamStandard__MatchCombo(AvatarRoamStandard* self, S32* buttons, int c
 
 static inline int Animation(CAvatar* avatar, int thread) { return (S16)ts_GetCurrentScript((char*)avatar->ts, thread); }
 static inline int HasControl(CAvatar* avatar) { return CAvatar__IsControlEnabled((char*)avatar); }
-static inline int GetThwarkState(CAvatar* avatar) { return Avatar__GetThwarkState((char*)avatar); }
+static inline int GetThwarkState(CAvatar* avatar) { return Avatar__GetThwarkState(avatar); }
 
 static inline bool HasJuju(CAvatar* avatar, float cost) { return AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) >= cost; }
 static inline void SpendJuju(CAvatar* avatar, float cost) { AvatarInventory__PayJuju(avatar->inventory, 0, cost); }

@@ -4,24 +4,6 @@
 #include "game/collision.h"
 #include "game/offset.h"
 
-// Record type "AvaSurf", vtables 0x8036ADD0 and 0x8036AD50.
-class AvatarSurfaceRecord : public SurfaceRecordOf<AvatarSurface> {
-public:
-    virtual ~AvatarSurfaceRecord();                             // slot 0, 0x80149D4C
-    virtual void AllocateCells(int count);                      // slot 1, 0x80149E30
-    virtual int ReadProperty(const char* name, int pair);       // slot 2, 0x80149F3C
-    virtual void WriteProperties(int pair);                     // slot 3, 0x8014A410
-    virtual void FreeCells();                                   // slot 4, 0x8014A6CC
-    virtual void GetCellOf(int row, int column, AvatarSurface* out);        // 0x8014A714
-    virtual void SetCellOf(int row, int column, const AvatarSurface* v);    // 0x8014A7C4
-    virtual int Save(const char* name);                         // 0x8014A8CC
-    virtual int AddName(const char* name, int isRow);           // 0x8014A8C4
-    virtual const char* GetTypeName();                          // 0x80182C0C
-    virtual int GetVersion();                                   // 0x80182C18
-    virtual void RecordTable_v12();                             // 0x8014A710
-};
-SIZE_CHECK(AvatarSurfaceRecord, 0x30);
-
 extern "C" {
 extern char lbl_8037B8C0[];     // vtable of SurfaceRecord
 extern char lbl_8036ADD0[];     // vtables of AvatarSurfaceRecord

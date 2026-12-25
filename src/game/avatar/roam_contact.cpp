@@ -154,7 +154,7 @@ void AvatarModeRoam__EndStep(AvatarModeRoam* self, float dt)
     }
     if (self->avatar->powerLevel > 0 && self->onGround && AvatarInventory__WantsPower(self->avatar->inventory) &&
         !(self->avatar->inventory->guise >= AVATAR_ITEM_BEAR && self->avatar->inventory->guise <= AVATAR_ITEM_BOAR)) {
-        float share = self->goalSpeed / AvatarRoamTuning__GetMaxSpeed((char*)&self->tuning, self->surface, self->onGround);
+        float share = self->goalSpeed / AvatarRoamTuning__GetMaxSpeed(&self->tuning, self->surface, self->onGround);
         AvatarInventory__PayJuju(self->avatar->inventory, 0, self->avatar->tuning.jujuMoveCostPerSecond * self->unk_28E4 * share);
     }
 }
@@ -181,7 +181,7 @@ void AvatarModeRoam__AfterSteps(AvatarModeRoam* self)
         if (!(volume <= 2.0f)) {
             volume = volume * 0.1f + 0.2f;
             Limit(volume, 0.0f, 1.0f);
-            AvatarModeRoam__PlayLandSound(self, AvatarRoamTuning__GetFootEffect((char*)&self->tuning, self->surface), volume);
+            AvatarModeRoam__PlayLandSound(self, AvatarRoamTuning__GetFootEffect(&self->tuning, self->surface), volume);
         }
     }
     OFF(AvatarRoamState*, self, 0x638)->moving = 0;
@@ -462,7 +462,7 @@ void AvatarModeRoam__Hit(AvatarModeRoam* self, const Vec3f* pos, const Vec3f* di
         if (self->flea.step > 1) return;
         AvatarModeRoam__StartStandard(self);
     }
-    if (Avatar__GetThwarkState((char*)self->avatar) != 0) Avatar__SetThwarkState(self->avatar, 0);
+    if (Avatar__GetThwarkState(self->avatar) != 0) Avatar__SetThwarkState(self->avatar, 0);
     if (U32 emitter = GetScriptInt(self->avatar, "thwarkChargeEmitterHandle", 0)) {
         StopEffect(emitter);
         SetScriptInt(self->avatar, "thwarkChargeEmitterHandle", 0, 0);

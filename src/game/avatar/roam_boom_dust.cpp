@@ -84,8 +84,8 @@ void AvatarRoamBoomDust::Begin()
     slowed = 0;
     CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | 0xDE, 0, avatar, (EventHandler*)(CSimple*)(CActor*)carried);
     CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0xFB, 0, 0, 0);
-    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Sheep);
-    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
+    AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Sheep);
+    AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
 }
 
 // A barrel that is still carried breaks.
@@ -171,7 +171,7 @@ void AvatarRoamBoomDust::Think()
             query.Above(carried->pos, 0.25f);
             if (CastQuery(&query)) {
                 if (carried->pos.y - 0.1f < query.end.y) {
-                    int sound = AvatarRoamTuning__GetFootEffect((char*)&mode->tuning, mode->surface);
+                    int sound = AvatarRoamTuning__GetFootEffect(&mode->tuning, mode->surface);
                     AvatarModeRoam__PlayLandSound(mode, sound, 0.5f);
                 }
             }

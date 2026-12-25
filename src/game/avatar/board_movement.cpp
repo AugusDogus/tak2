@@ -11,7 +11,6 @@
 
 extern "C" {
 extern F32 lbl_80406F8C;                    // 180 / pi
-extern GP(char) lbl_8040513C;               // the record with the AvatarSurface of each pair of avatar and level surface
 extern Vec3f normalSum asm("lbl_803BF7AC");
 extern S32 normalSumIsSet asm("lbl_80405BB0");
 
@@ -77,7 +76,7 @@ static inline int SameSign(float a, float b)
 }
 static inline AvatarSurface* FindSurface(AvatarBoardState* s, int type)
 {
-    return (AvatarSurface*)AvatarSurfaceRecord__Find(lbl_8040513C, s->unk_958, type);
+    return AvatarSurfaceRecord__Find(lbl_8040513C, s->unk_958, type);
 }
 static inline void SetVolume(S32 sound, float volume) { Sound__SetHandleVolume(sound, volume); }
 
@@ -442,7 +441,7 @@ void AvatarBoardState__ProbeGroundPoints(AvatarBoardState* s)
             GROUND_NORMALS(s)[i] = hit.normal;
             s->groundDistances[i] = height;
             s->groundPoints[i] = hit.pos;
-            const char* name = (const char*)AvatarSurfaceRecord__GetSurfaceName(lbl_8040513C, hit.surface);
+            const char* name = AvatarSurfaceRecord__GetSurfaceName(lbl_8040513C, hit.surface);
             if (name && !strcasecmp(name, "crash")) s->crash = 1;
         } else {
             s->groundDistances[i] = kNoGround;

@@ -252,7 +252,7 @@ void AvatarModeRope::End()
 {
     AvatarModeRope__ReleaseRope(this);
     SfxLoop__Stop(&sound);
-    AvatarRopeState__StopSound((char*)&state);
+    AvatarRopeState__StopSound(&state);
     CGameMgr__ShowHint((char*)&gGame->hints, HINT_NONE, 0.0f, 0);
     RestoreCamera(avatar->camera, this);
     CAvatar__SetNoCollideActor((char*)avatar, 0);
@@ -674,7 +674,7 @@ void RopeSwingState(AvatarModeRope* self)
 int AvatarModeRope__GetSwingState(AvatarModeRope* self)
 {
     if (!self->state.stopped) return ROPE_NO_SWING;
-    int old = AvatarGetScriptVarInt((char*)(CAvatar*)self->avatar, "curSwingState", 0);
+    int old = AvatarGetScriptVarInt((CAvatar*)self->avatar, "curSwingState", 0);
     Vec3f face, vel, above, whole;
     above = self->rope->chain.Pos(0) - self->rope->chain.Pos(self->segment);
     float slope = Atan2N(LenXZ(above), above.y) * lbl_80406F8C;
@@ -725,7 +725,7 @@ void AvatarModeRope::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, in
     }
     if (!(avatar->health - power > 0.0f)) {
         unk_74 = 10.0f;
-        AvatarRopeState__LockClimb((char*)&state);
+        AvatarRopeState__LockClimb(&state);
     } else {
         CAvatar__AdjustHealth(avatar, -power);
         CAvatar__Say((char*)(CAvatar*)avatar, "hit_grunt", 1.0f);
@@ -848,7 +848,7 @@ void AvatarRopeState::Begin()
     PlaySoundAt("grab_object", avatar, 0);
 }
 
-void AvatarRopeState::Think() { AvatarRopeState__Swing((int)this); }
+void AvatarRopeState::Think() { AvatarRopeState__Swing(this); }
 
 static inline int CurrentAnimation(CAvatar* avatar) { return avatar->ts->threads[TS_THREAD_ANIM]->label; }
 

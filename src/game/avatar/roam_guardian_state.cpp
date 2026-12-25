@@ -95,10 +95,10 @@ void AvatarRoamGuardian::Begin()
     handleBones[0] = mode->toesLeftBone;
     handleBones[1] = mode->toesRightBone;
     SetToes(mode, avatar->leftFootBone, avatar->rightFootBone);
-    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Guardian);
-    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
+    AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Guardian);
+    AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
     CAvatar__SetInputMap(avatar, &inputs);
-    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "underControl", 1, 0);
+    CActor__SetAnimScriptVarInt((CAvatar*)avatar, "underControl", 1, 0);
     CAvatar__StartAnimation(avatar, ANIM_START, 1, 1, 0, 1);
     {
         LazyValueBase* control = avatar->control;
@@ -217,7 +217,7 @@ void AvatarRoamGuardian__OnStick(AvatarRoamGuardian* self, float x)
     Vec3f stick(x, 0.0f, 0.0f);
     float heading = Avatar__GetInputAngleRadians(stick.x, 0.0f);
     float speed = stick.Length();
-    speed *= AvatarRoamTuning__GetMaxSpeed((char*)&self->mode->tuning, self->mode->surface, self->mode->onGround);
+    speed *= AvatarRoamTuning__GetMaxSpeed(&self->mode->tuning, self->mode->surface, self->mode->onGround);
     SetSpeed(self->mode, 2, speed, heading);        // relative to where the avatar looks
 }
 }

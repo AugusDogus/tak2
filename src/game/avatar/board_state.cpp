@@ -83,7 +83,7 @@ AvatarBoardState::~AvatarBoardState()
     SfxLoop__Stop(&sounds[4]);
     SfxLoop__Stop(&sounds[2]);
     SfxLoop__Stop(&sounds[7]);
-    AvatarTrickTracker__dtor((char*)&tracker, 2);
+    AvatarTrickTracker__dtor(&tracker, 2);
 }
 
 // Puts the avatar at the origin, at rest and without a rotation: the zeroed position also serves as the angles.
@@ -309,7 +309,7 @@ void GetBoardProneOrientation(AvatarBoardState* self, int thread)
     Vec3f end = BoneEnd(self->avatar, self->avatar->spineBone);
     float z = end.z;
     Vec3f start = BoneStart(self->avatar, self->avatar->spineBone);
-    if (z > start.z) AvatarPushInt((char*)(CAvatar*)self->avatar, 1, thread);
-    else AvatarPushInt((char*)(CAvatar*)self->avatar, 0, thread);
+    if (z > start.z) AvatarPushInt((CAvatar*)self->avatar, 1, thread);
+    else AvatarPushInt((CAvatar*)self->avatar, 0, thread);
 }
 }

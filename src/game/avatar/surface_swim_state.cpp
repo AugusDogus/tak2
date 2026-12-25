@@ -137,18 +137,18 @@ static inline bool HasJuju(AvatarInventory* inventory, float amount) { return Av
 // `tuning` always points, so the normal values are lost after the first change of the form.
 void AvatarSwimSurface::Think()
 {
-    AvatarModeSwim__TrackWaterLevel((char*)mode);
+    AvatarModeSwim__TrackWaterLevel(mode);
     if (AvatarInventory__WantsPower(avatar->inventory) != 0 && HasJuju(avatar->inventory, avatar->tuning.jujuMoveCostPerSecond)) {
         AvatarModeSwim* m = mode;
-        AvatarSwimTuning__SetDepths((char*)&m->tuning, (char*)&m->tuning.juju);
+        AvatarSwimTuning__SetDepths(&m->tuning, &m->tuning.juju);
         *tuning = juju;
     } else if (avatar->inventory->guise == AVATAR_ITEM_FROG) {
         AvatarModeSwim* m = mode;
-        AvatarSwimTuning__SetDepths((char*)&m->tuning, (char*)&m->tuning.frog);
+        AvatarSwimTuning__SetDepths(&m->tuning, &m->tuning.frog);
         *tuning = frog;
     } else {
         AvatarSwimTuning* t = &mode->tuning;
-        AvatarSwimTuning__SetDepths((char*)t, (char*)&t->swim);
+        AvatarSwimTuning__SetDepths(t, &t->swim);
         *tuning = swim;
     }
     TuningChanged();
@@ -165,7 +165,7 @@ static inline Vec3f ToLocal(const Mtx33& m, const Vec3f& v)
 // Starts with the forward speed that the avatar has.
 void AvatarSwimSurface::Begin()
 {
-    AvatarSwimTuning__SetLimits((char*)&mode->tuning, (char*)&mode->tuning.swimLimits);
+    AvatarSwimTuning__SetLimits(&mode->tuning, &mode->tuning.swimLimits);
     mode->TuningChanged();
     CAvatar__SetInputMap(avatar, &inputs);
     unk_104 = 0;
@@ -181,7 +181,7 @@ void AvatarSwimSurface::Begin()
     AvatarSwimSurface__ResetSplashTimer(this);
 }
 
-void AvatarSwimSurface::Step(F32 dt) { AvatarModeSwim__Step((int)mode, dt); }
+void AvatarSwimSurface::Step(F32 dt) { AvatarModeSwim__Step(mode, dt); }
 
 // The estimated speed unk_244 goes toward the speed of the current stroke or kick, or toward 0. Swimming with juju power costs
 // juju in proportion to it.
@@ -264,7 +264,7 @@ void CompleteSurfaceStroke(AvatarSwimSurface* self) { AvatarSwimSurface__ChooseP
 // Button handler: starts the jump out of the water. The stick is ignored until CompleteJump.
 void AvatarSwimSurface__StartJump(AvatarSwimSurface* self)
 {
-    CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_JUMP, 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_JUMP, 0);
     self->unk_104 = 1;
 }
 
@@ -348,9 +348,9 @@ void AvatarSwimSurface__ChoosePropulsion(AvatarSwimSurface* self)
         self->unk_24C -= self->tuning->PropulsionThresholdBuffer;
     }
     if (!self->unk_104) {
-        if (self->unk_23C & PROPEL_KICK) CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_KICK, 0);
-        else if (self->unk_23C & PROPEL_STROKE) CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_STROKE, 0);
-        else CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_GLIDE, 0);
+        if (self->unk_23C & PROPEL_KICK) CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_KICK, 0);
+        else if (self->unk_23C & PROPEL_STROKE) CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, 0);
+        else CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_GLIDE, 0);
     }
 }
 }

@@ -95,9 +95,9 @@ void AvatarWeapons__UpdateHits(AvatarWeapons* self)
                         self->hitActors.Add(hit.actor);
                         if (!weapon->def->GetKind()) {
                             MeleeWeapon__PlayHitEffects(weapon, &hit.pos);
-                            CActor__SetAnimScriptVarInt((char*)self->avatar, "meleeWeaponHit", 1, TS_THREAD_ANIM);
+                            CActor__SetAnimScriptVarInt(self->avatar, "meleeWeaponHit", 1, TS_THREAD_ANIM);
                             if (HasSecondAnimation(self->avatar->ts))
-                                CActor__SetAnimScriptVarInt((char*)self->avatar, "meleeWeaponHit", 1, TS_THREAD_ANIM2);
+                                CActor__SetAnimScriptVarInt(self->avatar, "meleeWeaponHit", 1, TS_THREAD_ANIM2);
                             if (self->avatar->hitFlags & 8) Rumble(self->avatar, 456);
                             else if (self->avatar->hitFlags & 2) Rumble(self->avatar, 406);
                             else Rumble(self->avatar, 336);
@@ -197,7 +197,7 @@ void fn_8011E644(AvatarWeapons* self) { AvatarWeapons__Launch(self); }
 
 void WeaponEnableCollision(AvatarWeapons* self, int thread)
 {
-    self->collisionEnabled = AvatarPopInt((char*)self->avatar, thread) != 0;
+    self->collisionEnabled = AvatarPopInt(self->avatar, thread) != 0;
 }
 
 void AvatarWeapons__SetCollisionEnabled(AvatarWeapons* self, int enable) { self->collisionEnabled = enable; }

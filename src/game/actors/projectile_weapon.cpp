@@ -262,7 +262,7 @@ extern "C" void ProjectileWeapon__Update(ProjectileWeapon* self, CActor* owner, 
         unsigned type = WeaponInventory__GetCurrentType(inventory);
         int thwark = 0;
         if (type <= kWeaponLastThwark) thwark = type >= kWeaponFirstThwark;
-        if (thwark && !CActor__IsBoneRenderable(owner, Avatar__GetThwarkBone(owner))) {
+        if (thwark && !CActor__IsBoneRenderable(owner, Avatar__GetThwarkBone(avatar))) {
             AvatarWeapons__Hide(weapons, 0);
             putAway = 1;
             WeaponInventory__Select(inventory, kWeaponNone);

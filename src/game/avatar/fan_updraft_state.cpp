@@ -187,7 +187,7 @@ extern "C" void AvatarUpdraftFan__OnStick(AvatarUpdraftFan_36C490* self, float x
 void AvatarUpdraftFan_36C490::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
-    CActor__SetAnimScriptVarInt((char*)avatar, "underControl", 1, 0);
+    CActor__SetAnimScriptVarInt(avatar, "underControl", 1, 0);
     CAvatar__StartAnimation(avatar, 0x1D00, 1, 1, 0, 1);
     LazyValueBase* control = avatar->control;
     S32 on = 1;

@@ -50,18 +50,18 @@ void AvatarModeFloat::Init()
     case LEVEL_ST1RR1:
     case LEVEL_D_KUALIFIER:
         tuning = &Float;
-        CActor__SetAnimScriptVarInt((char*)avatar, "bUseKayakAnims", 0, 0);
+        CActor__SetAnimScriptVarInt(avatar, "bUseKayakAnims", 0, 0);
         available = 1;
         break;
     case LEVEL_ST1RR2:
     case LEVEL_D_KRASHKOURSE:
         tuning = &Kayak;
-        CActor__SetAnimScriptVarInt((char*)avatar, "bUseKayakAnims", 1, 0);
+        CActor__SetAnimScriptVarInt(avatar, "bUseKayakAnims", 1, 0);
         available = 1;
         break;
     case LEVEL_ST2RR3:
         tuning = &RR3;
-        CActor__SetAnimScriptVarInt((char*)avatar, "bUseKayakAnims", 1, 0);
+        CActor__SetAnimScriptVarInt(avatar, "bUseKayakAnims", 1, 0);
         available = 1;
         break;
     default:

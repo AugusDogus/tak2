@@ -135,7 +135,7 @@ void AvatarRoamBoar::End()
 
 extern "C" {
 // The stick (x, y).
-void AvatarRoamBoar__Stick(AvatarRoamBoar* self, float x, float y) { AvatarRoamState__OnStick((char*)self, x, y); }
+void AvatarRoamBoar__Stick(AvatarRoamBoar* self, float x, float y) { AvatarRoamState__OnStick(self, x, y); }
 
 void fn_8015ADD0(AvatarRoamBoar* self) {}
 }

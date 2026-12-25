@@ -102,7 +102,7 @@ void AvatarRoamChicken__Flap(AvatarRoamChicken* self)
         self->flags &= ~kGliding;
         self->flapTimer = 0.0f;
     }
-    CActor__SetAnimScriptVarInt((char*)self->avatar, "chickenFlap", 1, 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "chickenFlap", 1, 0);
     float lift = self->glideSpeed;
     if (lift <= 0.0f) {
         self->glideSpeed = self->mode->tuning.LiftTargetStep;
@@ -148,7 +148,7 @@ void AvatarRoamChicken__Jump(AvatarRoamChicken* self)
         self->unk_1AC = lift;
         self->unk_1B0 = lift;
         self->flapTimer = tuning->FlapTime;
-        CActor__SetAnimScriptVarInt((char*)self->avatar, "chickenFlap", 1, 0);
+        CActor__SetAnimScriptVarInt(self->avatar, "chickenFlap", 1, 0);
     }
 }
 }
@@ -175,8 +175,8 @@ void AvatarRoamChicken::Begin()
     startTime = gTime.prevTime;
     flags &= ~kCameraHeld;
     flags &= ~kGliding;
-    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Chickensuit);
-    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.ChickenAir);
+    AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Chickensuit);
+    AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.ChickenAir);
     avatar->chickenMeter->Get(&glideSpeed);
     unk_1B0 = unk_1AC = glideSpeed;
     flags &= ~kEggFalling;
@@ -184,7 +184,7 @@ void AvatarRoamChicken::Begin()
         flags |= kOnGround;
         AvatarInputMap* map = &inputs;
         map->handlers[4][0] = &on_150;
-        CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 0, 0);
+        CActor__SetAnimScriptVarInt((CAvatar*)avatar, "chickenFlap", 0, 0);
         flapTimer = 0.0f;
     } else {
         flags &= ~kOnGround;
@@ -192,15 +192,15 @@ void AvatarRoamChicken::Begin()
         map->handlers[4][0] = &on_130;
         if (ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)(CAvatar*)avatar), 0, 0) != 0) {
             flapTimer = 0.0f;
-            CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 1, 0);
+            CActor__SetAnimScriptVarInt((CAvatar*)avatar, "chickenFlap", 1, 0);
         } else {
             flapTimer = mode->tuning.FlapTime;
-            CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 1, 0);
+            CActor__SetAnimScriptVarInt((CAvatar*)avatar, "chickenFlap", 1, 0);
         }
     }
     throwCooldown = 0.0f;
     CAvatar__SetInputMap(avatar, &inputs);
-    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "underControl", 1, 0);
+    CActor__SetAnimScriptVarInt((CAvatar*)avatar, "underControl", 1, 0);
     CAvatar__StartAnimation(avatar, 0x100, 1, 1, 0, 1);
     LazyValueBase* control = avatar->control;
     S32 on;
@@ -227,14 +227,14 @@ void AvatarRoamChicken::AfterSteps()
             flapTimer = mode->tuning.FlapTime;
             flags &= ~kOnGround;
             inputs.handlers[4][0] = &on_130;
-            CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 1, 0);
+            CActor__SetAnimScriptVarInt((CAvatar*)avatar, "chickenFlap", 1, 0);
         } else {
             float dt = gTime.smoothDt;
             if (flapTimer > 0.0f) {
                 flapTimer -= dt;
                 if (flapTimer <= 0.0f) {
                     flapTimer = 0.0f;
-                    CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 0, 0);
+                    CActor__SetAnimScriptVarInt((CAvatar*)avatar, "chickenFlap", 0, 0);
                     flags |= kGliding;
                 }
             }
@@ -270,7 +270,7 @@ void AvatarRoamChicken::AfterSteps()
         glideSpeed = mode->tuning.LiftTargetMin;
         unk_1AC = 0.0f;
         unk_1B0 = 0.0f;
-        CActor__SetAnimScriptVarInt((char*)(CAvatar*)avatar, "chickenFlap", 0, 0);
+        CActor__SetAnimScriptVarInt((CAvatar*)avatar, "chickenFlap", 0, 0);
         flapTimer = 0.0f;
         AvatarRoamChicken__SetCamera(this, 0);
         if (flags & kGliding) flags &= ~kGliding;
@@ -305,9 +305,9 @@ extern "C" {
 void AvatarRoamChicken__Stick(AvatarRoamChicken* self, float x, float y)
 {
     AvatarModeRoam* mode = self->mode;
-    if (mode->onGround) AvatarRoamState__OnStick((char*)self, x, y);
-    else if (self->flags & kGliding) AvatarRoamState__SteerFromStick((char*)self, x, y, mode->tuning.ChickenMaxGlideSpeed);
-    else AvatarRoamState__SteerFromStick((char*)self, x, y, mode->tuning.ChickenMaxFlapSpeed);
+    if (mode->onGround) AvatarRoamState__OnStick(self, x, y);
+    else if (self->flags & kGliding) AvatarRoamState__SteerFromStick(self, x, y, mode->tuning.ChickenMaxGlideSpeed);
+    else AvatarRoamState__SteerFromStick(self, x, y, mode->tuning.ChickenMaxFlapSpeed);
 }
 
 static inline int IsCameraMoved(AvatarRoamChicken* self) { return (self->flags >> 30) & 1; }

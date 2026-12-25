@@ -6,8 +6,6 @@
 #include "game/collision.h"
 #include "game/devices.h"
 
-typedef SurfaceRecordOf<AvatarSurface> AvatarSurfaceRecord;
-
 // Script functions, with the type of the object they are registered with.
 extern "C" {
 void Footprint_mode(AvatarModeRoam* mode) asm("Footprint");

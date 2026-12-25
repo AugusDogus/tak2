@@ -83,8 +83,8 @@ static inline int Animation(CAvatar* avatar) { return (S16)ts_GetCurrentScript((
 static inline bool HasJuju(CAvatar* avatar, float cost) { return AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) >= cost; }
 static inline void SpendJuju(CAvatar* avatar, float cost) { AvatarInventory__PayJuju(avatar->inventory, 0, cost); }
 static inline void SetControl(CAvatar* avatar, int on) { S32 v = on; avatar->control->Set(&v); }
-static inline void SetForm(AvatarRoamTuning& tuning, AvatarRoamForm& form) { AvatarRoamTuning__SetForm((char*)&tuning, (char*)&form); }
-static inline void SetAir(AvatarRoamTuning& tuning, AvatarAirTuning& air) { AvatarRoamTuning__SetAir((char*)&tuning, (char*)&air); }
+static inline void SetForm(AvatarRoamTuning& tuning, AvatarRoamForm& form) { AvatarRoamTuning__SetForm(&tuning, &form); }
+static inline void SetAir(AvatarRoamTuning& tuning, AvatarAirTuning& air) { AvatarRoamTuning__SetAir(&tuning, &air); }
 static inline int OnFlatGround(const AvatarModeRoam* mode) { return mode->onGround && !mode->steep; }
 
 static inline bool IsPast(float now, float time) { return time < now; }

@@ -184,10 +184,10 @@ void AvatarRoamFrog::Begin()
     U8 left = feet->leftFootBone, right = feet->rightFootBone;
     roam->toesLeftBone = left;
     roam->toesRightBone = right;
-    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Frog);
-    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
+    AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Frog);
+    AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
     CAvatar__SetInputMap(avatar, &inputs);
-    CActor__SetAnimScriptVarInt((char*)avatar, "underControl", 1, 0);
+    CActor__SetAnimScriptVarInt(avatar, "underControl", 1, 0);
     CAvatar__StartAnimation(avatar, ANIM_STAND, 1, 1, 0, 1);
     {
         LazyValueBase* control = avatar->control;
@@ -358,7 +358,7 @@ void AvatarRoamFrog__OnStick(AvatarRoamFrog* self, float x, float y)
     switch (self->tonguePhase) {
     case TONGUE_IDLE:
     case TONGUE_RELEASE:
-        AvatarRoamState__OnStick((char*)self, x, y);
+        AvatarRoamState__OnStick(self, x, y);
         break;
     case TONGUE_THROWN:
     case TONGUE_PULL:

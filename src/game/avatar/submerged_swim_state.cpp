@@ -73,7 +73,7 @@ void AvatarSwimSubmerged::TuningChanged()
 void AvatarSwimSubmerged::Begin()
 {
     AvatarInputMap* map = &inputs;
-    AvatarSwimTuning__SetLimits((char*)&mode->tuning, (char*)&mode->tuning.swimLimits);
+    AvatarSwimTuning__SetLimits(&mode->tuning, &mode->tuning.swimLimits);
     mode->TuningChanged();
     CAvatar__SetInputMap(avatar, map);
     F32 x;
@@ -89,11 +89,11 @@ void AvatarSwimSubmerged::Begin()
         unk_1AC = SwimStrokeWindow;
         unk_1E0 = 0.0f;
         unk_1A4 = SWIM_DIVE;
-        CActor__SetAnimScriptVarInt((char*)avatar, "swimCommand", SWIM_STROKE, 0);
+        CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_STROKE, 0);
         CAvatar__StartAnimation(avatar, ANIM_SWIM_DIVE, 1, 1, 0, 1);
     } else {
-        if (CAvatar__IsInputHeld((char*)avatar, INPUT_SWIM)) AvatarSwimSubmerged__StartKick((char*)this);
-        else AvatarSwimSubmerged__StartGlide((char*)this);
+        if (CAvatar__IsInputHeld((char*)avatar, INPUT_SWIM)) AvatarSwimSubmerged__StartKick(this);
+        else AvatarSwimSubmerged__StartGlide(this);
         CAvatar__StartAnimation(avatar, ANIM_SWIM_SUBMERGED, 1, 1, 0, 1);
     }
 }
@@ -116,7 +116,7 @@ void AvatarSwimSubmerged__StartStroke(AvatarSwimSubmerged* self)
     AvatarInputMap* map = &self->inputs;
     map->handlers[INPUT_SWIM][0] = &self->on_134;
     map->handlers[INPUT_SWIM][1] = &self->on_114;
-    CActor__SetAnimScriptVarInt((char*)self->avatar, "swimCommand", SWIM_STROKE, 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, 0);
     self->unk_1A4 = SWIM_STROKE;
     AvatarSwimSubmerged__QueueStroke(self);
 }

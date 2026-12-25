@@ -99,8 +99,8 @@ void AvatarRoamSheep::Begin()
     CFloater__SetPosition(avatar->held, &pos);
     Sheep(avatar)->vel.Zero();
     flags |= SHEEP_STARTED;
-    AvatarRoamTuning__SetForm((char*)&mode->tuning, (char*)&mode->tuning.Sheep);
-    AvatarRoamTuning__SetAir((char*)&mode->tuning, (char*)&mode->tuning.StandardAir);
+    AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Sheep);
+    AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
     Sheep(avatar)->allowDisplace = 0;
     CFloater__SetStationary(avatar->held, 1);
     CCameraMgr* view = avatar->camera;
