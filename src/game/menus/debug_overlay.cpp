@@ -12,7 +12,6 @@
 
 extern "C" {
 extern F32 gSecPerTick;             // average length of a frame in seconds, at most 0.1
-extern S32 lbl_803D6C30[];           // debug display of the shadows
 U32 gPolygonCount = 0;                // polygons since the last full second
 U32 gPolygonsPerSecond = 0;           // polygons of the second before
 U32 gPolygonCountTime = 0;            // time of the last full second, in milliseconds
@@ -137,7 +136,7 @@ void DebugOverlay::Draw() {
                 statLines[3].SetText(CMenuItem__Printf("High:  %d bytes (%s)", highWater, MainHeap__IsLowWaterTracked() ? "On" : "Off"));
             }
         }
-        if (lbl_803D6C30[0]) {
+        if (gRenderSettings.debugShadows) {
             statLines[2].SetText(CMenuItem__Printf("Shadow tris/tris in frustum: %d/%d", gRenderStats.total.shadowTriangles,
                                                   gRenderStats.total.frustumTriangles));
         }

@@ -1109,7 +1109,6 @@ extern "C" {
 extern GP(CCameraMgr) gCameraMgr;         // one per player
 extern FollowCrumb gFollowCrumbs[kNumCrumbs];      // breadcrumbs of the follow camera
 extern GP(Frustum) gCurrentFrustum;          // frustum of the running culling tests
-extern GP(Scene) gCurrentScene[];          // scene being drawn
 extern Vec3f kUpVector;                // y axis, the up vector of most cameras
 // Settings "PlatCam" of the banjo camera
 extern F32 gPlatCamDistance;                  // Distance

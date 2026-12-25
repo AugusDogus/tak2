@@ -3,6 +3,7 @@
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/avatar.h"
+#include "game/chain.h"
 #include "game/effect.h"
 #include "game/engine.h"
 #include "game/impact.h"

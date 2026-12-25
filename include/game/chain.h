@@ -413,6 +413,8 @@ enum {
     kSecondaryModelStale = 2        // the rest lengths are out of date
 };
 
+struct MeshLOD;
+
 // Cloth that hangs from an instance (name from the Sagas source). vtable 0x80384488
 struct SecondaryModel : public RenderEffect {
     GP(ClothDef) def;               // 0x04

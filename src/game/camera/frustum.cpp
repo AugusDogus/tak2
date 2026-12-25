@@ -1,6 +1,7 @@
 // The view volume of a view: building it, moving it to world space, and the culling tests of spheres and boxes against it.
 #include "game/functions.h"
 #include "game/camera.h"
+#include "game/scene.h"
 
 extern "C" {
 Frustum* gCurrentFrustum;
@@ -100,7 +101,7 @@ extern "C" void Frustum__TransformToWorld(Frustum* f, const Mtx44* cameraToWorld
 
 static inline int RejectSphere()
 {
-    Scene* scene = gCurrentScene[0];
+    Scene* scene = gSceneMgr.current;
     if (scene) scene->stats.culledSpheres++;
     return 0;
 }
@@ -236,7 +237,7 @@ testLeft:
     COUNT_OUTSIDE(kPlaneLeft)
     if (i == 8) {
 reject:
-        Scene* scene = gCurrentScene[0];
+        Scene* scene = gSceneMgr.current;
         if (scene) scene->stats.culledBoxes++;
         return 0;
     }

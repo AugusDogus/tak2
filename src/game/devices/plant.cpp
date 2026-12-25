@@ -8,6 +8,7 @@
 #include "game/files.h"
 #include "game/lodbounds.h"
 #include "game/query.h"
+#include "game/scene.h"
 #include "game/script.h"
 #include "game/sound.h"
 #include "game/variables.h"
@@ -17,7 +18,6 @@
 extern "C" {
 extern S32 gShowPlants;                // 0 hides all plants
 extern S32 gRandomSeed;                // random seed
-extern S32 gDrawnFrame[];              // number of the frame
 
 int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
 int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("VarString__Create");
@@ -299,7 +299,7 @@ void CPlant::UpdateModel()
             }
         }
     }
-    if (ts->mixer && chains && ts->info->drawnFrame == gDrawnFrame[0] && gActorLod->ComputeLevel(pos) <= 0 && !outOfSight) {
+    if (ts->mixer && chains && ts->info->drawnFrame == gSceneMgr.frame && gActorLod->ComputeLevel(pos) <= 0 && !outOfSight) {
         Vec3f lo, hi;
         BoneChainSet__GetBounds(chains, &lo, &hi, 0);
         CQueryAabb query;

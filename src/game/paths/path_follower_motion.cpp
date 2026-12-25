@@ -5,13 +5,13 @@
 #include "game/offset.h"
 #include "game/path.h"
 #include "game/query.h"
+#include "game/scene.h"
 #include "game/script.h"
 #include "math/geom.h"
 #include "math/quat.h"
 
 extern "C" {
 extern S32 gRandomSeed;                // random seed
-extern S32 gDrawnFrame[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 
 }
 
@@ -55,7 +55,7 @@ Vec3f PathFollower::DropOnGround()
 {
     Vec3f up(0.0f, 1.0f, 0.0f);
     if (!constantSpeed && dropOnGround) {
-        if (trueGroundTest && actor && actor->ts->info->drawnFrame == gDrawnFrame[0]) {
+        if (trueGroundTest && actor && actor->ts->info->drawnFrame == gSceneMgr.frame) {
             CQueryXZ query;
             query.includeMask = kLayerWorld;
             const RayShape* ray = &query.ray;

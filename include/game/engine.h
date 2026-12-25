@@ -3,9 +3,11 @@
 // The engine object, the application loop, the frame clock, input devices and the profiler.
 #include "port/types.h"
 #include "game/check.h"
+#include "game/offset.h"
 #include "game/sound.h"
 
 class CConsole;
+struct RenderSettings;
 
 // Priority of the global objects without an init_priority attribute, argument of the functions that construct them.
 enum { kDefaultInitPriority = 0xFFFF };
@@ -33,13 +35,12 @@ enum DebugColor {
 
 extern "C" {
 unsigned Timer__GetMilliseconds();               // milliseconds since the start
-extern U8 gSingleStepLength[];             // length of a single step, in 1/60 s
+extern RenderSettings gRenderSettings;       // game/gfx.h
 extern F32 gSecPerTick;               // real length of a frame in seconds, the average of the last 15, at most 0.1
 extern U32 gLastTime;              // result of the last Timer__GetMilliseconds
 extern S32 gUseRecordedTime;              // recorded input is played back: Timer__GetMilliseconds returns gRecordedTime
 extern S32 gRecordedTime;              // recorded time in milliseconds
 extern S32 gRandomSeed;              // seed of the shared random generator, for RandRange and Rand__*
-extern S32 gDrawnFrame[];            // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 }
 
 // The frame clock (descriptive name).
@@ -92,7 +93,7 @@ struct Clock {
         case kPaused:
             stepMs = 0;
             if (singleStep) {
-                stepMs = (U32)(gSingleStepLength[0] * 16.666668f);
+                stepMs = (U32)(OFF(U8, &gRenderSettings, 0x60) * 16.666668f);     // frameRetraces, retraces per frame
                 singleStep = 0;
             }
             break;

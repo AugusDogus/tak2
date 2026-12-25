@@ -8,6 +8,7 @@
 #include "game/light.h"
 #include "game/menu.h"
 #include "game/query.h"
+#include "game/scene.h"
 #include "game/surface_types.h"
 #include "game/world.h"
 
@@ -141,7 +142,7 @@ int CWorld__LoadWeapons(CWorld* self) { return WeaponRegistry__AddLevelWeapons(&
 
 // Frame hook before each scene is drawn: switches to the light of its view.
 int CWorld__SelectViewLighting(CWorld* self) {
-    int view = gCurrentScene[0]->handle;
+    int view = gSceneMgr.current->handle;
     int count = self->numViews;
     int i = 0;
     while (i < count && self->views[i] != view) i++;

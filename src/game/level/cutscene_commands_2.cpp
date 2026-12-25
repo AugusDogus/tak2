@@ -13,6 +13,7 @@
 #include "game/light.h"
 #include "game/lodbounds.h"
 #include "game/path.h"
+#include "game/scene.h"
 #include "game/script.h"
 #include "game/simple.h"
 #include "game/water.h"
@@ -22,7 +23,6 @@
 
 extern "C" {
 extern Vec3f kZeroVector;              // zero
-extern S32 gDrawnFrame[];              // number of the frame that is drawn
 
 void SetCameraEye(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetEye");
 void SetCameraLook(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetLook");
@@ -218,7 +218,7 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
         Vec3f moved = self->actor->pos - oldPos;
         if (LenSq(moved) > 1.0f) BoneChainSet__ResetAll(self->actor->chains);
     }
-    self->actor->ts->info->drawnFrame = gDrawnFrame[0] + 1;
+    self->actor->ts->info->drawnFrame = gSceneMgr.frame + 1;
     return 1;
 }
 

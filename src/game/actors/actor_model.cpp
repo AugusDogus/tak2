@@ -8,6 +8,7 @@
 #include "game/files.h"
 #include "game/lodbounds.h"
 #include "game/model.h"
+#include "game/scene.h"
 #include "game/script.h"
 
 // What SaveRestore saves. The state of the scripts follows at kActorRecordSize.
@@ -35,7 +36,6 @@ SIZE_CHECK(ActorRecord, 0xF4);
 enum { kActorRecordSize = 0x100 };
 
 extern "C" {
-extern S32 gDrawnFrame[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern S32 gDrawActorDebug;                // debug switch: draws the axes and the box of every actor
 extern Mtx44 gIdentityMatrix;              // identity
 
@@ -425,7 +425,7 @@ void CActor::AdvanceAnimation(int force, int fixedStep)
         if (ts->threads[i] && ts->threads[i]->pc) AdvanceScript(ts, i, ticks);
     }
     if (ticks || force) {
-        if (ts->mixer) Animate(ts->mixer, ticks, force, ts->info->drawnFrame == gDrawnFrame[0]);
+        if (ts->mixer) Animate(ts->mixer, ticks, force, ts->info->drawnFrame == gSceneMgr.frame);
     }
     CActor__UpdateSecondaryModels(this, (float)ticks * (1.0f / 300.0f));
     ts->UpdateBounds();
@@ -455,7 +455,7 @@ extern "C" {
 int CActor__GetChainBounds(CActor* self, Vec3f* lo, Vec3f* hi)
 {
     if (!self->active) return 0;
-    if (!(self->chains && self->ts->info->drawnFrame == gDrawnFrame[0]) && !(self->secondaryModels && self->secondaryModels->simulated))
+    if (!(self->chains && self->ts->info->drawnFrame == gSceneMgr.frame) && !(self->secondaryModels && self->secondaryModels->simulated))
         return 0;
     if (self->chains) BoneChainSet__GetBounds(self->chains, lo, hi, 0);
     if (self->secondaryModels) SecondaryModelSet__GetBounds(self->secondaryModels, lo, hi, self->chains != 0);

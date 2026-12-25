@@ -3,6 +3,7 @@
 #include "game/avatar.h"
 #include "game/camera.h"
 #include "game/inline/camera.h"
+#include "game/chain.h"
 #include "game/collision.h"
 #include "game/effect.h"
 #include "game/engine.h"

@@ -7,6 +7,7 @@
 #include "game/events.h"
 #include "game/files.h"
 #include "game/model.h"
+#include "game/scene.h"
 #include "game/script.h"
 #include "game/world.h"
 #include "math/geom.h"
@@ -22,7 +23,6 @@ struct EdgePoints { Vec3f at[2]; };     // one point on each cable
 extern "C" {
 extern S32 gRandomSeed;                // random seed
 extern Mat33 kQuarterTurnY;              // rotation by 90 degrees about y
-extern S32 gDrawnFrame[];              // number of the current frame
 // Point and direction of the curve at t from 0 to 1. Not an inline function with a cast: that gives other code.
 void EvaluateCurve(const HangingCurve* curve, Vec3f* point, Vec3f* direction, float t) asm("BezierCurve__Evaluate");
 }
@@ -584,7 +584,7 @@ void CSuspensionBridge::ProtagonistOff(CActor* who)
 // The wind moves the bridge while it is drawn and within 35 units of a camera.
 void CSuspensionBridge::PreUpdate()
 {
-    if (windScale != 0.0f && ts->info->drawnFrame == gDrawnFrame[0] && gActorLod->GetNearestCameraDistance(&pos) < 1225.0f) {
+    if (windScale != 0.0f && ts->info->drawnFrame == gSceneMgr.frame && gActorLod->GetNearestCameraDistance(&pos) < 1225.0f) {
         moving = 1;
         windy = 1;
     } else

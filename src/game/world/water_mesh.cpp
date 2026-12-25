@@ -4,16 +4,13 @@
 #include "game/lodbounds.h"
 #include "game/path.h"
 #include "game/query.h"
+#include "game/scene.h"
 #include "game/water.h"
 #include "game/inline/render_effect.h"
 #include "game/inline/water_helpers.h"
 
 // Size of a Material with six stages, without padding at its end.
 enum { kMaterialSize = 6 + 6 * sizeof(MaterialStage) };
-
-extern "C" {
-extern S32 gDrawnFrame[];          // number of the current frame
-}
 
 extern "C" {
 // Spreads the surface between the two paths of its settings; 0 if one is missing.
@@ -649,7 +646,7 @@ void WaterMesh__Update(WaterMesh* self, float dt, Mtx44* view)
 {
     if (!self->cells) return;
     if (self->flags & kWaterMesh_NoUpdate) return;
-    if (self->instance->info->drawnFrame != gDrawnFrame[0]) return;
+    if (self->instance->info->drawnFrame != gSceneMgr.frame) return;
     self->dt = dt;
     self->time += dt;
     Mtx44 mtx;

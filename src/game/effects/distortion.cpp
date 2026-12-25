@@ -7,7 +7,6 @@
 #include "game/water.h"
 
 extern "C" {
-extern S32 gDebugDistortion[];                              // debug: draw the discs in one colour, without the captured screen
 extern char gPerlinNoise[];                             // state of the noise generator
 
 short CaptureScreenTexture(int, int, float) asm("TextureMgr__CaptureScreenTexture");
@@ -300,7 +299,7 @@ void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view
         color = MinN(MaxN(tint, minColor), maxColor);
         alpha = MinN(MaxN(opacity, 0.0f), 128.0f);
         U32 packed = PackColor(color, alpha);
-        if (gDebugDistortion[0]) packed = 0x80000080;
+        if (gRenderSettings.alwaysClear) packed = 0x80000080;
         float swing;
         if (self->twistPeriod == 0.0f) swing = sinf(self->twistPhase);
         else swing = sinf(self->twistPhase + self->age / self->twistPeriod);
@@ -380,7 +379,7 @@ inline void WorldSpaceDistortion::Draw(Instance* inst, Mtx44* mtx, float distanc
 {
     short texture;
     int depthWrite;
-    if (!gDebugDistortion[0]) {
+    if (!gRenderSettings.alwaysClear) {
         texture = CaptureScreenTexture(0, 0, 1.0f);
         RenderState__Unlock(kRenderState_DepthWrite);
         depthWrite = RenderState__Get(kRenderState_DepthWrite);

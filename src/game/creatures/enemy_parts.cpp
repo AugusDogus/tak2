@@ -8,6 +8,7 @@
 #include "game/files.h"
 #include "game/model.h"
 #include "game/pickups.h"
+#include "game/scene.h"
 #include "math/color.h"
 #include "math/geom.h"
 #include "math/mtx.h"
@@ -161,7 +162,7 @@ void CEnemy__AttachJointEffects(CEnemy* self, int color)
 void CEnemy__UpdateEyeGlow(CEnemy* self)
 {
     float distSq = LenSq(((Scene*)SceneMgr__FindSceneByType(kSceneScreen))->pos - self->Pos());
-    if ((self->ts->flags & kInstanceHidden) || self->ts->info->drawnFrame != gDrawnFrame[0] || distSq > 100.0f) {
+    if ((self->ts->flags & kInstanceHidden) || self->ts->info->drawnFrame != gSceneMgr.frame || distSq > 100.0f) {
         if (self->eyeGlowShown) {
             SetParticleColor((U32)self->eyeGlow[0], gEyeGlowOff);
             SetParticleColor((U32)self->eyeGlow[1], gEyeGlowOff);

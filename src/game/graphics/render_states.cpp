@@ -4,6 +4,7 @@
 #include "game/gx.h"
 #include "game/light.h"
 #include "game/camera.h"
+#include "game/scene.h"
 
 enum { kNoPrimitive = -1 };
 
@@ -81,7 +82,7 @@ extern "C" void RenderState__SetColor(int color) { RenderState__Store(kRenderSta
 // Sets the projection of the scene again, with its far plane (on) or with one at 10000.
 extern "C" void RenderState__SetFogRange(int on)
 {
-    Scene* scene = gCurrentScene[0];
+    Scene* scene = gSceneMgr.current;
     if (!scene) return;
     View* view;
     float farZ;

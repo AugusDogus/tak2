@@ -10,6 +10,7 @@
 #include "game/level.h"
 #include "game/model.h"
 #include "game/pickups.h"
+#include "game/scene.h"
 #include "game/script.h"
 #include "game/weapons.h"
 #include "game/world.h"
@@ -63,7 +64,6 @@ SIZE_CHECK(PickupRecord, 0x40);
 
 extern "C" {
 extern S32 gRandomSeed;                // random seed
-extern S32 gDrawnFrame[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern Vec3f kZeroVector;              // zero
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
@@ -624,7 +624,7 @@ void CPickup::PreUpdate()
             bobTime += RandRange(&gRandomSeed, 0.0f, 1.0f);
             CPickup__UpdateBob(this);
         }
-        if (ts->info->drawnFrame == gDrawnFrame[0]) {
+        if (ts->info->drawnFrame == gSceneMgr.frame) {
             bobTime += gTime.dt;
             CPickup__UpdateBob(this);
         }

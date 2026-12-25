@@ -7,6 +7,7 @@
 #include "game/events.h"
 #include "game/files.h"
 #include "game/path.h"
+#include "game/scene.h"
 #include "game/script.h"
 #include "game/world.h"
 
@@ -29,7 +30,6 @@ struct RopeCatenaryFunction : RootFunction {
 SIZE_CHECK(RopeCatenaryFunction, 0x10);
 
 extern "C" {
-extern S32 gDrawnFrame[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern Vec3f kZeroVector;              // zero
 
 void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
@@ -404,14 +404,14 @@ void CRope::PreUpdate()
         for (int i = chain.Count() / 2; i < chain.Count(); i++) chain.SetForce(i, force);
     }
     if (attachFlags & kRopeLeaveSceneReset) {
-        if (attachState == kRopeWaitLeaveScene && ts->info->drawnFrame != gDrawnFrame[0]) {
+        if (attachState == kRopeWaitLeaveScene && ts->info->drawnFrame != gSceneMgr.frame) {
             if (attachFlags & kRopeTimedReset) {
                 attachState = kRopeWaitTime;
                 resetTimeLeft = resetTime;
             } else {
                 CRope__ResetAttach(this);
             }
-        } else if (attachState == kRopeWaitTime && ts->info->drawnFrame == gDrawnFrame[0]) {
+        } else if (attachState == kRopeWaitTime && ts->info->drawnFrame == gSceneMgr.frame) {
             attachState = kRopeWaitLeaveScene;
         }
     }

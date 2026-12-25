@@ -63,17 +63,17 @@ extern "C" void SceneMgr__QueueNode(SceneNode* node)
     U8 crossed;      // always 0: the test does not set it to anything else
     S32 unused;
     if (!Frustum_TestInstance(&instance->center, &instance->box, &crossed, &unused, (instance->flags >> 9) & 1)) {
-        if (gCurrentScene[0]) gCurrentScene[0]->stats.culled++;
+        if (gSceneMgr.current) gSceneMgr.current->stats.culled++;
         return;
     }
-    if (gCurrentScene[0]) gCurrentScene[0]->stats.drawn++;
+    if (gSceneMgr.current) gSceneMgr.current->stats.drawn++;
     if (crossed) {
         instance->state |= kInstanceCrosses;
         if (crossed == 2) instance->state |= kInstanceCrosses2;
     } else {
         instance->state &= ~(kInstanceCrosses | kInstanceCrosses2);
     }
-    if ((instance->flags2 & kInstanceOverOverlay) && Scene__HasOverlay(gCurrentScene[0])) {
+    if ((instance->flags2 & kInstanceOverOverlay) && Scene__HasOverlay(gSceneMgr.current)) {
         SceneMgr__AddNodeToBucket(node, instance, kBucket_OverOverlay);
         return;
     }
@@ -132,7 +132,7 @@ extern "C" void Scene__Render(Scene* scene, int keepCamera)
         scene->pos = cameraToWorld->Pos();
         ReflectionMgr__RenderAll(scene);
     }
-    gCurrentScene[0] = scene;
+    gSceneMgr.current = scene;
     gViewMatrix = *scene->camera;
     gCameraToWorld = *cameraToWorld;
     if (gFrameHooks[kFrameHook_BeforeScene].enabled) gFrameHooks[kFrameHook_BeforeScene].func(gFrameHooks[kFrameHook_BeforeScene].arg);
@@ -452,3 +452,8 @@ extern "C" void Scene__GetOverlay(Scene* scene, Vec4f* color, U32* flags)
 }
 
 extern "C" int Scene__HasOverlay(Scene* scene) { return scene->overlayOn; }
+
+// Four zeros at the end of the constants of this file. The function that used them was dropped by the linker of the original, and the code
+// is a guess.
+static const Color4 noOverlay = { 0.0f, 0.0f, 0.0f, 0.0f };
+extern "C" void Scene__Dropped3(Scene* scene) { Scene__SetOverlay(scene, (const Vec4f*)&noOverlay, 0); }

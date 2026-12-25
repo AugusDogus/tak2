@@ -3,6 +3,7 @@
 #include "game/devices.h"
 #include "game/engine.h"
 #include "game/files.h"
+#include "game/scene.h"
 #include "game/script.h"
 #include "game/world.h"
 
@@ -16,7 +17,6 @@ enum { kWarpMatch = MATCH_NAME | MATCH_KEY | MATCH_LEVEL };
 enum { kDeviceHovers = 4 };     // DeviceType::flags
 
 extern "C" {
-extern S32 gDrawnFrame[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern S32 gRandomSeed;                // random seed
 
 }
@@ -168,7 +168,7 @@ void CDevice::PreUpdate()
         float time = hoverTime + dt;
         hoverTime = time;
         spinTimeLeft = spinTimeLeft - dt;
-        if (ts->info->drawnFrame == gDrawnFrame[0]) {
+        if (ts->info->drawnFrame == gSceneMgr.frame) {
             float slow = sinf(time + time);
             float three = 3.0f;         // for the time, the longest turn and the speed
             float fast = sinf(hoverTime * three);
