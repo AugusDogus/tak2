@@ -1,0 +1,112 @@
+// The roam state of an avatar that a trampoline or a catapult throws: how it begins and ends.
+#define OWNS_80154C30
+#include "game/functions.h"
+#include "game/avatar.h"
+#include "game/avatar_modes.h"
+#include "game/camera.h"
+#include "game/level.h"
+#include "game/script.h"
+#include "game/simple.h"
+#include "game/world.h"
+#include "math/geom.h"
+
+// AvatarRoamTrampoline::step at the start.
+enum {
+    kStepNone = 0,
+    kStepBounce = 1,
+    kStepCatapult = 2,
+    kStepLeave = 3,                     // leaves the pad turned by -45 degrees
+    kStepLeaveOther = 4                 // by 45 degrees
+};
+
+enum {
+    kAnimBounce = 0x100,
+    kAnimCatapult = 0x4600,
+    kAnimLeave = 0x4700,
+    kAnimLeaveOther = 0x4701
+};
+
+AvatarRoamTrampoline::AvatarRoamTrampoline(CAvatar* avatar, AvatarModeRoam* mode) : AvatarRoamState(avatar, mode)
+{
+    pad = 0;
+    step = kStepNone;
+    savedCameraDistance = 0.5f;
+}
+
+static inline int WearsGuise(AvatarInventory* inventory)
+{
+    int wears = 1;
+    if (inventory->guise == 0) wears = 0;
+    return wears;
+}
+static inline CSimple* Pad(AvatarRoamTrampoline* self) { return (CSimple*)(CActor*)self->pad; }
+
+// Any guise ends. In a catapult the follow camera is reset to look the way it did, but at least 30 degrees off the heading of the
+// catapult, which the avatar takes over after that.
+// The first use of a catapult with flag 0x100 in Wetstone Lake plays the cutscene brcatap instead.
+void AvatarRoamTrampoline::Begin()
+{
+    fn_8010F194(avatar, 0);
+    ZeroVec(avatar->vel);
+    unk_118 = 0;
+    timer = 0.0f;
+    AvatarInventory* inventory = avatar->inventory;
+    if (WearsGuise(inventory)) fn_8011BC54(inventory, inventory->guise, 0, 1.0f);
+    int started = 0;
+    switch (step) {
+    case kStepBounce:
+        CAvatar_StartAnimation(avatar, kAnimBounce, 1, 1, 0, 1);
+        break;
+    case kStepCatapult: {
+        if (gGame->setup.level == LEVEL_ST1D1 && (pad->ts->scriptFlags & 0x100)
+            && CPersistentData_GetInt((char*)&gGame->persistentData, "cutCATAP") != 1) {
+            fn_80055000(&gGame->persistentData, "cutCATAP", 1);
+            fn_8003AEE4((char*)(CutscenePlayer*)gGame->cutscenePlayer, "brcatap", 0, 0, 1);
+            step = kStepNone;
+            break;
+        }
+        CAvatar_StartAnimation(avatar, kAnimCatapult, 1, 1, 0, 1);
+        started = 1;
+        fn_8029D624(avatar->ts, 0);
+        CCameraMgr* camera = avatar->camera;
+        float yaw = Atan2(-camera->rot.m[6], -camera->rot.m[8]);
+        float off = WrapPi(Pad(this)->angles.y - yaw);
+        if (Abs(off) < Rad(30.0f)) {
+            float base = Pad(this)->angles.y;
+            float to;
+            if (off > 0.0f) to = base + Rad(30.0f);
+            else to = base + Rad(-30.0f);
+            yaw = to;
+        }
+        avatar->yaw = yaw;
+        avatar->camera->SetMode(kFollowCam);
+        fn_800FC350(CameraList_Find(&avatar->camera->stack, kFollowCam));
+        break;
+    }
+    case kStepLeave:
+        CAvatar_StartAnimation(avatar, kAnimLeave, 1, 1, 0, 1);
+        started = 1;
+        fn_8029D624(avatar->ts, 0);
+        break;
+    case kStepLeaveOther:
+        CAvatar_StartAnimation(avatar, kAnimLeaveOther, 1, 1, 0, 1);
+        started = 1;
+        fn_8029D624(avatar->ts, 0);
+        break;
+    }
+    if (started) {
+        mode->speedMode = 5;
+        mode->yawMode = 4;
+        avatar->CActor::pos = pad->pos;
+        mode->groundPos = avatar->CActor::pos;
+        avatar->yaw = Pad(this)->angles.y;
+        ZeroVec(avatar->vel);
+        ZeroVec(avatar->angVel);
+    }
+}
+
+void AvatarRoamTrampoline::End()
+{
+    pad = 0;
+    fn_8029D624(avatar->ts, 1);
+}

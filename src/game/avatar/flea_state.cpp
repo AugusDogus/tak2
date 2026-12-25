@@ -1,0 +1,81 @@
+// The state in which the avatar carries the flea: constructor and destructor.
+#define OWNS_8015E00C
+#include "game/functions.h"
+#include "game/avatar.h"
+#include "game/avatar_modes.h"
+#include "game/files.h"
+#include "game/level.h"
+#include "game/script.h"
+#include "game/world.h"
+
+extern "C" {
+extern Vec3f lbl_803D613C;                  // zero
+CActor* CreateActor(const char* type, const char* model, const char*, const char* script, const Vec3f& pos, int visibilitySet,
+    float yaw) asm("fn_80099780");
+}
+
+extern template struct FunctorA<AvatarRoamFlea>;
+extern template struct FunctorB<AvatarRoamFlea>;
+
+static inline int Level() { return gWorld->setup->level; }
+static inline void GetPath(LoadContext& files, char* path) { strcpy(path, files.path); }
+
+// Creates the flea in the levels that have one (unk_18C). In Flea Flyer its AI script is told that this is the minigame.
+AvatarRoamFlea::AvatarRoamFlea(CAvatar* avatar, AvatarModeRoam* mode)
+    : AvatarRoamState(avatar, mode),
+      on_110(this, &AvatarRoamFlea::On_80163C28),
+      on_120(this, &AvatarRoamFlea::On_80163DAC),
+      on_130(this, &AvatarRoamFlea::On_80163EFC),
+      on_140(this, &AvatarRoamFlea::On_80163F9C)
+{
+    AvatarInputMap* map = &inputs;
+    map->handlers[9][0] = &on_110;
+    map->handlers[4][0] = &on_120;
+    map->stick = &on_140;
+    switch (Level()) {
+    case LEVEL_ST1D1:
+    case LEVEL_ST1D2:
+    case LEVEL_ST1D3:
+    case LEVEL_PLNTRM1A:
+    case LEVEL_PLNTRM1B:
+    case LEVEL_ANMLTMPL:
+    case LEVEL_ST2RAA:
+    case LEVEL_ST2RAB:
+    case LEVEL_ANMLPZZL:
+    case LEVEL_DRMFORT:
+    case LEVEL_D_FLEA:
+    case LEVEL_HOLONED:
+        unk_18C = 1;
+        break;
+    default:
+        unk_18C = 0;
+        break;
+    }
+    flea = 0;
+    if (unk_18C) {
+        // Its files are named from the root directory.
+        char directory[0x100];
+        GetPath(gDataPath, directory);
+        LoadContext__SetBasePath(&gDataPath, "");
+        flea = CreateActor("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", lbl_803D613C, -1, 0.0f);
+        LoadContext__SetBasePath(&gDataPath, directory);
+        if (flea) {
+            fn_80204A04(flea);
+            flea->excludeMask = kLayer00200000;
+            flea->category |= kLayer00001000;
+            bone = CActor_GetBoneMatrixAlt(flea, "pelvis");
+            if (Level() == LEVEL_D_FLEA) {
+                U8 flags = flea->ts->threads[TS_THREAD_AI]->flags;
+                flea->ts->threads[TS_THREAD_AI]->flags |= TS_STARTED;
+                ts_SetVarInt(flea->ts, TS_THREAD_AI, "bIsDinkyFleaGame", 1);
+                flea->ts->threads[TS_THREAD_AI]->flags = flags;
+            }
+        }
+    }
+}
+
+AvatarRoamFlea::~AvatarRoamFlea()
+{
+    delete flea;
+    flea = 0;
+}

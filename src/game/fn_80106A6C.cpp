@@ -1,3 +1,0 @@
-#include "port/types.h"
-extern "C" char FlexibleCamera__vtable[];
-extern "C" char* FlexibleCamera__ctor(char* p) { int z = 0; PORT_F(S32, p, 0) = z; PORT_F(S32, p, 4) = z; PORT_F(S32, p, 8) = z; PORT_F(GP(char), p, 0xc) = FlexibleCamera__vtable; char* a = p + 0x10; PORT_F(GP(char), p, 0x10) = (char*)operator new[](0x60); int e = 8; char* b = p + 0x9c; PORT_F(S32, a, 4) = z; PORT_F(S32, a, 8) = e; PORT_F(S32, a, 0xc) = e; PORT_F(S32, a, 0x10) = z; PORT_F(S32, a, 0x14) = z; PORT_F(GP(char), p, 0x9c) = (char*)operator new[](0xe0); PORT_F(S32, b, 4) = z; PORT_F(S32, b, 8) = e; PORT_F(S32, b, 0xc) = e; PORT_F(S32, b, 0x10) = z; PORT_F(S32, b, 0x14) = z; PORT_F(S32, p, 0x98) = z; return p; }

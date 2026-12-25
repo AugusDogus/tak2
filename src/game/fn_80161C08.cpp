@@ -1,5 +1,0 @@
-#include "port/types.h"
-#include "game/vtab.h"
-struct V { char pad[4]; VS5(a) virtual void F(); };
-extern "C" int fn_80161C00(V*);
-extern "C" int fn_80161C08(V* p, char* d, int save) { if (save) { PORT_F(F32, d, 0xc) = PORT_F(F32, p, 0x1dc); PORT_F(F32, d, 0x10) = PORT_F(F32, p, 0x1e0); PORT_F(F32, d, 0x14) = PORT_F(F32, p, 0x1e4); PORT_F(F32, d, 0x18) = PORT_F(F32, p, 0x1e8); PORT_F(F32, d, 0x1c) = PORT_F(F32, p, 0x1ec); PORT_F(F32, d, 0x20) = PORT_F(F32, p, 0x1f0); PORT_F(S32, d, 0x24) = PORT_F(S32, p, 0x1f8); PORT_F(S32, d, 0x2c) = PORT_F(S32, p, 0x1fc); PORT_F(S32, d, 0x30) = PORT_F(S32, p, 0x200); } else { p->F(); PORT_F(F32, p, 0x1dc) = PORT_F(F32, d, 0xc); PORT_F(F32, p, 0x1e0) = PORT_F(F32, d, 0x10); PORT_F(F32, p, 0x1e4) = PORT_F(F32, d, 0x14); PORT_F(F32, p, 0x1e8) = PORT_F(F32, d, 0x18); PORT_F(F32, p, 0x1ec) = PORT_F(F32, d, 0x1c); PORT_F(F32, p, 0x1f0) = PORT_F(F32, d, 0x20); PORT_F(S32, p, 0x1f8) = PORT_F(S32, d, 0x24); PORT_F(S32, p, 0x1fc) = PORT_F(S32, d, 0x2c); PORT_F(S32, p, 0x200) = PORT_F(S32, d, 0x30); } return fn_80161C00(p); }

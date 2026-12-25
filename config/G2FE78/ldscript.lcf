@@ -61,43 +61,6 @@ FORCEFILES
     auto_00_8000348C_init.o
     auto_01_80344A4C_text.o
     auto_03_80344B40_rodata.o
-    auto_03_8035E118_rodata.o
-    auto_03_8035E198_rodata.o
-    auto_03_8035E1C8_rodata.o
-    auto_03_8035E230_rodata.o
-    auto_03_8035E260_rodata.o
-    auto_03_8035E360_rodata.o
-    auto_03_8035ECD4_rodata.o
-    auto_03_8035ED48_rodata.o
-    auto_03_8035EDF4_rodata.o
-    auto_03_8035EE78_rodata.o
-    auto_03_8035F33C_rodata.o
-    auto_03_8035F388_rodata.o
-    auto_03_80360020_rodata.o
-    auto_03_803600C4_rodata.o
-    auto_03_80360100_rodata.o
-    auto_03_80360768_rodata.o
-    auto_03_8036082C_rodata.o
-    auto_03_803608E0_rodata.o
-    auto_03_80360A48_rodata.o
-    auto_03_80360E14_rodata.o
-    auto_03_80360F88_rodata.o
-    auto_03_80361688_rodata.o
-    auto_03_803619E0_rodata.o
-    auto_03_80362FC4_rodata.o
-    auto_03_80363128_rodata.o
-    auto_03_80364428_rodata.o
-    auto_03_803648B0_rodata.o
-    auto_03_80364948_rodata.o
-    auto_03_80364A0C_rodata.o
-    auto_03_80364BB0_rodata.o
-    auto_03_8036552C_rodata.o
-    auto_03_80365890_rodata.o
-    auto_03_80365DAC_rodata.o
-    auto_03_80366088_rodata.o
-    auto_03_80366278_rodata.o
-    auto_03_803738CC_rodata.o
-    auto_03_80373978_rodata.o
     auto_03_803780A4_rodata.o
     auto_03_80378354_rodata.o
     auto_03_80378560_rodata.o

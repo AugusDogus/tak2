@@ -1,5 +1,0 @@
-#include "port/types.h"
-#include "math/vec.h"
-extern "C" F32 lbl_803633EC[]; extern "C" char gEvents[]; extern "C" GP(char) gGame; extern "C" GP(char) gSound;
-extern "C" int CAvatar_StartAnimation(char*, int, int, int, int, int); extern "C" void fn_80149C24(char*); extern "C" void CEventDispatcher_Send(char*, int, int, int, int); extern "C" void fn_8003BA4C(char*); extern "C" void StreamQueue__Kill(char*);
-extern "C" void fn_801476C8(char* p) { switch (PORT_F(S32, p, 0xf4)) { case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 11: case 12: case 15: case 16: case 17: case 18: case 19: case 20: case 21: break; case 10: { PORT_F(S32, p, 0xf8) = 0; CAvatar_StartAnimation(PORT_F(GP(char), p, 0), 0x300, 1, 1, 0, 1); Vec3f& v = *(Vec3f*)(PORT_F(GP(char), p, 0) + 0x34); v.y += lbl_803633EC[0]; break; } case 13: fn_80149C24(p); PORT_F(S32, p, 0xf8) = 0; CAvatar_StartAnimation(PORT_F(GP(char), p, 0), 0x300, 1, 1, 0, 1); break; case 22: PORT_F(S32, p, 0xf8) = 0; CEventDispatcher_Send(gEvents, 0x8015b, 0, 0, 0); fn_8003BA4C(PORT_F(GP(char), gGame, 0x54a0)); StreamQueue__Kill(gSound + 0xcc); break; default: break; } }

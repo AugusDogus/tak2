@@ -1,0 +1,316 @@
+// The state of an avatar on the snowboard: construction, settings, the race HUD, placing it on the course, appearing, and the
+// functions that its animation scripts call when it hits a wall.
+#define OWNS_8016AB04
+#include "math/plain_calls.h"
+#include "game/functions.h"
+#include "game/avatar.h"
+#include "game/avatar_modes.h"
+#include "game/effect.h"
+#include "game/engine.h"
+#include "game/text.h"
+#include "game/variables.h"
+#include "game/world.h"
+#include "math/geom.h"
+
+extern "C" {
+extern U32 lbl_803A150C[3];             // colours of the two players and of a tie, RGBA
+extern F32 lbl_80406F8C;                // 180 / pi
+
+void fn_8016BA98(AvatarBoardState* self);
+
+int BindInt(CConsole* console, const char* group, const char* name, S32* value, int, int, int, int) asm("fn_801C26E8");
+int PlaySound(const char* name, float volume, void** sound, float pitch) asm("Sfx_Play2D");
+Vec3f BoneStart(CActor* actor, int bone) asm("fn_8023BAB8");            // model space
+Vec3f BoneEnd(CActor* actor, int bone) asm("fn_8023BA5C");              // model space
+}
+
+enum { ITEM_FEATHERS = 3 };             // AvatarItem
+
+extern template struct FunctorA<AvatarBoardState>;
+extern template struct FunctorB<AvatarBoardState>;
+extern template struct EventFunctor<AvatarBoardState>;
+
+inline void* operator new(unsigned, void* p) { return p; }
+
+// Seven points without a value. The constructor of the state runs over unk_BF8 as over groundPoints.
+struct SevenPoints {
+    Vec3f points[7];
+    SevenPoints() {}
+};
+
+AvatarModeBoard::AvatarModeBoard(CAvatar* avatar) : AvatarMode(avatar), board(avatar, this) {}
+
+AvatarBoardState::AvatarBoardState(CAvatar* avatar, AvatarModeBoard* mode)
+    : AvatarState(avatar),
+      on_F0(this, &AvatarBoardState::On_801772D8),
+      on_100(this, &AvatarBoardState::On_801774A8),
+      on_110(this, &AvatarBoardState::On_801775EC),
+      on_120(this, &AvatarBoardState::On_801775F0),
+      on_130(this, &AvatarBoardState::On_801775F4),
+      mode(mode),
+      tracker(this)
+{
+    new (unk_BF8) SevenPoints;
+    finished = 0;
+    done = 0;
+    sounds[0] = 0;
+    sounds[1] = 0;
+    sounds[3] = 0;
+    sounds[2] = 0;
+    sounds[4] = 0;
+    sounds[5] = 0;
+    sounds[6] = 0;
+    sounds[7] = 0;
+    unk_96C = 0;
+    unk_940 = 1;
+    AvatarRegisterScriptFunction(this->avatar, ScriptThunk_BoardJumpLaunch, "BoardJumpLaunch", this, 0);
+    AvatarRegisterScriptMethod(this->avatar, onBoardWallSplatFreeze.Set(this, &AvatarBoardState::BoardWallSplatFreeze),
+        "BoardWallSplatFreeze", 0);
+    AvatarRegisterScriptMethod(this->avatar, onBoardWallSplatRepel.Set(this, &AvatarBoardState::BoardWallSplatRepel),
+        "BoardWallSplatRepel", 0);
+    AvatarRegisterScriptMethod(this->avatar, onGetBoardProneOrientation.Set(this, &AvatarBoardState::GetBoardProneOrientation),
+        "GetBoardProneOrientation", 0);
+    AvatarRegisterScriptMethod(this->avatar, onGetBoardWallOrientation.Set(this, &AvatarBoardState::GetBoardWallOrientation),
+        "GetBoardWallOrientation", 0);
+}
+
+AvatarBoardState::~AvatarBoardState()
+{
+    SfxLoop_Stop(&sounds[5]);
+    SfxLoop_Stop(&sounds[6]);
+    SfxLoop_Stop(&sounds[0]);
+    SfxLoop_Stop(&sounds[1]);
+    SfxLoop_Stop(&sounds[3]);
+    SfxLoop_Stop(&sounds[4]);
+    SfxLoop_Stop(&sounds[2]);
+    SfxLoop_Stop(&sounds[7]);
+    fn_80177B80((char*)&tracker, 2);
+}
+
+// Puts the avatar at the origin, at rest and without a rotation: the zeroed position also serves as the angles.
+void AvatarBoardState::AvatarBoardState_v28()
+{
+    avatar->CActor::pos.Zero();
+    CAvatar* a = avatar;
+    a->rot.SetEuler(a->CActor::pos);
+    avatar->vel.Zero();
+    avatar->angVel.Zero();
+    avatar->yaw = 0.0f;
+    soundTimer = 0.0f;
+}
+
+// Reads the settings from the file "snow" and fills the input map.
+void AvatarBoardState::Init()
+{
+    char path[0x80];
+    fn_80068070(gWorld, path, "snow");
+    fn_801C1D78(gConsole, "snow");
+    fn_801C211C(gConsole, "snow", path);
+    turboSpeedMultiplier = 0.2f;
+    CConsole_BindFloat(1.0f, gConsole, "snow", "turboSpeedMultiplier", &turboSpeedMultiplier, 0, 0, -1, 0);
+    adrenalineMaxScore = 20000;
+    BindInt(gConsole, "snow", "adrenalineMaxScore", &adrenalineMaxScore, 0, 0, -1, 0);
+    adrenalineDrainPerSecond = 0.2f;
+    CConsole_BindFloat(1.0f, gConsole, "snow", "adrenalineDrainPerSecond", &adrenalineDrainPerSecond, 0, 0, -1, 0);
+    driftSpeed = 2.5f;
+    CConsole_BindFloat(1.0f, gConsole, "snow", "driftSpeed", &driftSpeed, 0, 0, -1, 0);
+    featherMultiplier2 = 8000;
+    BindInt(gConsole, "snow", "featherMultiplier2", &featherMultiplier2, 0, 0, -1, 0);
+    featherMultiplier3 = 16000;
+    BindInt(gConsole, "snow", "featherMultiplier3", &featherMultiplier3, 0, 0, -1, 0);
+    featherMultiplier4 = 32000;
+    BindInt(gConsole, "snow", "featherMultiplier4", &featherMultiplier4, 0, 0, -1, 0);
+    CConsole_ExecVarFile(gConsole, "snow");
+    fn_801C1D78(gConsole, "snow");
+    AvatarBoardState_v29();
+    fn_8016BA98(this);
+    AvatarInputMap& map = inputs;
+    map.stick = &on_F0;
+    map.handlers[4][0] = &on_100;
+    map.handlers[4][1] = &on_100;
+    map.handlers[0][0] = &on_110;
+    map.handlers[0][1] = &on_110;
+    map.handlers[10][0] = &on_120;
+    map.handlers[10][1] = &on_130;
+}
+
+// Resets the ride and lays out the texts of the HUD in the half of the screen that belongs to the player, 240 pixels high.
+extern "C" void fn_8016BA98(AvatarBoardState* self)
+{
+    self->slope = 150.0f;
+    self->slopeFlags = 0;
+    self->pitch = 0.0f;
+    self->roll = 0.0f;
+    ZeroVec(self->velocity);
+    SetY(self->velocity, -9.8f);
+    self->steer = 0.0f;
+    ZeroVec(self->acceleration);
+    self->gravity = -11.8f;
+    self->unk_9BC = 0.25f;
+    float one = 1.0f;
+    self->unk_9A8 = 3.0f;
+    self->unk_9B0 = 1.05f;
+    self->unk_9A4 = 0.05f;
+    self->steer = 0.0f;
+    self->slopePitch = 0.0f;
+    self->slopeRoll = 0.0f;
+    self->unk_9AC = one;
+    self->unk_9B8 = one;
+    self->lean = 0.0f;
+    self->unk_9B4 = 0.0f;
+    self->unk_9FC = 0.1f;
+    self->lives = (int)self->avatar->inventory->slots[ITEM_FEATHERS].amount;
+
+    self->warningText.SetShadow(1, 255, 2, 2);
+    self->warningText.SetColorRGBA8(255, 32, 32, 255);
+    self->warningText.SetScale(1.5f, 1.5f);
+    self->warningText.SetPivot(0.5f, 0.5f);
+    self->warningText.SetPos(320.0f, (float)(U32)self->avatar->playerIndex * 240.0f + 120.0f);
+    self->warningText.SetText("Wrong Way");
+    self->warningText.Hide();
+    self->warningText.Draw();
+    self->unk_A10 = 0.0f;
+
+    float y = (float)(U32)self->avatar->playerIndex * 240.0f + 44.0f;
+    self->timerText.SetShadow(1, 255, 2, 2);
+    self->timerText.SetColorPacked(lbl_803A150C[self->avatar->playerIndex]);
+    self->timerText.SetScale(1.0f, 1.0f);
+    self->timerText.SetPivot(0.0f, 0.5f);
+    self->timerText.SetPos(32.0f, y);
+    self->timerText.SetText("");
+    self->timerText.Draw();
+
+    self->scoreText.SetShadow(1, 255, 2, 2);
+    self->scoreText.SetColorRGBA8(255, 255, 32, 255);
+    self->scoreText.SetScale(0.75f, 0.75f);
+    self->scoreText.SetPivot(0.5f, 0.5f);
+    self->scoreText.SetJustify(0.5f);
+    if (gGame->IsTwoPlayerLevel(gWorld->setup->level))
+        self->scoreText.SetPos(157.0f, (float)(U32)self->avatar->playerIndex * 240.0f + 125.0f);
+    else
+        self->scoreText.SetPos(317.0f, (float)(U32)self->avatar->playerIndex * 240.0f + 125.0f);
+    self->scoreText.SetText("");
+    self->scoreText.Draw();
+
+    fn_80177BC0(&self->tracker);
+    self->unk_934 = 0.0f;
+    self->unk_938 = 10.0f;
+    self->airTime = 0.0f;
+    self->unk_93C = 0;
+    fn_80177BD4(&self->tracker);
+    if (self->avatar->snowTrack) {
+        fn_802F59D4(self->avatar->snowTrack);
+        // The last player clears the tracks of all.
+        if ((U32)self->avatar->playerIndex + 1 == gWorld->setup->numPlayers) fn_802F7158(gTracks);
+    }
+    self->unk_960 = 0;
+}
+
+void AvatarBoardState::AvatarBoardState_v29() {}
+
+void AvatarBoardState::AvatarBoardState_v30() {}
+
+void AvatarBoardState::TuningChanged() {}
+
+// Puts the avatar on the course, at rest, and starts the ride anew. heading is in radians.
+void AvatarBoardState::Place(Vec3f* pos, float heading)
+{
+    avatar->CActor::pos = *pos;
+    avatar->yaw = heading;
+    grounded = 0;
+    wasGrounded = 0;
+    unk_960 = 0;
+    AvatarTrickTracker* tricks = &tracker;
+    fn_80177C6C(tricks, 0);
+    fn_80177F34(tricks, 0.0f, 0);
+    fn_80177F34(tricks, 0.0f, 1);
+    fn_80177F34(tricks, 0.0f, 2);
+    Vec3f angles(0.0f, 0.0f, 0.0f);
+    fn_8016F8F8(this, &angles);
+    tricks->enabled = 1;
+    ZeroVec(velocity);
+    Vec3f origin;
+    ZeroVec(origin);
+    Vec3f forward;
+    Vec3f up(0.0f, 1.0f, 0.0f);
+    unk_944 = 1;
+    unk_974 = 0;
+    MathUtil__OffsetPointXZByAngle(heading * lbl_80406F8C + 90.0f, 1.0f, &origin, &forward);
+    SetY(forward, 0.0f);
+    NormFast(forward);
+    fn_80173DE4(this, forward, up);
+    roll = 0.0f;
+    pitch = 0.0f;
+    flipped = 0;
+    unk_A3C = 0;
+    warningText.Hide();
+    warningText.Draw();
+    unk_A10 = 0.0f;
+    SfxLoop_Stop(&sounds[4]);
+    fn_80050A04(avatar->playerIndex);
+    unk_93C = 0;
+    airTime = 0.0f;
+    unk_938 = 10.0f;
+}
+
+// The avatar appears. After the first time it stays hidden for a second behind an effect; AvatarState_v04 shows it then.
+void AvatarBoardState::AvatarState_v03()
+{
+    if (avatar->unk_636C > 0) {
+        avatar->Actor_v11(1);
+        avatar->stunTime = 1.0f;
+        fn_8010F108(avatar, 0);
+        ParticleEffect_Spawn("TakAppear", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        void* sound;
+        PlaySound("tak_respawn", 1.0f, &sound, 0.0f);
+        Sound__SetHandleVolumeAndPitch(sound, 1.0f, 1.0f);
+        if (sound) VoiceHandle__Destroy(sound, 3);
+        fn_80118C20((char*)(CAvatar*)avatar);
+    }
+    avatar->unk_636C++;
+}
+
+// Ends the time in which the avatar is hidden.
+void AvatarBoardState::AvatarState_v04()
+{
+    if (avatar->stunTime > 0.0f) {
+        Approach(avatar->stunTime, 0.0f, gTime.dt);
+        if (avatar->stunTime == 0.0f) {
+            avatar->Actor_v11(0);
+            fn_8010F108(avatar, 1);
+        }
+    }
+}
+
+extern "C" {
+// Stops the avatar at the wall. unk_944 keeps the ride from moving it.
+void BoardWallSplatFreeze(AvatarBoardState* self)
+{
+    self->avatar->vel.Zero();
+    self->velocity.Zero();
+    self->unk_944 = 1;
+}
+
+// Lets the avatar go again: it slides back from the wall at 2 units per second, its trick angles return to 0.
+void BoardWallSplatRepel(AvatarBoardState* self)
+{
+    AvatarTrickTracker* tricks = &self->tracker;
+    self->avatar->vel.Zero();
+    self->velocity.Zero();
+    fn_80177E74(tricks, 0, 0.0f);
+    fn_80177E74(tricks, 1, 0.0f);
+    fn_80177E74(tricks, 2, 0.0f);
+    self->unk_944 = 0;
+    self->velocity.x = -2.0f;
+}
+
+// Pushes 1 if the spine of the avatar points forward in model space, else 0.
+void GetBoardProneOrientation(AvatarBoardState* self, int thread)
+{
+    Vec3f end = BoneEnd(self->avatar, self->avatar->spineBone);
+    float z = end.z;
+    Vec3f start = BoneStart(self->avatar, self->avatar->spineBone);
+    if (z > start.z) fn_8011507C((char*)(CAvatar*)self->avatar, 1, thread);
+    else fn_8011507C((char*)(CAvatar*)self->avatar, 0, thread);
+}
+}
