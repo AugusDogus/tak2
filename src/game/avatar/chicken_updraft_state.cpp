@@ -9,8 +9,10 @@
 
 enum { ANIM_CHICKEN_FLY = 0x100 };
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarUpdraftChicken>;
 extern template struct FunctorB<AvatarUpdraftChicken>;
+#endif
 
 extern "C" {
 char* CreateEmitter_ChickenUpdraftState(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");

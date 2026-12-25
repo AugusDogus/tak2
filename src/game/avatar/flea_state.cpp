@@ -14,8 +14,10 @@ CActor* CreateActor_FleaState(const char* type, const char* model, const char*, 
     float yaw) asm("Simple__CreateFromType");
 }
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarRoamFlea>;
 extern template struct FunctorB<AvatarRoamFlea>;
+#endif
 
 static inline void GetPath(LoadContext& files, char* path) { strcpy(path, files.path); }
 

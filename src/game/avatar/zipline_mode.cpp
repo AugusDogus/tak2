@@ -31,8 +31,10 @@ struct ZiplineSaveRecord {
 };
 SIZE_CHECK(ZiplineSaveRecord, 0x10);
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarZiplineState>;
 extern template struct FunctorB<AvatarZiplineState>;
+#endif
 
 extern "C" {
 extern Vec3f gZiplineHandOffset;              // the hands from the position of the avatar, (0, 0.75, 0)

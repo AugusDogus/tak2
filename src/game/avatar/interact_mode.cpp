@@ -70,9 +70,11 @@ Vec3f HandPosition(AvatarWeapons* weapons) asm("AvatarWeapons__GetWeaponPos");
 CPickup* ConstructPickup(void* memory, int kind, const Vec3f& pos, int owner) asm("CPickup__ctorFromKind");
 }
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarInteractState>;
 extern template struct FunctorB<AvatarInteractState>;
 extern template struct EventFunctor<AvatarInteractState>;
+#endif
 
 static inline GP(CActor)& Partner(AvatarModeInteract* mode) { return mode->partner; }
 // Where the gremlin holds the avatar, and the seconds that are left of GremlinAttack.

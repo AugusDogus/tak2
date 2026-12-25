@@ -32,8 +32,10 @@ float call_sinf(float) asm("sinf");
 float call_cosf(float) asm("cosf");
 }
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarRopeState>;
 extern template struct FunctorB<AvatarRopeState>;
+#endif
 
 // How the avatar swings, result of AvatarModeRope__GetSwingState, for the scripts.
 enum RopeSwing {

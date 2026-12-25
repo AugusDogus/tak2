@@ -16,8 +16,10 @@ enum {
     USER_CAM_CANNON = 3                 // argument of UserCamera__Start
 };
 
+#ifndef WHOLE_UNIT
 extern template struct LazyValue<AvatarCannonState, S32>;
 extern template struct FunctorA<AvatarCannonState>;
+#endif
 
 extern "C" {
 }

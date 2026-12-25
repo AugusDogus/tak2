@@ -11,9 +11,11 @@
 #include "game/water.h"
 #include "game/inline/avatar_helpers.h"
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarSwimSurface>;
 extern template struct FunctorB<AvatarSwimSurface>;
 extern template struct EventFunctor<AvatarSwimSurface>;
+#endif
 
 enum { SWIM_JUMP = 3 };                                 // SwimCommand at the surface, where a dive is not possible
 

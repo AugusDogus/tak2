@@ -46,8 +46,10 @@ Path* FindNearestPath_RoamBear(PathManager* paths, Vec3f* pos, int group) asm("P
 void Steer(AvatarRoamState* state, float x, float y, float speed) asm("AvatarRoamState__SteerFromStick");
 }
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarRoamBear>;
 extern template struct FunctorB<AvatarRoamBear>;
+#endif
 
 AvatarRoamBear::AvatarRoamBear(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),

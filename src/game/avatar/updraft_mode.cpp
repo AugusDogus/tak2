@@ -29,7 +29,9 @@ enum { ANIM_HIT_IN_ARENA = 0x6D00 };
 // Event number: a flying avatar touched the receiver. The data is the avatar.
 enum { kEventTouchedInFlight = 0x014 };
 
+#ifndef WHOLE_UNIT
 extern template struct LazyValue<AvatarModeUpdraft, AvatarUpdraft>;
+#endif
 
 extern "C" {
 
