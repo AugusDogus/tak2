@@ -10,7 +10,7 @@ ldscript_template: config/G2FE78/ldscript.lcf
 # Files inside the program stay out of the repository: their bytes come from the owner's main.dol at build time.
 extract:
 # Bink's logo movie
-- symbol: lbl_803B0158
+- symbol: LogoData
   header: bink/LogoData.inc
   header_type: raw
 # The built-in files of the game: texture and glyphs of the font Karavan, banner and icon of the save file

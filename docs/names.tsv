@@ -1,6 +1,9 @@
 address	name	origin	evidence
 80003100	__start	library source	
+80003254	__get_args	library source	
 800032C0	__check_pad3	library source	
+80003300	__init_gqrs	library source	
+80003334	__init_fprs	library source	
 80003464	__premain	library source	
 800034A0	AvatarDeadState__ctor	descriptive	constructor of the state with vtable 0x80344D60, held by mode 0
 800034B4	AvatarDeadState__Step	descriptive	slot 9: falls to the ground, sinks slowly after a death while swimming
@@ -4181,10 +4184,12 @@ address	name	origin	evidence
 80187FD8	GlobalCtor__GameMgrAndLayers	descriptive	in __CTOR_LIST__, calls StaticInit_GameMgrAndLayers(1, 0xFFFF)
 80188004	GlobalDtor__GameMgrAndLayers	descriptive	in __DTOR_LIST__, calls StaticInit_GameMgrAndLayers(0, 0xFFFF)
 80188030	SNMemCpy	library source	
+801880A8	SNMemCpyFault	library source	
 801880B8	DBcallback	library source	
 8018820C	SNDebugInit	library source	
 8018845C	SNDebugBoot	library source	
 80188470	comms	library source	
+8018855C	commserr	library source	
 80188584	cmdNop	library source	
 80188588	cmdStop	library source	
 801885C8	cmdRecvRegs	library source	
@@ -4195,11 +4200,30 @@ address	name	origin	evidence
 8018882C	cmdGetModuleList	library source	
 801888CC	cmdGetOSData	library source	
 801889F4	cmdReset	library source	
+80188A10	cmdHostDisconnect	library source	
+80188A24	cmdTuner	library source	
+80188A4C	dvdGetInterrupts	library source	
+80188A64	dvdWaitInterrupt	library source	
+80188A78	cmdGetConsoleInfo	library source	
+80188B3C	cmdDVDEmuControl	library source	
 80188BC4	cmdGo	library source	
+80188C9C	ttywrite	library source	
+80188D4C	ttyflush	library source	
 80188D78	proviewtty	library source	
+80188DDC	restorespr	library source	
+80188E20	restorefp	library source	
+80188FE0	stashfp	library source	
+801891A0	stashspr	library source	
+8018958C	excommon	library source	
+8018978C	hookvecs	library source	
 80189920	ISIentry	library source	
 80189938	DSIentry	library source	
+801899AC	gotexnum	library source	
 80189A64	snIsSNTDEV	library source	
+80189A74	snLoadFPUContext	library source	
+80189B9C	snSaveFPUContext	library source	
+80189CC8	quantmask	library source	
+80189D00	checkdabr	library source	
 8018A0A0	snFileserver	library source	
 8018A2A0	snInitFileserver	library source	
 8018A364	snFSNotAvailable	library source	
@@ -9833,10 +9857,21 @@ address	name	origin	evidence
 80328D7C	__VMBASEISIExceptionHandler	library source	
 80328E70	__VMBASEISIServiceExceptionPrep	library source	
 80328EBC	__VMBASEISIServiceException	library source	
+80328F14	MyAXSetVoiceState	library source	
+80328F64	get_play_pos	library source	
+80328F80	MyAXSetVoiceAddr	library source	
 80329098	SetStreamVolumePan	library source	
 8032910C	NGC_SoundVolume	library source	
 8032917C	NGC_SoundInit	library source	
 8032952C	NGC_SoundShutdown	library source	
+803295C8	ConvDataToStereo8	library source	
+80329634	ConvDataToStereo16	library source	
+803296A0	NGC_SoundPlay	library source	
+803297D0	dmaDone	library source	
+803297E0	startVoices	library source	
+80329860	NGC_SoundPause	library source	
+80329888	NGC_SoundCheckPlay	library source	
+80329920	NGC_SoundResume	library source	
 8032997C	Ready	library source	
 80329BA0	Lock	library source	
 80329BC4	Unlock_mono	library source	
@@ -10000,6 +10035,7 @@ address	name	origin	evidence
 80335764	BinkAudioDecompress	library source	
 803358B0	BinkAudioDecompressClose	library source	
 803358D0	remove_cb_from_list	library source	
+80335930	add_to_fire_list	library source	
 80335998	call_callbacks	library source	
 80335A68	RAD_callback_timer	library source	
 80335AB8	RADCB_allocate_handler	library source	
@@ -10106,8 +10142,29 @@ address	name	origin	evidence
 80343A04	mult64andshift	library source	
 80343A24	radmemset16	library source	
 80343A60	RADTimerRead	library source	
-803443CC	XmlParse	library source	
-80344718	XmlFree	library source	
+80343B08	XmlIsNameChar	descriptive	static function of the XML reader, no source of it is public
+80343B34	XmlTextLength	descriptive	static function of the XML reader, no source of it is public
+80343B74	XmlNameLength	descriptive	static function of the XML reader, no source of it is public
+80343BD0	XmlQuotedLength	descriptive	static function of the XML reader, no source of it is public
+80343C10	XmlParseName	descriptive	static function of the XML reader, no source of it is public
+80343C84	XmlParseQuoted	descriptive	static function of the XML reader, no source of it is public
+80343CD0	XmlParseAttribute	descriptive	static function of the XML reader, no source of it is public
+80343D98	XmlParseAttributes	descriptive	static function of the XML reader, no source of it is public
+80343EB8	XmlSkipInstruction	descriptive	static function of the XML reader, no source of it is public
+80343F04	XmlParseEndTag	descriptive	static function of the XML reader, no source of it is public
+80343FDC	XmlParseStartTag	descriptive	static function of the XML reader, no source of it is public
+803440C4	XmlParseContent	descriptive	static function of the XML reader, no source of it is public
+803441CC	XmlParseElement	descriptive	static function of the XML reader, no source of it is public
+803443CC	XmlParse	descriptive	parses a document; no source of the reader is public
+8034447C	XmlAddBlock	descriptive	static function of the XML reader, no source of it is public
+803444D0	XmlAlloc	descriptive	static function of the XML reader, no source of it is public
+80344530	XmlAddString	descriptive	static function of the XML reader, no source of it is public
+803445B8	XmlFindString	descriptive	static function of the XML reader, no source of it is public
+80344624	XmlInternSubstring	descriptive	static function of the XML reader, no source of it is public
+80344670	XmlIntern	descriptive	static function of the XML reader, no source of it is public
+803446C4	XmlCopyString	descriptive	static function of the XML reader, no source of it is public
+80344718	XmlFree	descriptive	frees a document and its blocks; no source of the reader is public
+80344750	XmlFreeBlocks	descriptive	static function of the XML reader, no source of it is public
 80344CE0	AvatarDeadMode__vtable	descriptive	name of the method in the source
 80344D60	AvatarDeadState__vtable	descriptive	name of the method in the source
 80344E50	PooledListChunk__vtable	descriptive	vtable of PooledListChunk
@@ -10432,14 +10489,17 @@ address	name	origin	evidence
 80377D44	kStartItems	descriptive	amounts and maxima of the items in a new game
 80377EAC	kItemWheelA	descriptive	row A of the item wheel
 80377EB8	kItemWheelB	descriptive	row B of the item wheel
+80377EE8	two31	library source	
 803780A4	_ctype_	library source	
 803781A8	lconv	library source	
+80378328	_sn_fopen_error	library source	
 80378354	bad_alloc_what	library source	message of bad_alloc::what() in SN's operators new and delete
 80378360	new_warning	library source	
 803783B4	vec_new_warning	library source	
 8037840C	delete_warning	library source	
 80378464	vec_delete_warning	library source	
 803784BC	eh_malloc_error	library source	message of new_eh_context (libgcc)
+80378548	Europe	library source	
 80378E18	CEngine__vtable	descriptive	vtable
 80378E48	MemoryCard__vtable	descriptive	name of the method in the source
 80378F48	StorageDevice__vtable	descriptive	name of the method in the source
@@ -10660,6 +10720,29 @@ address	name	origin	evidence
 8038B4E0	RenderNode__vtable	descriptive	vtable of RenderNode
 8038B748	ImpactListener__vtable	descriptive	vtable of ImpactListener
 8038B8D0	WorldSpaceDistortion__vtable	descriptive	
+8038BD00	huff4decode00	library source	
+8038BD10	huff4decode01	library source	
+8038BD30	huff4decode02	library source	
+8038BD50	huff4decode03	library source	
+8038BD70	huff4decode04	library source	
+8038BD90	huff4decode05	library source	
+8038BDB0	huff4decode06	library source	
+8038BDD0	huff4decode07	library source	
+8038BE10	huff4decode08	library source	
+8038BE50	huff4decode09	library source	
+8038BE90	huff4decode10	library source	
+8038BED0	huff4decode11	library source	
+8038BF10	huff4decode12	library source	
+8038BF50	huff4decode13	library source	
+8038BFD0	huff4decode14	library source	
+8038C050	huff4decode15	library source	
+8038C0D8	huff4reads	library source	
+8038C0EC	mask2	library source	
+8038C12C	mask1	library source	
+8038C16C	mask4	library source	
+8038C17C	mask3	library source	
+8038C220	ifiquantlevels8	library source	
+8038E260	ifimquantlevels8	library source	
 80390300	patterns	library source	
 80390700	VarBitsLensalign	library source	n100f, bink/src/sdk/varbits.c
 80390740	VarBitsLens	library source	n100f, bink/src/sdk/varbits.c
@@ -10821,21 +10904,57 @@ address	name	origin	evidence
 803A369C	gTurboTricks	descriptive	The same during a turbo
 803A36BC	gTrickButtons	descriptive	buttons that the trick history records, ends with 20
 803A36D8	kTrickRemarks	descriptive	14 remarks shown in place of a text that is too long
+803A3720	waitmsg	library source	
+803A3740	versionmsg	library source	
 803A3764	__SN_Libsn_version	library source	
+803A3770	indebugger	library source	
 803A3778	SN_ISI	library source	
 803A377C	SN_DSI	library source	
 803A3780	SN_ALIGNMENT	library source	
 803A3784	SN_BUFFERED_TTY	library source	
 803A378C	bConnected	library source	
+803A3790	amcjmp	library source	
+803A37AC	ddhjmp	library source	
+803A37C8	gdevjmp	library source	
+803A37E4	PPCHaltData	library source	
+803A3800	cmdtab	library source	
+803A3850	exception_notification_packet	library source	
+803A3858	intmodemsg	library source	
+803A386C	cmderrstr	library source	
+803A3885	cmderrstr2	library source	
+803A38A5	pausetext	library source	
+803A38BC	patcherr	library source	
+803A38E2	commserror	library source	
+803A3900	commandtable	library source	
+803A391C	fscmdtab	library source	
+803A3980	fscommand	library source	
+803A3998	fsstop	library source	
+803A399C	fscmderrstr	library source	
+803A39B8	fscmderrstr2	library source	
+803A39D1	FSNotAvailable	library source	
+803A3A20	g_pfnCallback	library source	
+803A3A24	g_pPending	library source	
+803A3A28	g_bPending	library source	
 803A3A30	g_nRWasyncPhase	library source	
+803A3A34	g_FSCBFunc	library source	
 803A3A38	g_nEXI2TCCnt	library source	
 803A3A3C	g_nDbgFsAsyncCnt	library source	
 803A3A40	g_hDVD	library source	
 803A3A48	JIS_state_table	library source	
 803A3BF8	JIS_action_table	library source	
+803A3DA8	powersOf10	library source	
+803A3DF4	impure_data	library source	
 803A40F8	sn_buf	descriptive, from emoose/re4	unused buffer of SN's libc
 803A4148	_exit_dummy_decl	library source	gcc 2.95.3 libgcc2.c, L_exit
 803A4150	__terminate_func	library source	
+803A4154	get_eh_context	library source	
+803A4D00	InterruptPrioTable	library source	
+803A4D30	LinkUnknownRelocation	library source	
+803A55F0	YearDays	library source	
+803A5620	LeapYearDays	library source	
+803A5B20	ImmCommand	library source	
+803A5D40	ErrorTable	library source	
+803A66C0	XYPAL	library source	
 803A68D4	gMainTimings	descriptive	five bars; the title of the display is "Main Timings"
 803A6924	gHeapInfo	descriptive	
 803A6960	gDataRoot	descriptive	root directory of File__BuildPath
@@ -10900,13 +11019,38 @@ address	name	origin	evidence
 803A9858	_ctors_data	descriptive, from emoose/re4	the empty list that __init_cpp walks
 803A9860	_dtors_data	descriptive, from emoose/re4	
 803A986C	_exit_dummy_ref	library source	gcc 2.95.3 libgcc2.c, L__main
+803A9870	HankakuToCode	library source	
+803A99F0	ZenkakuToCode	library source	
+803AA380	mtxUnit	library source	
+803AA468	__AXSrcCycles	library source	
 803AA540	__AXCompressorTable	library source	
 803ABF80	axDspSlave	library source	
+803ADE50	__MIXVolumeTable	library source	
+803AEC28	SectorSizeTable	library source	
+803AEC48	LatencyTable	library source	
+803AEC80	CardData	library source	
 803AF2F0	GXNtsc240Ds	library source	
 803AF3E0	GXNtsc480IntDf	library source	
 803AF638	GXMpal480IntDf	library source	
 803AF7DC	GXPal528IntDf	library source	
 803AF980	GXEurgb60Hz480IntDf	library source	
+803AFDA8	TEVCOpTableST0	library source	
+803B0098	GD2HWFiltConv	library source	
+803B0108	audiomem	library source	
+803B0110	sysopen	library source	
+803B0114	sndopen	library source	
+803B0118	numopensounds	library source	
+803B011C	cb_bink_IO	library source	
+803B0120	cb_bink_sound	library source	
+803B0124	ForceRate	library source	
+803B0128	IOBufferSize	library source	
+803B012C	Simulate	library source	
+803B0130	TotTracks	library source	
+803B0134	TrackNums	library source	
+803B0154	UserOpen	library source	
+803B0158	LogoData	library source	
+803B3B58	usermalloc	library source	
+803B3B5C	userfree	library source	
 803B3B60	ytable	library source	
 803B3F80	ytable_x4	library source	
 803B43A0	clamp_ytable	library source	
@@ -10927,10 +11071,27 @@ address	name	origin	evidence
 803BD120	S	library source	
 803BD160	YUVTables	library source	
 803BE160	RGBshift	library source	
+803BE190	whichyuv	library source	
 803BE194	rgb_layout	library source	
+803BE198	z2hsize	library source	
+803BE19C	z2hbuf1	library source	
+803BE1A0	z2hbuf2	library source	
+803BE1A4	donetables	library source	
+803BE1C0	blits32	library source	
+803BE240	blits32a	library source	
+803BE2C0	blits16	library source	
+803BE340	blits16a4	library source	
+803BE3C0	blitsyuy2	library source	
 803BE440	rlelens	library source	
 803BE450	bandtopfreq	library source	
 803BE4B8	invertbins	library source	
+803BE580	huff4decodes	library source	
+803BE5C0	pushtot	library source	
+803BE5C4	pushcur	library source	
+803BE5C8	pushptr	library source	
+803BE5CC	pushamt	library source	
+803BE5D0	cursize	library source	
+803BE5E0	sStrings	descriptive	variable of the XML reader
 803BE9A0	gSinkVelocity	descriptive	Velocity of an avatar that died while swimming, set at the first use; alias in dead_mode.cpp
 803BE9AC	gTelescopeEyeOffset	descriptive	static local of AvatarRoamTelescope__Begin
 803BE9B8	gTelescopeOverlayCorners	descriptive	static local of AvatarRoamTelescope__Begin
@@ -11052,6 +11213,10 @@ address	name	origin	evidence
 803C6E88	gBridgeCurveTables	descriptive	curve parameters at equal distances, for two curves
 803C6F28	gTrickText	descriptive	Text of the running combo
 803C7328	gTrickTextPiece	descriptive	Buffer for a piece of the combo text
+803C83C0	snStackTop	library source	
+803C83E0	snWork	library source	
+803D0C00	dvdInquiry	library source	
+803D0C20	linkinfo	library source	
 803D0C48	g_nBlockCnt	library source	
 803D0C4C	g_nRemainderCnt	library source	
 803D0C50	g_nTotalBytesRemaining	library source	
@@ -11066,6 +11231,16 @@ address	name	origin	evidence
 803D0E84	_sn_iobf	library source	
 803D1244	_sn_stat_g	library source	
 803D12D0	__OSRebootParams	library source	
+803D2DC0	CurrDiskID	library source	
+803D2E10	ResetAlarm	library source	
+803D2F58	AlarmForBreak	library source	
+803D2F98	regs	library source	
+803D3088	HorVer	library source	
+803D3160	Alarm	library source	
+803D3220	XferTime	library source	
+803D3240	TypeCallback	library source	
+803D3280	RDSTHandler	library source	
+803D33B0	Origin	library source	
 803D33F0	profile	library source	
 803D3420	gEngineStatic	descriptive	
 803D3C40	gGravityDirection	descriptive	direction of gravity, set by Physics__SetGravity
@@ -11193,8 +11368,20 @@ address	name	origin	evidence
 803E7590	kDistortionMaxColor	descriptive	highest colour, 255
 803E75A0	kDistortionMinColor	descriptive	lowest colour, 0
 803E75B0	kDistortionTextureMatrix	descriptive	identity, texture matrix of the discs
+803E75F8	FatalParam	library source	
+803E78D0	__AXStackHead	library source	
+803E7950	__AXStackTail	library source	
+803E79E0	__AXBufferAuxA	library source	
+803E9060	__AXBufferAuxB	library source	
+803EA6E0	__AXCommandList	library source	
+803EACE0	__AXOutBuffer	library source	
+803EF6E0	__AXDSPTask	library source	
+803EF780	__AXStudio	library source	
+803EF7C0	__AXPB	library source	
+80400FC0	__MIXChannel	library source	
 804027C0	__CARDBlock	library source	
 804029E0	__CARDDiskNone	library source	
+80402A80	gxData	library source	
 80404830	gTireTrackIndices	descriptive	indices of the strip
 80404870	gTireTrackPairV	descriptive	v coordinate of each pair
 804048B0	gLoadingQuads	descriptive	LoadingQuads, the progress bar
@@ -11394,14 +11581,31 @@ address	name	origin	evidence
 8040519C	gWheelSprayDirectory	descriptive	pointer to "var/" for WheelSprayGrid
 804051A0	gWheelFrictionDirectory	descriptive	pointer to "var/" for WheelFrictionGrid
 804051A4	gAvatarSurfaceDirectory	descriptive	pointer to "var/" for AvatarSurfaceGrid
+80405430	maxExponent	library source	
 80405444	__mb_cur_max	library source	
+80405448	_setlocale_r_lc_ctype	library source	
+80405450	_setlocale_r_last_lc_ctype	library source	
 80405458	_impure_ptr	library source	
 8040545C	sn_buf_used	descriptive	unused
 80405460	sn_buf_ptr	descriptive	points to sn_buf
 80405480	__OSFpscrEnableBits	library source	
+80405498	DBStackEnd	library source	
+804054B0	checkOptionalCommand	library source	
+804054BC	DmaCommand	library source	
+80405500	Japanese	library source	
+80405504	English	library source	
+80405518	FirstRead	library source	
 80405520	__VIVersion	library source	
 80405580	__PADVersion	library source	
+80405584	ResettingChan	library source	
+80405588	XPatchBits	library source	
+8040558C	AnalogMode	library source	
+80405590	Spec	library source	
+80405594	MakeStatus	library source	
+80405598	CmdReadOrigin	library source	
+8040559C	CmdCalibrate	library source	
 804055A0	__AIVersion	library source	
+804055A8	SendCount	library source	
 804055B0	gEngine	descriptive	
 804055B4	gNumMainTimings	descriptive	5, the length of gMainTimings
 804055B8	gUnusedEngineValue	descriptive	only cleared, by CEngine::Init
@@ -11587,8 +11791,10 @@ address	name	origin	evidence
 80405994	gCollPartDirectory	descriptive	pointer to "var/" for CollPartGrid
 80405A10	_register_malloc	library source	SN's <malloc.h>
 80405A14	_register_free	library source	SN's <malloc.h>
+80405A28	Unit01	library source	
 80405A30	__ARVersion	library source	
 80405A38	__ARQVersion	library source	
+80405A40	__AXVersion	library source	
 80405A48	axDspSlaveLength	library source	
 80405A50	__AXFXAlloc	library source	
 80405A54	__AXFXFree	library source	
@@ -11596,6 +11802,7 @@ address	name	origin	evidence
 80405A60	__CARDVersion	library source	
 80405A68	__CARDVendorID	library source	
 80405A6A	__CARDPermMask	library source	
+80405A70	next	library source	
 80405A90	GXTexMode0Ids	library source	
 80405A98	GXTexMode1Ids	library source	
 80405AA0	GXTexImage0Ids	library source	
@@ -11603,6 +11810,19 @@ address	name	origin	evidence
 80405AB0	GXTexImage2Ids	library source	
 80405AB8	GXTexImage3Ids	library source	
 80405AC0	GXTexTlutIds	library source	
+80405AE0	GDTexMode0Ids	library source	
+80405AE8	GDTexMode1Ids	library source	
+80405AF0	GDTexImage0Ids	library source	
+80405AF8	GDTexImage1Ids	library source	
+80405B00	GDTexImage2Ids	library source	
+80405B08	GDTexImage3Ids	library source	
+80405B10	GDTexTlutIds	library source	
+80405B18	baseOfARAM	library source	
+80405B20	firstSweep	library source	
+80405B24	policy	library source	
+80405B28	sBuffer	descriptive	variable of the XML reader
+80405B2C	sPoolStrings	descriptive	variable of the XML reader
+80405B30	sElementClosed	descriptive	variable of the XML reader
 80405B38	__OSCurrHeap	library source	
 80405B40	gSinkVelocityIsSet	descriptive	Guard of gSinkVelocity
 80405B44	gTelescopeEyeOffsetIsSet	descriptive	its guard
@@ -11672,9 +11892,77 @@ address	name	origin	evidence
 80405C50	gTimeModeBeforeDiscError	descriptive	gTime.mode when the device error box was opened
 80405C54	gSquirrelGlideAcceleration	descriptive	forward acceleration of the last step of AvatarUpdraftSquirrel
 80405C5C	gTrickTextTooLong	descriptive	The combo text does not fit on the screen
+80405CA8	Prepared	library source	
+80405CC8	SaveStart	library source	
+80405CCC	SaveEnd	library source	
+80405CE0	ResetCallback	library source	
+80405CE4	Down	library source	
+80405CF0	HoldUp	library source	
+80405CF8	HoldDown	library source	
+80405D28	currentDirectory	library source	
+80405D4C	AutoFinishing	library source	
+80405D58	Canceling	library source	
+80405D5C	CancelCallback	library source	
+80405D68	LastError	library source	
+80405D6C	NumInternalRetry	library source	
+80405D98	status	library source	
+80405DAC	LastLength	library source	
+80405DB4	ResetCoverCallback	library source	
+80405DC8	Breaking	library source	
+80405DD8	LastReadFinished	library source	
+80405DE0	LastReadIssued	library source	
+80405DE8	LastCommandWasRead	library source	
+80405DF0	IsInitialized	library source	
+80405DF4	retraceCount	library source	
+80405DF8	flushFlag	library source	
+80405DFC	retraceQueue	library source	
+80405E04	PreCB	library source	
+80405E08	PostCB	library source	
+80405E0C	PositionCallback	library source	
+80405E10	encoderType	library source	
+80405E14	displayOffsetH	library source	
+80405E16	displayOffsetV	library source	
+80405E18	changeMode	library source	
+80405E20	changed	library source	
+80405E28	shdwChangeMode	library source	
+80405E30	shdwChanged	library source	
+80405E38	CurrTiming	library source	
+80405E40	NextBufAddr	library source	
+80405E44	CurrBufAddr	library source	
+80405E48	FBSet	library source	
 80405E58	__PADFixBits	library source	
+80405E70	Chan	library source	
+80405E74	Dev	library source	
+80405E78	Enabled	library source	
+80405E7C	BarnacleEnabled	library source	
+80405E80	Initialized	library source	
+80405E84	EnabledBits	library source	
+80405E88	ResettingBits	library source	
+80405E8C	RecalibrateBits	library source	
+80405E90	WaitingBits	library source	
+80405E94	CheckingBits	library source	
+80405E98	PendingBits	library source	
+80405E9C	BarrelBits	library source	
+80405EA4	SamplingCallback	library source	
+80405EB0	__AIS_Callback	library source	
+80405EB4	__AID_Callback	library source	
+80405EB8	__CallbackStack	library source	
+80405EBC	__OldStack	library source	
+80405EC0	__AI_init_flag	library source	
+80405EC4	__AID_Active	library source	
+80405EC8	bound_32KHz	library source	
+80405ED0	bound_48KHz	library source	
+80405ED8	min_wait	library source	
+80405EE0	max_wait	library source	
+80405EE8	buffer	library source	
 80405EF0	__ai_src_time_end	library source	
 80405EF8	__ai_src_time_start	library source	
+80405F00	MTRCallback	library source	
+80405F04	DBGCallback	library source	
+80405F08	SendMailData	library source	
+80405F0C	RecvDataLeng	library source	
+80405F10	pEXIInputFlag	library source	
+80405F14	EXIInputFlag	library source	
 80405F18	sPathPositionReady	descriptive	guard of the static local sPathPosition
 80405F1C	gMissingFileName	descriptive	argument of the last Debug__ReportMissingFile
 80405F20	gCurrentTask	descriptive	the task that runs
@@ -11780,17 +12068,119 @@ address	name	origin	evidence
 80406110	gDistortionMinColorReady	descriptive	guard of lbl_803E75A0
 80406114	gDistortions	descriptive	list of the live distortions
 8040611C	gDistortionsReady	descriptive	the distortion system is initialized
+80406120	FontData	library source	
+80406124	SheetImage	library source	
+80406128	WidthTable	library source	
+8040612C	CharsInSheet	library source	
+80406130	__AR_Callback	library source	
+80406134	__AR_Size	library source	
+80406138	__AR_InternalSize	library source	
+8040613C	__AR_ExpansionSize	library source	
+80406140	__AR_StackPointer	library source	
+80406144	__AR_FreeBlocks	library source	
+80406148	__AR_BlockLength	library source	
+8040614C	__AR_init_flag	library source	
+80406150	__ARQRequestQueueHi	library source	
+80406154	__ARQRequestTailHi	library source	
+80406158	__ARQRequestQueueLo	library source	
+8040615C	__ARQRequestTailLo	library source	
+80406168	__ARQRequestPendingHi	library source	
+8040616C	__ARQRequestPendingLo	library source	
+80406170	__ARQCallbackHi	library source	
+80406174	__ARQCallbackLo	library source	
+80406178	__ARQChunkSize	library source	
+8040617C	__ARQ_init_flag	library source	
+80406180	__AXCallbackStack	library source	
+80406188	__AXCallbackAuxA	library source	
+8040618C	__AXCallbackAuxB	library source	
+80406190	__AXContextAuxA	library source	
+80406194	__AXContextAuxB	library source	
+80406198	__AXAuxADspWrite	library source	
+8040619C	__AXAuxADspRead	library source	
+804061A0	__AXAuxBDspWrite	library source	
+804061A4	__AXAuxBDspRead	library source	
+804061A8	__AXAuxDspWritePosition	library source	
+804061AC	__AXAuxDspReadPosition	library source	
+804061B0	__AXAuxDspWritePositionDpl2	library source	
+804061B4	__AXAuxDspReadPositionDpl2	library source	
+804061B8	__AXAuxCpuReadWritePosition	library source	
+804061C0	__AXCommandListPosition	library source	
 804061C4	__AXCommandListPtr	descriptive	
+804061C8	__AXCommandListCycles	library source	
+804061CC	__AXCompressor	library source	
 804061D0	__AXClMode	library source	
+804061D8	__AXOutFrame	library source	
+804061DC	__AXAiDmaFrame	library source	
+804061E0	__AXOutDspReady	library source	
+804061E8	__AXOsTime	library source	
+804061F0	__AXUserFrameCallback	library source	
+804061F4	__AXDSPInitFlag	library source	
+804061F8	__AXDSPDoneFlag	library source	
+804061FC	__AXDebugSteppingMode	library source	
+80406200	__AXOutThreadQueue	library source	
+80406208	__AXOutputBufferMode	library source	
+80406210	__AXSpbAL	library source	
+80406214	__AXSpbAR	library source	
+80406218	__AXSpbAS	library source	
+8040621C	__AXSpbAAL	library source	
+80406220	__AXSpbAAR	library source	
+80406224	__AXSpbAAS	library source	
+80406228	__AXSpbABL	library source	
+8040622C	__AXSpbABR	library source	
+80406230	__AXSpbABS	library source	
+80406238	__AXMaxDspCycles	library source	
+8040623C	__AXRecDspCycles	library source	
+80406240	__AXNumVoices	library source	
+80406248	__AXProfile	library source	
+8040624C	__AXMaxProfiles	library source	
+80406250	__AXCurrentProfile	library source	
+80406254	__AXProfileInitialized	library source	
+80406258	__MIXDvdStreamAttenCurrent	library source	
+8040625C	__MIXDvdStreamAttenUser	library source	
+80406260	__MIXSoundMode	library source	
+80406268	__DSP_init_flag	library source	
+80406270	t0	library source	
+80406274	t1	library source	
+80406278	t2	library source	
 8040627C	__DSP_rude_task_pending	library source	
 80406280	__DSP_rude_task	library source	
 80406284	__DSP_tmp_task	library source	
 80406288	__DSP_last_task	library source	
 8040628C	__DSP_first_task	library source	
 80406290	__DSP_curr_task	library source	
+80406298	__CARDEncode	library source	
+804062C8	CPUFifo	library source	
+804062CC	GPFifo	library source	
+804062D0	__GXCurrentThread	library source	
+804062D4	CPGPLinked	library source	
+804062D8	GXOverflowSuspendInProgress	library source	
+804062DC	BreakPointCB	library source	
+804062E0	__GXOverflowCount	library source	
+804062E4	__GXCurrentBP	library source	
+804062E8	TokenCB	library source	
+804062EC	DrawDoneCB	library source	
+804062F0	DrawDone	library source	
+804062F4	FinishQueue	library source	
+80406300	OldCPUFifo	library source	
 80406308	__GDCurrentDL	library source	
 8040630C	overflowcb	descriptive	
+80406310	sizeOfMRAM	library source	
+80406314	baseOfMRAM	library source	
+80406318	sizeOfARAM	library source	
+8040631C	numPagesInMRAM	library source	
+80406320	logStatsCallback	library source	
 80406328	__VMUnused	library source	
+80406330	currentPage	library source	
+80406338	aramToVirtualLUT	library source	
+8040633C	virtualToARAMLUT	library source	
+80406340	sizeAllocated	library source	
+80406344	lastARAMPage	library source	
+80406348	pageTable	library source	
+8040634C	reversePageTable	library source	
+80406350	lockedPageTable	library source	
+80406354	swapPageCallback	library source	
+8040635C	originalSR7	library source	
+80406360	originalSDR1	library source	
 80406370	gDestructorInfo	descriptive	
 80406380	gDrawQueueFirst	descriptive	first MenuItem queued for drawing
 80406384	gDrawQueueLast	descriptive	last MenuItem queued for drawing
@@ -11843,6 +12233,21 @@ address	name	origin	evidence
 80406466	kWheelLoadedMask	descriptive	bit of Wheel::state; nothing uses it
 80406467	kWheelInAirMask	descriptive	constant 8 tested against Wheel::state (enum value kWheelInAir)
 80406468	kWheelNoSlipMask	descriptive	bit of Wheel::state; nothing uses it
+804064FC	halF	library source	
+80406514	ln2HI	library source	
+8040651C	ln2LO	library source	
+80406548	bp	library source	
+80406550	dp_h	library source	
+80406558	dp_l	library source	
+804065D4	atanhi	library source	
+804065E4	atanlo	library source	
+804065F4	aT	library source	
+80406684	T	library source	
+804066B8	two_over_pi	library source	
+804069D0	npio2_hw	library source	
+80406A78	init_jk	library source	
+80406A84	PIo2	library source	
+80406AC0	huge	library source	
 80406B40	__infinity	library source	newlib s_infconst.c
 80406F50	kVirtualHeapBase	descriptive	address of the virtual memory
 80406F54	kVirtualHeapSize	descriptive	its size
@@ -11966,3 +12371,7 @@ address	name	origin	evidence
 80407102	kClothDuplicates	descriptive	0x40, bit of SoftBodyParams::controlFlags
 80407104	kUnusedMinusOne	descriptive	-1, no code uses it
 80407118	kWaterQuarterFlip	descriptive	bit of the quarter number that changes in each direction
+80407270	__AR_sqrtf_half	library source	
+80407330	value0_3	library source	
+80407334	value0_6	library source	
+80407338	i2fMagic	library source	
