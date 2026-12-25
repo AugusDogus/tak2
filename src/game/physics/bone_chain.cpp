@@ -187,7 +187,7 @@ extern "C" void BoneChain__ResetLinks(BoneChain* self)
     }
 }
 
-// Widens the box by the size of the longest bone, then resets the next chain.
+// Widens the box by the size of the largest bone, then resets the next chain.
 extern "C" void BoneChain__FinishReset(BoneChain* self)
 {
     self->bounds.lo -= self->maxLinkLength * self->scale;

@@ -85,7 +85,7 @@ void CProtagonist::UpdateInstanceMatrix()
     CProtagonist__NotifyAttached(this);
 }
 
-// Attaches it to a parent, or detaches it with 0. Returns 0 when that will be done at the start of the next step, 1 if the
+// Attaches it to a parent, or detaches it with 0. Returns 0 when that will be done in the next frame, 1 if the
 // parent is the same, 2 if this actor is in no group and 3 if the parent is in none.
 extern "C" int CProtagonist__AttachTo(CProtagonist* self, CProtagonist* parent)
 {

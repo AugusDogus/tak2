@@ -49,7 +49,7 @@ extern "C" void DynamicBoneChain__Update(DynamicBoneChain* chain, float dt, Coll
 }
 
 // Start of a step: velocities from the last step, the wind at the mean position of the nodes that feel it, the frame of
-// the box, and the number of links that follow the skeleton.
+// the box, and the last link that follows the skeleton.
 extern "C" void DynamicBoneChain__BeginStep(DynamicBoneChain* chain)
 {
     if (!IsZero(chain->dt, chain->globalDamping)) {
@@ -217,7 +217,7 @@ extern "C" void DynamicBoneChain__DrawBox(DynamicBoneChain* chain)
 }
 
 // Brings the links to their length in a number of passes, moves the nodes out of the oriented boxes among the colliders
-// and into the box of the chain, and updates the bounds.
+// and into the box of the chain. The new bounds are those of the nodes before the step.
 extern "C" void DynamicBoneChain__SatisfyConstraints(DynamicBoneChain* chain, Colliders* colliders, int passes)
 {
     Vec3f d;
@@ -440,7 +440,7 @@ extern "C" int DynamicBoneChain__TestSegmentBox(DynamicBoneChain* chain, ObbShap
     return kContactEdge;
 }
 
-// Brings a point into the space of a box. ext is the half size of the box, grown by the radius of the node.
+// Brings a point into the space of a box. ext is the half size of the box, grown by the radius of the node, times constraintScale.
 extern "C" void DynamicBoneChain__PointToBoxSpace(DynamicBoneChain* chain, ObbShape* box, Vec3f* pos, Vec3f* local,
     Vec3f* ext, float radius)
 {

@@ -33,7 +33,7 @@ static inline void Place(ProtagonistNode* node, ProtagonistSubgroup* subgroup, G
     *last = node;
 }
 
-// The subgroup that most nodes of the queue were in, unless it is already used in this frame; 0 if there is none.
+// Of the subgroups that are not used in this frame yet, the one that most nodes of the queue were in, which is used now; 0 if there is none.
 extern "C" ProtagonistSubgroup* ProtagonistGroup__FindMostUsedSubgroup(ProtagonistGroup* self, ProtagonistQueue* queue)
 {
     int frame = gTime.frame;

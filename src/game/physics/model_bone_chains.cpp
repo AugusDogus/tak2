@@ -1,5 +1,5 @@
 // The bone chains of an actor's model (hair, tails, cords): finds them in the skeleton, groups them in a set and steps them
-// when the animation has posed their bones.
+// as the movement of their bone groups in the mixer, where no animation moves these.
 #include "game/functions.h"
 #include "game/animation.h"
 #include "game/chain.h"
@@ -8,13 +8,13 @@
 
 enum {
     kNameLength = 16,               // characters of a bone name that are used
-    kChainPriority = 100,           // in the mixer: after the animations
+    kChainPriority = 100,           // in the mixer: only gets the groups that no animation takes
     kProfileChains = 0x1E
 };
 
 static inline void Delete(BoneChainSet* set) { if (set) BoneChainSet__Destroy(set, 3); }
 
-// The next one of all chains of a set: first those with the same root, then the next root.
+// The next one of all chains of a set: first those of the same bone group, then the next group.
 static inline ModelBoneChain* NextOfAll(ModelBoneChain* chain)
 {
     if (chain->child) return (ModelBoneChain*)(BoneChain*)chain->child;
@@ -123,7 +123,7 @@ void BoneChainSet__LoadParams(BoneChainSet* self)
     for (ModelBoneChain* chain = self->first; chain; chain = NextOfAll(chain)) DynamicBoneChain__LoadParams(chain);
 }
 
-// Lets the mixer of the model call the set for each of its bone groups (a bit mask).
+// Lets the mixer of the model call the set for each of its bone groups (a bit mask) that no animation moves.
 void BoneChainSet__RegisterSkeletonCallback(BoneChainSet* self, ts_Actor* ts, int groups)
 {
     if (groups) {
@@ -144,7 +144,7 @@ void BoneChainSet__AnimGroupCallback(BoneChainSet* self, Skeleton* skeleton, int
     BoneChainSet__UpdateGroup(self, group, player);
 }
 
-// Steps the chain that hangs from a bone group. Only the first one of a group is reached.
+// Steps the chain of a bone group. The others of the group are its children and are stepped with it.
 void BoneChainSet__UpdateGroup(BoneChainSet* self, int group, AnimPlayer* player)
 {
     ModelBoneChain* chain = self->first;
@@ -310,7 +310,7 @@ extern "C" {
 // The bone group of the chain.
 U8 ModelBoneChain__GetBoneGroup(ModelBoneChain* self) { return self->links[1].bone->def->group; }
 
-// Steps the chain after its bones have been posed. In the first frame of a movement it is reset instead.
+// Steps the chain and poses its bones. In the first frame of a movement it is reset instead.
 void ModelBoneChain__Update(ModelBoneChain* self, AnimPlayer* player)
 {
     if (!self->disabled) {

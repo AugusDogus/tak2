@@ -21,7 +21,7 @@ unsigned short Animation__GetLength(Animation* animation) { return (int)((float)
 // Length in frames.
 unsigned short Animation__GetFrameCount(Animation* animation) { return animation->length; }
 
-// Moves a looping animation to a place from 0 to 1.
+// Sets the place, from 0 to 1, of an animation with kAnimManual. Others are left alone.
 void AnimPlayer__SetFrameFraction(AnimPlayer* player, float fraction) {
     if (player->current) {
         if (player->flags & kAnimManual) {
@@ -46,8 +46,8 @@ unsigned short AnimPlayer__GetTicks(AnimPlayer* player) { return player->frame; 
 // Dropped by the linker of the original, which kept its constants. The code is a guess.
 float AnimPlayer__Dropped1(AnimPlayer* player) { return (float)(unsigned)player->frame - 1.0f; }
 
-// Advances the blend or, without one, the animation. kAnimClamp stops at the ends, unless the last position was within a
-// frame of the end already.
+// Advances the blend or, without one, the animation unless it has kAnimManual. kAnimClamp stops at the ends, unless the last
+// position was within a frame of the end already.
 void AnimPlayer__Advance(AnimPlayer* player, int ticks) {
     int step = AnimPlayer__ScaleTicks(player, ticks);
     if (!AnimPlayer__FinishBlend(player)) {

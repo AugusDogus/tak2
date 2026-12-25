@@ -1,4 +1,5 @@
-// The mixer of a skeleton: the list of its animations and procedural movements, applied in the order of their priority.
+// The mixer of a skeleton: the list of its animations and procedural movements. Each bone group is moved by the one with the lowest
+// priority value.
 #include "game/functions.h"
 #include "game/animation.h"
 #include "game/model.h"
@@ -99,8 +100,8 @@ AnimMixerEntry* AnimMixer__TakeNextEntry(AnimMixer* mixer, unsigned pass, int fi
     return best;
 }
 
-// Registers a movement for a mask of bone groups; player may be 0. The animation starts at normal speed with a blend of
-// 2 frames. Returns 0 when the mixer is full.
+// Registers a movement for a mask of bone groups; player may be 0. The animation starts at normal speed and, without kAnimNoBlend,
+// with a blend of 2 frames. Returns 0 when the mixer is full.
 int AnimMixer__AddAnimation(AnimMixer* mixer, AnimGroupFunc func, int arg, int priority, int groupMask, AnimPlayer* player,
                             GP(AnimMixerEntry)* handle) {
     if (mixer) {

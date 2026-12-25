@@ -25,7 +25,7 @@ ProtagonistNode::ProtagonistNode(CActor* actor, ActorList* list) : ActorListNode
 }
 
 // Takes the actor out of the pending and the current tree. The actors on it lose their parent;
-// OnParentRemoved gives them the parent of this one.
+// OnParentRemoved tells them, with the parent of this one.
 ProtagonistNode::~ProtagonistNode()
 {
     if (onFree) onFree(group, this);
@@ -52,7 +52,7 @@ ProtagonistNode::~ProtagonistNode()
     }
 }
 
-// Attaches the actor to another one, or to none, from the next step on. Returns 0, 1 if that is so already, 3 if the parent is
+// Attaches the actor to another one, or to none, from the next frame on. Returns 0, 1 if that is so already, 3 if the parent is
 // in no group. OnPendingParentReplaced is called when that replaces a change which has not taken effect yet.
 int Attachment__SetParent(ProtagonistNode* self, CProtagonist* parent)
 {
@@ -320,7 +320,8 @@ static inline int ReachesAcross(ProtagonistNode* n, ProtagonistNode* other, int 
 }
 
 // Moves a node and all that it can touch, directly or through others, from one queue to the other. What is attached to the
-// actor counts as touched. An actor with a parent is in no queue, it only leads on to its next sibling.
+// actor counts as touched. An actor with a parent is in no queue, but its next siblings, its children and what it touches are
+// followed; its parent is not.
 // Returns 0 if nothing else was found.
 int ProtagonistGroup__CollectTouching(ProtagonistGroup* self, ProtagonistNode* node, ProtagonistQueue* from, ProtagonistQueue* to)
 {
@@ -345,7 +346,8 @@ int ProtagonistGroup__CollectTouching(ProtagonistGroup* self, ProtagonistNode* n
         if (n->mark) VISIT(n)
     }
     CProtagonist* actor = ActorOf(node);
-    // Each sorted list is left at the first area that lies beyond this one.
+    // Each sorted list is left at the first area that lies beyond this one. They are sorted by the centres, so a larger area
+    // behind it can be missed.
     n = node->nextSorted[0];
     if (n) do {
         if (node->Reach().maxX <= n->Reach().minX) break;

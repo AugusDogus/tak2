@@ -33,8 +33,8 @@ typedef Vec3f* (SecondaryModel::*VertexGetter)(int);
 static inline const Mtx44& BoneMatrix(Bone* bone) { return *Bone__GetWorldMatrix(bone); }
 
 // The constructor: makes a vertex buffer and a model of strips for each mesh, then for each vertex of the cloth the list of
-// the render vertices made from it. Without a MeshLOD the common one picks the level of detail.
-SecondaryModel::SecondaryModel(ClothDef* d, Instance* o, MeshLOD* detail, const char* section)
+// the render vertices made from it. Without a MeshLOD the common one picks the level of detail. directory: of the settings, may be 0.
+SecondaryModel::SecondaryModel(ClothDef* d, Instance* o, MeshLOD* detail, const char* directory)
 {
     owner = o;
     def = d;
@@ -122,7 +122,7 @@ SecondaryModel::SecondaryModel(ClothDef* d, Instance* o, MeshLOD* detail, const 
     if (def->linkCount) linkRadius = new F32[def->linkCount];
     else linkRadius = 0;
     flags = kSecondaryModelReset | kSecondaryModelStale;
-    params = SoftBodyParams__Acquire(this, def->name, section);
+    params = SoftBodyParams__Acquire(this, def->name, directory);
     SecondaryModel__AddToBounds(this, &def->verts[0].pos, 0);
     for (i = 0; i < def->vertCount; i++) SecondaryModel__AddToBounds(this, &def->verts[i].pos, 1);
     if (detail) lod = detail;

@@ -296,7 +296,8 @@ U32 Attacher__Dropped4(U32 wind, CActor* actor, Bone* bone)
     return self->id;
 }
 
-// Attaches another actor to a bone, at the fraction t of the way from its start to its end.
+// Attaches another actor to a bone, at the fraction t of the way from its start to its end; the next Attacher__UpdateAll moves it to
+// the start.
 // notify: update the attached actor each time it is moved.
 U32 Attacher__AttachActorToBone(CActor* attached, CActor* actor, Bone* bone, int notify, float life, float t)
 {

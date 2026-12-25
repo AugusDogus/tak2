@@ -36,7 +36,7 @@ public:
 };
 SIZE_CHECK(RigidBodyInterface, 0xC);
 
-// Motion of a body about its centre of mass, in the frame of its principal axes (descriptive name).
+// Place and motion of a body, by its centre of mass and its principal axes (descriptive name).
 struct RigidBodyState {
     Vec3f center;                   // world space
     Mat33 orient;                   // 0x0C principal axes in the world
@@ -72,7 +72,7 @@ public:
     CRigidBody(const TypeId& id);                                           // 0x801AEEB4
     virtual const char* GetTypeName();                                      // slot 4, 0x801B21C0
     virtual ~CRigidBody() {}                                                // slot 6, 0x801B5C94
-    virtual void PostUpdate();                                               // slot 16, 0x801AFCF0: normalises the matrices
+    virtual void PostUpdate();                                               // slot 16, 0x801AFCF0: normalises the orientation
     virtual void OnMoved();                                               // slot 17, 0x801AFE8C: state from pos and rot
     virtual int GetSaveSize();                                                // slot 22, 0x801B21D4
     virtual int SaveRestore(void* record, int save);                          // slot 23, 0x801B2210
@@ -80,7 +80,7 @@ public:
     virtual void Move(F32 dt);                                   // slot 26, 0x801AF16C: integrates
     virtual void EndStep(F32 dt);                                   // slot 27, 0x801AFC98: clears the forces
     virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs);   // slot 30, 0x801B0F2C
-    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 31, 0x801B10B8
+    virtual int ResolveContact(CActor* other, Contact* contact, int otherMoved);  // slot 31, 0x801B10B8
     virtual void* GetBox() { return &box; }                     // slot 14, 0x801B5CF0
     // Force f at the point p, both in world space. The sums are in body space, the torque is about the centre of mass.
     virtual void AddForce(const Vec3f& f, const Vec3f& p)                   // slot 45, 0x801B5CF8
@@ -159,7 +159,7 @@ enum {
 // an attachment). vtable 0x80381240
 struct ProtagonistNode : public ActorListNode {
     AttachmentLinks links;          // 0x1C
-    GP(ProtagonistNode) prevSorted[2]; // 0x2C by the lower side of the reach, x and z
+    GP(ProtagonistNode) prevSorted[2]; // 0x2C by the centre of the reach, x and z
     GP(ProtagonistNode) nextSorted[2]; // 0x34
     S32 mark;                       // 0x3C kMark value
     GP(ProtagonistSubgroup) subgroup; // 0x40
@@ -167,7 +167,7 @@ struct ProtagonistNode : public ActorListNode {
     GP(ProtagonistNode) prev;       // 0x48
     GFN(void, onFree, (ProtagonistGroup*, ProtagonistNode*)); // 0x4C called by the destructor
     GP(ProtagonistGroup) group;     // 0x50
-    AttachmentLinks pending;        // 0x54 take effect at the start of a step
+    AttachmentLinks pending;        // 0x54 take effect when the subgroups are made, once per frame
 
     ProtagonistNode(CActor* actor, ActorList* list);                        // 0x80246224
     virtual ~ProtagonistNode();                                             // slot 0, 0x802462AC

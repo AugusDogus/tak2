@@ -118,7 +118,8 @@ void Bone__SetVisible(Bone* bone, int visible) {
     bone->skeleton->dirty = 1;
 }
 
-// False for a bone that is hidden or scaled to nothing.
+// False for a bone that is hidden or scaled to nothing, but also for one with a 0 in the diagonal of its matrix, as after a turn by
+// 90 degrees.
 int Bone__IsRenderable(Bone* bone) {
     if (bone == 0) return 0;
     if (bone->b.scale == 0) return 0;
@@ -321,7 +322,8 @@ int Skeleton__FindBoneByName(Skeleton* skeleton, Bone** out, const char* name) {
     return 0;
 }
 
-// The number of the first bone whose name begins with the text; 0xFF and result 0 if there is none.
+// The number of the first bone whose name begins with the text; 0xFF and result 0 if there is none. An empty text
+// finds bone 0.
 int Skeleton__FindBoneIdByName(Skeleton* skeleton, U8* id, const char* name) {
     BoneDef* def = skeleton->defs;
     for (int i = 0; i < skeleton->boneCount; i++, def++) {

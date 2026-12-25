@@ -24,8 +24,8 @@ void AnimPose__Destroy(AnimPose* pose) {
     MemFree(pose);
 }
 
-// Moves the bones of every channel and advances its player. A channel that changed works on its own copy of the player
-// until the blend is over.
+// Moves the bones of every channel. The channels work on copies of their players, which go back to the players except while a
+// channel blends into a new movement; such a copy, and that of a channel without a player, is advanced here.
 void AnimPose__Apply(AnimPose* pose) {
     int moved = 0;
     AnimPoseChannel* channels = pose->channels;

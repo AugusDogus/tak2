@@ -2205,13 +2205,13 @@ address	name	origin	evidence
 800DA920	FloatingBody__ctor	descriptive	stores vtable, tuning and actor, then resets the state
 800DA96C	FloatingBody__Reset	descriptive	identity surface frame, zero force and torque, weight and submersion 1
 800DAA04	FloatingBody__EnableRiverLayers	descriptive	turns collision layer 0 off and the layer of the tuning on before a surface cast
-800DAA7C	FloatingBody__RestoreLayers	descriptive	undoes 800DAA04 after the cast
+800DAA7C	FloatingBody__RestoreLayers	descriptive	undoes FloatingBody__EnableRiverLayers after the cast
 800DAAF4	FloatingBody__CastLine	descriptive	casts a CQueryLine with the river layers on and fills a RayHit
 800DB0E0	FloatingBody__Start	descriptive	slot 0: copies position, rotation and velocity of the actor at the start of a step
 800DB1B8	FloatingBody__Step	descriptive	slot 1: one step of the river physics
 800DC3A8	FloatingBody__SetSurfaceFrame	descriptive	builds the surface matrix from an up and a forward vector
 800DC4AC	FloatingBody__FindSurface	descriptive	casts 16 units both ways and keeps the nearer hit in surfaceHit
-800DD73C	FloatingBody__Touch	descriptive	slot 2: contact callback, finds the plane and depth and calls 800DD944
+800DD73C	FloatingBody__Touch	descriptive	slot 2: contact callback, finds the plane and depth and calls FloatingBody__Bounce
 800DD944	FloatingBody__Bounce	descriptive	removes the velocity along the normal, restores part of the speed, pushes the actor out
 800DDDD4	CPowerCannon__ctor	descriptive	constructor with kClass_PowerCannon
 800DDE48	CPowerCannon__dtor	descriptive	destructor, stops the turning sound
@@ -4648,7 +4648,7 @@ address	name	origin	evidence
 801AFC98	CRigidBody__EndStep	descriptive	slot 27: clears the forces, the torques and energyLoss
 801AFCF0	CRigidBody__PostUpdate	descriptive	slot 16: makes the orientation a rotation again and derives rot
 801AFE8C	CRigidBody__OnMoved	descriptive	slot 17: the state and the frame of the box from the actor
-801B05A4	CRigidBody__ActorFromState	descriptive	the reverse of 801AFE8C, called at the end of the integration
+801B05A4	CRigidBody__ActorFromState	descriptive	the reverse of CRigidBody__OnMoved, called at the end of the integration
 801B0BE0	CRigidBody__WorldToLocalPoint	descriptive	slot 6 of the interface: rot * (point - pos)
 801B0C88	CRigidBody__LocalToWorldPoint	descriptive	slot 7 of the interface: pos + point * rot
 801B0D30	CRigidBody__GetPointVelocity	descriptive	slot 8 of the interface
@@ -4657,7 +4657,7 @@ address	name	origin	evidence
 801B0F2C	CRigidBody__ResolveContactForBoth	descriptive	slot 30: contact of two rigid bodies
 801B10B8	CRigidBody__ResolveContact	descriptive	slot 31: contact with anything that is not moved by it
 801B1450	CRigidBody__Translate	descriptive	slot 46: moves centre, pos, box and volumes, adds the potential energy to energyLoss
-801B16AC	CRigidBody__ApplyEnergyLoss	descriptive	slot 47: calls 801B1874 and derives the actor's velocities
+801B16AC	CRigidBody__ApplyEnergyLoss	descriptive	slot 47: calls CRigidBody__RemoveEnergy and derives the actor's velocities
 801B1874	CRigidBody__RemoveEnergy	descriptive	takes energyLoss out of the linear and angular velocity
 801B1C10	CRigidBody__GetState	descriptive	slot 20 of the interface: copies mass, inertia and state out
 801B1D18	CRigidBody__SetVelocity	descriptive	slot 21 of the interface: sets the state velocities and derives the actor's
@@ -4665,13 +4665,13 @@ address	name	origin	evidence
 801B1F34	Math__SinCos	descriptive	wraps the angle, picks the quadrant and calls Math__SinCosTaylor
 801B20C4	Physics__SetGravity	descriptive, from dbzsagas-decomp (same engine)	
 801B21C0	CRigidBody__GetTypeName	descriptive	returns "RigidBody"
-801B21CC	CRigidBody__GetRecordSize	descriptive	returns 0x160, the size of the part that 801B2210 writes
+801B21CC	CRigidBody__GetRecordSize	descriptive	returns 0x160, the size of the part that CRigidBody__SaveRestore writes
 801B21D4	CRigidBody__GetSaveSize	descriptive	slot 22: own record size plus that of CProtagonist
 801B2210	CRigidBody__SaveRestore	descriptive	slot 23: writes or reads the record, returns the size
 801B2934	RigidBodyInterface__dtor	descriptive	destructor of RigidBodyInterface
 801B299C	RigidBodyInterface__ResolveContact	descriptive	slot 19: velocity after a contact at a point with a moving surface
 801B30B4	RigidBodyInterface__CollideWithFixed	descriptive	asks the other interface for velocity and surface type, then calls ResolveContact
-801B3174	RigidBodyInterface__CollideBodies	descriptive	solves a 6x6 system for two bodies in contact and sets the velocities of both
+801B3174	RigidBodyInterface__CollideBodies	descriptive	solves a 6x6 system for the angular velocities of two bodies in contact and sets the velocities of both
 801B47B4	RigidBodyInterface__SetVolumes	descriptive	slot 15: replaces the volume set by a copy of the given boxes
 801B4934	SurfSurf__Construct	descriptive	constructor of SurfSurfRecord
 801B499C	SurfSurf__Destroy	descriptive	destructor of SurfSurfRecord
@@ -6274,7 +6274,7 @@ address	name	origin	evidence
 802398C0	BoneChainSet__CreateFromModel	descriptive, from dbzsagas-decomp (same engine)	
 80239B54	BoneChainSet__LoadParams	descriptive	calls DynamicBoneChain__LoadParams for all chains
 80239BA8	BoneChainSet__RegisterSkeletonCallback	descriptive, from dbzsagas-decomp (same engine)	
-80239C30	BoneChainSet__AnimGroupCallback	descriptive	function registered with the AnimMixer; forwards group and player to BoneChainSet__OnBoneUpdated
+80239C30	BoneChainSet__AnimGroupCallback	descriptive	function registered with the AnimMixer; forwards group and player to BoneChainSet__UpdateGroup
 80239C58	BoneChainSet__UpdateGroup	descriptive	steps the chain of a bone group; the mixer calls it to move the group, not after that
 80239CBC	BoneChainSet__ResetAll	descriptive, from dbzsagas-decomp (same engine)	
 80239D10	BoneChainSet__DeactivateAll	corrected	was BoneChainSet__ActivateAll, which the code contradicts
@@ -6288,7 +6288,7 @@ address	name	origin	evidence
 8023A238	ModelBoneChain__CreateFromModel	descriptive	works on ModelBoneChain
 8023A6E8	ModelBoneChain__HasName	descriptive	override of slot 5 in ModelBoneChain
 8023A764	ModelBoneChain__GetBoneGroup	descriptive	works on ModelBoneChain
-8023A778	ModelBoneChain__Update	descriptive	steps or resets a ModelBoneChain after its bone group was posed
+8023A778	ModelBoneChain__Update	descriptive	steps or resets a ModelBoneChain, as the movement of its bone group
 8023A7FC	CActor__ctor	descriptive	the constructor CActor(const TypeId&): base class, vtable, then calls CActor__Construct, the body
 8023A8B4	CActor__dtor	descriptive	
 8023A9C0	CActor__Construct	descriptive	the part of the CActor constructor after the base class
@@ -6398,7 +6398,7 @@ address	name	origin	evidence
 8023EC84	BoneChain__LinkIfSameRoot	descriptive, from dbzsagas-decomp (same engine)	
 8023ECE4	BoneChain__Reset	descriptive	slot 6; puts the bones into the rest pose and recomputes links and box if the first bone is visible
 8023ED30	BoneChain__ResetLinks	descriptive	sets the rest pose of the bones and takes link positions and the box from them
-8023F760	BoneChain__FinishReset	descriptive	widens the box by the longest bone and resets the child chain; no transform
+8023F760	BoneChain__FinishReset	descriptive	widens the box by the size of the largest bone and resets the child chain; no transform
 8023F858	BoneChain__PoseBones	descriptive	turns and moves the bones so that they follow the link positions, then recurses into the child chain
 80240344	BoneChain__GetRootFrame	descriptive	splits the world place of the bone of link 0 into rotation, bind matrix without scale and shear, inverse matrix and mean scale
 80240DCC	BoneChain__GetLinkRotation	descriptive	rotation of the bone of link i that turns its z axis towards the link
@@ -6407,7 +6407,7 @@ address	name	origin	evidence
 802417A4	BoneChain__GetLinkDirection	descriptive	normalised z axis of the bone of link i in the world, (0,0,1) if there is none
 80241E34	BoneChain__DebugDraw	descriptive	draws the box of every bone and optionally the links with the debug line, sphere and box functions
 802423F0	BoneChain__FindNearestPoint	descriptive	nearest point of all segments to a point, returns the squared distance
-80242708	BoneChain__FindNearestPointFrom	descriptive	the same search starting at the link of the last one, falls back to 802423F0 if it is out of range
+80242708	BoneChain__FindNearestPointFrom	descriptive	the same search starting at the link of the last one, falls back to BoneChain__FindNearestPoint if it is out of range
 80242E24	ProtagonistSubgroup__ctor	descriptive	constructor of ProtagonistSubgroup
 80242E6C	ProtagonistSubgroup__dtor	descriptive	slot 0 of vtable 80381208; frees the nodes and the actors that are in no other list
 80242F34	ProtagonistSubgroup__Advance	descriptive	slot 2: moves the actors through the frame in common steps
@@ -6416,7 +6416,7 @@ address	name	origin	evidence
 802447A4	ProtagonistSubgroup__CollideWithMoved	descriptive	Resolves an actor against the list of moved actors; ResolveContactForBoth may settle the pair for both
 80244D8C	ProtagonistSubgroup__CollideAndCollectMoved	descriptive	Same pair resolution, and the others that were moved go to the list given as last argument
 802453C8	ProtagonistSubgroup__CollideImpotent	descriptive	Only used for pairs of actors with the push hint Impotent; both sides react without the moved flag
-80245948	ProtagonistSubgroup__NotifyContacts	descriptive	Calls OnTouched (touched) for terrain, statics and each pair, unless TryGrab handles the pair
+80245948	ProtagonistSubgroup__NotifyContacts	descriptive	Calls OnTouched for terrain, statics and each pair, unless TryGrab handles the pair
 80245E6C	ProtagonistSubgroup__ChainPairContacts	descriptive	Links all contacts of two entities in either order through Contact::chain and returns the first
 80246050	ProtagonistSubgroup__ChainContacts	descriptive	The same for contacts of a with b in this order only
 80246224	ProtagonistNode__ctor	descriptive	constructor of ProtagonistNode
@@ -6442,13 +6442,13 @@ address	name	origin	evidence
 80248240	ProtagonistGroup__FindMostUsedSubgroup	descriptive	Returns the subgroup most nodes of the queue were in, if not used in this frame yet, and stamps it with the frame
 80248378	ProtagonistGroup__FindSmallestSubgroup	descriptive, from dbzsagas-decomp (same engine)	
 802483EC	ProtagonistGroup__RemoveFromSweep	descriptive	Takes a node out of the lists sorted along x and z
-80248484	ProtagonistGroup__OnNodeFree	descriptive	Only forwards (group, node) to 802483EC; signature of ProtagonistNode::onFree
+80248484	ProtagonistGroup__OnNodeFree	descriptive	Only forwards (group, node) to ProtagonistGroup__RemoveFromSweep; signature of ProtagonistNode::onFree
 802484A4	ProtagonistGroup__FillSubgroup	descriptive	Moves all nodes of the queue and what is attached to them into the subgroup, avatars last
 80248804	ProtagonistGroup__PlaceAttached	descriptive	Places an actor, its next siblings and children in the subgroup; avatars are queued instead
 80248928	ProtagonistGroup__PlaceAvatarBranch	descriptive	Finds a non-avatar in the tree of an avatar and places it with everything between it and the root; returns 1 if found
 80248A58	ProtagonistGroup__PlaceAncestors	descriptive	Recursively places the actors from the root down to the given one, with their other children
 80248BDC	ProtagonistGroup__PlaceAll	descriptive	Places an actor, its next siblings and children, avatars too
-80248C88	SurfaceMap__SetDefaultSurfaceByName	descriptive	Looks the name up in gSurfaces (unknown gives 0) and passes the type to 802577F0, which stores SurfaceMap::defaultSurface; called with gWorldObj410 and "asphalt"
+80248C88	SurfaceMap__SetDefaultSurfaceByName	descriptive	Looks the name up in gSurfaces (unknown gives 0) and passes the type to SurfaceMap__SetDefaultSurface; called with "asphalt"
 80248CD0	DynamicBoneChain__Construct	descriptive	Constructor: base constructor, vtable, three cleared members
 80248D1C	DynamicBoneChain__dtor	descriptive	destructor of DynamicBoneChain
 80248D70	DynamicBoneChain__ClearBones	descriptive	Override of slot 1: frees the nodes, then BoneChain::ClearBones
@@ -6462,7 +6462,7 @@ address	name	origin	evidence
 8024A03C	DynamicBoneChain__BeginStep	descriptive	First part of Update: velocities from the last step, wind, frame of the box, number of links that follow the skeleton; recurses into nextChain
 8024AE10	DynamicBoneChain__Integrate	descriptive	Second part of Update: moves the nodes by dt with wind, drag, gravity and springs, then calls the constraint pass
 8024C530	DynamicBoneChain__ApplyResults	descriptive, from dbzsagas-decomp (same engine)	
-8024C5BC	DynamicBoneChain__DrawBox	descriptive	Draws the box of the chain as debug lines when interactiveBox or unk_74 is set; recurses into nextChain
+8024C5BC	DynamicBoneChain__DrawBox	descriptive	Draws the box of the chain as debug lines when interactiveBox or showBox is set; recurses into nextChain
 8024C648	DynamicBoneChain__SatisfyConstraints	descriptive	Relaxation passes for the link lengths, collision with oriented boxes, clamp to the box of the chain, bounds
 8024D6EC	DynamicBoneChain__CollideLinkWithBox	descriptive	Pushes link i, or the segment to the link before it, out of one ObbShape
 8024DE20	DynamicBoneChain__TestSegmentBox	descriptive	Separating axis test of a segment against a box; returns the face or edge of contact and the way out
@@ -6472,7 +6472,7 @@ address	name	origin	evidence
 8024E620	DynamicBoneChain__NearestBoxSide	descriptive	Index of the nearest side: 0 to 2 negative, 3 to 5 positive
 8024E710	DynamicBoneChain__MoveToBoxSide	descriptive	Puts the point on the given side and converts it back to the outer space
 8024E848	DynamicBoneChain__BendToPoint	descriptive	Finds the free link nearest to a point and bends the chain onto the point; returns the link or -1
-8024EE5C	DynamicBoneChain__BendLinkToPoint	descriptive	One step of 8024E848: moves the link or its segment through the point, then restores the link lengths
+8024EE5C	DynamicBoneChain__BendLinkToPoint	descriptive	One step of DynamicBoneChain__BendToPoint: moves the link or its segment through the point, then restores the link lengths
 8024F700	DynamicBoneChain__DebugDraw	descriptive	Draws capsules, spheres and optional lines of the chain with the DebugDraw functions
 8024FA6C	DynamicBoneChain__SetBox	descriptive	places the box that keeps the nodes in, on a bone or in the world
 8024FBB0	DynamicBoneChain__SetPositions	descriptive	Puts the nodes at the given points, held ones at their controls, runs the constraint passes, and leaves all at rest
@@ -7147,12 +7147,12 @@ address	name	origin	evidence
 8026F4FC	CopiedBezierPath__Destroy	descriptive, from dbzsagas-decomp (same engine)	
 8026F560	CopiedBezierPath__Transform	descriptive	Writes every handle and knot as the kept original times the given Mtx44.
 8026F704	Instance__Initialize	descriptive, from dbzsagas-decomp (same engine)	
-8026F764	Instance__DestroyMixer	descriptive	frees ts->mixer through fn_802B0D28, which frees its pose, entries and itself
+8026F764	Instance__DestroyMixer	descriptive	frees ts->mixer through AnimMixer__Destroy, which frees its pose, entries and itself
 8026F790	Instance__GetSkeleton	descriptive	returns the skeleton member at 0x0C
 8026F798	Instance__StartAnimation	descriptive, from dbzsagas-decomp (same engine)	
 8026F898	Instance__StartAnimation2	descriptive	Instance__StartAnimation with the player fixed to 1, the second one
 8026F8BC	Instance__StopAnimation	descriptive	removes the mixer entry of one player, blending out over 20 ticks
-8026F8F4	Instance__StopAnimation2	descriptive	stops player 1, counterpart of 8026F898
+8026F8F4	Instance__StopAnimation2	descriptive	stops player 1, counterpart of Instance__StartAnimation2
 8026F918	Instance__GetPosition	descriptive	copies the translation of the instance matrix
 8026F95C	Instance__SetScriptPaused	descriptive	sets or clears TS_PAUSED on one script thread or on all with -1
 8026F9B8	Instance__SelectAnimationSlot	descriptive	animations = animationSlots[slot]
@@ -7343,20 +7343,20 @@ address	name	origin	evidence
 802802C4	SecondaryModelSet__AddModel	descriptive, from dbzsagas-decomp (same engine)	
 802803C0	SecondaryModelSet__SetVisibilitySetByName	descriptive, from dbzsagas-decomp (same engine)	
 80280428	SecondaryModelSet__SetVisibilitySetByIndex	descriptive, from dbzsagas-decomp (same engine)	
-80280490	SecondaryModelSet__Reset	descriptive	calls 80279C30 for every model
+80280490	SecondaryModelSet__Reset	descriptive	calls SecondaryModel__Reset for every model
 802804F0	SecondaryModelSet__Update	descriptive, from dbzsagas-decomp (same engine)	
 802805D0	SecondaryModelSet__SetColliders	descriptive	stores the Colliders of every cloth
-8028060C	SecondaryModelSet__GetBounds	descriptive	calls 8027B758 with the box of the caller (always for the first model)
-80280674	SecondaryModelSet__SetColor	descriptive	calls 8027FE8C for every model
+8028060C	SecondaryModelSet__GetBounds	descriptive	calls SecondaryModel__GetBounds with the box of the caller (always for the first model)
+80280674	SecondaryModelSet__SetColor	descriptive	calls SecondaryModel__SetColor for every model
 802806DC	Instance__InitDummy	descriptive	Clears an Instance and its InstanceInfo, sets identity matrix, no effect, name "MeshList Dummy"
-80280830	SecondaryModelSet__DebugDraw	descriptive	Calls the debug drawing fn_8027FF44 for the effect of each instance of the set
+80280830	SecondaryModelSet__DebugDraw	descriptive	calls SecondaryModel__DebugDraw for the effect of each instance of the set
 80280890	MeshLOD__Construct	descriptive	Constructor: vtable lbl_80384470, no views
 802808B0	MeshLOD__Destroy	descriptive	Destructor: sets the vtable, frees the views, deletes with flag 1
 802808FC	MeshLOD__Initialize	descriptive, from dbzsagas-decomp (same engine)	
 802809A0	MeshLOD__Clear	descriptive	Frees the view list and zeroes count and pointer
 802809E4	MeshLOD__SetView	descriptive	Stores a camera matrix in entry i of the view list; world_init passes a CCameraMgr
 802809F4	MeshLOD__LoadSettings	descriptive	Default values, binds FocusDist and the other settings, runs the .var file
-80280BD0	MeshLOD__ComputeLevel	descriptive	Level 0 to 3 by the distance to the nearest view, or 4/5 for seen/not seen; the virtual GetLevel (802B169C) calls it with byDistance 1
+80280BD0	MeshLOD__ComputeLevel	descriptive	Level 0 to 3 by the distance to the nearest view, or 4/5 for seen/not seen; the virtual GetLevel calls it with byDistance 1
 80280E64	MeshLOD__DegreesToCosSquared	descriptive	Inverse of MeshLOD__CosSquaredToDegrees, passed with it for PeripheryRejectAngle
 80280E90	MeshLOD__CosSquaredToDegrees	descriptive, from dbzsagas-decomp (same engine)	
 80280EEC	SoftBodyUser__Construct	descriptive	Zeroes the three fields of a user list node
@@ -7431,7 +7431,7 @@ address	name	origin	evidence
 8028430C	AttacherMgr__Shutdown	descriptive	frees all attachers and the record memory, clears the manager
 8028435C	Attacher__Alloc	descriptive	pops the free list, makes a new id from index and serial, pushes on the used list
 80284404	Attacher__FreeAllForOwner	descriptive, from dbzsagas-decomp (same engine)	
-80284458	Attacher__SetEnabledForOwner	descriptive	calls fn_8028741C for every attacher of an actor
+80284458	Attacher__SetEnabledForOwner	descriptive	calls Attacher__SetEnabled for every attacher of an actor
 802844B8	Attacher__FreeAll	descriptive	frees attachers until the used list is empty
 80284508	Attacher__UpdateAll	descriptive	per-frame update: expires them and moves what is attached along with the bones
 80285920	Attacher__AttachModelAtHit	descriptive	attaches a model where a segment hits the volumes of the actor
@@ -7444,7 +7444,7 @@ address	name	origin	evidence
 80287308	Attacher__FreeById	descriptive	checks the id and frees that attacher
 8028734C	Attacher__Free	descriptive	releases the attached model, emitter or wind and returns the record to the free list
 8028741C	Attacher__SetEnabled	descriptive	sets or clears the disabled flag and shows or hides, starts or stops what is attached
-80287730	Attacher__GetEmitter	descriptive	returns the attached object for an id; fn_80111C84 uses it as an emitter
+80287730	Attacher__GetEmitter	descriptive	returns the attached object for an id; CAvatar uses it as an emitter
 8028775C	Attacher__UseEulerRotation	descriptive	sets kAttacherEuler (0x80) on an attached actor
 80287798	OscillatorPool__Initialize	descriptive, from dbzsagas-decomp (same engine)	
 80287864	Oscillator__Free	descriptive	moves it from the used to the free list and clears its flags
@@ -8017,7 +8017,7 @@ address	name	origin	evidence
 802AC7BC	Bone__SetRestRotation	descriptive	rebuilds Bone::bind from the inverse bind matrix and the rest rotation of an AnimJoint
 802ACB30	Bone__ComputeLocalFromSample	descriptive	makes the local matrix of a bone from the position, scale and rotation of an AnimSample
 802AD030	Bone__SampleTrack	descriptive	samples a track, applies moveScale, returns the scale and builds the local matrix
-802AD1B4	Bone__ResetHierarchyAndUpdate	descriptive	calls 802AD1F0 and then Bone__UpdateTransform on the skeleton
+802AD1B4	Bone__ResetHierarchyAndUpdate	descriptive	calls Bone__ResetHierarchy and then Skeleton__UpdateTransforms
 802AD1F0	Bone__ResetHierarchy	descriptive	sets local to the identity for the bone, its children and siblings
 802AD2A8	Bone__MarkTransformDirty	descriptive, from dbzsagas-decomp (same engine)	
 802AD320	Bone__MarkHierarchyDirty	descriptive, from dbzsagas-decomp (same engine)	
@@ -8030,12 +8030,12 @@ address	name	origin	evidence
 802AD9C0	Bone__GetTransformMatrix	descriptive	returns &bone->local, 0 for no bone; the counterpart of Bone__SetTransformMatrix
 802AD9D8	Skeleton__GetBoneById	descriptive, from dbzsagas-decomp (same engine)	
 802ADA04	Skeleton__UpdateTransforms	descriptive	takes a Skeleton and updates all bones that are out of date
-802ADAF8	Bone__UpdateHierarchy	descriptive	recursive part of Bone__UpdateTransform for children and siblings
+802ADAF8	Bone__UpdateHierarchy	descriptive	recursive part of Skeleton__UpdateTransforms for children and siblings
 802ADD1C	Bone__UpdateFollow	descriptive	sets local from a percentage of the rotation of one or two other bones
 802AE24C	Bone__GetWorldMatrix	descriptive	brings world up to date through the parents and returns it
 802AE4D8	Bone__GetParentSpaceMatrix	descriptive	bind * local relative to the bind matrix of the parent
 802AE88C	Bone__GetBindParentSpaceMatrix	descriptive	bind matrix relative to that of the parent
-802AEC24	Bone__SetParentSpaceMatrix	descriptive	reverse of 802AE4D8: sets local from a matrix in the space of the parent
+802AEC24	Bone__SetParentSpaceMatrix	descriptive	reverse of Bone__GetParentSpaceMatrix: sets local from a matrix in the space of the parent
 802AF104	Bone__GetDef	descriptive	returns bone->def
 802AF10C	Skeleton__FindBoneByName	descriptive, from dbzsagas-decomp (same engine)	
 802AF19C	Skeleton__FindBoneIdByName	descriptive	compares the name with the start of the bone names and stores BoneDef::id, 0xFF if none
@@ -8050,7 +8050,7 @@ address	name	origin	evidence
 802AF940	Bone__SetNoRest	descriptive	writes the kBoneNoRest bit of the flags
 802AF964	AnimPose__Create	descriptive, from dbzsagas-decomp (same engine)	
 802AF9C8	AnimPose__Destroy	descriptive	frees the channels and the pose
-802AFA00	AnimPose__Apply	descriptive	calls the function of every channel, advances its player and updates the skeleton
+802AFA00	AnimPose__Apply	descriptive	calls the function of every channel, writes the state back to its player or advances it, and updates the skeleton
 802AFB8C	AnimPose__ResetAllChannels	descriptive	AnimPose__ResetChannels with mask -1 and no blend
 802AFBB4	AnimPose__ClearBoneChannels	descriptive, from dbzsagas-decomp (same engine)	
 802AFBEC	AnimPose__SetChannels	descriptive	assigns function, argument, player and priority to the channels of a group mask
@@ -8059,12 +8059,12 @@ address	name	origin	evidence
 802AFDE8	AnimPlayer__Apply	descriptive	AnimGroupFunc that applies or blends the animation of a player to a bone group
 802AFE64	Animation__GetLength	descriptive, from dbzsagas-decomp (same engine)	
 802AFEBC	Animation__GetFrameCount	descriptive	returns Animation::length, in frames
-802AFEC4	AnimPlayer__SetFrameFraction	descriptive	works on an AnimPlayer
+802AFEC4	AnimPlayer__SetFrameFraction	descriptive	sets the position of an animation with kAnimManual from a fraction of its length
 802AFF58	AnimPlayer__SetTicks	descriptive	stores the position in ticks
 802AFF60	AnimPlayer__SetFrame	descriptive	stores frame * 10 as the position
 802AFFB4	AnimPlayer__GetFrame	descriptive	returns the position * 0.1, in frames
 802B0008	AnimPlayer__GetTicks	descriptive	returns the position in ticks
-802B0010	AnimPlayer__Advance	descriptive	advances the blend or the position by ticks times rate
+802B0010	AnimPlayer__Advance	descriptive	advances the blend or the position by ticks times rate; kAnimManual stands still
 802B01AC	AnimPlayer__SetRate	descriptive	stores the rate as 8.8 fixed point
 802B01D4	AnimPlayer__SetBlend	descriptive	stores the weight * 32767 used with kAnimFixedBlend
 802B01FC	AnimPlayer__ScaleTicks	descriptive	works on an AnimPlayer: ticks times its rate
@@ -8085,15 +8085,15 @@ address	name	origin	evidence
 802B115C	AnimMixerEntry__IsFree	descriptive	true when the entry has no function, or for a null entry
 802B117C	AnimMixer__RemoveAnimation	descriptive, from dbzsagas-decomp (same engine)	
 802B1210	Renderer__InitGlobals	descriptive	compiler-made static construction (1) and destruction (0) of the globals of the unit
-802B1374	MeshLOD__SquaredToDistance	descriptive	sqrtf; passed with fn_802B1394 for the squared distance variables in fn_802809F4
-802B1394	MeshLOD__DistanceToSquared	descriptive	returns value * value; passed for the squared distance variables in fn_802809F4
+802B1374	MeshLOD__SquaredToDistance	descriptive	sqrtf; passed with MeshLOD__DistanceToSquared for the squared distances in MeshLOD__LoadSettings
+802B1394	MeshLOD__DistanceToSquared	descriptive	returns value * value; passed for the squared distances in MeshLOD__LoadSettings
 802B139C	Scene__Copy	descriptive	memberwise copy of a Scene, 0x3A8 bytes
 802B1610	RenderEffect__dtor	descriptive	destructor in slot 0 of the RenderEffect vtable lbl_80384500
 802B1644	RenderEffect__GetName	descriptive	slot 2 of the RenderEffect vtable; clears the name of the instance
 802B1654	SecondaryModel__GetBox	descriptive	returns &box, slot 6 of SecondaryModel according to chain.h
 802B165C	SecondaryModel__GetRestPosition	descriptive	returns the position of a vertex in the ClothDef; pair of SecondaryModel__GetVertexPosition
 802B1670	SecondaryModel__GetVertexPosition	descriptive, from dbzsagas-decomp (same engine)	
-802B169C	MeshLOD__GetLevel	descriptive	virtual GetLevel: calls fn_80280BD0 with the distance mode
+802B169C	MeshLOD__GetLevel	descriptive	virtual GetLevel: calls MeshLOD__ComputeLevel with byDistance 1
 802B16C0	View__Copy	descriptive	memberwise copy of a View, 0x278 bytes
 802B1888	Renderer__ConstructGlobals	descriptive	entry of the constructor table: fn_802B1210(1, 0xFFFF)
 802B18B4	Renderer__DestroyGlobals	descriptive	entry of the destructor table: fn_802B1210(0, 0xFFFF)

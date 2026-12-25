@@ -70,7 +70,7 @@ static inline bool IsBad(const Mtx33& a)
 }
 
 // Moves the body by dt from its start state, with the velocities at the middle of the step. The rotation follows Euler's
-// equations in the frame of the principal axes. A result that is not a number is replaced, and the angular velocity is
+// equations in the frame of the principal axes. A result that is infinite or not a number is replaced, and the angular velocity is
 // limited to 50 radians per second.
 void CRigidBody::Move(F32 dt)
 {
@@ -261,8 +261,9 @@ static inline int IsClass(const CStageEntity* entity, U32 value, U32 mask)
     } while (0);
 }
 
-// Contact with anything else: moves the body out of the other, which stays where it is, and changes its velocity.
-int CRigidBody::ResolveContact(CActor* other, Contact* contact, int arg)
+// Contact with a juggernaut or with the level: moves the body out of the other, which stays where it is, and changes its velocity.
+// Contacts with other protagonists are ignored.
+int CRigidBody::ResolveContact(CActor* other, Contact* contact, int otherMoved)
 {
     ActorInterface* surface;
     if (IsType(other, kClass_Protagonist)) {
@@ -383,7 +384,8 @@ void Math__SinCosTaylor(void* self, float x, F32* s, F32* c)
     *c = (sq * 0.0416667f + -0.5f) * sq + 1.0f;
 }
 
-// Sine and cosine of any angle; one beyond 20 counts as 0.
+// Sine and cosine of an angle; one beyond 20 counts as 0. The results are only right up to 2.35619 (135 degrees) from 0: beyond that
+// the original turns by 2 pi where its signs need pi. The only caller passes the turn of one step of a body.
 void Math__SinCos(void* self, float angle, F32* s, F32* c)
 {
     float a = angle;

@@ -67,7 +67,8 @@ void RigidBodyInterface__CollideWithFixed(RigidBodyInterface* self, ActorInterfa
     self->ResolveContact(p, vel, n, surface);
 }
 
-// Contact of two bodies at the point p, n points to a. Solves for the angular momenta of both, then for their common impulse.
+// Contact of two bodies at the point p, n points to a. Solves for the angular velocities of both; those of their centres follow from
+// the total momentum and the velocity of the points against each other.
 void RigidBodyInterface__CollideBodies(RigidBodyInterface* a, RigidBodyInterface* b, const Vec3f& p, const Vec3f& n)
 {
     Vec3f pointVelA = a->GetPointVelocity(p);
@@ -147,7 +148,7 @@ void RigidBodyInterface__CollideBodies(RigidBodyInterface* a, RigidBodyInterface
 }
 }
 
-// The frame of the box, not its type or the pointers to the frame.
+// The size and the own frame of the box, not its type or the pointers to the frame.
 static inline void CopyBox(OwnedObbShape& to, const OwnedObbShape& from)
 {
     to.box.Set(from.box.lo, from.box.hi);

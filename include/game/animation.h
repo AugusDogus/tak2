@@ -102,7 +102,7 @@ enum {
     kAnimManual = 0x800,            // time does not move it, AnimPlayer__SetFrameFraction does; it never ends
     kAnimFixedBlend = 0x1000,       // weight from `blend` instead of time
     kAnimClamp = 0x2000,            // stops at the last frame (or the first) once instead of passing it
-    kAnimNoBlendIfSame = 0x4000,    // Instance__StartAnimation sets kAnimNoBlend if the player already has this animation
+    kAnimNoBlendIfSame = 0x4000,    // sets kAnimNoBlend if the player already has this animation, else clears it
     kAnimFirst = 0x8000             // first frame of a movement in its channel; bone chains start again from the pose
 };
 
@@ -158,7 +158,7 @@ enum { kRemoveBlendTicks = 20 };    // what every caller of AnimMixer__RemoveAni
 
 // One animation or procedural movement registered with a mixer.
 struct AnimMixerEntry {
-    U32 priority;                   // the lowest value is applied first
+    U32 priority;                   // the lowest value comes first and keeps the bone groups it takes
     U32 pass;                       // pass in which it was applied last
     GFN(void, func, (int arg, Skeleton* skeleton, int group, AnimPlayer* player, int ticks)); // an AnimGroupFunc, 0 when free
     S32 arg;

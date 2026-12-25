@@ -113,7 +113,7 @@ void MeshLOD__LoadSettings(MeshLOD* self, const char* name)
 }
 
 // Level of detail at a point. With byDistance 0 to 3 by the distance to the nearest view; otherwise 4 if a view may see the
-// point (it is near, or in front of the view and inside the cone), 5 if none does.
+// point (it is near, or in front of the view, inside the cone and not too far), 5 if none does.
 int MeshLOD__ComputeLevel(MeshLOD* self, const Vec3f* pos, int byDistance)
 {
     if (byDistance) {

@@ -49,7 +49,7 @@ int DynamicBoneChain::AllocateBones(int n)
     return 1;
 }
 
-// Also sets up node 0, at the start of the parent bone, together with node 1. Returns 1 even if the bone is missing.
+// Also sets up node 0, at the start of the first bone, together with node 1. Returns 1 even if the bone is missing.
 int DynamicBoneChain::SetBone(int i, Bone* bone)
 {
     if (BoneChain::SetBone(i, bone)) {
@@ -115,7 +115,8 @@ int DynamicBoneChain::Attach(Instance* inst, const Mtx44* mtx)
 
 
 // Takes the tunables from the table with the name of the chain. The first chain of a name creates that table: the file is
-// read straight into the chain and the table gets a copy. Then sets up the box, on its bone or in the instance.
+// read straight into the chain and the table gets a copy. Then sets up the box, on its bone or in the world.
+// An empty name of the bone finds the first one.
 extern "C" void DynamicBoneChain__LoadParams(DynamicBoneChain* self)
 {
     DynamicBoneChainParams* params = (DynamicBoneChainParams*)TuningTableList__FindByName(gTuning, self->name, sizeof(ChainVars));

@@ -13,11 +13,11 @@ struct AnimMixer;
 struct AnimMixerEntry;
 struct Emitter;
 
-// One link of a chain: the bone it moves and the pose of the link in the world (descriptive name).
+// One link of a chain: the bone it moves and where it is (descriptive name).
 struct ChainLink {
     GP(Bone) bone;
-    Mat33 rot;                      // 0x04
-    Vec3f pos;                      // 0x28 end of the link; the start of the chain for link 0
+    Mat33 rot;                      // 0x04 of the bone in the frame of the one before it, at rest
+    Vec3f pos;                      // 0x28 end of the link in the world; the start of the chain for link 0
 };
 SIZE_CHECK(ChainLink, 0x34);
 OFFSET_CHECK(ChainLink, pos, 0x28);
@@ -26,12 +26,12 @@ OFFSET_CHECK(ChainLink, pos, 0x28);
 // (of %d) in chain %s"). Link 0 is the parent of the first bone. vtable 0x80381460
 class BoneChain {
 public:
-    GP(BoneChain) child;            // 0x00 next chain with the same root
+    GP(BoneChain) child;            // 0x00 next chain in the same bone group
     GP(char) name;                  // 0x04
     S32 count;                      // 0x08
     GP(ChainLink) links;            // 0x0C
     GP(const Mtx44) world;          // 0x10 matrix of the instance
-    F32 maxLinkLength;              // 0x14 without the scale; margin of the box
+    F32 maxLinkLength;              // 0x14 size of the largest bone with its box, without the scale; margin of the bounds
     F32 scale;                      // 0x18
     Aabb bounds;                    // 0x1C box around the links
 
@@ -72,7 +72,7 @@ struct ChainNode {
     F32 restLengthSq;               // distance to the previous link
     S32 controlMask;                // 0x04 tunable "ControlMask%d"
     GP(Bone) control;               // 0x08
-    Vec3f controlPos;               // 0x0C in the frame of the control bone
+    Vec3f controlPos;               // 0x0C in the bind pose of the model, moved by the control bone; in the world without one
     Vec3f pos;                      // 0x18
     Vec3f vel;                      // 0x24
     Vec3f goal;                     // 0x30
@@ -90,7 +90,7 @@ OFFSET_CHECK(ChainNode, vel, 0x24);
 OFFSET_CHECK(ChainNode, force, 0x48);
 OFFSET_CHECK(ChainNode, radius, 0x68);
 
-// Called at the end of a step of a chain; nothing in the game sets one.
+// Called when the nodes have been moved out of the boxes; nothing in the game sets one.
 struct ChainHook {
     virtual void Run();
 };
@@ -135,7 +135,7 @@ public:
     GP(ChainHook) hook;             // 0x54
     Vec3f wind;                     // 0x58
     F32 windSpeed;                  // 0x64 against the mean speed of the nodes
-    S32 skeletonLinks;              // 0x68 number of links that follow the skeleton
+    S32 skeletonLinks;              // 0x68 number of the last link whose goal comes from the skeleton, 0 for none
     F32 dt;                         // 0x6C
     S32 collided;                   // 0x70
     S32 showBox;                    // 0x74 draws the box, as interactiveBox does
@@ -145,11 +145,11 @@ public:
     Vec3f boxOrientation;           // 0x98 tunable
     GP(Bone) boxBone;               // 0xA4
     Mtx44 boxLocal;                 // 0xA8 frame of the box on its bone
-    Vec3f boxSize;                  // 0xE8 tunable
+    Vec3f boxSize;                  // 0xE8 tunable: half the size
     S32 boxUsed;                    // 0xF4 a node has kChainBox
     Mtx44 box;                      // 0xF8
     Mtx44 boxInverse;               // 0x138
-    F32 constraintScale;            // 0x178 tunable
+    F32 constraintScale;            // 0x178 tunable: factor of the colliders and of the radii
 
     DynamicBoneChain();
     virtual ~DynamicBoneChain();                                // slot 0, 0x80248D1C
@@ -227,7 +227,7 @@ OFFSET_CHECK(ModelBoneChain, next, 0x17C);
 // All chains of an actor's model (name from the Sagas source).
 struct BoneChainSet {
     GP(ModelBoneChain) first;
-    GP(AnimMixer) mixer;            // 0x04 calls the set when a group of bones has been posed
+    GP(AnimMixer) mixer;            // 0x04 calls the set for the bone groups that no animation moves
     GP(AnimMixerEntry) callback;    // 0x08 handle of that call
 };
 SIZE_CHECK(BoneChainSet, 0xC);
@@ -436,7 +436,7 @@ struct SecondaryModel : public RenderEffect {
     U8 flags;                       // 0x4C kSecondaryModel bits
 
     // Without `detail` the common one picks the level of detail.
-    SecondaryModel(ClothDef* d, Instance* o, MeshLOD* detail, const char* section);
+    SecondaryModel(ClothDef* d, Instance* o, MeshLOD* detail, const char* directory);
     virtual ~SecondaryModel();                                          // slot 0, 0x80279AE8
     virtual void Draw(Instance* inst, Mtx44* mtx, float distance);      // slot 1, 0x80279EF0
     virtual void GetName(Instance* inst);                               // slot 2, 0x8027B8A4
