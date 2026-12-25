@@ -14,17 +14,8 @@
 #include "game/weapons.h"
 
 extern "C" {
-
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
-int GetScriptVar(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarInt");
-void PushResult(CAvatar* avatar, int value, int thread) asm("AvatarPushInt");
 void SendEvent_RoamContact(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
-int NeedsPushOut(CAvatar* avatar, CActor* other, Contact** contact, int test, F32* share) asm("CAvatar__NeedsPushOut");
-int StopEffect(U32 handle) asm("Attacher__FreeById");
-int AnimationFrame_RoamContact(AnimPlayer* player) asm("AnimPlayer__GetFrame");
-int AttachEmitter(const char* emitter, CAvatar* avatar, Bone* bone, float a, float b) asm("Attacher__AttachEmitterToBone");
-int SayLine(CAvatar* avatar, const char* line, float volume) asm("CAvatar__Say");
-int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 }
 
 // Weapons with a hit of their own.
@@ -154,7 +145,7 @@ void AvatarModeRoam__AfterSteps(AvatarModeRoam* self)
         self->midAirDashTime -= dt;
         if (AvatarInventory__WantsPower(self->avatar->inventory))
             AvatarInventory__PayJuju(self->avatar->inventory, 0, self->avatar->tuning.jujuMidAirDashCost * dt);
-        if (!IsHeld(self->avatar->input, AVATAR_INPUT_A) || !(self->midAirDashTime >= 0.0f)) {
+        if (!AvatarInput__IsHeld(self->avatar->input, AVATAR_INPUT_A) || !(self->midAirDashTime >= 0.0f)) {
             self->midAirDashing = 0;
             self->fallDrag = 0.0f;
         }
@@ -187,7 +178,7 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
 {
     F32 share;
     Vec3f point, normal;
-    if (!NeedsPushOut(self->avatar, other, &contact, test, &share) || !Contact__GetPlane(contact, &point, &normal))
+    if (!CAvatar__NeedsPushOut(self->avatar, other, &contact, test, &share) || !Contact__GetPlane(contact, &point, &normal))
         return kContactIgnored;
     if (self->avatar == contact->b) Flip(normal);
     int alongGround = 0;
@@ -437,8 +428,8 @@ void AvatarModeRoam__Hit(AvatarModeRoam* self, const Vec3f* pos, const Vec3f* di
         AvatarModeRoam__StartStandard(self);
     }
     if (Avatar__GetThwarkState(self->avatar) != 0) Avatar__SetThwarkState(self->avatar, 0);
-    if (U32 emitter = GetScriptVar(self->avatar, "thwarkChargeEmitterHandle", 0)) {
-        StopEffect(emitter);
+    if (U32 emitter = AvatarGetScriptVarInt(self->avatar, "thwarkChargeEmitterHandle", 0)) {
+        Attacher__FreeById(emitter);
         SetScriptVar(self->avatar, "thwarkChargeEmitterHandle", 0, 0);
     }
     if (self->avatar->healthState > 2) return;
@@ -521,7 +512,7 @@ void AvatarModeRoam__UpdateHarmfulSurface(AvatarModeRoam* self)
                         float seconds;
                         if (self->avatar->inventory->guise == AVATAR_ITEM_BOAR) {
                             seconds = 20.0f;
-                            if (AnimationFrame_RoamContact(&self->avatar->ts->players[0]) == 8) SayLine(self->avatar, "hit_grunt", 1.0f);
+                            if (AnimPlayer__GetFrame(&self->avatar->ts->players[0]) == 8) CAvatar__Say(self->avatar, "hit_grunt", 1.0f);
                         } else {
                             CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_HOT_FOOT, 0, 1, 0, 1);
                             seconds = 1.0f;
@@ -535,7 +526,7 @@ void AvatarModeRoam__UpdateHarmfulSurface(AvatarModeRoam* self)
                 if (self->avatar->healthState <= 2) {
                     CAvatar__AdjustHealth(self->avatar, gTime.dt * -10.0f);
                     AvatarModeRoam__StartFootFire(self);
-                    SayLine(self->avatar, "hit_grunt", 1.0f);
+                    CAvatar__Say(self->avatar, "hit_grunt", 1.0f);
                 }
             } else if (self->harmfulSurface == (S32)gWorld->surfaceIceSlide) {
                 if (self->avatar->healthState <= 2 && !HasGuise(self->avatar->inventory)) {
@@ -565,10 +556,10 @@ void AvatarModeRoam__StartFootFire(AvatarModeRoam* self)
 {
     Bone* bone = CActor__GetBoneByName(self->avatar, "bigf!1");
     if (bone && !self->footFireEffects[0])
-        self->footFireEffects[0] = AttachEmitter("BM_Mummy_Fire_Small", self->avatar, bone, 0.0f, 0.0f);
+        self->footFireEffects[0] = Attacher__AttachEmitterToBone("BM_Mummy_Fire_Small", self->avatar, bone, 0.0f, 0.0f);
     bone = CActor__GetBoneByName(self->avatar, "bigf!3");
     if (bone && !self->footFireEffects[1])
-        self->footFireEffects[1] = AttachEmitter("BM_Mummy_Fire_Small", self->avatar, bone, 0.0f, 0.0f);
+        self->footFireEffects[1] = Attacher__AttachEmitterToBone("BM_Mummy_Fire_Small", self->avatar, bone, 0.0f, 0.0f);
 }
 
 // Puts out the fire on the feet.
@@ -576,7 +567,7 @@ void AvatarModeRoam__StopFootFire(AvatarModeRoam* self)
 {
     for (unsigned i = 0; i <= 1; i++) {
         if (self->footFireEffects[i]) {
-            StopEffect(self->footFireEffects[i]);
+            Attacher__FreeById(self->footFireEffects[i]);
             self->footFireEffects[i] = 0;
         }
     }
@@ -599,7 +590,7 @@ void VariableHeightJump(AvatarModeRoam* self, int thread)
     if (self->doubleJumping) return;
     if (self->midAirDashing) return;
     if (avatar->ts->threads[TS_THREAD_ANIM]->label != AVATAR_ANIM_JUMP) return;
-    if (!IsHeld(avatar->input, AVATAR_INPUT_A)) return;
+    if (!AvatarInput__IsHeld(avatar->input, AVATAR_INPUT_A)) return;
     if (elapsed <= interval) return;
     if (self->lastBoostTime > maxTime) return;
     AddY(self->avatar->vel, boost);
@@ -637,20 +628,20 @@ void JumpLaunch(AvatarModeRoam* self)
         if (!(c <= 1.0f)) c = 1.0f;
         float s = sqrtf(1.0f - c * c);
         if (IsZero(c, s)) {
-            PushResult(self->avatar, 0, 0);
+            AvatarPushInt(self->avatar, 0, 0);
             return;
         }
         F32 stickFriction, slideFriction;   // not used
         AvatarRoamTuning__GetFriction(&self->tuning, self->surface, &stickFriction, &slideFriction);
         self->avatar->vel.y = speed;
-        PushResult(self->avatar, 1, 0);
+        AvatarPushInt(self->avatar, 1, 0);
         AvatarModeRoam__SetGround(self, 0);
         self->onGround = 0;
         self->heightAboveGround = 0.0f;
         self->jumpStarted = 1;
         self->jumpTurnDue = 1;
     } else {
-        PushResult(self->avatar, 0, 0);
+        AvatarPushInt(self->avatar, 0, 0);
     }
     self->timeInAir = 0.0f;
 }

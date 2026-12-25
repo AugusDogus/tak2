@@ -14,8 +14,6 @@
 #include "game/inline/avatar_helpers.h"
 
 extern "C" {
-int StartInteraction(AvatarInteractState* state, int step) asm("AvatarInteractState__Start");
-int PutAwayHandItem(AvatarInventory* inventory, int) asm("AvatarInventory__EmptyHand");
 void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");
 int PlaySound_RoamMode(const char* name, float volume, void** handle, float) asm("Sfx__Play2D");
 }
@@ -256,14 +254,14 @@ void AvatarModeRoam__StartStandard(AvatarModeRoam* self) { SetNextState(self, &s
 void AvatarModeRoam__StartSheep(AvatarModeRoam* self)
 {
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-    PutAwayHandItem(self->avatar->inventory, 0);
+    AvatarInventory__EmptyHand(self->avatar->inventory, 0);
     SetNextState(self, &self->sheep);
 }
 
 void AvatarModeRoam__StartCarry(AvatarModeRoam* self)
 {
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-    PutAwayHandItem(self->avatar->inventory, 0);
+    AvatarInventory__EmptyHand(self->avatar->inventory, 0);
     SetNextState(self, &self->carry);
 }
 
@@ -272,7 +270,7 @@ void AvatarModeRoam__StartCarry(AvatarModeRoam* self)
 void AvatarModeRoam__Dropped(AvatarModeRoam* self)
 {
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
-    PutAwayHandItem(self->avatar->inventory, 0);
+    AvatarInventory__EmptyHand(self->avatar->inventory, 0);
     SetNextState(self, &self->web);
 }
 
@@ -282,20 +280,20 @@ void AvatarModeRoam__StartFlea(AvatarModeRoam* self)
 }
 
 // The next functions start an interaction, which takes over from the roam mode.
-int AvatarModeRoam__TakeTouched(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_TAKE_TOUCHED); }
-int AvatarModeRoam__StartInteraction3(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 3); }
+int AvatarModeRoam__TakeTouched(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_TAKE_TOUCHED); }
+int AvatarModeRoam__StartInteraction3(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, 3); }
 int AvatarModeRoam__StartUseShrine(AvatarModeRoam* self)
 {
-    return StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_USE_SHRINE);
+    return AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_USE_SHRINE);
 }
-int AvatarModeRoam__StartInteraction5(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 5); }
-int AvatarModeRoam__StartInteraction11(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 11); }
-int AvatarModeRoam__StartInteraction6(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 6); }
+int AvatarModeRoam__StartInteraction5(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, 5); }
+int AvatarModeRoam__StartInteraction11(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, 11); }
+int AvatarModeRoam__StartInteraction6(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, 6); }
 
 int AvatarModeRoam__TurnDevice(AvatarModeRoam* self)
 {
-    PutAwayHandItem(self->avatar->inventory, 0);
-    return StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_TURN_DEVICE);
+    AvatarInventory__EmptyHand(self->avatar->inventory, 0);
+    return AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_TURN_DEVICE);
 }
 
 // Sends the event that a script has set for the action button, once.
@@ -309,25 +307,25 @@ void AvatarModeRoam__SendUseEvent(AvatarModeRoam* self)
     }
 }
 
-void AvatarModeRoam__StartInteraction15(AvatarModeRoam* self) { StartInteraction(&self->avatar->interactMode.state, 15); }
+void AvatarModeRoam__StartInteraction15(AvatarModeRoam* self) { AvatarInteractState__Start(&self->avatar->interactMode.state, 15); }
 
 void AvatarModeRoam__StartAtPartner(AvatarModeRoam* self, CActor* partner)
 {
-    StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_AT_PARTNER);
+    AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_AT_PARTNER);
     self->avatar->interactMode.partner = partner;
 }
 
 void AvatarModeRoam__StartOnNose(AvatarModeRoam* self, CActor* partner)
 {
-    StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_ON_NOSE);
+    AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_ON_NOSE);
     self->avatar->interactMode.partner = partner;
 }
 
 void AvatarModeRoam__StartCostumeChange(AvatarModeRoam* self)
 {
-    StartInteraction(&self->avatar->interactMode.state, AVATAR_INTERACT_CHANGE_COSTUME);
+    AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_CHANGE_COSTUME);
 }
-int AvatarModeRoam__StartInteraction8(AvatarModeRoam* self) { return StartInteraction(&self->avatar->interactMode.state, 8); }
+int AvatarModeRoam__StartInteraction8(AvatarModeRoam* self) { return AvatarInteractState__Start(&self->avatar->interactMode.state, 8); }
 
 // Steers the falling avatar to a goal if it can still get there.
 void AvatarModeRoam__StartGoTo(AvatarModeRoam* self, Vec3f* goal, float minDrop, float speed, float slack)

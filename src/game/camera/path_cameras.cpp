@@ -6,11 +6,6 @@
 #include "game/path.h"
 #include "game/inline/helpers.h"
 
-extern "C" {
-PathManager* GetPathManager() asm("GetPathMgr");
-Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
-}
-
 PathCamera::PathCamera()
 {
     height = 2.0f;
@@ -31,7 +26,7 @@ extern "C" void PathCamera__GoToEnd(PathCamera* self)
 extern "C" int PathCamera__SetPath(PathCamera* self, const char* name)
 {
     Path* old = self->path;
-    self->path = FindPath(GetPathManager(), name, -1);
+    self->path = PathManager__FindPath(GetPathMgr(), name, -1);
     if (self->path) {
         self->distance = 0.0f;
         return 1;
@@ -46,7 +41,7 @@ extern "C" int PathCamera__SetPath(PathCamera* self, const char* name)
 void PathCamera::ComputeMatrix(Mtx44* out)
 {
     if (!path) {
-        path = FindPath(GetPathManager(), "camera_fly", -1);
+        path = PathManager__FindPath(GetPathMgr(), "camera_fly", -1);
         if (!path) {
             DebugPrintf("PathCamera::ComputeMatrix() : No path to follow!\n");
             return;
@@ -117,7 +112,7 @@ SidePathCamera::SidePathCamera()
 extern "C" int SidePathCamera__Dropped(SidePathCamera* self, const char* name)
 {
     Path* old = self->path;
-    self->path = FindPath(GetPathManager(), name, -1);
+    self->path = PathManager__FindPath(GetPathMgr(), name, -1);
     if (self->path) {
         self->distance = 0.0f;
         return 1;
@@ -132,7 +127,7 @@ extern "C" int SidePathCamera__Dropped(SidePathCamera* self, const char* name)
 void SidePathCamera::ComputeMatrix(Mtx44* out)
 {
     if (!path) {
-        path = FindPath(GetPathManager(), "camera_fly", -1);
+        path = PathManager__FindPath(GetPathMgr(), "camera_fly", -1);
         if (!path) {
             DebugPrintf("SidePathCamera::ComputeMatrix() : No path to follow!\n");
             return;

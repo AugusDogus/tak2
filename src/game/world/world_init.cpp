@@ -39,14 +39,7 @@ AvatarInventory gAvatarInventories[2];        // per player
 int CreateScene(CCameraMgr* camera, int type, int texture) asm("SceneMgr__CreateScene");
 void SetupBanjoCamera(TakBanjoCamera* camera, CActor* target, float height, float radius, float leadDistance) asm("TakBanjoCamera__SetTarget");
 TitleScreen* CurrentMenuPage() asm("MenuPage__GetFirst");
-int LoadLightGlowTextures(LightGlowSet* glows, const char* database) asm("LightGlowSet__LoadTextures");
-int LoadLensFlareTextures(LensFlare* flare, const char* database) asm("LensFlare__LoadTextures");
 S32 LoadProjectedTexture(void* shadows, LoadContext* context, const char* name) asm("GroundShadowMgr__LoadModel");
-void SetParticleRayCast(int (*cast)(const Vec3f*, const Vec3f*, Vec3f*, Vec3f*, int*, int, int)) asm("ParticleMgr__SetCollideCallback");
-int CreateEmitter_WorldInit(const char* effect, Vec3f* pos, Vec3f* vel, int, int, int, int active, int group, int) asm("ParticleEmitter__Create");
-void SetupAvatarInput(AvatarInput* input, ControllerMap* map, int enabled, int owned) asm("AvatarInput__Init");
-int SetupAvatar(CAvatar* avatar, const char* model, const char* directory, ModelRef* ref, int isPlayer, AvatarInput* input, int index,
-                WeaponRegistry* weapons, CCameraMgr* camera) asm("CAvatar__Init");
 }
 
 static inline bool HasSplitScreen(int level) {
@@ -255,7 +248,7 @@ int CWorld__LoadEffects(CWorld* self) {
         tracks->unk_24 = 40.0f;
         TireTrackMgr__AddSet(tracks, "miscobj\\snowtrak.dbl", 1.0f);
     }
-    LoadLightGlowTextures(&self->lightGlows, "Flares\\flares.dbl");
+    LightGlowSet__LoadTextures(&self->lightGlows, "Flares\\flares.dbl");
     CWorld__GetLevelPath(self, path);
     strcat(path, CWorld__GetLevelDir(self));
     LightGlowSet__Load(&self->lightGlows, gDataPath.database, 0);
@@ -307,11 +300,11 @@ int CWorld__LoadEffects(CWorld* self) {
             break;
         }
     }
-    SetParticleRayCast(Collision__CastSegment);
+    ParticleMgr__SetCollideCallback(Collision__CastSegment);
     Projection__Set(gDisplay.fov, 1.3333334f, gDisplay.nearZ, gDisplay.farZ);
     CWorld__GetLevelFilePath(self, path, "flare");
     strcat(path, ".var");
-    if (File__Exists_801B8BE8(path)) LoadLensFlareTextures(&self->lensFlare, "miscobj\\flare.dbl");
+    if (File__Exists_801B8BE8(path)) LensFlare__LoadTextures(&self->lensFlare, "miscobj\\flare.dbl");
     LensFlare__ExecuteScript(&self->lensFlare, CWorld__GetLevelFilePath(self, path, "flare"), 0, 0);
     LevelObjectList__Add(&self->levelObjects, &self->lensFlare);
     CWorld__CreateEmitters(self);
@@ -342,7 +335,7 @@ void CWorld__CreateEmitters(CWorld*) {
             LevelEmitter* def = (LevelEmitter*)dblGetItem(table, i);
             if (!def->disabled) {
                 char* effect = def->effect;
-                int emitter = CreateEmitter_WorldInit(effect, &def->pos, 0, 0, 0, 0, 1, group, -1);
+                int emitter = ParticleEmitter__Create(effect, &def->pos, 0, 0, 0, 0, 1, group, -1);
                 char* pathName = (char*)def + (strlen(effect) + 0x25);      // behind the end of effect
                 if (*pathName) {
                     Path* path = PathManager__FindPath(GetPathMgr(), pathName, PathManager::kAllGroups);
@@ -403,9 +396,9 @@ int CWorld__CreatePlayer(CWorld* self, int character, int isPlayer) {
     self->playerModels[self->numPlayerModels] = new ModelRef;
     *self->playerModels[self->numPlayerModels] = ref;
     AvatarInput* input = AvatarInput__ctor(new AvatarInput);
-    SetupAvatarInput(input, ControllerMap__Get(self->numPlayers), 1, 1);
+    AvatarInput__Init(input, ControllerMap__Get(self->numPlayers), 1, 1);
     self->players[self->numPlayers] = new CAvatar(&gAvatarInventories[self->numPlayers]);
-    SetupAvatar(self->players[self->numPlayers], model, directory, &ref, isPlayer, input, self->numPlayers, &self->weapons,
+    CAvatar__Init(self->players[self->numPlayers], model, directory, &ref, isPlayer, input, self->numPlayers, &self->weapons,
                 &gCameraMgr[self->numPlayers]);
     if (gWorld->GetLevel() == LEVEL_D_FROGGER) {
         AvatarInventory__AddItem(self->players[self->numPlayers]->inventory, AVATAR_ITEM_FROG, 0, 1.0f);

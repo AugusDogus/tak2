@@ -23,15 +23,6 @@
 enum { kEventRideOver = 0x68 };         // the race or the trick run has ended
 
 extern "C" {
-PathManager* GetPathManager() asm("GetPathMgr");
-Path* FindPath(PathManager* paths, const char* name, int groups) asm("PathManager__FindPath");
-int GetGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
-void SendEvent_BoardUpdate(CEventDispatcher*, int id, F32* data, void* sender, void* to) asm("CEventDispatcher__SendTo");
-void DrawDebugLine(const Vec3f& a, const Vec3f& b, int color) asm("DebugDraw__Line_801BDA74");
-int SpawnEffect_BoardUpdate(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect__Spawn");
-int SayLine(CAvatar*, const char* line, float chance) asm("CAvatar__Say");
-
 extern S32 gRandomSeed;                // random seed
 
 S32 gBoardDebug = 0;                    // debug switch, 1: the board stands still and the path of the rail is shown
@@ -291,7 +282,7 @@ void AvatarBoardState::Think()
         flipped ^= 1;
     }
     if ((avatar->ts->threads[TS_THREAD_ANIM]->label & 0xff00) == 0x1900) tracker.enabled = 1;
-    Path* path = FindPath(GetPathManager(), "TheRightWay", GetGroupMask(GetPathManager(), "TheRightWay"));
+    Path* path = PathManager__FindPath(GetPathMgr(), "TheRightWay", PathManager__GetGroupMask(GetPathMgr(), "TheRightWay"));
     if (path) {
         float distance = path->GetNearestDistance(avatar->pos);
         Vec3f point = path->EvaluateAtDistance(distance);
@@ -301,7 +292,7 @@ void AvatarBoardState::Think()
         if (avatar->pos.y - Y(point) < -100.0f && avatar->deathDelay == 0.0f && !IsDead(avatar)) {
             F32 delay;
             delay = 0.5f;
-            SendEvent_BoardUpdate(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, &delay, 0, avatar);
+            CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, &delay, 0, avatar);
         }
         SetY(way, 0.0f);
         SetY(v, 0.0f);
@@ -424,22 +415,22 @@ void AvatarBoardState::Step(F32 dt)
     AvatarBoardState__ProbeGroundPoints(this);
     if (gBoardDebug == 1) {
         Vec3f x(1.0f, 0.0f, 0.0f), y(0.0f, 1.0f, 0.0f), z(0.0f, 0.0f, 1.0f);
-        DrawDebugLine(gDebugLine1Start, gDebugLine1End, 1);
-        DrawDebugLine(Minus(gDebugLine1Start, Times(x, 0.25f)), Plus(gDebugLine1Start, Times(x, 0.25f)), 2);
-        DrawDebugLine(Minus(gDebugLine1Start, Times(y, 0.25f)), Plus(gDebugLine1Start, Times(y, 0.25f)), 2);
-        DrawDebugLine(Minus(gDebugLine1Start, Times(z, 0.25f)), Plus(gDebugLine1Start, Times(z, 0.25f)), 2);
-        DrawDebugLine(gDebugLine2Start, gDebugLine2End, 0);
-        DrawDebugLine(Minus(gDebugLine2Start, Times(x, 0.25f)), Plus(gDebugLine2Start, Times(x, 0.25f)), 2);
-        DrawDebugLine(Minus(gDebugLine2Start, Times(y, 0.25f)), Plus(gDebugLine2Start, Times(y, 0.25f)), 2);
-        DrawDebugLine(Minus(gDebugLine2Start, Times(z, 0.25f)), Plus(gDebugLine2Start, Times(z, 0.25f)), 2);
-        DrawDebugLine(gDebugLine3Start, gDebugLine3End, 2);
-        DrawDebugLine(Minus(gDebugLine3Start, Times(x, 0.25f)), Plus(gDebugLine3Start, Times(x, 0.25f)), 2);
-        DrawDebugLine(Minus(gDebugLine3Start, Times(y, 0.25f)), Plus(gDebugLine3Start, Times(y, 0.25f)), 2);
-        DrawDebugLine(Minus(gDebugLine3Start, Times(z, 0.25f)), Plus(gDebugLine3Start, Times(z, 0.25f)), 2);
-        DrawDebugLine(gDebugLine4Start, gDebugLine4End, 2);
-        DrawDebugLine(Minus(gDebugLine4Start, Times(x, 0.25f)), Plus(gDebugLine4Start, Times(x, 0.25f)), 2);
-        DrawDebugLine(Minus(gDebugLine4Start, Times(y, 0.25f)), Plus(gDebugLine4Start, Times(y, 0.25f)), 2);
-        DrawDebugLine(Minus(gDebugLine4Start, Times(z, 0.25f)), Plus(gDebugLine4Start, Times(z, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(gDebugLine1Start, gDebugLine1End, 1);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine1Start, Times(x, 0.25f)), Plus(gDebugLine1Start, Times(x, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine1Start, Times(y, 0.25f)), Plus(gDebugLine1Start, Times(y, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine1Start, Times(z, 0.25f)), Plus(gDebugLine1Start, Times(z, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(gDebugLine2Start, gDebugLine2End, 0);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine2Start, Times(x, 0.25f)), Plus(gDebugLine2Start, Times(x, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine2Start, Times(y, 0.25f)), Plus(gDebugLine2Start, Times(y, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine2Start, Times(z, 0.25f)), Plus(gDebugLine2Start, Times(z, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(gDebugLine3Start, gDebugLine3End, 2);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine3Start, Times(x, 0.25f)), Plus(gDebugLine3Start, Times(x, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine3Start, Times(y, 0.25f)), Plus(gDebugLine3Start, Times(y, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine3Start, Times(z, 0.25f)), Plus(gDebugLine3Start, Times(z, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(gDebugLine4Start, gDebugLine4End, 2);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine4Start, Times(x, 0.25f)), Plus(gDebugLine4Start, Times(x, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine4Start, Times(y, 0.25f)), Plus(gDebugLine4Start, Times(y, 0.25f)), 2);
+        DebugDraw__Line_801BDA74(Minus(gDebugLine4Start, Times(z, 0.25f)), Plus(gDebugLine4Start, Times(z, 0.25f)), 2);
         SplinePath* rail = Rail(&tracker);
         if (!rail) return;
         SplinePath* path = rail;        // the rail, then the other one of the pair
@@ -452,7 +443,7 @@ void AvatarBoardState::Step(F32 dt)
             Vec3f point, dir;
             point = rail->EvaluateAtDistance(gRailDebugDistance);
             dir = rail->GetTangentAtDistance(gRailDebugDistance);
-            DrawDebugLine(point, Plus(point, dir), 0);
+            DebugDraw__Line_801BDA74(point, Plus(point, dir), 0);
             DebugDraw__Point_801BDB48(point, 0, 0.1f);
         }
         path = (SplinePath*)Rail__GetOtherPath(rail);
@@ -460,7 +451,7 @@ void AvatarBoardState::Step(F32 dt)
             Vec3f point, dir;
             point = path->EvaluateAtDistance(gRailDebugDistance);
             dir = path->GetTangentAtDistance(gRailDebugDistance);
-            DrawDebugLine(point, Plus(point, dir), 0);
+            DebugDraw__Line_801BDA74(point, Plus(point, dir), 0);
             DebugDraw__Point_801BDB48(point, 0, 0.1f);
         }
         if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_LEFT)) gRailDebugSpeed *= 0.95f;
@@ -488,9 +479,9 @@ void AvatarBoardState::Step(F32 dt)
                 F32 speed = v.Length();
                 v.Normalize();
                 if (speed < 0.001f)
-                    SpawnEffect_BoardUpdate("Turbo", &avatar->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                    ParticleEffect__Spawn("Turbo", &avatar->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 else
-                    SpawnEffect_BoardUpdate("Turbo", &avatar->pos, &v, &speed, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                    ParticleEffect__Spawn("Turbo", &avatar->pos, &v, &speed, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 boosting = 1;
             }
         }
@@ -609,7 +600,7 @@ extern "C" void AvatarBoardState__ApplyTrickResult(AvatarBoardState* self, Trick
         self->tracker.feathersCollected = 0;
     }
     if (result->flags & kTrickHalfTurn) Sfx__Play3D("rotation_air", self->avatar, 1.0f, 0.0f, 0);
-    if (result->flags & kTrickLanded) SayLine(self->avatar, "successful_grunt", 1.0f);
+    if (result->flags & kTrickLanded) CAvatar__Say(self->avatar, "successful_grunt", 1.0f);
 }
 
 // Every 60 to 120 seconds a hawk screeches somewhere above the rider, within 30 units on each axis.

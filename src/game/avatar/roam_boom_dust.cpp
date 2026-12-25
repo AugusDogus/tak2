@@ -15,9 +15,6 @@
 extern "C" {
 extern Vec3f kZeroVector;              // zero
 extern S32 gRandomSeed;                // random seed
-int CreateEmitter_RoamBoomDust(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int KillEmitter_RoamBoomDust(int emitter) asm("ParticleEmitter__Kill");
-int PlayLoop_RoamBoomDust(const char* name, Vec3f* pos, int, S32* handle, float volume, float pitch) asm("Sound__Play3DWithVolumePitch");
 }
 
 // Animations of the avatar in this state.
@@ -231,13 +228,13 @@ void AvatarRoamBoomDust__UpdatePuffs(AvatarRoamBoomDust* self, float dt)
             }
             self->puffs[i].life -= dt;
             if (self->puffs[i].life <= 0.0f) {
-                KillEmitter_RoamBoomDust(self->puffs[i].effect);
+                ParticleEmitter__Kill(self->puffs[i].effect);
                 self->puffs[i].effect = 0;
                 live--;
                 ParticleEffect__Spawn("BoomDustExp", &p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 self->fuseSoundPos = p;
                 self->fuseSoundTime = 0.5f;
-                if (self->fuseSound == 0) PlayLoop_RoamBoomDust("barrel_fuse_loop", &self->fuseSoundPos, 0, &self->fuseSound, 0.5f, 0.0f);
+                if (self->fuseSound == 0) Sound__Play3DWithVolumePitch("barrel_fuse_loop", &self->fuseSoundPos, 0, &self->fuseSound, 0.5f, 0.0f);
                 if (self->puffs[i].barrel) {
                     Vec3f d = p - self->puffs[i].barrel->pos;
                     if (LenSqXZ(d) < 0.4f * 0.4f) CExploder__Break((CExploder*)self->puffs[i].barrel, kZeroVector);
@@ -326,12 +323,12 @@ void AvatarRoamBoomDust__SpawnPuff(AvatarRoamBoomDust* self, int force)
     while (i < MAX_PUFFS && self->puffs[i].effect != 0) i++;
     if (i == MAX_PUFFS) {
         if (force == 0) return;
-        KillEmitter_RoamBoomDust(self->puffs[0].effect);
+        ParticleEmitter__Kill(self->puffs[0].effect);
         self->puffs[0].effect = 0;
         i = 0;
     }
     Vec3f p = CActor__GetBonePos(self->carried, self->bone);
-    self->puffs[i].effect = CreateEmitter_RoamBoomDust("BoomDustTrail", &p, 0, 0, 0, 0, 1, 0, -1);
+    self->puffs[i].effect = ParticleEmitter__Create("BoomDustTrail", &p, 0, 0, 0, 0, 1, 0, -1);
     if (self->puffs[i].effect != 0) {
         self->puffs[i].barrel = self->carried;
         self->puffs[i].life = self->puffLife;

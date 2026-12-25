@@ -37,12 +37,6 @@ S32 gLandingWasUpright = 1;             // the board was upright
 Vec3f gLandingDownhill;                 // direction down the slope
 Vec3f gLandingBoardUp;                  // up vector of the board
 Vec3f gLandingBoardRight;               // right vector of the board
-
-int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
-int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
-void GetStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
-// The compiler would expand memset.
-void* ClearMemory(void* p, int value, U32 size) asm("memset");
 }
 
 static inline TrickChannels* Channels(AvatarTrickTracker* self) { return (TrickChannels*)self; }
@@ -168,7 +162,7 @@ void AvatarTrickTracker__RecordAngles(AvatarTrickTracker* self)
     TrickHold* hold = AvatarTrickTracker__LastHold(self);
     if (!hold) {
         hold = (TrickHold*)operator new(sizeof(TrickHold));
-        ClearMemory(hold, 0, sizeof(TrickHold));
+        memset(hold, 0, sizeof(TrickHold));
         self->holds = hold;
         hold->feathers = self->feathersCollected;
         SetFrom(hold, self);
@@ -281,7 +275,7 @@ void AvatarTrickTracker__StartTrick(AvatarTrickTracker* self, BoardTrick* trick)
     TrickHold* hold = AvatarTrickTracker__LastHold(self);
     if (!hold || hold->trick) {
         hold = (TrickHold*)operator new(sizeof(TrickHold));
-        ClearMemory(hold, 0, sizeof(TrickHold));
+        memset(hold, 0, sizeof(TrickHold));
         if (!self->holds) self->holds = hold;
         AvatarTrickTracker__LastHold(self)->next = hold;
         hold->feathers = self->feathersCollected;
@@ -423,7 +417,7 @@ void AvatarTrickTracker__ResetHistory(AvatarTrickTracker* self, AvatarInput* inp
     if (!input) return;
     for (int i = 0; gTrickButtons[i] != NO_BUTTON; i++) {
         int button = gTrickButtons[i];
-        if (IsHeld(input, button)) AddPress(self, button);
+        if (AvatarInput__IsHeld(input, button)) AddPress(self, button);
     }
 }
 
@@ -432,7 +426,7 @@ void AvatarTrickTracker__UpdateHistory(AvatarTrickTracker* self, AvatarInput* in
 {
     for (int i = 0; gTrickButtons[i] != NO_BUTTON; i++) {
         int button = gTrickButtons[i];
-        if (IsPressed(input, button)) AddPress(self, button);
+        if (AvatarInput__IsPressed(input, button)) AddPress(self, button);
         if (AvatarInput__IsReleased(input, button)) AddRelease(self, button);
     }
 }
@@ -444,7 +438,7 @@ int AvatarTrickTracker__IsTrickHeld(AvatarTrickTracker* self, AvatarInput* input
     for (int i = 0; i <= 7; i++) {
         int state = self->current->keys[i].state;
         if (state == KEY_NONE) break;
-        if (state == KEY_HOLD && !IsHeld(input, self->current->keys[i].button)) {
+        if (state == KEY_HOLD && !AvatarInput__IsHeld(input, self->current->keys[i].button)) {
             held = 0;
             break;
         }
@@ -457,7 +451,7 @@ float AvatarInput__GetStickAxis(AvatarInput* input, int axis)
 {
     float value = 0.0f;
     F32 x, y;
-    GetStick(input, &x, &y);
+    AvatarInput__GetStick(input, &x, &y);
     switch (axis) {
     case 0: value = x; break;
     case 1: value = y; break;

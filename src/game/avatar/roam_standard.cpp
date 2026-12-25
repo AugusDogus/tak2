@@ -28,11 +28,6 @@ struct RoamStandardSave {
 };
 SIZE_CHECK(RoamStandardSave, 48);
 
-extern "C" {
-void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
-void StartDragonBreath(CAvatar* avatar, Vec3f* pos, Vec3f* velocity) asm("CAvatar__StartDragonAttack");
-}
-
 static inline int CurrentAnimationOf(CAvatar* avatar) { return (S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
 static inline void SetForm(AvatarRoamTuning& tuning, AvatarRoamForm& form)
 {
@@ -58,8 +53,8 @@ void AvatarRoamStandard::Begin()
     bolaTaskRunning = 0;
     AvatarRoamStandard__StopItemEffects(this);
     AvatarRoamStandard__BindInputs(this);
-    SetScriptVar(avatar, "translationAllowed", 1, TS_THREAD_ANIM);
-    SetScriptVar(avatar, "rotationAllowed", 1, TS_THREAD_ANIM);
+    CActor__SetAnimScriptVarInt(avatar, "translationAllowed", 1, TS_THREAD_ANIM);
+    CActor__SetAnimScriptVarInt(avatar, "rotationAllowed", 1, TS_THREAD_ANIM);
     CAvatar__SetInputMap(avatar, &inputs);
     CAvatar__StartAnimation(avatar, AVATAR_ANIM_STAND, 0, 1, TS_THREAD_ANIM, 1);
     jumpStartTime = 0.0f;
@@ -242,7 +237,7 @@ void AvatarRoamStandard__PressDragon(AvatarRoamStandard* self)
     offset = offset * self->avatar->rot;
     int head = CActor__GetBoneIdByName(self->avatar, "head");
     self->shotPos = CActor__GetBonePosOffset(self->avatar, head, offset);
-    StartDragonBreath(self->avatar, &self->shotPos, &self->shotDirection);
+    CAvatar__StartDragonAttack(self->avatar, &self->shotPos, &self->shotDirection);
 }
 
 // Piranha, pressed. It needs 600 juju and takes all of them.
@@ -292,7 +287,7 @@ void AvatarRoamStandard__HoldDragon(AvatarRoamStandard* self)
         if (IsPast(gTime.prevTime, self->nextShotTime)) {
             if (self->mode->onGround && AvatarInventory__WantsPower(self->avatar->inventory) &&
                 HasJuju(self->avatar, self->avatar->tuning.SpiritDragonAttackCost)) {
-                SetScriptVar(self->avatar, "iSpiritAminalAttackState", 0, TS_THREAD_ANIM);
+                CActor__SetAnimScriptVarInt(self->avatar, "iSpiritAminalAttackState", 0, TS_THREAD_ANIM);
                 SpendJuju(self->avatar, self->avatar->tuning.SpiritDragonAttackCost);
                 self->nextShotTime = gTime.prevTime + 0.1f;
             } else {
@@ -312,14 +307,14 @@ void AvatarRoamStandard__HoldPiranha(AvatarRoamStandard* self)
         if (self->nextShotTime < gTime.prevTime) {
             if (self->mode->onGround && AvatarInventory__WantsPower(self->avatar->inventory) &&
                 HasJuju(self->avatar, self->avatar->tuning.SpiritPiranhaAttackCost)) {
-                SetScriptVar(self->avatar, "iSpiritAminalAttackState", 0, TS_THREAD_ANIM);
+                CActor__SetAnimScriptVarInt(self->avatar, "iSpiritAminalAttackState", 0, TS_THREAD_ANIM);
                 SpendJuju(self->avatar, self->avatar->tuning.SpiritPiranhaAttackCost);
                 self->nextShotTime = gTime.prevTime + 0.35f;
             } else {
-                SetScriptVar(self->avatar, "iSpiritAminalAttackState", 1, TS_THREAD_ANIM);
+                CActor__SetAnimScriptVarInt(self->avatar, "iSpiritAminalAttackState", 1, TS_THREAD_ANIM);
             }
         } else {
-            SetScriptVar(self->avatar, "iSpiritAminalAttackState", 0, TS_THREAD_ANIM);
+            CActor__SetAnimScriptVarInt(self->avatar, "iSpiritAminalAttackState", 0, TS_THREAD_ANIM);
         }
     } else if (animation == AVATAR_ANIM_STANDING) {
         AvatarRoamStandard__PressPiranha(self);
@@ -340,14 +335,14 @@ void AvatarRoamStandard__ReleaseJaguar(AvatarRoamStandard* self) {}
 void AvatarRoamStandard__ReleaseDragon(AvatarRoamStandard* self)
 {
     CAvatar__StopDragonAttack(self->avatar);
-    SetScriptVar(self->avatar, "iSpiritAminalAttackState", 1, TS_THREAD_ANIM);
+    CActor__SetAnimScriptVarInt(self->avatar, "iSpiritAminalAttackState", 1, TS_THREAD_ANIM);
 }
 
 // Piranha, released.
 void AvatarRoamStandard__ReleasePiranha(AvatarRoamStandard* self)
 {
     CAvatar__StopPiranhaAttack(self->avatar);
-    SetScriptVar(self->avatar, "iSpiritAminalAttackState", 1, TS_THREAD_ANIM);
+    CActor__SetAnimScriptVarInt(self->avatar, "iSpiritAminalAttackState", 1, TS_THREAD_ANIM);
 }
 
 // Eagle, released.

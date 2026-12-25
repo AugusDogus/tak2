@@ -23,13 +23,10 @@ SIZE_CHECK(GatherTargets, 0x28);
 extern "C" {
 extern S32 gRandomSeed;                // random seed
 
-void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
-void SendEventTo(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
 CMissile* Weapon_Launch(WeaponDef* def, Mtx33* rot, Vec3f* start, Vec3f* vel, Vec3f* angVel, CActor* owner, Weapon* weapon,
                         Vec3f* target, int) asm("ProjectileWeaponDef__FireMissile");
 CEnemy* CreateActor(const char* type, const char* model, const char*, const char*, Vec3f* pos, int visibilitySet, float yaw)
     asm("Simple__CreateFromType");
-
 }
 
 static inline float HalfAngle(float degrees) { return kDegToRad * degrees * 0.5f; }
@@ -76,7 +73,7 @@ static inline void SendToTlaloc(CMissile* self, CEnemy* enemy)
     if (enemy) {
         enemy->health = 1.0f;
         enemy->deathEvents |= EVENT_TO_ACTORS;
-        SendEventTo(&gEvents, EVENT_TO_ACTORS | 0x119, enemy, self, (CActor*)CActorMgr__FindSimpleByName("tlaloc"));
+        CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0x119, enemy, self, (CActor*)CActorMgr__FindSimpleByName("tlaloc"));
     }
 }
 
@@ -237,7 +234,7 @@ extern "C" void CMissile__ImpactRemoveLight(CMissile* self, Vec3f*, Vec3f*, CAct
 extern "C" void CMissile__ImpactReportMiss(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     RemoveLight(self);
-    if (hit == 0) SendEventTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x13C, 0, self, self->owner);
+    if (hit == 0) CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x13C, 0, self, self->owner);
 }
 
 // onImpact of dream mana: one type gives 100 juju to an avatar that it hits, the other becomes a dream mana pickup, the
@@ -364,7 +361,7 @@ extern "C" void CMissile__ImpactTether(CMissile* self, Vec3f* point, Vec3f* norm
     CAvatar__HideTether(avatar);
     if (hit && AvatarWeapons__CanTether(&avatar->weapons, hit)) {
         avatar->tetherTarget = hit;
-        SendEvent(&gEvents, EVENT_TO_AVATARS | 0xCC, hit, self, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | 0xCC, hit, self, 0);
         Vec3f ahead = avatar->pos;
         MathUtil__OffsetPointXZByAngle(avatar->yaw * kRadToDeg, 2.0f, &avatar->pos, &ahead);
     }
@@ -463,7 +460,7 @@ extern "C" void CMissile__ThinkBolas(CMissile* self, F32*)
         for (ActorListNode* node = gActorMgr->protagonists.head; node; node = gActorMgr->protagonists.Next(node)) {
             CActor* actor = node->actor;
             if (IsType(actor, kClass_Enemy)) {
-                SendEventTo(&gEvents, EVENT_TO_ACTORS | 0xE2, &search, self, actor);
+                CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0xE2, &search, self, actor);
             } else if (IsType(actor, kClass_Fighter) || IsType(actor, kClass_Exploder)) {
                 TargetSearch__Consider(&search, actor);
             } else if (IsType(actor, kClass_Simple)) {
@@ -688,9 +685,9 @@ extern "C" void CMissile__Impact(CMissile* self, Vec3f* point, Vec3f* normal, CA
     CActor__Place(self, &self->pos, &self->rot);
     Actor__PlaySound3D(self, PORT_ADDR(self->def->hitSound), 1.0f);
     if (self->carried) {
-        SendEvent(&gEvents, 0x50, 0, self, self->carried);
+        CEventDispatcher__Send(&gEvents, 0x50, 0, self, self->carried);
         CPickup* pickup = self->carried;
-        if (pickup->holder) SendEventTo(&gEvents, 0x50, 0, pickup, pickup->holder);
+        if (pickup->holder) CEventDispatcher__SendTo(&gEvents, 0x50, 0, pickup, pickup->holder);
     }
     if (self->def->onImpact && !self->skipImpact) self->def->onImpact(self, point, normal, hit);
     CMissile__Remove(self);
@@ -763,7 +760,7 @@ extern "C" void CMissile__FindPrey(CMissile* self)
     search.keepTarget = 0;
     search.heading = FlightYaw(self);
     search.pitch = FlightPitch(self);
-    SendEvent(&gEvents, EVENT_TO_ACTORS | 0x12E, &search, self, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0x12E, &search, self, 0);
     self->target = search.target;
 }
 
@@ -791,5 +788,5 @@ extern "C" void CMissile__AlertEnemiesAhead(CMissile* self)
     search.pitch = FlightPitch(self);
     search.headingCone = HalfAngle(90.0f);
     search.pitchCone = HalfAngle(20.0f);
-    SendEvent(&gEvents, EVENT_TO_ACTORS | 0x12F, &search, self, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0x12F, &search, self, 0);
 }

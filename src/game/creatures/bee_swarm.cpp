@@ -10,9 +10,6 @@ enum { kEventAvatarOut = EVENT_TO_LEVEL | EVENT_TO_GAME | 0x39 };
 
 extern "C" {
 extern S32 gRandomSeed;                // random seed
-
-unsigned SpawnParticle(const char* name, Vec3f* pos, Vec3f* vel, F32* speed, Vec3f*, void (*onFree)(CBeeSwarm*, unsigned), void* arg,
-                       float, float) asm("Particle__SpawnOwned");
 }
 
 CBeeSwarm::CBeeSwarm() : bees(8, 8)
@@ -76,7 +73,7 @@ extern "C" int CBeeSwarm__AddBee(CBeeSwarm* self, int index)
     if (way.Length() > self->bees[index].leash) self->bees[index].velocity = Unit(way) * self->bees[index].leash;
     else self->bees[index].velocity = way;
     self->bees[index].speed = 0.0f;
-    self->bees[index].particle = SpawnParticle("BeeSwarm", &self->bees[index].position, &self->bees[index].velocity,
+    self->bees[index].particle = Particle__SpawnOwned("BeeSwarm", &self->bees[index].position, &self->bees[index].velocity,
                                               &self->bees[index].speed, 0, CBeeSwarm__OnParticleFreed, self, 1.0f, 1.0f);
     if ((index & 1) == 0) {
         float orbitSpeed = Particle__GetOwnedOrbitSpeed(self->bees[index].particle);

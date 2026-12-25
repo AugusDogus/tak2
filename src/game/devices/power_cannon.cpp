@@ -35,8 +35,6 @@ struct PowerCannonRecord {
 SIZE_CHECK(PowerCannonRecord, 0x20);
 
 extern "C" {
-int PlayLoop(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");  // without volume and pitch
-void* CreateEmitter_PowerCannon(const char* name, Vec3f* pos, Vec3f* vel, Vec3f* dir, int, int, int, int, int) asm("ParticleEmitter__Create");
 CSimple* CreateActor_PowerCannon(const char* type, const char* model, const char*, const char* script, const Vec3f* pos, int visibilitySet,
                      float yaw) asm("Simple__CreateFromType");
 }
@@ -173,10 +171,10 @@ void CPowerCannon::PreUpdate()
         if (cooldown == 0.0f && !firing && ControllerMap__IsHeld(aimPad, kActionFire, 1)) {
             if (!large) {
                 shotWeapon = kWeaponCannonSmall;
-                PlayLoop("elec_bang", this, 0);
+                Sfx__Play3DDefault("elec_bang", this, 0);
             } else {
                 shotWeapon = kWeaponCannonLarge;
-                PlayLoop("elec_bang", this, 0);
+                Sfx__Play3DDefault("elec_bang", this, 0);
             }
             firing = 1;
         } else if ((gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME) && firing && cooldown == 0.0f) {
@@ -198,7 +196,7 @@ void CPowerCannon::PreUpdate()
             chicken->ts->threads[TS_THREAD_AI]->flags = flags;
             Vec3f up(0.0f, 2.0f, 0.0f);
             Vec3f dir = tip - base;
-            Emitter__SetLife((U32)CreateEmitter_PowerCannon("ChickCanShoot", &tip, &up, &dir, 0, 0, 1, 0, -1), 1.0f);
+            Emitter__SetLife((U32)ParticleEmitter__Create("ChickCanShoot", &tip, &up, &dir, 0, 0, 1, 0, -1), 1.0f);
         } else if (firing && cooldown == 0.0f) {
             firing = 0;
             cooldown = 1.0f;
@@ -217,7 +215,7 @@ void CPowerCannon::PreUpdate()
         tiltInput = turnInput = 0.0f;
     }
     if ((turnInput != 0.0f || tiltInput != 0.0f) && !turnSound) {
-        PlayLoop("cannon_turn", this, &turnSound);
+        Sfx__Play3DDefault("cannon_turn", this, &turnSound);
     } else if (turnInput == 0.0f && tiltInput == 0.0f && turnSound) {
         SfxLoop__Stop(&turnSound);
         turnSound = 0;

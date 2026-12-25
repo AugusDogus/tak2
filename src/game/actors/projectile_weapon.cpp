@@ -25,10 +25,6 @@ extern GP(GroundShadowMgr) gShadows;
 int CreateShadow(GroundShadowMgr* shadows, int texture, Vec3f* pos, Mtx33* rot, float width, float length, void*, int, int, float, float,
                  float, float, float) asm("GroundShadowMgr__CreateTurningShadow");
 int SetShadowStrength(GroundShadowMgr* shadows, int shadow, float strength) asm("GroundShadowMgr__SetShadowFadeStart");
-int CreateEmitter_ProjectileWeapon(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
-void SendEvent(CEventDispatcher* to, int id, void* data, CActor* sender, EventHandler* receiver) asm("CEventDispatcher__Send");
-void SendEventTo(CEventDispatcher* to, int id, void* data, CActor* sender, CActor* receiver) asm("CEventDispatcher__SendTo");
 }
 
 // Save record of a missile, after the one of CWeapon.
@@ -104,7 +100,7 @@ int CMissile::SaveRestore(void* data, int save)
                                               5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
             SetShadowStrength(gShadows, (int)shadow, 0.8f);
         }
-        if (def->trailEmitter) emitter = CreateEmitter_ProjectileWeapon(def->trailEmitter, &pos, &vel, 0, 0, 0, 0, 0, -1);
+        if (def->trailEmitter) emitter = ParticleEmitter__Create(def->trailEmitter, &pos, &vel, 0, 0, 0, 0, 0, -1);
     }
     return CMissile::GetSaveSize();
 }
@@ -218,9 +214,9 @@ extern "C" CMissile* ProjectileWeaponDef__FireMissile(ProjectileWeaponDef* def, 
     if (def->missile.muzzleEffect && *def->missile.muzzleEffect)
         ParticleEffect__Spawn(def->missile.muzzleEffect, start, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     if (def->missile.trailEmitter && *def->missile.trailEmitter && !missile->emitter)
-        missile->emitter = CreateEmitter_ProjectileWeapon(def->missile.trailEmitter, &missile->pos, &missile->vel, 0, 0, 0, 0, 0, -1);
-    if (IsType(owner, kClass_Avatar)) SendEvent(&gEvents, EVENT_TO_ACTORS | 0x29, missile, owner, 0);
-    if (missile->carried) SendEventTo(&gEvents, EVENT_TO_ACTORS | 0x73, missile, owner, missile->carried);
+        missile->emitter = ParticleEmitter__Create(def->missile.trailEmitter, &missile->pos, &missile->vel, 0, 0, 0, 0, 0, -1);
+    if (IsType(owner, kClass_Avatar)) CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0x29, missile, owner, 0);
+    if (missile->carried) CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0x73, missile, owner, missile->carried);
     return missile;
 }
 
@@ -229,8 +225,8 @@ ProjectileWeapon::ProjectileWeapon(ProjectileWeaponDef* weaponDef) : Weapon(weap
 {
     ProjectileWeaponDef* d = (ProjectileWeaponDef*)(WeaponDef*)def;
     if (d->missile.trailEmitter && (d->flags & kWeaponHeldEmitter)) {
-        emitter = CreateEmitter_ProjectileWeapon(d->missile.trailEmitter, (Vec3f*)model->mtx.m[3], 0, 0, 0, 0, 0, 0, -1);
-        if (emitter) StopEmitter(emitter);
+        emitter = ParticleEmitter__Create(d->missile.trailEmitter, (Vec3f*)model->mtx.m[3], 0, 0, 0, 0, 0, 0, -1);
+        if (emitter) Emitter__Deactivate(emitter);
     }
 }
 

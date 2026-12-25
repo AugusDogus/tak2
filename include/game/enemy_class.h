@@ -110,7 +110,10 @@ public:
     S32 groupCount;                 // 0x940, how many of its group were in the same state
     S32 event;                      // 0x944
     F32 stateValue;                 // 0x948, of the state: time of the next loss of health or puff, force of the burst, a height
-    GP(CEnemy) partner;             // 0x94C
+    union {
+        GP(CEnemy) partner;         // 0x94C
+        GP(SwooshGenerator) bindSwoosh; // in ENEMY_STATE_BOUND
+    };
     F32 stateTime;                  // 0x950, when the state began
     Vec3f effectPos;                // 0x954
     S32 busy;                       // 0x960

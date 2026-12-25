@@ -23,9 +23,6 @@ enum {
 };
 
 extern "C" {
-int FindActorType(const char* name) asm("ActorTypeIdFromName");
-Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
-
 BreakSound gBreakSounds[kNumBreakSounds] = {
     { "none", "none", 1.0f },
     { "GM-Gate", "g_wood_brk", 1.0f },
@@ -491,7 +488,7 @@ int CExploder::Setup()
     if (pieceEffect) strcpy(pieceEmitter, pieceEffect);
     if (respawnEffect) strcpy(respawnPartfx, respawnEffect);
     if (respawnSound) strcpy(respawnSoundName, respawnSound);
-    if (FindActorType(name) != ACTOR_RIFT_KILL_FLOATER_DELAY) BreakPiece__FindAll(basePiece, &pieces);
+    if (ActorTypeIdFromName(name) != ACTOR_RIFT_KILL_FLOATER_DELAY) BreakPiece__FindAll(basePiece, &pieces);
     else BreakPiece__HideAll(basePiece, &pieces);
     if (!specialAttacks && !meleeBreaks && !projectileBreaks && !exploderBreaks && !catapultStoneBreaks) category.v |= kCategory00000400;
     return 1;
@@ -609,10 +606,10 @@ void BreakPiece__FindAll(const char* name, BreakPiece** pieces)
     char numbered[56];
     do {
         sprintf(numbered, "%s%d", name, number++);
-        Instance* instance = FindInstance(&gDataPath, numbered, 0, 0);
+        Instance* instance = LoadContext__FindInstanceByName(&gDataPath, numbered, 0, 0);
         if (!instance) {
             sprintf(numbered, "%s%d", name, number++);
-            instance = FindInstance(&gDataPath, numbered, 0, 0);
+            instance = LoadContext__FindInstanceByName(&gDataPath, numbered, 0, 0);
             if (!instance) done = 1;
         }
         if (instance) {
@@ -638,11 +635,11 @@ void BreakPiece__HideAll(const char* name, BreakPiece** pieces)
     do {
         sprintf(numbered, "%s%d", name, number);
         number++;
-        Instance* instance = FindInstance(&gDataPath, numbered, 0, 0);
+        Instance* instance = LoadContext__FindInstanceByName(&gDataPath, numbered, 0, 0);
         if (!instance) {
             sprintf(numbered, "%s%d", name, number);
             number++;
-            instance = FindInstance(&gDataPath, numbered, 0, 0);
+            instance = LoadContext__FindInstanceByName(&gDataPath, numbered, 0, 0);
             if (!instance) done = 1;
         }
         if (instance) instance->flags |= kInstanceHidden;

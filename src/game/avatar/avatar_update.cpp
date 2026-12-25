@@ -15,11 +15,6 @@
 
 extern "C" {
 extern const U32 kObbObbSpheres;                  // ObbObbPair::done: the spheres were compared
-
-void SendEvent_AvatarUpdate(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
-void* FindEmitter(U32 id) asm("Attacher__GetEmitter");
-void ShowEmitter(U32 id, int show) asm("Attacher__SetEnabled");
-int SetSoundVolume(int sound, float volume) asm("Sound__SetHandleVolume");
 }
 
 // First argument of the functions that change the distance, height and focal height of the follow camera.
@@ -275,8 +270,8 @@ void CAvatar__Kill(CAvatar* self, int notify)
     EndForm(self, AVATAR_ITEM_CHICKEN_SUIT);
     if (self->inventory->Has(AVATAR_ITEM_MANA_MANIA)) UseUp(self->inventory, AVATAR_ITEM_MANA_MANIA);
     if (self->powerEffect) {
-        Emitter__Deactivate((U32)FindEmitter((U32)self->powerEffect));
-        ShowEmitter((U32)self->powerEffect, 0);
+        Emitter__Deactivate((U32)Attacher__GetEmitter((U32)self->powerEffect));
+        Attacher__SetEnabled((U32)self->powerEffect, 0);
     }
     CActor* carried = self->carried;
     if (carried) {
@@ -355,7 +350,7 @@ void CAvatar__SetSafePlaceHere(CAvatar* self)
     self->safeYaw[0] = self->yaw;
     switch (Level()) {
     case LEVEL_ST2RAA: case LEVEL_ST2RWA: case LEVEL_ST2RAB: case LEVEL_ST2RWB: case LEVEL_ST2RWC: case LEVEL_ST2RR3: case LEVEL_HOLOJON:
-        SendEvent_AvatarUpdate(&gEvents, EVENT_TO_ACTORS | 0x5D, &self->pos, self, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0x5D, &self->pos, self, 0);
     }
 }
 
@@ -367,7 +362,7 @@ void CAvatar__SetSafePlace(CAvatar* self, Vec3f pos, float heading)
     self->safeYaw[0] = heading;
     switch (Level()) {
     case LEVEL_ST2RAA: case LEVEL_ST2RWA: case LEVEL_ST2RAB: case LEVEL_ST2RWB: case LEVEL_ST2RWC: case LEVEL_ST2RR3: case LEVEL_HOLOJON:
-        SendEvent_AvatarUpdate(&gEvents, EVENT_TO_ACTORS | 0x5D, &pos, self, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0x5D, &pos, self, 0);
     }
 }
 
@@ -412,8 +407,8 @@ void CAvatar__PlaceAt(CAvatar* self, Vec3f* pos, float heading)
         Bone__MarkTransformDirty(bone);
     }
     Task__KillMatching(0x1B000000, 0xFF000000);
-    if (self->hotFootEffects[0]) ShowEmitter((U32)self->hotFootEffects[0], 0);
-    if (self->hotFootEffects[1]) ShowEmitter((U32)self->hotFootEffects[1], 0);
+    if (self->hotFootEffects[0]) Attacher__SetEnabled((U32)self->hotFootEffects[0], 0);
+    if (self->hotFootEffects[1]) Attacher__SetEnabled((U32)self->hotFootEffects[1], 0);
     for (i = 0; i < 12; i++) {
         if (self->modes[i]->AcceptsStart(pos, heading)) {
             self->StartMode(i, pos, heading);
@@ -439,13 +434,13 @@ void CAvatar__FadePowerSound(CAvatar* self, int on)
             Sfx__Play3D("Juju_loop", self, self->powerSoundVolume, 0.0f, (int*)&self->powerSound);
         } else {
             self->powerSoundVolume = MinN(self->powerSoundVolume + 0.05f, 1.0f);
-            SetSoundVolume(sound, self->powerSoundVolume);
+            Sound__SetHandleVolume(sound, self->powerSoundVolume);
         }
     } else {
         int sound = self->powerSound;
         if (sound == 0) return;
         self->powerSoundVolume = MaxN(self->powerSoundVolume - 0.05f, 0.0f);
-        SetSoundVolume(sound, self->powerSoundVolume);
+        Sound__SetHandleVolume(sound, self->powerSoundVolume);
         if (self->powerSoundVolume > 0.0f) return;
         SfxLoop__Stop(&self->powerSound);
         self->powerSound = 0;
@@ -483,19 +478,19 @@ void CAvatar::PreUpdate()
         float cost = MoveCost(tuning);
         if (AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU) >= cost) {
             if (powerEffect) {
-                ShowEmitter((U32)powerEffect, 1);
-                Emitter__Activate((U32)FindEmitter((U32)powerEffect));
+                Attacher__SetEnabled((U32)powerEffect, 1);
+                Emitter__Activate((U32)Attacher__GetEmitter((U32)powerEffect));
             }
             CAvatar__FadePowerSound(this, 1);
         } else {
-            if (powerEffect) Emitter__Deactivate((U32)FindEmitter((U32)powerEffect));
+            if (powerEffect) Emitter__Deactivate((U32)Attacher__GetEmitter((U32)powerEffect));
             CAvatar__FadePowerSound(this, 0);
         }
     } else {
         if (!HasGuise_AvatarUpdate(inventory) || inventory->guise == AVATAR_ITEM_LOK || inventory->guise == AVATAR_ITEM_JIBOLBA
             || inventory->guise == AVATAR_ITEM_DEAD_JUJU)
             AvatarInventory__AddJuju(inventory, 0, ReplenishAmount(tuning) * gTime.dt);
-        if (powerEffect) Emitter__Deactivate((U32)FindEmitter((U32)powerEffect));
+        if (powerEffect) Emitter__Deactivate((U32)Attacher__GetEmitter((U32)powerEffect));
         CAvatar__FadePowerSound(this, 0);
     }
     float juju = inventory->JujuShare(2000.0f);
@@ -541,7 +536,7 @@ void CAvatar::PreUpdate()
             } else {
                 // The receivers may change it, 0 for nothing to look at.
                 CActor* other = ((LinkCamera*)CameraStack__Find(&gCameraMgr->stack, kLinkCam))->other;
-                SendEvent_AvatarUpdate(&gEvents, EVENT_TO_ACTORS | 0x3, &other, this, 0);
+                CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0x3, &other, this, 0);
                 if (other) next = kLinkCam;
             }
             break;
@@ -553,7 +548,7 @@ void CAvatar::PreUpdate()
             FindNearestEvent event;
             event.pos = pos;
             event.found = 0;
-            SendEvent_AvatarUpdate(&gEvents, EVENT_TO_ACTORS | 0x4, &event, this, 0);
+            CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0x4, &event, this, 0);
             LinkCamera__SetTargets((LinkCamera*)CameraStack__Find(&gCameraMgr->stack, kLinkCam), this, event.found, 0);
         }
         if (next != -1) SwitchCamera(gCameraMgr, next);

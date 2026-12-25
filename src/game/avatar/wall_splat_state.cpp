@@ -8,11 +8,6 @@
 #include "math/geom.h"
 #include "game/inline/avatar_helpers.h"
 
-extern "C" {
-void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
-void TouchRoam(AvatarModeRoam* mode, CActor* other, Contact* contact) asm("AvatarModeRoam__Touch");
-}
-
 // Animations of the avatar.
 enum {
     ANIM_IN_AIR = 0x200
@@ -60,7 +55,7 @@ void AvatarRoamWallSplat::BeginStep(F32 dt)
         m->goalSpeed = zero;
     }
     m->speedMode = speedMode;
-    BeginRoamStep(mode);
+    AvatarModeRoam__BeginStep(mode);
 }
 
 void AvatarRoamWallSplat::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }
@@ -81,7 +76,7 @@ void AvatarRoamWallSplat::Touch(CActor* other, Contact* contact)
         AvatarSetScriptVarFloat(avatar, "sinWallAngle", Abs(normal.y), 0);
         CAvatar__StartAnimation(avatar, ANIM_WALL_SPLAT, 1, 0, 0, 1);
     }
-    TouchRoam(mode, other, contact);
+    AvatarModeRoam__Touch(mode, other, contact);
 }
 
 extern "C" {

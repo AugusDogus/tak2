@@ -48,12 +48,6 @@ struct AvatarInventorySave {
 };
 SIZE_CHECK(AvatarInventorySave, 0x1C0);
 
-extern "C" {
-
-int PlaySoundOn(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");   // volume and pitch are not passed
-int PlaySoundAt(const char* name, const Vec3f* pos, int, int) asm("Sound__Play3D");
-}
-
 // What the items are, in the order of AvatarItem.
 static const AvatarItemDef kAvatarItemDefs[AVATAR_ITEM_COUNT] = {
     { 0, -1 },   // AVATAR_ITEM_NONE
@@ -146,13 +140,13 @@ static inline bool IsGuised(const AvatarInventory* self)
 }
 static inline void PlayPickupEffects(AvatarInventory* self, int item)
 {
-    if (strcasecmp(self->defs[item].pickupSound, "") != 0) PlaySoundOn(self->defs[item].pickupSound, self->avatar, 0);
+    if (strcasecmp(self->defs[item].pickupSound, "") != 0) Sfx__Play3DDefault(self->defs[item].pickupSound, self->avatar, 0);
     if (strcasecmp(self->defs[item].pickupEffect, "") != 0)
         ParticleEffect__Spawn(self->defs[item].pickupEffect, &self->avatar->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
 }
 static inline void PlayUseEffects(AvatarInventory* self, int item)
 {
-    if (strcasecmp(self->defs[item].useSound, "") != 0) PlaySoundOn(self->defs[item].useSound, self->avatar, 0);
+    if (strcasecmp(self->defs[item].useSound, "") != 0) Sfx__Play3DDefault(self->defs[item].useSound, self->avatar, 0);
     if (strcasecmp(self->defs[item].useEffect, "") != 0) {
         Vec3f* pos = &self->avatar->pos;
         ParticleEffect__Spawn(self->defs[item].useEffect, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
@@ -185,7 +179,6 @@ AvatarInventory::AvatarInventory()
 AvatarInventory::~AvatarInventory() {}
 
 extern "C" {
-
 // Does the avatar use its juju powers? That takes the shift button, input 10 or mana mania.
 int AvatarInventory__WantsPower(AvatarInventory* self)
 {
@@ -487,7 +480,7 @@ int AvatarInventory__Update(AvatarInventory* self)
     if (self->guiseTime > 0.0f && self->avatar->mode != AVATAR_MODE_INTERACT && self->avatar->ts->threads[0]->label != 0x200) {
         Approach(self->guiseTime, 0.0f, gTime.dt);
         if (self->guiseTime == 0.0f) {
-            PlaySoundAt("tak_to_gremlin", &self->avatar->pos, 0, 0);
+            Sound__Play3D("tak_to_gremlin", &self->avatar->pos, 0, 0);
             ParticleEffect__Spawn("2TAK_CHANGE", &self->avatar->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             AvatarInventory__UseItem(self, self->guise, 0, 1.0f);
         }

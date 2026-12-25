@@ -10,9 +10,7 @@
 #include "math/geom.h"
 
 extern "C" {
-CActor* GetGroundActor(CAvatar* avatar) asm("CAvatar__GetNoCollideActor");
 void TouchActor(AvatarModeRoam* mode, CActor* other) asm("AvatarModeRoam__Touch");
-void StepMode(AvatarModeRoam* mode, float dt) asm("AvatarModeRoam__Step");
 }
 
 AvatarRoamState::AvatarRoamState(CAvatar* avatar, AvatarModeRoam* mode)
@@ -31,7 +29,7 @@ void AvatarRoamState::Begin()
 
 void AvatarRoamState::Think() { AvatarModeRoam__UpdateScriptLimits(mode); }
 void AvatarRoamState::BeginStep(F32 dt) { AvatarModeRoam__BeginStep(mode); }
-void AvatarRoamState::Step(F32 dt) { StepMode(mode, dt); }
+void AvatarRoamState::Step(F32 dt) { AvatarModeRoam__Step(mode, dt); }
 void AvatarRoamState::EndStep(F32 dt) { AvatarModeRoam__EndStep(mode, dt); }
 void AvatarRoamState::AfterSteps() { AvatarModeRoam__AfterSteps(mode); }
 CollisionInterface* AvatarRoamState::GetCollision(CStageEntity* other) { return AvatarModeRoam__GetCollision(mode, other); }
@@ -41,7 +39,7 @@ void AvatarRoamState::Touch(CActor* other, Contact* contact) { TouchActor(mode, 
 // The shape of the actor that the avatar stands on, or 0.
 ActorInterface* AvatarRoamState::GetIgnoredInterface()
 {
-    CActor* ground = GetGroundActor(avatar);
+    CActor* ground = CAvatar__GetNoCollideActor(avatar);
     if (ground) return ground->collision;
     return 0;
 }

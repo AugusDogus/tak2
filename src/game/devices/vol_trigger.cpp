@@ -15,19 +15,11 @@ enum {
     kEventVolumeLeft = 0x01F
 };
 
-extern "C" {
-
-U32 CreateEmitter_VolTrigger(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int KillEmitter_VolTrigger(U32 emitter) asm("ParticleEmitter__Kill");
-int StartEmitter(U32 emitter) asm("Emitter__Activate");
-int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
-}
-
 static inline float BoxTop(CVolTrigger* self) { float y = BoxOf(self)->pos->y; return y + BoxOf(self)->box.hi.y; }
 static inline float BoxBottom(CVolTrigger* self) { float y = BoxOf(self)->pos->y; return y + BoxOf(self)->box.lo.y; }
 
-static inline void EmitterOn(U32& emitter) { if (emitter && !Emitter__IsActive(emitter)) StartEmitter(emitter); }
-static inline void EmitterOff(U32& emitter) { if (emitter && Emitter__IsActive(emitter)) StopEmitter(emitter); }
+static inline void EmitterOn(U32& emitter) { if (emitter && !Emitter__IsActive(emitter)) Emitter__Activate(emitter); }
+static inline void EmitterOff(U32& emitter) { if (emitter && Emitter__IsActive(emitter)) Emitter__Deactivate(emitter); }
 
 VolTriggerActionName kVolTriggerActions[] = {
     { "Updraft", VOLTRIGGER_UPDRAFT },
@@ -42,8 +34,8 @@ CVolTrigger::CVolTrigger() : CSimple(*kClass_VolTrigger) {}
 CVolTrigger::~CVolTrigger()
 {
     SfxLoop__Stop(&sound);
-    if (topEmitter) KillEmitter_VolTrigger(topEmitter);
-    if (bottomEmitter) KillEmitter_VolTrigger(bottomEmitter);
+    if (topEmitter) ParticleEmitter__Kill(topEmitter);
+    if (bottomEmitter) ParticleEmitter__Kill(bottomEmitter);
     if (swooshes) SwooshGenerator__Remove(swooshes);
 }
 
@@ -63,12 +55,12 @@ int CVolTrigger::Setup()
         char* effect = Attr__ReadString(&gAttrReader, "topemitter", "topemitter");
         if (effect && effect[0]) {
             topPosition.Set(0.0f, 0.0f, 0.0f);
-            topEmitter = CreateEmitter_VolTrigger(effect, &topPosition, 0, 0, 0, 0, 0, 0, -1);
+            topEmitter = ParticleEmitter__Create(effect, &topPosition, 0, 0, 0, 0, 0, 0, -1);
         }
         effect = Attr__ReadString(&gAttrReader, "bottomemitter", "bottomemitter");
         if (effect && effect[0]) {
             bottomPosition = pos;
-            bottomEmitter = CreateEmitter_VolTrigger(effect, &bottomPosition, 0, 0, 0, 0, 0, 0, -1);
+            bottomEmitter = ParticleEmitter__Create(effect, &bottomPosition, 0, 0, 0, 0, 0, 0, -1);
         }
         char* typeName = Attr__ReadString(&gAttrReader, "triggertype", "triggertype");
         triggerType = -1;

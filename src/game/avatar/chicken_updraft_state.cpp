@@ -11,7 +11,6 @@ enum { ANIM_CHICKEN_FLY = 0x100 };
 
 extern "C" {
 char* CreateEmitter_ChickenUpdraftState(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-void SetScriptVarInt(CActor* actor, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 }
 
 AvatarUpdraftChicken::AvatarUpdraftChicken(CAvatar* avatar, AvatarModeUpdraft* mode)
@@ -56,7 +55,7 @@ extern "C" {
 void AvatarUpdraftChicken__FlapPressed(AvatarUpdraftChicken* self)
 {
     self->flapPressed = 1;
-    SetScriptVarInt(self->avatar, "chickenFlap", 1, 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "chickenFlap", 1, 0);
     AvatarUpdraft updraft;
     self->flapTimeLeft = self->ChickenUpdraftFlapTime;
     self->avatar->updraft->Get(&updraft);
@@ -77,15 +76,15 @@ void AvatarUpdraftChicken__FlapReleased(AvatarUpdraftChicken* self) { self->flap
 void AvatarUpdraftChicken::Begin()
 {
     effect = CreateEmitter_ChickenUpdraftState("Suit_Displacement", &avatar->CActor::pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
-    SetScriptVarInt(avatar, "chickenFlap", 0, 0);
+    CActor__SetAnimScriptVarInt(avatar, "chickenFlap", 0, 0);
     flapTimeLeft = 0.0f;
     flapPressed = ControllerMap__IsHeld((ControllerMap*)CAvatar__GetControllerMap(avatar), 0, 0);
     F32 share;
     avatar->chickenMeter->Get(&share);
     speed = share * (ChickenUpdraftMaxSpeed - ChickenUpdraftTargetReleasedSpeed) + ChickenUpdraftTargetReleasedSpeed;
     CAvatar__SetInputMap(avatar, &inputs);
-    SetScriptVarInt(avatar, "underControl", 1, 0);
-    SetScriptVarInt(avatar, "onGround", 0, 0);
+    CActor__SetAnimScriptVarInt(avatar, "underControl", 1, 0);
+    CActor__SetAnimScriptVarInt(avatar, "onGround", 0, 0);
     CAvatar__StartAnimation(avatar, ANIM_CHICKEN_FLY, 1, 1, 0, 1);
     S32 control = 1;
     avatar->control->Set(&control);
@@ -129,7 +128,7 @@ void AvatarUpdraftChicken::AfterSteps()
         flapTimeLeft -= dt;
         if (flapTimeLeft <= 0.0f) {
             flapTimeLeft = 0.0f;
-            SetScriptVarInt(avatar, "chickenFlap", 0, 0);
+            CActor__SetAnimScriptVarInt(avatar, "chickenFlap", 0, 0);
         }
     }
 }
@@ -202,7 +201,7 @@ int AvatarUpdraftChicken::Save(void* data, int save)
         if (flapPressed) {
             float time = record->flapTime;
             flapTimeLeft = time;
-            if (time > 0.0f) SetScriptVarInt(avatar, "chickenFlap", 1, 0);
+            if (time > 0.0f) CActor__SetAnimScriptVarInt(avatar, "chickenFlap", 1, 0);
         }
         speed = record->speed;
     }

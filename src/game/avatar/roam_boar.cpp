@@ -11,13 +11,7 @@ enum {
 };
 
 extern "C" {
-void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 void ShowHint(HintTable* hints, int hint, float seconds, int locked) asm("HintTable__Show");
-void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoamTuning__SetForm");
-void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
-void BeginForm(AvatarItemUse* form, const char* boundary) asm("AvatarItemUse__Begin");
-void UpdateForm(AvatarItemUse* form, float costScale) asm("AvatarItemUse__AfterSteps");
-void EndForm(AvatarItemUse* form) asm("AvatarItemUse__End");
 }
 
 AvatarRoamBoar::AvatarRoamBoar(CAvatar* avatar, AvatarModeRoam* mode)
@@ -70,7 +64,7 @@ int AvatarRoamBoar__EndAttack2(AvatarRoamBoar* self) { return CAvatar__StartAnim
 // The bones of the feet are looked up again, because the model is another one. End puts the old ones back.
 void AvatarRoamBoar::Begin()
 {
-    BeginForm(&animalForm, "AnmlBoundBo");
+    AvatarItemUse__Begin(&animalForm, "AnmlBoundBo");
     CAvatar* owner = avatar;
     footBones[1] = owner->rightFootBone;
     footBones[0] = owner->leftFootBone;
@@ -84,10 +78,10 @@ void AvatarRoamBoar::Begin()
     U8 right = feet->rightFootBone;
     roam->toesLeftBone = left;
     roam->toesRightBone = right;
-    SetRoamForm(&mode->tuning, &mode->tuning.Boar);
-    SetAirTuning(&mode->tuning, &mode->tuning.StandardAir);
+    AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Boar);
+    AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
     CAvatar__SetInputMap(avatar, &inputs);
-    SetScriptVar(avatar, "underControl", 1, 0);
+    CActor__SetAnimScriptVarInt(avatar, "underControl", 1, 0);
     CAvatar__StartAnimation(avatar, AVATAR_ANIM_STAND, 1, 1, 0, 1);
     LazyValueBase* control = avatar->control;
     S32 on = 1;
@@ -100,13 +94,13 @@ void AvatarRoamBoar::BeginStep(F32 dt) { AvatarModeRoam__BeginStep(mode); }
 void AvatarRoamBoar::AfterSteps()
 {
     AvatarModeRoam__AfterSteps(mode);
-    UpdateForm(&animalForm, 1.0f);
+    AvatarItemUse__AfterSteps(&animalForm, 1.0f);
     fn_8015ADD0(this);
 }
 
 void AvatarRoamBoar::End()
 {
-    EndForm(&animalForm);
+    AvatarItemUse__End(&animalForm);
     avatar->rightFootBone = footBones[1];
     avatar->leftFootBone = footBones[0];
     U8 left = footBones[2];

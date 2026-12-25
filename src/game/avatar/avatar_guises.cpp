@@ -18,9 +18,6 @@ struct GuiseInfo {
 };
 
 extern "C" {
-int SetModelName(ModelRef* model, const char* path) asm("ModelRef__Register");
-int LoadMotion(LoadContext* files, ts_Actor* ts, const char* motion, const char* motion2, int, const char* motion3, int)
-    asm("LoadContext__LoadActorMotion");
 void* memset(void*, int, unsigned);
 }
 
@@ -168,7 +165,7 @@ void AvatarGuises__Load(AvatarGuises* self, int guise)
             LoadContext__SetBasePath(&gDataPath, oldPath);
             return;
         }
-        SetModelName(file, path);
+        ModelRef__Register(file, path);
     }
     self->models[guise].model = (ts_Actor*)MemAlloc(sizeof(ts_Actor), 8);
     memset(self->models[guise].model, 0, sizeof(ts_Actor));
@@ -185,7 +182,7 @@ void AvatarGuises__Load(AvatarGuises* self, int guise)
     if (self->models[guise].chains) BoneChainSet__LoadParams(self->models[guise].chains);
     AnimPlayer__SetRate(&self->models[guise].model->players[0], 1.0f);
     AnimPlayer__SetRate(&self->models[guise].model->players[1], 1.0f);
-    LoadMotion(&gDataPath, self->models[guise].model, motion, motion2, 0xFFFF, motion3, 0xFFFF);
+    LoadContext__LoadActorMotion(&gDataPath, self->models[guise].model, motion, motion2, 0xFFFF, motion3, 0xFFFF);
     LoadContext__SetBasePath(&gDataPath, oldPath);
 }
 

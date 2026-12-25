@@ -7,18 +7,14 @@
 #include "game/save.h"
 #include "game/world.h"
 
-extern "C" {
-int SaveGame_GetBlocks(SaveGame* save, int slot) asm("SaveGame__GetSlotBlocks");
-}
-
 static inline PauseMenu* GetHud() { return gWorld->hud; }
 
 // Text and entries of the message about the state of the card. For a new adventure
 // (CWorld::isNewAdventure) the player can go on without a save, otherwise the screen is left.
 void LoadGameMenu::SetupCardStatus(int status) {
-    int blocks = SaveGame_GetBlocks(gGame->saveGame, gGame->saveGame->slot);
-    int allBlocks = SaveGame_GetBlocks(gGame->saveGame, 0) + SaveGame_GetBlocks(gGame->saveGame, 1)
-                  + SaveGame_GetBlocks(gGame->saveGame, 2);
+    int blocks = SaveGame__GetSlotBlocks(gGame->saveGame, gGame->saveGame->slot);
+    int allBlocks = SaveGame__GetSlotBlocks(gGame->saveGame, 0) + SaveGame__GetSlotBlocks(gGame->saveGame, 1)
+                  + SaveGame__GetSlotBlocks(gGame->saveGame, 2);
     MemoryCardMenu::SetupCardStatus(status);
     switch (status) {
     case CARD_WRONG_DEVICE:
@@ -53,7 +49,7 @@ void LoadGameMenu::SetupCardStatus(int status) {
         } else {
             errorList.ClearItems();
             errorList.ShowHighlight(1);
-            blocks = SaveGame_GetBlocks(gGame->saveGame, 0);
+            blocks = SaveGame__GetSlotBlocks(gGame->saveGame, 0);
             errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
             errorList.frame.HideTitleBar();
             errorList.SetTitle("Problem Detected");

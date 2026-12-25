@@ -10,7 +10,6 @@
 #include "game/inline/avatar_helpers.h"
 
 extern "C" {
-CMover* GetMountedMover(AvatarModeMount* mode) asm("CAvatar__GetMount");
 FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 UserCamera* FindUserCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 }
@@ -50,8 +49,8 @@ void AvatarThroneState::FollowSupport()
     if (mode->mount) {
         CActor__SetFrameFraction(avatar, 0, Throne(this)->steering);
         CActor__SetFrameFraction1(avatar, Throne(this)->lean);
-        GetMountedMover(mode)->GetSeatPosition(&avatar->pos);
-        GetMountedMover(mode)->GetSeatRotation(&avatar->rot);
+        CAvatar__GetMount(mode)->GetSeatPosition(&avatar->pos);
+        CAvatar__GetMount(mode)->GetSeatRotation(&avatar->rot);
         avatar->vel = Throne(this)->unk_63C;
         avatar->angVel = Throne(this)->angVel;
         Vec3f dir = Throne(this)->moveVelocity;
@@ -71,7 +70,7 @@ void AvatarThroneState::Begin()
     CProtagonist__AttachTo(avatar, (CProtagonist*)mode->mount);
     CNutcracker* throne = Throne(this);
     CNutcracker__StartRide(throne, (ControllerMap*)(char*)CAvatar__GetControllerMap(avatar));
-    GetMountedMover(mode)->rider = (CMover*)(CActor*)avatar;
+    CAvatar__GetMount(mode)->rider = (CMover*)(CActor*)avatar;
     CameraStack* cameras = &avatar->camera->stack;
     savedCameraDistance = FindFollowCamera(cameras, kFollowCam)->defaultDistance;
     UserCamera* camera = FindUserCamera(cameras, kUserCam);
@@ -93,8 +92,8 @@ void AvatarThroneState::End()
 void AvatarThroneState::Step(F32 dt)
 {
     if (mode->mount) {
-        GetMountedMover(mode)->GetSeatPosition(&avatar->pos);
-        GetMountedMover(mode)->GetSeatRotation(&avatar->rot);
+        CAvatar__GetMount(mode)->GetSeatPosition(&avatar->pos);
+        CAvatar__GetMount(mode)->GetSeatRotation(&avatar->rot);
         avatar->vel = Throne(this)->moveVelocity;
         avatar->angVel = Throne(this)->angVel;
         Vec3f dir = Throne(this)->moveVelocity;
@@ -136,7 +135,7 @@ extern "C" void AvatarThroneState__GetOff(AvatarThroneState* self)
 }
 
 // What the avatar does not collide with: its throne.
-ActorInterface* AvatarThroneState::GetIgnoredInterface() { return GetMountedMover(mode); }
+ActorInterface* AvatarThroneState::GetIgnoredInterface() { return CAvatar__GetMount(mode); }
 
 // The method of unk_F8: the value stays as it was set.
 extern "C" void AvatarThroneState__ComputeUnkF8(AvatarThroneState* self) { self->unk_F8.valid = 1; }

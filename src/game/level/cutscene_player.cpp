@@ -14,14 +14,10 @@
 #include "game/sound.h"
 #include "game/world.h"
 
-
 extern "C" {
 extern DatabaseTable* gKeyCurveTables[10]; // tables of key curves
 extern S32 gLevelLoading;                // set while a level or a cutscene is loaded, never read
 extern Vec3f kZeroVector;              // zero
-
-int ActivateEmitter(int id) asm("Emitter__Activate");
-int DeactivateEmitter(int id) asm("Emitter__Deactivate");
 }
 
 // Adds a curve to the command, or replaces the one of the same type.
@@ -132,8 +128,8 @@ extern "C" int CutsceneCommand__SetHidden(CutsceneCommand* self, int hide)
         else Instance__Show_80275DD0(self->instance);
         break;
     case kCommand_ParticleEmitter:
-        if (hide) DeactivateEmitter((U32)self->handle);
-        else ActivateEmitter((U32)self->handle);
+        if (hide) Emitter__Deactivate((U32)self->handle);
+        else Emitter__Activate((U32)self->handle);
         break;
     case kCommand_ActorLink:
         if (self->linkParent) {

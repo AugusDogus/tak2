@@ -23,13 +23,6 @@ GP(Aabb) gNapalmModelBox = 0;               // the box of gNapalmModel
 GP(Vec3f) gNapalmModelCenter = 0;           // its center
 extern GP(char) kNapalmLandEffects[2];      // effect of a blob that lands, by kind
 extern GP(char) kNapalmTouchEffects[2];     // effect of a blob that is touched or absorbed, by kind
-
-int SetVoicePosition(Sfx3DPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
-void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
-void RegisterHandler(CEventDispatcher* events, EventHandler* handler, int groups) asm("CEventDispatcher__Register");
-int FreeSoundGroup(CSoundMgr* sounds, const char* name) asm("Audio__DestroySoundGroup");
-Sfx3DPlayer* CreateSfxPlayer(CSoundMgr* sounds, const char* name, const char* group) asm("Audio__CreateSfx3DPlayer");
-int DestroySfxPlayer(CSoundMgr* sounds, SfxPlayer* player, int) asm("Audio__DestroySfxPlayer");
 }
 
 __asm__(".set _._10NapalmBlob,NapalmBlob__dtor");
@@ -142,7 +135,7 @@ extern "C" int NapalmBlob__Update(NapalmBlob* self, float dt)
             Sfx3DPlayer* player = self->mgr->sfx;
             if (player) {
                 VoiceHandle* voice = player->CreateVoiceForSound("glop");
-                SetVoicePosition(player, voice, &self->pos);
+                Sfx3DPlayer__SetVoicePosition(player, voice, &self->pos);
                 SfxPlayer__SetVoiceVolume(player, voice, 1.0f);
                 SfxPlayer__StartVoice(player, voice);
                 if (voice) VoiceHandle__Destroy(voice, 3);
@@ -249,7 +242,7 @@ extern "C" int NapalmBlob__UpdateFuse(NapalmBlob* self, float dt)
             blast.power = 0.2f;
             blast.knockUp = 1;
             CEventDispatcher__SendToAll(&gEvents, kBlastToAll, &blast, 0);
-            ShakeCamera(self->size, self->size * 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, *pos);
+            CCameraMgr__ShakeFrom(self->size, self->size * 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, *pos);
             if (self->size > 0.9f) Sfx__Play3DAtPos("large_explode", pos, 0);
             else Sfx__Play3DAtPos("napalm_ignite", pos, 0);
             return 0;
@@ -270,7 +263,7 @@ template <> inline void TuningTableOf<NapalmBlobSettings>::Register() {
 
 NapalmManager::NapalmManager() : blobs(16, 16)
 {
-    RegisterHandler(&gEvents, this, EVENT_TO_LEVEL | EVENT_TO_ACTORS);
+    CEventDispatcher__Register(&gEvents, this, EVENT_TO_LEVEL | EVENT_TO_ACTORS);
     ready = 0;
     ModelRef* model = LoadContext__LoadModel(&gDataPath, "replace\\napalmblob.dbl", 0, 0);
     if (model) {
@@ -281,15 +274,15 @@ NapalmManager::NapalmManager() : blobs(16, 16)
         ready = 1;
     }
     Audio__CreateSoundGroup3D(gSound, "Napalm", 8, kReclaimQuietest);
-    sfx = CreateSfxPlayer(gSound, "napalm", "Napalm");
+    sfx = Audio__CreateSfx3DPlayer(gSound, "napalm", "Napalm");
     Sfx3DPlayer__GetParams((Sfx3DPlayer*)sfx)->range = 20.0f;
 }
 
 NapalmManager::~NapalmManager()
 {
-    DestroySfxPlayer(gSound, sfx, 0);
+    Audio__DestroySfxPlayer(gSound, sfx, 0);
     sfx = 0;
-    FreeSoundGroup(gSound, "Napalm");
+    Audio__DestroySoundGroup(gSound, "Napalm");
 }
 
 // Moves all blobs by the frame time, joins those that touch and limits their number.

@@ -17,8 +17,6 @@ extern "C" {
 extern GP(Task) gCurrentTask;                           // the task that runs
 
 FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
-void SendEvent_SheepState(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
-Task* StartTask(void (*run)(), int, int id, int, int, int, int) asm("Task__Create");
 }
 
 // AvatarRoamSheep::flags
@@ -90,7 +88,7 @@ void AvatarRoamSheep::Begin()
     Sheep(avatar)->ignoreGroundCol = 1;
     CAvatar__SetInputMap(avatar, &inputs);
     CAvatar__StartAnimation(avatar, ANIM_SHEEP_PICK_UP, 0, 0, 0, 1);
-    SendEvent_SheepState(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PICKED_UP, 0, avatar, Sheep(avatar));
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PICKED_UP, 0, avatar, Sheep(avatar));
     Vec3f pos = Sheep(avatar)->CActor::pos;
     MathUtil__OffsetPointXZByAngle(avatar->yaw * kRadToDeg, 0.75f, &avatar->CActor::pos, &pos);
     CFloater__SetPosition((CFloater*)avatar->held, &pos);
@@ -118,7 +116,7 @@ void AvatarRoamSheep::End()
     if (avatar->held) {
         Sheep(avatar)->pushHint = savedPushHint;
         if ((flags & (SHEEP_LET_GO | SHEEP_IS_ON)) != SHEEP_LET_GO)
-            SendEvent_SheepState(&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_RELEASED, 0, avatar, Sheep(avatar));
+            CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_RELEASED, 0, avatar, Sheep(avatar));
         if (!Sheep(avatar)->ballistic.active) {
             CSimple__ClearRotateToAngle((CSimple*)(void*)avatar->held);
             CSimple__SetRotVelY((CSimple*)(void*)avatar->held, 0.0f);
@@ -315,7 +313,7 @@ void MoveSheepFromTarget(AvatarRoamSheep* self)
     MathUtil__OffsetPointXZByAngle(self->avatar->yaw * kRadToDeg, 0.5f, &zero, &vel);
     Sheep(self->avatar)->gravity = -20.0f;
     Sheep(self->avatar)->ignoreGroundCol = 0;
-    Task* task = StartTask(SheepThrow__Task, 0, 0x1B000004, 1, 0x1000, 0xC0, 0);
+    Task* task = Task__Create(SheepThrow__Task, 0, 0x1B000004, 1, 0x1000, 0xC0, 0);
     ((SheepThrow*)task->buf)->sheep = Sheep(self->avatar);
     float x = vel.x;
     ((SheepThrow*)task->buf)->x = x;
@@ -330,7 +328,7 @@ void SheepIsOn(AvatarRoamSheep* self)
     if (view->stack.CurrentId() == kFollowCam)
         FollowCamera__SetDistance(FindFollowCamera(&view->stack, kFollowCam), 0, self->savedCameraDistance, 3.39e+38f);
     CAvatar* avatar = self->avatar;
-    SendEvent_SheepState(&gEvents, EVENT_TO_LEVEL | EVENT_SHEEP_IS_ON, avatar->held, avatar, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_SHEEP_IS_ON, avatar->held, avatar, 0);
 }
 
 // Goes back to the standard state.
@@ -364,7 +362,7 @@ void AvatarRoamSheep__OnPutDown(AvatarRoamSheep* self)
     self->flags |= SHEEP_LET_GO;
     Sheep(self->avatar)->allowDisplace = 1;
     CAvatar__StartAnimation(self->avatar, ANIM_SHEEP_PUT_DOWN, 1, 0, 0, 1);
-    SendEvent_SheepState(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PUT_DOWN, 0, self->avatar, Sheep(self->avatar));
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PUT_DOWN, 0, self->avatar, Sheep(self->avatar));
 }
 
 // The other buttons: the sheep bleats, unless it still does.

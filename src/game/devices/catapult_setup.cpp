@@ -45,11 +45,6 @@ void* CreateShadow_CatapultSetup(void* shadows, void* texture, Vec3f* pos, Mtx33
 int StopVoice(SfxPlayer* player, S32* voice) asm("SfxPlayer__StopVoice");
 Mtx44* BoneMatrix(Bone* bone) asm("Bone__GetDef");
 ControlSurface* ConstructCannon(void* cannon, const char* bone, Skeleton* skeleton) asm("ControlSurface__ctor");
-void SetEnemyState(CEnemy* enemy, const char* state, int, int, float) asm("Enemy_SetStateByName");
-void SendEvent_CatapultSetup(CEventDispatcher* events, int id, int data, CActor* sender, int to) asm("CEventDispatcher__Send");
-void RegisterReceiver(CEventDispatcher* events, EventHandler* handler, int groups) asm("CEventDispatcher__Register");
-void HideTensionMeter(int player) asm("CatapultBar__Destroy");
-ControllerMap* PlayerPad(CAvatar* player) asm("CAvatar__GetControllerMap");
 float asinf(float);
 }
 
@@ -192,7 +187,7 @@ CCatapult::CCatapult(int unused, const char* prefix, InputDevice* pad, void* sha
     CCatapult__Setup(this, unused, prefix, pad, position, heading, registry);
     shadow = CreateShadow_CatapultSetup(shadowMgr, shadowTexture, &this->CActor::pos, &rot, 0, 0, 0, tuning.shadowRadius, 1.0f, 10.0f, 25.0f, 0.5f, 0.05f);
     GroundShadowMgr__SetShadowFadeStart(gShadows, (GroundShadow*)shadow, 0.8f);
-    RegisterReceiver(&gEvents, Events(*this), EVENT_TO_ACTORS);
+    CEventDispatcher__Register(&gEvents, Events(*this), EVENT_TO_ACTORS);
     tension = 1.0f;
 }
 
@@ -445,7 +440,7 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
         rider = list[i];
         list[i] = 0;
         rider->deathEvents |= EVENT_TO_ACTORS;
-        SetEnemyState((CEnemy*)rider, "catapultdriver", 0, 0, 0.0f);
+        Enemy_SetStateByName((CEnemy*)rider, "catapultdriver", 0, 0, 0.0f);
         IgnoreForCollision((CEnemy*)rider, Interface(*this));
         ((CEnemy*)rider)->gravity = 0.0f;
         StopCollision((CEnemy*)rider);
@@ -482,7 +477,7 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
                     CCatapult__HideWeapon(this);
                     CProtagonist__DisableCollision(this);
                     wakeTime = kNeverReached;
-                    SendEvent_CatapultSetup(&gEvents, kEventDestroyed, 0, this, 0);
+                    CEventDispatcher__Send(&gEvents, kEventDestroyed, 0, this, 0);
                     if (rider) ((CEnemy*)rider)->health = 0.0f;
                 }
             }
@@ -551,11 +546,11 @@ void CCatapult__SetDriver(CCatapult* self, unsigned avatar)
 {
     unsigned driver = self->avatarIndex;
     if (driver <= 1) {
-        if (gWorld->GetLevel() != LEVEL_D_PULT) HideTensionMeter(Player_CatapultSetup(gWorld, driver)->playerIndex);
+        if (gWorld->GetLevel() != LEVEL_D_PULT) CatapultBar__Destroy(Player_CatapultSetup(gWorld, driver)->playerIndex);
         CActor__StartAnimation(self, kCatapultAnimReleased, 0, 0, 0);
     }
     self->avatarIndex = avatar;
-    if (avatar <= 1) self->pad = PlayerPad(Player_CatapultSetup(gWorld, avatar));
+    if (avatar <= 1) self->pad = CAvatar__GetControllerMap(Player_CatapultSetup(gWorld, avatar));
     else self->pad = 0;
     self->hasPad = self->pad != 0;
     driver = self->avatarIndex;

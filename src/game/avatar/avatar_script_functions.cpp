@@ -9,9 +9,7 @@
 #include "game/inline/helpers.h"
 
 extern "C" {
-void SendEvent_AvatarScriptFunctions(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 int IsInNapalm(NapalmManager* napalm, Vec3f pos) asm("NapalmManager__IsInPuddle");
-int Say(AvatarVoice* voice, const char* line, int priority, float volume) asm("AvatarVoice__Say");
 }
 
 static inline int IsNoDamageLevel() { return gLevels[Level()].flags & LEVEL_NO_DAMAGE; }
@@ -26,7 +24,7 @@ extern "C" {
 // Sends the event whose number the script gives.
 void AvatarTriggerEvent(CAvatar* self, int thread)
 {
-    SendEvent_AvatarScriptFunctions(&gEvents, ts_PopInt(self->ts, thread), 0, 0, 0);
+    CEventDispatcher__Send(&gEvents, ts_PopInt(self->ts, thread), 0, 0, 0);
 }
 
 // Changes the health. A loss does nothing while the avatar is invulnerable or a cutscene is shown; otherwise the feather
@@ -68,14 +66,14 @@ void CAvatar__SetHealth(CAvatar* self, float health)
         if (self->mode == AVATAR_MODE_MOUNT && AvatarModeMount__IsCatapult((AvatarModeMount*)(AvatarMode*)self->modes[AVATAR_MODE_MOUNT])) onCatapult = true;
         CAvatar__EnableControl(self, 0);
         if (onCatapult) {
-            SendEvent_AvatarScriptFunctions(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_DIED, 0, self, 0);
+            CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_DIED, 0, self, 0);
             CAvatar__StartAnimation(self, 0, 1, 1, 0, 1);
         } else if (self->mode == AVATAR_MODE_UPDRAFT && AvatarModeUpdraft__GetStateId(&self->updraftMode) == 3) {
             CAvatar__StartAnimation(self, 0x7600, 1, 1, 0, 1);
-            SendEvent_AvatarScriptFunctions(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_DIED, 0, self, 0);
+            CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_DIED, 0, self, 0);
         } else {
             CAvatar__StartAnimation(self, 0, 1, 1, 0, 1);
-            SendEvent_AvatarScriptFunctions(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_DIED, 0, self, 0);
+            CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_DIED, 0, self, 0);
         }
         self->healthState = AVATAR_HEALTH_DEAD;
         CAvatar__HideTether(self);
@@ -130,10 +128,10 @@ int CAvatar__Say(CAvatar* self, char* line, float volume)
     case 6: sprintf(name, "fau_%s", line); break;
     case 7: sprintf(name, "dju_%s", line); break;
     case 3: sprintf(name, "loc_%s", line); break;
-    default: said = Say(&self->voice, line, 1, volume); break;
+    default: said = AvatarVoice__Say(&self->voice, line, 1, volume); break;
     }
     if (said == 0) {
-        if (Say(&self->voice, name, 1, volume) == 0) Say(&self->voice, line, 1, volume);
+        if (AvatarVoice__Say(&self->voice, name, 1, volume) == 0) AvatarVoice__Say(&self->voice, line, 1, volume);
     }
     return 1;
 }

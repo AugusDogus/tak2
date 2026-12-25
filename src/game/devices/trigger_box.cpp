@@ -45,12 +45,7 @@ SIZE_CHECK(TriggerBoxRecord, 0x1C);
 extern "C" {
 extern Vec3f kZeroVector;              // zero
 
-PathManager* GetPathManager() asm("GetPathMgr");
-Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 Vec3f* FindPoint(LoadContext* files, const char* name, int) asm("NamedPoint__FindByName");
-Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
-void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
-void SetCameraLook(GeneralCamera* camera, const Vec3f& look) asm("GeneralCamera__SetLook");
 void RegisterHandler_TriggerBox(CEventDispatcher* events, EventHandler& handler, int groups) asm("CEventDispatcher__Register");
 void SendToHandler_TriggerBox(CEventDispatcher* events, int id, const void* data, CActor* sender, EventHandler& to) asm("CEventDispatcher__Send");
 void SendToActor_TriggerBox(CEventDispatcher* events, int id, const void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
@@ -227,7 +222,7 @@ CTriggerBox::~CTriggerBox()
                 if (point) place = *point;                                  \
                 else hasCamera = 0;                                         \
             } else if (strcasecmp(kind, "instance") == 0) {                 \
-                Instance* instance = FindInstance(&gDataPath, name, 0, 0);  \
+                Instance* instance = LoadContext__FindInstanceByName(&gDataPath, name, 0, 0); \
                 if (instance) place = instance->mtx.Pos();                  \
                 else hasCamera = 0;                                         \
             }                                                               \
@@ -272,8 +267,8 @@ int CTriggerBox::Setup()
     char* path = Setting("spline_path");
     splinePath = 0;
     if (path) {
-        splinePath = FindPath(GetPathManager(), path, PathManager::kAllGroups);
-        if (!splinePath) splinePath = GetPathManager()->circuit;
+        splinePath = PathManager__FindPath(GetPathMgr(), path, PathManager::kAllGroups);
+        if (!splinePath) splinePath = GetPathMgr()->circuit;
     }
     CLEAR_FLAG_IF("TRIGGER_ONLY_ONCE", "false", kTriggerOnce)
     if (KindOf(this) == kTriggerKindPlate) CLEAR_FLAG_IF("Disable_Env_Actors", "true", kTriggerEnvActor)
@@ -334,7 +329,6 @@ int CTriggerBox::Setup()
 }
 
 extern "C" {
-
 int CTriggerBox__GetKind(CTriggerBox* self) { return gTriggerTypes[self->typeIndex].kind; }
 int CTriggerBox__GetEnterEvent(CTriggerBox* self) { return gTriggerTypes[self->typeIndex].enterEvent; }
 int CTriggerBox__GetLeaveEvent(CTriggerBox* self) { return gTriggerTypes[self->typeIndex].leaveEvent; }
@@ -532,8 +526,8 @@ void CTriggerBox__Touch(CTriggerBox* self, CActor* other, const Vec3f& normal, i
         CCameraMgr__SetBlendTime(gCameraMgr, 1.0f);
         SwitchCamera(gCameraMgr, kGeneralCam);
         GeneralCamera* camera = (GeneralCamera*)gCameraMgr->stack.cur;
-        SetCameraEye(camera, self->cameraLocation);
-        SetCameraLook(camera, self->cameraFocus);
+        GeneralCamera__SetEye(camera, self->cameraLocation);
+        GeneralCamera__SetLook(camera, self->cameraFocus);
         CWorld__SetPlayerControl(gWorld, 0);
         self->delay = 1.0f;
         if (self->flags & kTriggerSendToToucher) {

@@ -27,9 +27,6 @@ enum {
 
 extern "C" {
 extern S32 gRandomSeed;                // state of the random numbers
-
-PathManager* GetPathManager() asm("GetPathMgr");
-Path* FindPath(PathManager* paths, const char* name, int group) asm("PathManager__FindPath");
 }
 
 static inline CAvatar* NearestAvatar(Vec3f* point, F32* distance) { return CWorld__FindNearestPlayer(gWorld, point, distance); }
@@ -215,9 +212,9 @@ void CRiverRunWoody__PushFromBuddy(CRiverRunWoody* self, CRiverRunWoody* buddy, 
 // Puts it on the river, the path "ATiki", at a distance from its start.
 void CRiverRunWoody__SetRiverDistance(CRiverRunWoody* self, float riverDistance)
 {
-    PathManager* paths = GetPathManager();
+    PathManager* paths = GetPathMgr();
     if (!paths) return;
-    Path* river = FindPath(paths, "ATiki", PathManager::kAllGroups);
+    Path* river = PathManager__FindPath(paths, "ATiki", PathManager::kAllGroups);
     if (!river) return;
     self->CActor::pos = river->EvaluateAtDistance(riverDistance);
 }
@@ -226,9 +223,9 @@ void CRiverRunWoody__SetRiverDistance(CRiverRunWoody* self, float riverDistance)
 float CRiverRunWoody__GetRiverDistance(CRiverRunWoody* self)
 {
     float distance = 0.0f;
-    PathManager* paths = GetPathManager();
+    PathManager* paths = GetPathMgr();
     if (paths) {
-        Path* river = FindPath(paths, "ATiki", PathManager::kAllGroups);
+        Path* river = PathManager__FindPath(paths, "ATiki", PathManager::kAllGroups);
         if (river) {
             Path__SetMeasureHeight(river, 1);
             distance = river->GetNearestDistance(self->CActor::pos);

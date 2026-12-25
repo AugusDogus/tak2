@@ -67,14 +67,7 @@ extern "C" {
 extern S32 gRandomSeed;                // random seed
 extern Vec3f kZeroVector;              // zero
 
-int FindActorType(const char* name) asm("ActorTypeIdFromName");
-U32 CreateEmitter_Pickup(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-void SendToHandler(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
-void SendToActor(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
-void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 Model** FindModel(LoadContext* files, const char* name, int, int) asm("LoadContext__LoadModel");
-CSimple* CreateFromType(const char* type, const char* model, const char* modelPath, const char* script, const Vec3f& pos, float yaw,
-                        int visibilitySet) asm("Simple__CreateFromType");
 }
 
 GP(const char) gPickupSurfaceNames[2] = { "pickup", "fish" };       // by PickupType::surface
@@ -348,7 +341,7 @@ void CPickup__InitMembers(CPickup* self)
     self->emitter = 0;
     if (self->kind) {
         self->Setup();
-        self->actorType = FindActorType(self->name);
+        self->actorType = ActorTypeIdFromName(self->name);
     }
     self->holder = 0;
     self->thrower = 0;
@@ -367,7 +360,7 @@ void CPickup__InitMembers(CPickup* self)
 CPickup::~CPickup()
 {
     if (emitter) ParticleEmitter__Kill(emitter);
-    if (holder) SendToActor(&gEvents, EVENT_ACTOR_REMOVED, this, this, holder);
+    if (holder) CEventDispatcher__SendTo(&gEvents, EVENT_ACTOR_REMOVED, this, this, holder);
 }
 
 struct ScaleMatrix : Mtx33 {
@@ -656,7 +649,7 @@ void CPickup__OnTaken(CPickup* self, CActor* taker)
 {
     if (self->info->flags & (kPickupSendEvent | kPickupSendEventToTaker)) {
         if (self->info->flags & kPickupSendEvent)
-            SendToHandler(&gEvents, self->info->event, (void*)self->info->eventData, self, 0);
+            CEventDispatcher__Send(&gEvents, self->info->event, (void*)self->info->eventData, self, 0);
         if (self->info->flags & kPickupSendEventToTaker)
             self->CSimple::HandleEvent(self->info->event, (void*)self->info->eventData, taker);
     }
@@ -713,12 +706,12 @@ int CPickup__OfferTo(CPickup* self, CActor* other, const Vec3f& pos, const Vec3f
     touch.pos = pos;
     touch.up = up;
     touch.taken = 0;
-    SendToActor(&gEvents, kEventPickupTouched, data, self, other);
+    CEventDispatcher__SendTo(&gEvents, kEventPickupTouched, data, self, other);
     if (!touch.taken) {
         if (IsType(other, kClass_Mover)) {
-            if (((CMover*)other)->rider) SendToActor(&gEvents, kEventPickupTouched, data, self, ((CMover*)other)->rider);
+            if (((CMover*)other)->rider) CEventDispatcher__SendTo(&gEvents, kEventPickupTouched, data, self, ((CMover*)other)->rider);
         } else if (IsType(other, kClass_Catapult)) {
-            if (((CCatapult*)other)->rider) SendToActor(&gEvents, kEventPickupTouched, data, self, ((CCatapult*)other)->rider);
+            if (((CCatapult*)other)->rider) CEventDispatcher__SendTo(&gEvents, kEventPickupTouched, data, self, ((CCatapult*)other)->rider);
         }
     }
     return touch.taken;
@@ -763,7 +756,7 @@ void CPickup__NotifyTaken(CPickup* self)
 {
     CActor* holder = self->holder;
     self->landed = 1;
-    if (holder) SendToActor(&gEvents, kEventPickupTaken, self, self, holder);
+    if (holder) CEventDispatcher__SendTo(&gEvents, kEventPickupTaken, self, self, holder);
 }
 
 // Without effect, for Pickup__SpawnedByJar.
@@ -779,7 +772,7 @@ void CPickup__Release(CPickup* self, CActor* thrower)
         self->Hide(0);
         CPickup__SetStationary(self, 0);
         EventHandler& handler = *self;
-        SendToHandler(&gEvents, kEventPickupThrown, self, self, &handler);
+        CEventDispatcher__Send(&gEvents, kEventPickupThrown, self, self, &handler);
     }
     self->thrower = thrower;
     ActorInterface* collision = thrower->collision;
@@ -847,7 +840,7 @@ void CPickup__BlowUp(CPickup* self, int quiet)
         WeaponDef* weapon = (WeaponDef*)WeaponRegistry__Find(&gWorld->weapons, self->info->weaponType);
         if (weapon && weapon->GetKind() == kWeaponProjectile) {
             MissileDef* def = &((ProjectileWeaponDef*)weapon)->missile;
-            if (!quiet) ShakeCamera(0.5f, 0.4f, 20.0f, 5.0f, 15.0f, gCameraMgr, self->CActor::pos);
+            if (!quiet) CCameraMgr__ShakeFrom(0.5f, 0.4f, 20.0f, 5.0f, 15.0f, gCameraMgr, self->CActor::pos);
             Sfx__Play3DAtPos(def->hitSound, &self->CActor::pos, 0);
             SPAWN_EFFECT(self, def->hitEffect);
             SPAWN_EFFECT(self, "napefire");
@@ -862,14 +855,14 @@ void CPickup__BlowUp(CPickup* self, int quiet)
             blast.knockUp = 1;
             if (!quiet) {
                 CEventDispatcher__SendToAll(&gEvents, kEventBlast, &blast, self);
-                ShakeCamera(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, self->CActor::pos);
+                CCameraMgr__ShakeFrom(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, self->CActor::pos);
             }
         }
     }
     self->fuseLit = 0;
     self->fuseTime = 0.0f;
-    SendToHandler(&gEvents, EVENT_TO_AVATARS | EVENT_ACTOR_REMOVED, 0, self, 0);
-    if (self->holder) SendToActor(&gEvents, kEventPickupTaken, self, self, self->holder);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | EVENT_ACTOR_REMOVED, 0, self, 0);
+    if (self->holder) CEventDispatcher__SendTo(&gEvents, kEventPickupTaken, self, self, self->holder);
     self->Hide(1);
     CActor__MarkForDeath(self, 2.0f);
 }
@@ -881,7 +874,7 @@ void CPickup__SetEmitter(CPickup* self, const char* name)
         ParticleEmitter__Kill(self->emitter);
         self->emitter = 0;
     }
-    self->emitter = CreateEmitter_Pickup(name, &self->CActor::pos, &self->vel, 0, 0, 0, 0, 0, -1);
+    self->emitter = ParticleEmitter__Create(name, &self->CActor::pos, &self->vel, 0, 0, 0, 0, 0, -1);
 }
 
 // Takes the pickup out of play. It is still drawn with this alpha, or hidden if that is 0.
@@ -1003,7 +996,7 @@ CPickup* Pickup__CreateByKind(int kind, const Vec3f& pos, int visibilitySet)
     }
     if (kind < kPickupKinds) {
         if (!names[kind]) return 0;
-        CPickup* pickup = (CPickup*)CreateFromType(names[kind], names[kind], "", "", pos, 0.0f, visibilitySet);
+        CPickup* pickup = (CPickup*)Simple__CreateFromType(names[kind], names[kind], "", "", pos, 0.0f, visibilitySet);
         pickup->excludeMask = With(With(pickup->excludeMask, kLayer00000001.v), kLayer00000020.v);
         return pickup;
     }

@@ -39,10 +39,6 @@ F32 gLastIgnoredTouch = 0.0f;           // game time of the last ignored contact
 
 int StartAnimation(CAvatar* avatar, U16 animation, int, int, int, int) asm("CAvatar__StartAnimation");
 void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");
-int CreateEmitter_FloatStates(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int ActivateEmitter(int emitter) asm("Emitter__Activate");
-int DeactivateEmitter(int emitter) asm("Emitter__Deactivate");
-int TestContact(CAvatar* avatar, CActor* other, Contact** contact, int test, F32* distance) asm("CAvatar__NeedsPushOut");
 }
 
 static inline int HasHardSurface(AvatarModeFloat* mode) { int r = 1; if (mode->tuning->HardSurface == 0) r = 0; return r; }
@@ -581,7 +577,7 @@ int AvatarFloatKayakState::ResolveContact(CActor* other, Contact* contact, int a
 {
     Contact* c = contact;
     F32 distance;
-    if (!TestContact(avatar, other, &c, arg, &distance) || arg) return kContactIgnored;
+    if (!CAvatar__NeedsPushOut(avatar, other, &c, arg, &distance) || arg) return kContactIgnored;
     Vec3f point, normal;
     U8 surfaceA, surfaceB;
     F32 back, front;
@@ -629,7 +625,7 @@ void FloatEmitter__Activate(FloatEmitter* self)
 {
     if (!self->active && self->emitter) {
         self->active = 1;
-        ActivateEmitter(self->emitter);
+        Emitter__Activate(self->emitter);
     }
 }
 
@@ -637,7 +633,7 @@ void FloatEmitter__Deactivate(FloatEmitter* self)
 {
     if (self->active && self->emitter) {
         self->active = 0;
-        DeactivateEmitter(self->emitter);
+        Emitter__Deactivate(self->emitter);
     }
 }
 
@@ -645,9 +641,9 @@ void FloatEmitter__Deactivate(FloatEmitter* self)
 void FloatEmitter__Create(FloatEmitter* self, const char* name, CAvatar* avatar)
 {
     if (!self->emitter) {
-        int emitter = CreateEmitter_FloatStates(name, &avatar->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
+        int emitter = ParticleEmitter__Create(name, &avatar->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
         self->emitter = emitter;
-        if (emitter) DeactivateEmitter(emitter);
+        if (emitter) Emitter__Deactivate(emitter);
     }
 }
 }

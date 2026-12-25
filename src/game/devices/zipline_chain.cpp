@@ -5,8 +5,6 @@
 #include "game/inline/helpers.h"
 
 extern "C" {
-U32 CreateEmitter_ZiplineChain(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int KillEmitter_ZiplineChain(U32 emitter) asm("ParticleEmitter__Kill");
 // Ordinary calls: the compiler reorders those to the functions it knows.
 float CallCos(float) asm("cosf");
 float CallSin(float) asm("sinf");
@@ -51,7 +49,7 @@ ZiplineChain::ZiplineChain()
 ZiplineChain::~ZiplineChain()
 {
     if (rest) delete[] (Vec3f*)rest;
-    if (indicator) KillEmitter_ZiplineChain(indicator);
+    if (indicator) ParticleEmitter__Kill(indicator);
     ZiplineChain__OnDestroyed();
 }
 
@@ -159,7 +157,7 @@ void ZiplineChain__Hang(ZiplineChain* self, const Vec3f* from, const Vec3f* to)
     if (self->transferPoint < 0.0f || self->transferPoint > 1.0f) self->transferPoint = 0.0f;
     if (self->transferPoint != 0.0f) {
         self->transferPos = self->line.a + (self->line.b - self->line.a) * self->transferPoint;
-        self->indicator = CreateEmitter_ZiplineChain("ZipLineIndicator", &self->transferPos, 0, 0, 0, 0, 0, 0, -1);
+        self->indicator = ParticleEmitter__Create("ZipLineIndicator", &self->transferPos, 0, 0, 0, 0, 0, 0, -1);
     }
 }
 

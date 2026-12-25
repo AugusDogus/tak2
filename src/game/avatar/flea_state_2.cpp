@@ -85,8 +85,6 @@ F32 gFlickFadeTime = 5.0f;              // seconds in which a flick of the stick
 const Vec3f* GeneralCamera_GetEye(GeneralCamera* camera) asm("GeneralCamera__GetEye");
 const Vec3f* GeneralCamera_GetDir(GeneralCamera* camera) asm("GeneralCamera__GetDir");
 const Vec3f* GeneralCamera_GetUp(GeneralCamera* camera) asm("GeneralCamera__GetUp");
-void GeneralCamera_SetEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
-void GeneralCamera_SetUp(GeneralCamera* camera, const Vec3f& up) asm("GeneralCamera__SetUp");
 void CSimple_TurnTo(CSimple* self, const Vec3f& point, float seconds, float delay) asm("CSimple__RotateToFaceTarget");
 char* CreateEmitter_FleaState2(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 // The same function with other argument types, which AvatarRoamFlea__ThrowOrBite needs.
@@ -174,9 +172,9 @@ void AvatarRoamFlea::Begin()
     Mtx33 rot;
     rot.SetRotY(yaw);
     Vec3f eye = avatar->CActor::pos + kFleaAimEye * rot;
-    GeneralCamera_SetEye(view, eye - startDirection * 0.625f);
+    GeneralCamera__SetEye(view, eye - startDirection * 0.625f);
     GeneralCamera__SetDir(view, startDirection);
-    GeneralCamera_SetUp(view, kUpVector);
+    GeneralCamera__SetUp(view, kUpVector);
     reticle = CreateEmitter_FleaState2("Reticle", &aimPoint, 0, 0, 0, 0, 0, 0, -1);
     aimPoint = *GeneralCamera_GetEye(view) + *GeneralCamera_GetDir(view) * 4.0f;
     startYaw = yaw;
@@ -202,7 +200,7 @@ void AvatarRoamFlea::Begin()
 // Gives the view back to the follow camera, unless a cutscene has it.
 void AvatarRoamFlea::End()
 {
-    GeneralCamera_SetUp(AimCamera(avatar), savedUp);
+    GeneralCamera__SetUp(AimCamera(avatar), savedUp);
     if (avatar->camera->stack.CurrentId() == kGeneralCam && !gGame->cutscenePlayer->IsRunning())
         avatar->camera->SetMode(kFollowCam);
     CutscenePlayer__UseFollowCamera(gGame->cutscenePlayer);
@@ -419,7 +417,7 @@ void AvatarRoamFlea::AfterSteps()
                 break;
             }
             GeneralCamera* view = AimCamera(avatar);
-            GeneralCamera_SetEye(view, flea->pos - direction * distance);
+            GeneralCamera__SetEye(view, flea->pos - direction * distance);
             float turn = rollRate * gTime.dt;
             if (roll < rollTarget) {
                 roll += turn;
@@ -431,7 +429,7 @@ void AvatarRoamFlea::AfterSteps()
             Mat33 rot;
             rot.SetRotY(Yaw(direction));
             rot.RotateZ(roll);
-            GeneralCamera_SetUp(view, kUpVector * rot);
+            GeneralCamera__SetUp(view, kUpVector * rot);
             break;
         }
         }
@@ -557,7 +555,7 @@ extern "C" void AvatarRoamFlea__OnStick(AvatarRoamFlea* self, float x, float y)
         Mtx33 rot;
         rot.SetRotY(self->aimYaw);
         Vec3f shoulder = self->avatar->CActor::pos + kFleaAimEye * rot;
-        GeneralCamera_SetEye(view, shoulder - dir * 0.625f);
+        GeneralCamera__SetEye(view, shoulder - dir * 0.625f);
     }
     if (self->step == FLEA_FLY) {
         dir.Set(sinf(self->aimYaw), sinf(self->aimPitch), cosf(self->aimYaw));

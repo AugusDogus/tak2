@@ -37,12 +37,7 @@ F32 gUnderWaterFovPhase = 0.0f;               // phase of the field of view unde
 static F32 sUnusedPhase = 0.0f;               // no code uses it
 
 extern "C" {
-
 void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("GroundShadowMgr__Update");
-void UpdateGroundDecals(GroundDecalMgr* decals, CCameraMgr* camera) asm("GroundDecalMgr__Update");
-int LoadLevelDatabase(LoadContext* context, const char* path, int) asm("LoadContext__LoadWorldDatabase");
-int LoadCollision(CCollisionMgr* collision, DatabaseFile* database) asm("CCollisionMgr__Load");
-void SetDefaultSurface(SurfaceMap* map, const char* name) asm("SurfaceMap__SetDefaultSurfaceByName");
 }
 
 static inline void ApproachZero(F32& v, float d) {
@@ -153,7 +148,7 @@ int CWorld::Update() {
         Projection__Set(gDisplay.fov, 1.3333334f, gDisplay.nearZ, gDisplay.farZ);
         LevelObjectList__UpdateAll(&levelObjects, camera->view);
         UpdateProjectedShadows(gShadows, camera);
-        UpdateGroundDecals(gGroundDecals, camera);
+        GroundDecalMgr__Update(gGroundDecals, camera);
         MotionBlur__Update(&gDisplayShake);
         if (gWater) Water__Update(gWater, &camera->view);
         if (gSplashes) Water__UpdatePools(gSplashes, camera);
@@ -320,12 +315,12 @@ int CWorld__LoadLevelData(CWorld* self, int) {
     char path[0x100];
     CWorld__GetLevelPath(self, path);
     strcat(path, CWorld__GetLevelDir(self));
-    if (!LoadLevelDatabase(&gDataPath, path, 0) || !LoadCollision(gCollision, gDataPath.database)) return 0;
+    if (!LoadContext__LoadWorldDatabase(&gDataPath, path, 0) || !CCollisionMgr__Load(gCollision, gDataPath.database)) return 0;
     char table[0x100];
     strcpy(table, "tables\\SurfType.tbl");
     SurfaceType__Load(gSurfaces, gDataPath.database, table);
     SurfacePairMap__Build(gSurfaceMaterials, gSurfaces);
-    SetDefaultSurface(gSurfaceMap, "asphalt");
+    SurfaceMap__SetDefaultSurfaceByName(gSurfaceMap, "asphalt");
     gLevelPaths = (PathDataTable*)dblFindSection(kChunkPaths, "1000", gDataPath.database, 0);
     PathManager__CreateInstance();
     switch (self->setup->level) {

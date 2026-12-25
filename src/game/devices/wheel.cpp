@@ -9,13 +9,6 @@
 #include "game/world.h"
 #include "game/inline/helpers.h"
 
-extern "C" {
-int SpawnParticles_Wheel(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int StartEmitter(U32 emitter) asm("Emitter__Activate");
-int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
-int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
-}
-
 // Nothing uses it; it may stand in one of the files before this one.
 extern "C" const S32 lbl_80406460;
 const S32 lbl_80406460 = -1;
@@ -31,9 +24,9 @@ const U8 kWheelNoSlipMask = 0x10;
 Wheel::~Wheel()
 {
     if (track) delete track;
-    if (groundEmitter) KillEmitter(groundEmitter);
-    if (dirtDust) KillEmitter(dirtDust);
-    if (grassSpray) KillEmitter(grassSpray);
+    if (groundEmitter) ParticleEmitter__Kill(groundEmitter);
+    if (dirtDust) ParticleEmitter__Kill(dirtDust);
+    if (grassSpray) ParticleEmitter__Kill(grassSpray);
 }
 
 extern "C" {
@@ -55,37 +48,37 @@ void Wheel__ForgetActor(Wheel* self, CActor* actor)
 // passes 0 to the first, "CatWheelDust" to the second (used on dirt) and "EMITTER_WHEEL_ON_GRASS" to the third (grass, snow, ice).
 void Wheel__CreateGroundEmitter(Wheel* self, const char* name)
 {
-    self->groundEmitter = name ? SpawnParticles_Wheel(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
+    self->groundEmitter = name ? ParticleEmitter__Create(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
 void Wheel__CreateDustEmitter(Wheel* self, const char* name)
 {
-    self->dirtDust = name ? SpawnParticles_Wheel(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
+    self->dirtDust = name ? ParticleEmitter__Create(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
 void Wheel__StartDust(Wheel* self)
 {
-    if (self->dirtDust && !Emitter__IsActive(self->dirtDust)) StartEmitter(self->dirtDust);
+    if (self->dirtDust && !Emitter__IsActive(self->dirtDust)) Emitter__Activate(self->dirtDust);
 }
 
 void Wheel__StopDust(Wheel* self)
 {
-    if (self->dirtDust && Emitter__IsActive(self->dirtDust)) StopEmitter(self->dirtDust);
+    if (self->dirtDust && Emitter__IsActive(self->dirtDust)) Emitter__Deactivate(self->dirtDust);
 }
 
 void Wheel__CreateGrassEmitter(Wheel* self, const char* name)
 {
-    self->grassSpray = name ? SpawnParticles_Wheel(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
+    self->grassSpray = name ? ParticleEmitter__Create(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
 void Wheel__StartGrass(Wheel* self)
 {
-    if (self->grassSpray && !Emitter__IsActive(self->grassSpray)) StartEmitter(self->grassSpray);
+    if (self->grassSpray && !Emitter__IsActive(self->grassSpray)) Emitter__Activate(self->grassSpray);
 }
 
 void Wheel__StopGrass(Wheel* self)
 {
-    if (self->grassSpray && Emitter__IsActive(self->grassSpray)) StopEmitter(self->grassSpray);
+    if (self->grassSpray && Emitter__IsActive(self->grassSpray)) Emitter__Deactivate(self->grassSpray);
 }
 
 // Not in retail: its linker dropped what nothing calls, but kept the constant. The code is a guess.

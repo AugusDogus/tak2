@@ -16,8 +16,6 @@ enum { kCutsceneRunning = 0x800 };  // CutscenePlayer::flags
 
 extern "C" {
 extern Vec3f kZeroVector;              // zero
-
-int IsActionDown(ControllerMap* map, int action, int raw) asm("ControllerMap__IsHeld");
 }
 
 // Goes on to the next of the named points that the level has set.
@@ -413,7 +411,7 @@ void Angler__UpdateSwallow(CEnemy* self)
             self->gunkHits = 0;
             CActor__StartAnimation(self, 0xD00, 0, 0, 0);
         }
-        if ((IsActionDown(controls, 4, 1) || IsActionDown(controls, ACTION_SHIFT, 1)) &&
+        if ((ControllerMap__IsHeld(controls, 4, 1) || ControllerMap__IsHeld(controls, ACTION_SHIFT, 1)) &&
             TargetAvatar(self)->inventory->slots[AVATAR_ITEM_JUJU].amount > 50.0f) {
             if (self->busyUntil == 0.0f) {
                 CActor__StartAnimation(self, 0xF00, 0, 0, 0);

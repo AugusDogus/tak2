@@ -29,11 +29,6 @@ CWorld* gWorld = 0;
 CWorld* gWorldAlias = 0;                     // the same pointer
 extern S32 gLevelLoading;                    // 1 while a level is loaded or removed, never read
 extern S32 gTextureAnimsEnabled;                    // 0 while a level loads: new texture animations are off
-// Ids of events that the actors send, 0 for none.
-
-// Bind a value to a console variable. These calls do not set the limits, which are the last arguments.
-int RegisterVec3(CConsole* console, char* context, char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
-int RegisterFloat(CConsole* console, char* context, char* name, F32* value, int, int, int, int) asm("VarRealUnit__CreateWithUnit");
 }
 
 inline SurfaceMap::~SurfaceMap() {}
@@ -498,10 +493,10 @@ void CWorld__LoadStartPositions(CWorld* self) {
         sprintf(name, "startPos%d", i);
         Vec3f* pos = &self->startPos[i];
         pos->Zero();
-        RegisterVec3(gConsole, context, name, pos, 0, 0, -1, 0);
+        VarVector__Create(gConsole, context, name, pos, 0, 0, -1, 0);
         sprintf(name, "startRot%d", i);
         self->startRot[i] = 0.0f;
-        RegisterFloat(gConsole, context, name, &self->startRot[i], 2, 0, -1, 0);
+        VarRealUnit__CreateWithUnit(gConsole, context, name, &self->startRot[i], 2, 0, -1, 0);
     }
     CConsole__ExecVarFile(gConsole, context);
 }

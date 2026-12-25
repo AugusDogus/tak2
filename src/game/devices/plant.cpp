@@ -20,9 +20,6 @@ extern "C" {
 extern S32 gShowPlants;                // 0 hides all plants
 extern S32 gRandomSeed;                // random seed
 
-int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
-int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("VarString__Create");
-int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 int SetVoicePosition_Plant(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
 }
 
@@ -630,7 +627,7 @@ void Plant__LoadParameters(PlantParams* params, char* name, const char* director
     CmdCon__SetContextScriptPath(gConsole, section, path);
     CConsole__BindFloat(1.0f, gConsole, section, "IterationRate", &params->iterationRate.value, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "GlobalDamping", &params->globalDamping.value, 0, 0, -1, 0);
-    BindBool(gConsole, section, "FreeSwinging", &params->freeSwinging.value, 0, -1, 0);
+    VarBool__Create(gConsole, section, "FreeSwinging", &params->freeSwinging.value, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "BaseMass", &params->baseMass.value, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "TipMass", &params->tipMass.value, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "BaseNatFreq", &params->baseNatFreq.value, 0, 0, -1, 0);
@@ -639,14 +636,14 @@ void Plant__LoadParameters(PlantParams* params, char* name, const char* director
     CConsole__BindFloat(1.0f, gConsole, section, "TipDampFact", &params->tipDampFact.value, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "BaseDragCoeff", &params->baseDragCoeff.value, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "TipDragCoeff", &params->tipDragCoeff.value, 0, 0, -1, 0);
-    BindBool(gConsole, section, "BoxActive", &params->boxActive.value, 0, -1, 0);
-    BindBool(gConsole, section, "BoxDisplay", &params->boxDisplay.value, 0, -1, 0);
-    BindVector(gConsole, section, "BoxLocation", &params->boxLocation.value, 0, 0, -1, 0);
-    BindVector(gConsole, section, "BoxRotation", &params->boxRotation.value, 0, 0, -1, 0);
-    BindVector(gConsole, section, "BoxExtent", &params->boxExtent.value, 0, 0, -1, 0);
+    VarBool__Create(gConsole, section, "BoxActive", &params->boxActive.value, 0, -1, 0);
+    VarBool__Create(gConsole, section, "BoxDisplay", &params->boxDisplay.value, 0, -1, 0);
+    VarVector__Create(gConsole, section, "BoxLocation", &params->boxLocation.value, 0, 0, -1, 0);
+    VarVector__Create(gConsole, section, "BoxRotation", &params->boxRotation.value, 0, 0, -1, 0);
+    VarVector__Create(gConsole, section, "BoxExtent", &params->boxExtent.value, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "OBBInflateTime", &params->obbInflateTime.value, 0, 0, -1, 0);
     CConsole__BindFloat(1.0f, gConsole, section, "ConstraintScale", &params->constraintScale.value, 0, 0, -1, 0);
-    BindString(gConsole, section, "TouchedSound", params->touchedSound, 15, 0, -1, 0);
+    VarString__Create(gConsole, section, "TouchedSound", params->touchedSound, 15, 0, -1, 0);
     CConsole__ExecVarFile(gConsole, section);
     CmdCon__RemoveContext(gConsole, section);
     params->iterationRate.last = params->iterationRate.value;

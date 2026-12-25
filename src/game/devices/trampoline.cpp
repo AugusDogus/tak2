@@ -16,11 +16,6 @@ enum { kEventTrampolineSpeed = EVENT_TO_ACTORS | 0x13A };   // data: vertical sp
 
 static const int kMaxTrampolineRiders = 3;
 
-extern "C" {
-
-Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
-}
-
 CTrampoline::CTrampoline() : CSimple(*kClass_Trampoline) {}
 
 // a times the transpose of b. Mtx33::MulT gives other code here: it does not keep the elements of a row in locals.
@@ -135,7 +130,7 @@ int CTrampoline::Setup()
                         target->HasTarget = 1;
                     }
                 } else if (strcasecmp(type, "instance") == 0) {
-                    Instance* instance = FindInstance(&gDataPath, targetName, 0, 0);
+                    Instance* instance = LoadContext__FindInstanceByName(&gDataPath, targetName, 0, 0);
                     if (instance) {
                         target->Target = instance->mtx.Pos();
                         target->HasTarget = 1;

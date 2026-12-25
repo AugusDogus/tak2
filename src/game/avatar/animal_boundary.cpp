@@ -20,10 +20,7 @@ enum {
 };
 
 extern "C" {
-PathManager* Paths() asm("GetPathMgr");
 BezierPath* FindPath_AnimalBoundary(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
-int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* dir, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect__Spawn");
 }
 
 AvatarItemUse::AvatarItemUse(CAvatar* avatar, AvatarInputMap* inputs)
@@ -37,7 +34,7 @@ static inline BezierPath* Boundary(AvatarItemUse* self) { return self->boundary;
 static inline void Swap(F32& a, F32& b) { float t = b; b = a; a = t; }
 static inline void ShowMast(const Vec3f& pos, const Vec3f& dir)
 {
-    SpawnEffect("WarpMast", &pos, &dir, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    ParticleEffect__Spawn("WarpMast", &pos, &dir, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
 }
 
 extern "C" {
@@ -45,7 +42,7 @@ extern "C" {
 int AvatarItemUse__SetBoundary(AvatarItemUse* self, const char* name)
 {
     self->boundary = 0;
-    BezierPath* path = FindPath_AnimalBoundary(Paths(), name, -1);
+    BezierPath* path = FindPath_AnimalBoundary(GetPathMgr(), name, -1);
     self->boundary = path;
     if (path) {
         if (AvatarItemUse__IsInsideBoundary(self)) return 1;

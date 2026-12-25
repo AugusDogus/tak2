@@ -20,10 +20,6 @@ struct EnemyModel {
 };
 SIZE_CHECK(EnemyModel, 0x18);
 
-extern "C" {
-ModelRef* LoadModel(LoadContext* context, const char* name, int, int) asm("LoadModelDBL");
-}
-
 EnemyModel gEnemyModels[] = {        // by EnemyKind
     { "Tikiman - Grunt", "TikimenGrunt", "Environ\\Tikimen", "TikimenGrunt.mdb", "TikimenGrunt.sdb", 0 },
     { "Tikiman - Warrior", "TikimenWarrior", "Environ\\Tikimen", "TikimenWarrior.mdb", "TikimenWarrior.sdb", 0 },
@@ -167,7 +163,7 @@ int CEnemy::Setup()
                 v = CActor__GetBonePos(this, bone);
                 switch (kind) {
                 case ENEMY_GRUNT: {
-                    ModelRef* ref = LoadModel(&gDataPath, "TikimenGrunt_Shield", 0, 0);
+                    ModelRef* ref = LoadModelDBL(&gDataPath, "TikimenGrunt_Shield", 0, 0);
                     angles.z = Rad(45.0f);
                     Model* model = ref->model;
                     shieldModel = Attacher__AttachModelToBone(model, this, (Bone*)CActor__GetBoneById(this, bone), 0.0f, &angles, 0.0f);
@@ -175,7 +171,7 @@ int CEnemy::Setup()
                 }
                 case ENEMY_ANGLER:
                 case ENEMY_SPIDER_ANG: {
-                    Model* model = LoadModel(&gDataPath, "DreamMana", 0, 0)->model;
+                    Model* model = LoadModelDBL(&gDataPath, "DreamMana", 0, 0)->model;
                     shieldModel = Attacher__AttachModelToBone(model, this, (Bone*)CActor__GetBoneById(this, bone), 0.7f, &angles, 0.0f);
                     trails[0] = (void*)Attacher__AttachEmitterToBone("NMHappyBallTrail", this, (Bone*)CActor__GetBoneById(this, bone),
                         0.0f, 1.0f);

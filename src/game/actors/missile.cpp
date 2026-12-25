@@ -26,13 +26,7 @@ GP(CActor) gNextMissileOwner = 0;        // owner of the next missile, when it i
 extern S32 gRandomSeed;                // random seed
 extern GP(GroundShadowMgr) gShadows;
 extern Vec3f kUpVector;              // up
-
-int PlayFollowingSound(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
-int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect__Spawn");
-
 }
-
 
 static inline Flags Inverted(const Flags& f) { Flags r; r.v = ~f.v; return r; }
 static inline ActorInterface* Interface(const CActor* actor) { return actor->collision; }
@@ -130,7 +124,7 @@ void CMissile__Init(CMissile* self, ModelRef* model, const MissileBodyDef* body,
 
 void CMissile::PlayFlySound(const char* name)
 {
-    PlayFollowingSound(name, this, &sound);
+    Sfx__Play3DDefault(name, this, &sound);
 }
 
 // Touched by the physics. Without a contact plane its own position counts, with an upward normal.
@@ -284,7 +278,7 @@ void CMissile::PreUpdate()
         return;
     }
     if (now > nextPuffTime && *def->puffEffect) {
-        SpawnEffect(def->puffEffect, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        ParticleEffect__Spawn(def->puffEffect, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         nextPuffTime = now + def->puffInterval;
     }
     WaterHit waterHit;
@@ -344,7 +338,7 @@ void Missile__ImpactDreamBob(CMissile* self, Vec3f* point, Vec3f* normal, CActor
     if (hit == 0) {
         int level = gWorld->setup->level;
         if (level == LEVEL_ST1N1 || level == LEVEL_ST1N2 || level == LEVEL_ST1N3)
-            SpawnEffect("DreamBobBust", point, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            ParticleEffect__Spawn("DreamBobBust", point, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
 }
 
@@ -377,7 +371,7 @@ void Missile__ImpactExplode(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
     if (hit == 0) {
         int level = gWorld->setup->level;
         if (level == LEVEL_ST1N1 || level == LEVEL_ST1N2 || level == LEVEL_ST1N3)
-            SpawnEffect("NMOctoDie", point, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            ParticleEffect__Spawn("NMOctoDie", point, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
     CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST, &blast, self);
     CCameraMgr__ShakeFrom(0.6f, 0.25f, 20.0f, 3.0f, 15.0f, gCameraMgr, self->pos);

@@ -19,11 +19,6 @@ enum {
     ANIM_WOODY_HIT = 0x5300
 };
 
-extern "C" {
-PathManager* GetPathManager() asm("GetPathMgr");
-Path* FindPath_FloatMode(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
-}
-
 // The state that runs, and the state that Begin and Continue switch to. The mode has only one: &state.
 static inline AvatarState*& Current(AvatarModeFloat* mode) { return mode->current; }
 static inline AvatarState*& Next(AvatarModeFloat* mode) { return mode->next; }
@@ -174,9 +169,9 @@ void AvatarModeFloat__ComputeHit(AvatarModeFloat* self)
 void AvatarModeFloat__ComputeRiverDistance(AvatarModeFloat* self)
 {
     F32 distance = 0.0f;
-    PathManager* paths = GetPathManager();
+    PathManager* paths = GetPathMgr();
     if (paths) {
-        Path* river = FindPath_FloatMode(paths, "ATiki", PathManager::kAllGroups);
+        Path* river = PathManager__FindPath(paths, "ATiki", PathManager::kAllGroups);
         if (river) {
             Path__SetMeasureHeight(river, 1);
             distance = river->GetNearestDistance(self->avatar->CActor::pos);

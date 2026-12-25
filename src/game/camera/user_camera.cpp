@@ -13,9 +13,6 @@ enum {
     kSwingSlowed = 0x100                    // the last 50 degrees go at half the speed
 };
 
-extern "C" {
-}
-
 // Smoothstep (3t^2 - 2t^3) from a to b.
 static inline float Smooth(float a, float b, float t) { return (b - a) * (3.0f - 2.0f * t) * t * t + a; }
 static inline Vec3f Smooth(float t, const Vec3f& a, const Vec3f& b)
@@ -61,7 +58,6 @@ void UserCamera::ComputeMatrix(Mtx44* out)
 }
 
 extern "C" {
-
 // Heading of the view in radians.
 float UserCamera__GetHeading(UserCamera* self)
 {

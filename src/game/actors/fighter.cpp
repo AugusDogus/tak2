@@ -30,10 +30,6 @@ struct FighterRecord {
 };
 SIZE_CHECK(FighterRecord, 0x20);
 
-extern "C" {
-
-}
-
 static inline Weapon* SelectedWeapon(CFighter* self) { return (Weapon*)WeaponInventory__GetCurrent(&self->weapons, 1); }
 static inline U32 NumSlots() { return kWeaponNone; }
 static inline Weapon* WeaponInSlot(CFighter* self, U32 i) { return i >= kWeaponNone ? (Weapon*)0 : (Weapon*)self->weapons.slots[i]; }

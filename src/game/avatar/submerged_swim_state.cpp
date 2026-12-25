@@ -8,11 +8,6 @@ enum {
     ANIM_SWIM_SUBMERGED = 0x1F00
 };
 
-extern "C" {
-void RegisterFloat_SubmergedSwimState(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
-    asm("AvatarConfig__RegisterFloatSetting");
-}
-
 AvatarSwimSubmerged::AvatarSwimSubmerged(CAvatar* avatar, AvatarModeSwim* mode)
     : AvatarSwimState(avatar, mode),
       on_F4(this, &AvatarSwimSubmerged::On_80123E18),
@@ -35,11 +30,11 @@ void AvatarSwimSubmerged::Init()
 {
     inputs.stick = &on_F4;
     inputs.handlers[INPUT_B][INPUT_PRESSED] = &on_164;
-    RegisterFloat_SubmergedSwimState(&avatar->tuning, &SwimSubmergedStrokeSpeed, "SwimSubmergedStrokeSpeed", 2.0f, 0.0f, 10.0f, 1);
-    RegisterFloat_SubmergedSwimState(&avatar->tuning, &SwimSubmergedKickSpeed, "SwimSubmergedKickSpeed", 1.0f, 0.0f, 10.0f, 1);
-    RegisterFloat_SubmergedSwimState(&avatar->tuning, &SwimStrokeWindow, "SwimStrokeWindow", 0.25f, 0.0f, 2.0f, 0);
-    RegisterFloat_SubmergedSwimState(&avatar->tuning, &SwimDiveSpeed, "SwimDiveSpeed", 2.0f, 0.0f, 10.0f, 1);
-    RegisterFloat_SubmergedSwimState(&avatar->tuning, &SwimDivePitch, "SwimDivePitch", 1.2f, 0.0f, 1.57f, 1);
+    AvatarConfig__RegisterFloatSetting(&avatar->tuning, &SwimSubmergedStrokeSpeed, "SwimSubmergedStrokeSpeed", 2.0f, 0.0f, 10.0f, 1);
+    AvatarConfig__RegisterFloatSetting(&avatar->tuning, &SwimSubmergedKickSpeed, "SwimSubmergedKickSpeed", 1.0f, 0.0f, 10.0f, 1);
+    AvatarConfig__RegisterFloatSetting(&avatar->tuning, &SwimStrokeWindow, "SwimStrokeWindow", 0.25f, 0.0f, 2.0f, 0);
+    AvatarConfig__RegisterFloatSetting(&avatar->tuning, &SwimDiveSpeed, "SwimDiveSpeed", 2.0f, 0.0f, 10.0f, 1);
+    AvatarConfig__RegisterFloatSetting(&avatar->tuning, &SwimDivePitch, "SwimDivePitch", 1.2f, 0.0f, 1.57f, 1);
     divePush = 1.0f;
 }
 

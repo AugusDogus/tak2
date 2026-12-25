@@ -14,10 +14,6 @@
 
 enum { SAVE_GAME_ANY = SAVE_GAME_RESPAWN | SAVE_GAME_STATE | SAVE_GAME_NO_STATE };
 
-extern "C" {
-Flags GetTypeLayers(const char* type) asm("ActorTypeCategoryFromName");
-}
-
 // Next node of the list of all actors, the first one after 0.
 static inline ActorListNode* NextActor(ActorListNode* node)
 {
@@ -353,7 +349,7 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
                     }
                     if (name[0]) strcpy(simple->name, name);
                     simple->saveKey = saved->key;
-                    simple->category |= GetTypeLayers(ActorTypeNameFromId(saved->type));
+                    simple->category |= ActorTypeCategoryFromName(ActorTypeNameFromId(saved->type));
                     created = simple;
                 }
                 SaveGame__PrintActor(self, "- Creating Env Actor -", simple);

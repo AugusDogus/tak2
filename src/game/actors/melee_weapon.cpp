@@ -11,8 +11,6 @@
 #include "game/weapons.h"
 #include "game/inline/aligned_new.h"
 
-extern "C" ObbShape* ObbShape_Construct(ObbShape* self, Mtx33* rotation, Vec3f* position, const Vec3f* half) asm("OrientedBox__Construct");
-
 static inline MeleeWeaponDef* Def(MeleeWeapon* self) { return (MeleeWeaponDef*)(WeaponDef*)self->def; }
 
 // Makes the definitions of the weapons that the level uses, 0 if one could not be made.
@@ -74,7 +72,7 @@ MeleeWeapon::MeleeWeapon(MeleeWeaponDef* def) : Weapon(def)
 {
     BoxCorners corners;
     ObbShape* shape = &box;
-    ObbShape_Construct(shape, &rotation, &center, 0);
+    OrientedBox__Construct(shape, &rotation, &center, 0);
     active = 0;
     ZeroVec(blade.a);
     ZeroVec(blade.b);

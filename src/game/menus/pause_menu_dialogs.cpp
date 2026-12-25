@@ -64,7 +64,6 @@ struct RumbleSwitch {
 extern "C" {
 extern S32 gDiscError;            // error of the disc drive, 0 for none
 S32 gTimeModeBeforeDiscError;                   // mode of gTime when the device error box was opened
-void GoToWarp(PersistentData* data, int level, const char* key, int value) asm("PersistentData__WarpTo");
 }
 
 // The word behind MenuList::SetUserData tells what the message box is open for; the callback does not get it.
@@ -266,7 +265,7 @@ void PauseMenu::PollInput() {
             if (MenuInput__SelectPressed(i)) list->OnSelect();
         } else if (warpDialog.isOpen) {
             if (MenuInput__SelectPressed(i)) {
-                if (warps) GoToWarp(&gGame->persistentData, warps[warpIndex]->level, warps[warpIndex]->key, kWarpUnlocked);
+                if (warps) PersistentData__WarpTo(&gGame->persistentData, warps[warpIndex]->level, warps[warpIndex]->key, kWarpUnlocked);
                 CloseWarpDialog();
             } else if (MenuInput__UpPressed(i) || MenuInput__LeftPressed(i)) {
                 warpIndex--;

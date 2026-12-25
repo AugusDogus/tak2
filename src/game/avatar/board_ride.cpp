@@ -50,16 +50,7 @@ struct BoardSave {
 SIZE_CHECK(BoardSave, 0x7C);
 
 extern "C" {
-int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
-int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
-void GetStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
-void GetCStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetCStick");
-void SetScriptVarInt_BoardRide(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
-void ReturnInt(CAvatar* avatar, int value, int thread) asm("AvatarPushInt");
-void StartLoop(const char* name, S32* sound) asm("Sfx__Play2DDefault");
-int PlaySound_BoardRide(const char* name, CAvatar* source, S32* sound) asm("Sfx__Play3DDefault");
 BoardCamera* FindCamera_BoardRide(CameraStack* stack, int type) asm("CameraStack__Find");
-CWorld* GetWorld() asm("CWorld__GetInstance");
 }
 
 // Normal of the ground under the middle of the board, the fourth of the seven probes.
@@ -175,9 +166,9 @@ void AvatarBoardState::Begin()
     hopDelay = 0.0f;
     if (avatar->turboTrailEmitter) Emitter__Deactivate(avatar->turboTrailEmitter);
     surfaceType = CSurfaceTable__FindType(gAvatarSurfaceTypes, "DaveSnow", -1);
-    if (!Sound__IsHandlePlaying(sounds[BOARD_LOOP_WIND])) StartLoop("icywind_l", &sounds[BOARD_LOOP_WIND]);
-    if (!Sound__IsHandlePlaying(sounds[BOARD_LOOP_WIND2])) StartLoop("icywind2_l", &sounds[BOARD_LOOP_WIND2]);
-    SetScriptVarInt_BoardRide(avatar, "onGround", 0, 0);
+    if (!Sound__IsHandlePlaying(sounds[BOARD_LOOP_WIND])) Sfx__Play2DDefault("icywind_l", &sounds[BOARD_LOOP_WIND]);
+    if (!Sound__IsHandlePlaying(sounds[BOARD_LOOP_WIND2])) Sfx__Play2DDefault("icywind2_l", &sounds[BOARD_LOOP_WIND2]);
+    CActor__SetAnimScriptVarInt(avatar, "onGround", 0, 0);
     CAvatar__SetInputMap(avatar, &inputs);
     AvatarBoardState_v31();
     CAvatar__StartAnimation(avatar, BOARD_ANIM_STAND, 1, 1, 0, 1);
@@ -226,7 +217,7 @@ void AvatarBoardState__LeaveGround(AvatarBoardState* self)
     SfxLoop__Stop(&self->sounds[BOARD_LOOP_POWDER]);
     SfxLoop__Stop(&self->sounds[BOARD_LOOP_ROCK]);
     SfxLoop__Stop(&self->sounds[BOARD_LOOP_GLIDE]);
-    PlaySound_BoardRide("jump", self->avatar, 0);
+    Sfx__Play3DDefault("jump", self->avatar, 0);
     BoardCamera__StartRise(FindCamera_BoardRide(&self->avatar->camera->stack, kBoardCam));
 }
 
@@ -288,7 +279,7 @@ void AvatarBoardState__Land(AvatarBoardState* self)
         }
     }
     self->driftInput = 0.0f;
-    PlaySound_BoardRide("landing", self->avatar, 0);
+    Sfx__Play3DDefault("landing", self->avatar, 0);
     if (!Sound__IsHandlePlaying(self->sounds[BOARD_LOOP_POWDER]))
         Sfx__Play3D("powder_L", self->avatar, 0.25f, 0.0f, &self->sounds[BOARD_LOOP_POWDER]);
     if (!Sound__IsHandlePlaying(self->sounds[BOARD_LOOP_ROCK]))
@@ -321,8 +312,8 @@ void AvatarBoardState__Crash(AvatarBoardState* self, float power)
 void BoardJumpLaunch(AvatarBoardState* self)
 {
     if (self->airTime < 0.5f) {
-        if (self->grounded) ReturnInt(self->avatar, 1, 0);
-        else ReturnInt(self->avatar, 0, 0);
+        if (self->grounded) AvatarPushInt(self->avatar, 1, 0);
+        else AvatarPushInt(self->avatar, 0, 0);
     }
 }
 
@@ -331,12 +322,12 @@ void AvatarBoardState__OnStick(AvatarBoardState* self, float x, float y)
 {
     Avatar__GetInputLength(x, y);
     float angle = Avatar__GetInputAngleRadians(x, y);
-    GetStick(self->avatar->input, &self->stickX, &self->stickY);
+    AvatarInput__GetStick(self->avatar->input, &self->stickX, &self->stickY);
     self->driftInput = 0.0f;
-    if (IsHeld(self->avatar->input, BOARD_INPUT_L)) self->driftInput -= 1.0f;
-    if (IsHeld(self->avatar->input, BOARD_INPUT_R)) self->driftInput += 1.0f;
+    if (AvatarInput__IsHeld(self->avatar->input, BOARD_INPUT_L)) self->driftInput -= 1.0f;
+    if (AvatarInput__IsHeld(self->avatar->input, BOARD_INPUT_R)) self->driftInput += 1.0f;
     F32 cx, cy;
-    GetCStick(self->avatar->input, &cx, &cy);
+    AvatarInput__GetCStick(self->avatar->input, &cx, &cy);
     self->driftInput += cx;
     self->steer = -WrapPi(angle);
     if (self->grounded) self->yawRate = -x * self->maxLean;
@@ -351,7 +342,7 @@ void AvatarBoardState__OnJumpButton(AvatarBoardState* self)
 {
     CAvatar* avatar = self->avatar;
     S16 label = avatar->ts->threads[TS_THREAD_ANIM]->label;
-    if (!IsHeld(avatar->input, AVATAR_INPUT_A)) {
+    if (!AvatarInput__IsHeld(avatar->input, AVATAR_INPUT_A)) {
         U8 kind = (U8)label;
         if (kind == BOARD_KIND_CROUCH || kind == BOARD_KIND_SLOPE || kind == BOARD_KIND_GLIDE || kind == BOARD_KIND_RAIL) {
             if (self->jumpArmed) {
@@ -369,7 +360,7 @@ void AvatarBoardState__OnJumpButton(AvatarBoardState* self)
             }
         }
     }
-    if (IsPressed(self->avatar->input, AVATAR_INPUT_A)) self->jumpArmed = 1;
+    if (AvatarInput__IsPressed(self->avatar->input, AVATAR_INPUT_A)) self->jumpArmed = 1;
     if (AvatarInput__IsReleased(self->avatar->input, AVATAR_INPUT_A)) self->jumpArmed = 0;
 }
 
@@ -406,7 +397,7 @@ int AvatarBoardState::Save(void* data, int save)
 // The avatar rides the board in the three board levels of the Dinky Games.
 int AvatarModeBoard::WantsControl()
 {
-    switch (GetWorld()->setup->level) {
+    switch (CWorld__GetInstance()->setup->level) {
     case LEVEL_D_SNOW:
     case LEVEL_D_SANDAIR:
     case LEVEL_D_SNOWTRICK:
@@ -447,7 +438,7 @@ void AvatarModeBoard::UpdateAppear() { next->UpdateAppear(); }
 
 int AvatarModeBoard::AcceptsStart(Vec3f* pos, float heading)
 {
-    switch (GetWorld()->setup->level) {
+    switch (CWorld__GetInstance()->setup->level) {
     case LEVEL_D_SNOW:
     case LEVEL_D_SANDAIR:
     case LEVEL_D_SNOWTRICK:

@@ -9,10 +9,6 @@
 #include "game/inline/avatar_helpers.h"
 #include "game/weapons.h"
 
-extern "C" {
-int PlayFollowingSound(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
-}
-
 enum { kPartEgg = 10 }; // AvatarWeapons::hand
 
 // AvatarRoamChicken::flags
@@ -74,7 +70,7 @@ void AvatarRoamChicken__DropEgg(AvatarRoamChicken* self)
 {
     if (gTime.mode != Clock::kPaused && self->mode->onGround == 0 && self->eggCooldown == 0.0f) {
         Vec3f direction(0.0f, 0.0f, 4.25f);
-        PlayFollowingSound("egg_squirt1", self->avatar, 0);
+        Sfx__Play3DDefault("egg_squirt1", self->avatar, 0);
         int hand = kPartEgg;
         WeaponInventory__Add(&self->avatar->weapons.inventory, kWeaponEgg);
         AvatarWeapons* weapons = &self->avatar->weapons;

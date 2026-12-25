@@ -80,13 +80,6 @@ struct AvatarRecord {
 SIZE_CHECK(AvatarRecord, 0x330);
 
 extern "C" {
-void SendEvent_AvatarActions(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
-void SendEventTo(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
-int CreateEmitter_AvatarActions(const char* name, Vec3f* pos, int, Vec3f* vel, int, int, int, int, int) asm("ParticleEmitter__Create");
-int PlaySfx(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");       // volume and pitch are not passed
-int SayStream(AvatarVoice* voice, const char* line, int priority, float volume) asm("AvatarVoice__SayStream");
-int NextRandom(S32* recent, int count, int min, int max) asm("Game__GetNewRandomIntListImpl");
-
 bool DrawNearby(CAvatar* self, const TypeId* type, int kind, float range) asm("CAvatar__AttractNearby");
 
 extern S32 gRandomSeed;                // state of the random numbers
@@ -219,7 +212,7 @@ int CAvatar__FindTarget(CAvatar* self, const TypeId* type, int kind, CActor** ou
             Vec3f reach(0.0f, 0.0f, 0.1f);
             Vec3f from = self->Pos() + reach * self->Rot();
             GripPointEvent grip(from);
-            SendEventTo(&gEvents, 0x60, &grip, self, actor);
+            CEventDispatcher__SendTo(&gEvents, 0x60, &grip, self, actor);
             Vec3f offset = grip.Offset();
             Vec3f move = offset * actor->Rot();
             at += move;
@@ -593,7 +586,7 @@ CActor* FindNearestAvatar(Vec3f* pos)
     find.found = 0;
     find.range = 100000.0f;
     find.pos = *pos;
-    SendEvent_AvatarActions(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &find, 0, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &find, 0, 0);
     return find.found;
 }
 }
@@ -697,7 +690,7 @@ void CAvatar__SayStream(CAvatar* self, const char* line, unsigned flags)
 {
     int priority = 0;
     if (flags & 1) priority = 1;
-    SayStream(&self->voice, line, priority, 1.0f);
+    AvatarVoice__SayStream(&self->voice, line, priority, 1.0f);
 }
 
 // Says one of the lines at random in `chance` of 100 cases, none of the last `memory` ones that are kept in `recent`.
@@ -707,7 +700,7 @@ void CAvatar__SayRandomLine(CAvatar* self, const char** lines, int count, S32* r
     if (Rand__IntInclusive(&gRandomSeed, 100) >= chance) return;
     int kept = memory;
     if (kept > count - 1) kept = count - 1;
-    int i = NextRandom(recent, kept, 0, count - 1);
+    int i = Game__GetNewRandomIntListImpl(recent, kept, 0, count - 1);
     if (!own) CWorld__PlayVoiceOver(gWorld, lines[i], flags);
     else CAvatar__SayStream(self, lines[i], flags);
 }
@@ -787,13 +780,13 @@ void CAvatar__StartDragonAttack(CAvatar* self, Vec3f* pos, Vec3f* vel)
 {
     if (self->spiritEmitter.id) ParticleEmitter__Kill(self->spiritEmitter.id);
     S32* sound = &self->spiritSound.id;
-    self->spiritEmitter.id = CreateEmitter_AvatarActions("SADragon", pos, 0, vel, 1, 0, 0, 0, -1);
-    PlaySfx("fire_breath", self, 0);
+    self->spiritEmitter.id = ParticleEmitter__Create("SADragon", pos, 0, vel, 1, 0, 0, 0, -1);
+    Sfx__Play3DDefault("fire_breath", self, 0);
     if (self->spiritSound.id) SfxLoop__Stop(sound);
-    PlaySfx("fire_breath_loop", self, sound);
+    Sfx__Play3DDefault("fire_breath_loop", self, sound);
     sound = &self->spiritRumble.id;
     if (self->spiritRumble.id) SfxLoop__Stop(sound);
-    PlaySfx("fire_breath_rumble_loop", self, sound);
+    Sfx__Play3DDefault("fire_breath_rumble_loop", self, sound);
 }
 
 // Ends it.
@@ -812,10 +805,10 @@ void CAvatar__StopDragonAttack(CAvatar* self)
 void CAvatar__StartPiranhaAttack(CAvatar* self)
 {
     if (self->spiritSound.id) SfxLoop__Stop(&self->spiritSound.id);
-    PlaySfx("pirranha_summon_loop", self, &self->spiritSound.id);
+    Sfx__Play3DDefault("pirranha_summon_loop", self, &self->spiritSound.id);
     S32* sound = &self->spiritRumble.id;
     if (self->spiritRumble.id) SfxLoop__Stop(sound);
-    PlaySfx("pirranha_rumble_loop", self, sound);
+    Sfx__Play3DDefault("pirranha_rumble_loop", self, sound);
 }
 
 // Stops them.
@@ -829,7 +822,7 @@ void CAvatar__StopPiranhaAttack(CAvatar* self)
 void CAvatar__StartEagleAttack(CAvatar* self)
 {
     CAvatar__StopEagleAttack(self);
-    PlaySfx("eagle_summon_loop", self, &self->spiritSound.id);
+    Sfx__Play3DDefault("eagle_summon_loop", self, &self->spiritSound.id);
 }
 
 // Stops it.

@@ -20,11 +20,6 @@ enum LedgeAnimation {
 };
 
 extern "C" {
-void GetStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
-CActor* NoCollideActor(CAvatar* avatar) asm("CAvatar__GetNoCollideActor");
-}
-
-extern "C" {
 // Called by the animation script: from here on the avatar counts as standing on the ground.
 void SetLedgeCriteriaGround(AvatarLedgeState* self)
 {
@@ -48,7 +43,7 @@ void AvatarLedgeState__HandleStick(AvatarLedgeState* self, float stickX, float s
         yaw = WrapPi(Atan2(-camera->rot.m[6], -camera->rot.m[8]));
     else
         yaw = 0.0f;
-    GetStick(self->avatar->input, &x, &y);
+    AvatarInput__GetStick(self->avatar->input, &x, &y);
     float magnitude = Avatar__GetInputLength(x, y);
     float forward = magnitude * cosf(Avatar__GetInputAngleRadians(x, y) + yaw - self->avatar->yaw);
     if (forward < -0.5f) AvatarLedgeState__LetGo(self);
@@ -102,7 +97,7 @@ AvatarState* AvatarModeLedge::Begin()
     state = s;
     next = s;
     s->Begin();
-    CActor* other = NoCollideActor(avatar);
+    CActor* other = CAvatar__GetNoCollideActor(avatar);
     avatar->ignoreActor = other;
     if (other) other->deathEvents |= EVENT_TO_AVATARS;
     return state;
@@ -121,7 +116,7 @@ void AvatarModeLedge::End()
 
 AvatarState* AvatarModeLedge::Continue()
 {
-    CActor* other = NoCollideActor(avatar);
+    CActor* other = CAvatar__GetNoCollideActor(avatar);
     avatar->ignoreActor = other;
     if (other) other->deathEvents |= EVENT_TO_AVATARS;
     return state;

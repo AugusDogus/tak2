@@ -30,7 +30,6 @@ enum {
 extern "C" {
 void SetCameraOffset(AttachedCamera* camera, const Vec3f& offset) asm("AttachedCamera__SetOffset");
 char* CreateEmitter_RoamGuardianState(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int PlayFollowingSound_RoamGuardianState(const char* name, CActor* actor, void* handle) asm("Sfx__Play3DDefault");
 }
 
 static inline int CurrentAnimation_RoamGuardianState(CAvatar* avatar) { return ts_GetCurrentScript((ts_Actor*)avatar->ts, 0); }
@@ -204,7 +203,7 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
     case kWeaponFireball5A:
         if (AvatarRoamGuardian__CanCatch(this) == 0) break;
         *flags = *flags | 1;
-        PlayFollowingSound_RoamGuardianState("guardian_catch", avatar, 0);
+        Sfx__Play3DDefault("guardian_catch", avatar, 0);
         if (holding == 0) {
             fireEmitter = CreateEmitter_RoamGuardianState("FF_FireballB", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
             unk_188 = 4.0f;
@@ -228,7 +227,7 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
             holding = 1;
             hand = kPartHandRight;
             avatar->heldWeapon = HOLDS_FIREBALL_D;
-            PlayFollowingSound_RoamGuardianState("guardian_orange_loop", avatar, &fireSound);
+            Sfx__Play3DDefault("guardian_orange_loop", avatar, &fireSound);
             AvatarRoamGuardian__CreateLight(this);
         }
         AvatarRoamGuardian__EndCatch(this);

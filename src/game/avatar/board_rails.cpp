@@ -5,12 +5,6 @@
 #include "game/inline/avatar_helpers.h"
 
 extern "C" {
-PathManager* GetPathManager() asm("GetPathMgr");
-Path* FindPath(PathManager* paths, const char* name, int groups) asm("PathManager__FindPath");
-int GetGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
-}
-
-extern "C" {
 // The other path of the rail.
 Path* Rail__GetOtherPath(Path* path)
 {
@@ -18,7 +12,7 @@ Path* Rail__GetOtherPath(Path* path)
     strcpy(name, path->name);
     if (name[strlen(name) - 1] == 'A' || name[strlen(name) - 1] == 'a') name[strlen(name) - 1] = 'b';
     else if (name[strlen(name) - 1] == 'B' || name[strlen(name) - 1] == 'b') name[strlen(name) - 1] = 'a';
-    return FindPath(GetPathManager(), name, GetGroupMask(GetPathManager(), "rail"));
+    return PathManager__FindPath(GetPathMgr(), name, PathManager__GetGroupMask(GetPathMgr(), "rail"));
 }
 
 // Point in the middle of the rail.
@@ -64,7 +58,7 @@ float Rail__GetRideDirection(const Vec3f* velocity, const Vec3f* direction, cons
 {
     Vec3f v;
     float limit = 0.0f;
-    Path* course = FindPath(GetPathManager(), "TheRightWay", GetGroupMask(GetPathManager(), "TheRightWay"));
+    Path* course = PathManager__FindPath(GetPathMgr(), "TheRightWay", PathManager__GetGroupMask(GetPathMgr(), "TheRightWay"));
     if (course) {
         float distance = course->GetNearestDistance(*pos);
         Vec3f forward = course->GetTangentAtDistance(distance);

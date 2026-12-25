@@ -15,9 +15,6 @@
      // RayHit::surface: nothing was hit
 
 // Results of FloatingBody::Touch, the flags of CProtagonist::ResolveContact.
-extern "C" {
-}
-
 FloatingBody::FloatingBody(CActor* a, AvatarFloatTuning* t) : tuning(t), actor(a) { FloatingBody__Reset(this); }
 
 extern "C" {

@@ -6,10 +6,6 @@
 #include "game/world.h"
 #include "math/geom.h"
 
-extern "C" {
-int AttachEffect(const char* name, CActor* actor, void* bone, float t, float unk) asm("Attacher__AttachEmitterToBone");
-}
-
 // The burst of all enemies of this file except ENEMY_HAPPY.
 static inline void SpawnDeathCloud(CEnemy* self)
 {
@@ -428,7 +424,7 @@ void CEnemy__DyingImp(CEnemy* self)
         CEnemy__SetPhase(self, kPhaseRun);
         self->vel = v;
         v = -v;
-        self->trails[0] = (void*)AttachEffect("ImpDieBlowBack", self, CActor__GetBoneById(self, CActor__GetBoneIdByName(self, "head")),
+        self->trails[0] = (void*)Attacher__AttachEmitterToBone("ImpDieBlowBack", self, CActor__GetBoneById(self, CActor__GetBoneIdByName(self, "head")),
             0.0f, 0.0f);
         break;
     case kPhaseRun:

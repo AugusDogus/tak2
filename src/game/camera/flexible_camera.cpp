@@ -11,10 +11,6 @@
 #include "game/inline/near_zero.h"
 
 extern "C" {
-PathManager* GetPathManager() asm("GetPathMgr");
-int FindGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
-int GroupMaskOf(PathManager* paths, Path* path) asm("PathManager__GetMaskOfPath");
-Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 Path* FindNearestPath(PathManager* paths, Vec3f pos, int groupMask) asm("PathManager__FindNearestPath");
 }
 
@@ -228,21 +224,21 @@ extern "C" const char* FlexibleCamera__Dropped2(int stage)
 Vec3f FCB_SplineBased::Evaluate(FlexibleCamera* camera, float dt)
 {
     char buffer[0x68];
-    PathManager* paths = GetPathManager();
+    PathManager* paths = GetPathMgr();
     Path* partner = 0;
     strcpy(buffer + 1, name);
     buffer[0] = 'A';
-    int groupA = FindGroupMask(paths, buffer);
+    int groupA = PathManager__GetGroupMask(paths, buffer);
     buffer[0] = 'B';
-    int groupB = FindGroupMask(paths, buffer);
-    int group = FindGroupMask(paths, name);
+    int groupB = PathManager__GetGroupMask(paths, buffer);
+    int group = PathManager__GetGroupMask(paths, name);
     Vec3f anchor = camera->Anchor();
     Path* path = FindNearestPath(paths, anchor, groupA | group);
     if (path == 0) return anchor;
-    if (GroupMaskOf(paths, path) == groupA) {
+    if (PathManager__GetMaskOfPath(paths, path) == groupA) {
         strcpy(buffer, path->name);
         buffer[0] = 'B';
-        partner = FindPath(paths, buffer, groupB);
+        partner = PathManager__FindPath(paths, buffer, groupB);
     }
     if (partner == 0) partner = path;
     float distance = partner->GetNearestDistance(anchor);
@@ -253,13 +249,13 @@ Vec3f FCB_SplineBased::Evaluate(FlexibleCamera* camera, float dt)
 void FCB_SplineBased::Start()
 {
     char buffer[0x68];
-    PathManager* paths = GetPathManager();
+    PathManager* paths = GetPathMgr();
     strcpy(buffer + 1, name);
     buffer[0] = 'A';
-    int groupA = FindGroupMask(paths, buffer);
+    int groupA = PathManager__GetGroupMask(paths, buffer);
     buffer[0] = 'B';
-    int groupB = FindGroupMask(paths, buffer);
-    int group = FindGroupMask(paths, name);
+    int groupB = PathManager__GetGroupMask(paths, buffer);
+    int group = PathManager__GetGroupMask(paths, name);
     PathManager__SetMeasureHeight(paths, 1, groupA | groupB | group);
 }
 

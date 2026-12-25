@@ -23,11 +23,6 @@
 
 extern "C" {
 extern Vec3f kZeroVector;              // zero
-
-void SetCameraEye(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetEye");
-void SetCameraLook(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetLook");
-void SetCameraUp(GeneralCamera*, const Vec3f&) asm("GeneralCamera__SetUp");
-int PlaySoundAt(const char* name, const Vec3f* pos, int, int) asm("Sound__Play3D");
 }
 
 static inline bool IsUpdated(CutsceneCommand* c)
@@ -42,7 +37,6 @@ static inline Scene* ScreenScene() { return (Scene*)SceneMgr__FindSceneByType(kS
 static inline float MaxAbs(const Vec3f& v) { return Max(Abs(v.x), Max(Abs(v.y), Abs(v.z))); }
 
 extern "C" {
-
 // Reads a sound command. The first .wav among its sounds becomes the stream that the cutscene starts with, see CutscenePlayer::sound.
 int CutsceneCommand__ReadSound(CutsceneCommand* self)
 {
@@ -347,12 +341,12 @@ int CutsceneCommand__UpdateCamera(CutsceneCommand* self, float t)
     ScreenScene()->view.SetFov(fov * kRadToDeg);
     ScreenScene()->view.SetAspect(self->horizontalAperture / self->verticalAperture);
     if (self->flags & kCommandFlag_GeneralCamera) {
-        SetCameraEye(self->generalCamera, self->world.Pos());
+        GeneralCamera__SetEye(self->generalCamera, self->world.Pos());
         CActor* target = self->actor;
         if (target) {
-            SetCameraLook(self->generalCamera, target->pos);
+            GeneralCamera__SetLook(self->generalCamera, target->pos);
         } else {
-            SetCameraUp(self->generalCamera, self->world.Up());
+            GeneralCamera__SetUp(self->generalCamera, self->world.Up());
             GeneralCamera__SetDir(self->generalCamera, self->world.Fwd());
         }
     }
@@ -587,7 +581,7 @@ int CutsceneCommand__UpdateSound(CutsceneCommand* self, float t)
             char* name = self->stringValue;
             if (!strstr(name, ".wav")) {
                 if (flat) Sfx__Play2DDefault(name, 0);
-                else PlaySoundAt(name, &self->pos, 0, 0);
+                else Sound__Play3D(name, &self->pos, 0, 0);
             }
             break;
         }

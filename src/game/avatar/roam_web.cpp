@@ -12,10 +12,6 @@ struct WebFlags {
 };
 enum { WEB_JUMP_HELD = 0x80000000 };
 
-extern "C" {
-int PlaySoundOn_RoamWeb(const char* name, CActor* actor, int) asm("Sfx__Play3DDefault");
-}
-
 // on_110 and on_120 set and clear the flag of the button.
 AvatarRoamWeb::AvatarRoamWeb(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
@@ -51,7 +47,7 @@ void AvatarRoamWeb::Begin()
     FindWeb(this);
 }
 
-void AvatarRoamWeb::End() { PlaySoundOn_RoamWeb("web_jump", avatar, 0); }
+void AvatarRoamWeb::End() { Sfx__Play3DDefault("web_jump", avatar, 0); }
 
 void AvatarRoamWeb::Think()
 {

@@ -15,8 +15,6 @@ extern GP(AvatarSurfaceRecord) gAvatarSurfaceTableRecord;    // its properties, 
 
 int AddFloat(CConsole* console, const char* context, const char* name, F32* target, int, int, int changeEvent, EventHandler* listener,
     float value, float min, float max) asm("VarRealUnit__CreateWithUnit");
-int AddString(CConsole* console, const char* context, const char* name, char* target, int size, int, int changeEvent,
-    EventHandler* listener) asm("VarString__Create");
 int AddVector(CConsole* console, const char* context, const char* name, Vec3f* target, int, int, int changeEvent, EventHandler* listener,
     float x, float y, float z, float minX, float minY, float minZ, float maxX, float maxY) asm("VarVector__Create");
 }
@@ -155,7 +153,7 @@ void AvatarConfig__RegisterIntSetting(AvatarTuning* self, S32* target, const cha
 void AvatarConfig__RegisterStringSetting(AvatarTuning* self, char* target, const char* name, const char* value, int size, int notify)
 {
     strncpy(target, value, size);
-    if (self->fileName) AddString(gConsole, self->fileName, name, target, size, 0, notify ? kSettingChanged : -1, 0);
+    if (self->fileName) VarString__Create(gConsole, self->fileName, name, target, size, 0, notify ? kSettingChanged : -1, 0);
 }
 
 // The callers also pass the maximum of z, as a ninth float.

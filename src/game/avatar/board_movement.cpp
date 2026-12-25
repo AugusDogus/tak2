@@ -11,8 +11,6 @@
 #include "game/inline/helpers.h"
 
 extern "C" {
-
-PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindNearestPath_BoardMovement(void* manager, Vec3f pos, int groups) asm("PathManager__FindNearestPath");
 }
 
@@ -251,7 +249,7 @@ void AvatarBoardState__ApproachRail(AvatarBoardState* s, float dt)
 void AvatarBoardState__FindRail(AvatarBoardState* s, float dt)
 {
     Vec3f at, d;
-    Path* rail = FindNearestPath_BoardMovement(GetPathManager(), s->avatar->CActor::pos, PathManager__GetGroupMask(GetPathManager(), "rail"));
+    Path* rail = FindNearestPath_BoardMovement(GetPathMgr(), s->avatar->CActor::pos, PathManager__GetGroupMask(GetPathMgr(), "rail"));
     if (rail) {
         float t = rail->GetNearestDistance(s->avatar->CActor::pos);
         at = Rail__EvaluateAtDistance(rail, t);

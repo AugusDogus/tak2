@@ -16,10 +16,6 @@ enum {
     kEventRideEnds = EVENT_TO_ACTORS | 0x013
 };
 
-extern "C" {
-PathManager* GetPathManager() asm("GetPathMgr");
-}
-
 static inline int FollowsPath(const PathFollower& follower) {
     int follows = 0;
     if (follower.path) follows = 1;
@@ -68,7 +64,7 @@ int CNutcracker::Setup() {
     Vec3f tangent = path->GetTangentAtDistance(PathDistance(*this));
     Matrix3__FromUnitDirection(&rot, &tangent, 2, 1, 1);
     char* guide = Attr__ReadString(&gAttrReader, "ai_parameter1_value", "ai_parameter1_value");
-    if (guide) guidePath = PathManager__FindPath(GetPathManager(), guide, -1);
+    if (guide) guidePath = PathManager__FindPath(GetPathMgr(), guide, -1);
     if (guidePath) {
         guideRatio = CPath__GetLength(guidePath) / CPath__GetLength(path);
     } else {
@@ -105,7 +101,6 @@ void CNutcracker::HandleEvent(int id, void* data, CActor* sender) {
 }
 
 extern "C" {
-
 // The avatar with these controls sits down: the ride starts.
 void CNutcracker__StartRide(CNutcracker* self, ControllerMap* controls) {
     self->ridePad = controls;
@@ -183,7 +178,6 @@ void CNutcracker::GetSeatPosition(Vec3f* out) { *out = mountPosition * rot + CAc
 void CNutcracker::GetSeatRotation(Mtx33* out) { out->Assign(mountRotation * rot); }
 
 extern "C" {
-
 // Puts the throne back to the start of its path, at rest.
 void CNutcracker__ResetToStart(CNutcracker* self) {
     self->SetDistance(0.0f);

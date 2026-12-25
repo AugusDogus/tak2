@@ -16,7 +16,6 @@ U32 gPolygonCount = 0;                // polygons since the last full second
 U32 gPolygonsPerSecond = 0;           // polygons of the second before
 U32 gPolygonCountTime = 0;            // time of the last full second, in milliseconds
 void GetHeapUse(S32* freeBytes, S32* freeHandles, S32* usedBytes, S32* usedHandles) asm("MainHeap__GetStats");
-int GetHeapHighWater(int, S32* bytes) asm("MainHeap__GetLowWaterMark");
 }
 
 DebugOverlay::~DebugOverlay() {}
@@ -128,7 +127,7 @@ void DebugOverlay::Draw() {
             } else {
                 S32 freeBytes, freeHandles, usedBytes, usedHandles, highWater;
                 GetHeapUse(&freeBytes, &freeHandles, &usedBytes, &usedHandles);
-                GetHeapHighWater(0, &highWater);
+                MainHeap__GetLowWaterMark(0, &highWater);
                 statLines[0].SetText(CMenuItem__Printf("Heap:  0x%08x, %d, %d handles", gHeapInfo.heapBase, MainHeap__GetSize(),
                                                       gHeapInfo.heapHandles));
                 statLines[1].SetText(CMenuItem__Printf("Free:  %d bytes, %d handles", freeBytes, freeHandles));

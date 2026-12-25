@@ -34,10 +34,6 @@ enum {
 // CSimple::targetPeakHeight that was not set
 const float kNoPeakHeight = 3.39e38f;
 
-extern "C" {
-void JumpWithHeight(CAvatar* avatar, const Vec3f& to, float height) asm("CAvatar__JumpToAboveBoth");
-}
-
 static inline CSimple* Simple(CActor* actor) { return (CSimple*)actor; }
 static inline bool HasProp(CActor* actor, const char* name) { return ts_GetVarInt(actor->ts, TS_THREAD_AI, name) ? 1 : 0; }
 
@@ -134,14 +130,14 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
                 bool hasPeak = false;
                 if (CSimple__HasTarget(target)) hasPeak = target->targetPeakHeight != kNoPeakHeight;
                 if (hasPeak)
-                    JumpWithHeight(avatar, target->targetPos, target->targetPeakHeight);
+                    CAvatar__JumpToAboveBoth(avatar, target->targetPos, target->targetPeakHeight);
                 else
                     CAvatar__JumpToWithSpeed(avatar, target->targetPos, target->targetYVel);
             } else {
                 // No target: 10 units forward.
                 Vec3f to(0.0f, 0.0f, 10.0f);
                 to = to * pad->rot + pad->pos;
-                JumpWithHeight(avatar, to, 2.0f);
+                CAvatar__JumpToAboveBoth(avatar, to, 2.0f);
             }
             AvatarGoal goal;
             GetGoal_RoamTrampolineSteps(avatar, &goal);

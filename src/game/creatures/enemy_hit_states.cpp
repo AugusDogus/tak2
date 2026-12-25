@@ -564,7 +564,7 @@ extern "C" void CEnemy__StateBolaBound(CEnemy* self)
         case ENEMY_STALKER: CActor__StartAnimation(self, 0xE00, 0, 0, 0); break;
         case ENEMY_IMP: CActor__StartAnimation(self, 0x1100, 0, 0, 0); break;
         }
-        OFF(SwooshGenerator*, self, 0x94C) = SwooshGenerator__Create("BolaBind", &self->CActor::pos, 1);
+        self->bindSwoosh = SwooshGenerator__Create("BolaBind", &self->CActor::pos, 1);
         Clock* clock = &gTime;
         self->busyUntil = clock->prevTime + 4.0f;
         self->stateValue = (self->busyUntil - clock->prevTime) * 0.33333334f + clock->prevTime;
@@ -578,7 +578,7 @@ extern "C" void CEnemy__StateBolaBound(CEnemy* self)
             self->stateValue = (self->busyUntil - clock->prevTime) * 0.33333334f + clock->prevTime;
         }
         if (clock->prevTime > self->busyUntil) {
-            if (self->partner != 0) SwooshGenerator__Remove((SwooshGenerator*)(void*)self->partner);
+            if (self->bindSwoosh != 0) SwooshGenerator__Remove(self->bindSwoosh);
             SpawnEnemyEffect("BindExp", &self->CActor::pos);
             CEnemy__SetPhase(self, kPhaseEnd);
         }

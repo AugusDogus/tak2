@@ -48,12 +48,6 @@ struct SquirrelRecord {
 };
 SIZE_CHECK(SquirrelRecord, 0x40);
 
-extern "C" {
-PathManager* GetPathManager() asm("GetPathMgr");
-int FindTarget(CAvatar* avatar, const TypeId* type, int kind, GP(CActor)* out, float range, float angle, int attach, float height)
-    asm("CAvatar__FindTarget");
-}
-
 // The avatar stands, and the ground is too steep.
 static inline int OnSteepGround_SquirrelState(AvatarModeRoam* mode)
 {
@@ -409,12 +403,12 @@ void AvatarRoamSquirrel__ComputeGlide(AvatarRoamSquirrel* self) { self->glide.va
 // Looks for a path of the group "squirrel" less than 1 unit from the avatar. Returns 1, the path and the distance along it.
 int AvatarRoamSquirrel__FindClimbPath(AvatarRoamSquirrel* self, GP(Path)* out, F32* time)
 {
-    if (PathManager__FindFirstPath(GetPathManager(), "squirrel")) {
+    if (PathManager__FindFirstPath(GetPathMgr(), "squirrel")) {
         Path* path;
         {
             Vec3f pos = self->avatar->pos;
-            PathManager* paths = GetPathManager();
-            path = PathManager__FindNearestPath(paths, &pos, PathManager__GetGroupMask(GetPathManager(), "squirrel"));
+            PathManager* paths = GetPathMgr();
+            path = PathManager__FindNearestPath(paths, &pos, PathManager__GetGroupMask(GetPathMgr(), "squirrel"));
         }
         if (path) {
             DrawCurve(path);
@@ -437,7 +431,7 @@ void AvatarRoamSquirrel__UpdateUseAction(AvatarRoamSquirrel* self)
 {
     float seconds = 0.0f;
     int hint = HINT_NONE;
-    if (FindTarget(self->avatar, kClass_Simple, ACTOR_ACORNPILE, &self->acornPile, 1.5f, Rad(360.0f), 0, 1.0f) && self->mode->onGround) {
+    if (CAvatar__FindTarget(self->avatar, kClass_Simple, ACTOR_ACORNPILE, &self->acornPile, 1.5f, Rad(360.0f), 0, 1.0f) && self->mode->onGround) {
         self->inputs.handlers[INPUT_X][INPUT_PRESSED] = &self->on_1A0;
         hint = HINT_ACORNS;
     } else if (!self->onPath && AvatarRoamSquirrel__FindClimbPath(self, &self->path, &self->pathTime) && self->mode->onGround) {

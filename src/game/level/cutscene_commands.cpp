@@ -17,11 +17,6 @@
 #include "game/water.h"
 
 extern "C" {
-
-int KillEmitter_CutsceneCommands(int id) asm("ParticleEmitter__Kill");
-int DeactivateEmitter(int id) asm("Emitter__Deactivate");
-int SpawnParticles(const char* name, const Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-
 S32 kNumCutsceneTokens = sizeof(kCutsceneTokens) / sizeof(kCutsceneTokens[0]);
 S32 kNumCutsceneKeywords = sizeof(kCutsceneKeywords) / sizeof(kCutsceneKeywords[0]);
 
@@ -68,7 +63,6 @@ CutsceneCommand::~CutsceneCommand()
 }
 
 extern "C" {
-
 // Makes the record empty. A pooled one keeps its tracks unless full is set.
 void CutsceneCommand__Reset(CutsceneCommand* self, int full)
 {
@@ -107,7 +101,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
 {
     switch (self->type) {
     case kCommand_ParticleEmitter:
-        if (self->handle) KillEmitter_CutsceneCommands(self->handle);
+        if (self->handle) ParticleEmitter__Kill(self->handle);
         break;
     case kCommand_Distortion:
         ScreenRipples__Stop();
@@ -434,17 +428,16 @@ extern "C" void CutsceneCommand__JoinCurveToGameCamera(CutsceneCommand* self, Cu
 }
 
 extern "C" {
-
 // Reads a particle emitter and creates it, switched off. It follows the world matrix of the command.
 int CutsceneCommand__ReadEmitter(CutsceneCommand* self)
 {
     if (!ReadToken(self, kToken_Name)) return 0;
     self->world.SetIdentity();
     ParticleMgr__SetNextEmitterMatrix(&self->world);
-    int emitter = SpawnParticles(self->stringValue, &self->pos, 0, 0, 0, 0, 0, 0, -1);
+    int emitter = ParticleEmitter__Create(self->stringValue, &self->pos, 0, 0, 0, 0, 0, 0, -1);
     self->handle = emitter;
     if (!emitter) return 0;
-    DeactivateEmitter(emitter);
+    Emitter__Deactivate(emitter);
     if (!CutsceneCommand__ReadRotationType(self)) return 0;
     if (self->player->flags & CUTSCENE_AT_PLAYER) self->flags |= kCommandFlag_AtPlayer;
     return CutsceneCommand__ReadNextTime(self);

@@ -167,8 +167,6 @@ int DVDGetDriveStatus();
 int OSSuspendThread(void*);
 int OSResumeThread(void*);
 void VIWaitForRetrace();
-TextureAnim* CreateTextureAnim(TextureAnim*, TextureSet*, TextureAnimFile*, int, int) asm("TextureAnim__Init");
-int AnimationFrame_LoadingScreen(AnimPlayer*) asm("AnimPlayer__GetFrame");
 }
 
 LoadingScreen::LoadingScreen() {
@@ -212,7 +210,7 @@ void LoadingScreen__CreateTak(LoadingScreen*, void* database) {
     TextureSet* textures = ref.model->textures;
     TextureAnimFile* anim = textures->anims.head;
     if (anim) {
-        tak->textureAnim = CreateTextureAnim((TextureAnim*)::operator new(sizeof(TextureAnim)), textures, anim, 0, -1);
+        tak->textureAnim = TextureAnim__Init((TextureAnim*)::operator new(sizeof(TextureAnim)), textures, anim, 0, -1);
         TextureAnim__SetFrame(tak->textureAnim, 15);
     }
     RenderInstance__AllocInstanceData(tak);
@@ -560,7 +558,7 @@ void LoadingScreen__DrawFrame() {
         gLoadingTakPos.z *= 0.3f;
 
         // Grass flies up where a foot touches the ground.
-        int frame = AnimationFrame_LoadingScreen(&gLoadingTak.players[0]);
+        int frame = AnimPlayer__GetFrame(&gLoadingTak.players[0]);
         Vec3f center;
         if (gStepsDone) {
             if (frame < gLastAnimationFrame) gStepsDone = 0;

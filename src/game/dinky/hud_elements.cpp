@@ -19,9 +19,6 @@ S32 gDinkyModalShown = 0;
 extern "C" U32 kPlayerColors[3];
 U32 kPlayerColors[3] = { 0xFF7F00FF, 0x00FF00FF, 0xFFFFFFFF };  // of the two players and of a tie, RGBA
 
-void CloseStartUpMenu() asm("DinkyMenu__Close");
-void SelectTextures(int textures) asm("EffectHandle__SelectTextureSet");
-
 // Runs the elements, only the modal ones while there are any, and deletes the finished ones.
 extern "C" void DinkyHud__Update()
 {
@@ -90,7 +87,7 @@ DinkyCountDown::DinkyCountDown(int seconds, int isModal)
 {
     time = (float)seconds;
     time += 0.99f;
-    SelectTextures((int)gDinkyHudTextures);
+    EffectHandle__SelectTextureSet((int)gDinkyHudTextures);
     digit = new MenuItem;
     digit->Init(gDinkyHudTextures, 0x19, 0, 1, 1);
     digit->SetPivot(0.5f, 0.5f);
@@ -143,7 +140,7 @@ DinkyStartUpMenu::DinkyStartUpMenu(int menuId, int isModal)
 DinkyStartUpMenu::~DinkyStartUpMenu()
 {
     gDinkyStartUpMenuShown = 0;
-    CloseStartUpMenu();
+    DinkyMenu__Close();
 }
 
 // A, B, X or Y of any player goes to the next page of the menu; after the last one the menu ends and an event is sent.
@@ -330,7 +327,7 @@ DinkyScoreWithIcon::~DinkyScoreWithIcon()
 // The picture is that of the player's character. In Chicken Tennis both players have the same one.
 void DinkyScoreWithIcon::MakeIcon(int playerIndex)
 {
-    SelectTextures((int)textures);
+    EffectHandle__SelectTextureSet((int)textures);
     icon = new MenuItem;
     if (gWorld->setup->level == LEVEL_D_TENNIS) icon->Init(textures, 0x10, 0, 1, 1);
     else icon->Init(textures, DinkMeters__GetPortraitImage(playerIndex), 0, 1, 1);

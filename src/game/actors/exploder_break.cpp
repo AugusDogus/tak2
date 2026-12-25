@@ -27,13 +27,8 @@ extern S32 gRandomSeed;                // random seed
 extern GP(GroundShadowMgr) gShadows;
 extern Vec3f kZeroVector;              // zero
 
-int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect__Spawn");
-int PlaySoundAt(const char* name, const Vec3f* pos, int, int) asm("Sound__Play3D");
-void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 CSimple* CreateActor_ExploderBreak(const char* type, const char* model, const char*, const char*, const Vec3f& pos, int visibilitySet, float yaw)
     asm("Simple__CreateFromType");
-
 }
 
 #define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
@@ -365,7 +360,7 @@ void CExploder::HandleEvent(int id, void* data, CActor* sender)
 
 static inline void PlayBreakEffect(CExploder* self, const Vec3f& at, const Vec3f* up)
 {
-    SpawnEffect(self->baseEmitter, &at, up, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    ParticleEffect__Spawn(self->baseEmitter, &at, up, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
 }
 
 // The sound from the settings, or the one that belongs to the pieces.
@@ -379,7 +374,7 @@ static inline void PlayBreakSound(CExploder* self)
             }
         }
     } else {
-        PlaySoundAt(self->soundName, &self->CActor::pos, 0, 0);
+        Sound__Play3D(self->soundName, &self->CActor::pos, 0, 0);
     }
 }
 
@@ -499,7 +494,7 @@ void CExploder__Break(CExploder* self, const Vec3f& push)
         blast.power = self->splashDamageAmount;
         blast.knockUp = 1;
         CEventDispatcher__SendToAll(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, self);
-        ShakeCamera(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, self->CActor::pos);
+        CCameraMgr__ShakeFrom(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, self->CActor::pos);
     }
     SendBroken(self);
 }
@@ -545,7 +540,7 @@ void CExploder__BreakPinata(CExploder* self, const Vec3f& push)
         blast.power = self->splashDamageAmount;
         blast.knockUp = 1;
         CEventDispatcher__SendToAll(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_TO_LEVEL | EVENT_BLAST, &blast, self);
-        ShakeCamera(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, self->CActor::pos);
+        CCameraMgr__ShakeFrom(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, self->CActor::pos);
     }
     SendBroken(self);
 }
@@ -573,7 +568,7 @@ void CExploder__BreakGunk(CExploder* self)
     }
     if (self->baseEmitter[0]) {
         at = self->CActor::pos;
-        SpawnEffect(self->baseEmitter, &at, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        ParticleEffect__Spawn(self->baseEmitter, &at, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
     PlayBreakSound(self);
     RemoveBroken(self);
@@ -934,8 +929,8 @@ void CExploder__UpdateRespawn(CExploder* self)
         scale.Set(1.0f, 1.0f, 1.0f);
         CSimple__ScaleToTarget(self, &scale, 1.5f, 0.0f, 0);
         GroundShadowMgr__FadeShadow(gShadows, (GroundShadow*)self->shadow, 1.0f, 2.5f);
-        SpawnEffect(self->respawnPartfx, &self->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        PlaySoundAt(self->respawnSoundName, &self->CActor::pos, 0, 0);
+        ParticleEffect__Spawn(self->respawnPartfx, &self->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        Sound__Play3D(self->respawnSoundName, &self->CActor::pos, 0, 0);
     }
 }
 

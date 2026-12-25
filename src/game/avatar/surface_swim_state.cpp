@@ -27,9 +27,6 @@ enum { MAX_RIPPLES = 10 };                                  // no splash in a po
 
 extern "C" {
 extern S32 gRandomSeed;                // random seed
-
-void RegisterFloat_SurfaceSwimState(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
-    asm("AvatarConfig__RegisterFloatSetting");
 }
 
 AvatarSwimSurface::AvatarSwimSurface(CAvatar* avatar, AvatarModeSwim* mode)
@@ -55,7 +52,7 @@ void AvatarSwimSurface::Init()
     map->stick = &on_10C;
     map->handlers[INPUT_A][INPUT_PRESSED] = &on_11C;
     map->handlers[INPUT_B][INPUT_PRESSED] = &on_13C;
-#define SETTING(member, name, notify, def, min, max) RegisterFloat_SurfaceSwimState(&avatar->tuning, &member, name, def, min, max, notify)
+#define SETTING(member, name, notify, def, min, max) AvatarConfig__RegisterFloatSetting(&avatar->tuning, &member, name, def, min, max, notify)
     SETTING(swim.NoThrustThreshold, "SwimSurfaceNoThrustThreshold", 0, 0.1f, 0.0f, 1.0f);
     SETTING(swim.StrokeSpeed, "SwimSurfaceStrokeSpeed", 1, 3.0f, 0.0f, 10.0f);
     SETTING(swim.KickSpeed, "SwimSurfaceKickSpeed", 1, 2.0f, 0.0f, 10.0f);

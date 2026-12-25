@@ -35,9 +35,6 @@ extern "C" {
 // The hands from the position of the avatar.
 Vec3f gZiplineHandOffset(0.0f, 0.75f, 0.0f);
 
-int PlayLoop(const char* name, CActor* source, S32* handle) asm("Sfx__Play3DDefault");
-int SetLoopVolume(S32 handle, float volume) asm("Sound__SetHandleVolume");
-int Say(AvatarVoice* voice, const char* line, int priority, float volume) asm("AvatarVoice__Say");
 FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 }
 
@@ -77,7 +74,7 @@ int AvatarModeZipline::WantsControl() { return zipline != 0; }
 // level rope it stops and the player moves it, at most by 2.
 AvatarState* AvatarModeZipline::Begin()
 {
-    PlayLoop("zip_line", avatar, &sound);
+    Sfx__Play3DDefault("zip_line", avatar, &sound);
     voiceDelay = 0.75f;
     AvatarModeZipline__MoveAlong(this, 0.0f);
     ZeroVec(avatar->angVel);
@@ -166,7 +163,7 @@ void AvatarModeZipline__Step(AvatarModeZipline* self, float dt)
             self->avatar->vel *= 8.0f;
             self->flags |= ZIPLINE_FULL_SPEED;
         }
-        SetLoopVolume(self->sound, LenSq(self->avatar->vel) * (1.0f / 64.0f));
+        Sound__SetHandleVolume(self->sound, LenSq(self->avatar->vel) * (1.0f / 64.0f));
     }
     self->avatar->pos = self->avatar->stepPos + self->avatar->vel * dt;
     float moved = (self->avatar->stepPos - self->avatar->pos).Length();
@@ -179,7 +176,7 @@ void AvatarModeZipline__AfterSteps(AvatarModeZipline* self)
 {
     if (self->voiceDelay > 0.0f) {
         self->voiceDelay -= gTime.dt;
-        if (!(self->voiceDelay > 0.0f)) Say(&self->avatar->voice, "zipline_voice", 1, 1.0f);
+        if (!(self->voiceDelay > 0.0f)) AvatarVoice__Say(&self->avatar->voice, "zipline_voice", 1, 1.0f);
     }
     if (self->smokeDelay > 0.0f && (self->flags & ZIPLINE_FULL_SPEED)) {
         self->smokeDelay -= gTime.dt;

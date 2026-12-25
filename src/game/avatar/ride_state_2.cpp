@@ -45,7 +45,6 @@ enum {
 
 extern "C" {
 extern Vec3f kZeroVector;              // zero
-void SetNoCollide(CAvatar* avatar, CActor* other) asm("CAvatar__SetNoCollideActor");
 FollowCamera* FindCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 void SendEvent_RideState2(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 }
@@ -312,7 +311,7 @@ void AvatarRideState__Dismount(RideState* self)
     }
     CMover* creature = 0;
     if (AvatarModeMount__IsMover(self->mode)) creature = CAvatar__GetMount(self->mode);
-    SetNoCollide(self->avatar, creature);
+    CAvatar__SetNoCollideActor(self->avatar, creature);
     if (AvatarModeMount__IsMover(self->mode)) {
         CAvatar__GetMount(self->mode)->rider = 0;
     } else if (AvatarModeMount__IsCatapult(self->mode)) {

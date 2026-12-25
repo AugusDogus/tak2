@@ -14,10 +14,6 @@
 #include "game/world.h"
 #include "game/inline/helpers.h"
 
-extern "C" {
-Vec3f GetGripPosition(CAvatar* avatar) asm("CAvatar__GetSpinePosition");
-}
-
 // The heading in radians.
 extern "C" float FollowCamera__GetHeadingRadians(FollowCamera* self) { return Rad(self->heading); }
 
@@ -29,7 +25,7 @@ extern "C" void FollowCamera__ComputeFocus(FollowCamera* self, Vec3f* out, float
     Vec3f grip, centre, d;
     Vec3f lift(0.0f, 0.4205f, 0.0f);
     Vec3f vel, goal, step;
-    grip = GetGripPosition(self->target);
+    grip = CAvatar__GetSpinePosition(self->target);
     centre = *self->target->GetPosition();
     vel = self->target->vel;
     Vec3f__ZeroSmallComponents(&vel);

@@ -8,11 +8,6 @@
 #include "game/inline/helpers.h"
 #include "game/tasks.h"
 
-extern "C" {
-
-Task* Task_Start(void (*run)(), void (*onExit)(Task* task), int id, int priority, int stackSize, int extraSize, U32 flags) asm("Task__Create");
-}
-
 static inline InputDevice* GetPlayerPad(int player) {
     if (gInput->HasDevice(player)) return gInput->GetPlayerDevice(player);
     return 0;
@@ -37,7 +32,7 @@ void MemoryCardMenu::StartAction(Action a) {
     StopTask();
     if (!a) action = &MemoryCardMenu::CheckCard;
     else action = a;
-    task = Task_Start(MemoryCardMenu__RunTask, MemoryCardMenu__OnTaskExit, 0, 0, 0x10000, 0x10000, 3);
+    task = Task__Create(MemoryCardMenu__RunTask, MemoryCardMenu__OnTaskExit, 0, 0, 0x10000, 0x10000, 3);
 }
 
 void MemoryCardMenu::StopTask() {
