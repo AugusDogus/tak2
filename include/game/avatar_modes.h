@@ -259,7 +259,7 @@ public:
     AvatarInputMap inputs;              // 0x10
     FunctorA<AvatarRopeState> onJumpOff;    // 0xF8
     FunctorA<AvatarRopeState> onStartSwing;   // 0x108
-    FunctorA<AvatarRopeState> onStopReleased;   // 0x118
+    FunctorA<AvatarRopeState> onStopSwing;   // 0x118
     FunctorA<AvatarRopeState> onButtonB;   // 0x128
     FunctorB<AvatarRopeState> onClimb;   // 0x138
     FunctorA<AvatarRopeState> onUnusedHandlerA;   // 0x148
@@ -283,7 +283,7 @@ public:
 
     void JumpOff();
     void StartSwing();
-    void StopReleased();
+    void StopSwing();
     void OnButtonB();
     void Climb(float x, float y);
     void UnusedHandlerA();
@@ -291,8 +291,8 @@ public:
 };
 SIZE_CHECK(AvatarRopeState, 0x174);
 #ifdef UNIT_COPIES       // see game/unit.h
-// Input handler: the button that stops the avatar on the rope (AvatarRopeState__StartSwing) was released.
-inline void AvatarRopeState::StopReleased() { swinging = 0; }
+// Input handler: the button that swings the rope (AvatarRopeState__StartSwing) was released.
+inline void AvatarRopeState::StopSwing() { swinging = 0; }
 #endif
 
 // Mode 6, on a rope (CRope).
@@ -466,8 +466,8 @@ public:
     AvatarInputMap inputs;              // 0x8
     GP(AvatarModeRoam) mode;            // 0xF0
     FunctorB<AvatarRoamState> onStick;    // 0xF4, the stick
-    S32 moving;                         // 0x104, the stick is used
-    F32 stickSpeed;                     // 0x108
+    S32 speedFixed;                     // 0x104, in this frame: straight on with fixedSpeed, whatever the stick says
+    F32 fixedSpeed;                     // 0x108
     F32 unk_10C;
 
     AvatarRoamState(CAvatar* avatar, AvatarModeRoam* mode); // 0x8013DBD8
@@ -623,7 +623,7 @@ public:
     S32 airJumpUsed;                    // 0x320, the second jump or the dash
     S32 strongJump;                     // 0x324, paid with juju, allows no second jump
     F32 nextThrowTime;                  // 0x328
-    F32 nextShotTime;                   // 0x32C
+    F32 nextPaymentTime;                // 0x32C, when a held spirit attack costs juju again
     Vec3f shotDirection;                // 0x330
     Vec3f shotPos;                      // 0x33C
 
@@ -807,9 +807,9 @@ public:
     AvatarInputMap inputs;              // 0x120
     S32 costumeChanged;                 // 0x208
     F32 timer;                          // 0x20C
-    F32 rate;                           // 0x210
-    F32 distance;                       // 0x214
-    Vec3f from;                         // 0x218
+    F32 scale;                          // 0x210, of the avatar that flies into a rift
+    F32 distanceSq;                     // 0x214, from `from` to the rift, squared
+    Vec3f from;                         // 0x218, where that began
     char unk_224[0x20];
 
     AvatarInteractState(CAvatar* avatar, AvatarModeInteract* mode); // 0x80146904
@@ -841,12 +841,12 @@ SIZE_CHECK(AvatarInteractState, 0x244);
 OFFSET_CHECK(AvatarInteractState, savedCameraMode, 0xEC);
 OFFSET_CHECK(AvatarInteractState, mode, 0x11C);
 
-// Caught in a web.
+// Bouncing on a spider web, which is a CTrampoline.
 class AvatarRoamWeb : public AvatarRoamState {
 public:
     FunctorA<AvatarRoamWeb> onButtonPressed;     // 0x110
     FunctorA<AvatarRoamWeb> onButtonReleased;     // 0x120
-    GP(CActor) web;                     // 0x130
+    GP(CActor) web;                     // 0x130, a CTrampoline
     U32 flags;                          // 0x134
 
     AvatarRoamWeb(CAvatar* avatar, AvatarModeRoam* mode); // 0x801512A8
@@ -1017,7 +1017,7 @@ SIZE_CHECK(AvatarGoal, 0x18);
 // Not at the top: the vtable of LazyValueBase lies between those of AvatarRoamTrampoline and AvatarRoamGoTo.
 #include "game/lazy_value.h"
 
-// Goes to the point in CAvatar::goal. The stick can move the point.
+// Flies to the point in CAvatar::goal. The stick can move the point.
 class AvatarRoamGoTo : public AvatarRoamState {
 public:
     FunctorB<AvatarRoamGoTo> onStick; // 0x110
@@ -1050,7 +1050,7 @@ OFFSET_CHECK(AvatarRoamGoTo, goal, 0x15C);
 inline int AvatarRoamGoTo::IsGoingToGoal() { return 1; }
 #endif
 
-// Lying on the ground after hitting a wall.
+// Thrown or without control: hits walls, sticks to them, drops to the ground and gets up.
 class AvatarRoamWallSplat : public AvatarRoamState {
 public:
     EventFunctor<AvatarRoamWallSplat> onWallSplatFreeze; // 0x110
@@ -1081,8 +1081,8 @@ class AvatarRoamTransform : public AvatarRoamState {
 public:
     FunctorB<AvatarRoamTransform> onStick; // 0x110
     FunctorA<AvatarRoamTransform> onButton; // 0x120
-    S32 step;                           // 0x130
-    F32 time;                           // 0x134
+    S32 shownGuise;                     // 0x130, AvatarItem for which the animation was started, -1 for none
+    F32 startTime;                      // 0x134, of the animation
 
     AvatarRoamTransform(CAvatar* avatar, AvatarModeRoam* mode); // 0x8013E568
     virtual void Init();                                                    // slot 0, 0x8013E604
@@ -1100,7 +1100,7 @@ public:
 };
 SIZE_CHECK(AvatarRoamTransform, 0x138);
 
-// Squirrel form: flaps, or glides along a path.
+// Squirrel form: jumps, glides, climbs along a path and throws acorns.
 class AvatarRoamSquirrel : public AvatarRoamState {
 public:
     AvatarItemUse animalForm;           // 0x110
@@ -1127,9 +1127,9 @@ public:
     S32 wasOnGround;                    // 0x1FC
     S32 unk_200;
     U32 effect;                         // 0x204, id of an Emitter
-    U8 footBones[4];                    // 0x208, left and right, for the foot effects
+    U8 savedFootBones[4];               // 0x208, feet and toes of the avatar from before the form, put back at its end
     GP(Path) path;                      // 0x20C
-    F32 pathTime;                       // 0x210
+    F32 pathDistance;                   // 0x210, along the path
     S32 onPath;                         // 0x214
     char unk_218[0x4];
     S32 throwing;                       // 0x21C, an acorn
@@ -1248,7 +1248,7 @@ public:
     FunctorA<AvatarRoamBear> onStopShakeTree; // 0x180
     F32 unk_190;                        // 0x190, this and the next one are only saved and loaded
     F32 unk_194;
-    U8 footBones[4];                    // 0x198, left and right, for the foot effects
+    U8 savedFootBones[4];               // 0x198, feet and toes of the avatar from before the form, put back at its end
     S32 pushing;                        // 0x19C
     GP(CActor) block;                   // 0x1A0, in reach, can be pushed
     S32 pushingTree;                    // 0x1A4
@@ -1301,7 +1301,7 @@ public:
     FunctorA<AvatarRoamBoar> onEndAttack2; // 0x170
     F32 unk_180;                        // 0x180, this and the next one are only saved and loaded
     F32 unk_184;
-    U8 footBones[4];                    // 0x188, left and right, for the foot effects
+    U8 savedFootBones[4];               // 0x188, feet and toes of the avatar from before the form, put back at its end
 
     AvatarRoamBoar(CAvatar* avatar, AvatarModeRoam* mode); // 0x8015A8D4
     virtual void Init();                                                    // slot 0, 0x8015AA0C
@@ -1344,7 +1344,7 @@ public:
     FunctorA<AvatarRoamFrog> onTongueReleased; // 0x150
     F32 unk_160;                        // 0x160, this and the next one are only saved and loaded
     F32 unk_164;
-    U8 footBones[4];                    // 0x168, left and right, for the foot effects
+    U8 savedFootBones[4];               // 0x168, feet and toes of the avatar from before the form, put back at its end
     S32 tonguePhase;                    // 0x16C, 1 thrown, 2 reeled in, 3 attached, 4 swing, 5 release
     Array<AvatarTonguePoint> marks;     // 0x170
     S32 locked;                         // 0x188
@@ -1397,8 +1397,8 @@ public:
     FunctorA<AvatarRoamGuardian> onEndCatch; // 0x140
     F32 unk_150;                        // 0x150, this and the next one are only saved and loaded
     F32 unk_154;
-    U8 footBones[2];                    // 0x158
-    U8 handleBones[2];                  // 0x15A
+    U8 savedFootBones[2];               // 0x158, of the avatar from before the form, put back at its end
+    U8 savedToeBones[2];                // 0x15A
     S32 leftBlocked;                    // 0x15C
     S32 rightBlocked;                   // 0x160
     S32 catching;                       // 0x164
@@ -1460,7 +1460,7 @@ public:
     U32 flags;                          // 0x1C4
     S32 unk_1C8;                        // 0x1C8, 0, only saved and loaded
     GP(char) effect;                    // 0x1CC
-    U8 footBones[4];                    // 0x1D0, left and right, for the foot effects
+    U8 savedFootBones[4];               // 0x1D0, feet and toes of the avatar from before the form, put back at its end
 
     AvatarRoamChicken(CAvatar* avatar, AvatarModeRoam* mode); // 0x8015C798
     virtual void Init();                                                    // slot 0, 0x8015C918
@@ -1489,7 +1489,7 @@ public:
     FunctorB<AvatarUpdraftChicken> onStick; // 0xF4
     FunctorA<AvatarUpdraftChicken> onFlap; // 0x104
     FunctorA<AvatarUpdraftChicken> onFlapReleased; // 0x114
-    F32 speed;                          // 0x124, running average
+    F32 speed;                          // 0x124, of the climb in a full updraft, raised by each flap
     F32 flapTimeLeft;                   // 0x128
     S32 flapPressed;                    // 0x12C
     S32 centred;                        // 0x130, on the axis of the updraft
@@ -1656,7 +1656,8 @@ enum AvatarRoamStateId {
     AVATAR_ROAM_GUARDIAN = 15
 };
 
-// Copy of the box of the avatar that is tested against the ground (descriptive name), vtable 0x8036C6F0.
+// Cube of 10 units above a slope of 35 degrees, tested against the ground instead of the box of the avatar (descriptive name), vtable
+// 0x8036C6F0.
 class AvatarGroundVolume : public CollisionInterface {
 public:
     GP(ObbShape) body;                      // 0x04, the box of the avatar
@@ -1745,7 +1746,7 @@ public:
     S32 surface;                        // 0x282C
     F32 heightAboveGround;              // 0x2830
     Vec3f groundNormal;                 // 0x2834
-    F32 groundHeight;                   // 0x2840
+    F32 boxBottom;                      // 0x2840, bottom of the box in the space of the avatar
     Vec3f groundPos;                    // 0x2844
     S32 steep;                          // 0x2850
     F32 forwardSpeed;                   // 0x2854
@@ -2028,8 +2029,8 @@ public:
     F32 climb;                          // 0x6CC, wanted
     F32 climbTimeConstant;              // 0x6D0
     AvatarDrive bankTo;                 // 0x6D4
-    S32 fixedVelocity;                  // 0x6E0, use velocity, not speed and climb
-    Vec3f velocity;                     // 0x6E4
+    S32 fixedVelocity;                  // 0x6E0, use velocity instead of speed; climb still counts
+    Vec3f velocity;                     // 0x6E4, x and z
     LazyValue<AvatarModeUpdraft, AvatarUpdraft> updraft; // 0x6F0, CAvatar::updraft
 
     AvatarModeUpdraft(CAvatar* avatar);                 // 0x80151720
@@ -2147,7 +2148,7 @@ public:
     AvatarSurfaceSwimTuning frog;       // 0x1F8
     F32 strokeAcceleration;             // 0x22C, holds the stroke speed against the drag
     Vec3f jumpVelocity;                 // 0x230
-    S32 propulsion;                     // 0x23C, 0 glide, 1 stroke, 2 kick
+    S32 propulsion;                     // 0x23C, 0 glide, 1 stroke, 2 kick, 3 kick to speed up
     F32 wantedSpeed;                    // 0x240
     F32 speed;                          // 0x244, estimated
     F32 propulsionTime;                 // 0x248, left for this kick or glide
@@ -2243,18 +2244,18 @@ public:
     AvatarSwimSubmerged submerged;      // 0x314
     LazyValue<AvatarModeSwim, S32> inWater; // 0x4F8, CAvatar::inWater, all four are computed by the same method
     LazyValue<AvatarModeSwim, F32> waterHeight; // 0x510, CAvatar::waterHeight
-    LazyValue<AvatarModeSwim, U32> waterMaterial; // 0x528, CAvatar::waterMaterial, unsigned is a guess
+    LazyValue<AvatarModeSwim, U32> waterPool; // 0x528, CAvatar::waterPool, unsigned is a guess
     LazyValue<AvatarModeSwim, Vec3f> waterFlow; // 0x540, CAvatar::waterFlow
     S32 buoyancy;                       // 0x560, 1 dives, no lift; 2 just entered; 3 free
     F32 yawInput;                       // 0x564, the heading to reach or the turn rate
     S32 yawIsTarget;                    // 0x568, 1: yawInput is a heading
     F32 wantedPitch;                    // 0x56C
-    Vec3f velocity;                     // 0x570, wanted, in body space
-    S32 diving;                         // 0x57C
+    Vec3f thrust;                       // 0x570, acceleration by the strokes, in body space: the wanted speed times the drag
+    S32 swimming;                       // 0x57C, this mode runs
     Vec3f acceleration;                 // 0x580
     F32 pitch;                          // 0x58C
     F32 oldPitch;                       // 0x590
-    Vec3f oldFeet;                      // 0x594
+    Vec3f oldSpinePos;                  // 0x594
     Vec3f unk_5A0;
     F32 surfaceHeight;                  // 0x5AC
     S32 atSurface;                      // 0x5B0
@@ -2267,11 +2268,11 @@ public:
     F32 spring;                         // 0x5CC, buoyancy
     F32 rise;                           // 0x5D0
     F32 drag;                           // 0x5D4
-    F32 minSpeedSq;                     // 0x5D8, below it only a forced step moves the avatar
-    F32 stopSpeedSq;                    // 0x5DC, below it nothing does
+    F32 dragStartSpeedSq;               // 0x5D8, from here on the drag step begins
+    F32 dragStopSpeedSq;                // 0x5DC, below it the drag step ends
     S32 unk_5E0;
-    Vec3f anchor;                       // 0x5E4
-    F32 depth;                          // 0x5F0
+    Vec3f anchor;                       // 0x5E4, the spine, but at least `depth` below the surface; only saved
+    F32 depth;                          // 0x5F0, 3
     S32 unk_5F4;
     Vec3f unk_5F8;
 
@@ -2372,7 +2373,7 @@ public:
 };
 SIZE_CHECK(AvatarAttachedState, 0x104);
 
-// Riding, the avatar takes its seat and orientation from the mount.
+// In a power cannon (CPowerCannon), which gives the avatar its seat and rotation.
 class AvatarCannonState : public AvatarMountState {
 public:
     char unk_F4[0x4];
@@ -2396,7 +2397,7 @@ SIZE_CHECK(AvatarCannonState, 0x128);
 
 #include "game/nutcracker.h"
 
-// Riding on a throne, which takes the velocity and heading from the creature.
+// Riding on the throne CNutcracker, which gives the avatar its place, velocity and heading.
 class AvatarThroneState : public AvatarMountState {
 public:
     S32 firstThroneValue;               // 0xF4, 1, given to throneValue
@@ -2818,18 +2819,18 @@ inline int AvatarSurfaceRecord::GetVersion() { return 1; }
 // Counts the tricks of the snowboard rider and shows them (descriptive name).
 struct AvatarTrickTracker {
     S32 state;
-    GP(void) rail;                      // 0x4, the rail that is ridden, or the animation of the trick
+    GP(void) rail;                      // 0x4, the rail (SplinePath) that is approached or ridden
     Vec3f angles;                       // 0x8, roll, spin and flip, degrees
     Vec3f goalAngles;                   // 0x14, angles follows it
     GP(AvatarBoardState) owner;         // 0x20
     GP(BoardTrick) tricks;              // 0x24, list of those that can be done, newest first
-    F32 speed;                          // 0x28
+    F32 speed;                          // 0x28, factor of AvatarTrickTracker__Turn, always 1
     GP(TextItem) text;                  // 0x2C
     GP(TextItem) label;                 // 0x30
     F32 labelTime;                      // 0x34
     Quat rotation;                      // 0x38
     S32 enabled;                        // 0x48
-    S32 feathersCollected;              // 0x4C
+    S32 feathersCollected;              // 0x4C, always 0
     S32 multiplier2Score;               // 0x50
     S32 multiplier3Score;               // 0x54
     S32 multiplier4Score;               // 0x58
@@ -2838,9 +2839,9 @@ struct AvatarTrickTracker {
     S32 keys[32][2];                    // 0x64, ring of the last keys: id and state
     GP(TrickHold) holds;                // 0x164, list, the parts of the running combo
     Vec3f lastTurn;                     // 0x168, angles at which the last half turn was reported
-    S32 total;                          // 0x174
-    S32 record;                         // 0x178
-    S32 feathers;                       // 0x17C
+    S32 total;                          // 0x174, of all combos that were landed
+    S32 record;                         // 0x178, the best of them
+    S32 feathers;                       // 0x17C, extra ones of the multipliers
     GP(void) trickSet;                  // 0x180, where tricks came from
 
     AvatarTrickTracker(AvatarBoardState* owner);        // 0x80177B08
@@ -2897,7 +2898,7 @@ public:
     F32 unk_9BC;
     F32 unk_9C0;
     F32 gravity;                        // 0x9C4
-    F32 slope;                          // 0x9C8
+    F32 gravityFactor;                  // 0x9C8, always 150: cancels the 1 / 150 in the use of gravity
     F32 baseSpeed;                      // 0x9CC
     F32 pitch;                          // 0x9D0, degrees
     F32 roll;                           // 0x9D4, degrees
@@ -2932,8 +2933,8 @@ public:
     S32 featherMultiplier4;             // 0xA48
     S32 feathers;                       // 0xA4C
     F32 turboSpeedMultiplier;           // 0xA50
-    F32 maxLean;                        // 0xA54
-    F32 bodyLean;                       // 0xA58
+    F32 turnRateLimit;                  // 0xA54, radians per second, with the stick pushed to the side
+    F32 lastStickX;                     // 0xA58
     AvatarTrickTracker tracker;         // 0xA5C
     Vec3f modelAngles;                  // 0xBE0, angles of the trick in radians
     Vec3f velocity;                     // 0xBEC, forward, up, sideways

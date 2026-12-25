@@ -90,12 +90,6 @@ enum {
     NEARBY_ROPE = 2
 };
 
-// More items of the avatar (AvatarItem).
-enum {
-    ITEM_THWARK = 5,
-    ITEM_MAGIC_SPHERE = 13
-};
-
 // AvatarRoamTrampoline::step at the start.
 enum {
     STEP_NONE = 0,
@@ -116,9 +110,6 @@ static inline int WearsGuise(AvatarInventory* inventory)
     return wears;
 }
 
-// CAvatar::heldWeapon, the weapon in use
-enum { WEAPON_MELEE = 0, WEAPON_BOLAS = 1 };
-
 static inline void Bind(AvatarInputMap& map, int input, int event, Functor* handler) { map.handlers[input][event] = handler; }
 static inline int OnGround(const AvatarModeRoam* mode) { return mode->onGround; }
 static inline bool HasJuju(CAvatar* avatar, float cost)
@@ -137,7 +128,7 @@ static inline bool WearsAnyGuise(AvatarInventory* inventory)
 
 static inline int Bool(int v) { int r = 0; if (v) r = 1; return r; }
 // Sent when a setting has changed; the modes and states then get TuningChanged.
-enum { kEventSettingsChanged = EVENT_TO_AVATARS | 0x10 };
+enum { kEventSettingsChanged = EVENT_TO_AVATARS | EVENT_SETTINGS_CHANGED };
 
 // AvatarRopeState::gear
 enum RopeGear {

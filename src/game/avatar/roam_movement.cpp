@@ -102,7 +102,7 @@ AvatarState* AvatarModeRoam::Begin()
     CActor__SetAnimScriptVarInt((CAvatar*)avatar, "jujuOn", 0, 0);
     lastFootprintFoot = 0;
     state->Begin();
-    state->moving = 0;
+    state->speedFixed = 0;
     if (state == &sheep) IgnoreActor(avatar, avatar->held);
     else IgnoreActor(avatar, NoCollide(avatar));
     return state;
@@ -991,14 +991,14 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
         if (slope.z > 0.0f) corner.z = self->avatar->tuning.extents->back;
         else corner.z = self->avatar->tuning.extents->front;
         corner = corner * self->avatar->rot + self->groundPos;
-        self->groundHeight =
+        self->boxBottom =
             Dot(self->groundNormal, best.pos - corner) / Self(self->groundNormal).y + self->tuning.form->StepHeight;
     } else {
         TraceMovement("No Support");
         self->onGround = 0;
-        self->groundHeight = self->tuning.form->StepHeight;
+        self->boxBottom = self->tuning.form->StepHeight;
     }
-    self->groundHeight = CAvatar__RaiseBoundsMinY(self->avatar, self->groundHeight + self->footLift);
+    self->boxBottom = CAvatar__RaiseBoundsMinY(self->avatar, self->boxBottom + self->footLift);
     if (IsLevel(LEVEL_D_VINE)) Self(self->groundPos).z = 0.0f;
     self->avatar->pos = self->groundPos;
     Self(self->avatar->pos).y -= self->footLift;

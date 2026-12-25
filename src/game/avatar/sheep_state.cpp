@@ -133,7 +133,7 @@ void AvatarRoamSheep::End()
 }
 
 // Moves the sheep. On the way to the hands its place and heading approach those of the avatar at 0.45 units and
-// 60 degrees per second; once it is on, it follows the pelvis. On the way back it moves at 3 units per second to a
+// 60 degrees per second; once it is on, it stays with the avatar, 0.25 below the pelvis. On the way back it moves at 3 units per second to a
 // point 1.25 in front of the avatar.
 void AvatarRoamSheep::Think()
 {
@@ -218,7 +218,7 @@ static inline bool HasAmount(AvatarInventory* inventory, int item, float amount)
     return !(AvatarInventory__GetAmount(inventory, item) < amount);
 }
 
-// Limits the speed to 2, or to 3 while the avatar runs with juju power and has enough of it.
+// Limits the speed to 2, or a speed above 3 to 3 while the avatar runs with juju power and has enough of it.
 void AvatarRoamSheep::BeginStep()
 {
     if (avatar->mode == AVATAR_MODE_ROAM) {
@@ -280,7 +280,8 @@ int CAvatar__FindSheepToPickUp(CAvatar* avatar)
 
 ActorInterface* AvatarRoamSheep::GetIgnoredInterface() { return avatar->held->collision; }
 
-// The sheep is gone or dies: ends the state.
+// The sheep is removed, or the avatar falls to its death, which the sheep shares: ends the state. In both cases CAvatar::HandleEvent
+// passes the sheep as the data.
 void AvatarRoamSheep::HandleEvent(int id, void* data, CActor* sender)
 {
     switch ((U16)id) {

@@ -17,7 +17,7 @@ struct RoamSave {
     Vec3f localMove;
     Vec3f push;
     F32 heightAboveGround;              // 0x64
-    F32 groundHeight;
+    F32 boxBottom;
     F32 oldHeightAboveGround;
     F32 localTurnRate;                  // 0x70
     F32 footLift;
@@ -82,7 +82,7 @@ void AvatarModeRoam__DrawDebug(AvatarModeRoam* self)
     Vec3f low[2];                       // the last point and this one
     Vec3f high[2];
     low[1].y = low[0].y = Y(self->groundPos);
-    high[1].y = high[0].y = Y(self->groundPos) - self->footLift + self->groundHeight;
+    high[1].y = high[0].y = Y(self->groundPos) - self->footLift + self->boxBottom;
     high[0].x = low[0].x = X(self->avatar->CActor::pos) +
         self->tuning.form->SurfaceSampleRadius * NthSample(self, NumCirclePoints(self->tuning)).y;
     high[0].z = low[0].z = Z(self->avatar->CActor::pos) +
@@ -119,7 +119,7 @@ int AvatarModeRoam::Save(void* data, int save)
         s->localMove = localMove;
         s->push = push;
         s->heightAboveGround = heightAboveGround;
-        s->groundHeight = groundHeight;
+        s->boxBottom = boxBottom;
         s->oldHeightAboveGround = oldHeightAboveGround;
         s->localTurnRate = localTurnRate;
         s->footLift = footLift;
@@ -155,7 +155,7 @@ int AvatarModeRoam::Save(void* data, int save)
         localMove = s->localMove;
         push = s->push;
         heightAboveGround = s->heightAboveGround;
-        groundHeight = s->groundHeight;
+        boxBottom = s->boxBottom;
         oldHeightAboveGround = s->oldHeightAboveGround;
         localTurnRate = s->localTurnRate;
         footLift = s->footLift;

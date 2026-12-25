@@ -183,7 +183,7 @@ void AvatarModeFloat::ComputeRiverDistance()
 void AvatarModeFloat__AfterBodyStep(AvatarModeFloat* self) {}
 
 // The spear of a woody pushes the float and hurts the avatar, unless a crash is still playing.
-void AvatarModeFloat::Hit(const Vec3f& pos, const Vec3f& dir, float up, float power, int kind, int a, int b)
+void AvatarModeFloat::Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b)
 {
     if (kind != kHitByWoody) return;
     if (ts_GetCurrentScript((ts_Actor*)avatar->ts, TS_THREAD_ANIM) == ANIM_CRASH) return;

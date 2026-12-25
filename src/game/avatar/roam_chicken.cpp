@@ -146,14 +146,14 @@ void AvatarRoamChicken::Jump()
 void AvatarRoamChicken::Begin()
 {
     CAvatar* owner = avatar;
-    footBones[1] = owner->rightFootBone;
-    footBones[0] = owner->leftFootBone;
+    savedFootBones[1] = owner->rightFootBone;
+    savedFootBones[0] = owner->leftFootBone;
     CActor__FindBoneId(owner, "footLeft", &owner->leftFootBone);
     CActor__FindBoneId(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* roam = mode;
     CAvatar* feet = avatar;
-    footBones[2] = roam->toesLeftBone;
-    footBones[3] = roam->toesRightBone;
+    savedFootBones[2] = roam->toesLeftBone;
+    savedFootBones[3] = roam->toesRightBone;
     SetToes(roam, feet->leftFootBone, feet->rightFootBone);
     startTime = gTime.prevTime;
     flags &= ~kCameraHeld;
@@ -267,9 +267,9 @@ void AvatarRoamChicken::AfterSteps()
 void AvatarRoamChicken::End()
 {
     int hand = kPartHandRight;
-    avatar->rightFootBone = footBones[1];
-    avatar->leftFootBone = footBones[0];
-    SetToes(mode, footBones[2], footBones[3]);
+    avatar->rightFootBone = savedFootBones[1];
+    avatar->leftFootBone = savedFootBones[0];
+    SetToes(mode, savedFootBones[2], savedFootBones[3]);
     AvatarWeapons* weapons = &avatar->weapons;
     WeaponInventory__Select(&weapons->inventory, kWeaponNone);
     weapons->hand = hand;

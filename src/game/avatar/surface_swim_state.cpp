@@ -217,7 +217,7 @@ void AvatarSwimSurface::OnStick(float x, float y)
         Turn(mode, x);
         drive = y;
     }
-    mode->velocity.Set(0.0f, 0.0f, drive * strokeAcceleration);
+    mode->thrust.Set(0.0f, 0.0f, drive * strokeAcceleration);
     wantedSpeed = drive * tuning->StrokeSpeed;
     if (propulsion != PROPEL_STROKE &&
         (propulsionTime <= 0.0f || wantedSpeed < minWantedSpeed || wantedSpeed > maxWantedSpeed))
@@ -326,7 +326,7 @@ void AvatarSwimSurface::AfterSteps()
     AvatarItemUse__AfterSteps(&animalForm, 1.0f);
     if (splashTime > 0.0f) return;
     S32 pool;
-    avatar->waterMaterial->Get(&pool);
+    avatar->waterPool->Get(&pool);
     if (pool != -1) {
         Vec3f vel = avatar->vel;
         if (gSplashes->pools.At(pool)->ripples.Count() < MAX_RIPPLES) Water__SpawnSplash(gSplashes, 0, pool, &avatar->pos, &vel);

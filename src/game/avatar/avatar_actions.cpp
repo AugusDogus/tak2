@@ -36,8 +36,8 @@ struct AvatarRecord {
     Vec3f camTarget;
     Vec3f center;                       // 0x0C
     Vec3f worldCenter;                  // 0x18
-    Vec3f feet;                         // 0x24
-    Vec3f feetOffset;                   // 0x30
+    Vec3f spinePos;                     // 0x24
+    Vec3f spineOffset;                  // 0x30
     Vec3f stepPos;                      // 0x3C
     Vec3f stepVel;                      // 0x48
     Vec3f stepAngVel;                   // 0x54
@@ -443,8 +443,8 @@ int CAvatar::SaveRestore(void* data, int save)
         record->camTarget = camTarget;
         record->center = center;
         record->worldCenter = worldCenter;
-        record->feet = feet;
-        record->feetOffset = feetOffset;
+        record->spinePos = spinePos;
+        record->spineOffset = spineOffset;
         record->stepPos = stepPos;
         record->stepVel = stepVel;
         record->stepAngVel = stepAngVel;
@@ -504,8 +504,8 @@ int CAvatar::SaveRestore(void* data, int save)
         camTarget = record->camTarget;
         center = record->center;
         worldCenter = record->worldCenter;
-        feet = record->feet;
-        feetOffset = record->feetOffset;
+        spinePos = record->spinePos;
+        spineOffset = record->spineOffset;
         stepPos = record->stepPos;
         stepVel = record->stepVel;
         stepAngVel = record->stepAngVel;

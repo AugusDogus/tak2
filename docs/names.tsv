@@ -2631,7 +2631,7 @@ address	name	origin	evidence
 80110594	CAvatar__SetBoundsMaxZ	descriptive	Same for the high z side
 801107DC	CAvatar__RaiseBoundsMinY	descriptive	Like the low y side, but does nothing unless the new value is higher
 80110A24	CAvatar__GetCenterHeight	descriptive	Height of the center above the bottom of the box
-80110AD8	CAvatar__UpdateWorldCenter	descriptive	CAvatar slot 17: computes worldCenter and feet from pos and rot
+80110AD8	CAvatar__UpdateWorldCenter	descriptive	CAvatar slot 17: computes worldCenter and spinePos from pos and rot
 80110C38	CAvatar__PrepareRemoval	descriptive	CAvatar slot 8: calls CAvatar__Die and returns 0, as CSimple__CanRemove
 80110C5C	CAvatar__Kill	descriptive	Body of the native Avatar__Kill: ends powers, drops the carried actor, respawns, sets mode NONE; prints 'Fall To Death - SpawnActive TRUE'
 801110C8	CAvatar__Die	descriptive	Health 0, CAvatar_Kill with notify, then loads the checkpoint record outside the mini games
@@ -2737,9 +2737,9 @@ address	name	origin	evidence
 801196B0	CAvatar__StopPiranhaAttack	descriptive	stops both loops; case 4 of Avatar__StopSpiritAttack
 80119700	CAvatar__StartEagleAttack	descriptive	eagle_summon_loop
 80119740	CAvatar__StopEagleAttack	descriptive	stops that loop; case 8 of Avatar__StopSpiritAttack
-80119770	CAvatar__SetFlags	descriptive	unk_218 |= flags
-80119780	CAvatar__ClearFlags	descriptive	unk_218 &= ~flags
-80119790	CAvatar__HasFlags	descriptive	tests unk_218
+80119770	CAvatar__SetFlags	descriptive	avatarFlags |= flags
+80119780	CAvatar__ClearFlags	descriptive	avatarFlags &= ~flags
+80119790	CAvatar__HasFlags	descriptive	tests avatarFlags
 801197A8	CAvatar__FindBones	descriptive	looks up all named bones of the model
 801198E4	CAvatar__SetPowerLevel	descriptive	sets powerLevel, maxHealth (1.5 above level 4) and the health
 8011992C	AvatarInput__ctor	descriptive	clears the five members, called on new storage by CWorld__CreatePlayer
@@ -2992,7 +2992,7 @@ address	name	origin	evidence
 8012C0E4	AvatarRoamStandard__StartBolaMode2	descriptive	Sets bolaMode to 2 and starts the bola swing; what mode 2 is for is not proved.
 8012C1A4	AvatarRoamStandard__StartBolaSwing	descriptive	Shared by both: starts script 0x400 on the second animation thread unless bolaState is already set.
 8012C250	AvatarRoamStandard__OnBolaRelease	descriptive	Bound to the release of B with the bolas out: ReleaseBolas(self, 0).
-8012C274	AvatarRoamStandard__OnBolaReleaseAlt	descriptive	Bound to the release of L+Y with the bolas out: ReleaseBolas(self, 1), or only clears bit 0 of CAvatar::unk_218.
+8012C274	AvatarRoamStandard__OnBolaReleaseAlt	descriptive	Bound to the release of L+Y with the bolas out: ReleaseBolas(self, 1), or only clears AVATAR_IGNORE_THROW.
 8012C2CC	AvatarRoamStandard__ReleaseBolas	descriptive	Throws the bolas of bolaMode 1: standing or running script by longitudinalSpeed, strong version for jujuBolaThrowCost from power level 5.
 8012C58C	AvatarRoamStandard__ReleaseBolaMode2	descriptive	Same for bolaMode 2: scripts 0x4303 and 0x402; resets bolaState and bolaMode when paused, without control or without health.
 8012C6E0	AvatarRoamStandard__Swing	descriptive	B on the ground: starts the normal, charged or backward thwark swing (rattleSwingRequest, swing juju costs)
@@ -3338,7 +3338,7 @@ address	name	origin	evidence
 8014C24C	AvatarModeSwim__dtor	descriptive	Sets the vtable and frees if flag 1 is set
 8014C280	AvatarModeSwim__Init	descriptive	Slot 0: binds the four lazy water values, registers the settings, starts both states
 8014C34C	AvatarModeSwim__TuningChanged	descriptive	Slot 1: computes spring, rise, drag and the speed limits
-8014C46C	AvatarModeSwim__SetPitch	descriptive	Sets the pitch, rebuilds the rotation from pitch and yaw and keeps the feet in place
+8014C46C	AvatarModeSwim__SetPitch	descriptive	Sets the pitch, rebuilds the rotation from pitch and yaw and keeps the bone spine1 in place
 8014C7B8	AvatarModeSwim__AcceptsStart	descriptive	slot 2: water at the point is at least WadeEnterDepth deep
 8014DCC8	AvatarModeSwim__Place	descriptive	slot 3: puts the avatar into the water at a point and heading
 8014DFB4	AvatarModeSwim__WantsControl	descriptive	slot 6: tests water, depth and ceiling
@@ -3350,7 +3350,7 @@ address	name	origin	evidence
 8014ED4C	AvatarModeSwim__Step	descriptive	called by slot 9 of the swim states: turns, pitches and moves
 8014F670	AvatarModeSwim__EndStep	descriptive	called by slot 10 of the swim states: updates surface height, anchor and pool
 8014F834	AvatarModeSwim__Hit	descriptive	slot 11: health loss, voice, swimCommand 3
-8014F8A8	AvatarModeSwim__ComputeWater	descriptive	computes the lazy values inWater, waterHeight, waterMaterial and waterFlow
+8014F8A8	AvatarModeSwim__ComputeWater	descriptive	computes the lazy values inWater, waterHeight, waterPool and waterFlow
 8014F9D4	Water__FindSurfaceNear	descriptive	nearest water surface above or below a point, its pool number and the current
 80150430	AvatarModeSwim__DragStep	descriptive	step with quadratic drag only, 0 below the speed limits
 801505CC	AvatarModeSwim__FindSurfacePoint	descriptive	casts a segment 10 up and down through the avatar, returns point and pool
@@ -3921,7 +3921,7 @@ address	name	origin	evidence
 801825B0	AvatarIdleMode__End	descriptive	its class is now AvatarIdleMode
 801825B4	AvatarModeZipline__Appear	descriptive	slot 4 override, empty
 801825B8	AvatarModeZipline__UpdateAppear	descriptive	slot 5 override, empty
-801825BC	AvatarRopeState__StopReleased	descriptive	input handler [5][1] (released) clears swinging, which the pressed handler AvatarRopeState__StartSwing sets
+801825BC	AvatarRopeState__StopSwing	descriptive	input handler [5][1] (released) clears swinging, which the pressed handler AvatarRopeState__StartSwing sets
 801825C8	AvatarModeRope__Appear	descriptive	slot 4 override, empty
 801825CC	AvatarModeRope__UpdateAppear	descriptive	slot 5 override, empty
 801825D0	ScriptThunk_RopeLaunch	original: registered for scripts	
@@ -3995,7 +3995,7 @@ address	name	origin	evidence
 80182C20	ScriptThunk_BoardJumpLaunch	original: registered for scripts	
 80182C44	AvatarModeBoard__TuningChanged	descriptive	slot 1, empty
 80182C48	AvatarModeBoard__Continue	descriptive	slot 9
-80182C50	CAvatar__GetFeet	descriptive	Slot 10 of CAvatar, returns &feet (0x34C)
+80182C50	CAvatar__GetSpinePos	descriptive	Slot 10 of CAvatar, returns &spinePos (0x34C), which CAvatar__Init places at the bone spine1
 80182C58	CAvatar__GetPos	descriptive	GetPos of the AvatarInterface base, returns the position at 0x34
 80182C60	CAvatar__GetShape	descriptive	GetShape of the AvatarInterface base, returns ActorInterface slot 14 (the box)
 80182C98	CAvatar__GetVel	descriptive	GetVel of the AvatarInterface base, returns the velocity at 0x64

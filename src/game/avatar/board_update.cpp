@@ -395,13 +395,13 @@ void AvatarBoardState::Step(F32 dt)
     if (skipMove) return;
     AvatarBoardState__ProbeGroundPoints(this);
     if (gBoardDebug == 0 && frozen == 0) {
-        // Leaning into a turn raises the limit of the lean, up to 180 degrees.
-        if (SameSign(stickX, bodyLean) && Abs(stickX) > 0.25f) {
+        // Holding the stick to one side raises the limit of the turn rate, up to 180 degrees per second.
+        if (SameSign(stickX, lastStickX) && Abs(stickX) > 0.25f) {
             float limit = kDegToRad * 180.0f;
             float rate = limit - kDegToRad * 60.0f;
             float half = dt * 0.5f;
-            maxLean += rate * half * Abs(stickX);
-            if (maxLean > limit) maxLean = limit;
+            turnRateLimit += rate * half * Abs(stickX);
+            if (turnRateLimit > limit) turnRateLimit = limit;
         }
         if (grounded && tracker.state != RAIL_RIDING) {
             if (wasGrounded) AvatarBoardState__TiltToGround(this, &groundNormal, avatar->yaw, dt, 1);

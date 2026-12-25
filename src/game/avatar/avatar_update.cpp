@@ -227,7 +227,7 @@ float CAvatar__GetCenterHeight(CAvatar* self)
 void CAvatar::OnMoved()
 {
     worldCenter = center * rot + pos;
-    feet = feetOffset * rot + pos;
+    spinePos = spineOffset * rot + pos;
 }
 
 int CAvatar::CanRemove()
@@ -578,7 +578,7 @@ void CAvatar::Move(F32 dt)
     if (inWorld) {
         state->Step(dt);
         worldCenter = center * rot + pos;
-        feet = feetOffset * rot + pos;
+        spinePos = spineOffset * rot + pos;
     }
 }
 

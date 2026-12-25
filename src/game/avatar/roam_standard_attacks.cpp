@@ -25,9 +25,6 @@ enum ThwarkState {
     THWARK_RELEASE_THROW_JUJU = 7
 };
 
-// More items of the avatar (AvatarItem).
-enum { ITEM_BOLAS = 6 };
-
 // Pictures of ItemDisplay__ShowPicture.
 enum { PICTURE_DREAMSHAKER = 1, PICTURE_THWARK = 2, PICTURE_BOLAS = 3 };
 
@@ -49,7 +46,7 @@ struct BolaTaskArgs {
 };
 
 extern "C" {
-extern S32 gFinalFightRunning;                // the thwark is used in the last level, instead of the dreamshaker
+extern S32 gFinalFightRunning;                // the final fight runs: there the avatar has the thwark, not the dreamshaker
 extern GP(Task) gCurrentTask;           // the running task
 extern Vec3f kZeroVector;
 }
@@ -73,8 +70,8 @@ static inline int GetThwarkState(CAvatar* avatar) { return Avatar__GetThwarkStat
 // Gives the avatar the thwark if it has none, and puts it into the hand.
 static inline void TakeThwark(AvatarRoamStandard* self)
 {
-    AvatarInventory__AddItem(self->avatar->inventory, ITEM_THWARK, 0, 1.0f);
-    AvatarInventory__TakeInHand(self->avatar->inventory, ITEM_THWARK, 0);
+    AvatarInventory__AddItem(self->avatar->inventory, AVATAR_ITEM_THWARK, 0, 1.0f);
+    AvatarInventory__TakeInHand(self->avatar->inventory, AVATAR_ITEM_THWARK, 0);
 }
 
 // B, on the ground: swings the thwark. After a long press it is the charged swing. If the avatar turned by more than 150 degrees
@@ -187,7 +184,7 @@ void AvatarRoamStandard::Swing()
 void AvatarRoamStandard::PressThrow()
 {
     int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
-    if (CAvatar__HasFlags(avatar, 1)) return;
+    if (CAvatar__HasFlags(avatar, AVATAR_IGNORE_THROW)) return;
     if (avatar->healthState > 2) return;
     if (!IsControlled(avatar)) return;
     if (HOLDS_PUFFER(avatar)) return;
@@ -390,8 +387,8 @@ void AvatarRoamStandard::ReleaseThrow()
     int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
     int upper = CurrentAnimationOf(avatar, TS_THREAD_ANIM2);
     int state = GetThwarkState(avatar);
-    if (CAvatar__HasFlags(avatar, 1)) {
-        CAvatar__ClearFlags(avatar, 1);
+    if (CAvatar__HasFlags(avatar, AVATAR_IGNORE_THROW)) {
+        CAvatar__ClearFlags(avatar, AVATAR_IGNORE_THROW);
         return;
     }
     if ((animation & 0xFF00) == AVATAR_ANIM_CHARGED_THROW) return;
@@ -432,7 +429,7 @@ void AvatarRoamStandard::HoldThrow()
     int upper = CurrentAnimationOf(avatar, TS_THREAD_ANIM2);
     int state = GetThwarkState(avatar);
     avatar->charge += gTime.dt;
-    if (CAvatar__HasFlags(avatar, 1)) return;
+    if (CAvatar__HasFlags(avatar, AVATAR_IGNORE_THROW)) return;
     if (avatar->healthState > 2 || avatar->powerLevel <= 0) {
         AvatarRoamStandard__SetThwarkState(this, THWARK_IDLE);
         return;
@@ -462,7 +459,8 @@ void AvatarRoamStandard::HoldThrow()
     }
 }
 
-// L + Y released, the same as AvatarRoamStandard__ReleaseThrow except that the short throw also uses juju, from power level 2 on.
+// L + Y released, the same as AvatarRoamStandard__ReleaseThrow except that the short throw also costs juju. It is only stronger from
+// power level 2 on.
 void AvatarRoamStandard::ReleaseJujuThrow()
 {
     int animation = CurrentAnimationOf(avatar, TS_THREAD_ANIM);
@@ -470,8 +468,8 @@ void AvatarRoamStandard::ReleaseJujuThrow()
     if (animation == AVATAR_ANIM_CHARGED_THROW || animation == AVATAR_ANIM_SWING_UP || animation == AVATAR_ANIM_JUMP_ROLL_JUJU)
         return;
     if (!IsControlled(avatar)) return;
-    if (CAvatar__HasFlags(avatar, 1)) {
-        CAvatar__ClearFlags(avatar, 1);
+    if (CAvatar__HasFlags(avatar, AVATAR_IGNORE_THROW)) {
+        CAvatar__ClearFlags(avatar, AVATAR_IGNORE_THROW);
         return;
     }
     if (avatar->powerLevel <= 1) CActor__SetAnimScriptVarInt(avatar, "grenadeType", THROW_THWARK, TS_THREAD_ANIM);
@@ -534,8 +532,7 @@ void AvatarRoamStandard::UseBlowgun()
     CActor__SetAnimScriptVarInt(avatar, "blowgunSwingRequest", 1, TS_THREAD_ANIM);
 }
 
-// Any attack button in a level without the thwark: throws the magic sphere. Both branches are the same; on the ground nothing is
-// returned, and nobody uses the result.
+// B or Y in a level without attacks, with the magic sphere in the hand: throws it. Both branches are the same.
 void AvatarRoamStandard::ThrowMagicSphere()
 {
     ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM);
@@ -549,18 +546,18 @@ void AvatarRoamStandard::ToggleBolas()
 {
     CAvatar* avatar = this->avatar;
     S32 weapon = avatar->heldWeapon;
-    if (weapon == WEAPON_MELEE) {
+    if (weapon == AVATAR_HOLDS_THWARK) {
         if (GetThwarkState(avatar) != THWARK_IDLE) return;
-        if (this->avatar->inventory->slots[ITEM_BOLAS].amount <= 0.0f) return;
-        this->avatar->heldWeapon = WEAPON_BOLAS;
+        if (this->avatar->inventory->slots[AVATAR_ITEM_BOLAS].amount <= 0.0f) return;
+        this->avatar->heldWeapon = AVATAR_HOLDS_BOLAS;
         ItemDisplay__ShowPicture(this->avatar, this->avatar->playerIndex, PICTURE_BOLAS, 0, 0, 0);
-    } else if (weapon == WEAPON_BOLAS) {
+    } else if (weapon == AVATAR_HOLDS_BOLAS) {
         CActor__SetAnimScriptVarInt(avatar, "bolaState", 0, TS_THREAD_ANIM2);
         CActor__SetAnimScriptVarInt(this->avatar, "bolaMode", 0, TS_THREAD_ANIM2);
         CAvatar__HideTether(this->avatar);
-        this->avatar->heldWeapon = WEAPON_MELEE;
-        AvatarInventory__AddItem(this->avatar->inventory, ITEM_THWARK, 0, 1.0f);
-        AvatarInventory__TakeInHand(this->avatar->inventory, ITEM_THWARK, 0);
+        this->avatar->heldWeapon = AVATAR_HOLDS_THWARK;
+        AvatarInventory__AddItem(this->avatar->inventory, AVATAR_ITEM_THWARK, 0, 1.0f);
+        AvatarInventory__TakeInHand(this->avatar->inventory, AVATAR_ITEM_THWARK, 0);
         avatar = this->avatar;
         if (avatar->thwarkBone != 0xFF) CActor__ShowBone(avatar, avatar->thwarkBone, 0);
         S32 level = gWorld->setup->level;
@@ -628,7 +625,7 @@ void AvatarRoamStandard__BolaTask()
             if (AvatarModeRoam__GetStateId((AvatarModeRoam*)avatar->modes[AVATAR_MODE_ROAM])) {
                 PutAwayBolas(avatar);           // and once more below
             } else {
-                if (avatar->heldWeapon != WEAPON_BOLAS) {
+                if (avatar->heldWeapon != AVATAR_HOLDS_BOLAS) {
                     PutAwayBolas(avatar);
                     bolas = 0;
                 }

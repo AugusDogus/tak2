@@ -283,7 +283,7 @@ void AvatarRideState__Dismount(AvatarRideState* self)
             CAvatar__GetMount(self->mode)->vel = vel;
         }
     } else if (AvatarModeMount__IsCatapult(self->mode)) {
-        CAvatar__SetFlags(self->avatar, 1);
+        CAvatar__SetFlags(self->avatar, AVATAR_IGNORE_THROW);
         Mat33 inertia;
         Vec3f center;
         Mat33 orient;

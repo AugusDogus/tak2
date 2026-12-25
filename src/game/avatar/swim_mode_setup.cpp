@@ -23,13 +23,13 @@ template <class V> static inline void Bind(LazyValue<AvatarModeSwim, V>& value, 
 // One method computes all four values of the water.
 void AvatarModeSwim::Init()
 {
-    diving = 0;
+    swimming = 0;
     Bind(inWater, this, &AvatarModeSwim::ComputeWater);
     avatar->inWater = &inWater;
     Bind(waterHeight, this, &AvatarModeSwim::ComputeWater);
     avatar->waterHeight = &waterHeight;
-    Bind(waterMaterial, this, &AvatarModeSwim::ComputeWater);
-    avatar->waterMaterial = &waterMaterial;
+    Bind(waterPool, this, &AvatarModeSwim::ComputeWater);
+    avatar->waterPool = &waterPool;
     Bind(waterFlow, this, &AvatarModeSwim::ComputeWater);
     avatar->waterFlow = &waterFlow;
     AvatarSwimTuning__Register(&tuning, &avatar->tuning);
@@ -47,7 +47,7 @@ static inline bool IsNegligible(float f, const float& ref)
 }
 static inline float Drag(const AvatarModeSwim* self) { return self->drag; }
 
-// The body floats like a damped spring. Its constants, and the speeds below which it does not move.
+// The body floats like a damped spring. Its constants, and the speeds from which on it is only slowed down (AvatarModeSwim__DragStep).
 void AvatarModeSwim::TuningChanged()
 {
     spring = tuning.depths->NaturalFrequency * tuning.depths->NaturalFrequency;
@@ -57,26 +57,26 @@ void AvatarModeSwim::TuningChanged()
     forwardDrag = 1.0f / tuning.depths->TimeConstant;
     if (!IsNegligible(tuning.depths->SubmergedLateralDrag, Drag(this))) {
         float speed = drag / tuning.depths->SubmergedLateralDrag;
-        stopSpeedSq = speed * speed;
+        dragStopSpeedSq = speed * speed;
     } else {
-        stopSpeedSq = 3.39e38f;
+        dragStopSpeedSq = 3.39e38f;
     }
     float minSq = tuning.limits->MinDragVelocity * tuning.limits->MinDragVelocity;
-    if (stopSpeedSq < minSq) minSpeedSq = minSq;
-    else minSpeedSq = stopSpeedSq;
+    if (dragStopSpeedSq < minSq) dragStartSpeedSq = minSq;
+    else dragStartSpeedSq = dragStopSpeedSq;
     surface.AvatarSwimSurface::TuningChanged();
     submerged.AvatarSwimSubmerged::TuningChanged();
 }
 
-// Puts the avatar where its feet are.
-static inline void PlaceAtFeet(CAvatar* avatar) { avatar->pos = avatar->feet - avatar->feetOffset * avatar->rot; }
+// Puts the avatar where its spine is.
+static inline void PlaceBySpine(CAvatar* avatar) { avatar->pos = avatar->spinePos - avatar->spineOffset * avatar->rot; }
 
-// Turns the body to the pitch and the yaw of the avatar. The feet stay where they are.
+// Turns the body to the pitch and the yaw of the avatar. The spine stays where it is.
 extern "C" void AvatarModeSwim__SetPitch(AvatarModeSwim* self, float pitch)
 {
     self->pitch = pitch;
     self->avatar->rot.SetRotX(pitch);
     self->avatar->rot.RotateY(self->avatar->yaw);
-    PlaceAtFeet(self->avatar);
+    PlaceBySpine(self->avatar);
     self->avatar->UpdateInstanceMatrix();
 }

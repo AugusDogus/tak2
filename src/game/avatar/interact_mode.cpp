@@ -288,14 +288,14 @@ void AvatarInteractState::Begin()
         }
         if (mode->kind == 1) {
             Play(this, 0x7701);
-            rate = 1.0f;
+            scale = 1.0f;
             from = avatar->pos;
-            distance = LenSqXZ(mode->goal - avatar->pos);
+            distanceSq = LenSqXZ(mode->goal - avatar->pos);
         } else {
             Play(this, 0x7702);
-            rate = 1.0f;
+            scale = 1.0f;
             from = avatar->pos;
-            distance = LenSqXZ(mode->goal - avatar->pos);
+            distanceSq = LenSqXZ(mode->goal - avatar->pos);
         }
         break;
     case AVATAR_INTERACT_LISTEN:
@@ -487,10 +487,10 @@ void AvatarInteractState::FollowSupport()
         d = m->goal - next;
         if (LenSq(d) > 0.45f * 0.45f) {
             if (m->kind) {
-                rate = MaxB(rate - LenSq(from - next) / distance * 0.25f, 0.05f);
+                scale = MaxB(scale - LenSq(from - next) / distanceSq * 0.25f, 0.05f);
                 GP(Bone) main;
                 Skeleton__FindBoneByName(a->ts->skeleton, &main, "main");
-                Bone__SetScale(main, rate);
+                Bone__SetScale(main, scale);
             }
             avatar->pos = next;
         } else if (m->kind == 0 && (a->ts->flags & 1) == 0) {

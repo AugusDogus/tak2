@@ -467,8 +467,8 @@ void AvatarBoardState__UpdateGrounded(AvatarBoardState* s, float dt)
         k *= 1.0f / 7.75f;
         s->maxSpeed = x * k + s->baseSpeed;
         if (s->maxSpeed < 1.0f) s->maxSpeed = 1.0f;
-        // Turning by more than 60 degrees costs speed, down to a sixth at 180.
-        float turn = s->maxLean * s->stickX;
+        // Turning to the right by more than 60 degrees per second costs speed, down to a sixth at 180.
+        float turn = s->turnRateLimit * s->stickX;
         float limit = kDegToRad * 60.0f;
         if (turn > limit)
             s->maxSpeed = (turn - limit) / (kDegToRad * 180.0f - limit) * (s->maxSpeed * (1.0f / 6.0f) - s->maxSpeed) + s->maxSpeed;
@@ -537,7 +537,7 @@ void AvatarBoardState__UpdateAir(AvatarBoardState* s, ts_Actor* ts, float dt)
         if (Z(s->velocity) > 0.0f) SetZ(s->velocity, 0.0f);
     }
     float k = s->airGravityScale * s->gravity * dt * (1.0f / 150.0f);
-    SetY(s->velocity, Y(s->velocity) + k * s->slope);
+    SetY(s->velocity, Y(s->velocity) + k * s->gravityFactor);
     ts->scriptFlags &= ~kBoardOnGround;
 }
 
@@ -591,7 +591,7 @@ void AvatarBoardState__UpdateGround(AvatarBoardState* s, ts_Actor* ts, float dt)
     else SetVolume(s->sounds[BOARD_LOOP_ROCK], 0.0f);
     if (Abs(s->stickX) > 0.1f && Abs(s->velocity.x) > 4.0f) {
         float full = kDegToRad * 180.0f;
-        float volume = Abs(s->stickX) * s->maxLean / full * 0.75f;
+        float volume = Abs(s->stickX) * s->turnRateLimit / full * 0.75f;
         if (volume > 0.4f) volume = 0.4f;
         SetVolume(s->sounds[BOARD_LOOP_GLIDE], volume);
     } else SetVolume(s->sounds[BOARD_LOOP_GLIDE], 0.0f);

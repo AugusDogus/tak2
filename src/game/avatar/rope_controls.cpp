@@ -97,8 +97,8 @@ static inline void StopClimbing(AvatarRopeState* self)
     else self->mode->speed = 0.0f;
 }
 
-// Stick handler: x turns the avatar around the rope, y climbs, each beyond a dead zone of 0.2. Climbing is three times as
-// fast in the vine level. A slippery rope has its own rates, and the avatar always slips down on it.
+// Stick handler: x turns the avatar around the rope, y climbs, each beyond a dead zone of 0.2. Climbing up is three
+// times as fast in the vine level. A slippery rope has its own rates, and the avatar always slips down on it.
 void AvatarRopeState::Climb(float x, float y)
 {
     if (x < -0.2f || !(x <= 0.2f)) mode->headingRate = -x * mode->RopeMaxHeadingRate;

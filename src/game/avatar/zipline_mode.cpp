@@ -170,7 +170,7 @@ void AvatarModeZipline__Step(AvatarModeZipline* self, float dt)
     AvatarModeZipline__MoveAlong(self, moved);
 }
 
-// After the steps of a frame: the avatar shouts after 0.75 seconds, and smoke starts after 2 seconds if it is at full speed.
+// After the steps of a frame: the avatar shouts after 0.75 seconds, and smoke starts after 2 seconds at full speed.
 void AvatarModeZipline__AfterSteps(AvatarModeZipline* self)
 {
     if (self->voiceDelay > 0.0f) {

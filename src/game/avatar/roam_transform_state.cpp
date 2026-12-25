@@ -16,7 +16,7 @@ AvatarRoamTransform::AvatarRoamTransform(CAvatar* avatar, AvatarModeRoam* mode)
       onStick(this, &AvatarRoamTransform::OnStick),
       onButton(this, &AvatarRoamTransform::OnButton)
 {
-    step = -1;
+    shownGuise = -1;
 }
 
 void AvatarRoamTransform::Init()
@@ -42,7 +42,7 @@ void AvatarRoamTransform::Begin()
     AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Upright);
     AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
     CAvatar__SetInputMap(avatar, &inputs);
-    step = -1;
+    shownGuise = -1;
     LazyValueBase* control = avatar->control;
     S32 on = 1;
     control->Set(&on);
@@ -51,10 +51,10 @@ void AvatarRoamTransform::Begin()
 // Starts the animation, the effect and the sound when the guise has changed.
 void AvatarRoamTransform::BeginStep()
 {
-    if (avatar->inventory->guise != step) {
+    if (avatar->inventory->guise != shownGuise) {
         CAvatar__StartAnimation(avatar, ANIM_TRANSFORM, 1, 1, 0, 1);
-        step = avatar->inventory->guise;
-        time = gTime.prevTime;
+        shownGuise = avatar->inventory->guise;
+        startTime = gTime.prevTime;
         ParticleEffect__Spawn("transform", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         Sfx__Play3DAtPos("transform", &avatar->CActor::pos, 0);
     }

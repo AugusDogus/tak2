@@ -154,7 +154,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             Vec3f& vel = avatar->vel;
             vel.Set(0.0f, MathUtil__YVelocityToReachHeight(0.0f, height - (avatar->CActor::pos.y - pad->pos.y), -avatar->tuning.Gravity), 0.0f);
             mode->StartStandard();
-            avatar->tripFlags |= 2;
+            avatar->tripFlags |= AVATAR_TRIP_TRAMPOLINE;
             step = STEP_NONE;
             break;
         }
@@ -187,8 +187,9 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
 
 static inline U32 Number(int id) { return (U16)id; }
 
-// The first event of a pad starts a step. The later ones of the same pad are kept in event for EndStep. bounceStrength becomes
-// 1 or 2 when the avatar fell on the pad with more than 9 or 14 units per second, unless the pad allows no high bounce.
+// The events from EVENT_PAD_BOUNCE to EVENT_PAD_LEAVE_B start a step. Others of the same pad are kept in event for EndStep. If the
+// pad gives no higher jump, bounceStrength becomes 1 or 2 when the avatar fell on it with more than 9 or 14 units per second, unless
+// the pad allows no high bounce.
 void AvatarRoamTrampoline::HandleEvent(int id, void* data, CActor* sender)
 {
     switch (Number(id)) {

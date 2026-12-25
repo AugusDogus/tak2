@@ -113,14 +113,14 @@ void AvatarRoamBear::Begin()
 {
     AvatarItemUse__Begin(&animalForm, "AnmlBoundBe");
     CAvatar* owner = avatar;
-    footBones[1] = owner->rightFootBone;
-    footBones[0] = owner->leftFootBone;
+    savedFootBones[1] = owner->rightFootBone;
+    savedFootBones[0] = owner->leftFootBone;
     CActor__FindBoneId(owner, "footLeft", &owner->leftFootBone);
     CActor__FindBoneId(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* roam = mode;
     CAvatar* feet = avatar;
-    footBones[2] = roam->toesLeftBone;
-    footBones[3] = roam->toesRightBone;
+    savedFootBones[2] = roam->toesLeftBone;
+    savedFootBones[3] = roam->toesRightBone;
     U8 left = feet->leftFootBone, right = feet->rightFootBone;
     roam->toesLeftBone = left;
     roam->toesRightBone = right;
@@ -203,10 +203,10 @@ void AvatarRoamBear::AfterSteps()
 void AvatarRoamBear::End()
 {
     AvatarItemUse__End(&animalForm);
-    avatar->rightFootBone = footBones[1];
-    avatar->leftFootBone = footBones[0];
-    U8 left = footBones[2];
-    U8 right = footBones[3];
+    avatar->rightFootBone = savedFootBones[1];
+    avatar->leftFootBone = savedFootBones[0];
+    U8 left = savedFootBones[2];
+    U8 right = savedFootBones[3];
     AvatarModeRoam* roam = mode;
     roam->toesLeftBone = left;
     roam->toesRightBone = right;

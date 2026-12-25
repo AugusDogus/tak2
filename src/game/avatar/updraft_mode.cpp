@@ -295,10 +295,10 @@ void AvatarModeUpdraft__SetStateId(AvatarModeUpdraft* self, int state)
 }
 
 // Only hits in the arena hurt.
-void AvatarModeUpdraft::Hit(const Vec3f& pos, const Vec3f& dir, float up, float power, int kind, int a, int b)
+void AvatarModeUpdraft::Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b)
 {
     if (AvatarModeUpdraft__GetStateId(this) == UPDRAFT_STATE_ARENA) {
-        CAvatar__AdjustHealth(avatar, -power);
+        CAvatar__AdjustHealth(avatar, -damage);
         CAvatar__StartAnimation(avatar, ANIM_HIT_IN_ARENA, 0, 0, 0, 1);
     }
 }

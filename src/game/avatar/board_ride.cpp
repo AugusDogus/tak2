@@ -42,8 +42,8 @@ struct BoardSave {
     F32 adrenaline;                     // 0x50
     F32 boostStrength;
     S32 feathers;
-    F32 maxLean;
-    F32 bodyLean;                       // 0x60
+    F32 turnRateLimit;
+    F32 lastStickX;                     // 0x60
     Vec3f modelAngles;                  // 0x64
     Vec3f velocity;                     // 0x70
 };
@@ -91,7 +91,7 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
     float gravity = self->gravity;
     if (self->velocity.x > 0.0f && (self->slopeFlags & SLOPE_ALONG_BOARD)) gravity *= self->slopeGravityScale;
     float pull = dt * sinf(self->slopePitch * kDegToRad) * -gravity * (1.0f / 150.0f);
-    float gain = pull * self->slope;
+    float gain = pull * self->gravityFactor;
     if (Abs(self->slopePitch) > 8.0f || Abs(self->velocity.x) > 5.0f) self->velocity.x += gain;
     if (self->slipping) {
         if (Abs(self->slopeRoll) > 8.0f) {
@@ -99,7 +99,7 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
             if (Z(self->velocity) > 0.0f && (self->slopeFlags & SLOPE_ACROSS_BOARD)) gravity *= self->slopeGravityScale;
             float speed = Z(self->velocity);
             float pull = dt * sinf(self->slopeRoll * kDegToRad) * -gravity * (1.0f / 150.0f);
-            SetZ(self->velocity, speed + pull * self->slope);
+            SetZ(self->velocity, speed + pull * self->gravityFactor);
         }
     } else {
         MulZ(self->velocity, 0.9f);
@@ -144,8 +144,8 @@ void AvatarBoardState::Begin()
     isJujuJunior = 0;
     Bone* bone;
     if (Skeleton__FindBoneByName(avatar->ts->skeleton, &bone, "jujujuniorsnowb")) isJujuJunior = 1;
-    bodyLean = 0.0f;
-    maxLean = kDegToRad * 60.0f;
+    lastStickX = 0.0f;
+    turnRateLimit = kDegToRad * 60.0f;
     friction = 0.25f;
     maxSpeed = 20.0f;
     AvatarTrickTracker* tricks = &tracker;
@@ -321,10 +321,10 @@ void AvatarBoardState::OnStick(float x, float y)
     AvatarInput__GetCStick(avatar->input, &cx, &cy);
     driftInput += cx;
     steer = -WrapPi(angle);
-    if (grounded) yawRate = -x * maxLean;
+    if (grounded) yawRate = -x * turnRateLimit;
     else yawRate = 0.0f;
-    bodyLean = stickX;
-    if (bodyLean == 0.0f || !grounded) maxLean = kDegToRad * 60.0f;
+    lastStickX = stickX;
+    if (lastStickX == 0.0f || !grounded) turnRateLimit = kDegToRad * 60.0f;
 }
 
 // Handler of the jump button, pressed and released: the board jumps when the button is let go. Up to half a second after the board
@@ -369,7 +369,7 @@ int AvatarBoardState::Save(void* data, int save)
 #define FIELDS(X) \
     X(frozen) X(skipMove) X(unk_94C) X(unk_950) X(grounded) X(wasGrounded) X(slopeFlags) X(steer) X(yawRate) X(unk_9A4) \
     X(airTilt) X(pitch) X(roll) X(railTime) X(railPosition) X(airTime) X(canFlip) X(flipped) X(boostTime) X(adrenaline) \
-    X(boostStrength) X(feathers) X(maxLean) X(bodyLean) X(modelAngles) X(velocity) X(totalAirTime)
+    X(boostStrength) X(feathers) X(turnRateLimit) X(lastStickX) X(modelAngles) X(velocity) X(totalAirTime)
     if (save) {
 #define X(member) s->member = member;
         FIELDS(X)

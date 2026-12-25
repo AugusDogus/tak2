@@ -10,8 +10,6 @@
 #include "math/geom.h"
 #include "game/inline/avatar_helpers.h"
 
-enum { ITEM_CLAWS = 28 };               // more items of the avatar (AvatarItem)
-
 // What is saved of the state.
 struct RoamStandardSave {
     F32 jumpTime;                       // written, but not read
@@ -69,9 +67,9 @@ void AvatarRoamStandard::Begin()
     for (int i = 0; i < 3; i++) yawHistory[i] = avatar->yaw;
 }
 
-void AvatarRoamStandard::End() { CAvatar__ClearFlags(avatar, 1); }
+void AvatarRoamStandard::End() { CAvatar__ClearFlags(avatar, AVATAR_IGNORE_THROW); }
 
-// Remembers the heading, chooses the settings of the movement (others with enough juju), and jumps again if
+// Remembers the heading, chooses the settings of the movement (others while the juju power is used), and jumps again if
 // the jump button was pressed in the air at most JumpHopWindow seconds before the landing. That jump comes three frames later.
 void AvatarRoamStandard::Think()
 {
@@ -212,8 +210,8 @@ void AvatarRoamStandard__PressJaguar(AvatarRoamStandard* self)
     if (CurrentAnimationOf(self->avatar) == AVATAR_ANIM_JAGUAR_ATTACK) return;
     if (!AvatarInventory__WantsPower(self->avatar->inventory)) return;
     if (!HasJuju(self->avatar, self->avatar->tuning.SpiritJaguarAttackCost)) return;
-    AvatarInventory__AddItem(self->avatar->inventory, ITEM_CLAWS, 0, 1.0f);
-    AvatarInventory__TakeInHand(self->avatar->inventory, ITEM_CLAWS, 0);
+    AvatarInventory__AddItem(self->avatar->inventory, AVATAR_ITEM_CLAWS, 0, 1.0f);
+    AvatarInventory__TakeInHand(self->avatar->inventory, AVATAR_ITEM_CLAWS, 0);
     CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_JAGUAR_ATTACK, 1, 1, TS_THREAD_ANIM, 1);
     SpendJuju(self->avatar, self->avatar->tuning.SpiritJaguarAttackCost);
     Sfx__Play3D("jaguar_call", self->avatar, 1.0f, 0.0f, 0);
@@ -223,7 +221,7 @@ void AvatarRoamStandard__PressJaguar(AvatarRoamStandard* self)
 void AvatarRoamStandard__PressDragon(AvatarRoamStandard* self)
 {
     if (CurrentAnimationOf(self->avatar) == AVATAR_ANIM_DRAGON_START) return;
-    self->nextShotTime = gTime.prevTime + 0.1f;
+    self->nextPaymentTime = gTime.prevTime + 0.1f;
     if (!self->mode->onGround) return;
     if (!AvatarInventory__WantsPower(self->avatar->inventory)) return;
     if (!HasJuju(self->avatar, 600.0f)) return;
@@ -244,7 +242,7 @@ void AvatarRoamStandard__PressPiranha(AvatarRoamStandard* self)
 {
     S16 animation = ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM);
     if (animation == AVATAR_ANIM_PIRANHA_START || animation == AVATAR_ANIM_PIRANHA_ATTACK) return;
-    self->nextShotTime = gTime.prevTime + 2.0f;
+    self->nextPaymentTime = gTime.prevTime + 2.0f;
     if (!self->mode->onGround) return;
     if (!AvatarInventory__WantsPower(self->avatar->inventory)) return;
     float cost = 600.0f;
@@ -283,12 +281,12 @@ void AvatarRoamStandard__HoldDragon(AvatarRoamStandard* self)
         int head = CActor__GetBoneIdByName(self->avatar, "head");
         self->shotPos = CActor__GetBoneStartPos(self->avatar, head);
         self->shotPos += offset;
-        if (IsPast(gTime.prevTime, self->nextShotTime)) {
+        if (IsPast(gTime.prevTime, self->nextPaymentTime)) {
             if (self->mode->onGround && AvatarInventory__WantsPower(self->avatar->inventory) &&
                 HasJuju(self->avatar, self->avatar->tuning.SpiritDragonAttackCost)) {
                 CActor__SetAnimScriptVarInt(self->avatar, "iSpiritAminalAttackState", 0, TS_THREAD_ANIM);
                 SpendJuju(self->avatar, self->avatar->tuning.SpiritDragonAttackCost);
-                self->nextShotTime = gTime.prevTime + 0.1f;
+                self->nextPaymentTime = gTime.prevTime + 0.1f;
             } else {
                 AvatarRoamStandard__ReleaseDragon(self);
             }
@@ -303,12 +301,12 @@ void AvatarRoamStandard__HoldPiranha(AvatarRoamStandard* self)
 {
     int animation = CurrentAnimationOf(self->avatar);
     if (animation == AVATAR_ANIM_PIRANHA_ATTACK) {
-        if (self->nextShotTime < gTime.prevTime) {
+        if (self->nextPaymentTime < gTime.prevTime) {
             if (self->mode->onGround && AvatarInventory__WantsPower(self->avatar->inventory) &&
                 HasJuju(self->avatar, self->avatar->tuning.SpiritPiranhaAttackCost)) {
                 CActor__SetAnimScriptVarInt(self->avatar, "iSpiritAminalAttackState", 0, TS_THREAD_ANIM);
                 SpendJuju(self->avatar, self->avatar->tuning.SpiritPiranhaAttackCost);
-                self->nextShotTime = gTime.prevTime + 0.35f;
+                self->nextPaymentTime = gTime.prevTime + 0.35f;
             } else {
                 CActor__SetAnimScriptVarInt(self->avatar, "iSpiritAminalAttackState", 1, TS_THREAD_ANIM);
             }

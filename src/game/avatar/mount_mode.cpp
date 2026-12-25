@@ -294,10 +294,10 @@ void AvatarModeMount__SetStateId(AvatarModeMount* self, int state)
 }
 
 // Only the driver of a catapult is hurt, others are protected by their mount.
-void AvatarModeMount::Hit(const Vec3f& pos, const Vec3f& dir, float up, float power, int kind, int a, int b)
+void AvatarModeMount::Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b)
 {
     if (AvatarModeMount__IsCatapult(this) && avatar->healthState <= 2) {
-        CAvatar__AdjustHealth(avatar, -power);
+        CAvatar__AdjustHealth(avatar, -damage);
         PlayHitVoiceOver(avatar);
     }
 }

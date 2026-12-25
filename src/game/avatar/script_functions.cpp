@@ -14,7 +14,6 @@ enum {
     kShowBolas = 0x24,
     kShowClaws = 0x54
 };
-enum { kSpiritCat = 1 };                // CGameMgr::guise
 
 extern "C" {
 extern S32 gFinalFightRunning;                // the final fight runs, set by Tlaloc__FinalFightParams
@@ -116,7 +115,7 @@ void Avatar__ResetBolas(CAvatar* self)
     }
 }
 
-// Shows or hides the bone of a weapon. The thwark cannot be hidden while it is in use; only the spirit cat has claws.
+// Shows or hides the bone of a weapon. The thwark cannot be hidden while it is in use; only the spirit jaguar has claws.
 void Avatar__ShowWeaponBone(CAvatar* self, int weapon, int show)
 {
     int thwarkState = Avatar__GetThwarkState(self);
@@ -130,7 +129,7 @@ void Avatar__ShowWeaponBone(CAvatar* self, int weapon, int show)
         bone = self->bolasBone;
         break;
     case kShowClaws:
-        bone = gGame->guise == kSpiritCat ? (int)self->clawsBone : kNoBone;
+        bone = gGame->guise == SPIRIT_JAGUAR ? (int)self->clawsBone : kNoBone;
         break;
     default:
         bone = kNoBone;
@@ -199,5 +198,5 @@ void SetCamTarget(CAvatar* self, int thread)
     self->camTarget += self->pos;
 }
 
-void ClearTripTriggerFlag(CAvatar* self) { self->tripFlags &= ~1; }
+void ClearTripTriggerFlag(CAvatar* self) { self->tripFlags &= ~AVATAR_TRIP_WIRE; }
 }

@@ -118,7 +118,7 @@ void AvatarModeRoam__AfterSteps(AvatarModeRoam* self)
     }
     self->jumpStarted = 0;
     self->jumpTurnDue = 0;
-    self->state->moving = 0;
+    self->state->speedFixed = 0;
     if (self->landed) {
         float volume = -self->avatar->stepVel.y;
         if (!(volume <= 2.0f)) {
@@ -127,7 +127,7 @@ void AvatarModeRoam__AfterSteps(AvatarModeRoam* self)
             AvatarModeRoam__PlayLandSound(self, AvatarRoamTuning__GetFootEffect(&self->tuning, self->surface), volume);
         }
     }
-    self->state->moving = 0;
+    self->state->speedFixed = 0;
     if (self->midAirDashing) {
         float dt = gTime.dt;
         self->midAirDashTime -= dt;
@@ -266,7 +266,7 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
     RayHit hit;
     Vec3f& pos = self->groundPos;
     if (self->contactRise < 0.0f) self->contactRise = 0.0f;
-    if (AvatarModeRoam__FindGround(self, &self->avatar->pos, self->groundHeight + self->tuning.form->CollisionBuffer,
+    if (AvatarModeRoam__FindGround(self, &self->avatar->pos, self->boxBottom + self->tuning.form->CollisionBuffer,
             self->footLift - self->heightAboveGround - self->contactRise - self->tuning.form->CollisionBuffer, &hit) &&
         !(hit.normal.y < 1e-6f)) {
         float y = pos.y;

@@ -1,4 +1,4 @@
-// Swimming under water, second part: the glide, the kick, the stroke and the dive, and the velocity that each of them wants.
+// Swimming under water, second part: the glide, the kick, the stroke and the dive, and the thrust of each of them.
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -74,25 +74,25 @@ static inline void SetForward(Vec3f& v, float speed)
     v.z = speed;
 }
 
-// The wanted velocity in body space: forward for a kick and a stroke, along diveDirection for a dive, nothing before MidDive.
+// The thrust in body space: forward for a kick and a stroke, along diveDirection for a dive, nothing before MidDive.
 // oldStrokeWindow keeps the remaining stroke window for Step.
 void AvatarSwimSubmerged::BeginStep()
 {
     switch (command) {
     case SWIM_GLIDE:
-        mode->velocity.Set(0.0f, 0.0f, 0.0f);
+        mode->thrust.Set(0.0f, 0.0f, 0.0f);
         break;
     case SWIM_KICK:
-        SetForward(mode->velocity, kickAcceleration);
+        SetForward(mode->thrust, kickAcceleration);
         break;
     case SWIM_STROKE:
         oldStrokeWindow = strokeWindow;
-        SetForward(mode->velocity, strokeAcceleration);
+        SetForward(mode->thrust, strokeAcceleration);
         break;
     case SWIM_DIVE: {
         oldStrokeWindow = strokeWindow;
         Vec3f v = diveDirection * (diveAcceleration * divePush);
-        mode->velocity = v;
+        mode->thrust = v;
         break;
     }
     }

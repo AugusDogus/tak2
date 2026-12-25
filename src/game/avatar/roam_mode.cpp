@@ -259,8 +259,8 @@ void AvatarModeRoam::StartCarry()
     SetNextState(this, &carry);
 }
 
-// Not in the game: its linker dropped the function, only its constant 0 is left. The code is a guess after its two neighbours:
-// nothing starts the web state any more, so it can have been the one that did.
+// Not in the game: its linker dropped the function, only its constant 0 is left. The code is a guess after its two neighbours: no
+// handler starts the web state (Begin and Continue do that on a trampoline), so it can have been one that did.
 extern "C" void AvatarModeRoam__Dropped(AvatarModeRoam* self)
 {
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);

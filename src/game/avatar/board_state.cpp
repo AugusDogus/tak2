@@ -118,7 +118,7 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
 {
     self->pitch = 0.0f;
     self->roll = 0.0f;
-    self->slope = 150.0f;
+    self->gravityFactor = 150.0f;
     self->slopeFlags = 0;
     ZeroVec(self->velocity);
     SetY(self->velocity, -9.8f);

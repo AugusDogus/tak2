@@ -48,12 +48,12 @@ static inline void SetToes(AvatarModeRoam* mode, int left, int right)
 
 void AvatarRoamGuardian::Begin()
 {
-    footBones[1] = avatar->rightFootBone;
-    footBones[0] = avatar->leftFootBone;
+    savedFootBones[1] = avatar->rightFootBone;
+    savedFootBones[0] = avatar->leftFootBone;
     CActor__FindBoneId(avatar, "footLeft", &avatar->leftFootBone);
     CActor__FindBoneId(avatar, "footRight", &avatar->rightFootBone);
-    handleBones[0] = mode->toesLeftBone;
-    handleBones[1] = mode->toesRightBone;
+    savedToeBones[0] = mode->toesLeftBone;
+    savedToeBones[1] = mode->toesRightBone;
     SetToes(mode, avatar->leftFootBone, avatar->rightFootBone);
     AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Guardian);
     AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
@@ -121,9 +121,9 @@ void AvatarRoamGuardian::EndStep(F32 dt)
 void AvatarRoamGuardian::End()
 {
     AvatarRoamGuardian__DropFireball(this);
-    avatar->rightFootBone = footBones[1];
-    avatar->leftFootBone = footBones[0];
-    SetToes(mode, handleBones[0], handleBones[1]);
+    avatar->rightFootBone = savedFootBones[1];
+    avatar->leftFootBone = savedFootBones[0];
+    SetToes(mode, savedToeBones[0], savedToeBones[1]);
     avatar->heldWeapon = 0;
     CCameraMgr* camera = avatar->camera;
     camera->SetMode(savedCameraMode);

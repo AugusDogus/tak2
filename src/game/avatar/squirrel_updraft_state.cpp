@@ -203,7 +203,7 @@ void AvatarUpdraftSquirrel::End()
     AvatarUpdraftSquirrel__EndUpdraft(this);
 }
 
-// The stick. Beyond the largest angle of attack the nose goes down by itself.
+// The stick. Beyond twice the angle of attack SquirrelUpdraftMaxAOA the nose goes down by itself.
 void AvatarUpdraftSquirrel::Stick(float x, float y)
 {
     float pitch = Rad(SquirrelUpdraftNeutralPitch) + y * Rad(SquirrelUpdraftMaxPitch)

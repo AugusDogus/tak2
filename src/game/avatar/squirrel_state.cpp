@@ -27,8 +27,6 @@ enum {
     HINT_ACORNS = 45                        // "Press @ to perform acorn frenzy"
 };
 
-enum { USES_ACORNS = 2 };                   // CAvatar::heldWeapon, the weapon in use
-
 // What the squirrel form writes to a saved game.
 struct SquirrelRecord {
     char unk_00[0xC];                       // left as it is
@@ -70,7 +68,7 @@ AvatarRoamSquirrel::AvatarRoamSquirrel(CAvatar* avatar, AvatarModeRoam* mode)
 {
 }
 
-// The A button jumps and glides. What the X button does depends on the place, see AvatarRoamSquirrel__UpdateUseAction.
+// The A button jumps and glides. No button has the handlers onFlap, onStartAttack and onEndAttack. What the X button does depends on the place, see AvatarRoamSquirrel__UpdateUseAction.
 void AvatarRoamSquirrel::Init()
 {
     AvatarInputMap& map = inputs;
@@ -183,7 +181,7 @@ void AvatarRoamSquirrel::StartAcornThrow()
     acornTarget.z = ScriptGetVariableFloat(acornPile->ts, TS_THREAD_AI, "acornTargetZ");
     throwing = 1;
     savedWeapon = avatar->heldWeapon;
-    avatar->heldWeapon = USES_ACORNS;
+    avatar->heldWeapon = AVATAR_HOLDS_ACORNS;
     AvatarSetScriptVarFloat(avatar, "acornTargetX", acornTarget.x, 0);
     AvatarSetScriptVarFloat(avatar, "acornTargetY", acornTarget.y, 0);
     AvatarSetScriptVarFloat(avatar, "acornTargetZ", acornTarget.z, 0);
@@ -211,14 +209,14 @@ void AvatarRoamSquirrel::Begin()
 {
     AvatarItemUse__Begin(&animalForm, "AnmlBoundSq");
     CAvatar* owner = avatar;
-    footBones[1] = owner->rightFootBone;
-    footBones[0] = owner->leftFootBone;
+    savedFootBones[1] = owner->rightFootBone;
+    savedFootBones[0] = owner->leftFootBone;
     CActor__FindBoneId(owner, "footLeft", &owner->leftFootBone);
     CActor__FindBoneId(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* roam = mode;
     CAvatar* feet = avatar;
-    footBones[2] = roam->toesLeftBone;
-    footBones[3] = roam->toesRightBone;
+    savedFootBones[2] = roam->toesLeftBone;
+    savedFootBones[3] = roam->toesRightBone;
     U8 left = feet->leftFootBone, right = feet->rightFootBone;
     roam->toesLeftBone = left;
     roam->toesRightBone = right;
@@ -279,8 +277,8 @@ void AvatarRoamSquirrel::AfterSteps()
     AvatarRoamSquirrel__UpdateUseAction(this);
     if (onPath) {
         DrawCurve(path);
-        pathTime += dt * 3.0f;
-        if (pathTime > CPath__GetLength(path)) {
+        pathDistance += dt * 3.0f;
+        if (pathDistance > CPath__GetLength(path)) {
             onPath = 0;
             mode->onGround = 0;
             Vec3f end = EndOf(path);
@@ -292,14 +290,14 @@ void AvatarRoamSquirrel::AfterSteps()
             CAvatar__StartAnimation(avatar, ANIM_STAND, 0, 0, 0, 1);
         } else {
             mode->onGround = 0;
-            Vec3f place = path->EvaluateAtDistance(pathTime);
+            Vec3f place = path->EvaluateAtDistance(pathDistance);
             {
                 Vec3f d = place - avatar->pos;
                 avatar->vel = d;
             }
             avatar->pos = place;
             mode->groundPos = place;
-            Vec3f direction = path->GetTangentAtDistance(pathTime);
+            Vec3f direction = path->GetTangentAtDistance(pathDistance);
             Matrix3__FromUnitDirection(&avatar->rot, &direction, 2, 1, 1);
             avatar->OnMoved();
         }
@@ -360,10 +358,10 @@ void AvatarRoamSquirrel::AfterSteps()
 void AvatarRoamSquirrel::End()
 {
     AvatarItemUse__End(&animalForm);
-    avatar->rightFootBone = footBones[1];
-    avatar->leftFootBone = footBones[0];
-    SetToes(mode, footBones[2], footBones[3]);
-    if (avatar->heldWeapon == USES_ACORNS) avatar->heldWeapon = savedWeapon;
+    avatar->rightFootBone = savedFootBones[1];
+    avatar->leftFootBone = savedFootBones[0];
+    SetToes(mode, savedFootBones[2], savedFootBones[3]);
+    if (avatar->heldWeapon == AVATAR_HOLDS_ACORNS) avatar->heldWeapon = savedWeapon;
     SelectWeapon(&avatar->weapons, kWeaponNone, 1);
     mode->fallDrag = 0.0f;
     avatar->squirrelMeter->Set(&lift);
@@ -396,15 +394,15 @@ void AvatarRoamSquirrel::OnStick(float x, float y)
 void AvatarRoamSquirrel::ComputeGlide() { glide.valid = 1; }
 
 // Looks for a path of the group "squirrel" less than 1 unit from the avatar. Returns 1, the path and the distance along it.
-int AvatarRoamSquirrel__FindClimbPath(AvatarRoamSquirrel* self, GP(Path)* out, F32* time)
+int AvatarRoamSquirrel__FindClimbPath(AvatarRoamSquirrel* self, GP(Path)* out, F32* distance)
 {
     if (PathManager__FindFirstPath(GetPathMgr(), "squirrel")) {
         Path* path = PathManager__FindNearestPath(GetPathMgr(), self->avatar->pos, PathManager__GetGroupMask(GetPathMgr(), "squirrel"));
         if (path) {
             DrawCurve(path);
             Path__SetMeasureHeight(path, 1);
-            *time = path->GetNearestDistance(self->avatar->pos);
-            Vec3f place = path->EvaluateAtDistance(*time);
+            *distance = path->GetNearestDistance(self->avatar->pos);
+            Vec3f place = path->EvaluateAtDistance(*distance);
             DebugDraw__Point(place, 6, 0.2f);
             if (LenSq(place - self->avatar->pos) < 1.0f) {
                 *out = path;
@@ -424,7 +422,7 @@ void AvatarRoamSquirrel__UpdateUseAction(AvatarRoamSquirrel* self)
     if (CAvatar__FindTarget(self->avatar, kClass_Simple, ACTOR_ACORNPILE, &self->acornPile, 1.5f, Rad(360.0f), 0, 1.0f) && self->mode->onGround) {
         self->inputs.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &self->onStartAcornThrow;
         hint = HINT_ACORNS;
-    } else if (!self->onPath && AvatarRoamSquirrel__FindClimbPath(self, &self->path, &self->pathTime) && self->mode->onGround) {
+    } else if (!self->onPath && AvatarRoamSquirrel__FindClimbPath(self, &self->path, &self->pathDistance) && self->mode->onGround) {
         self->inputs.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &self->onStartClimb;
         hint = HINT_CLIMB;
     }

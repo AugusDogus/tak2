@@ -12,9 +12,6 @@
 #include "game/world.h"
 #include "game/inline/avatar_helpers.h"
 
-// More items of the avatar (AvatarItem).
-enum { ITEM_TIKI = 4 };
-
 // Hints by number, with their texts.
 enum {
     HINT_PLACE_TIKI = 4,
@@ -46,7 +43,7 @@ static inline void Bind(AvatarInputMap& map, int input, Functor* pressed, Functo
     Bind(map, input, AVATAR_INPUT_RELEASED, released);
 }
 static inline int HandsFree(const AvatarInventory* inventory) { return inventory->handItem == 0 ||
-    inventory->handItem == ITEM_THWARK; }
+    inventory->handItem == AVATAR_ITEM_THWARK; }
 static inline int HasGuise_RoamStandardInput(const AvatarInventory* inventory) { return inventory->guise != 0; }
 static inline int NoAttack() { return (gLevels[gWorld->setup->level].flags >> 8) & 1; }     // LEVEL_NO_ATTACK
 static inline int WasShownEnough(CGameMgr* game, int hint)
@@ -119,11 +116,11 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
         hint = HINT_TELESCOPE;
     } else if (HandsFree(self->avatar->inventory)
                && CAvatar__FindTarget(self->avatar, kClass_Device, DEVICE_SHRINE, &self->avatar->usedDevice, 1.5f, Rad(90.0f), 0, 1.0f)
-               && (((CDevice*)self->avatar->usedDevice)->id & self->avatar->inventory->slots[ITEM_TIKI].flags) &&
+               && (((CDevice*)self->avatar->usedDevice)->id & self->avatar->inventory->slots[AVATAR_ITEM_TIKI].flags) &&
                    self->mode->onGround) {
         if (CPersistentData__GetInt(&gGame->persistentData, "phase") > 0)
             PersistentData__SetValue(&gGame->persistentData, "shrinevisited", "", gWorld->setup->level, 1);
-        self->avatar->inventory->itemToPlace = ITEM_TIKI;
+        self->avatar->inventory->itemToPlace = AVATAR_ITEM_TIKI;
         hint = HINT_PLACE_TIKI;
         Bind(self->inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, &self->mode->onStartUseShrine);
     } else if (HandsFree(self->avatar->inventory) && AvatarRoamBoomDust__FindBarrel(self->avatar) && self->mode->onGround) {
@@ -137,7 +134,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
     } else if (self->avatar->goReceiver) {
         Bind(self->inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, &self->onSendGo);
         answersEvent = 1;
-    } else if (self->avatar->heldWeapon == WEAPON_MELEE) {
+    } else if (self->avatar->heldWeapon == AVATAR_HOLDS_THWARK) {
         Bind(self->inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, &self->onPressAction);
         if (gGame->guise == 0) Bind(self->inputs, AVATAR_INPUT_L_X, &self->onPressAction, 0, 0);
     } else
@@ -153,7 +150,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
         if (boar && (boar->ts->scriptFlags & 0x10)) hint = HINT_RIDE_BOAR;
     }
     // Within 24 units of the post and at most 10 degrees off.
-    if (gWorld->setup->level == LEVEL_ST1D2 && self->avatar->heldWeapon == WEAPON_BOLAS) {
+    if (gWorld->setup->level == LEVEL_ST1D2 && self->avatar->heldWeapon == AVATAR_HOLDS_BOLAS) {
         if (!self->avatar->grapnelPost) self->avatar->grapnelPost = (CActor*)CActorMgr__FindSimpleByName("Grapnel_Post");
         if (self->avatar->grapnelPost) {
             Vec3f toPost = self->avatar->grapnelPost->pos - self->avatar->pos;
@@ -166,14 +163,14 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
     HintTable__Show(&gGame->hints, hint, hintTime, lockHint);
 
     if (!NoAttack()) {
-        if (self->avatar->heldWeapon == WEAPON_MELEE) {
+        if (self->avatar->heldWeapon == AVATAR_HOLDS_THWARK) {
             Bind(self->inputs, AVATAR_INPUT_Y, AVATAR_INPUT_HELD, &self->onHoldThrow);
             Bind(self->inputs, AVATAR_INPUT_Y, AVATAR_INPUT_PRESSED, &self->onPressThrow);
             Bind(self->inputs, AVATAR_INPUT_Y, AVATAR_INPUT_RELEASED, &self->onReleaseThrow);
             Bind(self->inputs, AVATAR_INPUT_L_Y, AVATAR_INPUT_RELEASED, &self->onReleaseJujuThrow);
             Bind(self->inputs, AVATAR_INPUT_L_Y, AVATAR_INPUT_HELD, &self->onHoldThrow);
             Bind(self->inputs, AVATAR_INPUT_L_Y, AVATAR_INPUT_PRESSED, &self->onPressThrow);
-        } else if (self->avatar->heldWeapon == WEAPON_BOLAS) {
+        } else if (self->avatar->heldWeapon == AVATAR_HOLDS_BOLAS) {
             Bind(self->inputs, AVATAR_INPUT_Y, AVATAR_INPUT_PRESSED, &self->onStartBolaMode2);
             Bind(self->inputs, AVATAR_INPUT_L_Y, AVATAR_INPUT_PRESSED, &self->onStartBolaThrow);
             Bind(self->inputs, AVATAR_INPUT_Y, AVATAR_INPUT_RELEASED, &self->onReleaseBolaMode2);
@@ -181,7 +178,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
             Bind(self->inputs, AVATAR_INPUT_Y, AVATAR_INPUT_HELD, 0);
             Bind(self->inputs, AVATAR_INPUT_L_Y, AVATAR_INPUT_HELD, 0);
         }
-        if (self->avatar->heldWeapon == WEAPON_MELEE) {
+        if (self->avatar->heldWeapon == AVATAR_HOLDS_THWARK) {
             if (self->mode->onGround) {
                 if (self->avatar->charge < 0.25f) {
                     Bind(self->inputs, AVATAR_INPUT_B, AVATAR_INPUT_HELD, &self->onHoldSwing);
@@ -202,7 +199,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
                 Bind(self->inputs, AVATAR_INPUT_L_B, AVATAR_INPUT_PRESSED, &self->onAirAttack);
                 Bind(self->inputs, AVATAR_INPUT_L_B, AVATAR_INPUT_RELEASED, &self->onReleaseAirAttack);
             }
-        } else if (self->avatar->heldWeapon == WEAPON_BOLAS) {
+        } else if (self->avatar->heldWeapon == AVATAR_HOLDS_BOLAS) {
             Bind(self->inputs, AVATAR_INPUT_B, AVATAR_INPUT_PRESSED, &self->onStartBolaThrow);
             Bind(self->inputs, AVATAR_INPUT_B, AVATAR_INPUT_RELEASED, &self->onBolaRelease);
             Bind(self->inputs, AVATAR_INPUT_L_B, AVATAR_INPUT_PRESSED, &self->onStartBolaThrow);
@@ -211,7 +208,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
             Bind(self->inputs, AVATAR_INPUT_L_B, AVATAR_INPUT_HELD, 0);
         } else
             Bind(self->inputs, AVATAR_INPUT_B, AVATAR_INPUT_PRESSED, 0);
-    } else if (self->avatar->inventory->handItem == ITEM_MAGIC_SPHERE) {
+    } else if (self->avatar->inventory->handItem == AVATAR_ITEM_MAGIC_SPHERE) {
         Bind(self->inputs, AVATAR_INPUT_Y, AVATAR_INPUT_PRESSED, &self->onThrowMagicSphere);
         Bind(self->inputs, AVATAR_INPUT_L_Y, AVATAR_INPUT_PRESSED, &self->onThrowMagicSphere);
         Bind(self->inputs, AVATAR_INPUT_B, AVATAR_INPUT_PRESSED, &self->onThrowMagicSphere);
@@ -223,7 +220,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
         Bind(self->inputs, AVATAR_INPUT_L_B, AVATAR_INPUT_PRESSED, 0);
     }
     if (!NoAttack()) {
-        if (self->avatar->heldWeapon == WEAPON_MELEE || self->avatar->heldWeapon == WEAPON_BOLAS) {
+        if (self->avatar->heldWeapon == AVATAR_HOLDS_THWARK || self->avatar->heldWeapon == AVATAR_HOLDS_BOLAS) {
             Bind(self->inputs, AVATAR_INPUT_R, AVATAR_INPUT_PRESSED, &self->onToggleBolas);
             Bind(self->inputs, AVATAR_INPUT_L_R, AVATAR_INPUT_PRESSED, &self->onToggleBolas);
         } else {
@@ -439,7 +436,7 @@ void AvatarRoamStandard::StartBolaThrow()
 void AvatarRoamStandard::StartBolaMode2()
 {
     if (AvatarInput__IsPressed(avatar->input, AVATAR_INPUT_Z)) return;
-    if (CAvatar__HasFlags(avatar, 1)) return;
+    if (CAvatar__HasFlags(avatar, AVATAR_IGNORE_THROW)) return;
     int mode = AvatarGetScriptVarInt(avatar, "bolaMode", TS_THREAD_ANIM2);
     int state = AvatarGetScriptVarInt(avatar, "bolaState", TS_THREAD_ANIM2);
     if (!CAvatar__IsControlEnabled(avatar)) return;
@@ -466,7 +463,7 @@ void AvatarRoamStandard::OnBolaRelease() { AvatarRoamStandard__ReleaseBolas(this
 
 void AvatarRoamStandard::OnBolaReleaseAlt()
 {
-    if (CAvatar__HasFlags(avatar, 1)) CAvatar__ClearFlags(avatar, 1);
+    if (CAvatar__HasFlags(avatar, AVATAR_IGNORE_THROW)) CAvatar__ClearFlags(avatar, 1);
     else AvatarRoamStandard__ReleaseBolas(this, 1);
 }
 
@@ -523,8 +520,8 @@ void AvatarRoamStandard__ReleaseBolas(AvatarRoamStandard* self, int alternative)
 // Y released: throws the bolas that swing in bolaMode 2. The swing is dropped when the game is paused, or without control or health.
 void AvatarRoamStandard::ReleaseBolaMode2()
 {
-    if (CAvatar__HasFlags(this->avatar, 1)) {
-        CAvatar__ClearFlags(this->avatar, 1);
+    if (CAvatar__HasFlags(this->avatar, AVATAR_IGNORE_THROW)) {
+        CAvatar__ClearFlags(this->avatar, AVATAR_IGNORE_THROW);
         return;
     }
     if (gTime.mode == Clock::kPaused || !CAvatar__IsControlEnabled(this->avatar)) {

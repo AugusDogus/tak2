@@ -59,7 +59,7 @@ struct TrickHold {
     F32 time;                           // seconds that the trick has lasted
     Vec3f from;                         // 0x08, degrees
     Vec3f to;                           // 0x14
-    S32 feathers;                       // 0x20, AvatarTrickTracker::unk_4C at the start
+    S32 feathers;                       // 0x20, AvatarTrickTracker::feathersCollected at the start
     GP(TrickHold) next;                 // 0x24
 };
 SIZE_CHECK(TrickHold, 0x28);

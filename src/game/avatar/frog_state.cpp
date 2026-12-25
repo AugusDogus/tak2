@@ -134,14 +134,14 @@ void AvatarRoamFrog::Begin()
 {
     AvatarItemUse__Begin(&animalForm, "AnmlBoundFr");
     CAvatar* owner = avatar;
-    footBones[1] = owner->rightFootBone;
-    footBones[0] = owner->leftFootBone;
+    savedFootBones[1] = owner->rightFootBone;
+    savedFootBones[0] = owner->leftFootBone;
     CActor__FindBoneId(owner, "footLeft", &owner->leftFootBone);
     CActor__FindBoneId(avatar, "footRight", &avatar->rightFootBone);
     AvatarModeRoam* roam = mode;
     CAvatar* feet = avatar;
-    footBones[2] = roam->toesLeftBone;
-    footBones[3] = roam->toesRightBone;
+    savedFootBones[2] = roam->toesLeftBone;
+    savedFootBones[3] = roam->toesRightBone;
     U8 left = feet->leftFootBone, right = feet->rightFootBone;
     roam->toesLeftBone = left;
     roam->toesRightBone = right;
@@ -171,10 +171,10 @@ void AvatarRoamFrog::Step(F32 dt)
     if (tonguePhase != TONGUE_SWING) AvatarRoamState::Step(dt);
 }
 
-static inline void SetStick(AvatarRoamFrog* self, int moving, float speed)
+static inline void FixSpeed(AvatarRoamFrog* self, int fixed, float speed)
 {
-    self->moving = moving;
-    self->stickSpeed = speed;
+    self->speedFixed = fixed;
+    self->fixedSpeed = speed;
 }
 static inline void SetGoalSpeed(AvatarModeRoam* mode, int speedMode, float speed)
 {
@@ -210,7 +210,7 @@ void AvatarRoamFrog::AfterSteps()
                 tonguePhase = TONGUE_RELEASE;
             }
         }
-        SetStick(this, 1, 0.0f);
+        FixSpeed(this, 1, 0.0f);
         break;
     case TONGUE_ATTACHED:
         arm = avatar->pos - target;
@@ -235,7 +235,7 @@ void AvatarRoamFrog::AfterSteps()
         speed = -1e-6f;
         limit = 0.0f;
         moveSpeed = 7.5f;
-        SetStick(this, 1, 7.5f);
+        FixSpeed(this, 1, 7.5f);
         SetGoalSpeed(mode, 0, 7.5f);
         Vec3f d = target - avatar->pos;
         if (LenSq(d) < 1.0f) tonguePhase = TONGUE_RELEASE;
@@ -271,7 +271,7 @@ void AvatarRoamFrog::AfterSteps()
         avatar->vel = (place - avatar->pos) * (1.2f / dt);
         float v = LenXZ(avatar->vel);
         moveSpeed = v;
-        SetStick(this, 1, v);
+        FixSpeed(this, 1, v);
         SetGoalSpeed(mode, 0, v);
         avatar->pos = place;
         mode->groundPos = place;
@@ -302,10 +302,10 @@ void AvatarRoamFrog::AfterSteps()
 void AvatarRoamFrog::End()
 {
     AvatarItemUse__End(&animalForm);
-    avatar->rightFootBone = footBones[1];
-    avatar->leftFootBone = footBones[0];
-    U8 left = footBones[2];
-    U8 right = footBones[3];
+    avatar->rightFootBone = savedFootBones[1];
+    avatar->leftFootBone = savedFootBones[0];
+    U8 left = savedFootBones[2];
+    U8 right = savedFootBones[3];
     AvatarModeRoam* roam = mode;
     roam->toesLeftBone = left;
     roam->toesRightBone = right;

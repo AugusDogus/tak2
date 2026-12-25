@@ -145,7 +145,7 @@ enum AvatarHealthState {
 
 // CAvatar::avatarFlags
 enum AvatarFlags {
-    AVATAR_IGNORE_ATTACK = 0x1              // after a catapult: the attack buttons do nothing until one is released
+    AVATAR_IGNORE_THROW = 0x1               // after a catapult: Y does nothing until it is released once
 };
 
 // The avatar, Tak (type string "Avatar", the C is by analogy). Everything it can do is in its modes.
@@ -174,8 +174,8 @@ public:
     GP(AvatarInput) input;              // 0x330
     Vec3f center;                       // 0x334, of the box, in the space of the avatar
     Vec3f worldCenter;                  // 0x340
-    Vec3f feet;                         // 0x34C, world space
-    Vec3f feetOffset;                   // 0x358, in the space of the avatar
+    Vec3f spinePos;                     // 0x34C, bone "spine1" in world space
+    Vec3f spineOffset;                  // 0x358, in the space of the avatar
     S32 forceAnimation;                 // 0x364, run the animation step also if nothing moves
     S32 inWorld;                        // 0x368, the frame is skipped if it is 0
     F32 yaw;                            // 0x36C, Avatar__SetHeading, radians
@@ -191,7 +191,7 @@ public:
     GP(LazyValueBase) ceilingHeight;    // 0x3C8, F32
     GP(LazyValueBase) inWater;          // 0x3CC, S32
     GP(LazyValueBase) waterHeight;      // 0x3D0, F32
-    GP(LazyValueBase) waterMaterial;    // 0x3D4, S32
+    GP(LazyValueBase) waterPool;        // 0x3D4, S32, number of the water pool, -1 for none
     GP(LazyValueBase) mount;            // 0x3D8, CActor*, creature or vehicle to ride on
     GP(LazyValueBase) mountShape;       // 0x3DC, void*, its oriented box
     GP(LazyValueBase) control;          // 0x3E0, S32, the player controls the movement
@@ -238,7 +238,7 @@ public:
     S32 powerEffect;                    // 0x6104, id of an Emitter, while a power can be used
     S32 powerSound;                     // 0x6108, loop
     F32 powerSoundVolume;               // 0x610C
-    S32 squirrelCounts[15];             // 0x6110
+    S32 squirrelCounts[15];             // 0x6110, these two are only cleared
     S32 chickenCounts[15];              // 0x614C
     S32 hotFootEffects[2];              // 0x6188, ids of Emitters
     Vec3f safePos[20];                  // 0x6190, places to return to, the first one is the spawn point
@@ -284,7 +284,7 @@ public:
     S32 cameraRequest;                  // 0x64B4
     F32 targetYaw;                      // 0x64B8, of the object found for an action
     Vec3f targetPos;                    // 0x64BC
-    Vec3f transitionGoal;               // 0x64C8, where a move of the interact mode begins
+    Vec3f transitionGoal;               // 0x64C8, where the smooth transition of the interact mode ends
     GP(CActor) nearestPickup;           // 0x64D4, becomes `carried` when the avatar takes it
     GP(CActor) carried;                 // 0x64D8
     GP(CActor) usedDevice;              // 0x64DC, CDevice that was found for an action
@@ -415,7 +415,7 @@ public:
 SIZE_CHECK(CAvatar, 0x6758);
 OFFSET_CHECK(CAvatar, footprints, 0x200);
 #ifdef UNIT_COPIES       // see game/unit.h
-inline Vec3f* CAvatar::GetPosition() { return &feet; }
+inline Vec3f* CAvatar::GetPosition() { return &spinePos; }
 inline const Vec3f& CAvatar::GetPos() { return CActor::pos; }
 inline void* CAvatar::GetShape() { return GetBox(); }
 inline const Vec3f& CAvatar::GetVel() { return vel; }

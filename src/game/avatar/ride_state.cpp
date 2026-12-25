@@ -115,8 +115,8 @@ void AvatarRideState::Begin()
         if (mover->actorType == ACTOR_BOAR || mover->actorType == ACTOR_RHINO) {
             hasActionAnimation = 1;
             // The thwark goes into the hand.
-            AvatarInventory__AddItem(avatar->inventory, ITEM_THWARK, 0, 1.0f);
-            AvatarInventory__TakeInHand(avatar->inventory, ITEM_THWARK, 0);
+            AvatarInventory__AddItem(avatar->inventory, AVATAR_ITEM_THWARK, 0, 1.0f);
+            AvatarInventory__TakeInHand(avatar->inventory, AVATAR_ITEM_THWARK, 0);
         }
     }
     FollowCamera__SetFlags((FollowCamera*)CameraStack__Find(&gCameraMgr->stack, kFollowCam), kFollowSwingBehind);

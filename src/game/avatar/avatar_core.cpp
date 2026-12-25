@@ -201,7 +201,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     self->rot.SetIdentity();
     ZeroVec(self->vel);
     ZeroVec(self->angVel);
-    self->feetOffset.Set(0.0f, 0.0f, 0.0f);
+    self->spineOffset.Set(0.0f, 0.0f, 0.0f);
     self->avatarFlags = 0;
     self->tripFlags = 0;
     self->scriptSound = 0;
@@ -238,14 +238,14 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     self->unk_6334 = 1.0f;
     self->unk_6338 = 1.0f;
     if (CActor__FindBoneId(self, "spine1", &self->spineBone)) {
-        self->feetOffset = CActor__GetBoneStartModelPos(self, self->spineBone);
+        self->spineOffset = CActor__GetBoneStartModelPos(self, self->spineBone);
         // A default if the bone is not where it should be.
-        const Vec3f& offset = self->feetOffset;
+        const Vec3f& offset = self->spineOffset;
         if (__builtin_fabsf(offset.x) >= 0.1f || __builtin_fabsf(offset.z) >= 0.1f || offset.y > 0.8f || offset.y < 0.2f)
-            self->feetOffset.Set(0.0f, 0.39561f, -0.0186f);
+            self->spineOffset.Set(0.0f, 0.39561f, -0.0186f);
     } else {
         self->spineBone = 0xFF;
-        ZeroVec(self->feetOffset);
+        ZeroVec(self->spineOffset);
     }
     self->charge = 0.0f;
     self->tetherTarget = 0;
@@ -672,7 +672,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         break;
     }
     case 0x22:
-        tripFlags |= 1;
+        tripFlags |= AVATAR_TRIP_WIRE;
         break;
     case EVENT_ACTOR_REMOVED:
         if (sender == carried) {

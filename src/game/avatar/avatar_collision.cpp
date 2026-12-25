@@ -116,7 +116,7 @@ int CAvatar::ResolveContact(CActor* other, Contact* contact, int arg)
         }
         pos += normal * push;
         worldCenter = center * rot + pos;
-        feet = feetOffset * rot + pos;
+        spinePos = spineOffset * rot + pos;
         return kContactResolved;
     }
     return result;

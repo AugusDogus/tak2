@@ -32,11 +32,11 @@ CollisionInterface* AvatarRoamState::GetCollision(CStageEntity* other) { return 
 int AvatarRoamState::ResolveContact(CActor* other, Contact* contact, int arg) { return AvatarModeRoam__ResolveContact(mode, other, contact, arg); }
 void AvatarRoamState::Touch(CActor* other, Contact* contact) { AvatarModeRoam__Touch(mode, other, contact); }
 
-// The shape of the actor that the avatar stands on, or 0.
+// The shape of the actor that the avatar does not collide with (CAvatar::noCollide), or 0.
 ActorInterface* AvatarRoamState::GetIgnoredInterface()
 {
-    CActor* ground = CAvatar__GetNoCollideActor(avatar);
-    if (ground) return ground->collision;
+    CActor* other = CAvatar__GetNoCollideActor(avatar);
+    if (other) return other->collision;
     return 0;
 }
 
@@ -72,7 +72,7 @@ void AvatarRoamState::OnStick(float x, float y)
 
 // Sets the goal of the mode from the stick. With most cameras the avatar turns to the direction of the stick as seen on the
 // screen; with the others x turns it and y moves it forward. Up to NoSpeedThreshold the stick only turns the avatar.
-// While moving is set, the avatar turns no more and keeps stickSpeed. Script flag 0x8000 lets the stick only turn the avatar,
+// While speedFixed is set, the avatar turns no more and keeps fixedSpeed. Script flag 0x8000 lets the stick only turn the avatar,
 // with 0x1000 it does nothing.
 void AvatarRoamState__SteerFromStick(AvatarRoamState* self, float x, float y, float maxSpeed)
 {
@@ -81,9 +81,9 @@ void AvatarRoamState__SteerFromStick(AvatarRoamState* self, float x, float y, fl
     if (gWorld->setup->level == LEVEL_D_VINE) y = 0.0f;
     if (!Avatar__AreInputAxesNearZero(x, y) && camera) view = camera->stack.CurrentId();
     if (view == kSpectatorCam && gWorld->setup->level == LEVEL_DRMTWR) y = fabsf(x) * -0.09f;
-    if (self->moving) {
+    if (self->speedFixed) {
         SetYaw(self->mode, 3, 0.0f);
-        SetSpeed(self->mode, 0, self->stickSpeed);
+        SetSpeed(self->mode, 0, self->fixedSpeed);
     } else if (view == kBanjoCam || view == kSpectatorCam || view == kLinkCam || view == kFollowCam || view == kFixedCam ||
                view == kUserCam || view == kSidePathCam || view == kStickCam) {
         if (!(self->avatar->ts->scriptFlags & 0x1000)) {

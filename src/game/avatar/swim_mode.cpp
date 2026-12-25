@@ -32,13 +32,11 @@ enum {
     WATER_EFFECT_SPLASH = 2
 };
 
-enum { ITEM_NOT_IN_WATER = 0x80 };  // AvatarItemDef::flags: put away when the avatar starts to swim
-
 // What Save writes.
 struct SwimRecord {
-    Vec3f velocity;
+    Vec3f thrust;
     Vec3f acceleration;         // 0x0C
-    Vec3f oldFeet;              // 0x18
+    Vec3f oldSpinePos;                  // 0x18
     Vec3f unk_5A0;              // 0x24
     Vec3f anchor;               // 0x30
     Vec3f unk_5F8;              // 0x3C
@@ -50,15 +48,15 @@ struct SwimRecord {
     F32 spring;
     F32 rise;                   // 0x60
     F32 drag;
-    F32 minSpeedSq;
-    F32 stopSpeedSq;
+    F32 dragStartSpeedSq;
+    F32 dragStopSpeedSq;
     F32 depth;                  // 0x70
     S32 state;
     S32 buoyancy;
     S32 yawInput;               // the bits of the F32
     U32 yawIsTarget : 1;        // 0x80
-    U32 diving : 1;
-    U32 underWater : 1;
+    U32 swimming : 1;
+    U32 atSurface : 1;
     U32 dragStep : 1;
     U32 wasDragStep : 1;
 };
@@ -96,10 +94,10 @@ int AvatarModeSwim::AcceptsStart(Vec3f* pos, float heading)
     return deep;
 }
 
-// Puts the avatar where its feet are.
-static inline void PlaceAtFeet_SwimMode(CAvatar* avatar)
+// Puts the avatar where its spine is.
+static inline void PlaceBySpine_SwimMode(CAvatar* avatar)
 {
-    avatar->CActor::pos = avatar->feet - avatar->feetOffset * avatar->rot;
+    avatar->CActor::pos = avatar->spinePos - avatar->spineOffset * avatar->rot;
 }
 
 // Puts the avatar into the water at pos, at the neutral depth, and starts to swim under water.
@@ -111,16 +109,16 @@ void AvatarModeSwim::Place(Vec3f* pos, float heading)
     avatar->OnMoved();
     F32 height;
     avatar->waterHeight->Get(&height);
-    avatar->feet.Set(pos->x, height - tuning.depths->NeutralSurfaceDepth, pos->z);
-    PlaceAtFeet_SwimMode(avatar);
+    avatar->spinePos.Set(pos->x, height - tuning.depths->NeutralSurfaceDepth, pos->z);
+    PlaceBySpine_SwimMode(avatar);
     ZeroVec(avatar->vel);
     ZeroVec(avatar->angVel);
     Vec3f& a = anchor;
-    a = avatar->feet;
+    a = avatar->spinePos;
     a.y = height - depth;
     diveStarted = 0;
     next = &submerged;
-    next->Place(&avatar->feet, heading);
+    next->Place(&avatar->spinePos, heading);
 }
 
 // In the water: not if the lower end of the lying body is above the surface, not where it is too shallow (WadeEnterDepth to start,
@@ -140,7 +138,7 @@ int AvatarModeSwim::WantsControl()
         F32 floor;
         avatar->floorHeight->Get(&floor);
         float deep = surface - floor;
-        if (deep < (diving ? tuning.depths->WadeExitDepth : tuning.depths->WadeEnterDepth)) return 0;
+        if (deep < (swimming ? tuning.depths->WadeExitDepth : tuning.depths->WadeEnterDepth)) return 0;
         F32 ceiling;
         avatar->ceilingHeight->Get(&ceiling);
         if (ceiling > surface) return 1;
@@ -149,7 +147,7 @@ int AvatarModeSwim::WantsControl()
         avatar->ceilingHeight->Get(&ceiling);
         if (!(ceiling < avatar->CActor::pos.y + 20.0f)) return 0;
     }
-    return diving;
+    return swimming;
 }
 
 // Will the manager delete it?
@@ -159,12 +157,12 @@ static inline bool IsRemoved(const CActor* actor) { return actor->dying != 0 && 
 // 1 per second, else a quiet one.
 AvatarState* AvatarModeSwim::Begin()
 {
-    diving = 1;
+    swimming = 1;
     dragStep = 0;
     AvatarInventory* inventory = avatar->inventory;
-    if (inventory->defs[inventory->handItem].flags & ITEM_NOT_IN_WATER) AvatarInventory__ClearHand(inventory, 0);
+    if (inventory->defs[inventory->handItem].flags & AVATAR_ITEM_NOT_IN_WATER) AvatarInventory__ClearHand(inventory, 0);
     inventory = avatar->inventory;
-    if (inventory->defs[inventory->guise].flags & ITEM_NOT_IN_WATER) AvatarInventory__UseItem(inventory, inventory->guise, 0, 1.0f);
+    if (inventory->defs[inventory->guise].flags & AVATAR_ITEM_NOT_IN_WATER) AvatarInventory__UseItem(inventory, inventory->guise, 0, 1.0f);
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     const Mtx33& rot = avatar->rot;
     Vec3f v;
@@ -184,14 +182,14 @@ AvatarState* AvatarModeSwim::Begin()
     buoyancy = SWIM_ENTERED;
     avatar->waterHeight->Get(&surfaceHeight);
     atSurface = buoyancy == SWIM_ENTERED ||
-                 (buoyancy == SWIM_FREE && surfaceHeight - avatar->feet.y < tuning.depths->BobThreshold);
-    avatar->waterMaterial->Get(&pool);
+                 (buoyancy == SWIM_FREE && surfaceHeight - avatar->spinePos.y < tuning.depths->BobThreshold);
+    avatar->waterPool->Get(&pool);
     if (pool != WATER_NONE) poolLevel = Water__GetPoolLevel(gWater, pool);
     levelChange = 0.0f;
     wantedPitch = pitch;
     yawIsTarget = 0;
     yawInput = 0.0f;
-    ZeroVec(velocity);
+    ZeroVec(thrust);
     diveStarted = 0;
     Vec3f hit;
     int pool = AvatarModeSwim__FindSurfacePoint(this, &hit);
@@ -237,7 +235,7 @@ AvatarState* AvatarModeSwim::Begin()
 void AvatarModeSwim::End()
 {
     state->End();
-    diving = 0;
+    swimming = 0;
     CAvatar__SetNoCollideActor(avatar, 0);
     Vec3f hit;
     int pool = AvatarModeSwim__FindSurfacePoint(this, &hit);
@@ -250,7 +248,7 @@ void AvatarModeSwim::End()
     buoyancy = SWIM_FREE;
 }
 
-// The surface state while the avatar is at the surface (that is what underWater says) and no dive has begun (diveStarted).
+// The surface state while the avatar is at the surface (that is what atSurface says) and no dive has begun (diveStarted).
 AvatarState* AvatarModeSwim::Continue()
 {
     if (!atSurface || diveStarted) next = &submerged;
@@ -269,30 +267,30 @@ void AvatarModeSwim__TrackWaterLevel(AvatarModeSwim* self)
 {
     if (self->pool == WATER_NONE) return;
     S32 value;
-    self->avatar->waterMaterial->Get(&value);
+    self->avatar->waterPool->Get(&value);
     int pool = value;
     if (pool == self->pool) self->levelChange = Water__GetPoolLevel(gWater, pool) - self->poolLevel;
 }
 
-// Start of a time step: the acceleration from the wanted velocity in body space, with separate drag forward and across, and the
+// Start of a time step: the acceleration from the thrust in body space, less a drag that differs forward and across, and the
 // lift, which is never less than minus the gravity.
 void AvatarModeSwim__BeginStep(AvatarModeSwim* self)
 {
     float dt = gTime.dt;
     self->oldPitch = self->pitch;
-    self->oldFeet = self->avatar->feet;
+    self->oldSpinePos = self->avatar->spinePos;
     self->wasDragStep = self->dragStep;
     Vec3f v = self->avatar->stepVel;
     if (WindMgr__CollectActive(0, 1) && !IsZero(dt, 1.0f)) {
         Vec3f wind(0.0f, 0.0f, 0.0f);   // not used afterwards
         WindMgr__TransformForces(0, 0);
-        WindMgr__ApplyForces(&self->oldFeet, &wind, 1);
+        WindMgr__ApplyForces(&self->oldSpinePos, &wind, 1);
     }
     v = MulRows(v, self->avatar->stepRot);
     Vec3f slowed = v * Mat33(Vec3f(self->drag, self->drag, self->forwardDrag));
-    self->acceleration = self->velocity - slowed;
+    self->acceleration = self->thrust - slowed;
     self->acceleration = self->acceleration * self->avatar->stepRot;
-    float depth = self->surfaceHeight - Y(self->oldFeet);
+    float depth = self->surfaceHeight - Y(self->oldSpinePos);
     float lift = 0.0f;
     if ((U32)self->buoyancy & SWIM_BUOYANT) {
         if (depth < self->tuning.depths->BobThreshold)
@@ -360,13 +358,13 @@ void AvatarModeSwim__Step(AvatarModeSwim* self, float dt)
         self->avatar->vel += pull * dt;
         step = self->avatar->vel * dt;
     }
-    self->avatar->feet = self->oldFeet + step;
-    AddY(self->avatar->feet, self->levelChange);
-    PlaceAtFeet_SwimMode(self->avatar);
+    self->avatar->spinePos = self->oldSpinePos + step;
+    AddY(self->avatar->spinePos, self->levelChange);
+    PlaceBySpine_SwimMode(self->avatar);
 }
 
-// End of a time step: finds the surface again. Out of the water it is taken to be as far above the feet as before (at least
-// SurfaceThreshold). Also ends SWIM_DIVING when the avatar is deep enough or rises.
+// End of a time step: finds the surface again. Out of the water it is taken to be `depth` (3) above the spine, or a little more than
+// SurfaceThreshold if that is larger. Also ends SWIM_DIVING when the avatar is deep enough or rises.
 void AvatarModeSwim__EndStep(AvatarModeSwim* self, float dt)
 {
     S32 wet;
@@ -374,31 +372,32 @@ void AvatarModeSwim__EndStep(AvatarModeSwim* self, float dt)
     if (wet) {
         self->avatar->waterHeight->Get(&self->surfaceHeight);
     } else {
-        float y = self->avatar->feet.y;
+        float y = self->avatar->spinePos.y;
         self->surfaceHeight = y + Max(self->depth, self->tuning.depths->SurfaceThreshold + 0.01f);
     }
-    float depth = self->surfaceHeight - self->avatar->feet.y;
+    float depth = self->surfaceHeight - self->avatar->spinePos.y;
     if (self->buoyancy == SWIM_DIVING && (depth > self->tuning.depths->SurfaceThreshold || self->avatar->vel.y > 0.0f))
         self->buoyancy = SWIM_FREE;
     self->atSurface = self->buoyancy == SWIM_ENTERED ||
                        (self->buoyancy == SWIM_FREE && depth < self->tuning.depths->BobThreshold);
     Vec3f& a = self->anchor;
-    a = self->avatar->feet;
+    a = self->avatar->spinePos;
     if (depth < self->depth) a.y = self->surfaceHeight - self->depth;
-    self->avatar->waterMaterial->Get(&self->pool);
+    self->avatar->waterPool->Get(&self->pool);
     if (self->pool != WATER_NONE) self->poolLevel = Water__GetPoolLevel(gWater, self->pool);
     self->levelChange = 0.0f;
 }
 }
 
-// Loses health, cries out and plays the pain animation, unless the avatar is dead or was just put back.
-void AvatarModeSwim::Hit(const Vec3f& pos, const Vec3f& dir, float up, float power, int kind, int a, int b)
+// Loses health, cries out and sends the animation script swimCommand 3, unless the avatar is dead or was just put back. At the
+// surface 3 is the jump; what the script does with it under water is not known.
+void AvatarModeSwim::Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b)
 {
-    enum { HEALTH_LOW = 2, ANIM_RESPAWNED = 0x3700, SWIM_COMMAND_HURT = 3 };
+    enum { HEALTH_LOW = 2, ANIM_RESPAWNED = 0x3700, SWIM_COMMAND_HIT = 3 };
     if (avatar->healthState <= HEALTH_LOW && avatar->ts->threads[0]->label != ANIM_RESPAWNED) {
-        CAvatar__AdjustHealth(avatar, -power);
+        CAvatar__AdjustHealth(avatar, -damage);
         PlayHitVoiceOver(avatar);
-        CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_COMMAND_HURT, 0);
+        CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_COMMAND_HIT, 0);
     }
 }
 
@@ -414,7 +413,7 @@ void AvatarModeSwim::ComputeWater()
     wet = Water__FindSurfaceNear(&avatar->worldCenter, &height, &pool, &flow, floor, ceiling);
     avatar->inWater->Set(&wet);
     avatar->waterHeight->Set(&height);
-    avatar->waterMaterial->Set(&pool);
+    avatar->waterPool->Set(&pool);
     avatar->waterFlow->Set(&flow);
 }
 
@@ -465,16 +464,16 @@ int Water__FindSurfaceNear(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, floa
     return found;
 }
 
-// The step of an avatar that is only slowed down, by a drag that grows with the square of the speed. Returns 0 for a slow avatar:
-// below minSpeedSq, with force (the last step was such a step) below stopSpeedSq.
-int AvatarModeSwim__DragStep(AvatarModeSwim* self, Vec3f* wanted, float dt, Vec3f* step, Vec3f* vel, int force)
+// The step of an avatar that is only slowed down, by a drag that grows with the square of the speed. Returns 0 for a slow avatar,
+// which takes an ordinary step: below dragStartSpeedSq, or below dragStopSpeedSq if the last step was a drag step too (goesOn).
+int AvatarModeSwim__DragStep(AvatarModeSwim* self, Vec3f* start, float dt, Vec3f* step, Vec3f* vel, int goesOn)
 {
-    float speedSq = LenSq(*wanted);
-    if (speedSq < self->stopSpeedSq || (!force && speedSq < self->minSpeedSq)) return 0;
+    float speedSq = LenSq(*start);
+    if (speedSq < self->dragStopSpeedSq || (!goesOn && speedSq < self->dragStartSpeedSq)) return 0;
     float k = sqrtf(speedSq) * self->tuning.depths->SubmergedLateralDrag * dt;
     float r = sqrtf(k + 0.25f) - 0.5f;
     if (IsZero(k, r)) return 0;
-    *vel = *wanted * (r / k);
+    *vel = *start * (r / k);
     *step = *vel * dt;
     return 1;
 }
@@ -505,9 +504,9 @@ int AvatarModeSwim::Save(void* data, int save)
 {
     SwimRecord* record = (SwimRecord*)data;
     if (save) {
-        record->velocity = velocity;
+        record->thrust = thrust;
         record->acceleration = acceleration;
-        record->oldFeet = oldFeet;
+        record->oldSpinePos = oldSpinePos;
         record->unk_5A0 = unk_5A0;
         record->anchor = anchor;
         record->unk_5F8 = unk_5F8;
@@ -519,23 +518,23 @@ int AvatarModeSwim::Save(void* data, int save)
         record->spring = spring;
         record->rise = rise;
         record->drag = drag;
-        record->minSpeedSq = minSpeedSq;
-        record->stopSpeedSq = stopSpeedSq;
+        record->dragStartSpeedSq = dragStartSpeedSq;
+        record->dragStopSpeedSq = dragStopSpeedSq;
         record->depth = depth;
         record->state = AvatarModeSwim__GetStateIndex(this);
         record->buoyancy = buoyancy;
         record->yawInput = *(S32*)&yawInput;
         record->yawIsTarget = yawIsTarget;
-        record->diving = diving;
-        record->underWater = atSurface;
+        record->swimming = swimming;
+        record->atSurface = atSurface;
         record->dragStep = dragStep;
         record->wasDragStep = wasDragStep;
     } else {
         Begin();
         AvatarModeSwim__SetStateIndex(this, record->state);
-        velocity = record->velocity;
+        thrust = record->thrust;
         acceleration = record->acceleration;
-        oldFeet = record->oldFeet;
+        oldSpinePos = record->oldSpinePos;
         unk_5A0 = record->unk_5A0;
         anchor = record->anchor;
         unk_5F8 = record->unk_5F8;
@@ -547,14 +546,14 @@ int AvatarModeSwim::Save(void* data, int save)
         spring = record->spring;
         rise = record->rise;
         drag = record->drag;
-        minSpeedSq = record->minSpeedSq;
-        stopSpeedSq = record->stopSpeedSq;
+        dragStartSpeedSq = record->dragStartSpeedSq;
+        dragStopSpeedSq = record->dragStopSpeedSq;
         depth = record->depth;
         buoyancy = record->buoyancy;
         *(S32*)&yawInput = record->yawInput;
         yawIsTarget = record->yawIsTarget;
-        diving = record->diving;
-        atSurface = record->underWater;
+        swimming = record->swimming;
+        atSurface = record->atSurface;
         dragStep = record->dragStep;
         wasDragStep = record->wasDragStep;
     }

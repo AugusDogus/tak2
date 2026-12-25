@@ -647,7 +647,7 @@ int AvatarModeRope__GetSwingState(AvatarModeRope* self)
 }
 
 // Damage while the avatar hangs on the rope. A deadly hit makes it jump off.
-void AvatarModeRope::Hit(const Vec3f& pos, const Vec3f& dir, float up, float power, int kind, int a, int b)
+void AvatarModeRope::Hit(const Vec3f& pos, const Vec3f& dir, float speed, float damage, int kind, int a, int b)
 {
     if (avatar->healthState > 2) return;
     switch (kind) {
@@ -666,11 +666,11 @@ void AvatarModeRope::Hit(const Vec3f& pos, const Vec3f& dir, float up, float pow
     default:
         return;
     }
-    if (!(avatar->health - power > 0.0f)) {
+    if (!(avatar->health - damage > 0.0f)) {
         regrabDelay = 10.0f;
         state.JumpOff();
     } else {
-        CAvatar__AdjustHealth(avatar, -power);
+        CAvatar__AdjustHealth(avatar, -damage);
         CAvatar__Say(avatar, "hit_grunt", 1.0f);
     }
 }
@@ -749,7 +749,7 @@ AvatarRopeState::AvatarRopeState(CAvatar* avatar, AvatarModeRope* mode)
       mode(mode),
       onJumpOff(this, &AvatarRopeState::JumpOff),
       onStartSwing(this, &AvatarRopeState::StartSwing),
-      onStopReleased(this, &AvatarRopeState::StopReleased),
+      onStopSwing(this, &AvatarRopeState::StopSwing),
       onButtonB(this, &AvatarRopeState::OnButtonB),
       onClimb(this, &AvatarRopeState::Climb),
       onUnusedHandlerA(this, &AvatarRopeState::UnusedHandlerA),
@@ -768,7 +768,7 @@ void AvatarRopeState::Init()
     AvatarInputMap& map = inputs;
     map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &onJumpOff;
     map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &onStartSwing;
-    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_RELEASED] = &onStopReleased;
+    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_RELEASED] = &onStopSwing;
     map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &onButtonB;
     map.stick = &onClimb;
 }
@@ -784,7 +784,7 @@ void AvatarRopeState::Begin()
     swinging = swings;
     jumpingOff = 0;
     gear = ROPE_GEAR_IDLE;
-    avatar->tripFlags &= ~4;
+    avatar->tripFlags &= ~AVATAR_TRIP_ROPE;
     Sfx__Play3DDefault("grab_object", avatar, 0);
 }
 
@@ -799,7 +799,7 @@ void AvatarRopeState::BeginStep()
     CAvatar* a = avatar;
     int anim = CurrentAnimation(a);
     if (jumpingOff) {
-        a->tripFlags |= 4;
+        a->tripFlags |= AVATAR_TRIP_ROPE;
         anim = ANIM_ROPE_JUMP_OFF;
     } else if (swinging) {
         anim = ANIM_ROPE_SWING;

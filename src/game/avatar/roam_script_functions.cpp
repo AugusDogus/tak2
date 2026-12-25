@@ -252,8 +252,8 @@ void AvatarModeRoam::OverrideZVel(int thread)
 {
     float speed = ts_PopFloat(avatar->ts, thread);
     AvatarRoamState* state = this->state;
-    state->stickSpeed = speed;
-    state->moving = 1;
+    state->fixedSpeed = speed;
+    state->speedFixed = 1;
 }
 
 #include "math/plain_calls_end.h"
