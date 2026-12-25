@@ -3,7 +3,6 @@
 #include "game/gfx.h"
 #include "game/engine.h"
 #include "game/sound.h"
-#include "game/inline/placement_new.h"
 
 S32 gMoviesInSubdirs = 0;               // movies lie in directories named by their first letter
 
@@ -19,19 +18,12 @@ static inline int IsAnyButtonPressed()
     return pressed;
 }
 
-extern "C" FmvQueue* FmvQueue__Construct(FmvQueue* self)
-{
-    new (&self->movies) List<FmvEntry>;
-    self->player = 0;
-    return self;
-}
+FmvQueue::FmvQueue() { player = 0; }
 
-extern "C" void FmvQueue__Destroy(FmvQueue* self, int flags)
+FmvQueue::~FmvQueue()
 {
     RenderState__MarkAllDirty();
     RenderState__SetDefaults();
-    self->movies.~List<FmvEntry>();
-    if (flags & 1) ::operator delete(self);
 }
 
 // Opens the player and suspends the game's sound. Returns 0 if the player does not open.

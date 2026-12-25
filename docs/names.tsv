@@ -6243,8 +6243,8 @@ address	name	origin	evidence
 802382F0	PooledArray_MeshVertex__dtor	descriptive	slot 0 of vtable 8037FEC0
 80238360	PooledArray_MeshEdge__dtor	descriptive	slot 0 of vtable 8037FED8
 802383D0	Collide__StaticInit	descriptive	entry in the constructor list, calls Collide__ConstructOrDestroyStatics(1, 0xffff)
-802383FC	FmvQueue__Construct	descriptive, from dbzsagas-decomp (same engine)	
-80238424	FmvQueue__Destroy	descriptive, from dbzsagas-decomp (same engine)	
+802383FC	FmvQueue__ctor	descriptive	constructor
+80238424	FmvQueue__dtor	descriptive	destructor: sets the render state back and deletes the waiting movies
 802384E8	FmvQueue__Open	descriptive	Suspends the game's sound, creates the movie player with the disc error text callback and the current volume; returns 0 if it does not open
 8023857C	FmvQueue__AddMovie	descriptive, from dbzsagas-decomp (same engine)	
 802386CC	FmvQueue__PlayNext	descriptive	Takes the first movie from the queue, plays it to the end, deletes the entry, returns whether another one waits

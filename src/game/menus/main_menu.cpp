@@ -141,14 +141,14 @@ void MainMenu::PlayMovie(const char* name) {
     Hide();
     StreamQueue__Kill(&gSound->music);
     Audio__Pause(gSound, 1);
-    FmvQueue* movies = FmvQueue__Construct((FmvQueue*)::operator new(sizeof(FmvQueue)));
+    FmvQueue* movies = new FmvQueue;
     int done = 0;
     FmvQueue__AddMovie(movies, name, 1);
     FmvQueue__Open(movies, GetDiscErrorText);
     while (!done && FmvQueue__PlayNext(movies, &done))
         ;
     FmvQueue__Close(movies);
-    if (movies) FmvQueue__Destroy(movies, 3);
+    delete movies;
     gGame->moviePlaying = 0;
     const char* track = gLevels[LEVEL_INTRO].music;
     if (strlen(track)) gSound->music.Queue(track, 1, 4.0f, 0.0f);

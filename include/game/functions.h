@@ -6519,8 +6519,6 @@ void TerrainTriangle__SetPart(TerrainTriangle* self, unsigned char part);
 void TriangleCells__Release(TriangleCells* self);
 #endif
 #ifndef OWNS_802383FC
-FmvQueue* FmvQueue__Construct(FmvQueue* self);
-void FmvQueue__Destroy(FmvQueue* self, int flags);
 int FmvQueue__Open(FmvQueue* self, const char* (*errorText)(unsigned error));
 int FmvQueue__AddMovie(FmvQueue* self, const char* name, int skippable);
 int FmvQueue__PlayNext(FmvQueue* self, S32* failed);

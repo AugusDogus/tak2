@@ -90,14 +90,14 @@ int CWorld::Update() {
         if (gGame->idleTime > 30.0f) {
             gGame->moviePlaying = 1;
             StreamQueue__Kill(&gSound->music);
-            FmvQueue* movies = FmvQueue__Construct((FmvQueue*)::operator new(sizeof(FmvQueue)));
+            FmvQueue* movies = new FmvQueue;
             S32 done = 0;
             FmvQueue__AddMovie(movies, gAttractMovies[gGame->nextIdleMovie], 1);
             if (++gGame->nextIdleMovie > 3) gGame->nextIdleMovie = 0;
             FmvQueue__Open(movies, GetDiscErrorText);
             while (!done && FmvQueue__PlayNextIdle(movies, &done)) {}
             FmvQueue__Close(movies);
-            if (movies) FmvQueue__Destroy(movies, 3);
+            delete movies;
             gGame->moviePlaying = 0;
             const char* track = gLevels[LEVEL_INTRO].music;
             if (strlen(track)) gSound->music.Queue(track, 1, 4.0f, 0.0f);

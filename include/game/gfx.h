@@ -719,6 +719,9 @@ class FmvQueue {
 public:
     void* player;                // open while a movie plays
     List<FmvEntry> movies;       // 0x04
+
+    FmvQueue();                  // 0x802383FC
+    ~FmvQueue();                 // 0x80238424, sets the render state back to the defaults
 };
 SIZE_CHECK(FmvQueue, 0x14);
 

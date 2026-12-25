@@ -3203,6 +3203,7 @@ _._8CQueryXZ	CQueryXZ__dtor
 _._8CZipline	CZipline__dtor
 _._8DinkyLap	DinkyLap__dtor
 _._8EzString	EzString__dtor
+_._8FmvQueue	FmvQueue__dtor
 _._8GameMenu	GameMenu__dtor
 _._8HudMeter	HudMeter__dtor
 _._8LightMgr	LightMgr__Destroy
@@ -3591,6 +3592,7 @@ __8CMissileP8ModelRefPC14MissileBodyDefP10MissileDefP6WeaponP6CActorP5Vec3f	CMis
 __8CZipline	CZipline__ctor
 __8DinkyLapiiiUif	DinkyLap__ctor
 __8EzString	EzString__ctor
+__8FmvQueue	FmvQueue__ctor
 __8GameMenu	GameMenu__ctor
 __8HudMeter	HudMeter__ctor
 __8LightMgr	LightMgr__Construct

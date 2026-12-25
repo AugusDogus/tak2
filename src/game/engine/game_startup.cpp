@@ -172,7 +172,7 @@ void CGameMgr::SetMode(int mode)
         currentState = new CardCheckState(this, &setup);
         break;
     case kIntroMovies: {
-        FmvQueue* movies = FmvQueue__Construct((FmvQueue*)Heap_New(sizeof(FmvQueue)));
+        FmvQueue* movies = new FmvQueue;
         S32 done = 0;
         FmvQueue__AddMovie(movies, "thq", 1);
         FmvQueue__AddMovie(movies, "nick", 1);
@@ -182,7 +182,7 @@ void CGameMgr::SetMode(int mode)
         FmvQueue__Open(movies, GetDiscErrorText);
         while (!done && FmvQueue__PlayNext(movies, &done)) {}
         FmvQueue__Close(movies);
-        if (movies) FmvQueue__Destroy(movies, 3);
+        delete movies;
         DefaultFont__Release();
         currentState = new CWorld(this, &setup);
         ClearCardState(&setup);
@@ -196,7 +196,7 @@ void CGameMgr::SetMode(int mode)
         }
         while (gLevels[gLevelRequest.level].flags & LEVEL_IS_MOVIE) {
             DefaultFont__Load("fonts\\karavan");
-            FmvQueue* movies = FmvQueue__Construct((FmvQueue*)Heap_New(sizeof(FmvQueue)));
+            FmvQueue* movies = new FmvQueue;
             S32 done = 0;
             ApplyVolume(&setup);
             if (gLevelRequest.level == LEVEL_TAK2_INTRO) FmvQueue__AddMovie(movies, gLevels[gLevelRequest.level].name, 1);
@@ -205,7 +205,7 @@ void CGameMgr::SetMode(int mode)
             FmvQueue__Open(movies, GetDiscErrorText);
             while (!done && FmvQueue__PlayNext(movies, &done)) {}
             FmvQueue__Close(movies);
-            if (movies) FmvQueue__Destroy(movies, 3);
+            delete movies;
             DefaultFont__Release();
             gLevelRequest.level = gLevels[gLevelRequest.level].next;
             if (gLevelRequest.level == LEVEL_INTRO) ShowTitle(&setup);
