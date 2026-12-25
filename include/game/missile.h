@@ -44,7 +44,7 @@ public:
     Vec3f launchOffset;             // 0x50
     F32 speed;                      // 0x5C
     S32 addOwnerVelocity;           // 0x60
-    Vec3f unk_064;
+    Vec3f unk_064;                  // never read, as unk_0E0
     MissileBodyDef body;            // 0x70
     MissileDef missile;             // 0x78
     F32 unk_0E0;
@@ -103,9 +103,9 @@ public:
     GP(CPickup) carried;            // 0x3C4, thrown pickup that moves with the missile
     char unk_3C8[0xC];
     Flags passLayers;               // 0x3D4, layers that it passes through
-    S32 unk_3D8;
+    S32 unk_3D8;                    // set to 1, never read
     GP(CActor) target;              // 0x3DC
-    Vec3f unk_3E0;
+    Vec3f unk_3E0;                  // set to 0, never read
     char unk_3EC[0x30];
     F32 waterHeight;                // 0x41C
     GP(Light) trailLight;           // 0x420

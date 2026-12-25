@@ -89,7 +89,7 @@ int CMissile::SaveRestore(void* data, int save)
         def = missileDef;
         emitter = 0;
         shadow = 0;
-        if (missileDef->shadowRadius != 0.0f) {
+        if (missileDef->shadowSize.x != 0.0f) {
             Model* model = (Model*)weaponDef->modelId;
             float size = model->radius + model->radius;
             shadow = GroundShadowMgr__CreateTurningShadow(gShadows, (GroundShadowModel*)gWorld->shadowTexture, &pos, &rot, size, size, 0, 0, 0,
@@ -135,7 +135,7 @@ void ProjectileWeaponDef::InitRecord(void* data)
     missile.breakSpeed = record->breakSpeed;
     missile.damage = record->damage;
     missile.force = record->force;
-    *(Vec2f*)&missile.shadowRadius = Vec2f(record->shadowRadius, record->unk_28);
+    missile.shadowSize = Vec2f(record->shadowSize[0], record->shadowSize[1]);
     missile.unk_18 = record->unk_2C;
     missile.puffEffect = record->puffEffect;
     missile.trailEmitter = record->trailEmitter;

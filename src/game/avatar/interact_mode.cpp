@@ -677,7 +677,7 @@ void AvatarInteractState::PickupObject(int thread)
             if (HandItemFlagsOf(avatar->inventory) & AVATAR_ITEM_STAYS_CARRIED) {
                 CPickup* pickup = new CPickup(Pickup__KindFromInventoryId(avatar->inventory->handItem), AvatarWeapons__GetWeaponPos(&avatar->weapons), -2);
                 CPickup__SetStationary(pickup, 0);
-                if (HandItemFlagsOf(avatar->inventory) & AVATAR_ITEM_SPECIAL) pickup->unk_63C = 1;
+                if (HandItemFlagsOf(avatar->inventory) & AVATAR_ITEM_SPECIAL) pickup->exclusive = 1;
                 avatar->carried = pickup;
                 AvatarInventory__ClearHand(avatar->inventory, 0);
             }

@@ -718,12 +718,12 @@ int CAvatar__ResetDoorTimer(CAvatar* self)
 const char* CAvatar::GetTypeName() { return "Avatar"; }
 
 extern "C" {
-// The avatar took `taken` into its hand: the other pickups whose unk_63C is set have at most 5 seconds left.
+// The avatar took `taken` into its hand: the other pickups whose exclusive is set have at most 5 seconds left.
 void CAvatar__ExpireOtherPickups(CAvatar* self, CActor* taken)
 {
     for (ActorListNode* node = gActorMgr->all.head; node; node = gActorMgr->all.Next(node)) {
         CActor* actor = node->actor;
-        if (actor && IsType(actor, kClass_Pickup) && actor != taken && ((CPickup*)actor)->unk_63C) CPickup__SetDeathTimer((CPickup*)actor, 5.0f);
+        if (actor && IsType(actor, kClass_Pickup) && actor != taken && ((CPickup*)actor)->exclusive) CPickup__SetDeathTimer((CPickup*)actor, 5.0f);
     }
 }
 

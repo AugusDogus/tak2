@@ -117,8 +117,8 @@ public:
     S32 typeIndex;                  // 0x5D8, row of the table, -1: look it up by kind
     GP(const PickupType) info;      // 0x5DC
     S32 taken;                      // 0x5E0
-    S32 unk_5E4;
-    U8 unk_5E8;
+    S32 unk_5E4;                    // set to 0, never read
+    U8 unk_5E8;                     // only saved
     char unk_5E9[3];
     U32 emitter;                    // 0x5EC, id of an Emitter
     Vec3f home;                     // 0x5F0
@@ -131,12 +131,12 @@ public:
     F32 lastSubmersion;             // 0x614
     GP(CActor) thrower;             // 0x618, cannot take it until it is throwerDistance away
     F32 throwerDistance;            // 0x61C
-    S32 unk_620;
+    S32 unk_620;                    // set to 0, never read, as the next one
     Vec3f unk_624;
     F32 takeDelay;                  // 0x630
     F32 lifeLeft;                   // 0x634, 0: no limit
     F32 blinkTime;                  // 0x638, until it is shown or hidden before its life ends
-    S32 unk_63C;
+    S32 exclusive;                  // 0x63C, once an avatar takes it the others with it disappear within 5 seconds
     F32 respawnLeft;                // 0x640
     S32 takes;                      // 0x644
 

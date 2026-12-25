@@ -55,7 +55,7 @@ CMissile::CMissile(ModelRef* model, const MissileBodyDef* body, MissileDef* def,
     sound = 0;
     CMissile__Init(this, model, body, def, weapon, owner, position);
     shadow = 0;
-    if (def->shadowRadius != 0.0f) {
+    if (def->shadowSize.x != 0.0f) {
         float width = model->model->radius + model->model->radius;
         shadow = GroundShadowMgr__CreateTurningShadow(gShadows, (GroundShadowModel*)gWorld->shadowTexture, &pos, &rot, width, width, &ts->alpha, 0, 0,
                                                5.0f, 20.0f, 25.0f, 0.0f, 0.06f);

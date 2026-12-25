@@ -27,7 +27,7 @@ int CShatterPieces::CreateInstance(ModelRef* model)
     UpdateInstanceMatrix();
     deleteWhenUnlisted = 1;
     age = 0.0f;
-    unk_35C = 0;
+    holdLife = 0;
     return created;
 }
 
@@ -135,7 +135,7 @@ void CShatterPieces__UpdateGroundLight(CShatterPieces* self)
 void CShatterPieces::Step(F32 dt)
 {
     age += gTime.dt;
-    unk_35C = 0;
+    holdLife = 0;
     BeginStep();
     Move(dt);
     CCollisionMgr* world = gCollision;
@@ -162,7 +162,7 @@ void CShatterPieces::BeginStep()
 void CShatterPieces::PostUpdate()
 {
     CShatterPieces__UpdateGroundLight(this);
-    if (!unk_35C && !(timeLeft < 0.0f)) timeLeft -= gTime.dt;
+    if (!holdLife && !(timeLeft < 0.0f)) timeLeft -= gTime.dt;
     if (fading) {
         if (!(timeLeft >= 0.0f)) {
             timeLeft = 0.0f;

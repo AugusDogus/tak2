@@ -58,7 +58,7 @@ struct PickupRecord {
     F32 takeDelay;                      // 0x2C
     F32 lifeLeft;                       // 0x30
     F32 blinkTime;                      // 0x34
-    S32 unk_38;
+    S32 exclusive;                      // 0x38
     F32 respawnLeft;                    // 0x3C
 };
 SIZE_CHECK(PickupRecord, 0x40);
@@ -345,7 +345,7 @@ void CPickup__InitMembers(CPickup* self)
     self->throwerDistance = 0.65f;
     self->unk_620 = 0;
     self->unk_624.Zero();
-    self->unk_63C = 0;
+    self->exclusive = 0;
     self->respawnLeft = 0.0f;
     self->takes = 0;
     self->category |= kLayer00000004;
@@ -558,7 +558,7 @@ void CPickup::PreUpdate()
         lifeLeft -= gTime.dt;
         if (lifeLeft <= 0.0f) {
             if (info && info->takenEffect && *info->takenEffect) SPAWN_EFFECT(this, info->takenEffect);
-            if (unk_63C) CPickup__OnLifeEnd(this);
+            if (exclusive) CPickup__OnLifeEnd(this);
             CActor__MarkForDeath(this, 0.0f);
         }
     }
@@ -931,7 +931,7 @@ void Pickup__SpawnFeather(const Vec3f& pos, const Vec3f& vel, int visibilitySet,
     }
 }
 
-// Called at the end of the life when unk_63C is set, does nothing.
+// Called at the end of the life when exclusive is set, does nothing.
 void CPickup__OnLifeEnd(CPickup* self) {}
 
 // Limits the life to so many seconds; a shorter limit stays. It blinks in the last fifth or so.
@@ -1023,7 +1023,7 @@ int CPickup::SaveRestore(void* data, int save)
         record->takeDelay = takeDelay;
         record->lifeLeft = lifeLeft;
         record->blinkTime = blinkTime;
-        record->unk_38 = unk_63C;
+        record->exclusive = exclusive;
         record->respawnLeft = respawnLeft;
         if (holder) record->holder = holder->saveKey;
     } else {
@@ -1041,7 +1041,7 @@ int CPickup::SaveRestore(void* data, int save)
         takeDelay = record->takeDelay;
         lifeLeft = record->lifeLeft;
         blinkTime = record->blinkTime;
-        unk_63C = record->unk_38;
+        exclusive = record->exclusive;
         respawnLeft = record->respawnLeft;
         if (record->holder) holder = (CActor*)CActorMgr__FindBySaveKey(record->holder);
     }

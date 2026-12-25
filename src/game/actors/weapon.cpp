@@ -502,7 +502,7 @@ extern "C" int WeaponRegistry__Load(WeaponRegistry* self, WeaponRecord* records,
             if (r->levels & mask) {
                 if (r->model) {
                     ModelRef* ref;
-                    if (r->unk_04) ref = Model__LoadFromDirectory("Replace\\", r->model, 0, 0);
+                    if (r->inReplaceDir) ref = Model__LoadFromDirectory("Replace\\", r->model, 0, 0);
                     else ref = Model__LoadFromDirectory("Weapons\\", r->model, 0, 0);
                     r->params.modelId = *(int*)ref;
                 } else {

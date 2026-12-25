@@ -106,9 +106,7 @@ extern "C" CSimple* CActorMgr__FindNearestOfTypesToPoint(S32* types, int count, 
 }
 
 // Tests whether an actor is in the range and the cone of the request and, once something was found, nearer to the middle of
-// the cone than that. If so, stores its angle; the caller stores the actor. Members of the request without a name:
-// unk_14 is the full width of the cone in degrees (negative: the cone points backwards), unk_18 its heading in radians,
-// unk_24 the angle of the best actor so far in degrees, unk_28 the largest angle above or below the horizontal in degrees, 0 for any.
+// the cone than that. If so, stores its angle; the caller stores the actor.
 extern "C" int FindTargetEvent__TestActor(FindTargetEvent* find, CActor* actor)
 {
     Vec3f delta, dir, level;

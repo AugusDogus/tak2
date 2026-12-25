@@ -193,9 +193,8 @@ struct ProjectileRecord {
     Vec3Data launchOffset;             // 0x04, added to the launch direction
     F32 speed;                      // 0x10
     S32 addOwnerVelocity;           // 0x14
-    Vec3Data unk_18;
-    F32 shadowRadius;               // 0x24, 0: no shadow
-    F32 unk_28;
+    Vec3Data unk_18;                // copied to the definition, but never read there, like all members unk_ below
+    F32 shadowSize[2];              // 0x24, 0: no shadow. The shadow is as wide as the model, the numbers are not used
     S32 unk_2C;
     Vec3Data spinRate;                 // 0x30
     GP(char) spinBone;              // 0x3C
@@ -239,7 +238,7 @@ struct WeaponParams {
     Vec3Data size;                  // 0x28
     F32 startScale;                 // 0x34
     F32 growRate;                   // 0x38
-    F32 unk_3C;
+    F32 unk_3C;                     // copied to the definition, never read
     S32 maxCount;                   // 0x40
     F32 gravity;                    // 0x44
     GP(void) record;                // 0x48, MeleeRecord or ProjectileRecord
@@ -249,7 +248,7 @@ SIZE_CHECK(WeaponParams, 0x4C);
 // Row of the weapon table.
 struct WeaponRecord {
     GP(char) model;
-    S32 unk_04;                     // non-zero: the model is looked up in the first of the two databases
+    S32 inReplaceDir;               // the model is in the folder Replace, not in Weapons
     S32 kind;                       // 0x08, WeaponKind
     S32 unk_0C;
     unsigned long long levels;      // 0x10, one bit for each level that needs the weapon
@@ -298,8 +297,7 @@ struct MissileDef {
     F32 breakSpeed;                 // 0x04
     F32 damage;                     // 0x08, also the power of the blast
     F32 force;                      // 0x0C, also the radius of the blast; half of it gets the full power
-    F32 shadowRadius;               // 0x10
-    F32 unk_14;
+    Vec2f shadowSize;               // 0x10
     S32 unk_18;
     GP(char) puffEffect;            // 0x1C, spawned every puffInterval seconds
     GP(char) trailEmitter;          // 0x20
@@ -331,7 +329,7 @@ class Weapon {
 public:
     GP(WeaponDef) def;              // 0x00
     S32 count;                      // 0x04, shots left
-    F32 unk_08;
+    F32 unk_08;                     // set to 0, never read
     S32 deflected;                  // 0x0C, the last missile hit an actor that blocks it
     char boneName[0x20];            // 0x10, for the part that goes by a name; the length is a guess
     GP(Instance) model;             // 0x30, hidden (bit 0 of its state) while the weapon is not in use

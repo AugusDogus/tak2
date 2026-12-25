@@ -561,7 +561,7 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
             AvatarInventory__EmptyHand(self->inventory, 1);
             Hold(self, pickup);
             CPickup__SetDeathTimer(pickup, 0.0f);
-            if (pickup->unk_63C) CAvatar__ExpireOtherPickups(self, pickup);
+            if (pickup->exclusive) CAvatar__ExpireOtherPickups(self, pickup);
             AvatarInventory__TakeCarried(self->inventory);
             *taken = 1;
             if (pickup->info->flags & kPickupRemove) self->carried = 0;

@@ -20,7 +20,7 @@ public:
     F32 fadeTime;                   // 0x350
     F32 timeLeft;                   // 0x354, of the life, then of the fade
     F32 age;                        // 0x358
-    S32 unk_35C;                    // while set the life does not run
+    S32 holdLife;                   // 0x35C, while set the life does not run; nothing sets it
     S32 fading;                     // 0x360
     S32 collides;                   // 0x364
     S32 applyLighting;              // 0x368, takes the colour of the ground below

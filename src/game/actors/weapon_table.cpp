@@ -36,441 +36,441 @@ static MeleeRecord gMelee2DRecord = { 0.3f, 15.0f, { 0.0f, 0.0f, -0.5f }, { 0.0f
 static MeleeRecord gMelee3FRecord = { 0.05f, 15.0f, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.9f }, 0, "o_hit_dave" };
 
 static ProjectileRecord gCoconutRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "coconut", 1.5f, 1.2f, 0.3f, 1.0f,
     "", 0, 0.01f, "CoconutWhack2", 0, "BlockMissile",
     "whoosh", "", "g_coco_hit", "g_coco_hit2", 0, 0,
     0, 0, 0, 0, 10.0f
 };
 static ProjectileRecord gGremlinSpitRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "coconut", 1.5f, 1.2f, 0.3f, 1.0f,
     "", 0, 0.01f, "CoconutWhack2", 0, 0,
     "", "", "grem_spit_hit", "grem_spit_hit2", 0, 0,
     0, 0, 0, 0, 10.0f
 };
 static ProjectileRecord gSnowballUnusedRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 0.8f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 0.8f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 5.0f, 0.0f, 0.3f, 1.0f,
     "", 0, 0.01f, "Melon_Splat", 0, 0,
     "whoosh", "", "snowball_hit2", "g_mln_splt", 0, 0,
     0, 0, CMissile__BecomePickup, 0, 10.0f
 };
 static ProjectileRecord gAcornRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "coconut", 1.5f, 1.2f, 0.1f, 1.0f,
     "", 0, 0.01f, "CoconutWhack2", 0, "BlockMissile",
     "squirrel_throwing_whoosh", "", "g_coco_hit", "g_coco_hit2", 0, 0,
     0, 0, 0, 0, 10.0f
 };
 static ProjectileRecord gReturnedAcornRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "coconut", 1.5f, 1.2f, 0.01f, 1.0f,
     "", "zipline_smoke", 0.01f, "CoconutWhack2", 0, "BlockMissile",
     "whoosh", "", "g_coco_hit", "g_coco_hit2", 0, 0,
     0, 0, 0, 0, 10.0f
 };
 static ProjectileRecord gGreenDartRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 0.5f, "weapon", 4.0f, 0.0f, 0.18f, 0.0f,
     "", "Dart_Trail_Green", 0.0f, "Dart_Hit_Green", 0, 0,
     "dart_shoot", "dart_fly", "", "dart_hit", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 10.0f
 };
 static ProjectileRecord gPurpleDartRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 0.5f, "weapon", 4.0f, 0.0f, 0.18f, 0.0f,
     "", "Dart_Trail_Purple", 0.0f, "Dart_Hit_Purple", 0, 0,
     "whoosh", "", "", "g_mln_splt", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 10.0f
 };
 static ProjectileRecord gBlueDartRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 0.5f, "weapon", 4.0f, 0.0f, 0.18f, 0.0f,
     "", "Dart_Trail_Blue", 0.0f, "Dart_Hit_Blue", 0, 0,
     "dart_shoot", "dart_fly", "", "dart_hit", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 10.0f
 };
 static ProjectileRecord gYellowDartRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 0.5f, "weapon", 4.0f, 0.0f, 0.18f, 0.0f,
     "", "Dart_Trail_Yellow", 0.0f, "Dart_Hit_Yellow", 0, 0,
     "dart_shoot", "dart_fly", "", "dart_hit", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 10.0f
 };
 static ProjectileRecord gRedDartRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 0.5f, "weapon", 4.0f, 0.0f, 0.18f, 0.0f,
     "", "Dart_Trail_Red", 0.0f, "Dart_Hit_Red", 0, 0,
     "dart_shoot", "dart_fly", "", "dart_hit", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 10.0f
 };
 static ProjectileRecord gPeaRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.0f, 0.0f,
     "", "SpriteTrail", 0.01f, "HeadPop", "Blowgun_Muzzle_Flash", 0,
     "d_blogunsht", "", "acorn_hit1", "g_acornhit2", 0, 0,
     0, 0, 0, 0, 20.0f
 };
 static ProjectileRecord gFireBallRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.1f, 0.0f,
     "", "FireBall", 0.01f, "FireBallHit", 0, 0,
     "", "", "", "", 0, 0,
     0, 0, 0, 0, 20.0f
 };
 static ProjectileRecord gFlameThrowerRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.1f, 0.0f,
     "", "FlameThrower", 0.01f, "FlameThrowerHit", 0, 0,
     "", "", "", "", 0, 0,
     0, 0, 0, 0, 20.0f
 };
 static ProjectileRecord gGrenadeRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.2f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.2f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.334f, 3.0f,
     "", "GrenadeTrail", 0.01f, "GrenadeExp", 0, 0,
     "", "", "", "g_egg_xpld", 0, 0,
     0, Missile__ImpactExplode, 0, 0, 20.0f
 };
 static ProjectileRecord gHomingMissileRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.1f, 0.0f,
     "", "Missile", 0.01f, "MissileHit", 0, 0,
     "", "", "", "", 0, 0,
     0, 0, 0, CMissile__ThinkHoming, 20.0f
 };
 static ProjectileRecord gFortressFireBallRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.1f, 0.0f,
     "", "FireBall", 0.01f, "FireBallHit", 0, 0,
     "yellow_shoot", "", "", "yellow_impact", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 20.0f
 };
 static ProjectileRecord gFortressFlameThrowerRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.1f, 0.0f,
     "", "FlameThrower", 0.01f, "FlameThrowerHit", 0, 0,
     "red_shoot", "", "", "red_impact", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 20.0f
 };
 static ProjectileRecord gFortressGrenadeRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.2f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.2f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.2f, 3.0f,
     "", "GrenadeTrail", 0.01f, "GrenadeExp", 0, 0,
     "green_shoot", "", "", "g_egg_xpld", 0, 0,
     Missile__LaunchWithLight, Missile__ImpactExplode, 0, CMissile__ThinkMoveLight, 20.0f
 };
 static ProjectileRecord gFortressMissileRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.1f, 0.0f,
     "", "Missile", 0.01f, "MissileHit", 0, 0,
     "blue_shoot", "", "", "blue_impact", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkHoming, 20.0f
 };
 static ProjectileRecord gBolaRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 12.0f, 1, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 12.0f, 1, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 1000.0f, 0.0f }, "bolas", 1.5f, "weapon", 1.0f, 0.0f, 0.2f, 0.0f,
     "", "FireAcornTrail", 0.01f, "FireAcornHit", "", 0,
     "bola_release", "", "", "bola_hit", 0, 0,
     0, 0, 0, CMissile__ThinkBolas, 20.0f
 };
 static ProjectileRecord gBindBolaRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 12.0f, 1, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 12.0f, 1, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 1000.0f, 0.0f }, "bolas", 1.0f, "weapon", 1.0f, 0.0f, 0.2f, 0.0f,
     "BolaStreak", "FireAcornTrail", 0.01f, "BolaHitJuju", "", 0,
     "bola_release", "", "", "Juju_bola_hit", 0, 0,
     0, 0, 0, CMissile__ThinkBolas, 10.0f
 };
 static ProjectileRecord gMervBolaRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 12.0f, 1, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 12.0f, 1, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 1000.0f, 0.0f }, "bolas", 1.0f, "weapon", 1.0f, 0.0f, 0.2f, 0.0f,
     "BolaStreak", "FireAcornTrail", 0.01f, "BolaHitJuju", "", 0,
     "bola_release", "", "", "Juju_bola_hit", 0, 0,
     0, 0, 0, CMissile__ThinkBolas, 10.0f
 };
 static ProjectileRecord gGrapnelBolaRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 12.0f, 1, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 12.0f, 1, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 1000.0f, 0.0f }, "bolas", 1.0f, "weapon", 1.5f, 0.0f, 0.2f, 0.0f,
     "", "BolaStreak", 0.01f, "FireAcornHit", "", 0,
     "bola_release", "", "", "Big_bola_hit", 0, 0,
     Missile__LaunchSendEvent, CMissile__ImpactTether, 0, CMissile__ThinkBolas, 20.0f
 };
 static ProjectileRecord gThwarkThrowRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 3.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 3.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "coconut", 2.0f, 0.0f, 0.3f, 1.0f,
     "", "rattle_glitz", 0.01f, "ThwarkThrowHit", 0, 0,
     "whoosh", "", "g_coco_hit", "Thwark_rock_impact", 0, 0,
     0, Missile__ImpactDreamBob, 0, 0, 12.0f
 };
 static ProjectileRecord gThwarkShotRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 3.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 3.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "coconut", 2.0f, 0.0f, 0.4f, 2.0f,
     "", "ThwarkShot", 0.01f, "JujuExp", 0, 0,
     "whoosh", "", "g_coco_hit", "thwark_xpld", 0, 0,
     0, Missile__ImpactExplode, 0, 0, 12.0f
 };
 static ProjectileRecord gThwarkChargedRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 2.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 2.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "coconut", 3.0f, 0.0f, 0.4f, 2.0f,
     "", "thwarkChargedUp", 0.01f, "JujuExp", 0, 0,
     "whoosh", "", "g_coco_hit", "thwark_xpld", 0, 0,
     0, Missile__ImpactExplode, 0, 0, 18.0f
 };
 static ProjectileRecord gThwarkThrow2Record = {
-    kNoLaunchFrame, 0, { 0.0f, 2.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 2.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "coconut", 2.0f, 0.0f, 0.4f, 2.0f,
     "", "rattle_glitz", 0.01f, "ThwarkThrowHit", 0, 0,
     "whoosh", "", "g_coco_hit", "Thwark_rock_impact", 0, 0,
     0, 0, 0, 0, 18.0f
 };
 static ProjectileRecord gShamanFireRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 1.0f, 0.0f, 0.2f, 0.0f,
     "", "WoodyShaFire", 0.01f, "FireAcornHit", "", "BlockMissile",
     "", "", "", "", 0, 0,
     0, 0, 0, 0, 15.0f
 };
 static ProjectileRecord gHappyShotRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 10.0f, 0.0f, 0.2f, 0.0f,
     "", "GMShot", 0.01f, "GMShotHit", "", 0,
     "happy_squirt", "", "", "", 0, 0,
     0, 0, 0, 0, 15.0f
 };
 static ProjectileRecord gSpiderShotRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 5.0f, 0.0f, 0.2f, 0.0f,
     "", "SpiderShot", 0.01f, "FireAcornHit", "", "BlockMissile",
     "spider_shoot", "", "", "spider_shot_explode", 0, 0,
     0, 0, 0, 0, 15.0f
 };
 static ProjectileRecord gSpiderAnglerShotRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 1.0f, 0.0f }, 1.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 1.0f, 0.0f }, 1.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 15.0f, 0.0f, 0.2f, 0.0f,
     "", "SpanglerShot", 0.01f, "FireAcornHit", "", "BlockMissile",
     "spiderAngler_shoot", "", "", "", 0, 0,
     0, 0, 0, 0, 15.0f
 };
 static ProjectileRecord gSpiderAnglerShot2Record = {
-    kNoLaunchFrame, 0, { 0.0f, 2.0f, 0.0f }, 4.0f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 2.0f, 0.0f }, 4.0f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 15.0f, 0.0f, 0.2f, 0.0f,
     "", "SpanglerShot", 0.01f, "FireAcornHit", "", "BlockMissile",
     "spiderAngler_shoot", "", "", "", 0, 0,
     0, 0, 0, 0, 15.0f
 };
 static ProjectileRecord gGuardianFireballRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 3.0f, 0.0f, 0.2f, 1.0f,
     "", "G_Fireball", 0.01f, "G_FireballHit", "", "",
     "guardian_shoot", "", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gGuardianFireball4Record = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 3.0f, 0.0f, 0.2f, 5.0f,
     "", "F_4Fireball", 0.01f, "G_FireballHit", "", "",
     "guardian_shoot", "", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gGuardianRapidFireballRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 3.0f, 0.0f, 0.2f, 1.0f,
     "", "F_RapidFireball", 0.01f, "G_FireballHit", "", "",
     "guardian_shoot", "", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gGuardianFlameRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 2.0f, 0.0f, 0.01f, 0.0f,
     "", "G_FlameThrow", 0.1f, "", "", "",
     "", "", "", "", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gGuardianFlame2Record = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 2.0f, 0.0f, 0.01f, 0.0f,
     "", "F_FlameThrow", 0.1f, "", "", "",
     "", "", "", "", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gFireballARecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 2.0f, 0.0f, 0.2f, 0.0f,
     "", "FF_FireballB", 0.01f, "FF_FireballBExpl", "", "",
     "", "guardian_throw_blue", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactReportMiss, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gShot57Record = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 2.0f, 0.0f, 0.2f, 0.0f,
     "", "FF_FireballU", 0.01f, "FF_FireballUExpl", "", "",
     "", "guardian_throw_green", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactReportMiss, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gShot58Record = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 3.0f, 0.0f, -0.075f, 0.0f,
     "", "G_Fireball", 0.01f, "G_FireballHit", "", "",
     "", "", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gShot59Record = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 8.0f, 0.0f, 0.33f, 0.0f,
     "", "FF_HowShot", 0.01f, "", "", "",
     "", "guardian_throw_green", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, Missile__ImpactExplode, 0, CMissile__ThinkMoveLight, 125.0f
 };
 static ProjectileRecord gFireball5ARecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 2.0f, 0.0f, 0.2f, 0.0f,
     "", "FF_FireballB", 0.01f, "FF_FireballBExpl", "", "",
     "", "", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactReportMiss, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gFireballBRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 2.0f, 0.0f, 0.55f, 0.0f,
     "", "FF_FireballB", 0.01f, "FF_FireballBExpl", "", "",
     "", "guardian_throw_blue", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gFireball5BRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 2.0f, 0.0f, 0.55f, 0.0f,
     "", "FF_FireballB", 0.01f, "FF_FireballBExpl", "", "",
     "", "guardian_throw_blue", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gFireballCRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 2.0f, 0.0f, 0.55f, 0.0f,
     "", "FF_FireballC", 0.01f, "FF_FireballCExpl", "", "",
     "", "guardian_throw_purple", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gFireballDRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 2.0f, 0.0f, 0.55f, 0.0f,
     "", "FF_FireballD", 0.01f, "FF_FireballDExpl", "", "",
     "", "guardian_big_throw", "", "guardian_shot_explode", 0, 0,
     Missile__LaunchWithLight, CMissile__ImpactRemoveLight, 0, CMissile__ThinkMoveLight, 25.0f
 };
 static ProjectileRecord gGunkShotRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 1.0f, 0.0f, 0.0f, 0.0f,
     "", "ReGunkShot", 0.01f, "ReGunkShotHitSm", "", "BlockMissile",
     "happy_squirt", "", "gunk_hit_wall", "gunk_hit_wall", "gunk_hit_wall", 0,
     0, Missile__ImpactRestorePartner, 0, 0, 15.0f
 };
 static ProjectileRecord gMagicSphereRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 1, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 1, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.0f, 0.0f, 0.0f, 0.0f,
     "sphere_flight", "Sphere", 0.01f, "SphereHit", "Blowgun_Muzzle_Flash", 0,
     "sphere_flight", "", "", "sphere_hit", 0, 0,
     0, 0, 0, 0, 20.0f
 };
 static ProjectileRecord gEggRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 15.0f, 0.0f, 0.334f, 5.0f,
     "", 0, 0.01f, "Egg_Bomb_Explode", 0, 0,
     "whoosh", "", "snowball_hit2", "g_egg_xpld", 0, 0,
     0, Missile__ImpactExplode, 0, 0, 10.0f
 };
 static ProjectileRecord gMervShotRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 8.0f, 1, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 8.0f, 1, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 1000.0f, 0.0f }, 0, 1.0f, "weapon", 0.7f, 0.0f, 0.2f, 0.0f,
     "", "MERVStreaks", 0.01f, "MERVExp2", "", 0,
     "", "", "", "", 0, 0,
     0, 0, 0, 0, 15.0f
 };
 static ProjectileRecord gCannonSmallRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 0.5f, "weapon", 5.0f, 0.0f, 0.5f, 2.0f,
     "", "KillShot", 0.01f, "KillShotHit", "KillMzlFlash", 0,
     "cannon_shoot", "", "g_mln_thmp", "cannon_blowup_2", 0, 0,
     0, 0, 0, 0, 100.0f
 };
 static ProjectileRecord gCannonLargeRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 0.5f, "weapon", 10.0f, 0.0f, 0.5f, 2.0f,
     "", "JumperTrail", 0.01f, "JumperHitDie", "JumperMzlFlash", 0,
     "cannon_shoot", "", "g_mln_thmp", "electric_hit", 0, 0,
     0, 0, 0, 0, 100.0f
 };
 static ProjectileRecord gSkullRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 0.5f, "weapon", 5.0f, 0.0f, 0.5f, 2.0f,
     "", "GraySkull", 0.01f, "RiftExplode", "", 0,
     "", "", "", "Lightning_strike1", 0, 0,
     0, 0, 0, CMissile__ThinkDriftToTarget, 10.0f
 };
 static ProjectileRecord gGroundLightningRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 2.0f, 0, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 0.5f, "weapon", 2.0f, 0.0f, 0.1f, 15.0f,
     "", "GroundShotTrail", 0.01f, "RiftExplode", "", 0,
     "tlaloc_lightning_attack_charge", "", "", "tlaloc_lightning_attack_burst", 0, 0,
     0, 0, 0, 0, 10.0f
 };
 static ProjectileRecord gCatapultStoneRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.2f, 0.0f }, 20.0f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.2f, 0.0f }, 20.0f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 600.0f, "weapon", 4.0f, 0.0f, 1.0f, 3.0f,
     "", "CatShotTrail", 0.01f, "CatRockHit", 0, 0,
     "WhooshMed", "", "cata_stn_bn", "cata_stn_bk", 0, 0,
     0, Missile__ImpactExplode, 0, 0, 10.0f
 };
 static ProjectileRecord gChaosStoneRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.2f, 0.0f }, 20.0f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.2f, 0.0f }, 20.0f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 600.0f, "weapon", 4.0f, 0.0f, 1.0f, 12.0f,
     "", "CatShotTrail", 0.01f, "CatRockHit", 0, 0,
     "WhooshMed", "", "cata_stn_bn", "cata_stn_bk", 0, 0,
     0, Missile__ImpactExplode, 0, 0, 10.0f
 };
 static ProjectileRecord gChaosStoneBackwardsRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.2f, 0.0f }, 2.4f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.2f, 0.0f }, 2.4f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 600.0f, "weapon", 1.0f, 1.2f, 1.0f, 1.5f,
     "", "CatShotTrail", 0.01f, "CatRockHit", 0, 0,
     "WhooshMed", "", "cata_stn_bn", "cata_stn_bk", 0, 0,
     0, Missile__ImpactExplode, 0, 0, 10.0f
 };
 static ProjectileRecord gDreamManaRecord = {
-    kNoLaunchFrame, 0, { 0.0f, -0.5f, 0.0f }, 10.0f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, -0.5f, 0.0f }, 10.0f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 600.0f, "weapon", 3.5f, 0.0f, 0.0f, 0.0f,
     "", "NMHappyBallShot", 0.01f, "HappyBallExp", "PNMannaLaunch", 0,
     "manaball_shoot", "manaball_fly", 0, "manaball_blowup", 0, 0,
     0, CMissile__ImpactDreamMana, 0, 0, 100.0f
 };
 static ProjectileRecord gTlalocShotRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 3.5f, 0.0f, 0.2f, 0.0f,
     "", "FFFFShot", 0.01f, "FFFFShotHit", 0, 0,
     "tlaloc_weapon_shoot", "", "", "tlaloc_weapon_explode", 0, 0,
     0, 0, 0, 0, 30.0f
 };
 static ProjectileRecord gImpSpawnerRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 999.0f, 0.0f, 0.1f, 0.0f,
     "", "BolaStreak", 0.01f, "BarrelExp", 0, 0,
     "", "", "", "", 0, 0,
     0, CMissile__ImpactSpawnImp, 0, 0, 999.0f
 };
 static ProjectileRecord gStalkerSpawnerRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.0f, 0, { 0.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "pea", 999.0f, 0.0f, 0.1f, 0.0f,
     "", "BolaStreak", 0.01f, "BarrelExp", 0, 0,
     "", "", "", "", 0, 0,
     0, CMissile__ImpactSpawnStalker, 0, 0, 999.0f
 };
 static ProjectileRecord gHappyTrail4ERecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 10.0f, 0.0f, 0.2f, 0.0f,
     "", "NMHappyBallTrail", 0.01f, "FireAcornHit", "", "BlockMissile",
     "", "", "", "", 0, 0,
     0, 0, 0, 0, 15.0f
 };
 static ProjectileRecord gHappyTrail68Record = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 1.0f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 10.0f, 0.0f, 0.2f, 0.0f,
     "", "NMHappyBallTrail", 0.01f, "FireAcornHit", "", "BlockMissile",
     "", "", "", "", 0, 0,
@@ -481,21 +481,21 @@ static MeleeRecord gSarlacRecord = { 0.5f, 12.0f, { 0.0f, 0.0f, 0.0f }, { 0.0f, 
 static MeleeRecord gJaguarRecord = { 1.0f, 1.0f, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 3.5f }, "ClubHit", "jaguar_impact" };
 
 static ProjectileRecord gPiranhaRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.1f, 0.1f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.1f, 0.1f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 5.0f, 0.0f, 0.0f, 0.0f,
     "", "SAPiranha", 0.01f, "", "", "",
     "pirranha_launch", "pirranha_bubbles_loop", "", "", 0, 0,
     Missile__LaunchPiranha, CMissile__ImpactPiranha, 0, CMissile__ThinkPiranha, 10.0f
 };
 static ProjectileRecord gPestRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 0.0f, 0.0f }, 4.5f, 1, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "weapon", 0.75f, 2.0f, 0.7f, 0.3f,
     "", "", 0.01f, "", "", "",
     "", "", "", "", 0, 0,
     Missile__LaunchPest, 0, 0, CMissile__ThinkHoverBeforeOwner, 10.0f
 };
 static ProjectileRecord gSlakShotRecord = {
-    kNoLaunchFrame, 0, { 0.0f, 2.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, 1.15f, 1.15f, 0,
+    kNoLaunchFrame, 0, { 0.0f, 2.0f, 0.0f }, 1.0f, 1, { 1.0f, 0.0f, 0.0f }, { 1.15f, 1.15f }, 0,
     { 0.0f, 0.0f, 0.0f }, 0, 1.0f, "coconut", 4.0f, 0.0f, 0.4f, 2.0f,
     "", "SlakShot", 0.01f, "SlakShotExp", 0, 0,
     "sarlac_shoot", "", "g_coco_hit", "sarlac_shot_explode", 0, 0,

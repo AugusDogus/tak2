@@ -53,7 +53,7 @@ enum AvatarItemFlags {
     AVATAR_ITEM_TIMED = 0x400,              // a guise for 5 seconds
     AVATAR_ITEM_ON_WHEEL = 0x1000,          // can be selected
     AVATAR_ITEM_LIMITED = 0x2000,           // no more than the maximum
-    AVATAR_ITEM_SPECIAL = 0x4000,           // sets CPickup::unk_63C of the pickup
+    AVATAR_ITEM_SPECIAL = 0x4000,           // sets CPickup::exclusive of the pickup
     AVATAR_ITEM_USED_BY_SHOT = 0x8000       // the shot empties the hand
 };
 
