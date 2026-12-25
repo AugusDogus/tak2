@@ -63,8 +63,6 @@ struct WaterHit {
 };
 SIZE_CHECK(WaterHit, 0x20);
 
-typedef void (*MissileThinkFn)(CMissile*, F32* nextPuffTime);
-
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern U32 lbl_80407070;                // result bit of CProtagonist::Protagonist_v29: 2, cannot be pushed
@@ -105,7 +103,7 @@ static inline int IsDead(const CActor* actor)
 CMissile::CMissile() : CWeapon(kClass_Missile[0])
 {
     path.active = 0;
-    hitLayers.v = 0;
+    passLayers.v = 0;
     category |= kLayer00000001.Plus(kLayer01000000).Plus(kLayer02000000);
     emitter = 0;
     shadow = 0;
@@ -118,7 +116,7 @@ CMissile::CMissile(ModelRef* model, const MissileBodyDef* body, MissileDef* def,
     : CWeapon(kClass_Missile[0])
 {
     path.active = 0;
-    hitLayers.v = 0;
+    passLayers.v = 0;
     category |= kLayer00000001.Plus(kLayer01000000).Plus(kLayer02000000);
     emitter = 0;
     carried = 0;
@@ -148,7 +146,7 @@ CMissile::~CMissile()
     CMissile__StopFlySound((char*)this);
 }
 
-// Setup of a new missile. Its hitLayers are the layers that it passes through. If lbl_80404F7C is set, that is the owner of this one
+// Setup of a new missile. Its passLayers are the layers that it passes through. If lbl_80404F7C is set, that is the owner of this one
 // missile.
 void CMissile__Init(CMissile* self, ModelRef* model, const MissileBodyDef* body, MissileDef* def, Weapon* weapon, CActor* owner,
                  Vec3f* position)
@@ -185,9 +183,9 @@ void CMissile__Init(CMissile* self, ModelRef* model, const MissileBodyDef* body,
     self->inWater = 0;
     if (self->chains) BoneChainSet__ResetAll(self->chains);
     self->includeMask = ~kLayer00000020.Plus(kLayer00000001);
-    if (WeaponType(self) == -1 || WeaponType(self) == 0x4C) self->hitLayers = kLayer00001000.Plus(kLayer00000020);
-    else self->hitLayers = kLayer00001000;
-    self->excludeMask = self->hitLayers;
+    if (WeaponType(self) == -1 || WeaponType(self) == 0x4C) self->passLayers = kLayer00001000.Plus(kLayer00000020);
+    else self->passLayers = kLayer00001000;
+    self->excludeMask = self->passLayers;
     if (self->def->onLaunch) self->def->onLaunch(self);
 }
 
@@ -286,7 +284,7 @@ void CMissile::Protagonist_v25(F32 dt)
 {
     CWeapon::Protagonist_v25(dt);
     impactPending = 0;
-    if (def->onThink && !stopSpin) ((MissileThinkFn)def->onThink)(this, &nextPuffTime);
+    if (def->onThink && !stopSpin) def->onThink(this, &nextPuffTime);
     if (def->flags & kWeaponSpin) {
         Bone* bone = (Bone*)Skeleton__GetBoneById(ts->skeleton, spinBone);
         Vec3f rate;
@@ -320,7 +318,7 @@ void CMissile::Protagonist_v27(F32 dt)
         query.Ignore(owner);
         query.GetRay().SetSegment(lastPosition, pos);
         query.GetRay().SetMode(kRayNearest);
-        query.excludeMask = hitLayers.Plus(kLayer00000020).Plus(kLayer00000001);
+        query.excludeMask = passLayers.Plus(kLayer00000020).Plus(kLayer00000001);
         if (Cast(query, rayHit)) {
             if (!rayHit.actor) CMissile__HitTarget(this, 0, &rayHit.pos, &rayHit.normal, rayHit.contact);
             else CMissile__HitTarget(this, Interface(rayHit.actor), &rayHit.pos, &rayHit.normal, rayHit.contact);
@@ -469,7 +467,7 @@ void Missile__LaunchPest(CMissile* self)
     AddY(dir, 1.0f);
     AddZ(dir, 1.0f);
     dir *= 3.0f;
-    self->wanderOffset = dir = dir * self->owner->rot;
+    self->wanderDirection = dir = dir * self->owner->rot;
     self->startTime = gTime.time;
     self->nextPuffTime = 0.0f;
 }
@@ -484,7 +482,7 @@ void Missile__LaunchPiranha(CMissile* self)
     p->z = RANDOM(1.0f, 5.0f);
     p->Normalize();
     dir *= 6.0f;
-    self->wanderOffset = dir = dir * self->owner->rot;
+    self->wanderDirection = dir = dir * self->owner->rot;
     self->startTime = gTime.time;
     self->wanderTime = 0.0f;
 }

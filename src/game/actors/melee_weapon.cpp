@@ -15,17 +15,6 @@ inline void* operator new(unsigned, void* place) throw() { return place; }
 
 static inline MeleeWeaponDef* Def(MeleeWeapon* self) { return (MeleeWeaponDef*)(WeaponDef*)self->def; }
 
-// The four vectors from MeleeWeapon::lastStart on: the blade in the previous frame and now.
-struct BladeSpan : Segment {
-    ~BladeSpan() {}
-};
-struct BladeSpans {
-    BladeSpan last, now;
-};
-struct BladeArray {
-    BladeSpan spans[2];
-};
-
 // Makes the definitions of the weapons that the level uses, 0 if one could not be made.
 extern "C" int WeaponRegistry__AddLevelWeapons(WeaponRegistry* self)
 {
@@ -87,15 +76,18 @@ MeleeWeapon::MeleeWeapon(MeleeWeaponDef* def) : Weapon(def)
     ObbShape* shape = &box;
     ObbShape_Construct(shape, &rotation, &center, 0);
     active = 0;
-    ZeroVec(start);
-    ZeroVec(end);
+    ZeroVec(blade.a);
+    ZeroVec(blade.b);
     FitBox(this, corners, shape, -(def->size * 0.5f), def->size * 0.5f);
 }
 
-// The blades are an array of a class with an empty destructor, which leaves a loop here.
+// The two blades are an array, whose destruction leaves a loop here. As an array they do not match the constructor.
+struct BladePair {
+    Blade blades[2];
+};
 MeleeWeapon::~MeleeWeapon()
 {
-    ((BladeArray*)&lastStart)->~BladeArray();
+    ((BladePair*)&lastBlade)->~BladePair();
 }
 
 // The queries of TestHit. They do the same as the classes of game/query.h and game/pool.h; the code of TestHit needs the
@@ -363,8 +355,6 @@ static inline void SetBox(QueryBox& box, const ObbShape& from)
 }
 
 static inline Vec3f Value(const Vec3f& v) { return Vec3f(v.x, v.y, v.z); }
-// Layers that the weapon does not hit.
-static inline Flags& ExcludedLayers(WeaponDef* def) { return *(Flags*)&def->unk_44; }
 
 // Finds what the weapon hits: first anything inside its box, else the nearest hit of up to three lines. The first line
 // has the length of the blade and lies halfway between the previous and the present one; the others go from the previous
@@ -378,7 +368,7 @@ int MeleeWeapon::TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore)
         BoxQuery query;
         SetBox(query.Box(), box);
         query.includeMask = kLayer1FBFFFFF;
-        query.excludeMask = ExcludedLayers(def);
+        query.excludeMask = def->excludeLayers;
         ignored.Create(&gCollision->pool);
         ignored.Add(owner);
         for (int i = 0; i < ignore->Count(); i++) ignored.Add(ignore->At(i));
@@ -402,26 +392,26 @@ int MeleeWeapon::TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore)
         }
         if (!found) {
             Segment line;
-            line.a = (lastStart + start) * 0.5f;
-            line.b = (lastEnd + end) * 0.5f;
-            Vec3f blade = line.b - line.a;
+            line.a = (lastBlade.a + blade.a) * 0.5f;
+            line.b = (lastBlade.b + blade.b) * 0.5f;
+            Vec3f along = line.b - line.a;
             Vec3f size = Value(Def(this)->record->end) - Value(Def(this)->record->start);
             float length = size.Length();
-            Normalize(blade);
-            blade *= length;
-            line.b = line.a + blade;
+            Normalize(along);
+            along *= length;
+            line.b = line.a + along;
             LineQuery lineQuery;
-            lineQuery.excludeMask = ExcludedLayers(def);
+            lineQuery.excludeMask = def->excludeLayers;
             lineQuery.SetIgnored(ignored.list, 0);
             lineQuery.GetRay().SetMode(kRayNearest);
             lineQuery.GetRay().Set(line.a, line.b - line.a);
             found = Cast(lineQuery, *hit);
             if (!found) {
-                line.a = lastEnd;
+                line.a = lastBlade.b;
                 lineQuery.GetRay().Set(line.a, line.b - line.a);
                 found = Cast(lineQuery, *hit);
                 if (!found) {
-                    line.a = end;
+                    line.a = blade.b;
                     lineQuery.GetRay().Set(line.a, line.b - line.a);
                     found = Cast(lineQuery, *hit);
                 }
@@ -434,7 +424,7 @@ int MeleeWeapon::TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore)
             }
         }
         if (found) {
-            Vec3f swing = lastEnd - end;
+            Vec3f swing = lastBlade.b - blade.b;
             if (Normalize(swing) == 1) hit->normal = swing;
         }
         return found;
@@ -463,49 +453,47 @@ static inline Vec3f Transform(const Vec3f& v, const Mat33& m)
                  X(v) * Element(m, 2) + Y(v) * Element(m, 5) + Z(v) * Element(m, 8));
 }
 
-// A macro: a function gives other code.
-#define BLADES ((BladeSpans*)&lastStart)
-
 // Moves the blade and its box with the hand of the owner. Without a hand, or while it does not strike, the weapon is
 // inactive. In the first active frame the previous blade is the present one.
-void MeleeWeapon::Update(CActor* owner, int part, int strike, Vec3f*, short ticks, S32* fire, Vec3f*, float, int)
+// Slot 1 of MeleeWeapon.
+extern "C" void MeleeWeapon__Update(MeleeWeapon* self, CActor* owner, int part, int strike, Vec3f*, short ticks, S32* fire, float, Vec3f*, int)
 {
-    MeleeWeaponDef*& def = (MeleeWeaponDef*&)this->def;
+    MeleeWeaponDef*& def = (MeleeWeaponDef*&)self->def;
     Mtx33 turned;
     Mat33 hand;
     Vec3f pos;
-    if (!Weapon__UpdatePose(this, (char*)owner, part, &hand, &turned, &pos, ticks, fire)) {
-        active = 0;
+    if (!Weapon__UpdatePose(self, (char*)owner, part, &hand, &turned, &pos, ticks, fire)) {
+        self->active = 0;
         return;
     }
     if (!strike) {
-        active = 0;
+        self->active = 0;
         return;
     }
-    BLADES->last.Set(BLADES->now.a, BLADES->now.b);
-    Vec3f newStart = pos + Transform(def->start * scale, hand);
-    Vec3f newEnd = pos + Transform(def->end * scale, hand);
+    self->lastBlade.Set(self->blade.a, self->blade.b);
+    Vec3f newStart = pos + Transform(def->start * self->scale, hand);
+    Vec3f newEnd = pos + Transform(def->end * self->scale, hand);
     Mat33 handRotation;
     F32 scaleX, scaleY, scaleZ;
     F32 shear0, shear1, shear2;
     Matrix3__Decompose(&hand, &handRotation, &scaleX, &scaleY, &scaleZ, &shear0, &shear1, &shear2);
     Vec3f handScale(scaleX, scaleY, scaleZ);
-    center = Transform(Transform(handScale, Mat33(def->offset)), hand) + pos;
+    self->center = Transform(Transform(handScale, Mat33(def->offset)), hand) + pos;
     Mat33 turn;
     turn.SetIdentity();
     if (LenSq(def->angles) > 0.0f) turn.SetEuler(def->angles);
-    rotation.Assign(turn);
-    rotation.Mul(handRotation);
+    self->rotation.Assign(turn);
+    self->rotation.Mul(handRotation);
     Segment corners;
     Vec3f size;
     size = Transform(def->size, Mat33(handScale));
     corners.Set(-Transform(size * 0.5f, Mat33(handScale)), Transform(size * 0.5f, Mat33(handScale)));
-    FitBox(box, corners.a, corners.b.Ref());
-    BLADES->now.Set(newStart, newEnd);
+    FitBox(self->box, corners.a, corners.b.Ref());
+    self->blade.Set(newStart, newEnd);
     int on = 1;
-    if (!active) {
-        BLADES->last.Set(BLADES->now.a, BLADES->now.b);
-        active = on;
+    if (!self->active) {
+        self->lastBlade.Set(self->blade.a, self->blade.b);
+        self->active = on;
     }
 }
 

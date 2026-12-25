@@ -20,15 +20,6 @@ void AvatarWeapons__Launch(AvatarWeapons* self);
 void AvatarWeapons__SetWeapon(AvatarWeapons* self, int type, int hand);
 }
 
-// Weapon with power before target in Update: the arguments are loaded in this order.
-class WeaponUpdater {
-public:
-    char unk_00[0x50];
-    virtual void Weapon_v00() = 0;
-    virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, float power, Vec3f* target,
-                        int spread) = 0;
-};
-
 extern template struct EventFunctor<AvatarWeapons>;
 
 static inline Weapon* CurrentWeapon(AvatarWeapons* self) { return (Weapon*)WeaponInventory__GetCurrent((char*)&self->inventory, 1); }
@@ -164,8 +155,8 @@ void AvatarWeapons__UpdateWeapon(AvatarWeapons* self)
     Weapon* weapon = CurrentWeapon(self);
     if (weapon) {
         short ticks = (short)(gTime.dt * (float)kScriptTicksPerSecond);
-        ((WeaponUpdater*)weapon)->Update(self->avatar, self->hand, self->collisionEnabled, &self->shotDirection, ticks,
-                                         &self->launch, self->scale, self->hasTarget ? &self->target : 0, 0);
+        weapon->Update(self->avatar, self->hand, self->collisionEnabled, &self->shotDirection, ticks, &self->launch,
+                       self->scale, self->hasTarget ? &self->target : 0, 0);
         if (self->launch) {
             self->avatar->weapons.scale = 1.0f;
             self->launch = 0;

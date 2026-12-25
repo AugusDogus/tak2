@@ -1,5 +1,4 @@
 // CRiverFloater, driftwood and other things that float down a river, sink after a time and disappear.
-#define OWNS_800DA920
 #include "game/functions.h"
 #include "game/avatar_modes.h"
 #include "game/devices.h"
@@ -20,7 +19,7 @@ CRiverFloater::CRiverFloater() : body(this, &tuning)
     lifeTime = 3.0f;
     age = 0.0f;
     unk_5E4 = 0;
-    unk_5E8 = 0;
+    collides = 0;
     removing = 0;
     started = 0;
 }
@@ -51,8 +50,8 @@ int CRiverFloater::Simple_v45()
 extern "C" {
 void CRiverFloater__SetLifeTime(CRiverFloater* self, float seconds) { self->lifeTime = seconds; }
 
-// The river of the exploder that made it.
-void CRiverFloater__SetRiverId(CRiverFloater* self, int river) { self->unk_5E8 = river; }
+// The setting river_floaters_collide of the exploder that made it.
+void CRiverFloater__SetRiverId(CRiverFloater* self, int collides) { self->collides = collides; }
 }
 
 void CRiverFloater::Protagonist_v25(F32 dt)

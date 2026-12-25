@@ -155,7 +155,7 @@ int AvatarModeMount::WantsControl()
             }
         } else if (IsType(actor, kClass_Catapult)) {
             if (onGround) return 0;
-            if (((CCatapult*)actor)->unk_2BC4 == 0) return 0;
+            if (((CCatapult*)actor)->canMount == 0) return 0;
             SelectState(this, &ride);
             AvatarModeMount__SetMount(this, actor);
             return 1;

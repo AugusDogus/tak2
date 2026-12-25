@@ -1,6 +1,5 @@
 // CPlant, a plant whose leaves are bone chains that swing in the wind and when something passes, and PlantParams, the settings
 // that all plants with the same model share.
-#define OWNS_8009C584
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/chain.h"
@@ -8,7 +7,6 @@
 #include "game/engine.h"
 #include "game/files.h"
 #include "game/lodbounds.h"
-#include "game/offset.h"
 #include "game/query.h"
 #include "game/script.h"
 #include "game/sound.h"
@@ -23,35 +21,14 @@ extern F32 lbl_8040506C;                // seconds until a plant may drop feathe
 extern S32 lbl_80405F88;                // random seed
 extern S32 lbl_803D6A94[];              // number of the frame
 extern const S32 lbl_8040706C;          // CProtagonist::pushHint: 1
-extern const S32 lbl_8040705C;          // kChainGravity
-extern const S32 lbl_80407060;          // kChainWind
-extern const S32 lbl_80407064;          // kChainBox
 
 int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
 int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("VarString__Create");
 int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 int SetVoicePosition(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
-
-void CPlant__ApplyParams(CPlant* self);
-void AABB__IncludeTransformedPoint(const Mtx33* m, Vec3f* lo, Vec3f* hi, float x, float y, float z);
-void CPlant__DropFeathers(CPlant* self, int count);
-PlantUser* PlantUser__ctor(PlantUser* user);
-PlantParams* Plant__ConstructEntry(PlantParams* params);
-void PlantParams__dtor(PlantParams* params, int flags);
-PlantParams* Plant__AcquireReference(CPlant* plant, const char* modelName, const char* directory);
-void Plant__ReleaseReference(CPlant* plant);
-void Plant__GetParameterName(const char* modelName, char* out);
-void Plant__LoadParameters(PlantParams* params, char* name, const char* directory);
-void Plant__ApplyParameters(PlantParams* params);
-int PlantParams__HasUser(PlantParams* params, CPlant* plant);
-void PlantParams__AddUser(PlantParams* params, CPlant* plant);
-void PlantParams__RemoveUser(PlantParams* params, CPlant* plant);
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, (lo), (hi))
-
-// The number of plants that use the settings.
-static inline S32& UserCount(PlantParams* params) { return OFF(S32, params, 0x18); }
 
 // The chain after c in the set of a plant.
 static inline ModelBoneChain* NextChain(ModelBoneChain* c)
@@ -566,7 +543,7 @@ extern "C" {
 PlantUser* PlantUser__ctor(PlantUser* user)
 {
     user->plant = 0;
-    user->unk_04 = 0;
+    user->prev = 0;
     user->next = 0;
     return user;
 }
@@ -576,21 +553,19 @@ PlantParams* Plant__ConstructEntry(PlantParams* params)
     ConstructVectorPair(params->boxLocation);
     ConstructVectorPair(params->boxRotation);
     ConstructVectorPair(params->boxExtent);
-    params->unk_00 = 0;
+    params->prev = 0;
     params->next = 0;
     params->users = 0;
     params->name[0] = 0;
-    UserCount(params) = 0;
+    params->userCount = 0;
     return params;
 }
 
 // Destructor: takes the settings out of the list and deletes the user records.
 void PlantParams__dtor(PlantParams* params, int flags)
 {
-    PlantParams* prev = OFF(GP(PlantParams), params, 0);
-    if (prev) prev->next = params->next;
-    PlantParams* next = params->next;
-    if (next) OFF(GP(PlantParams), next, 0) = OFF(GP(PlantParams), params, 0);
+    if (params->prev) params->prev->next = params->next;
+    if (params->next) params->next->prev = params->prev;
     PlantUser* user = params->users;
     while (user) {
         PlantUser* old = user;
@@ -618,7 +593,7 @@ PlantParams* Plant__AcquireReference(CPlant* plant, const char* modelName, const
         }
     }
     params = Plant__ConstructEntry((PlantParams*)operator new(sizeof(PlantParams)));
-    params->unk_00 = 0;
+    params->prev = 0;
     params->next = lbl_80405070;
     lbl_80405070 = params;
     Plant__LoadParameters(params, name, directory);
@@ -632,7 +607,7 @@ void Plant__ReleaseReference(CPlant* plant)
     for (PlantParams* params = lbl_80405070; params; params = params->next) {
         if (PlantParams__HasUser(params, plant)) {
             PlantParams__RemoveUser(params, plant);
-            if (UserCount(params) > 0) return;
+            if (params->userCount > 0) return;
             if (params == lbl_80405070) lbl_80405070 = params->next;
             if (params) PlantParams__dtor(params, 3);
             return;
@@ -809,11 +784,11 @@ int PlantParams__HasUser(PlantParams* params, CPlant* plant)
 void PlantParams__AddUser(PlantParams* params, CPlant* plant)
 {
     PlantUser* user = PlantUser__ctor((PlantUser*)operator new(sizeof(PlantUser)));
-    user->unk_04 = 0;
+    user->prev = 0;
     user->next = params->users;
     params->users = user;
     user->plant = plant;
-    UserCount(params) = UserCount(params) + 1;
+    params->userCount++;
 }
 
 void PlantParams__RemoveUser(PlantParams* params, CPlant* plant)
@@ -821,12 +796,10 @@ void PlantParams__RemoveUser(PlantParams* params, CPlant* plant)
     for (PlantUser* user = params->users; user; user = user->next) {
         if (user->plant == plant) {
             if (user == params->users) params->users = user->next;
-            PlantUser* prev = OFF(GP(PlantUser), user, 4);
-            if (prev) prev->next = user->next;
-            PlantUser* next = user->next;
-            if (next) OFF(GP(PlantUser), next, 4) = OFF(GP(PlantUser), user, 4);
+            if (user->prev) user->prev->next = user->next;
+            if (user->next) user->next->prev = user->prev;
             delete user;
-            UserCount(params) = UserCount(params) - 1;
+            params->userCount--;
             return;
         }
     }

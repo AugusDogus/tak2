@@ -1,5 +1,4 @@
 // CNutcracker, the throne that slides down a path with an avatar: its speed, its direction and the place of the rider.
-#define OWNS_800F0B7C
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/devices.h"
@@ -23,9 +22,6 @@ enum {
 extern "C" {
 extern char gAttrReader[];
 PathManager* GetPathManager() asm("GetPathMgr");
-
-void CNutcracker__ResetToStart(CNutcracker* self);
-void CNutcracker__UpdateRotation(CNutcracker* self);
 }
 
 static inline int FollowsPath(const PathFollower& follower) {
@@ -36,9 +32,6 @@ static inline int FollowsPath(const PathFollower& follower) {
 
 static inline float PathDistance(const PathFollower& follower) { return follower.distance; }
 
-// The input of the rider, 0 without one.
-static inline ControllerMap* Controls(CNutcracker* self) { return (ControllerMap*)self->ridePad; }
-
 // As Clamp, but changes its own copy of the value; the code needs this form.
 static inline float ClampVar(float v, float lo, float hi) {
     if (v < lo) v = lo;
@@ -47,7 +40,6 @@ static inline float ClampVar(float v, float lo, float hi) {
 }
 
 CNutcracker::CNutcracker() : CMover(kClass_Nutcracker[0]) {
-    for (int i = 0; i < 4; i++) {}          // nothing left in the loop
 }
 
 int CNutcracker::Simple_v45() {
@@ -66,7 +58,7 @@ int CNutcracker::Simple_v45() {
     unk_670 = 0.0f;
     unk_658 = 0;
     unk_678 = 0.0f;
-    ZeroVec(unk_630);
+    ZeroVec(moveVelocity);
     startPosition = CActor::pos;
     unk_660 = 0;
     CSimple__AddShadow(this, 0.75f, 0.75f);
@@ -121,7 +113,7 @@ extern "C" {
 
 // The avatar with these controls sits down: the ride starts.
 void CNutcracker__StartRide(CNutcracker* self, ControllerMap* controls) {
-    self->ridePad = (InputDevice*)controls;
+    self->ridePad = controls;
     self->steering = 0.5f;
     self->lean = 0.5f;
     self->ridden = 1;
@@ -169,13 +161,13 @@ void CNutcracker::Actor_v14() {
         rideSpeed = Clamp(rideSpeed, minSpeed, maxSpeed);
         CNutcracker__UpdateRotation(this);
         if (ridePad && !released) {
-            Approach(steering, ClampVar(Controls(this)->stickY * -0.5f + 0.5f, 0.1f, 1.0f), gTime.dt * 2.0f);
+            Approach(steering, ClampVar(ridePad->stickY * -0.5f + 0.5f, 0.1f, 1.0f), gTime.dt * 2.0f);
             Approach(lean, Clamp(Dot(side, Unit(vel)) * 30.0f, -1.0f, 1.0f) * 0.5f + 0.5f, gTime.dt * 1.4f);
-            speedChange = Controls(this)->stickY;
+            speedChange = ridePad->stickY;
             if (speedChange < 0.0f) speedChange *= brakeGain;
             else if (speedChange > 0.0f) speedChange *= accelerationGain;
             if (rideSpeed + speedChange < 1.0f) speedChange = 0.0f;
-            if (ControllerMap__IsPressed(ridePad, 0, 1)) released = 1;
+            if (ControllerMap__IsPressed((InputDevice*)(ControllerMap*)ridePad, 0, 1)) released = 1;
         }
         lastSpeed = rideSpeed;
         moveSpeed = rideSpeed + speedChange;
@@ -188,7 +180,7 @@ void CNutcracker::Actor_v14() {
 // The ride ends 5 units before the end of the path.
 void CNutcracker::Actor_v16() {
     float end = CPath__GetLength(path) - 5.0f;
-    if (startDistance >= end) resetting = 1;
+    if (rideDistance >= end) resetting = 1;
     CActor::Actor_v16();
 }
 
@@ -206,7 +198,7 @@ void CNutcracker__ResetToStart(CNutcracker* self) {
     self->PathFollower_v15(0.0f);
     self->resetting = 0;
     self->rideSpeed = 0.0f;
-    self->startDistance = 0.0f;
+    self->rideDistance = 0.0f;
     self->resetTime = 0.0f;
     self->speedChange = 0.0f;
     self->lastSpeed = 0.0f;
@@ -220,11 +212,11 @@ void CNutcracker__ResetToStart(CNutcracker* self) {
 void CNutcracker__UpdateRotation(CNutcracker* self) {
     ZeroVec(self->angVel);
     float distance = self->distance;
-    self->startDistance = distance;
+    self->rideDistance = distance;
     Vec3f up = self->path->GetTangentAtDistance(distance);
     Vec3f oldSide;
     oldSide = self->rot.Row(0);
-    Vec3f target = self->guidePath->EvaluateAtDistance(Clamp(self->startDistance * self->guideRatio, 0.0f, CPath__GetLength(self->guidePath)));
+    Vec3f target = self->guidePath->EvaluateAtDistance(Clamp(self->rideDistance * self->guideRatio, 0.0f, CPath__GetLength(self->guidePath)));
     Vec3f toTarget = target - self->CActor::pos;
     if (toTarget.y < 0.0f) return;
     NormFast(toTarget);

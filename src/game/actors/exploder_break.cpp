@@ -131,7 +131,7 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
         if (subType >= EXPLODER_LOG_JAM_A && subType <= EXPLODER_RR3_BREAKABLE_B) {
             Vec3f push = other->vel;
             CExploder__Break(this, push);
-            if (riverFloatersCollide != 1) return;
+            if (spawnFloaters != 1) return;
             if (subType == EXPLODER_LOG_JAM_A || subType == EXPLODER_LOG_JAM_B) CExploder__SpawnFloatersRR1(this);
             else if (subType == EXPLODER_RR2_BREAKABLE_A || subType == EXPLODER_RR2_BREAKABLE_B) CExploder__SpawnFloatersRR2(this);
             else if (subType == EXPLODER_RR3_BREAKABLE_A || subType == EXPLODER_RR3_BREAKABLE_B) CExploder__SpawnFloatersRR3(this);
@@ -852,7 +852,7 @@ void CExploder__ScatterFeathers(CExploder* self, int count)
         floater = CreateActor("River Floater", model, "", "", pos, -1, yaw);                                             \
         if (!floater) return;                                                                                            \
         CRiverFloater__SetLifeTime((CRiverFloater*)floater, self->riverFloaterLifespan);                                                                \
-        CRiverFloater__SetRiverId((CRiverFloater*)floater, self->riverId);                                                                             \
+        CRiverFloater__SetRiverId((CRiverFloater*)floater, self->riverFloatersCollide);                                                                        \
     }
 
 // Spawns the floater that riverFloaters[slot] asks for. The six models of a river have the numbers from `first` on.
@@ -945,7 +945,7 @@ void CExploder__UpdateRespawn(CExploder* self)
         Approach(self->respawnLeft, 0.0f, gTime.dt);
         if (self->respawnLeft == 0.0f) self->respawnPending = 1;
     }
-    if (self->respawnPending && !self->respawnBlocked && !CExploder__IsRespawnBlocked(self)) {
+    if (self->respawnPending && !self->spawnedActor && !CExploder__IsRespawnBlocked(self)) {
         self->respawnPending = 0;
         self->intact = 1;
         self->breakPending = 0;

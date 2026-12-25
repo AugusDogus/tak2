@@ -19,12 +19,16 @@
 #include "game/vehicle.h"
 #include "game/weapons.h"
 
+#define kNoSetting 3.39e38f         // what Attr__ReadFloat returns for a missing value
+
 class CAvatar;
 class Path;
 struct BreakPiece;
 struct Emitter;
 class InputDevice;
-struct Particle;
+struct ControllerMap;
+class SfxPlayer;
+struct SwooshGenerator;
 
 // CDevice::kind, named after the table of device names.
 enum DeviceKind {
@@ -239,14 +243,25 @@ enum TriggerFlags {
     kTriggerInsideBox = 0x1000,     // the position in the box counts, not the shape
     kTriggerBehindPath = 0x2000,
     kTriggerMissile = 0x4000,       // fired by missiles
+    kTriggerNoContacts = 0x8000,    // collides with none of those that may fire it
+    kTriggerAlwaysAwake = 0x10000,
     kTriggerWatchesActors = 0x20000,// keeps the list of the actors inside
+    kTriggerWatchesPlayers = 0x40000,   // with more than one player: kTriggerWatchesActors
     kTriggerPressurePlate = 0x80000
+};
+
+// TriggerType::kind
+enum TriggerKind {
+    kTriggerKindVolume = 0,
+    kTriggerKindPlate = 1,
+    kTriggerKindCheckPoint = 2,
+    kTriggerKindParticle = 3
 };
 
 // Row of the trigger table.
 struct TriggerType {
     GP(char) name;
-    S32 kind;                       // 0x04: 0 volume, 1 plate, 2 check point, 3 particle trigger
+    S32 kind;                       // 0x04, TriggerKind
     U32 flags;                      // 0x08, TriggerFlags
     S32 actorType;                  // 0x0C, the actor type that fires it, -1: any
     S32 eventData;                  // 0x10, the data of the events is its address; -1: the actor that fired it instead
@@ -273,7 +288,7 @@ public:
     S32 hasCamera;                  // 0x528
     S32 occupied;                   // 0x52C
     S32 touchedNow;                 // 0x530, in this frame
-    S32 unk_534;
+    S32 protagonistsOn;             // 0x534, those that stand on it
     U32 flags;                      // 0x538, TriggerFlags
     S32 checkpointOnce;             // 0x53C, setting Checkpoint_Trigger_Once
     GP(GP(CActor)) actorsInside;    // 0x540, up to 16, a null pointer ends the list
@@ -333,7 +348,7 @@ public:
     S32 enabled;                    // 0x41C
     U32 bottomEmitter;              // 0x420, id of an Emitter
     U32 topEmitter;                 // 0x424, id of an Emitter
-    GP(void) unk_428;
+    GP(SwooshGenerator) swooshes;   // 0x428
     Vec3f topPosition;              // 0x42C
     Vec3f bottomPosition;           // 0x438
     F32 bottomOffset;               // 0x444, negative when the box is lower than the effect
@@ -437,7 +452,7 @@ public:
     F32 resetTimeLeft;              // 0x604
     S32 slippery;                   // 0x608
     S32 pump;                       // 0x60C
-    S32 unk_610;
+    S32 grabable;                   // 0x610, an avatar may pull it in; argument of Rope__SetGrabable
     S32 hasSwingTarget;             // 0x614, setting rope_target
     F32 targetHeading;              // 0x618, direction of the swing
     S32 autoSwinger;                // 0x61C
@@ -447,7 +462,7 @@ public:
     F32 autoSwingStrength;          // 0x62C
     S32 motion;                     // 0x630, RopeMotion
     F32 settleTime;                 // 0x634, when it began to settle
-    GP(void) unk_638;               // an object the destructor deletes
+    GP(Path) unk_638;               // the destructor deletes it; most likely a path
     S32 unk_63C;                    // not zero: the box is drawn
     S32 unk_640;
     S32 unk_644;
@@ -472,10 +487,19 @@ OFFSET_CHECK(CRope, attachFlags, 0x5E8);
 OFFSET_CHECK(CRope, resetTime, 0x600);
 OFFSET_CHECK(CRope, motion, 0x630);
 
-// One side of a suspension bridge: a Bezier curve whose inner points hang on the ends. The pairs of values belong to the
+// The four points of a cubic Bezier curve between the two ends of a suspension bridge (compare BezierCurve).
+struct HangingCurve {
+    Vec3f nearEnd;
+    Vec3f nearInner;                // 0x0C
+    Vec3f farInner;                 // 0x18
+    Vec3f farEnd;                   // 0x24
+};
+SIZE_CHECK(HangingCurve, 0x30);
+
+// One side of a suspension bridge: a curve whose inner points hang on the ends. The pairs of values belong to the
 // near and the far end: angle and length of the arm from the end to its inner point.
 struct BridgeCable {
-    Vec3f points[4];
+    HangingCurve curve;
     F32 restAngle[2];               // 0x30
     F32 restLength[2];              // 0x38
     F32 angle[2];                   // 0x40
@@ -503,6 +527,13 @@ struct BridgeModelInfo {
 SIZE_CHECK(BridgeModelInfo, 0x608);
 OFFSET_CHECK(BridgeModelInfo, railOffsets, 0x488);
 
+// CSuspensionBridge::flags as a word
+enum BridgeFlags {
+    kBridgeMoving = 0x80000000,
+    kBridgeWindy = 0x40000000,
+    kBridgeLoadOnLeft = 0x20000000
+};
+
 // A hanging bridge. The type name is original, the C by analogy; settings: suspension_bridge_info.
 class CSuspensionBridge : public CSimple {
 public:
@@ -524,15 +555,20 @@ public:
     GP(BridgeModelInfo) modelInfo;  // 0x57C
     F32 sagAngle;                   // 0x580, degrees, from the setting sag
     F32 sag;                        // 0x584
-    GP(DynamicBoneChain) rails[2];  // 0x588, made of the bones "railb1".. and "raila1"..
+    GP(BoneChain) rails[2];         // 0x588, made of the bones "railb1".. and "raila1"..
     S32 postCount;                  // 0x590
     Bone userBone;                  // 0x594, stands for the board under the user
     BoneDef userBoneDef;            // 0x674
     F32 windScale;                  // 0x764, 0: no wind
-    U32 moving : 1;                 // 0x768
-    U32 windy : 1;
-    U32 loadOnLeft : 1;             // the load is on the side that side points away from
-    U32 unk_768 : 29;
+    union {
+        U32 flags;                  // 0x768, BridgeFlags
+        struct {
+            U32 moving : 1;
+            U32 windy : 1;
+            U32 loadOnLeft : 1;     // the load is on the side that side points away from
+            U32 unk_768 : 29;
+        };
+    };
 
     CSuspensionBridge();                                                // 0x800A1D18
     virtual const char* GetTypeName();                                  // slot 4, 0x800A5E54
@@ -580,17 +616,18 @@ struct PlantVec {
 class CPlant;
 struct PlantUser {
     GP(CPlant) plant;
-    S32 unk_04;
+    GP(PlantUser) prev;             // 0x04, never set
     GP(PlantUser) next;             // 0x08
 };
 SIZE_CHECK(PlantUser, 0xC);
 
 // How the plants of one model swing. Member names from the settings file.
 struct PlantParams {
-    S32 unk_00;
+    GP(PlantParams) prev;           // never set
     GP(PlantParams) next;           // 0x04
     GP(PlantUser) users;            // 0x08
-    char name[16];                  // 0x0C, from the model name
+    char name[12];                  // 0x0C, from the model name
+    S32 userCount;                  // 0x18
     PlantFloat iterationRate;       // 0x1C
     PlantFloat globalDamping;       // 0x24
     PlantInt freeSwinging;          // 0x2C
@@ -649,11 +686,11 @@ OFFSET_CHECK(CPlant, toucher, 0x448);
 
 // One bee of a swarm: a particle that follows a point near the swarm.
 struct SwarmBee {
-    GP(Particle) particle;
+    U32 particle;                   // id of a Particle
     Vec3f position;                 // 0x04
     Vec3f goal;                     // 0x10
     Vec3f velocity;                 // 0x1C
-    F32 age;                        // 0x28
+    F32 speed;                      // 0x28, the start value of the particle
     F32 leash;                      // 0x2C, the longest step in one frame
 };
 SIZE_CHECK(SwarmBee, 0x30);
@@ -691,7 +728,7 @@ public:
     F32 lifeTime;                   // 0x5DC, then it sinks
     F32 age;                        // 0x5E0
     S32 unk_5E4;
-    S32 unk_5E8;
+    S32 collides;                   // 0x5E8, setting river_floaters_collide of the exploder that made it; nothing reads it
     S32 removing;                   // 0x5EC
     S32 started;                    // 0x5F0
 
@@ -761,12 +798,12 @@ OFFSET_CHECK(CRiverRunWoody, onRiver, 0x9A4);
 class CPowerCannon : public CFighter {
 public:
     S32 nextWatcher;                // 0x7C8
-    char unk_7CC[0x30];
+    Vec3f unk_7CC[4];
     Vec3f mountPosition;            // 0x7FC, seat of the rider in the frame of the cannon
-    Mtx33 mountRotation;                                                // 0x808
-    GP(InputDevice) aimPad;         // 0x82C
-    Vec3f unk_830;
-    char unk_83C[0xC];
+    Mtx33 mountRotation;            // 0x808
+    GP(ControllerMap) aimPad;       // 0x82C, of the gunner
+    Vec3f moveVelocity;             // 0x830, given to the gunner, who faces that way; always zero
+    Vec3f unk_83C;                  // the velocity of the gunner between the steps
     Vec3f startPosition;            // 0x848
     Vec3f aimAngles;                // 0x854, pitch, heading, roll
     S32 manned;                     // 0x860
@@ -790,7 +827,7 @@ public:
     S32 unk_8A8;
     S32 turnSound;                  // 0x8AC, handle
     S32 firing;                     // 0x8B0
-    S32 fireAnimation;              // 0x8B4
+    S32 shotWeapon;                 // 0x8B4, weapon type of the shot, -1: none yet
     F32 cooldown;                   // 0x8B8
     S32 unk_8BC;
     GP(CAvatar) gunner;             // 0x8C0
@@ -817,12 +854,12 @@ OFFSET_CHECK(CPowerCannon, watchers, 0x8C4);
 // A throne that an avatar rides down a path. Descriptive name (the type table calls it "nutcracker").
 class CNutcracker : public CMover {
 public:
-    char unk_5CC[0x30];
+    Vec3f unk_5CC[4];
     Vec3f mountPosition;            // 0x5FC, seat of the rider in the frame of the throne
     Mtx33 mountRotation;            // 0x608
-    GP(InputDevice) ridePad;         // 0x62C
-    Vec3f unk_630;
-    char unk_63C[0xC];
+    GP(ControllerMap) ridePad;      // 0x62C, of the rider
+    Vec3f moveVelocity;             // 0x630, given to the rider, who faces that way; always zero
+    Vec3f unk_63C;                  // the velocity of the rider between the steps
     Vec3f startPosition;            // 0x648
     S32 ridden;                     // 0x654
     S32 unk_658;
@@ -836,11 +873,11 @@ public:
     S32 resetting;                  // 0x67C
     F32 resetTime;                  // 0x680
     F32 lastSpeed;                  // 0x684
-    F32 steering;                   // 0x688, 0 to 1, middle 0.5
-    F32 lean;                       // 0x68C, 0 to 1, middle 0.5
+    F32 steering;                   // 0x688, 0 to 1 by the stick, forward to back, middle 0.5
+    F32 lean;                       // 0x68C, 0 to 1 by the sideways motion, middle 0.5
     S32 unk_690;
     F32 rideSpeed;                  // 0x694
-    F32 startDistance;              // 0x698
+    F32 rideDistance;               // 0x698, PathFollower::distance in this frame
     GP(Path) guidePath;             // 0x69C, the throne turns towards it
     F32 guideRatio;                 // 0x6A0, length of guidePath by that of its own path
     S32 released;                   // 0x6A4, the rider pressed the button
@@ -877,6 +914,30 @@ OFFSET_CHECK(CNutcracker, startPosition, 0x648);
 OFFSET_CHECK(CNutcracker, rideSpeed, 0x694);
 OFFSET_CHECK(CNutcracker, startRotation, 0x6E0);
 
+// Weapon types of the stones that a catapult throws.
+enum CatapultWeapon {
+    kWeaponCatapultStone = 0x3D,
+    kWeaponChaosStone = 0x4F,           // the two of the mini game Catapult Chaos
+    kWeaponChaosStoneBackwards = 0x50   // thrown to the rear
+};
+
+// Labels in the animation script of the arm.
+enum CatapultAnimation {
+    kCatapultAnimIdle = 0,
+    kCatapultAnimWind = 0x200,
+    kCatapultAnimFire = 0x300,
+    kCatapultAnimMounted = 0x400,
+    kCatapultAnimReleased = 0x500,
+    kCatapultAnimFireBackwards = 0x600
+};
+
+// Two words of a catapult that only its constructor touches.
+struct CatapultPair {
+    S32 unk_00;
+    S32 unk_04;
+    void Clear() { unk_04 = 0; }
+};
+
 // The drivable catapult. Name from the script function Catapult__Create.
 class CCatapult : public CRigidBody, public EventHandler, public PathFollower {
 public:
@@ -889,11 +950,11 @@ public:
     S32 creationTime;               // 0x420
     S32 bodySurface;                // 0x424, surface types of the body
     S32 undercarriageSurface;       // 0x428
-    GP(InputDevice) pad;            // 0x42C
+    GP(ControllerMap) pad;          // 0x42C, of the driver
     S32 hasPad;                     // 0x430
     S32 fireWanted;                 // 0x434
     CatapultTuning tuning;          // 0x438
-    F32 dragScale;                  // 0x578
+    F32 speedSquared;               // 0x578, scales the drag and reduces the steering angle
     F32 steering;                   // 0x57C
     F32 engineTorque;               // 0x580
     F32 clock;                      // 0x584, time since a wheel last left the ground
@@ -902,10 +963,10 @@ public:
     Mtx33 bodyBoneInverse;          // 0x590, rotation from the bone that carries the wheels
     Vec3f bodyBonePosition;         // 0x5B4
     Axle axles[2];                  // 0x5C0
-    Mtx33 frontWheelRotation[2];    // 0x2880, without the steering
+    Mat33 frontWheelRotation[2];    // 0x2880, without the steering
     Vec3f startPosition;            // 0x28C8
     Mtx33 startRotation;            // 0x28D4
-    GP(void) cannon;                // 0x28F8, 0x44 bytes, turns the bone "cannon"
+    GP(ControlSurface) cannon;      // 0x28F8, turns the bone "cannon"
     F32 tilt;                       // 0x28FC
     F32 tiltSpeed;                  // 0x2900
     F32 unk_2904;
@@ -922,7 +983,7 @@ public:
     S32 unk_2AE4;
     Vec3f turnTorque;               // 0x2AE8, for the next step, world space
     S32 unk_2AF4;
-    GP(void) soundPlayer;           // 0x2AF8, "Sfx3D"
+    GP(SfxPlayer) soundPlayer;           // 0x2AF8, "Sfx3D"
     S32 rollSound;                  // 0x2AFC, handle
     S32 tensionSound;               // 0x2B00, handle
     S32 wheelSurfaces[4];           // 0x2B04, surface under each wheel in the last frame, -1: none
@@ -944,11 +1005,12 @@ public:
     S32 bounceSurface;              // 0x2B68
     S32 snowSurface;                // 0x2B6C
     S32 iceSurface;                 // 0x2B70
-    char unk_2B74[0x44];
+    CatapultPair unk_2B74;
+    char unk_2B7C[0x3C];
     S32 wheelsMoved;                // 0x2BB8
     GP(CActor) rider;               // 0x2BBC
     S32 jujuShot;                   // 0x2BC0, paid for with juju: the shot is stronger
-    S32 unk_2BC4;
+    S32 canMount;                   // 0x2BC4, an avatar may get in
     S32 automatic;                  // 0x2BC8, stands still and shoots at the avatar by itself
     F32 fireTime;                   // 0x2BCC
     F32 wakeTime;                   // 0x2BD0
@@ -999,6 +1061,7 @@ extern DeviceType lbl_803A01D8[];
 extern TriggerType lbl_803A0E18[];              // the last row has an empty name
 extern VolTriggerActionName lbl_803A1338[];     // the last row has action 0
 extern GP(PlantParams) lbl_80405070;            // list of all plant parameters
+extern S32 lbl_80405078;                        // number of suspension bridges, the last one frees the next table
 extern GP(BridgeModelInfo) lbl_8040507C;        // one for each modelIndex
 extern S32 lbl_804050A0;                        // chord that the next zipline plays, 0 to 3
 extern Array<GP(CRiverRunWoody)> lbl_803C6098;  // all Woodies on the river

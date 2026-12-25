@@ -1,5 +1,4 @@
 // CZipline: a cable to slide along, which can also be plucked like the string of a guitar.
-#define OWNS_800AC0BC
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/chain.h"
@@ -20,26 +19,7 @@ extern char lbl_803736A8[];             // vtable of ObbObbPair
 extern S8 lbl_803A1360[4][6];           // guitar chords: pitch of each string
 extern GP(char) lbl_803A1378[6];        // sounds of the strings, "guitar_6thE" to "guitar_1stE"
 extern GP(char) lbl_803A1390[];         // values of the setting zipline_pitch: "Random", then the strings; ends with ""
-
-
-int ZiplineChain__Init(ZiplineChain* self, Instance* model, const char* name, const Mtx44* world);
-void ZiplineChain__Hang(ZiplineChain* self, const Vec3f* from, const Vec3f* to);
-void ZiplineChain__AttachLoad(ZiplineChain* self, const Vec3f* point, float mass);
-void ZiplineChain__MoveLoad(ZiplineChain* self, float distance);
-void ZiplineChain__Pull(ZiplineChain* self, const Vec3f* from);
-void ZiplineChain__ReleaseLoad(ZiplineChain* self);
-Vec3f* ZiplineChain__GetLoadPoint(ZiplineChain* self);
-Vec3f* ZiplineChain__ClosestPoint(ZiplineChain* self, const Vec3f* point);
-void ZiplineChain__BeginStep(ZiplineChain* self);
-void ZiplineChain__Step(ZiplineChain* self, float dt);
-
-void CZipline__UpdateBox(CZipline* self);
-void CZipline__Pluck(CZipline* self, const Vec3f* from);
-void CZipline__Release(CZipline* self);
 }
-
-// Value of a setting that is missing, and coordinate of a missing end.
-#define kNotSet 3.39e38f
 
 // ObbObbPair with an inline destructor, for a test on the stack.
 struct LocalPooled {
@@ -72,7 +52,7 @@ CZipline::CZipline() : CSimple(*kClass_Zipline) {}
 #define READ_SETTING(name, key, setter) \
     { \
         float value = Attr__ReadFloat(gAttrReader, name, key); \
-        if (value != kNotSet) setter(value); \
+        if (value != kNoSetting) setter(value); \
     }
 
 // Reads the settings of the section zipline_info and hangs the rope between the object and the named point or instance.
@@ -108,7 +88,7 @@ int CZipline::Simple_v45()
         }
     }
     Vec3f to;
-    to.Set(kNotSet, kNotSet, kNotSet);
+    to.Set(kNoSetting, kNoSetting, kNoSetting);
     if (hasAttributes) {
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "zipline_info");

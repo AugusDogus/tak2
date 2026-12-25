@@ -139,7 +139,7 @@ static inline Vec3f Copy(Vec3f& to, const Vec3f& from)
 void ProjectileWeaponDef::InitRecord(void* data)
 {
     ProjectileRecord* record = (ProjectileRecord*)data;
-    rank = record->rank;
+    launchFrame = record->launchFrame;
     Copy(launchOffset, record->launchOffset);
     speed = record->speed;
     addOwnerVelocity = record->addOwnerVelocity;
@@ -247,7 +247,7 @@ int ProjectileWeapon::TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignor
 static inline const Vec3f& Velocity(const CActor* actor) { return actor->vel; }
 
 // Moves the weapon with its holder and fires it. The missile leaves along dir, or along the barrel without one.
-// It leaves only when the holder's animation is past the frame def->rank (in ticks), unless *fire is set. An avatar whose Thwark is hidden
+// It leaves only when the holder's animation is past the frame def->launchFrame (in ticks), unless *fire is set. An avatar whose Thwark is hidden
 // puts a Thwark weapon away instead.
 // Slot 1 of ProjectileWeapon.
 extern "C" void ProjectileWeapon__Update(ProjectileWeapon* self, CActor* owner, int part, int active, Vec3f* dir, int ticks, S32* fire, float power,
@@ -274,7 +274,7 @@ extern "C" void ProjectileWeapon__Update(ProjectileWeapon* self, CActor* owner, 
     Mtx33 rot;
     Vec3f start;
     if (!Weapon__UpdatePose(self, (char*)owner, part, &barrel, &rot, &start, ticks, (int*)&unused)) return;
-    if (owner->ts->players[0].frame <= ((ProjectileWeaponDef*)(WeaponDef*)self->def)->rank && !*fire) return;
+    if (owner->ts->players[0].frame <= ((ProjectileWeaponDef*)(WeaponDef*)self->def)->launchFrame && !*fire) return;
     ProjectileWeaponDef* d = (ProjectileWeaponDef*)(WeaponDef*)self->def;
     Vec3f v;
     if (!dir) {

@@ -381,9 +381,9 @@ void Catapult__Create(ts_Actor* ts, int thread) {
     ts_PushInt(ts, thread, (int)catapult);
 }
 
-void Catapult__ShowWeapon(ts_Actor* ts) { CCatapult__ShowWeapon(ts->actorInfo.actor); }
+void Catapult__ShowWeapon(ts_Actor* ts) { CCatapult__ShowWeapon((CCatapult*)(CActor*)ts->actorInfo.actor); }
 
-void Catapult__LaunchWeapon(ts_Actor* ts) { CCatapult__LaunchWeapon((int)(CActor*)ts->actorInfo.actor); }
+void Catapult__LaunchWeapon(ts_Actor* ts) { CCatapult__LaunchWeapon((CCatapult*)(CActor*)ts->actorInfo.actor); }
 }
 
 // Asks all avatars; the nearest one to event->pos enters itself. The range that the callers set is no limit.

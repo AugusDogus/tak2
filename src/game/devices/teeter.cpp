@@ -1,5 +1,4 @@
 // CTeeter: the seesaw. Its riders turn it by their weight, and a heavy landing throws those on the other side.
-#define OWNS_800A5E60
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/devices.h"
@@ -19,7 +18,7 @@ int PlaySoundAt(const char* name, const Vec3f& pos, int) asm("Sfx__Play3DAtPos")
 // Reads an angle in degrees; a missing setting leaves the default.
 #define READ_ANGLE(key, oldKey, member) \
     value = Attr__ReadFloat(gAttrReader, key, oldKey); \
-    if (value != 3.39e38f) member = Rad(value);
+    if (value != kNoSetting) member = Rad(value);
 
 CTeeter::CTeeter() : CFloater(*kClass_Teeter) {}
 
@@ -45,22 +44,22 @@ int CTeeter::Simple_v45()
     fn_801E1DFC(gAttrReader);
     AttribReader_BeginSection(gAttrReader, "teeter_info");
     float value = Attr__ReadFloat(gAttrReader, "teeter_init_x_rotation", "init_xangle");
-    if (value != 3.39e38f) {
+    if (value != kNoSetting) {
         initXAngle = Rad(value);
         CSimple__SetAngleX(this, initXAngle);
     }
     READ_ANGLE("teeter_min_x_rotation", "min_xangle", minXAngle)
     READ_ANGLE("teeter_max_x_rotation", "max_xangle", maxXAngle)
     value = Attr__ReadFloat(gAttrReader, "teeter_init_z_rotation", "init_zangle");
-    if (value != 3.39e38f) CSimple__SetAngleZ(this, Rad(value));
+    if (value != kNoSetting) CSimple__SetAngleZ(this, Rad(value));
     READ_ANGLE("teeter_min_z_rotation", "min_zangle", minZAngle)
     READ_ANGLE("teeter_max_z_rotation", "max_zangle", maxZAngle)
     READ_ANGLE("teeter_max_rotation_speed", "max_rotation_speed", maxRotationSpeed)
     value = Attr__ReadFloat(gAttrReader, "teeter_mass", "mass");
-    if (value != 3.39e38f) mass = value;
+    if (value != kNoSetting) mass = value;
     // The integer is compared with the mark of a missing float, so it always counts as set.
     int flag = Attr__ReadInt(gAttrReader, "teeter_seesaw", "seesaw");
-    if (flag != 3.39e38f) seesaw = flag ? 1 : 0;
+    if (flag != kNoSetting) seesaw = flag ? 1 : 0;
     CSimple__ReadTarget(this);
     creakTime = Timer__GetMilliseconds();
     ZeroVec(lastAngles);

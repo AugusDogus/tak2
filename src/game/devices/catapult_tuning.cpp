@@ -1,5 +1,4 @@
 // The settings of the catapult: default values, the settings file, and the surface types they name.
-#define OWNS_800E84FC
 #include "game/functions.h"
 #include "game/variables.h"
 #include "game/vehicle.h"
@@ -13,9 +12,6 @@ int ResolveName(NameTable* types, const char* name, int type, int size) asm("Enu
 
 int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("VarString__Create");
 int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
-
-void WheelSurfaceRecord__CopyNames(WheelSurfaceRecord* self);
-void WheelParticleRecord__CopyNames(WheelParticleRecord* self);
 
 // Constructor. The first catapult loads the tyre tables.
 CatapultTuning* CatapultTuning__ctor(CatapultTuning* self)

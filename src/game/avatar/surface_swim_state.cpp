@@ -32,7 +32,6 @@ enum {
 enum { INPUT_PICK_UP = 0, INPUT_JUMP = 4 };                 // rows of AvatarInputMap::handlers
 enum { INPUT_PRESSED = 0 };
 enum { INTERACT_PICK_UP = 9 };                              // AvatarInteractState::step
-enum { PICKUP_BY_BUTTON = 0x1 };                            // PickupType::flags: taken with the button, not by touch
 enum {
     ANIM_SWIM_SURFACE = 0x600,
     ANIM_ID_SURFACE_STROKE = 0x3E80013
@@ -287,7 +286,7 @@ void AvatarSwimSurface__TryPickUp(AvatarSwimSurface* self)
     if (avatar->inventory->handItem) return;
     if (!CAvatar__FindTarget(avatar, kClass_Pickup, -1, (char*)&avatar->unk_64D4, 1.5f, Rad(90.0f), 0, 1.0f)) return;
     avatar = self->avatar;
-    if (((CPickup*)(CActor*)avatar->unk_64D4)->info->flags & PICKUP_BY_BUTTON)
+    if (((CPickup*)(CActor*)avatar->unk_64D4)->info->flags & kPickupTakenByButton)
         AvatarInteractState__Start((char*)&avatar->interactMode.state, INTERACT_PICK_UP);
 }
 

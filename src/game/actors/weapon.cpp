@@ -43,11 +43,6 @@ enum WeaponPart {
     kPartDreamshaker = 28
 };
 
-// Bits of WeaponDef::flags that weapons.h does not name.
-enum {
-    kWeaponAtBoneStart = 4      // held at the start of the bone, not at its end
-};
-
 // Flag of Weapon__StartAnimation.
 enum { kWeaponAnimSecondPlayer = 0x100 };
 
@@ -117,7 +112,7 @@ void WeaponDef::Init(const WeaponParams* params)
     maxCount = params->maxCount;
     gravity = params->gravity;
     flags = params->flags;
-    unk_44 = params->unk_0C;
+    excludeLayers = params->excludeLayers;
     InitRecord(params->record);
 }
 
@@ -231,7 +226,7 @@ extern "C" U8 Weapon__GetBone(Weapon* self, CActor* owner, int part)
         CActor__GetBoneMatrix(owner, "main", &bone);
         break;
     case kPartNamed:
-        CActor__GetBoneMatrix(owner, self->unk_10, &bone);
+        CActor__GetBoneMatrix(owner, self->boneName, &bone);
         break;
     case kPartRattle:
         CActor__GetBoneMatrix(owner, "rattle", &bone);

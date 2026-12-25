@@ -1,5 +1,4 @@
 // Short members of CZipline, and the frame of the platform of CTrampoline as its ActorInterface gives it out.
-#define OWNS_80182D00
 #include "game/functions.h"
 #include "game/devices.h"
 #include "math/geom.h"

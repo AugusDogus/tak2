@@ -257,7 +257,7 @@ void Nightmare__SpawnMiniPickups(ts_Actor* ts, int thread) {
         CPickup* pickup = new CPickup(PICKUP_MINI_DREAM_MANA, pos, actor->visibilitySet);
         SetVel(pickup, vel);
         pickup->excludeMask = With(With(pickup->excludeMask, kLayer00000001.v), kLayer00000020.v);
-        pickup->respawn = 1.0f;
+        pickup->magnetDelay = 1.0f;
         CPickup__SetDeathTimer(pickup, RandRange(&lbl_80405F88, 3.0f, 4.0f));
     }
 }

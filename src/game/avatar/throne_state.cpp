@@ -53,9 +53,9 @@ void AvatarMountState_36B560::AvatarState_v13()
         CActor__SetFrameFraction1((char*)avatar, Throne(this)->lean);
         GetMountedMover(mode)->Mover_v59(&avatar->pos);
         GetMountedMover(mode)->Mover_v60(&avatar->rot);
-        avatar->vel = OFF(Vec3f, Throne(this), 0x63C);
+        avatar->vel = Throne(this)->unk_63C;
         avatar->angVel = Throne(this)->angVel;
-        Vec3f dir = Throne(this)->unk_630;
+        Vec3f dir = Throne(this)->moveVelocity;
         if (dir.x != 0.0f || Z(dir) != 0.0f) {
             dir = Unit(dir);
             avatar->yaw = Yaw(dir);
@@ -71,7 +71,7 @@ void AvatarMountState_36B560::Begin()
     CAvatar__StartAnimation(avatar, 0x2E00, 1, 1, 0, 1);
     CProtagonist__AttachTo(avatar, mode->mount);
     CNutcracker* throne = Throne(this);
-    CNutcracker__StartRide((char*)throne, CAvatar__GetControllerMap((char*)avatar));
+    CNutcracker__StartRide(throne, (ControllerMap*)CAvatar__GetControllerMap((char*)avatar));
     GetMountedMover(mode)->rider = (CMover*)(CActor*)avatar;
     CameraStack* cameras = &avatar->camera->stack;
     unk_110 = FindFollowCamera(cameras, kFollowCam)->defaultDistance;
@@ -96,9 +96,9 @@ void AvatarMountState_36B560::Step(F32 dt)
     if (mode->mount) {
         GetMountedMover(mode)->Mover_v59(&avatar->pos);
         GetMountedMover(mode)->Mover_v60(&avatar->rot);
-        avatar->vel = Throne(this)->unk_630;
+        avatar->vel = Throne(this)->moveVelocity;
         avatar->angVel = Throne(this)->angVel;
-        Vec3f dir = Throne(this)->unk_630;
+        Vec3f dir = Throne(this)->moveVelocity;
         if (dir.x != 0.0f || Z(dir) != 0.0f) {
             dir = Unit(dir);
             avatar->yaw = Yaw(dir);
@@ -116,7 +116,7 @@ extern "C" void AvatarThroneState__GetOff(AvatarMountState_36B560* self)
 {
     if (Throne(self)->unk_690) CAvatar__StartAnimation(self->avatar, 0x2D00, 1, 1, 0, 1);
     else CAvatar__StartAnimation(self->avatar, 0x300, 1, 1, 0, 1);
-    CNutcracker__EndRide((char*)Throne(self));
+    CNutcracker__EndRide(Throne(self));
     if (Throne(self)->unk_690) {
         Vec3f side;
         side = self->avatar->rot.Right();

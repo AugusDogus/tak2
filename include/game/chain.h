@@ -471,6 +471,9 @@ OFFSET_CHECK(SecondaryModel, flags, 0x4C);
 extern "C" {
 extern const S32 lbl_80407054;      // kChainPinned
 extern const S32 lbl_80407058;      // kChainSpring
+extern const S32 lbl_8040705C;      // kChainGravity
+extern const S32 lbl_80407060;      // kChainWind
+extern const S32 lbl_80407064;      // kChainBox
 extern const S32 lbl_80407068;      // kChainNoCollision
 extern Vec3f lbl_803D575C;          // last node that was moved into the space of a collider
 extern GP(SoftBodyParams) lbl_80405808; // first settings in use

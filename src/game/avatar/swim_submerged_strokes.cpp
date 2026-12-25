@@ -17,7 +17,6 @@ enum SwimCommand {
 enum { INPUT_SWIM = 4 };                                    // the button, a row of AvatarInputMap::handlers
 enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 enum { INTERACT_PICK_UP = 9 };                              // AvatarInteractState::step
-enum { PICKUP_BY_BUTTON = 0x1 };                            // PickupType::flags: taken with the button, not by touch
 
 extern "C" {
 void AvatarSwimSubmerged__StartKick(AvatarSwimSubmerged* self);
@@ -129,7 +128,7 @@ extern "C" void AvatarSwimSubmerged__TryPickUp(AvatarSwimSubmerged* self)
     if (avatar->inventory->handItem) return;
     if (!CAvatar__FindTarget(avatar, kClass_Pickup, -1, (char*)&avatar->unk_64D4, 1.5f, Rad(90.0f), 0, 1.0f)) return;
     avatar = self->avatar;
-    if (((CPickup*)(CActor*)avatar->unk_64D4)->info->flags & PICKUP_BY_BUTTON)
+    if (((CPickup*)(CActor*)avatar->unk_64D4)->info->flags & kPickupTakenByButton)
         AvatarInteractState__Start((char*)&avatar->interactMode.state, INTERACT_PICK_UP);
 }
 

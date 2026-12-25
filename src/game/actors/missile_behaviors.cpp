@@ -567,7 +567,7 @@ extern "C" void CMissile__ThinkPiranha(CMissile* self)
     Clock* clock = &gTime;
     self->wanderTime += clock->dt;
     if (self->startTime + 0.75f > clock->time) {
-        self->AddForce(self->wanderOffset, self->state.center);
+        self->AddForce(self->wanderDirection, self->state.center);
         return;
     }
     CFighter* prey = (CFighter*)self->target;
@@ -596,10 +596,10 @@ extern "C" void CMissile__ThinkPiranha(CMissile* self)
             r.z = RandRange(&lbl_80405F88, -1.0f, 5.0f);
             r = r * self->owner->rot;
             d += r;
-            self->wanderOffset = d;
+            self->wanderDirection = d;
             self->wanderTime = 0.0f;
         } else {
-            d = self->wanderOffset;
+            d = self->wanderDirection;
         }
     }
     Vec3f v = self->vel;

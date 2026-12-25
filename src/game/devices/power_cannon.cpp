@@ -1,5 +1,4 @@
 // CPowerCannon, the cannon that an avatar gets into: aiming, firing a shot or a chicken, and saving.
-#define OWNS_800DA920
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/devices.h"
@@ -16,7 +15,7 @@ enum {
     kNumWatchers = 3
 };
 
-// Weapon types of the shot (WeaponDef::type), kept in CPowerCannon::fireAnimation.
+// Weapon types of the shot (WeaponDef::type), kept in CPowerCannon::shotWeapon.
 enum {
     kWeaponCannonSmall = 0x3B,
     kWeaponCannonLarge = 0x3C
@@ -46,13 +45,8 @@ int PlayLoop(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefau
 void* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, Vec3f* dir, int, int, int, int, int) asm("ParticleEmitter__Create");
 CSimple* CreateActor(const char* type, const char* model, const char*, const char* script, const Vec3f* pos, int visibilitySet,
                      float yaw) asm("Simple__CreateFromType");
-
-void CPowerCannon__StopMoving(CPowerCannon* self);
-int CPowerCannon__GetRecordSize(CPowerCannon* self);
 }
 
-// CPowerCannon::aimPad is the ControllerMap of the gunner.
-static inline ControllerMap* Controls(CPowerCannon* self) { return (ControllerMap*)(void*)self->aimPad; }
 static inline void StopTurnSound(CPowerCannon* self)
 {
     if (self->turnSound) {
@@ -63,7 +57,6 @@ static inline void StopTurnSound(CPowerCannon* self)
 
 CPowerCannon::CPowerCannon() : CFighter(kClass_PowerCannon[0])
 {
-    for (int i = 0; i < 4; i++) {}      // the constructors of the four vectors at 0x7CC
 }
 
 CPowerCannon::~CPowerCannon() { StopTurnSound(this); }
@@ -89,9 +82,9 @@ int CPowerCannon::Simple_v45()
     unk_880 = 0.0f;
     unk_864 = 0;
     unk_888 = 0.0f;
-    ZeroVec(unk_830);
+    ZeroVec(moveVelocity);
     startPosition = CActor::pos;
-    fireAnimation = -1;
+    shotWeapon = -1;
     unk_86C = 0;
     nextWatcher = 0;
     for (int i = 0; i < kNumWatchers; i++) watchers[i] = 0;
@@ -136,9 +129,9 @@ extern "C" {
 // An avatar gets in.
 void CPowerCannon__Enter(CPowerCannon* self, ControllerMap* controls)
 {
-    self->aimPad = (InputDevice*)(void*)controls;
+    self->aimPad = controls;
     self->unk_884 = 0.0f;
-    self->unk_830.Zero();
+    self->moveVelocity.Zero();
     self->unk_868 = 0;
     self->occupied = 1;
     self->resetting = 0;
@@ -183,14 +176,14 @@ void CPowerCannon::Actor_v14()
     }
     if (!manned) return;
     if (aimPad && CWorld__IsAnyPlayerControlled(gWorld)) {
-        turnInput = -Controls(this)->stickX;
-        tiltInput = Controls(this)->stickY;
-        if (cooldown == 0.0f && !firing && ControllerMap__IsHeld((char*)Controls(this), kActionFire, 1)) {
+        turnInput = -aimPad->stickX;
+        tiltInput = aimPad->stickY;
+        if (cooldown == 0.0f && !firing && ControllerMap__IsHeld((char*)(ControllerMap*)aimPad, kActionFire, 1)) {
             if (!large) {
-                fireAnimation = kWeaponCannonSmall;
+                shotWeapon = kWeaponCannonSmall;
                 PlayLoop("elec_bang", this, 0);
             } else {
-                fireAnimation = kWeaponCannonLarge;
+                shotWeapon = kWeaponCannonLarge;
                 PlayLoop("elec_bang", this, 0);
             }
             firing = 1;
@@ -217,8 +210,8 @@ void CPowerCannon::Actor_v14()
         } else if (firing && cooldown == 0.0f) {
             firing = 0;
             cooldown = 1.0f;
-            CFighter__AddWeapon(this, fireAnimation);
-            CFighter__SelectWeapon(this, fireAnimation);
+            CFighter__AddWeapon(this, shotWeapon);
+            CFighter__SelectWeapon(this, shotWeapon);
             CFighter__EnableWeapon(this, 1);
             CFighter__FireWeapon(this, 0, 0, 10.0f);
         } else if (cooldown > 0.0f) {

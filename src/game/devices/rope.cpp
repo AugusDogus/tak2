@@ -1,5 +1,4 @@
 // CRope: a rope to climb and swing on. Its attach node can be tied to a second point; the rope then hangs as a catenary.
-#define OWNS_801FD57C
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/chain.h"
@@ -32,24 +31,14 @@ SIZE_CHECK(RopeCatenaryFunction, 0x10);
 extern "C" {
 extern char gAttrReader[];              // reader of the level settings
 extern const S32 lbl_8040706C;          // CProtagonist::pushHint: 1
-extern const S32 lbl_8040705C;          // kChainGravity
-extern const S32 lbl_80407060;          // kChainWind
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern Vec3f lbl_803D613C;              // zero
 
 int BindNumberedBones(BoneChain* chain, Instance* model, const char* name, const Mtx44* world) asm("BoneChain__BindNumberedBones");
 void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
-int BendChainTo(DynamicBoneChain* chain, const Vec3f* point, int startLink, int steps) asm("DynamicBoneChain__BendToPoint");
-
-void CRope__UpdateBox(CRope* self);
-void CRope__LayOutAttached(CRope* self, const Vec3f* point);
-void CRope__ResetAttach(CRope* self);
-int RopeCatenaryFunction__Setup(RopeCatenaryFunction* self, float length, float span, float height);
 }
 
-// Value of a setting that is missing.
-#define kNotSet 3.39e38f
-#define kIntNotSet 0x7fffffff
+enum { kNoIntSetting = 0x7FFFFFFF };    // what Attr__ReadInt returns for a missing value
 
 CRope::CRope() : CSimple(*kClass_Rope)
 {
@@ -67,7 +56,7 @@ CRope::CRope() : CSimple(*kClass_Rope)
 CRope::~CRope()
 {
     if (attachPositions) delete[] attachPositions;
-    delete (Path*)unk_638;
+    delete unk_638;
 }
 
 static inline char* Setting(const char* name) { return Attr__ReadString(gAttrReader, name, name); }
@@ -84,7 +73,7 @@ int CRope::Simple_v45()
     pump = 1;
     autoSwinger = 0;
     swingStart = 0;
-    unk_610 = 1;
+    grabable = 1;
     swingSide = 1.0f;
     swingTime = 0.0f;
     hasSwingTarget = 0;
@@ -110,7 +99,7 @@ int CRope::Simple_v45()
                     }
                 }
                 attachNode = Attr__ReadInt(gAttrReader, "attach_node", "attach_node");
-                if (attachNode == kIntNotSet) attachNode = 0;
+                if (attachNode == kNoIntSetting) attachNode = 0;
                 {
                     char* s = Setting("attach_event");
                     if (s && *s) {
@@ -124,7 +113,7 @@ int CRope::Simple_v45()
                     if (s && !strcasecmp(s, "True")) {
                         attachFlags |= kRopeTimedReset;
                         resetTime = Attr__ReadFloat(gAttrReader, "rope_reset_time", "rope_reset_time");
-                        if (resetTime == kNotSet) resetTime = 0.0f;
+                        if (resetTime == kNoSetting) resetTime = 0.0f;
                     }
                 }
                 { char* s = Setting("rope_allow_release"); if (!s || !strcasecmp(s, "True")) attachFlags |= kRopeAllowRelease; }
@@ -149,7 +138,7 @@ int CRope::Simple_v45()
         { int on = 0; char* s = Setting("rope_autoSwinger"); if (s && strcasecmp(s, "False")) on = 1; autoSwinger = on; }
         if (autoSwinger) {
             float strength = Attr__ReadFloat(gAttrReader, "rope_autoSwingStrength", "rope_autoSwingStrength");
-            if (strength != kNotSet) autoSwingStrength = strength;
+            if (strength != kNoSetting) autoSwingStrength = strength;
         }
     }
     category |= kLayer02000000;
@@ -209,7 +198,7 @@ int CRope__FindLinkNear(CRope* self, const Vec3f* point, Vec3f* nearest, F32* fr
 }
 
 // Bends the rope to a point, searching from a link on. Returns the link, or -1 if the point is out of reach.
-int CRope__BendTo(CRope* self, const Vec3f* point, int startLink) { return BendChainTo(&self->chain, point, startLink, 1); }
+int CRope__BendTo(CRope* self, const Vec3f* point, int startLink) { return DynamicBoneChain__BendToPoint(&self->chain, (Vec3f*)point, startLink, 1); }
 
 // Unties the attach node if the settings allow it.
 void CRope__ReleaseAttach(CRope* self)

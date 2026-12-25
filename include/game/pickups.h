@@ -11,6 +11,7 @@ class CAvatar;
 class CPickup;
 class CShatterPieces;
 struct Emitter;
+struct Instance;
 struct ModelRef;
 
 // PickupType::kind and CPickup::kind, named after the rows of the pickup table.
@@ -41,19 +42,33 @@ enum PickupKind {
     PICKUP_DRAGONFLY = 23
 };
 
-// PickupType::flags, the ones whose effect matching code shows.
+// PickupType::flags, the ones whose effect the code shows.
 enum PickupFlags {
+    kPickupTakenByButton = 0x1,         // under water: taken with the button
     kPickupEmitter = 0x2,               // runs its emitter
+    kPickupTakenByTouch = 0x4,
+    kPickupHeld = 0x8,                  // the avatar takes it into the hand
     kPickupSendEvent = 0x10,            // the event goes to every receiver of its group
     kPickupSendEventToTaker = 0x20,     // the event goes to the handler of the actor that takes it
+    kPickupMoves = 0x40,                // not stationary, and collides like any mover
     kPickupRemove = 0x100,              // removed when taken
+    kPickupStaysMovable = 0x200,        // not made stationary when it lands
+    kPickupNotUnderWater = 0x800,       // not taken while it is in the water
     kPickupGroundOffset = 0x1000,       // the box is lowered by the height of the model
     kPickupBob = 0x2000,                // moves up and down with lbl_803A0A94
     kPickupShadow = 0x4000,
+    kPickupNeedsGround = 0x8000,        // taken only by an avatar on the ground
     kPickupBreakable = 0x10000,         // goes off when a blast reaches it
+    kPickupWheelA = 0x20000,            // an item for one of the rows of the item wheel
+    kPickupWheelB = 0x40000,
     kPickupNoSplash = 0x200000,
+    kPickupRespawnOnReset = 0x400000,   // comes back at once when everything is reset
     kPickupRespawnAtHome = 0x800000,
-    kPickupThrownAhead = 0x2000000      // comes back in front of the actor that took it
+    kPickupHiddenAfterRespawn = 0x1000000,  // comes back with alpha 0 and without a shadow
+    kPickupThrownAhead = 0x2000000,     // comes back in front of the actor that took it
+    kPickupWaitsForGo = 0x4000000,      // stationary until EVENT_GO sends it along its path
+    kPickupBillboard = 0x10000000,
+    kPickupHolographic = 0x20000000
 };
 
 // Row of the pickup table.
@@ -70,15 +85,15 @@ struct PickupType {
     S32 event;                      // 0x24
     S32 eventData;                  // 0x28
     S32 surface;                    // 0x2C, index of the surface name
-    F32 unk_30;
+    F32 density;                    // 0x30
     F32 shadowWidth;                // 0x34
     F32 shadowLength;               // 0x38
-    F32 unk_3C;
+    F32 shadowAlpha;                // 0x3C
     Vec3f scale;                    // 0x40
     S32 weaponType;                 // 0x4C, weapon definition used when it goes off
     F32 respawnTime;                // 0x50, 0: stays away
     S32 maxTakes;                   // 0x54, removed after so many, 0: no limit
-    F32 unk_58;
+    F32 magnetDelay;                // 0x58
     F32 amount;                     // 0x5C
 };
 SIZE_CHECK(PickupType, 0x60);
@@ -90,7 +105,7 @@ OFFSET_CHECK(PickupType, amount, 0x5C);
 class CPickup : public CMover {
 public:
     GP(CActor) holder;              // 0x5CC, told when the pickup goes off or lands
-    F32 respawn;                    // 0x5D0, set from the kind
+    F32 magnetDelay;                // 0x5D0, seconds in reach until it is drawn to the avatar
     S32 kind;                       // 0x5D4, PickupKind
     S32 typeIndex;                  // 0x5D8, row of the table, -1: look it up by kind
     GP(const PickupType) info;      // 0x5DC
@@ -119,7 +134,7 @@ public:
     S32 takes;                      // 0x644
 
     CPickup();                                                          // 0x80099A54
-    CPickup(int kind, Vec3f position, int owner);                       // 0x80099AD4
+    CPickup(int kind, Vec3f position, int visibilitySet);                      // 0x80099AD4
     CPickup(const char* name, Vec3f position);                          // 0x80099BA8
     virtual const char* GetTypeName();                                  // slot 4, 0x8009C194
     virtual ~CPickup();                                                 // slot 6, 0x80099D30
@@ -143,7 +158,7 @@ OFFSET_CHECK(CPickup, lifeLeft, 0x634);
 
 // A piece that a breakable object turns into.
 struct BreakPiece {
-    ModelRef* model;
+    GP(Instance) model;             // hidden, stands where the piece starts
     GP(CShatterPieces) debris;      // 0x04, 0 until the object breaks
     Vec3f offset;                   // 0x08
     GP(BreakPiece) next;            // 0x14
@@ -199,8 +214,8 @@ public:
     S32 breakPending;               // 0x75C
     S32 piecesCollide;              // 0x760
     S32 piecesApplyLighting;        // 0x764
-    S32 riverFloatersCollide;       // 0x768
-    S32 riverId;                    // 0x76C
+    S32 spawnFloaters;              // 0x768
+    S32 riverFloatersCollide;       // 0x76C, given to the floaters
     S32 riverFloaters[5];           // 0x770, model of each floater, 0: none
     F32 riverFloaterLifespan;       // 0x784
     F32 splashRadius;               // 0x788
@@ -211,7 +226,7 @@ public:
     S32 respawnPending;             // 0x79C
     F32 respawnTime;                // 0x7A0
     F32 respawnLeft;                // 0x7A4
-    S32 respawnBlocked;             // 0x7A8
+    GP(CActor) spawnedActor;        // 0x7A8, set by a script; it does not respawn while there is one
     GP(BreakPiece) pieces;          // 0x7AC
     S32 intact;                     // 0x7B0
     S32 hitsLeft;                   // 0x7B4

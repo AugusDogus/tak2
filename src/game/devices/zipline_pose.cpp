@@ -1,5 +1,4 @@
 // Shape of the rope of a zip line in the current frame, and the type name of CZipline.
-#define OWNS_800B0C60
 #include "game/functions.h"
 #include "game/chain.h"
 #include "game/devices.h"

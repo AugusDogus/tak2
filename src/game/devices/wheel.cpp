@@ -1,7 +1,7 @@
 // A wheel of the catapult: its emitters, the probe for the ground, the load of the suspension and the frame of the contact.
-#define OWNS_800E84FC
 #include "game/functions.h"
 #include "game/effect.h"
+#include "game/events.h"
 #include "game/query.h"
 #include "game/rigid_body.h"
 #include "game/vehicle.h"
@@ -18,7 +18,6 @@ int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, in
 int StartEmitter(U32 emitter) asm("Emitter__Activate");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
-WheelSurface* FindFriction(WheelSurfaceRecord* record, int tread, int surface) asm("WheelSurfaceRecord__Find");
 }
 
 static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
@@ -141,7 +140,7 @@ int Wheel__ProbeGround(Wheel* self)
             }
             self->hitActor = actor;
             self->hitGround = (ActorInterface*)(CollisionInterface*)actor->collision;
-            actor->deathEvents |= 0x20000;
+            actor->deathEvents |= EVENT_TO_ACTORS;
         } else {
             self->hitActor = 0;
             self->hitGround = gWorldObj410;
@@ -185,8 +184,8 @@ void Wheel__UpdateLoad(Wheel* self)
                      Dot(self->hitNormal, slip) * Y(self->damping);
         self->gripLoad = Dot(self->hitNormal, self->grip - self->hitPos) * Y(self->stiffness) + self->load;
         if (self->gripLoad > 0.0f && self->load > 0.0f) {
-            WheelSurface* friction = FindFriction(lbl_804050DC, self->tread,
-                                                  self->ground->ActorInterface_v11(self->hitPos, -self->hitNormal, self->hitPart));
+            WheelSurface* friction = WheelSurfaceRecord__Find(lbl_804050DC, self->tread,
+                                                              self->ground->ActorInterface_v11(self->hitPos, -self->hitNormal, self->hitPart));
             if (friction) {
                 self->friction.latStaticCOF = friction->latStaticCOF;
                 self->friction.latDynamicCOF = friction->latDynamicCOF;

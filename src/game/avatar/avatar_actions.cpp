@@ -245,7 +245,7 @@ int CAvatar__FindTarget(CAvatar* self, const TypeId* type, int kind, CActor** ou
         float turn = WrapPi(bearing - heading);
         if (Abs(turn) >= angle) continue;
         if (Is(actor, kClass_Pickup)) {
-            if ((((CPickup*)actor)->info->flags & 0x800) && ((CPickup*)actor)->percentSubmerged > 0.0f) continue;
+            if ((((CPickup*)actor)->info->flags & kPickupNotUnderWater) && ((CPickup*)actor)->percentSubmerged > 0.0f) continue;
             actor->deathEvents |= EVENT_TO_AVATARS;
         }
         float score = distance * 2.0f + Abs(turn);
@@ -385,10 +385,10 @@ int CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float ra
             d = eye - at;
             if (LengthSq(d) < rangeSq) {
                 int blocked = 0;
-                if (Is(actor, kClass_Pickup) && ((CPickup*)actor)->respawn > 0.0f) {
-                    ((CPickup*)actor)->respawn -= gTime.dt;
-                    if (((CPickup*)actor)->respawn > 0.0f) blocked = 1;
-                    else ((CPickup*)actor)->respawn = 0.0f;
+                if (Is(actor, kClass_Pickup) && ((CPickup*)actor)->magnetDelay > 0.0f) {
+                    ((CPickup*)actor)->magnetDelay -= gTime.dt;
+                    if (((CPickup*)actor)->magnetDelay > 0.0f) blocked = 1;
+                    else ((CPickup*)actor)->magnetDelay = 0.0f;
                 }
                 if (!blocked) {
                     gCollision->pool.Rewind();

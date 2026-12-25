@@ -68,14 +68,6 @@ enum {
     ITEM_ALCHEMY_SCROLLS_B = 19,        // 32 and up
     ITEM_RIFT_PIECE = 22
 };
-enum {
-    kPickupTakenByTouch = 0x4,
-    kPickupHeld = 0x8,                  // the avatar takes it into the hand
-    kPickupNotUnderWater = 0x800,
-    kPickupNeedsGround = 0x8000,
-    kPickupWheelA = 0x20000,            // an item for one of the rows of the item wheel
-    kPickupWheelB = 0x40000
-};
 
 // Ways to jump to a goal, AvatarGoal::kind. The number that comes with it (AvatarGoal::radius) is:
 enum {

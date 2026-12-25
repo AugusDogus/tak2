@@ -36,7 +36,7 @@ static inline void CopyConstruct(WeaponDef* self, const WeaponDef& other)
     self->maxCount = other.maxCount;
     self->gravity = other.gravity;
     self->flags = other.flags;
-    self->unk_44 = other.unk_44;
+    self->excludeLayers = other.excludeLayers;
 }
 
 // Copy constructor.
@@ -44,7 +44,7 @@ extern "C" ProjectileWeaponDef* ProjectileWeaponDef__copy_ctor(ProjectileWeaponD
 {
     CopyConstruct(self, other);
     OFF(void* const*, self, 0x48) = lbl_8036A618;
-    self->rank = other.rank;
+    self->launchFrame = other.launchFrame;
     self->launchOffset = other.launchOffset;
     self->speed = other.speed;
     self->addOwnerVelocity = other.addOwnerVelocity;

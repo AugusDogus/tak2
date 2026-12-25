@@ -1,6 +1,5 @@
 // CTrampoline: a platform on a spring that throws its riders. The spring is computed in closed form: while jumpScale is
 // set it swings up towards a steady speed, otherwise the swing dies down.
-#define OWNS_800A5E60
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/devices.h"
@@ -19,10 +18,6 @@ extern char gAttrReader[];              // reader of the level settings
 extern const Flags lbl_80407070, lbl_80407074;    // CProtagonist::pushHint: 2 and 4
 
 Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
-
-void CTrampoline__UpdateMass(CTrampoline* self);
-void CTrampoline__CommitRiders(CTrampoline* self);
-void CTrampoline__SolveDrivenSwing(CTrampoline* self, F32* decaying, F32* sine, F32* cosine, float amplitude, float u, float h, float w);
 }
 
 CTrampoline::CTrampoline() : CSimple(*kClass_Trampoline) {}
@@ -81,7 +76,7 @@ static inline int IsTrue(const char* text)
     return result;
 }
 
-static inline bool IsMissing(float value) { return value == 3.39e38f; }
+static inline bool IsMissing(float value) { return value == kNoSetting; }
 // Reads a setting that has two names; a missing one leaves the old value.
 #define READ_SETTING(key, oldKey, assignment) \
     { \
@@ -119,7 +114,7 @@ int CTrampoline::Simple_v45()
     axis.x = Attr__ReadFloat(gAttrReader, "trampoline_x_axis", "x_axis");
     SetY(axis, Attr__ReadFloat(gAttrReader, "trampoline_y_axis", "y_axis"));
     SetZ(axis, Attr__ReadFloat(gAttrReader, "trampoline_z_axis", "z_axis"));
-    if (axis.x == 3.39e38f || Y(axis) == 3.39e38f || Z(axis) == 3.39e38f) axis.Set(0.0f, 1.0f, 0.0f);
+    if (axis.x == kNoSetting || Y(axis) == kNoSetting || Z(axis) == kNoSetting) axis.Set(0.0f, 1.0f, 0.0f);
     axis = rot * axis;
 
     int done = 0;

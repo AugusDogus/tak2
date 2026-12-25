@@ -70,7 +70,7 @@ void CEnemy__DropPickup(CEnemy* self)
     }
     CPickup* pickup = (CPickup*)Pickup__CreateByKind(kind, &pos, self->visibilitySet);
     if (pickup) {
-        pickup->respawn = 1.25f;
+        pickup->magnetDelay = 1.25f;
         CPickup__SetDeathTimer(pickup, RANDOM(6.0f, 10.0f));
         pickup->excludeMask = kLayer00000001;
     }
@@ -121,7 +121,7 @@ void CEnemy__ThrowMiniPickups(CEnemy* self, int count, Vec3f* pos, Vec3f*)
         CPickup* pickup = (CPickup*)Pickup__CreateByKind(kind, pos, self->visibilitySet);
         if (pickup) {
             SetVel(pickup, vel);
-            pickup->respawn = 1.0f;
+            pickup->magnetDelay = 1.0f;
             CPickup__SetDeathTimer(pickup, RANDOM(3.0f, 4.0f));
             pickup->excludeMask = kLayer00000001.Plus(kLayer00000020);
         }

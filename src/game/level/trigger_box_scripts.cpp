@@ -48,10 +48,10 @@ void Avatar__SetNoLedgeHang(ts_Actor* ts, int thread) {
 }
 
 // Lets the box of the script fire again.
-void TriggerBox__Reset(ts_Actor* ts) { CTriggerBox__Reset((int)PORT_ADDR(ts->actorInfo.actor)); }
+void TriggerBox__Reset(ts_Actor* ts) { CTriggerBox__Reset((CTriggerBox*)(CActor*)ts->actorInfo.actor); }
 
 // The same for the box that is the argument.
-void TriggerBox__Reset2(ts_Actor* ts, int thread) { CTriggerBox__Reset((int)ts_PopActor(ts, thread, 0)); }
+void TriggerBox__Reset2(ts_Actor* ts, int thread) { CTriggerBox__Reset((CTriggerBox*)ts_PopActor(ts, thread, 0)); }
 
 // Pushes the TriggerInstances of the actors <name>1, <name>2 and so on, up to the first number that is missing.
 void TriggerBox__CacheInstances(ts_Actor* ts, int thread) {

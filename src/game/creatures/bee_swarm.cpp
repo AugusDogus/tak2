@@ -23,9 +23,6 @@ int CBeeSwarm__RemoveBee(CBeeSwarm* self, int index);
 int CBeeSwarm__OwnSaveSize(CBeeSwarm* self);
 }
 
-// SwarmBee::particle holds the id of a Particle.
-static inline unsigned ParticleId(const SwarmBee& bee) { return (unsigned)(Particle*)bee.particle; }
-
 CBeeSwarm::CBeeSwarm() : bees(8, 8)
 {
     bees.Clear();
@@ -64,7 +61,7 @@ extern "C" void CBeeSwarm__ForgetParticle(CBeeSwarm* self, unsigned particle)
 {
     int count = self->bees.Count();
     for (int i = 0; i < count; i++)
-        if (ParticleId(self->bees[i]) == particle) self->bees.RemoveAt(i);
+        if (self->bees[i].particle == particle) self->bees.RemoveAt(i);
 }
 
 // Inserts before element i, or at the end if there is no such element.
@@ -86,12 +83,12 @@ extern "C" int CBeeSwarm__AddBee(CBeeSwarm* self, int index)
     Vec3f way = self->bees[index].goal - self->bees[index].position;
     if (way.Length() > self->bees[index].leash) self->bees[index].velocity = Unit(way) * self->bees[index].leash;
     else self->bees[index].velocity = way;
-    self->bees[index].age = 0.0f;       // the speed of the particle
-    self->bees[index].particle = (Particle*)SpawnParticle("BeeSwarm", &self->bees[index].position, &self->bees[index].velocity,
-                                                          &self->bees[index].age, 0, CBeeSwarm__OnParticleFreed, self, 1.0f, 1.0f);
+    self->bees[index].speed = 0.0f;
+    self->bees[index].particle = SpawnParticle("BeeSwarm", &self->bees[index].position, &self->bees[index].velocity,
+                                              &self->bees[index].speed, 0, CBeeSwarm__OnParticleFreed, self, 1.0f, 1.0f);
     if ((index & 1) == 0) {
-        float orbitSpeed = Particle__GetOwnedOrbitSpeed(ParticleId(self->bees[index]));
-        Particle__SetOwnedOrbitSpeed(ParticleId(self->bees[index]), -orbitSpeed);
+        float orbitSpeed = Particle__GetOwnedOrbitSpeed(self->bees[index].particle);
+        Particle__SetOwnedOrbitSpeed(self->bees[index].particle, -orbitSpeed);
     }
     return 1;
 }
@@ -104,7 +101,7 @@ extern "C" int CBeeSwarm__RemoveBee(CBeeSwarm* self, int index)
         removed = 0;
     } else {
         SwarmBee& bee = self->bees.At(index);
-        Particle__KillOwned(bee.particle, 0);
+        Particle__KillOwned((void*)bee.particle, 0);
         bee.particle = 0;
         self->bees.RemoveAt(index);
     }
@@ -182,8 +179,8 @@ void CBeeSwarm::Protagonist_v27(F32 dt)
             bee.position = bee.goal;
             bee.goal = CBeeSwarm__RandomPointNear(this, lastPosition);
         }
-        Particle__SetOwnedVelocity(ParticleId(bee), &bee.velocity);
-        Particle__SetOwnedWorldPosition(ParticleId(bee), &bee.position);
+        Particle__SetOwnedVelocity(bee.particle, &bee.velocity);
+        Particle__SetOwnedWorldPosition(bee.particle, &bee.position);
     }
 }
 

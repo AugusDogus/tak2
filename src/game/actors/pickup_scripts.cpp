@@ -69,7 +69,7 @@ void Pickup__Create(ts_Actor* ts, int thread) {
 void Pickup__SetMagnetDelay(ts_Actor* ts, int thread) {
     CPickup* pickup = (CPickup*)ts_PopActor(ts, thread, 1);
     float delay = ts_PopFloat(ts, thread);
-    if (pickup) pickup->respawn = delay;
+    if (pickup) pickup->magnetDelay = delay;
 }
 
 void Pickup__Destroy(ts_Actor* ts, int thread) {

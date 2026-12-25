@@ -1,5 +1,4 @@
 // The setters of Wheel, and the entry points that construct and destroy the global objects of the game manager.
-#define OWNS_8018770C
 #include "game/functions.h"
 #include "game/vehicle.h"
 

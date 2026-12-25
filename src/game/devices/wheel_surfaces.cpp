@@ -1,5 +1,4 @@
 // The two property sets of the tyre table (tables\WhlSurf.tbd): friction, and the spray of a tread on a surface.
-#define OWNS_800E84FC
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/vehicle.h"
@@ -14,9 +13,6 @@ extern char lbl_80366348[];
 // Reads the rest of the line of the table file.
 char* GetRowName(SurfacePairTable* table, int row) asm("WheelSurfaceTable__GetRowName");
 char* GetColumnName(SurfacePairTable* table, int column) asm("WheelSurfaceTable__GetColumnName");
-
-void WheelSurfaceRecord__FreeCells(WheelSurfaceRecord* self);
-void WheelParticleRecord__FreeCells(WheelParticleRecord* self);
 }
 
 // Frees the names and the cells that the editor side of a record holds.

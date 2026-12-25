@@ -1,5 +1,4 @@
 // CTriggerBox: a box that sends an event when avatars, other actors or missiles touch it, enter it or leave it.
-#define OWNS_800A98D8
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/avatar.h"
@@ -14,25 +13,12 @@
 #include "game/script.h"
 #include "game/world.h"
 
-// TriggerType::kind
-enum TriggerKind {
-    kTriggerKindVolume = 0,
-    kTriggerKindPlate = 1,
-    kTriggerKindCheckPoint = 2,
-    kTriggerKindParticle = 3
-};
-
-// Bits of CTriggerBox::flags besides TriggerFlags.
-enum {
-    kTriggerNoContacts = 0x8000,        // collides with none of those that may fire it
-    kTriggerAlwaysAwake = 0x10000,
-    kTriggerWatchesPlayers = 0x40000,   // with more than one player: kTriggerWatchesActors
-    kTriggerKeepsList = kTriggerVolumetric | kTriggerWatchesActors
-};
+// Flags of a box that keeps a list of the actors inside.
+enum { kTriggerKeepsList = kTriggerVolumetric | kTriggerWatchesActors };
 
 enum {
     kMaxActorsInside = 16,              // CTriggerBox::actorsInside
-    kSettingMissing = 0x7FFFFFFF        // result of Attr__ReadInt
+    kNoIntSetting = 0x7FFFFFFF          // what Attr__ReadInt returns for a missing value
 };
 
 // Events that a box with a list of the actors inside receives from an actor.
@@ -79,27 +65,12 @@ PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 Vec3f* FindPoint(LoadContext* files, const char* name, int) asm("NamedPoint__FindByName");
 Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
-float KnotDistance(Path* path, int knot) asm("SplinePath__GetSegmentStart");    // distance along the path
 void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
 void SetCameraLook(GeneralCamera* camera, const Vec3f& look) asm("GeneralCamera__SetLook");
 void RegisterHandler(CEventDispatcher* events, EventHandler& handler, int groups) asm("CEventDispatcher__Register");
 void SendToHandler(CEventDispatcher* events, int id, const void* data, CActor* sender, EventHandler& to) asm("CEventDispatcher__Send");
 void SendToActor(CEventDispatcher* events, int id, const void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
 void SendToEveryone(CEventDispatcher* events, int id, const void* data, CActor* sender) asm("CEventDispatcher__SendToAll");
-
-int CTriggerBox__GetKind(CTriggerBox* self);
-int CTriggerBox__GetEnterEvent(CTriggerBox* self);
-int CTriggerBox__GetLeaveEvent(CTriggerBox* self);
-int CTriggerBox__GetActorType(CTriggerBox* self);
-const void* CTriggerBox__GetEventData(CTriggerBox* self);
-int CTriggerBox__GetSurface(CTriggerBox* self);
-void CTriggerBox__CheckAvatars(CTriggerBox* self, int fire, int stopAtFirst);
-void CTriggerBox__CheckActors(CTriggerBox* self, int fire, int stopAtFirst);
-void CTriggerBox__CheckActor(CTriggerBox* self, CSimple* other);
-void CTriggerBox__Touch(CTriggerBox* self, CActor* other, const Vec3f& normal, int force);
-void CTriggerBox__Fire(CTriggerBox* self);
-void CTriggerBox__SendEvent(CTriggerBox* self, int which);
-int CTriggerBox__RecordSize(CTriggerBox* self);
 }
 
 // ObbObbPair with an inline destructor.
@@ -254,7 +225,7 @@ int CTriggerBox::Simple_v45()
     if (gWorld->setup->level == LEVEL_ST1D3 && strcmp(lbl_803A0E18[typeIndex].name, "pressure plate") == 0)
         flags |= kTriggerPressurePlate;
     int hidden = Attr__ReadInt(gAttrReader, "trigger_hidden", "hidden");
-    if (hidden != kSettingMissing && hidden) Actor_v11(1);
+    if (hidden != kNoIntSetting && hidden) Actor_v11(1);
     char* path = Setting("spline_path");
     splinePath = 0;
     if (path) {
@@ -285,7 +256,7 @@ int CTriggerBox::Simple_v45()
         READ_PLACE("trigger_camera_loc", "trigger_camera_loc_name", cameraLocation)
         READ_PLACE("trigger_camera_focus", "trigger_camera_focus_name", cameraFocus)
         cameraTime = Attr__ReadFloat(gAttrReader, "trigger_camera_time", "trigger_camera_time");
-        if (cameraTime == 3.39e38f) cameraTime = 5.0f;      // the setting is missing
+        if (cameraTime == kNoSetting) cameraTime = 5.0f;
     } else {
         hasCamera = 0;
     }
@@ -308,7 +279,7 @@ int CTriggerBox::Simple_v45()
     SetCollisionLayers(this, layers);
     int none = 0;       // set before the call
     CSimple__UpdateCollisionMask(this);
-    unk_534 = none;
+    protagonistsOn = none;
     if (flags & kTriggerStartsDisabled) {
         enabled = 0;
         CSimple__UpdateCollisionMask(this);
@@ -388,7 +359,7 @@ void CTriggerBox__CheckAvatars(CTriggerBox* self, int fire, int stopAtFirst)
                             }
                         }
                     }
-                    best = KnotDistance(self->splinePath, nearest) + 0.1f;
+                    best = SplinePath__GetSegmentStart((SplinePath*)self->splinePath, nearest) + 0.1f;
                     from = ((SplinePath*)self->splinePath)->points[nearest];
                     to = self->splinePath->EvaluateAtDistance(best);
                     SetY(from, 0.1f);
@@ -579,7 +550,7 @@ void CTriggerBox::ProtagonistOn(CActor* who)
     if (flags & kTriggerPressurePlate) {
         if (!CanPress(this, flags, who)) return;
     }
-    if (++unk_534 == 1) {
+    if (++protagonistsOn == 1) {
         if (!steppedOnNormalIsSet) {
             steppedOnNormal.Set(0.0f, -1.0f, 0.0f);
             steppedOnNormalIsSet = 1;
@@ -595,9 +566,9 @@ void CTriggerBox::ProtagonistOff(CActor* who)
     if (flags & kTriggerPressurePlate) {
         if (!CanPress(this, flags, who)) return;
     }
-    if (--unk_534 <= 0) {
+    if (--protagonistsOn <= 0) {
         if ((flags & kTriggerSteppedOn) && CTriggerBox__GetLeaveEvent(this)) SendToHandler(&gEvents, CTriggerBox__GetLeaveEvent(this), 0, who, *this);
-        unk_534 = 0;
+        protagonistsOn = 0;
     }
     CSimple::ProtagonistOff(who);
 }
@@ -750,7 +721,7 @@ int CTriggerBox::Actor_v23(void* record, int save)
         r->cameraTimeLeft = cameraTimeLeft;
         r->toucherKey = 0;
         r->savedCameraMode = savedCameraMode;
-        r->protagonistsOn = unk_534;
+        r->protagonistsOn = protagonistsOn;
         r->enabled = enabled;
         r->fired = fired;
         r->hasCamera = hasCamera;
@@ -763,7 +734,7 @@ int CTriggerBox::Actor_v23(void* record, int save)
         cameraTime = r->cameraTime;
         cameraTimeLeft = r->cameraTimeLeft;
         savedCameraMode = r->savedCameraMode;
-        unk_534 = r->protagonistsOn;
+        protagonistsOn = r->protagonistsOn;
         enabled = r->enabled;
         fired = r->fired;
         hasCamera = r->hasCamera;

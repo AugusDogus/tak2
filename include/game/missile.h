@@ -15,7 +15,7 @@ struct Light;
 class CWeapon : public CRigidBody {
 public:
     S32 surfaceType;                // 0x348
-    GP(Weapon) weapon;          // 0x34C, the weapon that fired it
+    GP(Weapon) weapon;              // 0x34C, the weapon that fired it
 
     CWeapon(const TypeId& type);                                        // 0x80083D00
     virtual const char* GetTypeName();                                  // slot 4, 0x80084780
@@ -34,20 +34,20 @@ OFFSET_CHECK(CWeapon, weapon, 0x34C);
 // A thrown or fired object in flight. The type name is original, the C by analogy.
 class CMissile : public CWeapon {
 public:
-    Vec3f wanderOffset;             // 0x350, launch direction, or the point a pest flies to
+    Vec3f wanderDirection;          // 0x350, a pest or piranha flies that way: the launch direction, then the way to a random point
     F32 wanderTime;                 // 0x35C
     F32 endTime;                    // 0x360
     F32 startTime;                  // 0x364
     F32 nextPuffTime;               // 0x368
     GP(MissileDef) def;             // 0x36C
-    U32 emitter;            // 0x370, id of an Emitter
+    U32 emitter;                    // 0x370, id of an Emitter
     GP(CActor) owner;               // 0x374, whoever fired or last deflected it
     BallisticPath path;             // 0x378
     GP(void) shadow;                // 0x3B4
     Vec3f lastPosition;             // 0x3B8, start of the next sweep
     GP(CPickup) carried;            // 0x3C4, thrown pickup that moves with the missile
     char unk_3C8[0xC];
-    Flags hitLayers;                // 0x3D4
+    Flags passLayers;               // 0x3D4, layers that it passes through
     S32 unk_3D8;
     GP(CActor) target;              // 0x3DC
     Vec3f unk_3E0;
@@ -104,7 +104,7 @@ struct TargetSearch {
     F32 headingCone;                // 0x20, half angles
     F32 pitchCone;                  // 0x24
     GP(CActor) target;              // 0x28, the present target, then the best one
-    S32 keepTarget;                 // 0x2C, the present target wins up to keepDistanceSq
+    S32 keepTarget;                 // 0x2C, not 0: a better target wins up to keepDistanceSq, a worse one never
 };
 SIZE_CHECK(TargetSearch, 0x30);
 

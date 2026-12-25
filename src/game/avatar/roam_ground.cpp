@@ -333,7 +333,7 @@ void AvatarModeRoam__LeaveTrampoline(AvatarModeRoam* self)
     CActor* trampoline = self->oldGround;
     if (!trampoline || !IsType(trampoline, kClass_Trampoline)) return;
     F32 height, speed;
-    CTrampoline__GetRebound(trampoline, &height, &speed);
+    CTrampoline__GetRebound((CTrampoline*)trampoline, &height, &speed);
     CAvatar* avatar = self->avatar;
     Vec3f& pos = self->groundPos;
     float square = speed * speed - (avatar->tuning.Gravity + avatar->tuning.Gravity) * (pos.y - height);

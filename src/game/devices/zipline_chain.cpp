@@ -1,5 +1,4 @@
 // ZiplineChain: how the rope of a zip line hangs, swings under a load and is pushed by the player.
-#define OWNS_800AC0BC
 #include "game/functions.h"
 #include "game/chain.h"
 #include "game/offset.h"
@@ -24,10 +23,6 @@ int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 // Ordinary calls: the compiler reorders those to the functions it knows.
 float CallCos(float) asm("cosf");
 float CallSin(float) asm("sinf");
-
-void fn_800AEC44(ZiplineChain* self);
-void fn_800AEC48();
-Vec3f* ZiplineChain__GetPoint(ZiplineChain* self, float t);
 }
 
 static inline float Fabs(float x) { return __builtin_fabs(x); }

@@ -109,7 +109,7 @@ CExploder::CExploder() : CMover(*lbl_803C5E7C)
     pieceLifeTime = 1.0f;
     respawnPending = 0;
     respawnTime = 0.0f;
-    respawnBlocked = 0;
+    spawnedActor = 0;
     hitsLeft = 0;
     respawnLeft = 0.0f;
     respawn = 0;
@@ -271,7 +271,7 @@ int CExploder::Simple_v45()
             respawnSound = READ_STRING("respawn_sound_name");
             respawnLeft = 0.0f;
             respawnPending = 0;
-            respawnBlocked = 0;
+            spawnedActor = 0;
         }
     } else {
         switch (actorType) {
@@ -488,9 +488,9 @@ void CExploder__SetSpecialAttack(CExploder* self, int type)
 // Floaters of River Run 1.
 int CExploder::ReadLogJamSettings()
 {
-    riverFloatersCollide = READ_INT("spawn_floaters") == 1;
+    spawnFloaters = READ_INT("spawn_floaters") == 1;
     riverFloaterLifespan = READ_FLOAT("river_floater_lifespan");
-    riverId = READ_INT("river_floaters_collide") == 1;
+    riverFloatersCollide = READ_INT("river_floaters_collide") == 1;
     READ_FLOATER(0, "river_floater_1", "RR1", 1)
     READ_FLOATER(1, "river_floater_2", "RR1", 1)
     READ_FLOATER(2, "river_floater_3", "RR1", 1)
@@ -502,9 +502,9 @@ int CExploder::ReadLogJamSettings()
 // Floaters of River Run 2.
 int CExploder::ReadRiver2Settings()
 {
-    riverFloatersCollide = READ_INT("spawn_floaters") == 1;
+    spawnFloaters = READ_INT("spawn_floaters") == 1;
     riverFloaterLifespan = READ_FLOAT("river_floater_lifespan");
-    riverId = READ_INT("river_floaters_collide") == 1;
+    riverFloatersCollide = READ_INT("river_floaters_collide") == 1;
     READ_FLOATER(0, "river_floater_1", "RR2", 7)
     READ_FLOATER(1, "river_floater_2", "RR2", 7)
     READ_FLOATER(2, "river_floater_3", "RR2", 7)
@@ -516,9 +516,9 @@ int CExploder::ReadRiver2Settings()
 // Floaters of River Run 3.
 int CExploder::ReadRiver3Settings()
 {
-    riverFloatersCollide = READ_INT("spawn_floaters") == 1;
+    spawnFloaters = READ_INT("spawn_floaters") == 1;
     riverFloaterLifespan = READ_FLOAT("river_floater_lifespan");
-    riverId = READ_INT("river_floaters_collide") == 1;
+    riverFloatersCollide = READ_INT("river_floaters_collide") == 1;
     READ_FLOATER(0, "river_floater_1", "RR3", 13)
     READ_FLOATER(1, "river_floater_2", "RR3", 13)
     READ_FLOATER(2, "river_floater_3", "RR3", 13)
@@ -551,7 +551,7 @@ void BreakPiece__FindAll(const char* name, BreakPiece** pieces)
         if (instance) {
             BreakPiece* piece = new HeapBreakPiece;
             if (piece) {
-                piece->model = (ModelRef*)instance;
+                piece->model = instance;
                 piece->next = *pieces;
                 piece->debris = 0;
                 *pieces = piece;

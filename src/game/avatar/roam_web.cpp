@@ -82,7 +82,7 @@ void AvatarRoamWeb::EndStep(F32 dt)
         Vec3f target;
         F32 unused;     // only takes room on the stack
         F32 minHeight, maxSpeed, maxMiss;
-        if (CTrampoline__GetTarget((char*)web, &target, &minHeight, &maxSpeed, &maxMiss))
+        if (CTrampoline__GetTarget((CTrampoline*)(CActor*)web, &target, &minHeight, &maxSpeed, &maxMiss))
             AvatarModeRoam__StartGoTo((char*)mode, &target, minHeight, maxSpeed, maxMiss);
     }
     AvatarModeRoam__EndStep(mode, dt);

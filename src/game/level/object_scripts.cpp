@@ -117,7 +117,7 @@ void Env__IsThisMyName(ts_Actor* ts, int thread) {
 
 // The exploder does not come back while it has an actor here.
 void Exploder__SetActorSpawnedFromScript(ts_Actor* ts, int thread) {
-    ((CExploder*)PORT_ADDR(ts->actorInfo.actor))->respawnBlocked = (S32)ts_PopActor(ts, thread, 0);
+    ((CExploder*)PORT_ADDR(ts->actorInfo.actor))->spawnedActor = ts_PopActor(ts, thread, 0);
 }
 
 // Leans the avatar on a tilting platform against the slope, and pushes the angles, in radians, by which the platform

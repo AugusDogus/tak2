@@ -15,18 +15,6 @@
 #include "game/weapons.h"
 #include "game/world.h"
 
-// More flags of the pickup table (PickupFlags).
-enum {
-    kPickupHeld = 0x8,                  // the avatar takes it into the hand
-    kPickupMoves = 0x40,                // not stationary, and collides like any mover
-    kPickupStaysMovable = 0x200,        // not made stationary when it lands
-    kPickupRespawnOnReset = 0x400000,   // comes back at once when everything is reset
-    kPickupHiddenAfterRespawn = 0x1000000, // comes back with alpha 0 and without a shadow
-    kPickupWaitsForGo = 0x4000000,      // stationary until EVENT_GO sends it along its path
-    kPickupBillboard = 0x10000000,
-    kPickupHolographic = 0x20000000
-};
-
 enum {
     kPickupTypes = 54,                  // rows of the table, with "none"
     kPickupKinds = 24,
@@ -235,7 +223,7 @@ static inline float MagnetDelay(int kind)
         (Level() == LEVEL_ST1RR1 || Level() == LEVEL_ST1RR2 || Level() == LEVEL_ST2RR3))
         return 0.0f;
     int row = Pickup__FindTypeByKind(kind);
-    return lbl_80358C2C[row].unk_58;
+    return lbl_80358C2C[row].magnetDelay;
 }
 
 // Setup from the table and, for a pickup of the level, from the settings in pickup_info. The first pickup also computes
@@ -300,7 +288,7 @@ int CPickup::Simple_v45()
     CSimple__SetRotVelY(this, info->spin + change);
     CSimple__SetSurfaceTypeByName(this, lbl_80405060[info->surface], 0);
     CPickup__SetStationary(this, (info->flags & (kPickupWaitsForGo | kPickupMoves)) != kPickupMoves || stationary);
-    density = info->unk_30;
+    density = info->density;
     bobTime = 0.0f;
     landed = 0;
     takeDelay = 0.5f;
@@ -329,7 +317,7 @@ int CPickup::Simple_v45()
     }
     if (info->flags & kPickupShadow) {
         CSimple__AddShadow(this, info->shadowWidth, info->shadowLength);
-        CSimple__SetShadowAlpha((char*)this, info->unk_3C);
+        CSimple__SetShadowAlpha((char*)this, info->shadowAlpha);
     }
     if (info->flags & kPickupBillboard) ts->flags |= kInstanceBillboard;
     if (info->flags & kPickupHolographic) Instance__SetHolographic(ts, 1);
@@ -353,7 +341,7 @@ int CPickup::Simple_v45()
     breakable = (info->flags >> 16) & 1;    // kPickupBreakable
     if (breakable) CEventDispatcher__Register((char*)&gEvents, (char*)(EventHandler*)this, EVENT_TO_ACTORS);
     if (info && info->loopSound && *info->loopSound) sounds->PlaySoundNoOffset(info->loopSound);
-    respawn = MagnetDelay(kind);
+    magnetDelay = MagnetDelay(kind);
     return 1;
 }
 

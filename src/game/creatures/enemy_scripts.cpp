@@ -185,7 +185,7 @@ void EnemyGroup__SurroundTak(ts_Actor* ts, int thread) {
                                                 WrapPi(angle + lbl_80406F68), -1);
             Cast__AddProtagonist(gActorMgr, catapult);
             SetDeleteWhenUnlisted(catapult, 1);
-            CCatapult__SetAutomatic((char*)catapult);
+            CCatapult__SetAutomatic(catapult);
         }
     }
     EnemyGroup* group = FindGroup(wave);

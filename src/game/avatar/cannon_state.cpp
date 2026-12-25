@@ -7,7 +7,6 @@
 #include "game/devices.h"
 #include "game/events.h"
 #include "game/level.h"
-#include "game/offset.h"
 #include "game/world.h"
 #include "math/geom.h"
 
@@ -43,10 +42,10 @@ void AvatarMountState_36BA40::AvatarState_v13()
         GetCannon(mode)->Mover_v59(&avatar->CActor::pos);
         GetCannon(mode)->Mover_v60(&avatar->rot);
         CAvatar* a = avatar;
-        a->vel = OFF(Vec3f, GetCannon(mode), 0x83C);
+        a->vel = GetCannon(mode)->unk_83C;
         CAvatar* b = avatar;
         b->angVel = GetCannon(mode)->angVel;
-        Vec3f move = GetCannon(mode)->unk_830;
+        Vec3f move = GetCannon(mode)->moveVelocity;
         if (move.x != 0.0f || Z(move) != 0.0f) {
             move = Unit(move);
             avatar->yaw = Yaw(move);
@@ -84,7 +83,7 @@ void AvatarMountState_36BA40::Begin()
     if (gWorld->setup->level != LEVEL_D_SKEE) SetHandler(map, kInputLeave, &on_114);
     CAvatar__StartAnimation(avatar, kAnimEnter, 1, 0, 0, 1);
     CProtagonist__AttachTo(avatar, GetCannon(mode));
-    CPowerCannon__Enter((char*)GetCannon(mode), (int)CAvatar__GetControllerMap((char*)(CAvatar*)avatar));
+    CPowerCannon__Enter(GetCannon(mode), (ControllerMap*)CAvatar__GetControllerMap((char*)(CAvatar*)avatar));
     GetCannon(mode)->gunner = avatar;
     GetCannon(mode)->rider = (CMover*)(CActor*)(CAvatar*)avatar;
     CameraStack* cameras = &avatar->camera->stack;
@@ -122,10 +121,10 @@ void AvatarMountState_36BA40::Step(F32 dt)
         GetCannon(mode)->Mover_v59(&avatar->CActor::pos);
         GetCannon(mode)->Mover_v60(&avatar->rot);
         CAvatar* a = avatar;
-        a->vel = GetCannon(mode)->unk_830;
+        a->vel = GetCannon(mode)->moveVelocity;
         a = avatar;
         a->angVel = GetCannon(mode)->angVel;
-        Vec3f move = GetCannon(mode)->unk_830;
+        Vec3f move = GetCannon(mode)->moveVelocity;
         if (move.x != 0.0f || Z(move) != 0.0f) {
             move = Unit(move);
             avatar->yaw = Yaw(move);
@@ -141,7 +140,7 @@ void AvatarMountState_36BA40::Step(F32 dt)
 extern "C" void AvatarMountState_36BA40__GetOut(AvatarMountState_36BA40* self)
 {
     CAvatar__StartAnimation(self->avatar, kAnimLeave, 1, 1, 0, 1);
-    CPowerCannon__Leave((char*)GetCannon(self->mode));
+    CPowerCannon__Leave(GetCannon(self->mode));
     Vec3f vel = GetCannon(self->mode)->vel;
     Vec3f n = vel;
     self->avatar->vel = n;

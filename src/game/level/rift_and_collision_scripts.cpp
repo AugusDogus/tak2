@@ -43,7 +43,7 @@ void ClearAttackButtonComboArray(ts_Actor* ts) {
 void Planetarium__GunkFuseRegisterHit(ts_Actor* ts, int thread) {
     CActor* cannon = ts_PopActor(ts, thread, 0);
     ts_PopInt(ts, thread);
-    CPowerCannon__AddWatcher((char*)cannon, (char*)(CActor*)ts->actorInfo.actor);
+    CPowerCannon__AddWatcher((CPowerCannon*)cannon, ts->actorInfo.actor);
 }
 
 // Arguments: avatar, rift, speed. Lets the avatar fly to the middle of the rift. In the levels with a catapult it leaves
@@ -60,7 +60,7 @@ void RiftWorld_LaunchTakIntoRift(ts_Actor* ts, int thread) {
         if (avatar->mode == AVATAR_MODE_MOUNT) {
             GP(AvatarMode)* modes = avatar->modes;
             if (AvatarModeMount__IsCatapult((char*)(AvatarMode*)modes[AVATAR_MODE_MOUNT])) {
-                void* catapult = AvatarModeMount__GetCatapult(modes[avatar->mode]);
+                CCatapult* catapult = (CCatapult*)AvatarModeMount__GetCatapult(modes[avatar->mode]);
                 CCatapult__EjectDriver(catapult);
                 CCatapult__Break(catapult);
             }
@@ -68,7 +68,7 @@ void RiftWorld_LaunchTakIntoRift(ts_Actor* ts, int thread) {
     } else if (level == LEVEL_ST2RAA) {
         if (avatar->mode == AVATAR_MODE_MOUNT) {
             GP(AvatarMode)* modes = avatar->modes;
-            if (AvatarModeMount__IsCatapult((char*)(AvatarMode*)modes[AVATAR_MODE_MOUNT])) CCatapult__EjectDriver(AvatarModeMount__GetCatapult(modes[avatar->mode]));
+            if (AvatarModeMount__IsCatapult((char*)(AvatarMode*)modes[AVATAR_MODE_MOUNT])) CCatapult__EjectDriver((CCatapult*)AvatarModeMount__GetCatapult(modes[avatar->mode]));
         }
     }
     CAvatar__UseGlideCamera(avatar, 0);

@@ -265,7 +265,7 @@ AvatarState* AvatarModeRope::Continue() { return &state; }
 static inline void ReleaseRetrieved(AvatarModeRope* self)
 {
     if (self->retrieved) {
-        CRope__OnReleased((char*)(CRope*)self->retrieved);
+        CRope__OnReleased(self->retrieved);
         self->retrieved = 0;
     }
 }
@@ -371,7 +371,7 @@ void AvatarModeRope__ReleaseRope(AvatarModeRope* self)
     self->unk_74 = 1.0f;
     self->unk_80 = (int)(CRope*)self->rope;
     CProtagonist__AttachTo(self->avatar, 0);
-    CRope__OnReleased((char*)(CRope*)self->rope);
+    CRope__OnReleased(self->rope);
     self->rope = 0;
     self->next = 0;
     self->avatar->ignoreActor = 0;
@@ -485,7 +485,7 @@ static inline void Creak(AvatarModeRope* self)
 // pull or it is lost.
 int AvatarModeRope__Retrieve(AvatarModeRope* self, CRope* rope)
 {
-    if (rope->unk_610) {
+    if (rope->grabable) {
         if (rope != self->retrieved) {
             Vec3f probe = self->RopeRetrievePos * self->avatar->rot + self->avatar->CActor::pos;
             Vec3f hit;
@@ -546,7 +546,7 @@ int AvatarModeRope__Retrieve(AvatarModeRope* self, CRope* rope)
                     return 1;
                 }
             }
-            CRope__OnReleased((char*)(CRope*)self->retrieved);
+            CRope__OnReleased(self->retrieved);
             self->retrieved = 0;
             self->retrieveState = 0;
         }

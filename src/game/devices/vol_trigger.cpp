@@ -1,5 +1,4 @@
 // CVolTrigger: volumes that act on the avatar inside. Updrafts, water geysers, and messages to the script or the level.
-#define OWNS_800AC0BC
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/devices.h"
@@ -23,23 +22,6 @@ U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, in
 int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 int StartEmitter(U32 emitter) asm("Emitter__Activate");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
-
-void CVolTrigger__AvatarInside(CVolTrigger* self, CAvatar* avatar);
-void CVolTrigger__AvatarLeft(CVolTrigger* self, CAvatar* avatar);
-void CVolTrigger__ReadActionSettings(CVolTrigger* self);
-void CVolTrigger__StepAction(CVolTrigger* self, float dt);
-int CVolTrigger__Contains(CVolTrigger* self, CAvatar* avatar);
-void CVolTrigger__InitUpdraft(CVolTrigger* self);
-void CVolTrigger__UpdraftInside(CVolTrigger* self, CAvatar* avatar);
-void CVolTrigger__UpdraftLeft(CVolTrigger* self, CAvatar* avatar);
-void CVolTrigger__InitGeyser(CVolTrigger* self);
-void CVolTrigger__GeyserInside(CVolTrigger* self, CAvatar* avatar);
-void CVolTrigger__StepGeyser(CVolTrigger* self, float dt);
-void CVolTrigger__NotifyScriptEntered(CVolTrigger* self, CAvatar* avatar);
-void CVolTrigger__NotifyScriptLeft(CVolTrigger* self, CAvatar* avatar);
-void CVolTrigger__InitNotifyLevel(CVolTrigger* self);
-void CVolTrigger__NotifyLevelEntered(CVolTrigger* self, CAvatar* avatar);
-void CVolTrigger__NotifyLevelLeft(CVolTrigger* self, CAvatar* avatar);
 }
 
 // The box of an actor.
@@ -94,7 +76,7 @@ CVolTrigger::~CVolTrigger()
     SfxLoop__Stop(&sound);
     if (topEmitter) KillEmitter(topEmitter);
     if (bottomEmitter) KillEmitter(bottomEmitter);
-    if (unk_428) SwooshGenerator__Remove(unk_428);
+    if (swooshes) SwooshGenerator__Remove(swooshes);
 }
 
 // Reads the settings of the section voltrigger_info.
@@ -106,7 +88,7 @@ int CVolTrigger::Simple_v45()
     topEmitter = 0;
     bottomEmitter = 0;
     bottomOffset = 0.0f;
-    unk_428 = 0;
+    swooshes = 0;
     if (hasAttributes) {
         fn_801E1DFC(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "voltrigger_info");
@@ -282,7 +264,7 @@ void CVolTrigger__InitUpdraft(CVolTrigger* self)
         self->maxUpdraft = Attr__ReadFloat(gAttrReader, "maxupdraft", "maxupdraft");
         falloff = Attr__ReadFloat(gAttrReader, "falloff", "falloff");
     }
-    if (IsZero(falloff, self->maxUpdraft)) self->updraftRate = 3.39e38f;
+    if (IsZero(falloff, self->maxUpdraft)) self->updraftRate = kNoSetting;
     else self->updraftRate = self->maxUpdraft / falloff;
     if (height < 20.0f) self->bottomOffset = height - 20.0f;
 }
@@ -464,7 +446,7 @@ void CVolTrigger::HandleEvent(int id, void* data, CActor* sender)
             entered = 0;
             EmitterOff(topEmitter);
             EmitterOff(bottomEmitter);
-            if (unk_428) SwooshGenerator__Deactivate(unk_428);
+            if (swooshes) SwooshGenerator__Deactivate(swooshes);
         }
     } else if (id == (EVENT_TO_ACTORS | EVENT_GO)) {
         if (!enabled) {
@@ -472,7 +454,7 @@ void CVolTrigger::HandleEvent(int id, void* data, CActor* sender)
             entered = 0;
             EmitterOn(topEmitter);
             EmitterOn(bottomEmitter);
-            if (unk_428) SwooshGenerator__Activate((char*)(void*)unk_428);
+            if (swooshes) SwooshGenerator__Activate((char*)(SwooshGenerator*)swooshes);
         }
     }
 }

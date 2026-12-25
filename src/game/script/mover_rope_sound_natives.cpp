@@ -107,19 +107,19 @@ void Instance__UVTextureScroll(ts_Actor* ts, int thread) {
     TextureAnim__RefreshUvFlag((char*)anim);
 }
 
-void Rope__SetFixedAttach(ts_Actor* ts) { CRope__SetFixedAttach((int)ts->actorInfo.actor); }
+void Rope__SetFixedAttach(ts_Actor* ts) { CRope__SetFixedAttach((CRope*)(CActor*)ts->actorInfo.actor); }
 
 // The rope's attach node follows the actor that runs the script.
 void Rope__SetMovingAttach(ts_Actor* ts, int thread) {
     CRope* rope = (CRope*)ts_PopActor(ts, thread, 0);
-    CRope__SetMovingAttach((char*)rope, (char*)&ts->actorInfo.actor->pos);
+    CRope__SetMovingAttach(rope, &ts->actorInfo.actor->pos);
 }
 
-void Rope__ReleaseAttach(ts_Actor* ts, int thread) { CRope__ReleaseAttach(ts_PopActor(ts, thread, 0)); }
+void Rope__ReleaseAttach(ts_Actor* ts, int thread) { CRope__ReleaseAttach((CRope*)ts_PopActor(ts, thread, 0)); }
 
 void Rope__SetGrabable(ts_Actor* ts, int thread) {
     int grabable = ts_PopInt(ts, thread) != 0;
-    ((CRope*)ts_PopActor(ts, thread, 0))->unk_610 = grabable;
+    ((CRope*)ts_PopActor(ts, thread, 0))->grabable = grabable;
 }
 
 void Sfx__Init() {}

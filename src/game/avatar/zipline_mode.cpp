@@ -212,7 +212,7 @@ void AvatarModeZipline__LetGo(AvatarModeZipline* self)
     if (!self->zipline) return;
     CAvatar* avatar = self->avatar;
     avatar->vel += *ZiplineChain__GetSwingVelocity(&self->zipline->chain);
-    CZipline__Release((char*)self->zipline);
+    CZipline__Release(self->zipline);
     self->next = self->zipline;
     self->distance = 0.5f;
     if (CProtagonist__GetParent(self->avatar)) CProtagonist__AttachTo(self->avatar, 0);
@@ -322,7 +322,7 @@ void AvatarZiplineState::BeginStep(F32 dt)
 {
     CZipline* zipline = mode->zipline;
     int animation = AnimationLabel(avatar);
-    if (zipline && ZiplineChain__LoadAtEnd((char*)&zipline->chain)) unk_114 = 1;
+    if (zipline && ZiplineChain__LoadAtEnd(&zipline->chain)) unk_114 = 1;
     if (unk_114) {
         animation = ANIM_ZIPLINE_LET_GO;
         AvatarModeZipline__LetGo(mode);

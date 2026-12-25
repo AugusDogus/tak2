@@ -1,5 +1,4 @@
 // Short members of CVolTrigger, CPlant and CShatterPieces.
-#define OWNS_80182D00
 #include "game/functions.h"
 #include "game/devices.h"
 #include "game/pickups.h"

@@ -5,6 +5,7 @@
 #include "game/check.h"
 #include "math/vec.h"
 #include "math/mtx.h"
+#include "math/geom.h"
 #include "game/array.h"
 #include "game/collision.h"
 #include "game/flags.h"
@@ -29,9 +30,10 @@ enum WeaponKind {
     kWeaponProjectile = 1
 };
 
-// WeaponDef::flags, the ones that matching code tests.
+// WeaponDef::flags, the ones that the code tests.
 enum WeaponFlags {
     kWeaponAnimateWithOwner = 2,    // the model follows the owner's animation time
+    kWeaponAtBoneStart = 4,         // held at the start of the bone, not at its end
     kWeaponLaunchLevel = 0x40,      // the launch direction loses its height
     kWeaponKeepGrowing = 0x80,      // the scale may pass 1
     kWeaponGrowByFactor = 0x100,    // growRate is relative to the scale
@@ -56,11 +58,12 @@ SIZE_CHECK(MeleeRecord, 0x28);
 OFFSET_CHECK(MeleeRecord, hitEffect, 0x20);
 
 typedef void (*MissileFn)(CMissile*);
+typedef void (*MissileThinkFn)(CMissile*, F32* nextPuffTime);
 typedef void (*MissileHitFn)(CMissile*, Vec3f* point, Vec3f* normal, CActor* hit);
 
 // Projectile data in the weapon table.
 struct ProjectileRecord {
-    U16 rank;                       // a holder of this rank or less cannot fire, unless forced
+    U16 launchFrame;                // the shot waits until the animation of the holder is past this frame
     U16 unk_02;
     Vec3f launchOffset;             // 0x04, added to the launch direction
     F32 speed;                      // 0x10
@@ -75,8 +78,8 @@ struct ProjectileRecord {
     GP(char) surface;               // 0x44, surface type of the body
     F32 life;                       // 0x48, seconds
     F32 breakSpeed;                 // 0x4C, slower impacts bounce; 0: every impact counts
-    F32 damage;                     // 0x50, also the outer blast radius
-    F32 force;                      // 0x54, also the inner blast radius
+    F32 damage;                     // 0x50, also the power of the blast
+    F32 force;                      // 0x54, also the radius of the blast; half of it gets the full power
     GP(char) puffEffect;            // 0x58
     GP(char) trailEmitter;          // 0x5C
     F32 puffInterval;               // 0x60
@@ -92,7 +95,7 @@ struct ProjectileRecord {
     MissileFn onLaunch;             // 0x88
     MissileHitFn onImpact;          // 0x8C
     MissileHitFn onWater;           // 0x90
-    MissileFn onThink;              // 0x94
+    MissileThinkFn onThink;         // 0x94
     F32 unk_98;
 };
 SIZE_CHECK(ProjectileRecord, 0x9C);
@@ -105,7 +108,7 @@ struct WeaponParams {
     S32 type;
     U32 flags;                      // WeaponFlags
     S32 modelId;                    // 0x08, filled in from the row's model name
-    S32 unk_0C;
+    Flags excludeLayers;            // 0x0C, layers that a melee weapon does not hit
     Vec3f offset;                   // 0x10
     Vec3f angles;                   // 0x1C
     Vec3f size;                     // 0x28
@@ -145,7 +148,7 @@ public:
     S32 maxCount;                   // 0x38
     F32 gravity;                    // 0x3C
     U32 flags;                      // 0x40, WeaponFlags
-    S32 unk_44;
+    Flags excludeLayers;            // 0x44, layers that a melee weapon does not hit
 
     WeaponDef();                                                        // 0x8008478C
     virtual ~WeaponDef();                                               // slot 0, 0x800847B0
@@ -186,8 +189,8 @@ struct MissileBodyDef {
 struct MissileDef {
     F32 life;                       // 0x00
     F32 breakSpeed;                 // 0x04
-    F32 damage;                     // 0x08
-    F32 force;                      // 0x0C
+    F32 damage;                     // 0x08, also the power of the blast
+    F32 force;                      // 0x0C, also the radius of the blast; half of it gets the full power
     F32 shadowRadius;               // 0x10
     F32 unk_14;
     S32 unk_18;
@@ -206,7 +209,7 @@ struct MissileDef {
     MissileFn onLaunch;             // 0x4C
     MissileHitFn onImpact;          // 0x50
     MissileHitFn onWater;           // 0x54
-    MissileFn onThink;              // 0x58
+    MissileThinkFn onThink;         // 0x58
     F32 unk_5C;
     U32 flags;                      // 0x60, WeaponFlags
     GP(ProjectileRecord) record;    // 0x64
@@ -219,7 +222,7 @@ OFFSET_CHECK(MissileDef, record, 0x64);
 // Definition of a weapon that fires missiles. Descriptive name.
 class ProjectileWeaponDef : public WeaponDef {
 public:
-    U32 rank;                       // 0x4C
+    U32 launchFrame;                // 0x4C
     Vec3f launchOffset;             // 0x50
     F32 speed;                      // 0x5C
     S32 addOwnerVelocity;           // 0x60
@@ -229,6 +232,7 @@ public:
     F32 unk_0E0;
 
     ProjectileWeaponDef();                                              // 0x800805B4
+    ProjectileWeaponDef(const ProjectileWeaponDef& other) asm("ProjectileWeaponDef__copy_ctor");    // 0x80182FF0
     virtual ~ProjectileWeaponDef();                                     // slot 0, 0x800805F0
     virtual int GetKind();                                              // slot 1, 0x8018319C
     virtual Weapon* Create();                                           // slot 3, 0x80080620
@@ -245,19 +249,20 @@ public:
     S32 count;                      // 0x04, shots left
     F32 unk_08;
     S32 deflected;                  // 0x0C, the last missile hit an actor that blocks it
-    char unk_10[0x20];
+    char boneName[0x20];            // 0x10, for the part that goes by a name; the length is a guess
     GP(Instance) model;             // 0x30, hidden (bit 0 of its state) while the weapon is not in use
     GP(BoneChainSet) chains;        // 0x34
-    U32 emitter;            // 0x38, id of an Emitter
+    U32 emitter;                    // 0x38, id of an Emitter
     Vec3f chainVelocity;            // 0x3C
     S32 resetChains;                // 0x48
     F32 scale;                      // 0x4C
 
     Weapon(WeaponDef* def);                                             // 0x8008495C
     virtual ~Weapon();                                                  // slot 0, 0x80084B78
-    // Called every frame, with *fire set when a shot is due. target may be 0.
-    virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, Vec3f* target,
-                        float power, int spread) = 0;       // slot 1
+    // Called every frame, with *fire set when a shot is due. target may be 0; for keepSpeed see
+    // ProjectileWeaponDef__FireMissile.
+    virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, float power,
+                        Vec3f* target, int keepSpeed) = 0;    // slot 1
     virtual void DetachMissiles(CActor* owner, Weapon* weapon) = 0;     // slot 2
     virtual int TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore) = 0;// slot 3
     virtual float GetDamage() = 0;                                      // slot 4
@@ -267,22 +272,25 @@ SIZE_CHECK(Weapon, 0x54);
 OFFSET_CHECK(Weapon, model, 0x30);
 OFFSET_CHECK(Weapon, scale, 0x4C);
 
+// The two ends of the blade of a melee weapon.
+struct Blade : Segment {
+    ~Blade() {}
+};
+
 // A held weapon that hits by its own box while it is swung. Descriptive name.
 class MeleeWeapon : public Weapon {
 public:
     S32 active;                     // 0x54
-    Vec3f lastStart;                // 0x58, ends of the blade in the previous frame
-    Vec3f lastEnd;                  // 0x64
-    Vec3f start;                    // 0x70, ends of the blade now
-    Vec3f end;                      // 0x7C
+    Blade lastBlade;                // 0x58, in the previous frame
+    Blade blade;                    // 0x70
     ObbShape box;                   // 0x88, its frame is the next two members
     Mtx33 rotation;                 // 0xB0
     Vec3f center;                   // 0xD4
 
     MeleeWeapon(MeleeWeaponDef* def);                                   // 0x80074A4C
     virtual ~MeleeWeapon();                                             // slot 0, 0x80074CB4
-    virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, Vec3f* target,
-                        float power, int spread);           // slot 1, 0x8007777C
+    virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, float power,
+                        Vec3f* target, int keepSpeed) asm("MeleeWeapon__Update");  // slot 1, 0x8007777C
     virtual void DetachMissiles(CActor* owner, Weapon* weapon);         // slot 2, 0x80182630
     virtual int TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore);// slot 3, 0x80074D00
     virtual float GetDamage();                                          // slot 4, 0x80182634
@@ -297,8 +305,8 @@ class ProjectileWeapon : public Weapon {
 public:
     ProjectileWeapon(ProjectileWeaponDef* def);                         // 0x80080EC4
     virtual ~ProjectileWeapon();                                        // slot 0, 0x801831A4
-    virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, Vec3f* target,
-                        float power, int spread);           // slot 1, 0x80080F60
+    virtual void Update(CActor* owner, int part, int active, Vec3f* dir, short ticks, S32* fire, float power,
+                        Vec3f* target, int keepSpeed) asm("ProjectileWeapon__Update"); // slot 1, 0x80080F60
     virtual void DetachMissiles(CActor* owner, Weapon* weapon);         // slot 2, 0x8008152C
     virtual int TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore);// slot 3, 0x80080F58
     virtual float GetDamage();                                          // slot 4, 0x801831D4

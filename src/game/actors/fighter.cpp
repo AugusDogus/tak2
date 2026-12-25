@@ -187,7 +187,7 @@ void CFighter::Actor_v12()
                 if (!(__builtin_fabsf(weapon->def->gravity) < 1e-7f)) target = &fireTarget;
             }
         }
-        weapon->Update(this, fireBone, unk_780, aim, (short)(gTime.dt * (float)kScriptTicksPerSecond), &firePending, target, firePower,
+        weapon->Update(this, fireBone, unk_780, aim, (short)(gTime.dt * (float)kScriptTicksPerSecond), &firePending, firePower, target,
                        fireStraightUp == 0);
         if (firePending) {
             weapons.current = kWeaponNone;
