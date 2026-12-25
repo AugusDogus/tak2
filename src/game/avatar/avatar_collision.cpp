@@ -238,4 +238,4 @@ int CAvatar::GetSurfaceType(const Vec3f& point, const Vec3f& dir, int part) { re
 ActorInterface* CAvatar::GetIgnoredInterface() { return state->GetIgnoredInterface(); }
 
 // Computes noCollide: keeps the value that is there.
-extern "C" void CAvatar__ComputeNoCollide(CAvatar* self) { self->noCollideValue.valid = 1; }
+void CAvatar::ComputeNoCollide() { noCollideValue.valid = 1; }

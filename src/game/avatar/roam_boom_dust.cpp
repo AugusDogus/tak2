@@ -285,7 +285,6 @@ void AvatarRoamBoomDust::HandleEvent(int id, void* data, CActor* sender)
     }
 }
 
-extern "C" {
 // The barrel that the avatar can lift: within 0.25 units in height, 1 unit away and 45 degrees of where it looks. 0 for none.
 CActor* AvatarRoamBoomDust__FindBarrel(CAvatar* avatar)
 {
@@ -350,14 +349,13 @@ void AvatarRoamBoomDust__ForgetBarrel(AvatarRoamBoomDust* self, CActor* barrel)
 }
 
 // X: throws the barrel.
-void AvatarRoamBoomDust__Throw(AvatarRoamBoomDust* self)
+void AvatarRoamBoomDust::Throw()
 {
-    if (self->carried) {
-        CAvatar__StartAnimation(self->avatar, ANIM_CARRY_THROW, 0, 0, 0, 1);
-        CActor__StartAnimation(self->carried, ANIM_BARREL_THROW, 0, 0, 0);
-        self->nextPuffTime = 0.0f;
+    if (carried) {
+        CAvatar__StartAnimation(avatar, ANIM_CARRY_THROW, 0, 0, 0, 1);
+        CActor__StartAnimation(carried, ANIM_BARREL_THROW, 0, 0, 0);
+        nextPuffTime = 0.0f;
     } else {
-        self->mode->StartStandard();
+        mode->StartStandard();
     }
-}
 }

@@ -3,7 +3,7 @@
 #include "game/avatar_modes.h"
 
 AvatarRoamBoomDust::AvatarRoamBoomDust(CAvatar* avatar, AvatarModeRoam* mode)
-    : AvatarRoamState(avatar, mode), onThrow(this, &AvatarRoamBoomDust::OnThrow)
+    : AvatarRoamState(avatar, mode), onThrow(this, &AvatarRoamBoomDust::Throw)
 {
 }
 

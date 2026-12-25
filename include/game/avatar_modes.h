@@ -741,7 +741,7 @@ public:
     virtual void AfterSteps();                                              // slot 11, 0x8015BD70
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8015C1E8
 
-    void OnThrow() asm("AvatarRoamBoomDust__Throw");
+    void Throw();
 };
 SIZE_CHECK(AvatarRoamBoomDust, 0x4D4);
 OFFSET_CHECK(AvatarRoamBoomDust, longBox, 0x130);

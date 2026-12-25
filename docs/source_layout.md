@@ -115,8 +115,8 @@ Tests: `python3 -m unittest tests.test_units`.
 - `CActor`, `CProtagonist`, `CSimple`, `CFloater`, `CMover`, `CFighter`, `CTriggerBox`, `CVolTrigger`, `CPickup`, `CPlant`, `CExploder` and
   `ts_Actor` are printed by the game with their sizes (`CGameMgr__ctor`). Some other classes have a `C` by analogy with a type string
   (`CStageEntity`, `CWeapon`, `CMissile`). The line above a class says which it is; "descriptive" means that the name is ours.
-- `unk_1A4`: member at offset 0x1A4 with no known meaning. `Setup`, `Appear`: virtual slot with no known meaning; the number
-  is the slot, the prefix the class that introduces it. A comment such as `// 0x1C4` is the offset of the member.
+- `unk_1A4`: member at offset 0x1A4 with no known meaning. `X_v20`: virtual slot 20 with no known meaning; the prefix is the class that
+  introduces it. `UnusedSlot`: an empty one that nothing calls. A comment such as `// 0x1C4` is the offset of the member.
 - `fn_ADDRESS`, `lbl_ADDRESS`: symbols without a recovered name. Most of those left are strings and constants of the
   functions, which need no name because the source has them in place.
 - Known wrong symbol: `gMemoryCard` is the `MemoryCard`, not a graphics object.

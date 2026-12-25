@@ -361,7 +361,7 @@ public:
     virtual void* GetShape();                                               // 0x80182C60
     virtual const Vec3f& GetVel();                                          // 0x80182C98
 
-    void ComputeNoCollide() asm("CAvatar__ComputeNoCollide");
+    void ComputeNoCollide();
 
     AvatarValueTable& Values() { return (AvatarValueTable&)isOnGround; }
     AvatarMode* CurrentMode() { return modes[mode]; }

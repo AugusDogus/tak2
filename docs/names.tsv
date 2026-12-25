@@ -62,7 +62,7 @@ address	name	origin	evidence
 80004404	AvatarRoamTelescope__dtor	descriptive	Destructor of the same class (vtable store, then delete).
 80004438	AvatarRoamTelescope__Begin	descriptive	Slot 5: installs the inputs, switches to the general camera at the telescope, aims at CDevice::linkedInstance, creates the overlay quads.
 80004A90	AvatarRoamTelescope__End	descriptive	Slot 6: restores the up vector, field of view and follow camera, releases the overlay.
-80004BDC	AvatarRoamTelescope__OnLeave	descriptive	Button handler, calls fn_80130734 of the roam mode, which makes the standard state the next one.
+80004BDC	AvatarRoamTelescope__OnLeave	descriptive	Button handler, calls AvatarModeRoam__StartStandard of the roam mode, which makes the standard state the next one.
 80004C00	AvatarRoamTelescope__OnStick	descriptive	Stick handler: turns the view within 45 degrees of the rest direction, the C stick zooms between 5 and 40 degrees.
 80005014	AvatarRoamTelescope__Think	descriptive	Slot 7, empty override.
 80005018	AvatarRoamTelescope__AfterSteps	descriptive	Slot 11, empty override.
@@ -2742,7 +2742,7 @@ address	name	origin	evidence
 80119790	CAvatar__HasFlags	descriptive	tests unk_218
 801197A8	CAvatar__FindBones	descriptive	looks up all named bones of the model
 801198E4	CAvatar__SetPowerLevel	descriptive	sets powerLevel, maxHealth (1.5 above level 4) and the health
-8011992C	AvatarInput__ctor	descriptive	clears the five members, called on new storage by fn_8006A754
+8011992C	AvatarInput__ctor	descriptive	clears the five members, called on new storage by CWorld__CreatePlayer
 8011994C	AvatarInput__Init	descriptive	sets pad, enabled and owned
 80119978	AvatarInput__Update	descriptive	calls the press, release, hold and stick handlers
 80119B44	AvatarInput__ReleaseAll	descriptive	calls the release handlers of all held buttons, used when the control ends
@@ -2979,14 +2979,14 @@ address	name	origin	evidence
 8012B7A0	AvatarRoamStandard__UnusedHandlerB	descriptive	empty handler that no input map gets
 8012B7A4	AvatarRoamStandard__UnusedHandlerA	descriptive	empty handler that no input map gets
 8012B7A8	AvatarRoamStandard__OnJump	descriptive	Handler that Init installs for input 4 (A): dashes when canDoubleJump is set, otherwise jumps; ignored on steep ground and on the ice slide surface.
-8012B850	AvatarRoamStandard__JumpAtMount	descriptive	Bound to X when fn_801234D0 finds a mount: jumps and adds 7 units/s towards goal, raised by 0.6.
+8012B850	AvatarRoamStandard__JumpAtMount	descriptive	Bound to X when CAvatar__FindCreatureToRide finds a mount: jumps and adds 7 units/s towards goal, raised by 0.6.
 8012BAB0	AvatarRoamStandard__MidAirDash	descriptive	Sets the script variable bIsMidAirDashing and starts script 0x4000.
 8012BB9C	AvatarRoamStandard__Jump	descriptive	Starts jump script 0x300 or 0x3500 from the ground or as the second jump in the air; the second argument selects 0x3500.
 8012BEFC	AvatarRoamStandard__EmptyThink	descriptive	empty, called by Think in every frame
 8012BF00	AvatarRoamStandard__StopItemEffects	descriptive	called by Begin: calls AvatarRoamStandard__EmptyStopItem (empty) and AvatarRoamStandard__StopItemEffect
 8012BF34	AvatarRoamStandard__EmptyStopItem	descriptive	empty, called where the effect of an item ends or could begin
 8012BF38	AvatarRoamStandard__StopItemEffect	descriptive	Releases the emitter handle in member 0x2E0 and clears it.
-8012BF78	AvatarRoamStandard__SelectNextItem	descriptive	Calls the item wheel selection fn_8011A8E0 with direction 1, then stops the item effect.
+8012BF78	AvatarRoamStandard__SelectNextItem	descriptive	Calls the item wheel selection AvatarInventory__TurnWheel with direction 1, then stops the item effect.
 8012BFC8	AvatarRoamStandard__SelectPreviousItem	descriptive	Same as 8012BF78 with direction -1.
 8012C018	AvatarRoamStandard__StartBolaThrow	descriptive	Sets bolaMode to 1 and starts the bola swing.
 8012C0E4	AvatarRoamStandard__StartBolaMode2	descriptive	Sets bolaMode to 2 and starts the bola swing; what mode 2 is for is not proved.
@@ -3009,7 +3009,7 @@ address	name	origin	evidence
 8012E33C	AvatarRoamStandard__ThrowMagicSphere	descriptive	installed only while item 13 (magic sphere) is in the hand; starts the throw with grenadeType 0x35
 8012E3D8	AvatarRoamStandard__ToggleBolas	descriptive	R: changes CAvatar::unk_6374 between thwark and bolas and the HUD picture
 8012E5A8	AvatarRoamStandard__SendGo	descriptive	sends EVENT_GO to CAvatar::unk_5BA8 and clears it
-8012E60C	AvatarRoamStandard__StartBolaTask	descriptive	starts the task fn_8012E6A0 once, flag at 0x314
+8012E60C	AvatarRoamStandard__StartBolaTask	descriptive	starts the task AvatarRoamStandard__BolaTask once, flag at 0x314
 8012E6A0	AvatarRoamStandard__BolaTask	descriptive	task body that clears bolaState and bolaMode and stops the loop sound
 8012E870	AvatarRoamStandard__Begin	descriptive	AvatarRoamStandard::Begin
 8012E9B8	AvatarRoamStandard__End	descriptive	AvatarRoamStandard::End
@@ -3039,14 +3039,14 @@ address	name	origin	evidence
 8013027C	AvatarModeRoam__dtor	descriptive	destructor, written as a real member
 80130334	AvatarModeRoam__Init	descriptive	slot 0: binds the lazy values and calls Init of the states
 80130564	AvatarModeRoam__TuningChanged	descriptive	slot 1: slope cosines, sample directions, TuningChanged of three states
-8013070C	AvatarModeRoam__UseDevice	descriptive	button handler, calls fn_80086FA8 (use) on the device at avatar 0x64DC
+8013070C	AvatarModeRoam__UseDevice	descriptive	button handler, calls CDevice__Use (use) on the device at avatar 0x64DC
 80130734	AvatarModeRoam__StartStandard	descriptive	next state = standard
 80130740	AvatarModeRoam__StartSheep	descriptive	clears the hint, puts the hand item away, next state = sheep
 8013079C	AvatarModeRoam__StartCarry	descriptive	clears the hint, puts the hand item away, next state = carry
 801307F8	AvatarModeRoam__StartFlea	descriptive	next state = flea if no guise is worn
 80130828	AvatarModeRoam__TakeTouched	descriptive	handler: starts interaction 1, the pickup that was touched
 80130854	AvatarModeRoam__StartInteraction3	descriptive	handler: starts interaction 3
-80130880	AvatarModeRoam__StartUseShrine	descriptive	starts interaction step 4; fn_8012AA6C binds it when a shrine (device kind 1) is in reach
+80130880	AvatarModeRoam__StartUseShrine	descriptive	starts interaction step 4; AvatarRoamStandard__BindInputs binds it when a shrine (device kind 1) is in reach
 801308AC	AvatarModeRoam__StartInteraction5	descriptive	handler: starts interaction 5
 801308D8	AvatarModeRoam__StartInteraction11	descriptive	handler: starts interaction 11
 80130904	AvatarModeRoam__StartInteraction6	descriptive	handler: starts interaction 6
@@ -3112,7 +3112,7 @@ address	name	origin	evidence
 8013951C	RollParticle	original: registered for scripts	
 801395CC	LandParticle	original: registered for scripts	
 80139698	SlideParticle	original: registered for scripts	
-80139748	AvatarModeRoam__StepOnNapalm	descriptive	passes the point where a foot touched down to the level's NapalmManager (fn_80083114), if there is one
+80139748	AvatarModeRoam__StepOnNapalm	descriptive	passes the point where a foot touched down to the level's NapalmManager (NapalmManager__StepAt), if there is one
 801397A0	HitTripWire	original: registered for scripts	
 801397F0	SetZVel	original: registered for scripts	
 80139864	SetYVel	original: registered for scripts	
@@ -3256,7 +3256,7 @@ address	name	origin	evidence
 80145D70	AvatarRopeState__Touch	descriptive	that member
 80145D74	AvatarRopeState__GetIgnoredInterface	descriptive	slot 19
 80145D90	AvatarRopeState__JumpOff	descriptive	wrong name: A button and deadly hits; BeginStep then plays the jump off animation 0xC06
-80145D9C	AvatarRopeState__StartSwing	descriptive	button handler, sets stopped on a rope with pump set; fn_80145E04 swings only while stopped is set
+80145D9C	AvatarRopeState__StartSwing	descriptive	button handler, sets swinging on a rope with pump set; AvatarRopeState__Swing works only while swinging is set
 80145DC4	AvatarRopeState__OnButtonB	descriptive	B button, starts animation 0xC08
 80145DFC	AvatarRopeState__UnusedHandlerA	descriptive	empty handler that Init does not install
 80145E00	AvatarRopeState__UnusedHandlerB	descriptive	empty handler that Init does not install
@@ -3612,7 +3612,7 @@ address	name	origin	evidence
 80164F00	AvatarRoamFlea__Explode	descriptive	Kills the trail, spawns JujuFleaHit and sends EVENT_BLAST with radius 3
 80165040	AvatarRoamFlea__FilterFlick	descriptive	Replaces a released stick axis with the strongest value of the last 0.5 s, which fades out
 801651A4	AvatarRoamFlea__HandleEvent	descriptive	Slot 21: events 0xB3, 0xB4, 0xB5, 0xB7, 0xBD
-80165690	AvatarRoamFlea__AvatarState_v12	descriptive	Slot 12: scales the avatar model by chosen character in LEVEL_D_FLEA
+80165690	AvatarRoamFlea__AdjustModelMatrix	descriptive	Slot 12: scales the avatar model by chosen character in LEVEL_D_FLEA
 80165AF4	AvatarModeFloat__ctor	descriptive	constructor of AvatarModeFloat
 80165BC0	AvatarModeFloat__Init	descriptive	slot 0: registers the Float, Kayak and RR3 tuning sets, picks one by level, installs the lazy values
 80165D50	AvatarModeFloat__WantsControl	descriptive	slot 6: 1 if the river surface at the avatar has a color and a shade below 1
@@ -3919,16 +3919,16 @@ address	name	origin	evidence
 80182564	CWorld__GetOrbitCamera	descriptive	returns &orbitCameras[player]
 80182574	MemberFunctorCallback	original: registered for scripts	
 801825B0	AvatarIdleMode__End	descriptive	its class is now AvatarIdleMode
-801825B4	AvatarModeZipline__AvatarMode_v04	descriptive	slot 4 override, empty
-801825B8	AvatarModeZipline__AvatarMode_v05	descriptive	slot 5 override, empty
-801825BC	AvatarRopeState__StopReleased	descriptive	input handler [5][1] (released) clears stopped, which the pressed handler fn_80145D9C sets
-801825C8	AvatarModeRope__AvatarMode_v04	descriptive	slot 4 override, empty
-801825CC	AvatarModeRope__AvatarMode_v05	descriptive	slot 5 override, empty
+801825B4	AvatarModeZipline__Appear	descriptive	slot 4 override, empty
+801825B8	AvatarModeZipline__UpdateAppear	descriptive	slot 5 override, empty
+801825BC	AvatarRopeState__StopReleased	descriptive	input handler [5][1] (released) clears swinging, which the pressed handler AvatarRopeState__StartSwing sets
+801825C8	AvatarModeRope__Appear	descriptive	slot 4 override, empty
+801825CC	AvatarModeRope__UpdateAppear	descriptive	slot 5 override, empty
 801825D0	ScriptThunk_RopeLaunch	original: registered for scripts	
 801825F4	ScriptThunk_RopeSwingState	original: registered for scripts	
-80182618	AvatarRoamState__AvatarState_v12	descriptive	slot 12 of the roam states, empty
-8018261C	AvatarRoamState__AvatarState_v13	descriptive	slot 13 of the roam states, empty
-80182620	AvatarRoamState__AvatarRoamState_v28	descriptive	slot 28 of the roam states, returns &kLayerAll
+80182618	AvatarRoamState__AdjustModelMatrix	descriptive	slot 12 of the roam states, empty
+8018261C	AvatarRoamState__FollowSupport	descriptive	slot 13 of the roam states, empty
+80182620	AvatarRoamState__GetGroundLayers	descriptive	slot 28 of the roam states, returns &kLayerAll
 80182628	MeleeWeaponDef__GetKind	descriptive	slot 1, returns 0
 80182630	MeleeWeapon__DetachMissiles	descriptive	slot 2, empty
 80182634	MeleeWeapon__GetDamage	descriptive	slot 4, damage of the definition
@@ -3944,9 +3944,9 @@ address	name	origin	evidence
 8018277C	AvatarRoamWeb__ButtonPressed	descriptive	input handler [4][0] (pressed), sets flag 0x80000000
 8018278C	AvatarRoamWeb__ButtonReleased	descriptive	input handler [4][1] (released), clears flag 0x80000000
 8018279C	AvatarRoamGoTo__IsGoingToGoal	descriptive	slot 22 of the avatar states: 1 only here, in the state that goes to a goal; no call of the slot is known
-801827A4	AvatarUpdraftState__AvatarState_v04	descriptive	slot 4 of the updraft states, empty
-801827A8	AvatarUpdraftSquirrel__AvatarState_v23	descriptive	slot 23 override, returns 1
-801827B0	AvatarUpdraftChicken__AvatarState_v23	descriptive	slot 23 override, returns 1
+801827A4	AvatarUpdraftState__UpdateAppear	descriptive	slot 4 of the updraft states, empty
+801827A8	AvatarUpdraftSquirrel__AllowsCameraPitch	descriptive	slot 23 override, returns 1
+801827B0	AvatarUpdraftChicken__AllowsCameraPitch	descriptive	slot 23 override, returns 1
 801827B8	AvatarRoamFlea__BeginStep	descriptive	slot 8 override, empty
 801827BC	AvatarRoamFlea__Step	descriptive	slot 9 override, empty
 801827C0	AvatarRoamFlea__EndStep	descriptive	slot 10 override, empty
@@ -4091,7 +4091,7 @@ address	name	origin	evidence
 80184ED4	EventFunctor_AvatarBoardState__Call	descriptive	name of the method in the source
 80184F5C	FunctorA_AvatarBoardState__Call	descriptive	name of the method in the source
 80184FDC	FunctorB_AvatarBoardState__Call	descriptive	name of the method in the source
-8018505C	AvatarSurfaceTable__Load	descriptive	Slot 3 of vtables 8036AD50 and 8036AE08, calls the table loader fn_8017F734
+8018505C	AvatarSurfaceTable__Load	descriptive	Slot 3 of vtables 8036AD50 and 8036AE08, calls the table loader AvatarSurfaceGrid__Load
 8018507C	AvatarSurfaceTable__GetCell	descriptive	Slot 7, address of the cell of a row and column (AvatarSurface)
 80185098	EventFunctor_AvatarWeapons__Call	descriptive	name of the method in the source
 801850E4	FunctorA_AvatarLedgeState__Call	descriptive	name of the method in the source

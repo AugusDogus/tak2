@@ -4348,7 +4348,6 @@ void AvatarRoamFlea__UpdateIgnite(AvatarRoamFlea* self);
 void AvatarRoamFlea__Explode(AvatarRoamFlea* self);
 void AvatarRoamFlea__FilterFlick(AvatarRoamFlea* self, F32* input, F32* value, F32* rate, F32* history);
 void AvatarRoamFlea__HandleEvent(void*, int);
-void AvatarRoamFlea__AvatarState_v12(void*);
 #endif
 #ifndef OWNS_80165AF4
 int AvatarModeFloat__ctor(void*, void*);
@@ -4641,16 +4640,9 @@ OrbitCamera* CWorld__GetOrbitCamera(CWorld* self, int player);
 #ifndef OWNS_80182574
 void MemberFunctorCallback(ts_Actor* ts, int thread, ScriptMethod* method);
 void AvatarIdleMode__End(AvatarIdleMode* self);
-void AvatarModeZipline__AvatarMode_v04(AvatarModeZipline* self);
-void AvatarModeZipline__AvatarMode_v05(AvatarModeZipline* self);
 void AvatarRopeState__StopReleased(AvatarRopeState* self);
-void AvatarModeRope__AvatarMode_v04(AvatarModeRope* self);
-void AvatarModeRope__AvatarMode_v05(AvatarModeRope* self);
 void ScriptThunk_RopeLaunch(ts_Actor* ts, int thread, AvatarModeRope* mode);
 void ScriptThunk_RopeSwingState(ts_Actor* ts, int thread, AvatarModeRope* mode);
-void AvatarRoamState__AvatarState_v12(AvatarRoamState* self);
-void AvatarRoamState__AvatarState_v13(AvatarRoamState* self);
-const U32* AvatarRoamState__AvatarRoamState_v28(AvatarRoamState* self);
 int MeleeWeaponDef__GetKind(MeleeWeaponDef* self);
 void MeleeWeapon__DetachMissiles(MeleeWeapon* self, CActor* owner, Weapon* weapon);
 float MeleeWeapon__GetDamage(MeleeWeapon* self);
@@ -4665,9 +4657,6 @@ void ScriptThunk_SheepIsOff(ts_Actor* ts, int thread, AvatarRoamSheep* state);
 void ScriptThunk_SheepWearShrinkDave(ts_Actor* ts, int thread, AvatarRoamSheep* state);
 void AvatarRoamWeb__ButtonPressed(AvatarRoamWeb* self);
 void AvatarRoamWeb__ButtonReleased(AvatarRoamWeb* self);
-void AvatarUpdraftState__AvatarState_v04(AvatarUpdraftState* self);
-int AvatarUpdraftSquirrel__AvatarState_v23(AvatarUpdraftSquirrel* self);
-int AvatarUpdraftChicken__AvatarState_v23(AvatarUpdraftChicken* self);
 void AvatarRoamFlea__BeginStep(AvatarRoamFlea* self);
 void AvatarRoamFlea__Step(AvatarRoamFlea* self, F32 dt);
 void AvatarRoamFlea__EndStep(AvatarRoamFlea* self, F32 dt);
@@ -10260,5 +10249,16 @@ void RenderSettings__SetFrameRetraces(int count);
 int SceneMgr__IsLoadedAt(Vec3f* point);
 void Model__DrawShadowedBatches(Model* model, Mtx44* mtx);
 void View__Clear(View* self);
+void AvatarRoamFlea__AdjustModelMatrix(void*);
+void AvatarModeZipline__Appear(AvatarModeZipline* self);
+void AvatarModeZipline__UpdateAppear(AvatarModeZipline* self);
+void AvatarModeRope__Appear(AvatarModeRope* self);
+void AvatarModeRope__UpdateAppear(AvatarModeRope* self);
+void AvatarRoamState__AdjustModelMatrix(AvatarRoamState* self);
+void AvatarRoamState__FollowSupport(AvatarRoamState* self);
+const U32* AvatarRoamState__GetGroundLayers(AvatarRoamState* self);
+void AvatarUpdraftState__UpdateAppear(AvatarUpdraftState* self);
+int AvatarUpdraftSquirrel__AllowsCameraPitch(AvatarUpdraftSquirrel* self);
+int AvatarUpdraftChicken__AllowsCameraPitch(AvatarUpdraftChicken* self);
 }
 #endif
