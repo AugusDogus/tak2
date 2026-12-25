@@ -25,6 +25,7 @@ orig/*/*
 *.t2rec
 tak2_saves/
 card/
+!/src/dolphin/card/
 states/
 recordings/
 *.mov
