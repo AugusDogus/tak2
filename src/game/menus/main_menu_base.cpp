@@ -27,6 +27,7 @@ static S32 lbl_80404E90 = 0;                    // no code uses it
 #endif
 
 extern "C" {
+S32 lbl_80405C30;
 F32 gMainMenuChoiceDelay;
 S32 gMainMenuChoicePending;
 }

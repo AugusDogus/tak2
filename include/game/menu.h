@@ -442,6 +442,7 @@ extern MemoryCardMenu* gMemoryCardMenus;        // list of the memory card menus
 extern S32 gCardJustFormatted;                    // the card was just formatted: the menus cannot be left
 extern S32 gContinuedWithFullCard;                    // the player went on without a save because the card is full
 extern S32 gMenuInputEnabled;                    // the menus take input
+extern S32 lbl_80405C30;                         // no code uses it
 extern F32 gMainMenuChoiceDelay;                    // seconds until the chosen entry acts
 extern S32 gMainMenuChoicePending;                    // an entry of the main menu was chosen and waits for the delay
 extern void* gItemIconTextures;                  // texture database fluff\inventoryicons_gcn.dbl

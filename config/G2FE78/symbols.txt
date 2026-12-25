@@ -28401,6 +28401,7 @@ kLayer00000800 = .sbss:0x80405C20; // type:object size:0x4 data:4byte
 kLayer00001000 = .sbss:0x80405C24; // type:object size:0x4 data:4byte
 kLayer0A000000 = .sbss:0x80405C28; // type:object size:0x4 data:4byte
 gTrickResultMask = .sbss:0x80405C2C; // type:object size:0x4 data:4byte
+lbl_80405C30 = .sbss:0x80405C30; // type:object size:0x4
 gMainMenuChoiceDelay = .sbss:0x80405C34; // type:object size:0x4 align:4 data:float
 gMainMenuChoicePending = .sbss:0x80405C38; // type:object size:0x4 data:4byte
 lbl_80405C3C = .sbss:0x80405C3C; // type:object size:0x4
