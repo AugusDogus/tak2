@@ -1,21 +1,39 @@
 #include "port/types.h"
 #include "math/vec.h"
-struct O {
-    char pad[0x13c];
-    Vec3f n;
-    Vec3f v;
-    F32 len;
-    char pad2[0x394 - 0x158];
-    Vec3f src;
+// Collision box of the object (at +0x138): bounds and the length of the upper corner.
+struct Aabb {
+    Vec3f lo, hi;
+    Aabb() {}
+    void Set(const Vec3f& a, const Vec3f& b) { lo = a; hi = b; }
 };
-extern "C" float lbl_8037DB48[];
-extern "C" void fn_80208090(O*);
-extern "C" void fn_802052A4(O* o, float a) {
-    o->src.y = a * lbl_8037DB48[0];
-    Vec3f t = o->src;
-    Vec3f m(-o->src.x, -o->src.y, -o->src.z);
-    o->n = m;
-    o->v = t;
-    o->len = o->v.Length();
+struct Box {
+    S32 kind;
+    Aabb b;
+    F32 radius;
+    void Set(const Aabb& s) {
+        b.Set(s.lo, s.hi);
+        radius = b.hi.Length();
+        Box unused;   // no code, only its stack slot remains
+    }
+};
+static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+// The half size is reached through a checked pointer, as an upcast does.
+static inline Vec3f& Deref(Vec3f* p) { return p ? *p : *(Vec3f*)0; }
+struct Obj {
+    char pad0[0x138];
+    Box box;                // 0x138
+    char pad158[0x394 - 0x158];
+    Vec3f halfSize;         // 0x394
+};
+extern "C" void fn_80208090(Obj*);
+// Sets the half size y and rebuilds the symmetric box.
+extern "C" void fn_802052A4(Obj* o, float a)
+{
+    Vec3f& h = Deref(&o->halfSize);
+    h.y = a * 0.5f;
+    Aabb b;
+    b.hi = h;
+    b.lo = Neg(h);
+    o->box.Set(b);
     fn_80208090(o);
 }
