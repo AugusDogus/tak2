@@ -1,16 +1,13 @@
 // Drawing of particles as quads: the corners of a sprite, the vertex buffers of a batch, and its texture.
 #include "game/functions.h"
 #include "game/gfx.h"
+#include "game/gx.h"
 #include "game/particle.h"
 
 enum {
     kQuadPosSize = kMaxQuads * 4 * sizeof(Vec3f),
     kQuadColorSize = kMaxQuads * sizeof(U32)
 };
-
-extern "C" {
-void DCFlushRangeNoSync(void* p, unsigned size);
-}
 
 static U16 boundTexture = 0;                                    // texture bound last
 static U16 unusedTexture = 0xFFFF, unusedTexture2 = 0xFFFF;

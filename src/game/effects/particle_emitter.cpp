@@ -7,9 +7,6 @@
 const float kNoInterval = 100.0f;       // Emitter::interval of an emitter that emits nothing
 const float kNoNearDist = 1000.0f;      // Emitter::nearDist when the distance to the camera does not count
 
-extern "C" {
-}
-
 static inline bool IsNanOrInf(float f) { return (*(unsigned*)&f & 0x7F800000) == 0x7F800000; }
 
 // Creates an emitter and returns its id, or 0. anchor, vel and aim are read in each frame, unless ownPos or liveDir say otherwise.
@@ -407,7 +404,7 @@ extern "C" void Emitter__Update(Emitter* e)
         }
     }
     if (!(e->timer <= 0.0f)) {
-        e->unk_044 -= dt;
+        e->lastTimer -= dt;
     } else {
         Vec3f* dir = 0;
         if (e->aim) {
@@ -498,7 +495,7 @@ extern "C" void Emitter__Update(Emitter* e)
                 break;
             }
             e->last = start;
-            e->unk_044 = e->timer;
+            e->lastTimer = e->timer;
             e->timer += step;
         }
     }

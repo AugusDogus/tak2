@@ -25,8 +25,6 @@ extern GP(char) kNapalmLandEffects[2];      // effect of a blob that lands, by k
 extern GP(char) kNapalmTouchEffects[2];     // effect of a blob that is touched or absorbed, by kind
 }
 
-__asm__(".set _._10NapalmBlob,NapalmBlob__dtor");
-
 GP(char) kNapalmLandEffects[2] = { "NMHappyBallTrail", "NMHappyBallTrail" };
 GP(char) kNapalmTouchEffects[2] = { "NMHappyBallTrail", "NMHappyBallTrail" };
 
@@ -92,16 +90,14 @@ static Vec3Data gNeighbourDirections[] = {
 };
 #undef DIAGONAL
 
-// Destructor of NapalmBlob.
-extern "C" void NapalmBlob__dtor(NapalmBlob* self, int flags)
+NapalmBlob::~NapalmBlob()
 {
-    if (self->emitter) ParticleEmitter__Kill(self->emitter);
-    if (self->flags & kNapalmHasInstance) {
-        SceneMgr__DetachInstance(&self->instance, 0);
-        self->flags &= ~kNapalmHasInstance;
+    if (emitter) ParticleEmitter__Kill(emitter);
+    if (flags & kNapalmHasInstance) {
+        SceneMgr__DetachInstance(&instance, 0);
+        flags &= ~kNapalmHasInstance;
     }
-    RenderInstance__ReleaseRuntimeData(&self->instance);
-    if (flags & 1) delete (char*)self;
+    RenderInstance__ReleaseRuntimeData(&instance);
 }
 
 // One frame of a blob, 0 when it is used up. A flying blob falls and sticks to the first surface on its way.

@@ -341,7 +341,7 @@ struct Emitter {
     Vec3f boxPos;                   // 0x020, anchor for which the box was filled
     Vec3f prev;                     // 0x02C, position in the last frame
     Vec3f last;                     // 0x038, position of the last particle
-    F32 unk_044;
+    F32 lastTimer;                  // 0x044, minus the age of the last particle, never read
     GP(const Vec3f) vel;            // 0x048
     GP(const Vec3f) aim;            // 0x04C
     Vec3f dir;                      // 0x050
@@ -724,7 +724,6 @@ extern "C" {
 extern ParticleMgr gParticleSystem;
 extern WindMgr gWindMgr;
 extern GP(ParticleHideBox) gParticleHideBoxes[kParticleHideBoxes];
-extern S32 gParticleRandomSeed;            // state of the random numbers of the particles and emitters
 extern Sphere gParticleBounds;         // bounds of the particle or emitter whose visibility is tested
 }
 

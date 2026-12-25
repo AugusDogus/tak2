@@ -5,9 +5,6 @@
 #include "game/gfx.h"
 #include "game/camera.h"
 
-extern "C" {
-}
-
 static Color white = { 255, 255, 255, 255 };
 
 // Finds an effect by name.
@@ -477,7 +474,7 @@ extern "C" void ParticleMgr__Render(Scene* scene)
     if (gParticleSystem.fade.active) SceneLights__RestoreAmbient();
 }
 
-// The list has to be reached in these steps for the code to come out right; &gParticleSystem.active[library] is the same.
+// The list has to be reached in these steps for the code to come out right; &gParticleSystem.active[library] uses other registers.
 static inline char* AddOffset(char* base, const int& offset) { return base + offset; }
 static inline char* MemberAt(char* base, int offset) { return AddOffset(base, offset); }
 
@@ -485,7 +482,7 @@ static inline char* MemberAt(char* base, int offset) { return AddOffset(base, of
 // already in the vertex buffers.
 extern "C" void ParticleMgr__RenderLibrary(int library, int view, S32* quads)
 {
-    IntrusiveList* list = (IntrusiveList*)MemberAt((char*)&gParticleSystem, 0x20) + library;
+    IntrusiveList* list = (IntrusiveList*)MemberAt((char*)&gParticleSystem, (int)&((ParticleMgr*)0)->active) + library;
     if (list->head) {
         ParticleMgr__BindTexture(0);
         ParticleMgr__CullLibrary(library, view);

@@ -11,13 +11,8 @@
 #include "game/path.h"
 #include "game/query.h"
 #include "game/water.h"
-#include "game/inline/placement_new.h"
 
 enum { kNoGroundColor = 0xFFFF };
-
-extern "C" {
-extern Vec3f kUpVector;              // up
-}
 
 static inline float Height(const Leaf& leaf) { return leaf.type->height; }
 static inline void SetPathPos(Leaf& leaf, float pathPos) { leaf.pathPos = pathPos; }
@@ -621,36 +616,24 @@ static inline U16 GetGroundColor(const RayShape* ray, const PooledListChunk* lis
     return kNoGroundColor;
 }
 
-// CQueryXZ whose destructor is called by hand: the two exits of Leaf__FindGround pass its address in different ways.
-struct GroundQuery {
-    U32 storage[sizeof(CQueryXZ) / sizeof(U32)];
-
-    GroundQuery() { new ((void*)this) CQueryXZ; }
-    CQueryXZ& Query() { return *(CQueryXZ*)(void*)this; }
-    void Destroy(int flags) asm("CQueryXZ__dtor");
-    GroundQuery* Self() { return this; }
-};
-
 // Height of the ground at (x, z), searched from y + above downwards, with its normal and its colour. Without ground it is y.
 extern "C" float Leaf__FindGround(float x, float z, float y, float above, Vec3f* normal, U16* color)
 {
     gCollision->pool.Rewind();
-    GroundQuery query;
-    query.Query().includeMask = kLayerTerrain;
-    query.Query().Set(x, y + above, z);
-    const RayShape* ray = &query.Query().ray;
+    CQueryXZ query;
+    query.includeMask = kLayerTerrain;
+    query.Set(x, y + above, z);
+    const RayShape* ray = &query.ray;
     // Two variables: with one, both null tests share a compare.
-    const PooledListChunk* found = gCollision->Find(&query.Query());
+    const PooledListChunk* found = gCollision->Find(&query);
     const PooledListChunk* list = found;
     if (!found) {
         *normal = kUpVector;
         *color = kNoGroundColor;
-        query.Destroy(2);
         return y;
     }
     GetHitNormal(*ray, *normal);
     *color = GetGroundColor(ray, list);
-    float height = query.Query().end.Ref().y;
-    query.Self()->Destroy(2);
-    return height;
+    CQueryXZ& result = query;   // only for the register that holds the address of the query
+    return result.end.Ref().y;
 }

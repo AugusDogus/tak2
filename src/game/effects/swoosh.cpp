@@ -61,10 +61,10 @@ extern "C" SwooshStreak* SwooshStreak__AllocateEntry()
 {
     SwooshMgr* mgr = &gSwooshMgr;
     if (!mgr->free.head) return 0;
-    SwooshStreak* s = (SwooshStreak*)SList__PopFront(mgr);
+    SwooshStreak* s = (SwooshStreak*)SList__PopFront(&mgr->free);
     s->index = s - mgr->streaks;
     int none = Register(mgr, s);
-    s->vertices = (VertexBufferRef*)none;
+    s->vertices = (WaterVertices*)none;
     s->model = (ProcModel*)none;
     s->actor = (CActor*)none;
     s->from = (Vec3f*)none;
@@ -562,7 +562,7 @@ extern "C" SwooshStreak* SwooshStreak__Create(SwooshDef* def, int library, float
     s->current = 0;
     int i;
     for (i = 0; i < n; i++) s->points[i].alpha = 1.0f;
-    s->vertices = VertexBufferRef__ctor(new VertexBufferRef);
+    s->vertices = new WaterVertices;
     s->model = new ProcModel;
     U32 texCoordSizes[8];
     U32* sizes = texCoordSizes;
@@ -883,9 +883,9 @@ extern "C" void SwooshStreak__BuildFromArc(SwooshStreak* self, float dt)
 extern "C" void SwooshStreak__FreeEntry(SwooshStreak* self)
 {
     delete self->model;
-    VertexBufferRef* vertices = self->vertices;
+    WaterVertices* vertices = self->vertices;
     self->model = 0;
-    if (vertices) VertexBufferRef__dtor(vertices, 3);
+    delete vertices;
     self->vertices = 0;
     MemFree(self->points);
     self->points = 0;

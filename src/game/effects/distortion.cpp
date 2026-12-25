@@ -5,12 +5,7 @@
 #include "game/inline/render_effect.h"
 #include "game/ring.h"
 #include "game/water.h"
-
-extern "C" {
-extern char gPerlinNoise[];                             // state of the noise generator
-
-short CaptureScreenTexture(int, int, float) asm("TextureMgr__CaptureScreenTexture");
-}
+#include "math/perlin_noise.h"
 
 static RingRef<WorldSpaceDistortion> distortions(8, 8, 0, 1);     // the live distortions, owned
 static S32 distortionsReady;                                // the system is initialized
@@ -253,7 +248,7 @@ static inline float Evaluate(WaterSignal& wave, float time, float phase)
     case kWaterSignal_Sin: return wave.amp * sinf(time * wave.freq + phase);
     case kWaterSignal_Cos: return wave.amp * cosf(time * wave.freq + phase);
     case kWaterSignal_Noise:
-        return wave.amp * PerlinNoise__TileableNoise1((const PerlinNoise*)gPerlinNoise, fmodf(time * wave.freq + phase, wave.freq), wave.freq);
+        return wave.amp * PerlinNoise__TileableNoise1(&gPerlinNoise, fmodf(time * wave.freq + phase, wave.freq), wave.freq);
     case kWaterSignal_FastNoise: return wave.amp * NearestNoise(wave.noise, time + phase);
     case kWaterSignal_FastSmoothNoise: return wave.amp * SmoothNoise(wave.noise, time + phase);
     }
@@ -380,7 +375,7 @@ inline void WorldSpaceDistortion::Draw(Instance* inst, Mtx44* mtx, float distanc
     short texture;
     int depthWrite;
     if (!gRenderSettings.alwaysClear) {
-        texture = CaptureScreenTexture(0, 0, 1.0f);
+        texture = TextureMgr__CaptureScreenTexture(0, 0, 1.0f);
         RenderState__Unlock(kRenderState_DepthWrite);
         depthWrite = RenderState__Get(kRenderState_DepthWrite);
         RenderState__Change(kRenderState_DepthWrite, 0);

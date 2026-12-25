@@ -2682,6 +2682,7 @@ _._10LeafSystem	LeafSystem__Destroy
 _._10LedgeQuery	CQueryLine__dtor
 _._10LinkCamera	LinkCamera__dtor
 _._10MenuScreen	MenuScreen__Destroy
+_._10NapalmBlob	NapalmBlob__dtor
 _._10NoiseTable	NoiseTable__Destroy
 _._10ObbObbPair	ObbObbPair__dtor
 _._10PathCamera	PathCamera__dtor

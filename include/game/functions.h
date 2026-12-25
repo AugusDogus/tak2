@@ -2245,7 +2245,6 @@ CMissile* ProjectileWeaponDef__FireMissile(ProjectileWeaponDef* def, Mtx33* rot,
 char* ProjectileWeapon__ctor(char*, void*);
 int ProjectileWeapon__TestHit();
 void ProjectileWeapon__DetachMissiles(ProjectileWeapon* self, CActor* owner, Weapon* weapon);
-void NapalmBlob__dtor(NapalmBlob* self, int flags);
 int NapalmBlob__Update(NapalmBlob* self, float dt);
 void NapalmBlob__Ignite(NapalmBlob* self, float time);
 void NapalmBlob__StartPulse(NapalmBlob* self, float angle);

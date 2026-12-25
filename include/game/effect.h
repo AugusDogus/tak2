@@ -186,7 +186,7 @@ struct SwooshStreak {
     S32 current;                    // 0x3C, the newest point
     F32 life;                       // 0x40
     GP(ProcModel) model;            // 0x44
-    GP(VertexBufferRef) vertices;   // 0x48
+    GP(WaterVertices) vertices;     // 0x48
     Aabb box;                       // 0x4C
     GP(SwooshDef) def;              // 0x64
     U8 color[4];                    // 0x68, without a definition, like alpha
