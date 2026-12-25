@@ -2163,14 +2163,9 @@ game/graphics/texture_binds.cpp:
 game/graphics/vertex_buffer.cpp:
 	.text       start:0x802C0BCC end:0x802C1648
 
-game/collision/contact_points.cpp:
-	.text       start:0x802C1648 end:0x802C3394
-
-game/collision/ray_queries.cpp:
-	.text       start:0x802C3394 end:0x802C3DA8
-
-game/collision/zones.cpp:
-	.text       start:0x802C3DA8 end:0x802C5638
+game/units/zones.cpp:
+	.text       start:0x802C1648 end:0x802C5638
+	.rodata     start:0x80384A38 end:0x80384DD0
 
 game/units/debug_windows.cpp:
 	.text       start:0x802C5638 end:0x802C6838

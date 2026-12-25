@@ -1,6 +1,5 @@
 // The "Audio Setting" screen, opened from the main menu and from the pause menu: stereo or mono, the two volumes, rumble.
 #include "game/functions.h"
-#include "game/avatar.h"        // not used, but it changes how Setup is compiled
 #include "game/engine.h"
 #include "game/level.h"
 #include "game/main_menu.h"

@@ -7,6 +7,7 @@
 #include "game/light.h"
 #include "game/offset.h"
 #include "game/query.h"
+#include "game/inline/query_line.h"
 #include "game/variables.h"
 #include "math/geom.h"
 

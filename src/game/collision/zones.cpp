@@ -1,13 +1,10 @@
 // Zones on the stage: spheres and oriented boxes, and the grid over the ground plane that finds the zones around a point.
 #include "game/functions.h"
 #include "game/collision.h"
-#include "game/offset.h"
+#include "game/inline/collision_pairs.h"
+#include "game/inline/zones.h"
 
 extern "C" {
-extern char ZoneSphere__vtable[];             // vtable of ZoneSphere
-extern char ZoneBox__vtable[];             // vtable of ZoneBox
-extern char Zone__vtable[];             // vtable of Zone
-extern char AabbObbPair__vtable[];             // vtable of AabbObbPair
 void SortZones(GP(Zone)* zones, int count, int size, int (*compare)(GP(Zone)*, GP(Zone)*)) asm("qsort");
 }
 
@@ -21,39 +18,6 @@ static inline void GetBoundsXZ(const ObbShape& box, RectXZ& r)
     r.minZ = box.pos->z - d;
     r.maxZ = box.pos->z + d;
 }
-
-// Takes over the size of another box, with a frame of its own.
-static inline void SetBox(ObbShape& box, const ObbShape* from, Mtx33* rot, Vec3f* pos)
-{
-    box.type = kShapeObb;
-    box.rot = rot;
-    box.pos = pos;
-    box.box.lo = from->box.lo;
-    box.box.hi = from->box.hi;
-    box.radius = from->radius;
-}
-
-// AabbObbPair on the stack, with an inline destructor. The virtual destructor of the header would be a call.
-struct LocalCollisionPair : StackPooledObject {
-    S32 kind;
-
-    LocalCollisionPair(int k) : StackPooledObject(0) { kind = k; }
-};
-struct LocalAabbObbPair : LocalCollisionPair {
-    GP(AabbShape) aabb;
-    GP(ObbShape) obb;
-    U32 done;
-    S32 hit;
-
-    LocalAabbObbPair(AabbShape* a, ObbShape* b) : LocalCollisionPair(kPairAabbObb)
-    {
-        vtable = AabbObbPair__vtable;
-        aabb = a;
-        obb = b;
-        done = 0;
-    }
-};
-SIZE_CHECK(LocalAabbObbPair, sizeof(AabbObbPair));
 
 static inline void SetOrdered(RectXZ& r, float x0, float z0, float x1, float z1)
 {
@@ -78,16 +42,10 @@ static inline void Create(RingRef<Zone>& ring, int capacity, int grow, int own)
 
 // ---- ZoneSphere ----
 
-extern "C" {
-// Constructor of ZoneSphere.
-ZoneSphere* ZoneSphere__ctor(ZoneSphere* self, int id, const Vec3f* center, float radius)
+ZoneSphere::ZoneSphere(int id, const Vec3f& center, float radius) : Zone(id)
 {
-    self->id = id;
-    OFF(void*, self, 4) = ZoneSphere__vtable;
-    self->center = *center;
-    self->radius = radius;
-    return self;
-}
+    this->center = center;
+    this->radius = radius;
 }
 
 // The square around the circle that is sqrt(2) times as large.
@@ -126,18 +84,7 @@ void ZoneSphere::DebugDraw()
 
 // ---- ZoneBox ----
 
-extern "C" {
-// Constructor of ZoneBox. The frame of the box is copied.
-ZoneBox* ZoneBox__ctor(ZoneBox* self, int id, const ObbShape* box)
-{
-    self->id = id;
-    OFF(void*, self, 4) = ZoneBox__vtable;
-    SetBox(self->box, box, &self->box.ownRot, &self->box.ownPos);
-    self->box.ownRot.Assign(*box->rot);
-    self->box.ownPos = *box->pos;
-    return self;
-}
-}
+ZoneBox::ZoneBox(int id, const ObbShape& from) : Zone(id), box(from) {}
 
 RectXZ ZoneBox::GetBoundsXZ()
 {
@@ -159,8 +106,8 @@ int ZoneBox::IntersectsRect(const RectXZ& r)
     hi.x = x;
     hi.y = 10000.0f;
     hi.z = z;
-    LocalAabbObbPair pair(&column, &box);
-    return AabbObbPair__Test((AabbObbPair*)(void*)&pair);
+    AabbObbPair pair(0, &column, &box);
+    return pair.Test();
 }
 
 int ZoneBox::Contains(const Vec3f& p) { return box.Contains(p); }
@@ -424,25 +371,8 @@ void SpatialGrid__InitCellList(ZoneCell* cell, GP(Zone)* zones, int count)
     for (int i = 0; i < cell->count; i++) cell->zones[i] = 0;
 }
 
-// Destructor of ZoneSphere.
-void ZoneSphere__dtor(ZoneSphere* self, int flags)
-{
-    OFF(void*, self, 4) = Zone__vtable;
-    if (flags & 1) delete (char*)self;
-}
-
-// Destructor of ZoneBox.
-void ZoneBox__dtor(ZoneBox* self, int flags)
-{
-    OFF(void*, self, 4) = Zone__vtable;
-    if (flags & 1) delete (char*)self;
-}
-
-// The shape of a volume. (CollisionVolume::GetCollisionShape; written as a member it would put the vtable into this file.)
-ObbShape* CollisionVolume__GetShape(CollisionVolume* self) { return &self->box; }
-
 // Whether the circle of the sphere touches the segment on the ground plane.
-int ZoneSphere__IntersectsSegmentXZ(const ZoneSphere* self, float x0, float z0, float x1, float z1)
+inline int ZoneSphere__IntersectsSegmentXZ(const ZoneSphere* self, float x0, float z0, float x1, float z1)
 {
     // The segment is start + t * dir; its distance from the centre is the radius where a t^2 + 2 b t + c is 0.
     float dirZ = z1 - z0;
@@ -462,10 +392,10 @@ int ZoneSphere__IntersectsSegmentXZ(const ZoneSphere* self, float x0, float z0, 
 }
 
 // Index of a cell in ZoneGrid::table.
-int SpatialGrid__GetCellIndex(ZoneGrid* self, int x, int z) { return z * self->countX + x; }
+inline int SpatialGrid__GetCellIndex(ZoneGrid* self, int x, int z) { return z * self->countX + x; }
 
 // Puts the zone into the first free place of the list.
-void SpatialGrid__AddToCellList(ZoneCell* cell, Zone* zone)
+inline void SpatialGrid__AddToCellList(ZoneCell* cell, Zone* zone)
 {
     for (int i = 0; i < cell->count; i++) {
         if (cell->zones[i] == 0) {

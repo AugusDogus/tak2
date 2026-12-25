@@ -114,6 +114,13 @@ def disassemble(code: bytes, labels: Dict[int, str]) -> List[str]:
     return [f"{line.replace(chr(9), ' ')}{'   # ' + labels[int(at, 16)] if int(at, 16) in labels else ''}" for at, line in lines]
 
 
+def add_names(names: Dict[str, str]) -> None:
+    """Add rows to cxx_names.tsv, which is sorted: new rows of different units do not meet in one place."""
+    path = CONFIG / "cxx_names.tsv"
+    rows = {*path.read_text(encoding="utf-8").splitlines(), *(f"{a}\t{b}" for a, b in names.items())}
+    path.write_text("".join(f"{row}\n" for row in sorted(rows)), encoding="utf-8")
+
+
 def cut_symbols(boundaries: List[int]) -> int:
     """Divide the objects in symbols.txt that run over the end of a source file; dtk refuses to split there."""
     path = CONFIG / "symbols.txt"
@@ -134,6 +141,16 @@ def cut_symbols(boundaries: List[int]) -> int:
     return count
 
 
+def functions_of(data: bytes) -> List[Tuple[str, int]]:
+    """Names and sizes of the functions in an object of the compiler, in their order."""
+    elf = sn_sda.Elf(data)
+    index = next(i for i, h in enumerate(elf.sections) if h[1] == sn_sda.SHT_SYMTAB)
+    strtab = elf.contents[elf.sections[index][6]]
+    found = sorted((value, strtab[name : strtab.index(b"\0", name)].decode(), size)
+                   for name, value, size, info, _, shndx in struct.iter_unpack(">IIIBBH", elf.contents[index]) if info & 15 == 2 and shndx)
+    return [(name, size) for _, name, size in found]
+
+
 class Unit:
     """Object of a unit after the link step of tools/sn_sda.py."""
 
@@ -150,6 +167,9 @@ class Unit:
         self.functions = sorted(
             (value, size, name) for name, value, size, info, _, shndx in self.symbols if shndx == self.text and info & 15 == 2
         )
+        # What the link step dropped because it knows no name for it: copies of inline members, or functions to name
+        kept = {name for _, _, name in self.functions}
+        self.unnamed = [(size, name) for name, size in functions_of(data) if name not in kept and name not in retail.names and name not in retail.symbols]
         self.relocations: Dict[int, List[Tuple[int, int, int, int]]] = {}  # section -> (offset, type, symbol, addend)
         for i, hdr in enumerate(elf.sections):
             if hdr[1] == sn_sda.SHT_RELA:
@@ -178,6 +198,7 @@ class Report:
                     self.own.setdefault(retail.symbols[name][0], []).append(address)
         self.pairs = self.align()
         self.bases: Dict[str, Dict[int, int]] = {}  # section -> retail address of offset 0 -> number of uses that say so
+        self.renamed: Dict[str, str] = {}  # guesses: functions that the link step dropped, by their size
         self.bad = self.compare_functions()
 
     def align(self) -> List[Tuple[Optional[Tuple[int, int, str]], Optional[Tuple[int, int, str]]]]:
@@ -203,9 +224,13 @@ class Report:
             relocations.setdefault(bisect.bisect_right(starts, entry[0]) - 1, []).append(entry)
         index = {f[0]: i for i, f in enumerate(unit.functions)}
         bad = []
+        self.equal: List[Tuple[Tuple[int, int, str], Tuple[int, int, str]]] = []
         for ours, theirs in self.pairs:
             if ours is None:
-                bad.append(f"missing    {theirs[2]} (0x{theirs[0]:08X})")
+                known = next((name for size, name in unit.unnamed if size == theirs[1] and name not in self.renamed), "")
+                bad.append(f"missing    {theirs[2]} (0x{theirs[0]:08X})" + (f"; is it {known}? --names adds that to cxx_names.tsv" if known else ""))
+                if known:
+                    self.renamed[known] = theirs[2]
                 continue
             if theirs is None:
                 bad.append(f"extra      {ours[2]} (0x{ours[1]:X} bytes): retail has no such function here")
@@ -224,6 +249,7 @@ class Report:
             if wrong:
                 bad.append(f"code       {label}: {len(wrong)} instructions, the first at +0x{wrong[0]:X}")
                 continue
+            self.equal.append((ours, theirs))
             bad += [f"reference  {label}: {text}" for text in self.references(entries, theirs[0] - ours[0])]
         return bad
 
@@ -326,6 +352,10 @@ class Report:
         if place is None:
             return not ours, [f"{section}: 0x{ours:X} bytes, retail's place is unknown"] if ours else []
         base, end = place
+        if section == ".sdata2" and not ours and section not in self.certain:
+            # The constants of the headers have one copy each, in the file that defines them.
+            names = [f"{retail.by_address[a]}" for a in self.own.get(section, [])]
+            return True, [f"note: only this unit uses {', '.join(names[:count])}{' ...' if len(names) > count else ''} in .sdata2; it may own them"]
         head = f"{section}: retail 0x{base:08X}..0x{end:08X} (0x{end - base:X} bytes{'' if section in self.certain or section == '.rodata' else ' by use'}), unit 0x{ours:X} bytes"
         users = {a: self.uses[a] for a in self.uses}
 
@@ -388,6 +418,11 @@ class Report:
                 equal += i2 - i
                 continue
             hunks += 1
+            if tag == "replace" and i2 - i == j2 - j:
+                for x, y in zip(a[i:i2], b[j:j2]):
+                    unknown, there = y.text[3:], x.text[3:].split(" ")[0]
+                    if x.text.startswith("-> ") and y.text.startswith("-> ") and MANGLED.search(unknown) and " " not in unknown and unknown not in retail.names:
+                        self.renamed[unknown] = there
             if hunks > count:
                 continue
             if i == i2:
@@ -433,8 +468,8 @@ class Report:
         known = self.retail.names
         return {
             ours[2]: theirs[2]
-            for ours, theirs in self.pairs
-            if ours and theirs and ours[2] != theirs[2] and ours[2] not in known and MANGLED.search(ours[2])
+            for ours, theirs in self.equal
+            if ours[2] != theirs[2] and ours[2] not in known and MANGLED.search(ours[2])
         }
 
     def convert(self, name: str) -> List[str]:
@@ -465,10 +500,7 @@ class Report:
             entry = "" if count else entry
         path.write_text(text.rstrip("\n") + "\n", encoding="utf-8")
         new = self.new_names()
-        if new:
-            path = CONFIG / "cxx_names.tsv"
-            rows = path.read_text(encoding="utf-8").splitlines()
-            path.write_text("".join(f"{row}\n" for row in sorted({*rows, *(f"{a}\t{b}" for a, b in new.items())})), encoding="utf-8")
+        add_names(new)
         return [f"splits.txt: {name}.cpp instead of {len(parts)} parts", *(line.rstrip() for line in lines), f"cxx_names.tsv: {len(new)} names added"]
 
     def diff(self, name: str) -> List[str]:
@@ -558,6 +590,9 @@ def check(retail: Retail, name: str, args: argparse.Namespace) -> Tuple[bool, Li
         good &= equal
         lines += text
     lines += report.foreign(args.count)
+    if args.names:
+        add_names({**report.renamed, **report.new_names()})
+        lines.append(f"cxx_names.tsv: {len(report.renamed) + len(report.new_names())} names added; run this again")
     if args.convert:
         lines += report.convert(name) if good or args.force else ["not converted: it differs (--force to convert it anyway)"]
     return good, lines
@@ -569,6 +604,7 @@ def main() -> int:
     parser.add_argument("-n", dest="count", type=int, default=6, help="differences to print for each section (default 6)")
     parser.add_argument("--object", type=Path, help="compare this object instead of compiling the unit")
     parser.add_argument("--section", action="append", help="only this data section")
+    parser.add_argument("--names", action="store_true", help="add names that the report finds missing to cxx_names.tsv")
     parser.add_argument("--diff", metavar="FUNCTION", help="print only the instructions of this function that differ")
     parser.add_argument("--dump", action="store_true", help="print retail's and the unit's data side by side in full")
     parser.add_argument("--at", action="append", metavar="SECTION=ADDRESS", help="place of a section that no code gives away")

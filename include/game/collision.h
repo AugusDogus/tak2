@@ -285,6 +285,18 @@ struct OwnedObbShape : ObbShape {
         rot = &ownRot;
         pos = &ownPos;
     }
+    // Takes over the size and the frame of another box.
+    OwnedObbShape(const ObbShape& from)
+    {
+        type = kShapeObb;
+        rot = &ownRot;
+        pos = &ownPos;
+        box.lo = from.box.lo;
+        box.hi = from.box.hi;
+        radius = from.radius;
+        ownRot.Assign(*from.rot);
+        ownPos = *from.pos;
+    }
 };
 SIZE_CHECK(OwnedObbShape, 0x58);
 
@@ -330,33 +342,6 @@ public:
     virtual void* GetCollisionShape() { return shape; }            // slot 0, 0x80003EC0
 };
 SIZE_CHECK(SingleShapeInterface, 8);
-
-// Oriented box of one part of a body, vtable 0x80384BF0.
-class CollisionVolume : public CollisionInterface {
-public:
-    OwnedObbShape box;          // 0x04
-
-    CollisionVolume() {}
-    virtual void* GetCollisionShape();                             // slot 0, 0x802C5534
-};
-SIZE_CHECK(CollisionVolume, 0x5C);
-
-// The volumes of a body inside one bounding box, vtable 0x80384BC0 (named after CollisionVolumeSet__Next).
-class CollisionVolumeSet : public CollisionInterface {
-public:
-    GP(ObbShape) bounds;        // 0x04
-    GP(CollisionVolume) volumes;    // 0x08
-    S32 count;                  // 0x0C
-    S32 capacity;               // 0x10
-    S32 current;                // 0x14: -1 before the first volume, count when the bounds were not touched
-
-    CollisionVolumeSet(ObbShape* bounds, int count) asm("CollisionVolumeSet__ctor");
-    virtual void* GetCollisionShape();                             // slot 0, 0x802C37C0, the bounds
-    virtual int RejectsPair(CollisionPair* pair);            // slot 1, 0x802C37C8, rejects: only the volumes count
-    virtual void ReportCollision(int report, Touch* touch);      // slot 2, 0x802C37D0
-    virtual CollisionInterface* NextChild();               // slot 3, CollisionVolumeSet__Next
-};
-SIZE_CHECK(CollisionVolumeSet, 0x18);
 
 // ---- Pairs of shapes ----
 
@@ -784,7 +769,18 @@ struct RayObbPair : CollisionPair {
 
     enum { kDoneEntryPos = 2, kDoneEntryNormal = 4, kDoneExitPos = 8, kDoneExitNormal = 0x10 };
 
+    // Takes the pair out of the ray, if it is the kept hit: the ray gets back the hit and the limit from before it.
+    static void Unlink(RayShape* ray, void* pair, CollisionPair* prev, float limit)
+    {
+        if (ray->active && pair == ray->hit) {
+            ray->hit = prev;
+            ray->SetLimit(limit);
+        }
+    }
+    void Unlink() { if (linked) Unlink(ray, this, prevHit, prevLimit); }
+    RayObbPair() : CollisionPair(0, kPairRayObb) { ray = 0; box = 0; linked = 0; done = 0; }
     RayObbPair(MarkPool* p, RayShape* r, ObbShape* b) : CollisionPair(p, kPairRayObb), ray(r), box(b) { linked = 0; done = 0; }
+    void Set(RayShape* r, ObbShape* b) { Unlink(); box = b; linked = 0; done = 0; ray = r; }
     virtual ~RayObbPair();      // 0x80237B44
 };
 SIZE_CHECK(RayObbPair, 0x94);
@@ -1325,6 +1321,9 @@ class Zone {
 public:
     S32 id;
     // vtable pointer at 0x04
+
+    Zone() {}
+    Zone(int n) { id = n; }
     virtual ~Zone();                                // slot 0, 0x8026B9A4
     virtual RectXZ GetBoundsXZ() = 0;               // slot 1
     virtual int IntersectsRect(const RectXZ& r) = 0; // slot 2
@@ -1343,7 +1342,7 @@ public:
     F32 radius;                 // 0x14
 
     ZoneSphere() {}
-    ZoneSphere(int id, const Vec3f& center, float radius) asm("ZoneSphere__ctor");
+    ZoneSphere(int id, const Vec3f& center, float radius);
     virtual ~ZoneSphere();                          // 0x802C54CC
     virtual RectXZ GetBoundsXZ();                   // 0x802C3DE0
     virtual int IntersectsRect(const RectXZ& r);    // 0x802C3E20
@@ -1358,7 +1357,7 @@ public:
     OwnedObbShape box;          // 0x08
 
     ZoneBox() {}
-    ZoneBox(int id, const ObbShape& box) asm("ZoneBox__ctor");      // copies the frame of the box
+    ZoneBox(int id, const ObbShape& box);      // copies the frame of the box
     virtual ~ZoneBox();                             // 0x802C5500
     virtual RectXZ GetBoundsXZ();                   // 0x802C4110
     virtual int IntersectsRect(const RectXZ& r);    // 0x802C42DC
@@ -1392,6 +1391,36 @@ struct ZoneGrid {
 };
 SIZE_CHECK(ZoneGrid, 0x40);
 OFFSET_CHECK(ZoneGrid, zones, 0x20);
+
+// ---- The volumes of a body ----
+
+// Oriented box of one part of a body, vtable 0x80384BF0.
+class CollisionVolume : public CollisionInterface {
+public:
+    OwnedObbShape box;          // 0x04
+
+    CollisionVolume() {}
+    virtual void* GetCollisionShape();                             // slot 0, 0x802C5534
+};
+SIZE_CHECK(CollisionVolume, 0x5C);
+
+// The volumes of a body inside one bounding box, vtable 0x80384BC0 (named after CollisionVolumeSet__Next).
+class CollisionVolumeSet : public CollisionInterface {
+public:
+    GP(ObbShape) bounds;        // 0x04
+    GP(CollisionVolume) volumes;    // 0x08
+    S32 count;                  // 0x0C
+    S32 capacity;               // 0x10
+    S32 current;                // 0x14: -1 before the first volume, count when the bounds were not touched
+
+    CollisionVolumeSet(ObbShape* bounds, int count);
+    ~CollisionVolumeSet();
+    virtual void* GetCollisionShape();                             // slot 0, 0x802C37C0, the bounds
+    virtual int RejectsPair(CollisionPair* pair);            // slot 1, 0x802C37C8, rejects: only the volumes count
+    virtual void ReportCollision(int report, Touch* touch);      // slot 2, 0x802C37D0
+    virtual CollisionInterface* NextChild();               // slot 3, CollisionVolumeSet__Next
+};
+SIZE_CHECK(CollisionVolumeSet, 0x18);
 
 // ---- Surface types and tables ----
 

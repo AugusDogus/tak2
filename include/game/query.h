@@ -174,11 +174,7 @@ public:
         selectShape = 0;
         SetShape(&ray);
     }
-    CQueryLine(const TypeId& id, int) : CQuery(id, 0)                   // see CStageEntity
-    {
-        selectShape = 0;
-        SetShape(&ray);
-    }
+    CQueryLine(const TypeId& id, int);                                  // see CStageEntity; in game/inline/query_line.h
     ~CQueryLine();                                                      // CQueryLine__dtor
     RayShape& GetRay() { return ray; }
     virtual int GetStageVolume(StageVolume* out);                      // 0x802C3544
@@ -199,13 +195,29 @@ public:
     RayShape ray;                    // 0x5C
     Vec3f end;                  // 0x90: set by End, the point at ray.t
 
+    // The game does not call all of these: collision/ray_queries.cpp has the constants of ten functions that set the
+    // direction, each one down or up. Which arguments the unused ones had is a guess.
     void SetTop(float y) { ray.Start().y = y; ray.Dir().Set(0.0f, -1.0f, 0.0f); }
+    void SetTop(const Vec3f& p) { SetTop(p.y); }
     void SetBottom(float y) { ray.Start().y = y; ray.Dir().Set(0.0f, 1.0f, 0.0f); }
+    void SetBottom(const Vec3f& p) { SetBottom(p.y); }
     void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
     void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
+    void Set(const Vec3f& p) { Set(p.x, p.y, p.z); }
     void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
+    void SetUp(float x, float y, float z) { SetBottom(y); SetXZ(x, z); }
+    void SetUp(const Vec3f& p) { SetUp(p.x, p.y, p.z); }
+    void Below(const Vec3f& p, float h) { SetUp(p.x, p.y - h, p.z); }
 
     CQueryXZ(const TypeId& id = kClass_QueryXZ[0]) : CQuery(id)
+    {
+        selectShape = 0;
+        SetShape(&ray);
+        ray.Init(kRayNearest, 0.0f, kQueryXZLength);
+        SetTop(kQueryXZHeight);
+        SetXZ(0.0f, 0.0f);
+    }
+    CQueryXZ(const TypeId& id, int) : CQuery(id, 0)                    // see CStageEntity
     {
         selectShape = 0;
         SetShape(&ray);
