@@ -2,31 +2,29 @@
 #include "game/functions.h"
 #include "game/text.h"
 
-static inline UiKeyframe* NewKey(float time) { return UiKeyframe__ctor(new UiKeyframe, time, 0.0f); }
+UiAnimator* gRunningAnimators = 0;
+S8 gMinAnimatorLayer = 0;
+
+static inline UiKeyframe* NewKey(float time) { return new UiKeyframe(time, 0.0f); }
 static inline void ClearFlag(U8& flags, int flag) { flags &= ~flag; }
 static inline void SetFlag(U8& flags, int flag, int on)
 {
     ClearFlag(flags, flag);
     if (on) flags |= flag;
 }
-static inline void DeleteKey(UiKeyframe* key) { if (key) UiKeyframe__Destroy(key, 3); }
 
-// Constructor of UiKeyframe.
-extern "C" UiKeyframe* UiKeyframe__ctor(UiKeyframe* self, float time, float value)
+UiKeyframe::UiKeyframe(float time, float value)
 {
-    self->prev = 0;
-    self->next = 0;
-    self->time = time;
-    self->value = value;
-    return self;
+    prev = 0;
+    next = 0;
+    this->time = time;
+    this->value = value;
 }
 
-// Destructor of UiKeyframe: takes the key out of its list.
-extern "C" void UiKeyframe__Destroy(UiKeyframe* self, int flags)
+UiKeyframe::~UiKeyframe()
 {
-    if (self->prev) self->prev->next = self->next;
-    if (self->next) self->next->prev = self->prev;
-    if (flags & 1) delete self;
+    if (prev) prev->next = next;
+    if (next) next->prev = prev;
 }
 
 UiAnimator::UiAnimator()
@@ -165,7 +163,7 @@ void UiAnimator::RemoveKey(float t)
         if (keys == key) keys = key->next;
         if (from == key) from = keys;
         if (to == key) to = keys;
-        UiKeyframe__Destroy(key, 3);
+        delete key;
         break;
     }
 }
@@ -178,7 +176,7 @@ void UiAnimator::RemoveKeysInRange(float t0, float t1)
         next = key->next;
         if (key->time >= t0 && key->time <= t1) {
             if (keys == key) keys = next;
-            DeleteKey(key);
+            delete key;
         }
     }
 }
@@ -187,8 +185,8 @@ void UiAnimator::ClearKeys()
 {
     Stop();
     if (keys) {
-        while (keys->next) UiKeyframe__Destroy(keys->next, 3);
-        DeleteKey(keys);
+        while (keys->next) delete keys->next;
+        delete keys;
         keys = 0;
         from = 0;
         to = 0;
@@ -337,12 +335,11 @@ void UiAnimator::Apply()
 
 void UiByteAnimator::SetByteTarget(U8* p) { byteTarget = p; }
 
-// UiByteAnimator::Apply. As a member it would emit the destructor of the class here.
-extern "C" void UiByteAnimator__Apply(UiByteAnimator* self)
+void UiByteAnimator::Apply()
 {
-    self->UiAnimator::Apply();
-    U8* p = self->byteTarget;
-    if (p) *p = (int)self->value;
+    UiAnimator::Apply();
+    U8* p = byteTarget;
+    if (p) *p = (int)value;
 }
 
 void UiShortAnimator::SetShortTarget(S16* p) { shortTarget = p; }

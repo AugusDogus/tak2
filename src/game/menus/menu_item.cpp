@@ -8,9 +8,9 @@
 
 const int kQueueHistory = 16;
 
-extern "C" {
-extern S32 lbl_803A96D8[kQueueHistory]; // one number per frame, the newest first; nothing but zeros is stored
-}
+S32 gDrawQueueHistory[kQueueHistory] = { 0 };    // one number per frame, the newest first; nothing but zeros is stored
+F32 gScreenWidthOverride = 0.0f;
+F32 gScreenHeightOverride = 0.0f;
 
 const int kNoImageSize = 64;
 
@@ -149,12 +149,12 @@ extern "C" float GetScreenHeightF()
 extern "C" void MenuItem__DrawQueued()
 {
     MenuItem* item = gDrawQueueFirst;
-    for (int i = kQueueHistory - 1; i > 0; i--) lbl_803A96D8[i] = lbl_803A96D8[i - 1];
+    for (int i = kQueueHistory - 1; i > 0; i--) gDrawQueueHistory[i] = gDrawQueueHistory[i - 1];
     for (; item; item = item->nextQueued) {
         item->queued = 0;
         item->DrawSelf();
     }
-    lbl_803A96D8[0] = 0;
+    gDrawQueueHistory[0] = 0;
     gDrawQueueFirst = 0;
     gDrawQueueLast = 0;
 }

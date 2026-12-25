@@ -30,6 +30,8 @@ TextItem::~TextItem()
     TextItem::Clear();
 }
 
+extern "C" int TextItem__Dropped1(TextItem* self) { return self->maxWidth > 0.0f; }
+
 int TextItem::IsDrawable()
 {
     if (!props.visible) return 0;
@@ -579,13 +581,13 @@ void TextItem::ReleaseSprites()
     DeleteShadowSprites();
 }
 
-// TextItem::SetTextStyle. The last argument is not used.
-extern "C" void CTextItem__SetTextStyle(TextItem* self, float height, float spacing, float justify, float wrapWidth, float unused)
+// The last argument is not used.
+void TextItem::SetTextStyle(float height, float spacing, float justify, float wrapWidth, float unused)
 {
-    self->SetLineHeight(height);
-    self->SetSpacing(spacing);
-    self->SetJustify(justify);
-    self->SetWrapWidth(wrapWidth);
+    SetLineHeight(height);
+    SetSpacing(spacing);
+    SetJustify(justify);
+    SetWrapWidth(wrapWidth);
 }
 
 void TextItem::SetIndent(float x)

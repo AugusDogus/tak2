@@ -10,6 +10,14 @@ enum ScrollMode {
     kScrollSideways = 2     // only the first line, to the left
 };
 
+extern "C" void ScrollingText__Dropped1(ScrollingText* self)
+{
+    self->scroll = 0.0f;
+    self->speed = 30.0f;
+    self->wrapWidth = 300.0f;
+    self->lineHeight = 24.0f;
+}
+
 ScrollingText::~ScrollingText() { delete[] lines; }
 
 // Advances the scroll offset and places the lines; those above or below the parent are hidden.
@@ -40,6 +48,31 @@ void ScrollingText::Draw() {
         if (y < 0.0f || y > height) lines[i].HideSelf();
         else lines[i].SetPos(0.0f, y);
     }
+}
+
+// Splits a text into lines; it measured the characters like TextItem::Layout.
+extern "C" void ScrollingText__Dropped2(ScrollingText* self, const char* text)
+{
+    int count = 1;
+    for (const char* s = strstr(text, "\n"); s; s = strstr(s + 1, "\n")) count++;
+    float width = 0.0f;
+    float height = self->lineHeight;
+    if (height == 0.0f) height = 32.0f;
+    float scale = height / self->font->GetAscent();
+    for (; *text; text++) {
+        int c = (U8)*text;
+        float left;
+        if (__builtin_fabsf(self->cellWidth) < 1e-7f) left = self->font->glyphs[c].left;
+        else left = (self->cellWidth - self->font->glyphs[c].right) * 0.5f;
+        float glyphWidth = (float)(self->font->file.glyphs[c].u1 - self->font->file.glyphs[c].u0);
+        width += (left + glyphWidth) * scale + self->spacing * (1.0f / 48.0f) * height;
+        if (width > self->wrapWidth) {
+            count++;
+            width = 0.0f;
+        }
+    }
+    self->lines = new TextItem[count];
+    self->lineCount = count;
 }
 
 void ScrollingText::SetFont(Font* font, float height, float spacing) {

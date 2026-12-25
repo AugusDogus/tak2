@@ -9398,7 +9398,6 @@ void UiShortAnimator__SetShortTarget(UiShortAnimator* self, S16* p);
 void UiShortAnimator__Apply(UiShortAnimator* self);
 void UiUIntAnimator__SetUIntTarget(UiUIntAnimator* self, U32* p);
 void UiUIntAnimator__Apply(UiUIntAnimator* self);
-void fn_802C777C();
 void CallMethodWithArg_802C7780(MenuTarget* target, MenuArgMethod method, int arg);
 void CallMethod_802C77CC(MenuTarget* target, MenuMethod method);
 void CallFunctionWithArg(MenuArgFunction function, int arg);

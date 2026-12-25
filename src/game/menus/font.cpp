@@ -11,6 +11,8 @@ unsigned Texture_GetWidth(char* texture) asm("TexBind__GetWidth");
 unsigned Texture_GetHeight(char* texture) asm("TexBind__GetHeight");
 }
 
+Font gDefaultFont;
+
 const float kFixedToFloat = 1.0f / 65536.0f;    // the metrics of a .fnt file are 16.16 fixed point
 
 static inline char* Bytes(S16& v) { return (char*)&v; }
@@ -133,3 +135,20 @@ void Font::Release() {
 float Font::GetAscent() { return ascent; }
 
 float Font::GetDescent() { return descent; }
+
+// The functions named Dropped here and in the other files of the menus are not in the game: SN's linker dropped what
+// nothing calls, but kept the constants. What their code did is a guess.
+extern "C" float Font__Dropped1(Font* font, const char* text)
+{
+    float width = 0.0f;
+    for (; *text; text++) width += font->glyphs[(U8)*text].advance;
+    return width;
+}
+
+extern "C" float Font__Dropped2(Font* font, const char* text)
+{
+    float height = 0.0f;
+    for (; *text; text++)
+        if (height < font->glyphs[(U8)*text].top) height = font->glyphs[(U8)*text].top;
+    return height;
+}

@@ -11,22 +11,22 @@ MessagePanel::MessagePanel()
     frame.AddChild(&button);
 }
 
-// MessagePanel::Reset: the panel in the middle of the screen, with a light yellow title and message.
-extern "C" void MessagePanel__Reset(MessagePanel* self)
+// The panel in the middle of the screen, with a light yellow title and message.
+void MessagePanel::Reset()
 {
-    self->MenuPanel::Reset();
-    self->message.Reset();
-    self->SetSize(320.0f, 256.0f);
-    self->SetPivot(0.5f, 0.5f);
-    self->SetScreenPos(0.5f, 0.5f);
-    self->SetColor(0.0f, 0.0f, 0.7f, 0.4f);
-    self->backFrame.SetColor(1.0f, 1.0f, 0.6f, 1.0f);
-    self->SetTitleColor(1.0f, 1.0f, 0.6f, 1.0f);
-    self->SetTitleStyle(75.0f, 0.0f, 0.5f);
-    self->SetTitleShadow(1, 255, 2, 2);
-    self->SetMessageColor(1.0f, 1.0f, 0.6f, 1.0f);
-    self->SetMessageStyle(40.0f, 0.0f);
-    self->SetMessageShadow(0, 255, 2, 2);
+    MenuPanel::Reset();
+    message.Reset();
+    SetSize(320.0f, 256.0f);
+    SetPivot(0.5f, 0.5f);
+    SetScreenPos(0.5f, 0.5f);
+    SetColor(0.0f, 0.0f, 0.7f, 0.4f);
+    backFrame.SetColor(1.0f, 1.0f, 0.6f, 1.0f);
+    SetTitleColor(1.0f, 1.0f, 0.6f, 1.0f);
+    SetTitleStyle(75.0f, 0.0f, 0.5f);
+    SetTitleShadow(1, 255, 2, 2);
+    SetMessageColor(1.0f, 1.0f, 0.6f, 1.0f);
+    SetMessageStyle(40.0f, 0.0f);
+    SetMessageShadow(0, 255, 2, 2);
 }
 
 void MessagePanel::SetMessage(const char* text)
@@ -91,28 +91,28 @@ TextPanel::TextPanel()
     for (i = 0; i < 4; i++) frame.AddChild(&buttons[i]);
 }
 
-// TextPanel::Reset: as for a MessagePanel, all buttons in the upper left corner.
-extern "C" void TextPanel__Reset(TextPanel* self)
+// As for a MessagePanel, all buttons in the upper left corner.
+void TextPanel::Reset()
 {
     int i;
-    self->MenuPanel::Reset();
-    for (i = 0; i < 8; i++) self->texts[i].Reset();
-    self->SetSize(320.0f, 256.0f);
-    self->SetPivot(0.5f, 0.5f);
-    self->SetScreenPos(0.5f, 0.5f);
-    self->SetColor(0.0f, 0.0f, 0.7f, 0.4f);
-    self->backFrame.SetColor(1.0f, 1.0f, 0.6f, 1.0f);
-    self->SetTitleColor(1.0f, 1.0f, 0.6f, 1.0f);
-    self->SetTitleStyle(75.0f, 0.0f, 0.5f);
-    self->SetTitleShadow(1, 255, 2, 2);
+    MenuPanel::Reset();
+    for (i = 0; i < 8; i++) texts[i].Reset();
+    SetSize(320.0f, 256.0f);
+    SetPivot(0.5f, 0.5f);
+    SetScreenPos(0.5f, 0.5f);
+    SetColor(0.0f, 0.0f, 0.7f, 0.4f);
+    backFrame.SetColor(1.0f, 1.0f, 0.6f, 1.0f);
+    SetTitleColor(1.0f, 1.0f, 0.6f, 1.0f);
+    SetTitleStyle(75.0f, 0.0f, 0.5f);
+    SetTitleShadow(1, 255, 2, 2);
     for (i = 0; i <= 7; i++) {
-        self->SetTextColor(i, 1.0f, 1.0f, 0.6f, 1.0f);
-        self->SetTextStyle(i, 40.0f, 0.0f);
-        self->SetTextShadow(i, 0, 255, 2, 2);
+        SetTextColor(i, 1.0f, 1.0f, 0.6f, 1.0f);
+        SetTextStyle(i, 40.0f, 0.0f);
+        SetTextShadow(i, 0, 255, 2, 2);
     }
     for (i = 0; i <= 3; i++) {
-        self->SetButtonPos(i, 0.0f, 0.0f);
-        self->SetButtonPivot(i, 0.5f, 1.0f);
+        SetButtonPos(i, 0.0f, 0.0f);
+        SetButtonPivot(i, 0.5f, 1.0f);
     }
 }
 

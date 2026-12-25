@@ -7,8 +7,7 @@ MenuListEntry::MenuListEntry(int id) {
     for (int i = 0; i < 2; i++) text.AddChild(&icons[i]);
 }
 
-// MenuListEntry::SetId. As a member it would put the vtable into this file.
-extern "C" void MenuListEntry__SetId(MenuListEntry* self, int id) { self->id = id; }
+void MenuListEntry::SetId(int id) { this->id = id; }
 
 int MenuListEntry::GetId() { return id; }
 

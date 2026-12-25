@@ -4,8 +4,9 @@
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/check.h"
-#include "game/string.h"
-#include "game/text.h"      // UiAnimator, MenuItem, Font, TextItem
+#include "game/text.h"      // UiAnimator, MenuItem, Font, EzString, TextItem
+#include "game/widgets.h"   // WindowFrame, ButtonHint, ScrollBar
+#include "game/text_menu.h" // EzNode, BaseMenu, GameMenu, DebugMenu
 
 // Menus and the on-screen display. A class whose destructor is not declared has the one that the
 // compiler generates.
@@ -66,380 +67,91 @@ enum HudImage {
     kImageHelpIcon = 0x12
 };
 
-// ---- Tree nodes and the text menus built on them ----
+// The menus unit writes the vtables of its classes in the reverse order of their definitions, and the copies of their inline
+// members in that order. So the order in text.h, widgets.h, text_menu.h and here down to FullScreenMenu is the original one.
 
-// Node of a tree (original name, returned by GetTypeName).
-struct EzNode {
-    EzNode* parent;                         // 0x00
-    EzNode* firstChild;
-    EzNode* next;
-    EzNode* prev;
-    // vtable pointer at 0x10, vtable 0x80387AB0
+// ---- Screens ----
 
-    EzNode();                                           // 0x802CC34C
-    virtual const char* GetTypeName();                  // slot 0, 0x802DC2B8
-    virtual EzNode* Create();                           // slot 1, 0x802DC2C4, new object of the same class
-    virtual ~EzNode();                                  // slot 2, 0x802CC374
-    virtual void SetParent(EzNode* p);                  // slot 3
-    virtual void AddChild(EzNode* child);               // slot 4
-    virtual void InsertBefore(EzNode* n);               // slot 5, puts n before this node
-    virtual void InsertAfter(EzNode* n);                // slot 6, puts n after this node
-    virtual void Unlink();                              // slot 7
-    virtual EzNode* GetParent();                        // slot 8, 0x802CC650
-    virtual EzNode* GetNext();                          // slot 9, 0x802CC658
-    virtual EzNode* GetPrev();                          // slot 10, 0x802CC660
-    virtual EzNode* GetFirstChild();                    // slot 11, 0x802CC668
-    virtual EzNode* GetLastChild();                     // slot 12
-    virtual EzNode* GetChildAt(int i);                  // slot 13
-    virtual int GetChildCount();                        // slot 14, 0x802CC6C0
-    virtual int GetDescendantCount();                   // slot 15
-    virtual int GetDepth();                             // slot 16
-    virtual int GetIndex();                             // slot 17, nodes before this one
+// Base of the full-screen item trees (descriptive name).
+struct MenuScreen : MenuItem {              // vtable 0x803870D8
+    MenuScreen();                                       // 0x802C9328
+    virtual ~MenuScreen();                              // slot 0, 0x802C936C
+    virtual void Setup();                               // slot 101, 0x802C939C, empty
 };
-SIZE_CHECK(EzNode, 0x14);
+SIZE_CHECK(MenuScreen, 0x19C);
 
-struct MenuTarget;                                      // any class that a menu calls a method of
-typedef void (*MenuFunction)();
-typedef void (*MenuArgFunction)(int arg);
-typedef void (*MenuCallback)(int a, int b);
-typedef void (MenuTarget::*MenuMethod)();
-typedef void (MenuTarget::*MenuArgMethod)(int arg);
+// Screen with a DebugMenu, loads menutex.dbl (descriptive name).
+struct DebugMenuScreen : MenuScreen {
+    Font font;                              // 0x019C
+    TextItem text;                          // 0x41D8
+    DebugMenu menu;                         // 0x43C4
+    // vtable 0x80386D98
 
-// Text menu: every node is an entry, its children are the submenu (original name, from GetTypeName).
-struct BaseMenu : EzNode {
-    S32 activations;                        // 0x14, not yet consumed
-    EzString columns[8];                    // 0x18, 0 is the label, 1 the value
-    EzString command;                       // 0x78, read by Execute, not used
-    BaseMenu* buildMenu;                    // 0x84, where AddItem puts the new entry
-    BaseMenu* lastItem;                     // 0x88, the entry added last
-    BaseMenu* current;                      // 0x8C, the submenu that is open
-    BaseMenu* focus;                        // 0x90, the selected entry
-    BaseMenu* previousFocus;                // 0x94
-    MenuTarget* target;                     // 0x98, object of the two methods
-    S32 arg;                                // 0x9C
-    MenuArgFunction argFunction;            // 0xA0
-    MenuFunction function;                  // 0xA4
-    MenuArgMethod argMethod;                // 0xA8
-    MenuMethod method;                      // 0xB0
-    MenuCallback callback;                  // 0xB8, called with callbackArg and arg
-    S32 callbackArg;                        // 0xBC
-    // vtable 0x803878D8
-
-    BaseMenu();                                         // 0x802C94C0
-    virtual const char* GetTypeName();                  // slot 0, 0x802DC2EC
-    virtual EzNode* Create();                           // slot 1, 0x802DC2F8
-    virtual ~BaseMenu();                                // slot 2, 0x802C9548
-    virtual void DestroyChildren();                     // slot 18
-    virtual BaseMenu* AddItem(const char* label);       // slot 19
-    virtual BaseMenu* AddLabelItem(const char* label, const char* command);     // slot 20
-    virtual BaseMenu* AddCallbackItem(const char* label, MenuCallback f, int callbackArg, int arg);     // slot 21
-    virtual BaseMenu* AddFunctionItem(const char* label, MenuFunction f);       // slot 22
-    virtual BaseMenu* AddFunctionWithArgItem(const char* label, MenuArgFunction f, int arg);            // slot 23
-    virtual BaseMenu* AddMethodItem(const char* label, MenuTarget* o, MenuMethod m);                    // slot 24, 0x802C9894
-    virtual BaseMenu* AddMethodWithArgItem(const char* label, MenuTarget* o, MenuArgMethod m, int arg); // slot 25, 0x802C9910
-    virtual void SetCommand(const char* s);             // slot 26, 0x802C9994
-    virtual void SetCallback(MenuCallback f, int callbackArg, int arg);         // slot 27, 0x802C99B8
-    virtual void SetFunction(MenuFunction f);           // slot 28
-    virtual void SetFunctionWithArg(MenuArgFunction f, int arg);                // slot 29
-    virtual void SetMethod(MenuTarget* o, MenuMethod m);                        // slot 30
-    virtual void SetMethodWithArg(MenuTarget* o, MenuArgMethod m, int arg)
-        asm("BaseMenu__SetMethodWithArg");              // slot 31, 0x802C9AC0, does not store the argument
-    virtual void ResetState();                          // slot 32, removes the action
-    virtual void Execute();                             // slot 33, runs the action
-    virtual void BeginSubmenu();                        // slot 34, 0x802C9C38, new entries go into the last one
-    virtual void EndSubmenu();                          // slot 35
-    virtual void SetText(const char* s);                // slot 36, column 0
-    virtual void SetColumnText(int i, const char* s);   // slot 37
-    virtual const char* GetColumnText(int i);           // slot 38
-    virtual void ClearColumn(int i);                    // slot 39
-    virtual void ClearAllColumns();                     // slot 40
-    virtual void SortByColumn(int i);                   // slot 41
-    virtual void FocusPrev();                           // slot 42
-    virtual void FocusNext();                           // slot 43
-    virtual void FocusParent();                         // slot 44
-    virtual void FocusChild();                          // slot 45
-    virtual void Confirm();                             // slot 46
-    virtual void Cancel();                        // slot 47, 0x802CA1D8, calls FocusParent
-    virtual void BaseMenu_v48();                        // slot 48, 0x802CA20C, empty
-    virtual void FocusRoot();                           // slot 49
-    virtual void Activate();                            // slot 50
-    virtual int ConsumeActivation();                    // slot 51
-    virtual void SetFocus(BaseMenu* item);              // slot 52, 0x802CA270
-    virtual BaseMenu* GetCurrentMenu();                 // slot 53, 0x802CA290
-    virtual BaseMenu* GetFocus();                       // slot 54
-    virtual BaseMenu* GetPreviousFocus();               // slot 55, 0x802CA2F8
-    virtual int IsSelectable();                         // slot 56, has an action
+    virtual ~DebugMenuScreen();                         // slot 0, 0x802C93A0
+    virtual void Draw();                                // slot 6, 0x802C948C
+    virtual void Setup();                               // slot 101, 0x802C9408
 };
-SIZE_CHECK(BaseMenu, 0xC0);
-OFFSET_CHECK(BaseMenu, columns, 0x18);
-OFFSET_CHECK(BaseMenu, target, 0x98);
-OFFSET_CHECK(BaseMenu, callback, 0xB8);
+OFFSET_CHECK(DebugMenuScreen, text, 0x41D8);
+OFFSET_CHECK(DebugMenuScreen, menu, 0x43C4);
 
-// Text menu drawn as a list of 18 rows (original name, from GetTypeName).
-struct GameMenu : BaseMenu {
-    enum { kRows = 18 };
-    S32 editing;                            // 0x0C0, left and right change the value of the entry
-    MenuItem root;                          // 0x0C4
-    MenuItem* rowBacks[kRows];              // 0x260
-    MenuItem* rowBars[kRows];               // 0x2A8
-    MenuItem* rowFills[kRows];              // 0x2F0
-    TextItem* rowTexts[kRows];              // 0x338
-    UiAnimator pulse;                       // 0x380
-    UiAnimator* rowScales[kRows];           // 0x3B0
-    UiAnimator* rowBlends[kRows];           // 0x3F8
-    S32 unk_440;
-    S32 shown;                              // 0x444
-    S32 unk_448;
-    S32 unk_44C;
-    void* textures;                         // 0x450, texture database in use
-    void* ownTextures;                      // 0x454, the one LoadTextures loaded
-    // vtable 0x803876C0
+// ---- Windows and lists ----
 
-    GameMenu();                                         // 0x802CA374
-    virtual const char* GetTypeName();                  // slot 0, 0x802DC320
-    virtual EzNode* Create();                           // slot 1, 0x802DC32C
-    virtual ~GameMenu();                                // slot 2, 0x802CA40C
-    virtual void Activate();                            // slot 50, 0x802CB820
-    virtual void SetFocus(BaseMenu* item);              // slot 52, 0x802CB7A4
-    virtual void* LoadTextures(const char* name);       // slot 57, 0x802CA594
-    virtual int ReleaseTextures();                      // slot 58, 0x802CA5FC
-    virtual void SetTextures(void* textures);           // slot 59, 0x802CA65C
-    virtual void* GetTextures();                        // slot 60, 0x802CA664
-    virtual void BuildRows();                           // slot 61, 0x802CA66C
-    virtual void Draw();                                // slot 62, 0x802CAE30
-    virtual void Show();                                // slot 63, 0x802CB5CC
-    virtual void Hide();                                // slot 64, 0x802CB6EC
+// Entry of an ItemSelector (descriptive name).
+struct ItemSelectorEntry : EzNode {         // vtable 0x80386CF8
+    S32 id;                                 // 0x014
+    TextItem text;                          // 0x018
+    MenuItem icon;                          // 0x204
+    S32 enabled;                            // 0x3A0, 0: skipped
 };
-SIZE_CHECK(GameMenu, 0x458);
-OFFSET_CHECK(GameMenu, rowBacks, 0x260);
-OFFSET_CHECK(GameMenu, pulse, 0x380);
-OFFSET_CHECK(GameMenu, textures, 0x450);
+SIZE_CHECK(ItemSelectorEntry, 0x3A4);
 
-// Variable shown in a column of a DebugMenu entry.
-template <class T> struct DebugMenuBinding {
-    T* value;
-    S32 column;                             // -1: none
-};
-
-// Text menu whose entries can show and edit variables (original name, from GetTypeName).
-struct DebugMenu : GameMenu {
-    F32 minValue, maxValue;                 // 0x458
-    F32 step;                               // 0x460, 0: a twentieth of the range
-    DebugMenuBinding<S32> boolean;          // 0x464
-    DebugMenuBinding<U8> u8;                // 0x46C
-    DebugMenuBinding<S8> s8;                // 0x474
-    DebugMenuBinding<U16> u16;              // 0x47C
-    DebugMenuBinding<S16> s16;              // 0x484
-    DebugMenuBinding<U32> u32;              // 0x48C
-    DebugMenuBinding<S32> s32;              // 0x494
-    DebugMenuBinding<F32> f32;              // 0x49C
-    // vtable 0x80387418
-
-    DebugMenu();                                        // 0x802CB840
-    virtual const char* GetTypeName();                  // slot 0, 0x802DC354
-    virtual EzNode* Create();                           // slot 1, 0x802DC360
-    virtual ~DebugMenu();                               // slot 2, 0x802CB8F4
-    virtual BaseMenu* AddItem(const char* label);       // slot 19, 0x802CBCA0
-    virtual BaseMenu* AddLabelItem(const char* label, const char* command);     // slot 20, 0x802CBCC0
-    virtual BaseMenu* AddFunctionItem(const char* label, MenuFunction f);       // slot 22, 0x802CBD0C
-    virtual BaseMenu* AddFunctionWithArgItem(const char* label, MenuArgFunction f, int arg);            // slot 23, 0x802CBD2C
-    virtual BaseMenu* AddMethodItem(const char* label, MenuTarget* o, MenuMethod m);                    // slot 24, 0x802CBD4C
-    virtual BaseMenu* AddMethodWithArgItem(const char* label, MenuTarget* o, MenuArgMethod m, int arg); // slot 25, 0x802CBD80
-    virtual const char* GetColumnText(int i);           // slot 38, 0x802CC1D0
-    virtual void FocusPrev();                           // slot 42, 0x802CB934
-    virtual void FocusNext();                           // slot 43, 0x802CB960
-    virtual void FocusParent();                         // slot 44, 0x802CB98C, or lowers the value
-    virtual void FocusChild();                          // slot 45, 0x802CBAA0, or raises the value
-    virtual void Confirm();                             // slot 46
-    virtual void Cancel();                        // slot 47, 0x802CBC38
-    virtual void Hide();                                // slot 64, 0x802CBC6C
-    virtual BaseMenu* AddCallbackItem(const char* label, int callbackArg, MenuCallback f, int arg);       // slot 65, 0x802CBCE0, AddCallbackItem
-    virtual DebugMenu* AddBoolItem(const char* label, S32* p);  // slot 66
-    virtual DebugMenu* AddU8Item(const char* label, U8* p);     // slot 67
-    virtual DebugMenu* AddS8Item(const char* label, S8* p);     // slot 68
-    virtual DebugMenu* AddU16Item(const char* label, U16* p);   // slot 69
-    virtual DebugMenu* AddS16Item(const char* label, S16* p);   // slot 70
-    virtual DebugMenu* AddU32Item(const char* label, U32* p);   // slot 71
-    virtual DebugMenu* AddS32Item(const char* label, S32* p);   // slot 72
-    virtual DebugMenu* AddFloatItem(const char* label, F32* p); // slot 73
-    virtual void BindBool(int column, S32* p);          // slot 74, 0x802CC074
-    virtual void BindU8(int column, U8* p);             // slot 75, 0x802CC080
-    virtual void BindS8(int column, S8* p);             // slot 76, 0x802CC08C
-    virtual void BindU16(int column, U16* p);           // slot 77, 0x802CC098
-    virtual void BindS16(int column, S16* p);           // slot 78, 0x802CC0A4
-    virtual void BindU32(int column, U32* p);           // slot 79, 0x802CC0B0
-    virtual void BindS32(int column, S32* p);           // slot 80, 0x802CC0BC
-    virtual void BindFloat(int column, F32* p);         // slot 81, 0x802CC0C8
-    virtual void SetValueText(int column, const char* s);       // slot 82, 0x802CC0D4, also writes the variable
-};
-SIZE_CHECK(DebugMenu, 0x4A4);
-OFFSET_CHECK(DebugMenu, boolean, 0x464);
-
-// Line of eight texts (descriptive name).
-struct TextRow : EzNode {
+// Window with a row or column of entries (the name comes from the function ItemSelector__FindItemById).
+struct ItemSelector : EzNode {
     MenuItem root;                          // 0x0014
-    TextItem columns[8];                    // 0x01B0
-    S32 id;                                 // 0x1110
-    // vtable 0x80385A08
+    WindowFrame backFrame;                  // 0x01B0
+    WindowFrame frame;                      // 0x2F20
+    MenuItem unk_5C90;
+    ButtonHint unk_5E2C;
+    ButtonHint unk_636C;
+    MenuItem unk_68AC;
+    S32 horizontal;                         // 0x6A48, moves with left and right, else with up and down
+    S32 isOpen;                             // 0x6A4C
+    S32 unk_6A50;
+    S32 selectedId;                         // 0x6A54
+    void (*callback)(int id);               // 0x6A58
+    // vtable 0x80386BA0
 
-    TextRow();                                          // 0x802D5EF0
-    virtual ~TextRow();                                 // slot 2, 0x802D5F78
-    virtual void SetColumnText(int i, const char* s);   // slot 18, 0x802D6008
-    virtual const char* GetColumnText(int i);           // slot 19, 0x802D6050
-    virtual void SetId(int n);                          // slot 20, 0x802D6094
-    virtual int GetId();                                // slot 21, 0x802D609C
+    ItemSelector();                                     // 0x802CC79C
+    ItemSelectorEntry* FindItemById(int id);            // 0x802CD5FC
+    virtual ~ItemSelector();                            // slot 2, 0x802CC880
+    virtual int Init(int horizontal, void* textures, int image);        // slot 18, 0x802CC950
+    virtual void SetTexture(int, void* textures, int image);    // slot 19, 0x802CC9C4
+    virtual void Draw();                                // slot 20, 0x802CCA2C
+    virtual void SetPos(float x, float y);              // slot 21, 0x802CCC54
+    virtual void SetPivot(float x, float y);            // slot 22, 0x802CCC78
+    virtual void SetScale(float x, float y);            // slot 23, 0x802CCC9C
+    virtual void SetSize(float w, float h);             // slot 24, 0x802CCCC0
+    virtual void OnUp();                                // slot 25, 0x802CCCE4
+    virtual void OnDown();                              // slot 26, 0x802CCD28
+    virtual void OnLeft();                              // slot 27, 0x802CCD6C
+    virtual void OnRight();                             // slot 28, 0x802CCDB0
+    virtual void OnSelect();                            // slot 29, 0x802CCDF4
+    virtual void OnCancel();                            // slot 30, 0x802CCE28, the callback gets kCancelMenuId
+    virtual void SelectionChanged();                    // slot 31, 0x802CCE5C, empty
+    virtual void SetIdleAnimation(int on);              // slot 32, 0x802CCE60
+    virtual void Open(int mode, float time);            // slot 33, 0x802CD004
+    virtual void Close(int mode, float time);           // slot 34, 0x802CD268
+    virtual void OnOpen();                              // slot 35, 0x802CD3CC, empty
+    virtual void OnClose();                             // slot 36, 0x802CD3D0, empty
+    virtual int GetSelectedId();                        // slot 37, 0x802CD3D4
+    virtual void SelectPrev();                          // slot 38, 0x802CD3DC
+    virtual void SelectNext();                          // slot 39, 0x802CD4D0
+    virtual void SelectItem(int id);                    // slot 40, 0x802CD5C4
 };
-SIZE_CHECK(TextRow, 0x1114);
-
-// Tree of text rows (descriptive name).
-struct TextRowTree : MenuItem {
-    MenuItem unk_19C;
-    MenuItem unk_338;
-    TextRow root;                           // 0x04D4
-    TextRow* lastRow;                       // 0x15E8, the row added last
-    TextRow* current;                       // 0x15EC, parent of the next row
-    S32 unk_15F0;
-    S32 lastId;                             // 0x15F4
-    // vtable 0x803856B0
-
-    virtual ~TextRowTree();                             // slot 0, 0x802D60A4
-    virtual void Draw();                                // slot 6, 0x802D6198, empty
-    virtual void DeleteRows();                          // slot 101, 0x802D6110
-    virtual int AddRow(const char* text);               // slot 102, 0x802D619C, returns the id
-    virtual TextRow* EnterLastRow();                    // slot 103, 0x802D6250
-    virtual void LeaveRow();                            // slot 104, 0x802D6268
-};
-SIZE_CHECK(TextRowTree, 0x15F8);
-OFFSET_CHECK(TextRowTree, lastRow, 0x15E8);
-
-// ---- Building blocks of the graphical menus ----
-
-// Picture with a text beside it, e.g. a pad button and what it does (descriptive name).
-struct ButtonHint : MenuItem {
-    enum LabelSide {
-        kLabelRight = 0,
-        kLabelLeft = 1,
-        kLabelRightBottom = 2,              // aligned with the bottom of the icon
-        kLabelLeftBottom = 3
-    };
-
-    S32 on;                                 // 0x19C, selects one of the two images
-    S32 unk_1A0;
-    S32 imageOn, imageOff;                  // 0x1A4
-    MenuItem icon;                          // 0x1AC
-    TextItem label;                         // 0x348
-    Vec2f hintScale;                        // 0x534, used by ButtonHintBar, 0: 1
-    S32 labelSide;                          // 0x53C, LabelSide
-    // vtable 0x80388288
-
-    ButtonHint();                                       // 0x802C8158
-    virtual void DrawSelf();                            // slot 7, 0x802C8248
-    virtual void Toggle();                              // slot 50, 0x802C82B4, changes on
-    virtual float GetWidth();                           // slot 64, 0x802C82CC
-    virtual float GetHeight();                          // slot 65, 0x802C8334
-    virtual void UpdateSprites();                       // slot 88, 0x802C83CC
-    virtual void SetHint(const char* text, void* textures, int imageOn, int imageOff);          // slot 101, 0x802C81E4
-    virtual void TurnOn();                              // slot 102, 0x802C829C
-    virtual void TurnOff();                             // slot 103, 0x802C82A8
-    virtual int IsOn();                                 // slot 104, 0x802C82C4
-    virtual void SetLabelSide(int side);                // slot 105, 0x802DC1D0
-};
-SIZE_CHECK(ButtonHint, 0x540);
-OFFSET_CHECK(ButtonHint, icon, 0x1AC);
-OFFSET_CHECK(ButtonHint, label, 0x348);
-
-// Row of up to 12 button hints (descriptive name).
-struct ButtonHintBar : MenuItem {
-    enum { kHints = 12 };
-    ButtonHint hints[kHints];               // 0x019C
-    S32 stacked;                            // 0x409C, all hints are at the same place
-    // vtable 0x80387B50
-
-    ButtonHintBar();                                    // 0x802C898C
-    virtual void UpdateSprites();                       // slot 88, 0x802C8EE8
-    virtual void SetHint(U32 i, const char* text, void* textures, int image);   // slot 101, 0x802C8A1C
-    virtual void ClearHint(U32 i);                      // slot 102, 0x802C8A7C
-    virtual void ClearHints();                          // slot 103, 0x802C8ACC
-    virtual void SetLabel(int i, const char* text);     // slot 104, 0x802C8B28
-    virtual void SetIcon(U32 i, void* textures, int image);     // slot 105, 0x802C8B58
-    virtual void SetIconSize(U32 i, float w, float h);  // slot 106, 0x802C8BA4
-    virtual void SetLabelStyles(float height, float spacing, float justify);    // slot 107, 0x802C8BDC, of every hint
-    virtual void SetLabelStyle(int i, float height, float spacing, float justify);              // slot 108, 0x802C8C60
-    virtual void SetLabelColors(float r, float g, float b, float a);    // slot 109, 0x802C8CC8, of every hint
-    virtual void SetLabelColor(int i, float r, float g, float b, float a);      // slot 110, 0x802C8D4C
-    virtual void SetLabelAlpha(int i, float a);         // slot 111, 0x802C8DA4
-    virtual void SetIconAlpha(int i, float a);          // slot 112, 0x802C8DD0
-    virtual void SetLabelOffset(int i, float x, float y);       // slot 113, 0x802C8D78
-    virtual void SetLabelShadows(int on, int alpha, int x, int y);      // slot 114, 0x802C8E84, of every hint
-    virtual void SetHintOffset(int i, float x, float y);        // slot 115, 0x802C8E28
-    virtual void SetHintScale(int i, float x, float y);         // slot 116, 0x802C8E6C
-    virtual void SetIconColor(int i, float r, float g, float b, float a);       // slot 117, 0x802C8DFC
-    virtual void SetStacked(int on);                    // slot 118, 0x802C8A14
-};
-SIZE_CHECK(ButtonHintBar, 0x40A0);
-OFFSET_CHECK(ButtonHintBar, stacked, 0x409C);
-
-// Vertical scroll bar (descriptive name).
-struct ScrollBar : MenuItem {
-    MenuItem track;                         // 0x19C
-    MenuItem topCap;                        // 0x338
-    MenuItem bottomCap;                     // 0x4D4
-    MenuItem thumb;                         // 0x670
-    S32 maxValue;                           // 0x80C
-    S32 minValue;                           // 0x810
-    S32 value;                              // 0x814
-    S32 pageSize;                           // 0x818, size of the thumb in units of the value
-    // vtable 0x80387F18
-
-    ScrollBar();                                        // 0x802C8530
-    virtual void DrawSelf();                            // slot 7, 0x802C87BC
-    virtual void Setup(void* textures, int thumbImage, int topImage, int bottomImage, float x, float y, float w, float h, int trackImage);  // slot 101, 0x802C85E4
-    virtual void SetRange(int minValue, int maxValue);  // slot 102, 0x802C8710
-    virtual void SetPageSize(int n);                    // slot 103, 0x802C871C
-    virtual void SetValue(int v);                       // slot 104, 0x802C8724
-    virtual int GetValue();                             // slot 105, 0x802C8750
-    virtual void AddValue(int d);                       // slot 106, 0x802C8758
-    virtual void Layout();                              // slot 107, 0x802C8800
-};
-SIZE_CHECK(ScrollBar, 0x81C);
-OFFSET_CHECK(ScrollBar, maxValue, 0x80C);
-
-// Rectangle with a border of corner and edge pieces and a title (descriptive name).
-struct WindowFrame : MenuItem {
-    MenuItem back;                          // 0x019C
-    MenuItem topLeft;                       // 0x0338
-    MenuItem top[5];                        // 0x04D4
-    MenuItem topRight;                      // 0x0CE0
-    MenuItem right[5];                      // 0x0E7C
-    MenuItem bottomRight;                   // 0x1688
-    MenuItem bottom[5];                     // 0x1824
-    MenuItem bottomLeft;                    // 0x2030
-    MenuItem left[5];                       // 0x21CC
-    MenuItem titleBar;                      // 0x29D8
-    TextItem title;                         // 0x2B74
-    Vec2f titlePivot;                       // 0x2D60, also the place in units of the size
-    F32 edgeShiftX, edgeShiftY;             // 0x2D68
-    // vtable 0x803885E8
-
-    WindowFrame();                                      // 0x802D9A8C
-    float GetBorderWidth();                             // 0x802DBEA0
-    float GetBorderHeight();                            // 0x802DBF10
-    float GetTitleBarHeight();                          // 0x802DBF80
-    virtual ~WindowFrame();                             // slot 0, 0x802D9C94
-    virtual void Reset();                               // slot 5, 0x802D9EFC
-    virtual void UpdateSprites();                       // slot 88, 0x802DAA14
-    virtual void ShowBack();                            // slot 101, 0x802D9E3C
-    virtual void HideBack();                            // slot 102, 0x802D9E60
-    virtual void SetTitle(float x, float y, const char* text);  // slot 103, 0x802D9E84
-    virtual void ShowTitleBar();                    // slot 104, 0x802D9ED4, empty
-    virtual void HideTitleBar();                        // slot 105, 0x802D9ED8
-    virtual void SetFrameTexture(void* textures, int image);    // slot 106, 0x802DA6DC, all parts
-    virtual void SetBorderTexture(void* textures, int image);   // slot 107, 0x802DA898, corners and edges
-};
-SIZE_CHECK(WindowFrame, 0x2D70);
-OFFSET_CHECK(WindowFrame, topRight, 0xCE0);
-OFFSET_CHECK(WindowFrame, titleBar, 0x29D8);
-OFFSET_CHECK(WindowFrame, title, 0x2B74);
+SIZE_CHECK(ItemSelector, 0x6A5C);
+OFFSET_CHECK(ItemSelector, frame, 0x2F20);
+OFFSET_CHECK(ItemSelector, unk_5E2C, 0x5E2C);
+OFFSET_CHECK(ItemSelector, horizontal, 0x6A48);
 
 // Object that MenuPanel::SetFrameAnimation hands the frame to.
 struct FrameAnimation {
@@ -470,46 +182,6 @@ struct MenuPanel : MenuItem {
 SIZE_CHECK(MenuPanel, 0x5C80);
 OFFSET_CHECK(MenuPanel, frame, 0x1A0);
 OFFSET_CHECK(MenuPanel, backFrame, 0x2F10);
-
-// Panel with a message and one button hint (descriptive name).
-struct MessagePanel : MenuPanel {
-    TextItem message;                       // 0x5C80
-    ButtonHint button;                      // 0x5E6C
-    // vtable 0x80385E90
-
-    MessagePanel();                                     // 0x802D04E0
-    virtual void Reset();                               // slot 5, 0x802D0550
-    virtual void UpdateSprites();                       // slot 88, 0x802D08C0
-    virtual void SetMessage(const char* text);          // slot 110, 0x802D0730
-    virtual void SetMessageColor(float r, float g, float b, float a);   // slot 111, 0x802D079C
-    virtual void SetMessageStyle(float height, float spacing);          // slot 112, 0x802D0754
-    virtual void SetMessageShadow(int on, int alpha, int x, int y);     // slot 113, 0x802D07C0, also of the button
-    virtual void SetButton(const char* text, void* textures, int image);        // slot 114, 0x802D0830
-    virtual void SetButtonStyle(float height, float spacing);           // slot 115, 0x802D0878
-};
-SIZE_CHECK(MessagePanel, 0x63AC);
-
-// Panel with eight texts and four button hints (descriptive name).
-struct TextPanel : MenuPanel {
-    TextItem texts[8];                      // 0x5C80
-    ButtonHint buttons[4];                  // 0x6BE0
-    // vtable 0x80385AC8
-
-    TextPanel();                                        // 0x802D09EC
-    virtual void Reset();                               // slot 5, 0x802D0AAC
-    virtual void UpdateSprites();                       // slot 88, 0x802D107C
-    virtual void SetText(int i, const char* text);      // slot 110, 0x802D0D3C
-    virtual void SetTextColor(int i, float r, float g, float b, float a);       // slot 111, 0x802D0E00
-    virtual void SetTextStyle(int i, float height, float spacing);      // slot 112, 0x802D0D84
-    virtual void SetTextShadow(int i, int on, int alpha, int x, int y);         // slot 113, 0x802D0E44
-    virtual void SetButtonShadow(int i, int on, int alpha, int x, int y);       // slot 114, 0x802D0E98
-    virtual void SetButton(int i, const char* text, void* textures, int image); // slot 115, 0x802D0F08
-    virtual void SetButtonStyle(float height, float spacing);   // slot 116, 0x802D0F8C, of all buttons
-    virtual void SetButtonPos(int i, float x, float y);         // slot 117, 0x802D0FF4
-    virtual void SetButtonPivot(int i, float x, float y);       // slot 118, 0x802D1038
-};
-SIZE_CHECK(TextPanel, 0x80E0);
-OFFSET_CHECK(TextPanel, buttons, 0x6BE0);
 
 // Entry of a MenuList (descriptive name).
 struct MenuListEntry : EzNode {
@@ -601,8 +273,8 @@ struct MenuList : MenuPanel {
     virtual void SetMessageStyle(float height, float spacing, float justify);   // slot 133, 0x802CEDB0
     virtual void SetMessageShadow(int on, int alpha, int x, int y);     // slot 134, 0x802CEE10
     virtual void SetMargins(float left, float right, float top, float bottom);  // slot 135, 0x802CEE34
-    virtual void SetUserData(void* arg);             // slot 136, 0x802DC45C, stores userData
-    virtual void* GetUserData();                     // slot 137, 0x802DC468, returns userData
+    virtual void SetUserData(void* arg) { userData = arg; }             // slot 136, 0x802DC45C, stores userData
+    virtual void* GetUserData() { return userData; }                     // slot 137, 0x802DC468, returns userData
     virtual void SelectFirst();                         // slot 138, 0x802CEE4C
     virtual void SelectNext();                          // slot 139, 0x802CEEB8
     virtual void SelectPrev();                          // slot 140, 0x802CEF4C
@@ -639,86 +311,125 @@ OFFSET_CHECK(MenuList, showHighlight, 0xAAB4);
 OFFSET_CHECK(MenuList, entryHeight, 0xAAD4);
 OFFSET_CHECK(MenuList, callback, 0xAAF8);
 
-// Entry of an ItemSelector (descriptive name).
-struct ItemSelectorEntry : EzNode {         // vtable 0x80386CF8
-    S32 id;                                 // 0x014
-    TextItem text;                          // 0x018
-    MenuItem icon;                          // 0x204
-    S32 enabled;                            // 0x3A0, 0: skipped
-};
-SIZE_CHECK(ItemSelectorEntry, 0x3A4);
+// Panel with a message and one button hint (descriptive name).
+struct MessagePanel : MenuPanel {
+    TextItem message;                       // 0x5C80
+    ButtonHint button;                      // 0x5E6C
+    // vtable 0x80385E90
 
-// Window with a row or column of entries (the name comes from the function ItemSelector__FindItemById).
-struct ItemSelector : EzNode {
+    MessagePanel();                                     // 0x802D04E0
+    virtual void Reset();                               // slot 5, 0x802D0550
+    virtual void UpdateSprites();                       // slot 88, 0x802D08C0
+    virtual void SetMessage(const char* text);          // slot 110, 0x802D0730
+    virtual void SetMessageColor(float r, float g, float b, float a);   // slot 111, 0x802D079C
+    virtual void SetMessageStyle(float height, float spacing);          // slot 112, 0x802D0754
+    virtual void SetMessageShadow(int on, int alpha, int x, int y);     // slot 113, 0x802D07C0, also of the button
+    virtual void SetButton(const char* text, void* textures, int image);        // slot 114, 0x802D0830
+    virtual void SetButtonStyle(float height, float spacing);           // slot 115, 0x802D0878
+};
+SIZE_CHECK(MessagePanel, 0x63AC);
+
+// Panel with eight texts and four button hints (descriptive name).
+struct TextPanel : MenuPanel {
+    TextItem texts[8];                      // 0x5C80
+    ButtonHint buttons[4];                  // 0x6BE0
+    // vtable 0x80385AC8
+
+    TextPanel();                                        // 0x802D09EC
+    virtual void Reset();                               // slot 5, 0x802D0AAC
+    virtual void UpdateSprites();                       // slot 88, 0x802D107C
+    virtual void SetText(int i, const char* text);      // slot 110, 0x802D0D3C
+    virtual void SetTextColor(int i, float r, float g, float b, float a);       // slot 111, 0x802D0E00
+    virtual void SetTextStyle(int i, float height, float spacing);      // slot 112, 0x802D0D84
+    virtual void SetTextShadow(int i, int on, int alpha, int x, int y);         // slot 113, 0x802D0E44
+    virtual void SetButtonShadow(int i, int on, int alpha, int x, int y);       // slot 114, 0x802D0E98
+    virtual void SetButton(int i, const char* text, void* textures, int image); // slot 115, 0x802D0F08
+    virtual void SetButtonStyle(float height, float spacing);   // slot 116, 0x802D0F8C, of all buttons
+    virtual void SetButtonPos(int i, float x, float y);         // slot 117, 0x802D0FF4
+    virtual void SetButtonPivot(int i, float x, float y);       // slot 118, 0x802D1038
+};
+SIZE_CHECK(TextPanel, 0x80E0);
+OFFSET_CHECK(TextPanel, buttons, 0x6BE0);
+
+// Line of eight texts (descriptive name).
+struct TextRow : EzNode {
     MenuItem root;                          // 0x0014
-    WindowFrame backFrame;                  // 0x01B0
-    WindowFrame frame;                      // 0x2F20
-    MenuItem unk_5C90;
-    ButtonHint unk_5E2C;
-    ButtonHint unk_636C;
-    MenuItem unk_68AC;
-    S32 horizontal;                         // 0x6A48, moves with left and right, else with up and down
-    S32 isOpen;                             // 0x6A4C
-    S32 unk_6A50;
-    S32 selectedId;                         // 0x6A54
-    void (*callback)(int id);               // 0x6A58
-    // vtable 0x80386BA0
+    TextItem columns[8];                    // 0x01B0
+    S32 id;                                 // 0x1110
+    // vtable 0x80385A08
 
-    ItemSelector();                                     // 0x802CC79C
-    ItemSelectorEntry* FindItemById(int id);            // 0x802CD5FC
-    virtual ~ItemSelector();                            // slot 2, 0x802CC880
-    virtual int Init(int horizontal, void* textures, int image);        // slot 18, 0x802CC950
-    virtual void SetTexture(int, void* textures, int image);    // slot 19, 0x802CC9C4
-    virtual void Draw();                                // slot 20, 0x802CCA2C
-    virtual void SetPos(float x, float y);              // slot 21, 0x802CCC54
-    virtual void SetPivot(float x, float y);            // slot 22, 0x802CCC78
-    virtual void SetScale(float x, float y);            // slot 23, 0x802CCC9C
-    virtual void SetSize(float w, float h);             // slot 24, 0x802CCCC0
-    virtual void OnUp();                                // slot 25, 0x802CCCE4
-    virtual void OnDown();                              // slot 26, 0x802CCD28
-    virtual void OnLeft();                              // slot 27, 0x802CCD6C
-    virtual void OnRight();                             // slot 28, 0x802CCDB0
-    virtual void OnSelect();                            // slot 29, 0x802CCDF4
-    virtual void OnCancel();                            // slot 30, 0x802CCE28, the callback gets kCancelMenuId
-    virtual void SelectionChanged();                    // slot 31, 0x802CCE5C, empty
-    virtual void SetIdleAnimation(int on);              // slot 32, 0x802CCE60
-    virtual void Open(int mode, float time);            // slot 33, 0x802CD004
-    virtual void Close(int mode, float time);           // slot 34, 0x802CD268
-    virtual void OnOpen();                              // slot 35, 0x802CD3CC, empty
-    virtual void OnClose();                             // slot 36, 0x802CD3D0, empty
-    virtual int GetSelectedId();                        // slot 37, 0x802CD3D4
-    virtual void SelectPrev();                          // slot 38, 0x802CD3DC
-    virtual void SelectNext();                          // slot 39, 0x802CD4D0
-    virtual void SelectItem(int id);                    // slot 40, 0x802CD5C4
+    TextRow();                                          // 0x802D5EF0
+    virtual ~TextRow();                                 // slot 2, 0x802D5F78
+    virtual void SetColumnText(int i, const char* s);   // slot 18, 0x802D6008
+    virtual const char* GetColumnText(int i);           // slot 19, 0x802D6050
+    virtual void SetId(int n);                          // slot 20, 0x802D6094
+    virtual int GetId();                                // slot 21, 0x802D609C
 };
-SIZE_CHECK(ItemSelector, 0x6A5C);
-OFFSET_CHECK(ItemSelector, frame, 0x2F20);
-OFFSET_CHECK(ItemSelector, unk_5E2C, 0x5E2C);
-OFFSET_CHECK(ItemSelector, horizontal, 0x6A48);
+SIZE_CHECK(TextRow, 0x1114);
 
-// ---- Screens ----
+// Tree of text rows (descriptive name).
+struct TextRowTree : MenuItem {
+    MenuItem unk_19C;
+    MenuItem unk_338;
+    TextRow root;                           // 0x04D4
+    TextRow* lastRow;                       // 0x15E8, the row added last
+    TextRow* current;                       // 0x15EC, parent of the next row
+    S32 unk_15F0;
+    S32 lastId;                             // 0x15F4
+    // vtable 0x803856B0
 
-// Base of the full-screen item trees (descriptive name).
-struct MenuScreen : MenuItem {              // vtable 0x803870D8
-    MenuScreen();                                       // 0x802C9328
-    virtual ~MenuScreen();                              // slot 0, 0x802C936C
-    virtual void Setup();                               // slot 101, 0x802C939C, empty
+    virtual ~TextRowTree();                             // slot 0, 0x802D60A4
+    virtual void Draw();                                // slot 6, 0x802D6198, empty
+    virtual void DeleteRows();                          // slot 101, 0x802D6110
+    virtual int AddRow(const char* text);               // slot 102, 0x802D619C, returns the id
+    virtual TextRow* EnterLastRow();                    // slot 103, 0x802D6250
+    virtual void LeaveRow();                            // slot 104, 0x802D6268
 };
-SIZE_CHECK(MenuScreen, 0x19C);
+SIZE_CHECK(TextRowTree, 0x15F8);
+OFFSET_CHECK(TextRowTree, lastRow, 0x15E8);
 
-// Screen with a DebugMenu, loads menutex.dbl (descriptive name).
-struct DebugMenuScreen : MenuScreen {
-    Font font;                              // 0x019C
-    TextItem text;                          // 0x41D8
-    DebugMenu menu;                         // 0x43C4
-    // vtable 0x80386D98
+// Base of the full-screen menus that are not menu items (the name comes from the functions DebugTextPager__*).
+struct FullScreenMenu {
+    S32 visible;                            // 0x0
+    void* textures;                         // 0x4, texture database
+    // vtable pointer at 0x8, vtable 0x803855A8
 
-    virtual ~DebugMenuScreen();                         // slot 0, 0x802C93A0
-    virtual void Draw();                                // slot 6, 0x802C948C
-    virtual void Setup();                               // slot 101, 0x802C9408
+    FullScreenMenu();                                   // 0x802D96B4
+    virtual ~FullScreenMenu();                          // slot 0, 0x802D96D0
+    virtual void Setup();                               // slot 1, 0x802D971C, empty
+    virtual int LoadTextures(const char* name);         // slot 2
+    virtual void ReleaseTextures();                     // slot 3, 0x802D9788
+    virtual void* GetTextures();                        // slot 4, 0x802D9794
+    virtual void RefreshTexture();                      // slot 5, runs every frame, calls PollInput while visible
+    virtual void PollInput();                           // slot 6, 0x802D97FC, empty
+    virtual void Show();                                // slot 7, 0x802D9814
+    virtual void Hide();                                // slot 8, 0x802D9850
+    virtual int IsVisible();                            // slot 9, 0x802D9800
+    virtual int IsHidden();                             // slot 10, 0x802D9808
+    virtual void OnStickUp();                           // slot 11, 0x802D988C, calls OnUp
+    virtual void OnStickDown();                         // slot 12, 0x802D98C0, calls OnDown
+    virtual void OnStickLeft();                         // slot 13, 0x802D98F4, calls OnLeft
+    virtual void OnStickRight();                        // slot 14, 0x802D9928, calls OnRight
+    virtual void OnButtonY();                  // slot 15, 0x802D995C, Y, calls OnCancel
+    virtual void OnButtonX();                  // slot 16, 0x802D9990, X, empty
+    virtual void OnButtonB();                  // slot 17, 0x802D9994, B, calls OnCancel
+    virtual void OnButtonA();                  // slot 18, 0x802D99C8, A, calls OnSelect
+    virtual void OnButtonStart();                  // slot 19, 0x802D99FC, START, calls slot 27
+    virtual void OnButtonSelect();                  // slot 20, 0x802D9A30, kPadKeySelect, calls slot 28
+    virtual void OnUp();                                // slot 21, 0x802D9A64, empty
+    virtual void OnDown();                              // slot 22, 0x802D9A68, empty
+    virtual void OnLeft();                              // slot 23, 0x802D9A6C, empty
+    virtual void OnRight();                             // slot 24, 0x802D9A70, empty
+    virtual void OnSelect();                            // slot 25, 0x802D9A74, empty
+    virtual void OnCancel();                            // slot 26, 0x802D9A78, empty
+    virtual void OnStart();                  // slot 27, 0x802D9A7C, empty
+    virtual void OnSelectKey();                  // slot 28, 0x802D9A80, empty
+    virtual void OnShow();                              // slot 29, 0x802D9A84, empty
+    virtual void OnHide();                              // slot 30, 0x802D9A88, empty
 };
-OFFSET_CHECK(DebugMenuScreen, text, 0x41D8);
-OFFSET_CHECK(DebugMenuScreen, menu, 0x43C4);
+SIZE_CHECK(FullScreenMenu, 0xC);
+
+// ---- Pages and menus of the game ----
 
 // Page of the on-screen display: a message, a meter, three icons with counts and a caption (descriptive name).
 struct MenuPage : MenuItem {
@@ -1342,47 +1053,6 @@ struct MainMenuList : MenuItem {
     virtual void Layout();                              // slot 121, 0x8003DCC4, empty
 };
 SIZE_CHECK(MainMenuList, 0x1A8);
-
-// Base of the full-screen menus that are not menu items (the name comes from the functions DebugTextPager__*).
-struct FullScreenMenu {
-    S32 visible;                            // 0x0
-    void* textures;                         // 0x4, texture database
-    // vtable pointer at 0x8, vtable 0x803855A8
-
-    FullScreenMenu();                                   // 0x802D96B4
-    virtual ~FullScreenMenu();                          // slot 0, 0x802D96D0
-    virtual void Setup();                               // slot 1, 0x802D971C, empty
-    virtual int LoadTextures(const char* name);         // slot 2
-    virtual void ReleaseTextures();                     // slot 3, 0x802D9788
-    virtual void* GetTextures();                        // slot 4, 0x802D9794
-    virtual void RefreshTexture();                      // slot 5, runs every frame, calls PollInput while visible
-    virtual void PollInput();                           // slot 6, 0x802D97FC, empty
-    virtual void Show();                                // slot 7, 0x802D9814
-    virtual void Hide();                                // slot 8, 0x802D9850
-    virtual int IsVisible();                            // slot 9, 0x802D9800
-    virtual int IsHidden();                             // slot 10, 0x802D9808
-    virtual void OnStickUp();                           // slot 11, 0x802D988C, calls OnUp
-    virtual void OnStickDown();                         // slot 12, 0x802D98C0, calls OnDown
-    virtual void OnStickLeft();                         // slot 13, 0x802D98F4, calls OnLeft
-    virtual void OnStickRight();                        // slot 14, 0x802D9928, calls OnRight
-    virtual void OnButtonY();                  // slot 15, 0x802D995C, Y, calls OnCancel
-    virtual void OnButtonX();                  // slot 16, 0x802D9990, X, empty
-    virtual void OnButtonB();                  // slot 17, 0x802D9994, B, calls OnCancel
-    virtual void OnButtonA();                  // slot 18, 0x802D99C8, A, calls OnSelect
-    virtual void OnButtonStart();                  // slot 19, 0x802D99FC, START, calls slot 27
-    virtual void OnButtonSelect();                  // slot 20, 0x802D9A30, kPadKeySelect, calls slot 28
-    virtual void OnUp();                                // slot 21, 0x802D9A64, empty
-    virtual void OnDown();                              // slot 22, 0x802D9A68, empty
-    virtual void OnLeft();                              // slot 23, 0x802D9A6C, empty
-    virtual void OnRight();                             // slot 24, 0x802D9A70, empty
-    virtual void OnSelect();                            // slot 25, 0x802D9A74, empty
-    virtual void OnCancel();                            // slot 26, 0x802D9A78, empty
-    virtual void OnStart();                  // slot 27, 0x802D9A7C, empty
-    virtual void OnSelectKey();                  // slot 28, 0x802D9A80, empty
-    virtual void OnShow();                              // slot 29, 0x802D9A84, empty
-    virtual void OnHide();                              // slot 30, 0x802D9A88, empty
-};
-SIZE_CHECK(FullScreenMenu, 0xC);
 
 // Main menu without its contents (descriptive name).
 struct MainMenuBase : FullScreenMenu {

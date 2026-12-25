@@ -6,25 +6,31 @@
 // The method pointers are called through a class without bases: with the class undefined the calls come out longer.
 struct MenuTarget {};
 
-extern "C" void UiShortAnimator__Apply(UiShortAnimator* self) {
-    self->UiAnimator::Apply();
-    S16* target = self->shortTarget;
-    if (target) *target = (int)self->value;
+// Something a menu could call a method of; a guess, only its vtable (0x80385590) and a pointer to its method are left.
+struct TestMenuTarget {
+    S32 unk_00;
+    // vtable pointer at 0x04
+
+    virtual void Execute();             // slot 0, 0x802C777C, empty
+};
+
+void UiShortAnimator::Apply() {
+    UiAnimator::Apply();
+    S16* target = shortTarget;
+    if (target) *target = (int)value;
 }
 
 void UiUIntAnimator::SetUIntTarget(U32* p) { uintTarget = p; }
 
-// UiUIntAnimator::Apply
-extern "C" void UiUIntAnimator__Apply(UiUIntAnimator* self) {
-    self->UiAnimator::Apply();
-    U32* target = self->uintTarget;
-    if (target) *target = (unsigned)self->value;
+void UiUIntAnimator::Apply() {
+    UiAnimator::Apply();
+    U32* target = uintTarget;
+    if (target) *target = (unsigned)value;
 }
 
-extern "C" {
+void TestMenuTarget::Execute() {}
 
-// The only virtual function of the class with the vtable at 0x80385590.
-void fn_802C777C() {}
+extern "C" {
 
 void CallMethodWithArg_802C7780(MenuTarget* target, MenuArgMethod method, int arg) {
     if (target && method) (target->*method)(arg);
@@ -40,6 +46,12 @@ void CallFunctionWithArg(MenuArgFunction function, int arg) {
 
 void CallFunction(MenuFunction function) {
     if (function) function();
+}
+
+// Not in the game: SN's linker dropped it and kept its constant, the pointer to Execute. The code is a guess.
+void TestMenuTarget__Dropped(TestMenuTarget* target)
+{
+    CallMethod_802C77CC((MenuTarget*)target, (MenuMethod)&TestMenuTarget::Execute);
 }
 
 }

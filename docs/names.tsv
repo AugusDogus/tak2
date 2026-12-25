@@ -8149,6 +8149,7 @@ address	name	origin	evidence
 802C76AC	UiShortAnimator__Apply	descriptive, from dbzsagas-decomp (same engine)	
 802C76F8	UiUIntAnimator__SetUIntTarget	descriptive	stores the pointer that Apply writes to, slot 34
 802C7700	UiUIntAnimator__Apply	descriptive	UiAnimator::Apply, then writes the value as unsigned int, slot 33
+802C777C	TestMenuTarget__Execute	descriptive	empty; only virtual function of a class with vtable 0x80385590, and a pointer to it lies at 0x80384FC8
 802C7780	CallMethodWithArg_802C7780	descriptive	calls a method pointer with an int if object and method are set; text_menu.cpp already uses this alias
 802C77CC	CallMethod_802C77CC	descriptive	calls a method pointer without argument if object and method are set; text_menu.cpp already uses this alias
 802C7814	CallFunctionWithArg	descriptive	calls a function pointer with an int if it is set
@@ -10120,6 +10121,7 @@ address	name	origin	evidence
 803A961C	kGXCompareFuncs	descriptive	GX compare function per DepthFunc/AlphaFunc value
 803A9654	kGXFogTypes	descriptive	GX fog type per FogMode
 803A96CC	kDebugFrames	descriptive	characters of the window frames
+803A96D8	gDrawQueueHistory	descriptive	16 numbers that MenuItem__DrawQueued moves on by one each frame; only zeros are stored
 803A9718	kStandardFlare	descriptive	elements of the standard lens flare
 803A9820	kBlurLooks	descriptive	alpha and size per BlurKind
 803AA540	__AXCompressorTable	library source	

@@ -18,6 +18,8 @@ void DebugMenuScreen::Draw() {
 
 // ---- BaseMenu ----
 
+BaseMenu* gExecutingMenuItem = 0;
+
 BaseMenu::BaseMenu() {
     buildMenu = this;
     lastItem = this;
@@ -105,11 +107,10 @@ void BaseMenu::SetMethod(MenuTarget* o, MenuMethod m) {
     method = m;
 }
 
-// BaseMenu::SetMethodWithArg
-extern "C" void BaseMenu__SetMethodWithArg(BaseMenu* self, MenuTarget* o, MenuArgMethod m, int arg) {
-    self->ResetState();
-    self->target = o;
-    self->argMethod = m;
+void BaseMenu::SetMethodWithArg(MenuTarget* o, MenuArgMethod m, int arg) {
+    ResetState();
+    target = o;
+    argMethod = m;
 }
 
 void BaseMenu::ResetState() {
@@ -262,6 +263,8 @@ int BaseMenu::IsSelectable() {
 }
 
 // ---- GameMenu ----
+
+S32 gGameMenuBytes = 0;
 
 GameMenu::GameMenu() {
     shown = 0;

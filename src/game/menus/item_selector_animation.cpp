@@ -142,3 +142,16 @@ ItemSelectorEntry* ItemSelector::FindItemById(int id) {
     }
     return 0;
 }
+
+// Makes an entry; no other code does. It is a guess, except for the class of the entry and the two constants.
+extern "C" void ItemSelector__Dropped(ItemSelector* self, const char* text, int id)
+{
+    ItemSelectorEntry* entry = new ItemSelectorEntry;
+    entry->id = id;
+    entry->enabled = 1;
+    entry->text.SetFont(0, 0.0f, -5.0f);
+    entry->text.SetText(text);
+    entry->text.AddChild(&entry->icon);
+    self->frame.AddChild(&entry->text);
+    self->AddChild(entry);
+}

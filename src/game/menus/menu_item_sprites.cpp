@@ -13,13 +13,6 @@ struct QuadArrays {
     void* unk_0C;
 };
 
-// What a new quad starts with until UpdateSprites fills it in, all 0. The first two are static arrays of RebuildSprites.
-extern Vec3f newQuadPos[4] asm("gNewQuadPos");
-extern Vec2f newQuadUv[4] asm("gNewQuadTexCoord");
-extern S32 newQuadPosIsSet asm("gNewQuadPosIsSet");
-extern S32 newQuadUvIsSet asm("gNewQuadTexCoordIsSet");
-extern Color newQuadColors[4] asm("gNewQuadColors");
-
 const float kByteInMantissa = 255.0f / 8388608.0f;
 
 // Sum of layer + 100 over the item and its parents, at most 0xFFFF.
@@ -62,15 +55,10 @@ void MenuItem::UpdateMatrix()
 void MenuItem::RebuildSprites()
 {
     if (sprites.quads && sprites.quads[0] && sprites.textures == props.textures && sprites.image == props.image) return;
-    // The empty loops are the constructors of the array elements.
-    if (!newQuadPosIsSet) {
-        for (int i = 3; i != -1; i--) {}
-        newQuadPosIsSet = 1;
-    }
-    if (!newQuadUvIsSet) {
-        for (int i = 3; i != -1; i--) {}
-        newQuadUvIsSet = 1;
-    }
+    // What a new quad starts with until UpdateSprites fills it in, all 0
+    static Vec3f newQuadPos[4];
+    static Vec2f newQuadUv[4];
+    static Color newQuadColors[4];
     if (props.textures) {
         EffectHandle__SelectTextureSet((int)props.textures);
         if (props.textureSet) {

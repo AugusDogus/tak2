@@ -25,15 +25,15 @@ TwirlTextEffect::TwirlTextEffect(float centerX, float centerY, float amount, flo
     }
 }
 
-// TwirlTextEffect::Apply. Shifts every corner, twice as strongly up and down as sideways. The shift grows with the
+// Shifts every corner, twice as strongly up and down as sideways. The shift grows with the
 // distance from the centre and with the height above or below it; its direction turns with the angle around the centre
 // and with the horizontal position.
-extern "C" void TwirlTextEffect__Apply(TwirlTextEffect* self, float left, float right, float top, float bottom, int n, TextGlyph* glyphs) {
+void TwirlTextEffect::Apply(float left, float right, float top, float bottom, int n, TextGlyph* glyphs) {
     float w = right - left;
     float h = bottom - top;
     float radius = sqrtf(w * w + h * h) * 0.5f;
-    float cx = w * self->centerX + left;
-    float cy = h * self->centerY + top;
+    float cx = w * centerX + left;
+    float cy = h * centerY + top;
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < 4; j++) {
             float dx = glyphs[i].corners[j].x - cx;
@@ -41,11 +41,11 @@ extern "C" void TwirlTextEffect__Apply(TwirlTextEffect* self, float left, float 
             float r = sqrtf(dx * dx + dy * dy) / radius;
             float angle = Atan2N(dy, dx);
             float t = dx / w;
-            float shiftX = r * cosf(angle + Rad(t) * self->turns + Rad(self->phase)) * dy / h;
-            float scaleX = self->amount * 25.0f;
+            float shiftX = r * cosf(angle + Rad(t) * turns + Rad(phase)) * dy / h;
+            float scaleX = amount * 25.0f;
             float x = cx + dx - shiftX * scaleX;
-            float shiftY = r * sinf(angle + Rad(t) * self->turns + Rad(self->phase)) * dy / h;
-            float scaleY = self->amount * 50.0f;
+            float shiftY = r * sinf(angle + Rad(t) * turns + Rad(phase)) * dy / h;
+            float scaleY = amount * 50.0f;
             float y = cy + dy - shiftY * scaleY;
             glyphs[i].corners[j].x = x;
             glyphs[i].corners[j].y = y;
@@ -53,9 +53,18 @@ extern "C" void TwirlTextEffect__Apply(TwirlTextEffect* self, float left, float 
     }
 }
 
-// ArcTextEffect::Apply. Puts the glyphs on an arc around the middle of the bottom edge: each is 3 degrees wide, one
+extern "C" ArcTextEffect* ArcTextEffect__Dropped(float outerRadius, float innerRadius)
+{
+    ArcTextEffect* effect = new ArcTextEffect;
+    effect->outerRadius = outerRadius;
+    effect->innerRadius = innerRadius;
+    effect->startAngle = 180.0f;
+    return effect;
+}
+
+// Puts the glyphs on an arc around the middle of the bottom edge: each is 3 degrees wide, one
 // every 3.2 degrees, whatever the width of the character.
-extern "C" void ArcTextEffect__Apply(ArcTextEffect* self, float left, float right, float top, float bottom, int n, TextGlyph* glyphs) {
+void ArcTextEffect::Apply(float left, float right, float top, float bottom, int n, TextGlyph* glyphs) {
     Vec3f arm(0.0f, 0.0f, 0.0f);
     arm.Set(-1.0f, 0.0f, 0.0f);
     Vec2f center;
@@ -66,20 +75,20 @@ extern "C" void ArcTextEffect__Apply(ArcTextEffect* self, float left, float righ
         float angle = (float)i * 3.2f;
         Vec3f dir;
         Mtx33 m;
-        m.SetRotZ(Rad(self->startAngle + angle));
+        m.SetRotZ(Rad(startAngle + angle));
         dir = arm * m;
         Vec2f inner, outer;
-        inner.Set(self->innerRadius * dir.x + X(center), self->innerRadius * dir.y + Y(center));
-        outer.Set(self->outerRadius * dir.x + X(center), self->outerRadius * dir.y + Y(center));
+        inner.Set(innerRadius * dir.x + X(center), innerRadius * dir.y + Y(center));
+        outer.Set(outerRadius * dir.x + X(center), outerRadius * dir.y + Y(center));
         glyphs[i].corners[0].x = inner.x;
         glyphs[i].corners[0].y = inner.y;
         glyphs[i].corners[3].x = outer.x;
         glyphs[i].corners[3].y = outer.y;
         angle += 3.0f;
-        m.SetRotZ(Rad(self->startAngle + angle));
+        m.SetRotZ(Rad(startAngle + angle));
         dir = arm * m;
-        inner.Set(self->innerRadius * dir.x + X(center), self->innerRadius * dir.y + Y(center));
-        outer.Set(self->outerRadius * dir.x + X(center), self->outerRadius * dir.y + Y(center));
+        inner.Set(innerRadius * dir.x + X(center), innerRadius * dir.y + Y(center));
+        outer.Set(outerRadius * dir.x + X(center), outerRadius * dir.y + Y(center));
         glyphs[i].corners[1].x = inner.x;
         glyphs[i].corners[1].y = inner.y;
         glyphs[i].corners[2].x = outer.x;

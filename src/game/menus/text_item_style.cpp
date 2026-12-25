@@ -36,3 +36,6 @@ void TextItem::SetSubdivision(int n) {
     if (n > 8) n = 8;
     subdivision = n;
 }
+
+extern "C" int TextItem__Dropped2(TextItem* self) { return self->wrapWidth > 0.0f; }
+extern "C" int TextItem__Dropped3(TextItem* self) { return self->cellWidth > 0.0f; }

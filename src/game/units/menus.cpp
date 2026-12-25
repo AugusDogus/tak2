@@ -1,3 +1,6 @@
+#include "game/widgets.h"
+#include "game/inline/menu.h"
+
 #include "game/menus/ui_animator.cpp"
 #include "game/menus/ui_animator_targets.cpp"
 #include "game/menus/font.cpp"
@@ -27,4 +30,3 @@
 #include "game/menus/debug_text_pager.cpp"
 #include "game/menus/debug_text_pager_input.cpp"
 #include "game/menus/window_frame.cpp"
-#include "game/menus/menu_inline_members.cpp"

@@ -2,6 +2,8 @@
 #include "game/functions.h"
 #include "game/menu.h"
 
+DebugMenu* gDebugMenu = 0;
+
 DebugMenu::DebugMenu() {
     if (!gDebugMenu) gDebugMenu = this;
     editing = 0;

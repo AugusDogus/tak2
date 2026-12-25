@@ -5,7 +5,6 @@
 #include "math/vec.h"
 #include "math/mtx.h"
 #include "game/check.h"
-#include "game/string.h"
 
 // The 2D user interface library: value animators, the sprite item that every menu widget derives
 // from, fonts and text items. Menus and the on-screen display built on it are in game/menu.h.
@@ -30,6 +29,9 @@ struct UiKeyframe {
     UiKeyframe* next;
     F32 time;
     F32 value;
+
+    UiKeyframe(float time, float value);        // 0x802C6838
+    ~UiKeyframe();                              // 0x802C6850, takes the key out of its list
 };
 SIZE_CHECK(UiKeyframe, 0x10);
 
@@ -118,6 +120,59 @@ struct UiUIntAnimator : UiAnimator {        // vtable 0x803895A0, descriptive na
     virtual void SetUIntTarget(U32* p);     // slot 34, 0x802C76F8
 };
 SIZE_CHECK(UiUIntAnimator, 0x34);
+
+// ---- Fonts ----
+
+// Glyph record of a .fnt file: rectangle in the texture, metrics in 16.16 fixed point.
+struct FontFileGlyph {
+    S16 u0, v0, u1, v1;
+    S32 left, top, right, unk_14, advance;
+};
+SIZE_CHECK(FontFileGlyph, 0x1C);
+
+// Contents of a .fnt file.
+struct FontFile {
+    FontFileGlyph glyphs[256];
+    S32 ascent;                             // 0x1C00
+    S32 unk_1C04[3];
+    S32 descent;                            // 0x1C10
+};
+SIZE_CHECK(FontFile, 0x1C14);
+
+// Glyph in texture coordinates and pixels.
+struct FontGlyph {
+    F32 u0, v0, u1, v1;
+    F32 left, top, right, unk_1C, advance;
+};
+SIZE_CHECK(FontGlyph, 0x24);
+
+// Bitmap font, loaded from NAME.fnt and NAME.dbl (descriptive name).
+struct Font {
+    void* textures;                         // texture database, null: not loaded
+    S32 image;
+    F32 textureWidth, textureHeight;        // 0x0008
+    FontFile file;                          // 0x0010
+    FontGlyph glyphs[256];                  // 0x1C24
+    F32 ascent;                             // 0x4024
+    F32 unk_4028[3];
+    F32 descent;                            // 0x4034
+    // vtable pointer at 0x4038, vtable 0x80389588
+
+    Font();                                 // 0x802C7870
+    int Load(const char* name);             // 0x802C7938
+    void Release();                         // 0x802C8104
+    float GetAscent();                      // 0x802C8148
+    float GetDescent();                     // 0x802C8150
+    virtual ~Font();                        // slot 0, 0x802C788C
+};
+SIZE_CHECK(Font, 0x403C);
+OFFSET_CHECK(Font, glyphs, 0x1C24);
+OFFSET_CHECK(Font, ascent, 0x4024);
+
+// Here, because the vtables of the menus unit lie in the order of the definitions of their classes.
+#include "game/string.h"
+
+// ---- Animators of a menu item ----
 
 // Animators of one corner of a menu item, in the order of MenuItemVertex.
 struct MenuItemVertexAnim {
@@ -321,7 +376,7 @@ struct MenuItem {
     virtual void SetShadowOffset(int x, int y);                 // slot 59, 0x802D3EC4
     virtual void SetShadowAlpha(int a);                         // slot 60, 0x802D3ED0
     virtual void SetShadow(int on, int alpha, int x, int y);    // slot 61, 0x802D3ED8
-    virtual int HasShadow();                                    // slot 62, 0x802DC058
+    virtual int HasShadow() { return props.shadow.on; }                                    // slot 62, 0x802DC058
     virtual int GetSprite();                                    // slot 63, 0x802D4044, id of the first quad
     virtual float GetWidth();                                   // slot 64, 0x802D405C
     virtual float GetHeight();                                  // slot 65, 0x802D4064
@@ -335,12 +390,12 @@ struct MenuItem {
     virtual int IsDrawable();                                   // slot 73
     virtual int IsNotDrawable();                                // slot 74, 0x802D4004
     virtual float GetAlpha();                                   // slot 75, 0x802D403C
-    virtual float GetScaleX();                                  // slot 76, 0x802DC060
-    virtual float GetScaleY();                                  // slot 77, 0x802DC068
-    virtual float GetRed();                                     // slot 78, 0x802DC070
-    virtual float GetGreen();                                   // slot 79, 0x802DC078
-    virtual float GetBlue();                                    // slot 80, 0x802DC080
-    virtual float GetRotation();                                // slot 81, 0x802DC088
+    virtual float GetScaleX() { return props.scale.x; }                                  // slot 76, 0x802DC060
+    virtual float GetScaleY() { return props.scale.y; }                                  // slot 77, 0x802DC068
+    virtual float GetRed() { return props.color.r; }                                     // slot 78, 0x802DC070
+    virtual float GetGreen() { return props.color.g; }                                   // slot 79, 0x802DC078
+    virtual float GetBlue() { return props.color.b; }                                    // slot 80, 0x802DC080
+    virtual float GetRotation() { return props.rotation; }                                // slot 81, 0x802DC088
     virtual void SetClipQuad(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3);  // slot 82
     virtual void SetClipRect(float x0, float y0, float x1, float y1);   // slot 83, 0x802D4BDC
     virtual void QueueDraw();                                   // slot 84, 0x802D2BFC
@@ -366,53 +421,7 @@ OFFSET_CHECK(MenuItem, anims, 0x164);
 OFFSET_CHECK(MenuItem, nextQueued, 0x188);
 OFFSET_CHECK(MenuItem, treeReleased, 0x194);
 
-// ---- Fonts and text ----
-
-// Glyph record of a .fnt file: rectangle in the texture, metrics in 16.16 fixed point.
-struct FontFileGlyph {
-    S16 u0, v0, u1, v1;
-    S32 left, top, right, unk_14, advance;
-};
-SIZE_CHECK(FontFileGlyph, 0x1C);
-
-// Contents of a .fnt file.
-struct FontFile {
-    FontFileGlyph glyphs[256];
-    S32 ascent;                             // 0x1C00
-    S32 unk_1C04[3];
-    S32 descent;                            // 0x1C10
-};
-SIZE_CHECK(FontFile, 0x1C14);
-
-// Glyph in texture coordinates and pixels.
-struct FontGlyph {
-    F32 u0, v0, u1, v1;
-    F32 left, top, right, unk_1C, advance;
-};
-SIZE_CHECK(FontGlyph, 0x24);
-
-// Bitmap font, loaded from NAME.fnt and NAME.dbl (descriptive name).
-struct Font {
-    void* textures;                         // texture database, null: not loaded
-    S32 image;
-    F32 textureWidth, textureHeight;        // 0x0008
-    FontFile file;                          // 0x0010
-    FontGlyph glyphs[256];                  // 0x1C24
-    F32 ascent;                             // 0x4024
-    F32 unk_4028[3];
-    F32 descent;                            // 0x4034
-    // vtable pointer at 0x4038, vtable 0x80389588
-
-    Font();                                 // 0x802C7870
-    int Load(const char* name);             // 0x802C7938
-    void Release();                         // 0x802C8104
-    float GetAscent();                      // 0x802C8148
-    float GetDescent();                     // 0x802C8150
-    virtual ~Font();                        // slot 0, 0x802C788C
-};
-SIZE_CHECK(Font, 0x403C);
-OFFSET_CHECK(Font, glyphs, 0x1C24);
-OFFSET_CHECK(Font, ascent, 0x4024);
+// ---- Text ----
 
 // Corner of a laid out glyph; the colour is kept as float bits, the low byte is the 0..255 value.
 struct TextVertex {
@@ -449,35 +458,13 @@ struct TextBounds {
     F32 width, height;
 };
 
-// Changes the glyphs of a text after the layout (descriptive name). The destructor is inline in the original.
+// Changes the glyphs of a text after the layout (descriptive name).
 struct TextEffect {
     // vtable pointer at 0x00, vtable 0x80389A38
 
-    virtual ~TextEffect();                  // slot 0, 0x802DC59C
+    virtual ~TextEffect() {}                  // slot 0, 0x802DC59C
     virtual void Apply(float left, float right, float top, float bottom, int n, TextGlyph* glyphs) = 0;     // slot 1
 };
-
-// Places the glyphs on an arc (descriptive name).
-struct ArcTextEffect : TextEffect {         // vtable 0x80388CD8
-    F32 outerRadius, innerRadius;           // 0x04
-    F32 unk_0C;
-    F32 startAngle;                         // 0x10, degrees
-    virtual void Apply(float left, float right, float top, float bottom, int n, TextGlyph* glyphs);         // slot 1, 0x802D8E8C
-};
-
-// Twists the glyphs around a point, with an animated strength (descriptive name).
-struct TwirlTextEffect : TextEffect {       // vtable 0x80388CF8
-    UiAnimator anim;                        // 0x04, drives centerX
-    F32 centerX, centerY;                   // 0x34, in units of the size
-    F32 amount;                             // 0x3C
-    F32 turns;                              // 0x40, degrees
-    F32 phase;                              // 0x44
-    S32 unk_48;
-
-    TwirlTextEffect(float centerX, float centerY, float amount, float turns, float phase, int animate);     // 0x802D8B5C
-    virtual void Apply(float left, float right, float top, float bottom, int n, TextGlyph* glyphs);         // slot 1, 0x802D8C80
-};
-SIZE_CHECK(TwirlTextEffect, 0x4C);
 
 // Menu item that draws a text (descriptive name; the recovered functions are called CTextItem_* and SphereText__*).
 struct TextItem : MenuItem {
@@ -525,8 +512,7 @@ struct TextItem : MenuItem {
     virtual void ReserveGlyphs(int n);                          // slot 114, 0x802D8598
     virtual void DeleteGlyphs();                                // slot 115, 0x802D86CC
     virtual void ReserveGlyphShadows(int n);                    // slot 116, 0x802D8758
-    virtual void SetTextStyle(float height, float spacing, float justify, float wrapWidth, float unused)
-        asm("CTextItem__SetTextStyle");                         // slot 117, 0x802D89C8
+    virtual void SetTextStyle(float height, float spacing, float justify, float wrapWidth, float unused); // slot 117, 0x802D89C8
     virtual void SetLineHeight(float h);                        // slot 118, 0x802D8A88
     virtual float GetLineHeight();                              // slot 119, 0x802D8A90
     virtual void SetSpacing(float s);                           // slot 120, 0x802D8ADC, stores s + 1
@@ -539,8 +525,8 @@ struct TextItem : MenuItem {
     virtual float GetWrapWidth();                               // slot 127, 0x802D8B18
     virtual void SetMaxSize(float w, float h);                  // slot 128, 0x802D8B30
     virtual void SetSubdivision(int n);                         // slot 129, 0x802D8B3C, 1 to 8
-    virtual void TextItem_v130(float s);                        // slot 130, 0x802DC090, calls SetSpacing
-    virtual void TextItem_v131(float w);                        // slot 131, 0x802DC0C4, calls SetWrapWidth
+    virtual void TextItem_v130(float s) { SetSpacing(s); }                        // slot 130, 0x802DC090, calls SetSpacing
+    virtual void TextItem_v131(float w) { SetWrapWidth(w); }                        // slot 131, 0x802DC0C4, calls SetWrapWidth
     virtual void SetCellWidth(float w);                         // slot 132, 0x802D8AF0
     virtual void SetIndent(float x);                            // slot 133, 0x802D8A80
     virtual void Layout(int measure, TextBounds* bounds);       // slot 134, 0x802D7140, measure: only fills bounds
@@ -549,6 +535,28 @@ SIZE_CHECK(TextItem, 0x1EC);
 OFFSET_CHECK(TextItem, text, 0x1A0);
 OFFSET_CHECK(TextItem, lineHeight, 0x1AC);
 OFFSET_CHECK(TextItem, effect, 0x1E8);
+
+// Twists the glyphs around a point, with an animated strength (descriptive name).
+struct TwirlTextEffect : TextEffect {       // vtable 0x80388CF8
+    UiAnimator anim;                        // 0x04, drives centerX
+    F32 centerX, centerY;                   // 0x34, in units of the size
+    F32 amount;                             // 0x3C
+    F32 turns;                              // 0x40, degrees
+    F32 phase;                              // 0x44
+    S32 unk_48;
+
+    TwirlTextEffect(float centerX, float centerY, float amount, float turns, float phase, int animate);     // 0x802D8B5C
+    virtual void Apply(float left, float right, float top, float bottom, int n, TextGlyph* glyphs);         // slot 1, 0x802D8C80
+};
+SIZE_CHECK(TwirlTextEffect, 0x4C);
+
+// Places the glyphs on an arc (descriptive name).
+struct ArcTextEffect : TextEffect {         // vtable 0x80388CD8
+    F32 outerRadius, innerRadius;           // 0x04
+    F32 unk_0C;
+    F32 startAngle;                         // 0x10, degrees
+    virtual void Apply(float left, float right, float top, float bottom, int n, TextGlyph* glyphs);         // slot 1, 0x802D8E8C
+};
 
 // Column of text lines that scrolls when it is higher than its parent (descriptive name).
 struct ScrollingText : MenuItem {
