@@ -3,6 +3,7 @@
 // The modes of the avatar (on foot, swimming, on a rope, ...) and the states inside them. CAvatar holds one object of every
 // mode; each frame the first mode that wants control gets it and picks one of its states.
 #include "port/types.h"
+#include "math/quat.h"
 #include "math/vec.h"
 #include "game/check.h"
 #include "game/actor.h"

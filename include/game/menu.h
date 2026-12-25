@@ -12,6 +12,7 @@
 #ifndef TAK2_HOST
 
 class CActor;
+struct EffectHandle;        // game/effect.h
 struct Task;                // game/list.h
 struct PersistentEntry;     // game/save.h
 
