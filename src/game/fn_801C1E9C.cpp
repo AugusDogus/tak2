@@ -2,21 +2,18 @@
 struct Ring {
     GP(S32) data;
     S32 count;
-    S32 cap;
-    S32 grow;
-    S32 clear;
-    S32 b;
+    int Wrap(int i) const {
+        int n = count;
+        while (i < 0) i += n;
+        while (i >= n) i -= n;
+        return i;
+    }
+    S32& At(int i) { i = Wrap(i); return data[i]; }
 };
 struct RingRef {
     GP(Ring) r;
     S32 owns;
-    int Get(int i) const {
-        int n = r->count;
-        S32* d = r->data;
-        while (i < 0) i += n;
-        while (i >= n) i -= n;
-        return d[i];
-    }
+    S32& Get(int i) const { return r->At(i); }
 };
 struct Mgr {
     S32 cur;

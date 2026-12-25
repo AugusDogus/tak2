@@ -5,12 +5,26 @@ struct Hit {
     S32 pad;
     S32 s[8];
     char rest[0x10];
-    Hit() { obj = 0; for (int i = 7; i >= 0; i--) s[i] = 0; }
+    void Clear() { for (int i = 0; i < 8; i++) s[i] = 0; }
 };
 struct Hits {
     Hit h[32];
     S32 count;
-    Hits() : count(0) {}
+    Hits()
+    {
+        int i = 31;
+        do {
+            S32 none = 0;
+            Hit* p = h;
+        next:
+            p->obj = none;
+            p->Clear();
+            p++;
+            i--;
+            if (i != -1) goto next;
+        } while (0);
+        count = 0;
+    }
 };
 struct List {
     S32 head;

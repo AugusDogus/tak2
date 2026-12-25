@@ -1,42 +1,34 @@
 #include "port/types.h"
-extern "C" {
-void fn_801C6074(void*, int);            // element dtor
-void memset(void*, int, int);
-}
+extern "C" void* memset(void*, int, unsigned);
+struct Elem;
+extern "C" void fn_801C6074(Elem*, int);         // element destructor
 struct Ring {
-    GP(S32) data;
-    S32 count;
-    S32 cap;
-    S32 grow;
-    S32 clear;
-    S32 b;
+    GP(GP(Elem)) data;
+    S32 count, cap, grow, clear, f14;
+    ~Ring() { if (data) delete data; }
+    void Clear() {
+        if (clear && data) memset(data, 0, cap * 4);
+        count = 0;
+    }
 };
+inline void Destroy(Elem* x) { if (x) fn_801C6074(x, 3); }
 struct RingRef {
     GP(Ring) r;
     S32 owns;
-    int Get(int i) const {
-        int n = r->count;
-        S32* d = r->data;
+    GP(Elem)& Get(int i) const {
+        Ring* q = r;
+        int n = q->count;
         while (i < 0) i += n;
         while (i >= n) i -= n;
-        return d[i];
+        return q->data[i];
     }
-    void Free() {
+    ~RingRef() {
         if (owns) {
             unsigned n = r->count;
-            for (unsigned i = 0; i < n; i++) {
-                void* e = (void*)Get(i);
-                if (e) fn_801C6074(e, 3);
-            }
+            for (unsigned i = 0; i < n; i++) Destroy(Get(i));
         }
-        Ring* q = r;
-        if (q->clear && q->data) memset(q->data, 0, q->cap * 4);
-        q->count = 0;
-        q = r;
-        if (q) {
-            if (q->data) operator delete(q->data);
-            operator delete(q);
-        }
+        r->Clear();
+        delete r;
     }
 };
 struct Mgr {
@@ -49,13 +41,15 @@ struct Mgr {
     GP(S32) table;
     S32 tableCount;
     GP(S32) a24;
+    ~Mgr() {
+        if (a14) delete[] a14;
+        if (table) delete[] table;
+        if (a24) delete[] a24;
+    }
 };
-// Manager dtor: free the arrays, delete the elements (when owned), clear and free the ring.
+// Manager destructor: free the arrays, delete the elements (when owned), clear and free the ring.
 extern "C" void fn_801C18FC(Mgr* o, int flags)
 {
-    if (o->a14) delete[] o->a14;
-    if (o->table) delete[] o->table;
-    if (o->a24) delete[] o->a24;
-    o->ring.Free();
-    if (flags & 1) operator delete(o);
+    o->~Mgr();
+    if (flags & 1) delete (char*)o;
 }

@@ -8,27 +8,28 @@
 // In-place LDL^T factorisation of a symmetric n x n matrix stored as packed upper-triangle rows
 // (element (k,j) at k*(2n-1-k)/2 + j). Returns 0 if a pivot is smaller than eps.
 extern "C" int fn_801B6CAC(F32* a, int n, float eps) {
-    int j, pos = 0;
+    int i, j, k, row;
+    int pos = 0;
+    float sum;
     for (j = 0; j < n; j++) {
-        int k;
-        float sum = 0.0f;
+        sum = 0.0f;
         for (k = 0; k < j; k++) {
-            int r = (k * (n + n - 1 - k)) >> 1;
-            sum = a[r + k] * a[r + j] * a[r + j] + sum;
+            int n2 = n << 1;
+            row = (k * (n2 - k - 1)) >> 1;
+            sum += a[row + k] * a[row + j] * a[row + j];
         }
-        float d = a[pos] - sum;
-        a[pos] = d;
-        if (!(__builtin_fabsf(d) >= eps)) return 0;
+        a[pos] = a[pos] - sum;
+        if (!(__builtin_fabsf(a[pos]) >= eps)) return 0;
+        float inv = 1.0f / a[pos];
         pos++;
-        float inv = 1.0f / d;
-        int i;
         for (i = j + 1; i < n; i++) {
-            float s2 = 0.0f;
+            sum = 0.0f;
             for (k = 0; k < j; k++) {
-                int r = (k * (n + n - 1 - k)) >> 1;
-                s2 = a[r + k] * a[r + j] * a[r + i] + s2;
+                int n2 = n << 1;
+                row = (k * (n2 - k - 1)) >> 1;
+                sum += a[row + k] * a[row + j] * a[row + i];
             }
-            a[pos] = inv * (a[pos] - s2);
+            a[pos] = inv * (a[pos] - sum);
             pos++;
         }
     }
