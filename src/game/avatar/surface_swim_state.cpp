@@ -327,7 +327,7 @@ void AvatarSwimSurface__ChoosePropulsion(AvatarSwimSurface* self)
 // Runs the item use of the animal forms and makes a splash each time splashTime has run out.
 void AvatarSwimSurface::AfterSteps()
 {
-    AvatarItemUse__AfterSteps((AvatarItemUse*)(char*)&animalForm, 1.0f);
+    AvatarItemUse__AfterSteps(&animalForm, 1.0f);
     if (splashTime > 0.0f) return;
     S32 pool;
     avatar->waterMaterial->Get(&pool);

@@ -62,7 +62,7 @@ void AvatarThroneState::Begin()
     CAvatar__StartAnimation(avatar, ANIM_RIDE_THRONE, 1, 1, 0, 1);
     CProtagonist__AttachTo(avatar, (CProtagonist*)mode->mount);
     CNutcracker* throne = Throne(this);
-    CNutcracker__StartRide(throne, (ControllerMap*)(char*)CAvatar__GetControllerMap(avatar));
+    CNutcracker__StartRide(throne, CAvatar__GetControllerMap(avatar));
     CAvatar__GetMount(mode)->rider = (CMover*)(CActor*)avatar;
     CameraStack* cameras = &avatar->camera->stack;
     savedCameraDistance = ((FollowCamera*)CameraStack__Find(cameras, kFollowCam))->defaultDistance;

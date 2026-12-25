@@ -222,8 +222,8 @@ public:
     Vec3f acceleration;                 // 0x20
     F32 speed;                          // 0x2C
     Vec3f direction;                    // 0x30
-    GP(char) effect;                    // 0x3C
-    GP(char) smokeEffect;               // 0x40
+    U32 effect;                         // 0x3C, ids of Emitters
+    U32 smokeEffect;                    // 0x40
     F32 smokeDelay;                     // 0x44
     Vec3f grip;                         // 0x48, point of the line that is held
     S32 sound;                          // 0x54, loop
@@ -1118,7 +1118,7 @@ public:
     S32 gliding;                        // 0x1F8
     S32 wasOnGround;                    // 0x1FC
     S32 unk_200;
-    GP(char) effect;                    // 0x204
+    U32 effect;                         // 0x204, id of an Emitter
     U8 footBones[4];                    // 0x208, left and right, for the foot effects
     GP(Path) path;                      // 0x20C
     F32 pathTime;                       // 0x210

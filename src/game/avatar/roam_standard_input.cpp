@@ -394,9 +394,9 @@ void AvatarRoamStandard__EmptyStopItem(AvatarRoamStandard* self) {}
 // Releases the effect of the item in use.
 void AvatarRoamStandard__StopItemEffect(AvatarRoamStandard* self)
 {
-    void* emitter = (void*)self->itemEmitter;
+    U32 emitter = self->itemEmitter;
     if (emitter) {
-        Attacher__FreeById((U32)emitter);
+        Attacher__FreeById(emitter);
         self->itemEmitter = 0;
     }
 }

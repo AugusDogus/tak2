@@ -116,8 +116,8 @@ void AvatarRoamSheep::End()
         if ((flags & (SHEEP_LET_GO | SHEEP_IS_ON)) != SHEEP_LET_GO)
             CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_RELEASED, 0, avatar, Sheep(avatar));
         if (!Sheep(avatar)->ballistic.active) {
-            CSimple__ClearRotateToAngle((CSimple*)(void*)avatar->held);
-            CSimple__SetRotVelY((CSimple*)(void*)avatar->held, 0.0f);
+            CSimple__ClearRotateToAngle(Sheep(avatar));
+            CSimple__SetRotVelY(Sheep(avatar), 0.0f);
         }
         CMover* sheep = Sheep(avatar);
         if (!(sheep->ts->scriptFlags & SHEEP_SCRIPT_FLOATS)) {
@@ -368,8 +368,8 @@ void AvatarRoamSheep::OnBleat()
     U32 flags = this->flags;
     if (!(flags & SHEEP_IS_ON)) return;
     if (flags & SHEEP_LET_GO) return;
-    int sound = (int)(char*)this->sound;
-    if (!sound || !Sound__IsHandlePlaying(sound)) Sfx__Play3D("bleet_button", avatar, 1.0f, 1.0f, (int*)&this->sound);
+    int sound = this->sound;
+    if (!sound || !Sound__IsHandlePlaying(sound)) Sfx__Play3D("bleet_button", avatar, 1.0f, 1.0f, &this->sound);
 }
 
 static inline bool IsRemoved_SheepState(CActor* actor)

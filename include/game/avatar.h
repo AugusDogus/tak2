@@ -381,6 +381,7 @@ public:
         }
     }
 #ifdef UNIT_COPIES
+    // Dropped as well, a guess.
     void Dropped2() { headScale = 1.0f; headScaleSpeed = 0.0f; }
 #endif
     // Stands before SetBounds, otherwise the compiler does not inline it there.
@@ -407,6 +408,7 @@ public:
         }
     }
 #ifdef UNIT_COPIES
+    // Dropped as well, a guess.
     int Dropped3() { return health > 0.0f; }
 #endif
 };

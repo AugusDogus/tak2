@@ -90,7 +90,7 @@ AvatarState* AvatarModeZipline::Begin()
         direction *= 2.0f;
         ZeroVec(avatar->vel);
     }
-    effect = (char*)ParticleEmitter__Create("Zipline", &grip, 0, 0, 0, 0, 0, 0, -1);
+    effect = ParticleEmitter__Create("Zipline", &grip, 0, 0, 0, 0, 0, 0, -1);
     smokeDelay = 2.0f;
     if (avatar->camera->stack.CurrentId() == kFollowCam) {
         FollowCamera* camera = (FollowCamera*)CameraStack__Find(&gCameraMgr->stack, kFollowCam);
@@ -108,11 +108,11 @@ void AvatarModeZipline::End()
     AvatarModeZipline__LetGo(this);
     Sound__StopHandle(&sound);
     if (effect) {
-        ParticleEmitter__Kill((U32)effect);
+        ParticleEmitter__Kill(effect);
         effect = 0;
     }
     if (smokeEffect) {
-        ParticleEmitter__Kill((U32)smokeEffect);
+        ParticleEmitter__Kill(smokeEffect);
         smokeEffect = 0;
     }
     if (avatar->camera->stack.CurrentId() == kFollowCam) {
@@ -180,7 +180,7 @@ void AvatarModeZipline__AfterSteps(AvatarModeZipline* self)
     if (self->smokeDelay > 0.0f && (self->flags & ZIPLINE_FULL_SPEED)) {
         self->smokeDelay -= gTime.dt;
         if (!(self->smokeDelay > 0.0f))
-            self->smokeEffect = (char*)ParticleEmitter__Create("Zipline_Smoke", &self->grip, 0, 0, 0, 0, 0, 0, -1);
+            self->smokeEffect = ParticleEmitter__Create("Zipline_Smoke", &self->grip, 0, 0, 0, 0, 0, 0, -1);
     }
 }
 

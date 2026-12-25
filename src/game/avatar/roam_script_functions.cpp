@@ -101,12 +101,12 @@ void Footprint(AvatarModeRoam* self)
         }
         if (allowed) {
             if (feet & kLeftFoot) {
-                ((GroundDecalSet*)(char*)self->avatar->footprints)->model = self->avatar->leftFootprint;
-                GroundDecalSet__AddOnGround((GroundDecalSet*)self->avatar->footprints, &left, self->avatar->yaw * kRadToDeg);
+                self->avatar->footprints->model = self->avatar->leftFootprint;
+                GroundDecalSet__AddOnGround(self->avatar->footprints, &left, self->avatar->yaw * kRadToDeg);
             }
             if (feet & kRightFoot) {
-                ((GroundDecalSet*)(char*)self->avatar->footprints)->model = self->avatar->rightFootprint;
-                GroundDecalSet__AddOnGround((GroundDecalSet*)self->avatar->footprints, &right, self->avatar->yaw * kRadToDeg);
+                self->avatar->footprints->model = self->avatar->rightFootprint;
+                GroundDecalSet__AddOnGround(self->avatar->footprints, &right, self->avatar->yaw * kRadToDeg);
             }
         }
     }
