@@ -484,6 +484,58 @@ extern "C" {
 extern AvatarComboEntry gComboButtons[COMBO_LENGTH]; // the last buttons, newest first, for all avatars
 extern S32 kComboSwingThrow[2];                 // COMBO_THROW after COMBO_SWING
 extern S32 kComboSwingAction[2];                 // COMBO_ACTION after COMBO_SWING
+extern S32 kComboSwingAny[2];                    // any button after COMBO_SWING, not used
+}
+
+// What feet do on a surface, AvatarSurface::footEffectID. The names are those of the sounds in kWalkStepSounds.
+enum FootEffect {
+    FOOT_DEFAULT = 0,
+    FOOT_ICE,
+    FOOT_WATER,
+    FOOT_SAND,
+    FOOT_STONE,
+    FOOT_DIRT,
+    FOOT_HOT,
+    FOOT_GRASS,
+    FOOT_SLIPPERY,
+    FOOT_METAL,
+    FOOT_WOOD,
+    FOOT_SNOW,
+    FOOT_MUD,
+    FOOT_LEAFY,
+    FOOT_SLIPPERY_TIPPY,
+    FOOT_BRIDGE,
+    FOOT_MUSHROOM,
+    FOOT_FEATHER,
+    FOOT_WET_BEACH,
+    FOOT_MUCK,
+    FOOT_SWAMP,
+    NUM_FOOT_EFFECTS
+};
+
+// Volumes of the sounds on one kind of surface.
+struct SurfaceVolumes {
+    F32 unk_0;
+    F32 walk;
+    F32 run;
+    F32 unk_C;
+    F32 unk_10;
+};
+
+// Tables by FootEffect, in roam_mode.cpp.
+extern "C" {
+extern SurfaceVolumes kSurfaceStepVolumes[NUM_FOOT_EFFECTS];
+extern S32 kSurfaceTakesFootprints[NUM_FOOT_EFFECTS];       // not zero: footprints stay on it
+extern GP(const char) kWalkStepEffects[NUM_FOOT_EFFECTS];   // step effects, walking: the foot that touched down
+extern GP(const char) kWalkOtherFootEffects[NUM_FOOT_EFFECTS]; // the other foot
+extern GP(const char) kRunStepEffects[NUM_FOOT_EFFECTS];    // step effects, running: the foot that touched down
+extern GP(const char) kRunOtherFootEffects[NUM_FOOT_EFFECTS]; // the other foot
+extern GP(const char) kWalkStepSounds[NUM_FOOT_EFFECTS];    // sounds of steps, walking
+extern GP(const char) kRunStepSounds[NUM_FOOT_EFFECTS];     // running
+extern GP(const char) kLandSounds[NUM_FOOT_EFFECTS];        // landing
+extern GP(const char) kRollEffects[NUM_FOOT_EFFECTS];       // roll effects
+extern GP(const char) kLandEffects[NUM_FOOT_EFFECTS];       // landing effects
+extern GP(const char) kSlideEffects[NUM_FOOT_EFFECTS];      // slide effects
 }
 
 // Walking, jumping and fighting on foot.

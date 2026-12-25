@@ -10062,7 +10062,7 @@ address	name	origin	evidence
 803A15E8	gDinkyMenus	descriptive	table of the DinkyMenu by menu number
 803A2A38	gAlchemyIngredients	descriptive	10 animals, 10 minerals and 10 vegetables with model name and amount
 803A2BA0	gPowerLevelVoiceOvers	descriptive	voice-over for each new power level
-803A2BC4	gComboButtons	descriptive	the last attack buttons, newest first, 5 entries of 8 bytes (goes on into lbl_803A2BE4)
+803A2BC4	gComboButtons	descriptive	the last attack buttons, newest first, 5 entries of 8 bytes
 803A2BEC	kSurfaceStepVolumes	descriptive	volumes of the step sounds by foot effect of the surface
 803A2D90	kSurfaceTakesFootprints	descriptive	not zero: Footprint leaves a decal on this surface
 803A2DE4	kWalkStepEffects	descriptive	particles of the foot that touched down, walking
@@ -10593,6 +10593,7 @@ address	name	origin	evidence
 80405120	gAvatarSurfaceTypes	descriptive	
 80405124	kComboSwingThrow	descriptive	button combination COMBO_THROW after COMBO_SWING
 8040512C	kComboSwingAction	descriptive	button combination COMBO_ACTION after COMBO_SWING
+80405134	kComboSwingAny	descriptive	button combination COMBO_ANY after COMBO_SWING, not used
 8040513C	gAvatarSurfaces	descriptive	The AvatarSurface records of the pairs of avatar and level surface types
 80405140	gFlickFadeTime	descriptive	5: seconds in which a flick of the stick fades out (flea)
 80405144	gLastTouchedSurface	descriptive	Surface type of the last accepted contact of the float; alias in float_states.cpp

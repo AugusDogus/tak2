@@ -59,6 +59,13 @@ void SendEvent_RoamStandardAttacks(CEventDispatcher* events, int id, void* data,
 Task* StartTask(void (*run)(), int, int id, int priority, int stackSize, int argSize, int) asm("Task__Create");
 }
 
+extern "C" {
+AvatarComboEntry gComboButtons[COMBO_LENGTH] = { { COMBO_NONE, 0.0f } };
+S32 kComboSwingThrow[2] = { COMBO_THROW, COMBO_SWING };
+S32 kComboSwingAction[2] = { COMBO_ACTION, COMBO_SWING };
+S32 kComboSwingAny[2] = { COMBO_ANY, COMBO_SWING };
+}
+
 static inline int CurrentAnimationOf(CAvatar* avatar, int thread) { return (S16)ts_GetCurrentScript(avatar->ts, thread); }
 static inline int IsControlled(CAvatar* avatar) { return CAvatar__IsControlEnabled(avatar); }
 static inline int GetThwarkState(CAvatar* avatar) { return Avatar__GetThwarkState(avatar); }

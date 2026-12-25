@@ -9,6 +9,8 @@
 #include "game/inline/avatar_helpers.h"
 
 extern "C" {
+GP(AvatarSurfaceRecord) gAvatarSurfaces = 0;
+
 // These bind a member to a name in the variable file of the avatar and set the default. If notify is set, a change of the
 // value sends kEventSettingsChanged. If the avatar has no such file, only the default is set.
 void RegisterFloat_RoamTuning(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)

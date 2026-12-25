@@ -26,6 +26,88 @@ extern template struct LazyValue<AvatarModeRoam, RayHit>;
 extern template struct LazyValue<AvatarModeRoam, S32>;
 extern template struct LazyValue<AvatarModeRoam, F32>;
 
+extern "C" {
+// Tables by FootEffect.
+SurfaceVolumes kSurfaceStepVolumes[NUM_FOOT_EFFECTS] = {
+    { 0.3f, 0.3f, 0.3f, 0.3f, 0.3f },    // FOOT_DEFAULT
+    { 0.45f, 0.5f, 0.5f, 0.5f, 1.0f },    // FOOT_ICE
+    { 0.55f, 0.5f, 0.5f, 0.7f, 0.7f },    // FOOT_WATER
+    { 0.45f, 0.8f, 0.8f, 0.8f, 1.0f },    // FOOT_SAND
+    { 0.45f, 0.8f, 0.8f, 0.8f, 1.0f },    // FOOT_STONE
+    { 0.45f, 0.8f, 0.8f, 0.8f, 1.0f },    // FOOT_DIRT
+    { 0.45f, 0.8f, 0.8f, 0.8f, 1.0f },    // FOOT_HOT
+    { 0.45f, 0.8f, 0.8f, 0.8f, 1.0f },    // FOOT_GRASS
+    { 0.45f, 0.8f, 0.8f, 0.8f, 1.0f },    // FOOT_SLIPPERY
+    { 0.45f, 0.8f, 0.8f, 0.8f, 1.0f },    // FOOT_METAL
+    { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f },    // FOOT_WOOD
+    { 0.45f, 0.8f, 0.8f, 0.8f, 1.0f },    // FOOT_SNOW
+    { 0.45f, 0.8f, 0.8f, 0.8f, 1.0f },    // FOOT_MUD
+    { 0.3f, 0.3f, 0.3f, 0.3f, 0.3f },    // FOOT_LEAFY
+    { 0.3f, 0.3f, 0.3f, 0.3f, 0.3f },    // FOOT_SLIPPERY_TIPPY
+    { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f },    // FOOT_BRIDGE
+    { 0.5f, 0.5f, 0.5f, 0.5f, 0.5f },    // FOOT_MUSHROOM
+    { 0.3f, 0.3f, 0.3f, 0.3f, 0.3f },    // FOOT_FEATHER
+    { 0.3f, 0.3f, 0.3f, 0.3f, 0.3f },    // FOOT_WET_BEACH
+    { 0.45f, 0.8f, 0.8f, 0.8f, 1.0f },    // FOOT_MUCK
+    { 0.3f, 0.3f, 0.3f, 0.3f, 0.3f },    // FOOT_SWAMP
+};
+S32 kSurfaceTakesFootprints[NUM_FOOT_EFFECTS] = { 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1 };
+GP(const char) kWalkStepEffects[NUM_FOOT_EFFECTS] = {
+    "foot_dust_light", "snow_footfall", "foot_water", "foot_sand", "foot_dust_light", "foot_dust_light", "foot_hot",
+    "foot_grass", "foot_dust_light", "foot_dust_light", "foot_dust_light", "foot_dust_light", "mudstep", "LeafStep",
+    "foot_dust_light", "", "foot_mushroom", "chicken_feather", "foot_beach", "foot_muck_walk", "sogstep"
+};
+GP(const char) kWalkOtherFootEffects[NUM_FOOT_EFFECTS] = {
+    "foot_dust_light", "snow_footfall", "foot_water", "foot_sand", "foot_dust_light", "foot_dust_light", "foot_hot",
+    "foot_grass", "foot_dust_light", "foot_dust_light", "foot_dust_light", "foot_dust_light", "mudstep", "LeafStep",
+    "foot_dust_light", "", "foot_mushroom", "chicken_feather", "foot_beach", "foot_muck_walk", "sogstep"
+};
+GP(const char) kRunStepEffects[NUM_FOOT_EFFECTS] = {
+    "foot_dust_light", "snow_footfall", "foot_water", "foot_sand", "foot_dust_light", "foot_dust_light", "foot_hot",
+    "foot_grass", "foot_dust_light", "foot_dust_light", "foot_dust_light", "foot_dust_light", "mudstep", "LeafRun",
+    "foot_dust_light", "", "foot_mushroom", "chicken_feather", "foot_beach", "foot_muck_run", "sogstep"
+};
+GP(const char) kRunOtherFootEffects[NUM_FOOT_EFFECTS] = {
+    "foot_dust_light", "snow_footfall", "foot_water", "foot_sand", "foot_dust_light", "foot_dust_light", "foot_hot",
+    "foot_grass", "foot_dust_light", "foot_dust_light", "foot_dust_light", "foot_dust_light", "mudstep", "LeafRun",
+    "foot_dust_light", "", "foot_mushroom", "chicken_feather", "foot_beach", "foot_muck_run", "sogstep"
+};
+GP(const char) kWalkStepSounds[NUM_FOOT_EFFECTS] = {
+    "walk_default", "walk_ice", "walk_water", "walk_sand", "walk_stone", "walk_dirt", "walk_hot", "walk_grass",
+    "walk_slippery", "walk_metal", "walk_wood", "walk_snow", "walk_mud", "walk_leafy", "walk_slippery_tippy", "walk_bridge",
+    "walk_mushroom", "walk_feather", "walk_wetbeach", "walk_muck", "walk_swamp"
+};
+GP(const char) kRunStepSounds[NUM_FOOT_EFFECTS] = {
+    "run_default", "run_ice", "run_water", "run_sand", "run_stone", "run_dirt", "run_hot", "run_grass", "run_slippery",
+    "run_metal", "run_wood", "run_snow", "run_mud", "run_leafy", "run_slippery_tippy", "run_bridge", "run_mushroom",
+    "run_feather", "run_wetbeach", "run_muck", "run_swamp"
+};
+GP(const char) kLandSounds[NUM_FOOT_EFFECTS] = {
+    "land_default", "land_ice", "land_water", "land_sand", "land_stone", "land_dirt", "land_hot", "land_grass",
+    "land_slippery", "land_metal", "land_wood", "land_snow", "land_mud", "land_leafy", "land_slippery_tippy", "land_bridge",
+    "land_mushroom", "land_feather", "land_wetbeach", "land_muck", "land_swamp"
+};
+GP(const char) kRollEffects[NUM_FOOT_EFFECTS] = {
+    "Dive_dust_light", "Dive_Snow", "Dive_water", "Dive_dust_light", "Dive_dust_light", "Dive_dust_light", "Dive_hot",
+    "Dive_grass", "Dive_dust_light", "Dive_dust_light", "Dive_dust_light", "Dive_dust_light", "Dive_dust_light", "Dive_Grass",
+    "Dive_dust_light", "", "Dive_mushroom", "chicken_feather", "Dive_water", "Dive_dust_light", "Dive_dust_light"
+};
+GP(const char) kLandEffects[NUM_FOOT_EFFECTS] = {
+    "BodyThump", "BodyFall_Snow", "splashTak", "BodyThump", "BodyThump", "BodyThump", "", "BodyFall_Grass", "", "",
+    "BodyThump", "BodyFall_Snow", "", "", "BodyThump", "", "", "", "", "", ""
+};
+GP(const char) kSlideEffects[NUM_FOOT_EFFECTS] = {
+    "Dive_dust_light", "Dive_Snow", "Dive_water", "Dive_dust_light", "Dive_dust_light", "Dive_dust_light", "Dive_hot",
+    "Dive_grass", "Dive_dust_light", "Dive_dust_light", "Dive_dust_light", "Dive_dust_light", "Dive_dust_light", "LeafLand",
+    "Dive_dust_light", "", "Dive_mushroom", "chicken_feather", "Dive_water", "Dive_dust_light", "Dive_dust_light"
+};
+// Not used by any code. The meaning is unknown: every three entries have the same value.
+F32 lbl_803A312C[21] = {
+    1.0f, 1.0f, 1.0f, 0.9f, 0.9f, 0.9f, 0.8f, 0.8f, 0.8f, 0.7f, 0.7f, 0.7f, 0.6f, 0.6f, 0.6f, 0.5f, 0.5f, 0.5f, 0.4f, 0.4f,
+    0.4f
+};
+}
+
 // The state that becomes current in the next frame.
 static inline void SetNextState(AvatarModeRoam* self, AvatarRoamState* state) { self->next = state; }
 
@@ -190,6 +272,17 @@ void AvatarModeRoam__StartCarry(AvatarModeRoam* self)
     PutAwayHandItem(self->avatar->inventory, 0);
     SetNextState(self, &self->carry);
 }
+
+#ifdef WHOLE_UNIT
+// A function that retail's linker dropped, only its constant 0 is left. Nothing starts the web state any more, so it can have
+// been the one that did; the code is a guess after its two neighbours.
+void AvatarModeRoam__Dropped(AvatarModeRoam* self)
+{
+    HintTable__Show(&gGame->hints, 0, 0.0f, 0);
+    PutAwayHandItem(self->avatar->inventory, 0);
+    SetNextState(self, &self->web);
+}
+#endif
 
 void AvatarModeRoam__StartFlea(AvatarModeRoam* self)
 {

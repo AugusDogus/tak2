@@ -175,4 +175,7 @@ static inline bool SameSign(float a, float b)
     return a > 0.0f && b > 0.0f;
 }
 
+// Names a step of the movement for a debug output that is gone. Only the texts are left in the game.
+static inline void TraceMovement(const char* step) {}
+
 #endif

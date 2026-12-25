@@ -8,22 +8,8 @@
 #include "game/simple.h"
 #include "game/inline/helpers.h"
 
-// Volumes of the sounds on one surface type.
-struct SurfaceVolumes {
-    F32 unk_0;
-    F32 walk;
-    F32 run;
-    F32 unk_C;
-    F32 unk_10;
-};
-
 extern "C" {
 extern char PooledListChunk__vtable[];                 // vtable of PooledListChunk
-// Tables by avatar surface type, the result of AvatarRoamTuning__GetFootEffect.
-extern SurfaceVolumes kSurfaceStepVolumes[21];
-extern GP(const char) kWalkStepSounds[21];     // sounds of steps, walking
-extern GP(const char) kRunStepSounds[21];     // running
-extern GP(const char) kLandSounds[21];     // landing
 }
 
 static inline int NumSamples(const AvatarRoamTuning& tuning) { return tuning.NumSurfaceSamples; }

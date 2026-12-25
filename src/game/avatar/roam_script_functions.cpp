@@ -11,19 +11,6 @@
 #include "game/simple.h"
 #include "game/world.h"
 
-extern "C" {
-// Tables by avatar surface type, the result of AvatarRoamTuning__GetFootEffect.
-extern S32 kSurfaceTakesFootprints[21];                // not zero: footprints stay on it
-extern GP(const char) kWalkStepEffects[21];     // step effects, walking: the foot that touched down
-extern GP(const char) kWalkOtherFootEffects[21];     // the other foot
-extern GP(const char) kRunStepEffects[21];     // step effects, running: the foot that touched down
-extern GP(const char) kRunOtherFootEffects[21];     // the other foot
-extern GP(const char) kRollEffects[21];     // roll effects
-extern GP(const char) kLandEffects[21];     // landing effects
-extern GP(const char) kSlideEffects[21];     // slide effects
-
-}
-
 // Feet in the arguments of the scripts.
 enum {
     kLeftFoot = 1,

@@ -334,7 +334,10 @@ void AvatarModeRoam__YawWithGround(AvatarModeRoam* self, F32 yaw, F32 groundTurn
 void AvatarModeRoam__PushOnGround(AvatarModeRoam* self, F32 dt, Vec3f* direction, Vec3f* normal, Vec3f* move, F32 timeConstant)
 {
     self->push = *direction;
-    SetY(self->push, (-(self->push.x * normal->x) - Z(self->push) * normal->z) / normal->y);
+    float rise = 0.0f;
+    rise -= self->push.x * normal->x;
+    rise -= Z(self->push) * normal->z;
+    SetY(self->push, rise / normal->y);
     NormFast(self->push);
     float sum = dt + timeConstant;
     if (!IsZero(sum, 1.0f)) {
@@ -348,6 +351,7 @@ void AvatarModeRoam__PushOnGround(AvatarModeRoam* self, F32 dt, Vec3f* direction
 // place to which the ground has taken the avatar.
 void AvatarModeRoam__StepOnGround(AvatarModeRoam* self, F32 dt, Vec3f* normal, Vec3f* move, Vec3f* pos, Vec3f* step)
 {
+    TraceMovement("Translation On Ground");
     float half = dt * 0.5f;
     Vec3f mean = (self->push + *move) * half;
     Vec3f force(0.0f, self->avatar->tuning.Gravity, 0.0f);
@@ -393,6 +397,7 @@ void AvatarModeRoam__PushInAir(AvatarModeRoam* self, F32 dt, Vec3f* direction) {
 void AvatarModeRoam__StepInAir(AvatarModeRoam* self, Vec3f* step, F32 dt, F32 timeConstant)
 {
     F32 drop, speed, acceleration;
+    TraceMovement("Translation In Air");
     speed = self->avatar->vel.y;
     AvatarModeRoam__AirStepY(self, &drop, &speed, &acceleration, dt);
     step->y = drop;
@@ -874,6 +879,7 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
         }
         if (best.normal.y < self->maxSlopeCos) {
             // A wall: stop there and take away the velocity into it.
+            TraceMovement("Hit Step");
             if (best.normal.y > 0.0f) {
                 float up = self->tuning.form->StepHeight * best.normal.y;
                 best.t += up / DotTemp(best.normal, left);
@@ -905,6 +911,7 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
             break;
         }
         // Ground that is not too steep: go there, and on along it with the rest of the step.
+        TraceMovement("Hit Slope");
         float rest = 1.0f - best.t;
         Advance(at, left * best.t);
         at.y = (Dot(best.normal, best.pos) - at.x * best.normal.x - at.z * best.normal.z) / best.normal.y;
@@ -927,6 +934,7 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
         float oldSpeed = Self(self->avatar->vel).y;
         if (best.actor != self->ground) {
             // The speed at the height of the ground instead of the end of the step.
+            TraceMovement("Energy Adjust");
             Self(self->avatar->vel).y =
                 oldSpeed * oldSpeed - 2.0f * self->avatar->tuning.Gravity * (Self(self->groundPos).y - oldY + self->footLift);
             if (Self(self->avatar->vel).y < 0.0f) Self(self->avatar->vel).y = 0.0f;
@@ -942,6 +950,7 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
         if (standing) over = leaving - AvatarRoamTuning__GetEscapeVelocity(&self->tuning, best.surface);
         else over = rel.y - 0.01f;
         if (over > 0.0f) {
+            TraceMovement("Escape");
             self->heightAboveGround = 0.0f;
             found = 0;
             Self(self->groundPos).y = oldY;
@@ -955,6 +964,7 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
         AvatarModeRoam__SetGround(self, 0);
     }
     if (found) {
+        TraceMovement("Found Support");
         AvatarModeRoam__SetGroundPlane(self, &best);
         float vertical = rel.y - leaving / self->groundNormal.Ref().y;
         if (vertical <= 1e-5f || stopped) {
@@ -996,6 +1006,7 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
         self->groundHeight =
             Dot(self->groundNormal, best.pos - corner) / Self(self->groundNormal).y + self->tuning.form->StepHeight;
     } else {
+        TraceMovement("No Support");
         self->onGround = 0;
         self->groundHeight = self->tuning.form->StepHeight;
     }

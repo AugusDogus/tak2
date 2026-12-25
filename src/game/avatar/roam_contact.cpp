@@ -262,6 +262,7 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
     self->avatar->pos = self->groundPos;
     Self(self->avatar->pos).y -= self->footLift;
     self->avatar->OnMoved();
+    TraceMovement("Displace");
     Vec3f otherVel;
     if (IsType(other, kClass_Protagonist)) {
         otherVel = other->collision->GetPointVelocity(point);
@@ -301,6 +302,7 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
         if (self->onGround) rise = vn - AvatarRoamTuning__GetEscapeVelocity(&self->tuning, hit.surface);
         else rise = vel.y;
         if (!(rise > 0.0f) || self->onGround) {
+            TraceMovement("Respond Support");
             AvatarModeRoam__SetGroundPlane(self, &hit);
             float up = vel.y - vn / Y(self->groundNormal);
             if (!(up > 1e-5f)) {
@@ -320,12 +322,14 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
             self->avatar->pos = self->groundPos;
             Self(self->avatar->pos).y -= self->footLift;
         } else {
+            TraceMovement("Respond Escape");
             pos.y = y;
             AvatarModeRoam__SetGround(self, 0);
             self->heightAboveGround = 0.0f;
             self->onGround = 0;
         }
     } else {
+        TraceMovement("Respond No Support");
         if (normal.y > 0.8f) {
             // On top of something that is no ground: slide off.
             Vec3f dir;
@@ -348,26 +352,30 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
     return result;
 }
 
-// The avatar touches an actor: creatures and catapults get event 0x14, and what can be ridden becomes the mount. The texts are
-// made for a debug output that is gone.
+// The avatar touches an actor: creatures and catapults get event 0x14, and what can be ridden becomes the mount.
 void AvatarModeRoam__Touch(AvatarModeRoam* self, CActor* other, Contact* contact)
 {
     if (other->category.Only(kLayer00000004).v == 0) SetScriptVar(self->avatar, "rollHitWall", 1, 0);
-    if (!IsType(other, kClass_Actor)) return;
-    if (IsDying(other)) {
+    if (IsType(other, kClass_Actor)) {
+        if (IsDying(other)) {
+            char text[0x100];
+            sprintf(text, "Reject %s who is dying", ModelName(other));
+            TraceMovement(text);
+            return;
+        }
+        if (IsType(other, kClass_Simple)) {
+            SendEvent_RoamContact(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, self, (CSimple*)other);
+            if (IsType(other, kClass_Mover)) SetMount(self->avatar, other);
+        } else if (IsType(other, kClass_Catapult)) {
+            SendEvent_RoamContact(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, self, (CCatapult*)other);
+            SetMount(self->avatar, other);
+        }
         char text[0x100];
-        sprintf(text, "Reject %s who is dying", ModelName(other));
-        return;
+        sprintf(text, "Accept %s", ModelName(other));
+        TraceMovement(text);
+    } else {
+        TraceMovement("Accept Terrain");
     }
-    if (IsType(other, kClass_Simple)) {
-        SendEvent_RoamContact(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, self, (CSimple*)other);
-        if (IsType(other, kClass_Mover)) SetMount(self->avatar, other);
-    } else if (IsType(other, kClass_Catapult)) {
-        SendEvent_RoamContact(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, self, (CCatapult*)other);
-        SetMount(self->avatar, other);
-    }
-    char text[0x100];
-    sprintf(text, "Accept %s", ModelName(other));
 }
 
 // Treats the avatar as standing, on nothing in particular.
@@ -394,9 +402,8 @@ void AvatarModeRoam__HitByMagicSphere(AvatarModeRoam* self)
     } else if (__builtin_fabsf(scale - 1.5f) < e) {
         avatar->headScaleRest = 2.0f;
     } else if (__builtin_fabsf(scale - 2.0f) < e) {
-        float change = -500.0f;
         avatar->headScaleRest = 3.0f;
-        CAvatar__AdjustHealth(self->avatar, change);
+        CAvatar__AdjustHealth(self->avatar, -500.0f);
     }
 }
 // Yaw of math/geom.h in one function: the nested one gives other registers.
