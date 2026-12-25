@@ -1459,7 +1459,7 @@ public:
     F32 eggCooldown;                    // 0x1C0
     U32 flags;                          // 0x1C4
     S32 unk_1C8;                        // 0x1C8, 0, only saved and loaded
-    GP(char) effect;                    // 0x1CC
+    U32 effect;                         // 0x1CC, id of an Emitter
     U8 savedFootBones[4];               // 0x1D0, feet and toes of the avatar from before the form, put back at its end
 
     AvatarRoamChicken(CAvatar* avatar, AvatarModeRoam* mode); // 0x8015C798
@@ -1493,7 +1493,7 @@ public:
     F32 flapTimeLeft;                   // 0x128
     S32 flapPressed;                    // 0x12C
     S32 centred;                        // 0x130, on the axis of the updraft
-    U32 effect;                         // 0x134
+    U32 effect;                         // 0x134, id of an Emitter
     F32 ChickenUpdraftFlapTime;         // 0x138
     F32 ChickenUpdraftSpeedStep;        // 0x13C
     F32 ChickenUpdraftOvershootSpeed;   // 0x140
