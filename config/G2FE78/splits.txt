@@ -12738,6 +12738,18 @@ dolphin/ai/ai.c:
 	.bss        start:0x803D33F0 end:0x803D3420
 	.sdata      start:0x804055A0 end:0x804055A8
 	.sbss       start:0x80405EB0 end:0x80405F00
+dolphin/dvd/dvdfs.c:
+	.text       start:0x8019E060 end:0x8019E988
+	.data       start:0x803A5668 end:0x803A5A58
+	.sdata      start:0x804054A0 end:0x804054A8
+	.sbss       start:0x80405D18 end:0x80405D38
+
+dolphin/dvd/dvd.c:
+	.text       start:0x8019E988 end:0x801A120C
+	.data       start:0x803A5A58 end:0x803A5BD8
+	.bss        start:0x803D2DA0 end:0x803D2E38
+	.sdata      start:0x804054A8 end:0x804054C8
+	.sbss       start:0x80405D38 end:0x80405D90
 
 game/fn_801AA348.cpp:
 	.text       start:0x801AA348 end:0x801AA34C
