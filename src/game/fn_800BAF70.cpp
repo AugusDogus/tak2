@@ -38,75 +38,85 @@
 // ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92105bf8=0x92200000,a1+0x80=0x92300000,0x923000f0=0x92310000,0x803D5280=0x41200000,0x803D527C=0x41200000,a1+0x960=0,a1+0x934=3,0x922001b8=0x19,a1+0x918=0x3f800000,a1+0x838=0x41200000,0x92310008=0x900,a1+0x968=0x41300000
 // ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92105bf8=0x92200000,a1+0x80=0x92300000,0x923000f0=0x92310000,0x803D5280=0x41200000,0x803D527C=0x41200000,a1+0x960=1,a1+0x934=5,0x922001b8=0x19,a1+0x918=0x3f800000,a1+0x838=0x41200000,0x92310008=0x900,a1+0x968=0x41300000
 // ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92105bf8=0x92200000,a1+0x80=0x92300000,0x923000f0=0x92310000,0x803D5280=0x41200000,0x803D527C=0x41200000,a1+0x960=0,a1+0x934=2,0x922001b8=0x1a,a1+0x918=0x42c80000,a1+0x838=0x41200000,0x92310008=0x900,a1+0x968=0x41100000 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
+struct AnimState { char p0[0xa]; S16 id; };
+struct Model { char p0[0xf0]; GP(AnimState) st; char pf4[0x104 - 0xf4]; U32 flags; };
+struct Inventory { char p0[0x1b8]; S32 item; int HasItem() { int r = 1; if (item == 0) r = 0; return r; } };
+struct Player { char p0[0x5bf8]; GP(Inventory) inv; };
+struct Creature {
+    char p0[0x34]; Vec3f pos; char p40[0x24]; Vec3f vel;     // +0x64
+    char p70[0x10]; GP(Model) model;
+    char p84[0x500 - 0x84]; S32 f500;
+    char p504[0x838 - 0x504]; F32 range;
+    char p83c[0x908 - 0x83c]; GP(Player) target;
+    char p90c[0xc]; F32 dist;
+    char p91c[0x934 - 0x91c]; S32 phase;
+    char p938[0x960 - 0x938]; S32 busy; F32 busyStart; F32 timeout;
+    char p96c[0xa20 - 0x96c]; S32 moveOn;
+    int Anim() { return model->st->id; }
+};
+struct Clock { char p0[0x1c]; F32 dt; F32 time; F32 real; };
 extern "C" {
-extern F32 lbl_803D5278, lbl_803D527C, lbl_803D5280;   // frame time, game time, real time
-void fn_800B65C8(char*, int);            // set state
-void fn_800B6808(char*, int);            // set action
-void fn_800D7AF4(char*, float, float, float, float);
-void fn_801E8AE8(char*, float);
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
+extern Clock lbl_803D525C;               // frame time, game time, real time
+void fn_800B65C8(Creature*, int);            // set state
+void fn_800B6808(Creature*, int);            // set action
+void fn_800D7AF4(Creature*, float, float, float, float);
+void fn_801E8AE8(Creature*, float);
+int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
 }
-static inline void Vel(char* p, float y)
-{
-    F(F32, p, 0x64) = 0.0f;
-    F(F32, p, 0x6c) = 0.0f;
-    F(F32, p, 0x68) = y;
-}
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline float Y(const Vec3f& v) { return v.y; }
 // Enemy "pop out of the ground" state: phase 0 waits (still) until the player (p+0x908) is within p+0x838 and not
 // busy with an item other than 0x18..0x1a, then plays the emerge animation (if lying in animation 0x900, else goes
 // to state 2); phase 1 jumps up at 16 with its landing shadow set up; while the phase-3 animation runs the jump
 // decelerates by 30 per second; phase 3 stops and waits one second; phase 5 then goes to state 2.
-extern "C" void fn_800BAF70(char* p)
+extern "C" void fn_800BAF70(Creature* p)
 {
-    F(S32, p, 0xa20) = 0;
+    Vec3f v(0.0f, 0.0f, 0.0f);
+    p->moveOn = 0;
     fn_801E8AE8(p, 0.0f);
-    if (F(S32, p, 0x960) != 0) {
-        if (F(S32, p, 0x934) == 3)
-            Vel(p, F(F32, p, 0x68) - lbl_803D5278 * 30.0f);
+    if (p->busy != 0) {
+        if (p->phase == 3) {
+            v.Set(0.0f, Y(p->vel) - lbl_803D525C.dt * 30.0f, 0.0f);
+            p->vel = v;
+        }
         return;
     }
-    switch (F(S32, p, 0x934)) {
+    switch (p->phase) {
     case 0: {
-        Vel(p, 0.0f);
-        int item = F(S32, F(GP(char), F(GP(char), p, 0x908), 0x5bf8), 0x1b8);
-        if (item != 0 && item != 0x18 && item != 0x19 && item != 0x1a)
-            break;
-        if (OGe(F(F32, p, 0x918), F(F32, p, 0x838)))
-            break;
-        if (F(S16, F(GP(char), F(GP(char), p, 0x80), 0xf0), 0xa) == 0x900) {
-            fn_8023B8C8(p, 0xa00, 0, 0, 0);
-            F(S32, p, 0x960) = 1;
-            F(F32, p, 0x964) = lbl_803D527C;
-            fn_800B6808(p, 1);
-        } else {
-            fn_800B65C8(p, 2);
+        p->vel = v;
+        Inventory* inv = p->target->inv;
+        if (inv->HasItem() && inv->item != 0x18 && inv->item != 0x19 && inv->item != 0x1a) return;
+        if (!(p->dist >= p->range)) {
+            if (p->Anim() == 0x900) {
+                fn_8023B8C8(p, 0xa00, 0, 0, 0);
+                p->busy = 1;
+                p->busyStart = lbl_803D525C.time;
+                fn_800B6808(p, 1);
+            } else {
+                fn_800B65C8(p, 2);
+            }
         }
         break;
     }
-    case 1: {
+    case 1:
         fn_800D7AF4(p, 1.0f, 1.0f, 1.0f, -100.0f);
-        F(S32, p, 0x500) = 0;
-        char* m = F(GP(char), p, 0x80);
-        F(U32, m, 0x104) = F(U32, m, 0x104) & ~0x10000000u;
-        Vel(p, 16.0f);
-        F(S32, p, 0x960) = 1;
-        F(F32, p, 0x964) = lbl_803D527C;
+        p->f500 = 0;
+        p->model->flags &= ~0x10000000;
+        SetY(v, 16.0f);
+        p->vel = v;
+        p->busy = 1;
+        p->busyStart = lbl_803D525C.time;
         fn_800B6808(p, 3);
         break;
-    }
     case 3:
-        Vel(p, 0.0f);
-        F(F32, p, 0x968) = lbl_803D5280 + 1.0f;
+        p->vel = v;
+        p->timeout = lbl_803D525C.real + 1.0f;
         fn_800B6808(p, 5);
         break;
     case 5:
-        if (!OGe(F(F32, p, 0x968), lbl_803D5280))
-            fn_800B65C8(p, 2);
-        break;
-    default:
+        if (!(p->timeout >= lbl_803D525C.real)) fn_800B65C8(p, 2);
         break;
     }
 }

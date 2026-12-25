@@ -1,102 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern const F32 lbl_803D527C;                 // game time
-extern F32 lbl_803D613C[3];              // zero vector
-extern char lbl_8034B96C[];              // "head"
-extern char lbl_8035C900[];              // "GotSpirit"
-extern char lbl_8035C90C[];              // "shaman_explode"
-void fn_800B6808(char*, int);            // set action
-void fn_800D0928(char*);
-void fn_800D0D1C(char*);
-void fn_800D16B4(char*, float);
-void fn_800D2E30(char*, float);
-int fn_800D8010(void*, int);
-void fn_800DA1F0(char*, char*);
-int fn_800DA568(char*, int, int);
-float fn_8018CF54(float);                // sqrt
-void fn_801C0BA4(const char*, char*, void*);
-void fn_8020B644(char*);
-void fn_8023AF58(void*, float);
-int fn_8023B99C(char*, const char*);     // bone index
-Vec3f fn_8023BE98(void*, int);
-void fn_80252418(char*);
-void fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
-}
-struct Actor30 { char pad[0x30]; VS8(a) VS3(b) virtual void Slot11(int); };
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Shaman hit: leaves its group (o+0xa7c), "GotSpirit" effect at the head, thrown 2.5 away from the hit (o+0xa54)
-// with 5 up; on landing (action 1) "shaman_explode", stop, optionally snap to o+0xa84; 2 seconds later (action 5)
-// it leaves the state once the group's counts allow it.
-extern "C" void fn_800C86B0(char* o)
-{
-    if (F(S32, o, 0x960) != 0)
-        return;
-    switch (F(S32, o, 0x934)) {
-    case 0: {
-        if (F(GP(char), o, 0xa7c) != 0)
-            fn_800DA1F0(F(GP(char), o, 0xa7c), o);
-        fn_800D0D1C(o);
-        fn_8020B644(o);
-        Vec3f bp = fn_8023BE98(o, fn_8023B99C(o, lbl_8034B96C));
-        PORT_TEMP(Vec3f, pos)(bp.x, bp.y, bp.z);
-        fn_8028D774(lbl_8035C900, &pos, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-        float dx = F(F32, o, 0x34) - F(F32, o, 0xa54), dy = F(F32, o, 0x38) - F(F32, o, 0xa58), dz = F(F32, o, 0x3c) - F(F32, o, 0xa5c);
-        float inv = 1.0f / fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-        float vx = Mulf(dx, inv) * 2.5f, vz = Mulf(dz, inv) * 2.5f;
-        F(F32, o, 0x64) = vx;
-        F(F32, o, 0x68) = 5.0f;
-        F(F32, o, 0x6c) = vz;
-        F(F32, o, 0x890) = lbl_803D527C + 2.0f;
-        fn_800B6808(o, 1);
-        if (F(U32, o, 0x974) & 1) {
-            fn_800B6808(o, 5);
-            F(F32, o, 0x64) = lbl_803D613C[0];
-            F(F32, o, 0x6c) = lbl_803D613C[2];
-            F(F32, o, 0x68) = lbl_803D613C[1];
-            F(S32, o, 0x960) = 0;
-        }
-        break;
-    }
-    case 1:
-        ((Actor30*)o)->Slot11(1);
-        fn_800D0928(o);
-        fn_801C0BA4(lbl_8035C90C, o, 0);
-        fn_800D16B4(o, 1.0f);
-        fn_80252418(o);
-        F(F32, o, 0x64) = 0.0f;
-        F(F32, o, 0x6c) = 0.0f;
-        F(F32, o, 0x68) = 0.0f;
-        if (!OLe(F(F32, o, 0x58c), 0.1f)) {
-            F(U32, o, 0x34) = F(U32, o, 0xa84);
-            F(U32, o, 0x3c) = F(U32, o, 0xa8c);
-            F(U32, o, 0x38) = F(U32, o, 0xa88);
-        }
-        fn_800B6808(o, 5);
-        break;
-    case 5:
-        if (!OGe(F(F32, o, 0x890), lbl_803D527C)) {
-            if (F(GP(char), o, 0xa7c) != 0) {
-                S32 a = fn_800D8010(F(GP(char), o, 0xa7c), 2);
-                S32 b = fn_800DA568(F(GP(char), o, 0xa7c), 5, 2);
-                if ((S32)((U32)a - (U32)b) > 0)
-                    break;
-            }
-            fn_800D2E30(o, 1.0f);
-            fn_8023AF58(o, 0.0f);
-        }
-        break;
-    default:
-        break;
-    }
-}
 // ppcdiff-run: PPC_RET=fn_800D8010=3,fn_800DA568=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa7c=0x92600000,a1+0x974=1,0x803D527C=0x41200000,a1+0x890=0x41300000,a1+0x58c=0x00000000,0x803D613C=0,0x803D6140=0,0x803D6144=0,a1+0x34=0x3f93c031,a1+0x38=0xc0042904,a1+0x3c=0x409b3cef,a1+0xa54=0x4044d312,a1+0xa58=0x408ed929,a1+0xa5c=0x405bd550,a1+0xa84=0x40070e59,a1+0xa88=0x4002b099,a1+0xa8c=0x3fdce461
 // ppcdiff-run: PPC_RET=fn_800D8010=1,fn_800DA568=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0xa7c=0x92600000,a1+0x974=1,0x803D527C=0x41200000,a1+0x890=0x41100000,a1+0x58c=0x00000000,0x803D613C=0,0x803D6140=0,0x803D6144=0,a1+0x34=0x3f859d81,a1+0x38=0xc00061ff,a1+0x3c=0xbff3ff1d,a1+0xa54=0xbf0fa6de,a1+0xa58=0x4071c958,a1+0xa5c=0xc096c955,a1+0xa84=0x407ac949,a1+0xa88=0x3fce3030,a1+0xa8c=0x402d7be9
 // ppcdiff-run: PPC_RET=fn_800D8010=1,fn_800DA568=3 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0xa7c=0x92600000,a1+0x974=1,0x803D527C=0x41200000,a1+0x890=0x41100000,a1+0x58c=0x3f000000,0x803D613C=0,0x803D6140=0,0x803D6144=0,a1+0x34=0xc04f687a,a1+0x38=0x40665dae,a1+0x3c=0x403d7c59,a1+0xa54=0xc065e044,a1+0xa58=0xbe393440,a1+0xa5c=0x403599e0,a1+0xa84=0x3e44ca4e,a1+0xa88=0x40886378,a1+0xa8c=0xbeb4fd53
@@ -121,3 +22,107 @@ extern "C" void fn_800C86B0(char* o)
 // ppcdiff-run: PPC_RET=fn_800D8010=3,fn_800DA568=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa7c=0x92600000,a1+0x974=0,0x803D527C=0x41200000,a1+0x890=0x41100000,a1+0x58c=0x3f000000,0x803D613C=0,0x803D6140=0,0x803D6144=0,a1+0x34=0x40041ac9,a1+0x38=0xc0050b12,a1+0x3c=0xc08045c5,a1+0xa54=0xc08db75a,a1+0xa58=0xc0963309,a1+0xa5c=0xc03fd873,a1+0xa84=0xc03b8f78,a1+0xa88=0x40698386,a1+0xa8c=0x40030aa8
 // ppcdiff-run: PPC_RET=fn_800D8010=3,fn_800DA568=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0xa7c=0x92600000,a1+0x974=1,0x803D527C=0x41200000,a1+0x890=0x41300000,a1+0x58c=0x3f000000,0x803D613C=0,0x803D6140=0,0x803D6144=0,a1+0x34=0x3fb0ecd1,a1+0x38=0x404cd956,a1+0x3c=0xc01d2886,a1+0xa54=0xbffb49ee,a1+0xa58=0xc09cc6f7,a1+0xa5c=0x4078bd09,a1+0xa84=0xc09f5a36,a1+0xa88=0xc04456f9,a1+0xa8c=0x40364c5c
 // ppcdiff-run: PPC_RET=fn_800D8010=3,fn_800DA568=3 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=1,a1+0x934=5,a1+0xa7c=0x92600000,a1+0x974=0,0x803D527C=0x41200000,a1+0x890=0x41100000,a1+0x58c=0x3f000000,0x803D613C=0,0x803D6140=0,0x803D6144=0,a1+0x34=0xc08ef6cd,a1+0x38=0x3f8e9bf7,a1+0x3c=0xbf89570c,a1+0xa54=0x3f316ae7,a1+0xa58=0xc080f8e5,a1+0xa5c=0xbf99efa3,a1+0xa84=0x40607204,a1+0xa88=0xc02656f4,a1+0xa8c=0x401d7895
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Model { char p0[2]; U16 flags; char p4[0x100]; U32 f104; char p108[4]; };
+struct Slots { char pad[0x30]; VS8(a) VS3(b) virtual void S11(int); VS5(c) virtual void S17(); VS2(d) virtual void S20(); };   // virtuals of Creature and Player
+struct Player { char p0[0x80]; GP(Model) model; char p84[0x6364 - 0x84]; S32 grabbed; char p6368[0x1cc]; F32 speedX, speedZ; };
+struct Hit { GP(char) from; char p4[0x18]; Vec3f pos; char p28[0x1c]; };
+struct Creature {
+    char p0[0x28]; S32 f28; char p2c[8];
+    Vec3f pos; Mtx33 rot; Vec3f vel;              // +0x34
+    char p70[0x10]; GP(Model) model;              // +0x80
+    char p84[0x24c - 0x84]; S32 f24c, f250;
+    char p254[0x374 - 0x254]; S32 f374, f378;
+    char p37c[0x500 - 0x37c]; S32 f500;
+    char p504[0x534 - 0x504]; F32 gravity;        // +0x534
+    char p538[0x58c - 0x538]; F32 f58c;
+    char p590[0x890 - 0x590]; F32 until;          // +0x890
+    S32 pieces; char p898[4]; GP(Creature) piece[5];   // +0x894
+    char p8b0[0x8dc - 0x8b0]; GP(void) effect;    // +0x8dc
+    char p8e0[8]; S32 sound, sound2;              // +0x8e8
+    char p8f0[0x904 - 0x8f0]; S32 holding; GP(Player) target; Vec3f goal;   // +0x904
+    char p918[4]; F32 yaw; char p920[0xc]; S32 prevState, f930, phase;      // +0x91c
+    char p938[0x948 - 0x938]; F32 f948;
+    char p94c[0x960 - 0x94c]; S32 busy; F32 since;     // +0x960
+    char p968[0xc]; U32 flags; char p978[0x18]; GP(void) trail[5];   // +0x974, +0x990
+    char p9a4[0xa24 - 0x9a4]; S32 fa24, fa28; F32 fa2c, fa30, fa34;
+    Hit hit; GP(char) group; char pa80[4]; Vec3f home;   // +0xa38, +0xa7c, +0xa84
+    const Vec3f& Pos() const { return pos; }
+};
+extern "C" {
+extern F32 lbl_803D527C[];               // game time
+void fn_800B6808(Creature*, int);        // set action
+void fn_800D0928(Creature*);
+int fn_801C0BFC(const char*, const Vec3f*, int);   // sound at position
+void fn_8023AF58(Creature*, float);
+int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
+int fn_8028D774(const char*, const Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+extern Vec3f lbl_803D613C;               // zero vector
+void fn_800D0D1C(Creature*);
+void fn_800DA1F0(char*, Creature*);      // leave group
+int fn_801C0BA4(const char*, Creature*, S32*);
+void fn_8020B644(Creature*);
+int fn_800D8010(char*, int);
+int fn_800DA568(char*, int, int);
+void fn_800D16B4(Creature*, float);
+void fn_800D2E30(Creature*, float);
+int fn_8023B99C(Creature*, const char*); // bone index
+Vec3f fn_8023BE98(Creature*, int);       // bone position
+void fn_80252418(Creature*);
+}
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+// Shaman hit: leaves its group (o+0xa7c), "GotSpirit" effect at the head, thrown 2.5 away from the hit (o+0xa54)
+// with 5 up; on landing (action 1) "shaman_explode", stop, optionally snap to o+0xa84; 2 seconds later (action 5)
+// it leaves the state once the group's counts allow it.
+extern "C" void fn_800C86B0(Creature* s)
+{
+    if (s->busy != 0) return;
+    PORT_TEMP0(Vec3f, v);
+    switch (s->phase) {
+    case 0:
+        if (s->group != 0) fn_800DA1F0(s->group, s);
+        fn_800D0D1C(s);
+        fn_8020B644(s);
+        v = fn_8023BE98(s, fn_8023B99C(s, "head"));
+        fn_8028D774("GotSpirit", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        Zero(v);
+        v = s->Pos() - s->hit.pos;
+        NormFast(v);
+        v = v * 2.5f;
+        SetY(v, 5.0f);
+        s->vel = v;
+        s->until = lbl_803D527C[0] + 2.0f;
+        fn_800B6808(s, 1);
+        if (s->flags & 1) {
+            fn_800B6808(s, 5);
+            s->vel = lbl_803D613C;
+            s->busy = 0;
+        }
+        break;
+    case 1:
+        ((Slots*)s)->S11(1);
+        fn_800D0928(s);
+        fn_801C0BA4("shaman_explode", s, 0);
+        fn_800D16B4(s, 1.0f);
+        fn_80252418(s);
+        Zero(v);
+        s->vel = v;
+        if (!(s->f58c <= 0.1f)) s->pos = s->home;
+        fn_800B6808(s, 5);
+        break;
+    case 5:
+        if (!(s->until >= lbl_803D527C[0])) {
+            if (s->group != 0) {
+                int a = fn_800D8010(s->group, 2);
+                if (a - fn_800DA568(s->group, 5, 2) > 0) break;
+            }
+            fn_800D2E30(s, 1.0f);
+            fn_8023AF58(s, 0.0f);
+        }
+        break;
+    }
+}

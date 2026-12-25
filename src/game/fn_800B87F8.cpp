@@ -1,118 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern F32 lbl_803D527C;                 // game time
-extern char lbl_803D5340[];              // message hub
-extern char lbl_8035BFFC[];              // "happy_floating_loop"
-extern char lbl_8035C010[];              // "numGunkHit"
-void fn_800B65C8(char*, int);            // set state
-void fn_800B6808(char*, int);            // set action
-int fn_800BA260(char*);
-void fn_801C0BD0(char*, char*, char*, float, float);
-void fn_801C0E70(char*);
-void fn_801CA81C(void*, int, void*, void*, void*);
-void fn_80205600(void*, float);
-void fn_80205704(void*, float);
-void fn_8020669C(void* o, float f);
-void fn_80206714(void* o, float f);
-void fn_8023AF58(void*, float);
-int fn_802ABAD4(char*, int, char*);      // model int property
-}
-struct Actor30 { char pad[0x30]; VS8(a) VS3(b) virtual void Slot11(int); };
-struct Mover { char pad[0xa0]; VS8(a) VS7(b) virtual void SetA(float); virtual void SetB(float); };   // +0x80, +0x88
-static inline void KeepPos(char* o)
-{
-    F(U32, o, 0xa84) = F(U32, o, 0x34);
-    F(U32, o, 0xa8c) = F(U32, o, 0x3c);
-    F(U32, o, 0xa88) = F(U32, o, 0x38);
-}
-// Enemy "float along a path" state (loop sound "happy_floating_loop"). Action 0: fn_800BA260 must find it a path
-// (else removed); message 0x20086, then a 5 s hold. Action 1 starts the path mover (o+0x40c, speeds 3) and the loop
-// sound. Action 3: at the end of the path (o+0x488) it stops and goes to action 5; if its target (o+0x94c) reports a
-// negative "numGunkHit" property, state 5. Action 5 picks the next state from o+0x870 and the target's kind (0xe1).
-extern "C" void fn_800B87F8(char* o)
-{
-    if (F(S32, o, 0x960) != 0) {
-        if (!OGe(F(F32, o, 0x968), lbl_803D527C)) {
-            fn_800B6808(o, 0);
-            F(S32, o, 0x960) = 0;
-        }
-        return;
-    }
-    switch (F(S32, o, 0x934)) {
-    case 0:
-        if (fn_800BA260(o)) {
-            fn_801CA81C(lbl_803D5340, 0x20086, 0, o, F(GP(void), o, 0x820));
-            fn_800B6808(o, 1);
-            F(S32, o, 0x960) = 1;
-            F(F32, o, 0x968) = lbl_803D527C + 5.0f;
-            F(F32, o, 0x964) = lbl_803D527C;
-        } else {
-            fn_8023AF58(o, 0.0f);
-        }
-        break;
-    case 1: {
-        F(S32, o, 0x24c) = 0;
-        ((Actor30*)o)->Slot11(0);
-        Mover* mv = (Mover*)(o + 0x40c);
-        F(F32, o, 0x4dc) = 3.0f;
-        mv->SetB(3.0f);
-        mv->SetA(3.0f);
-        F(S32, o, 0x4b0) = F(GP(void), o, 0x410) != 0 ? 1 : 0;
-        F(S32, o, 0x4a4) = 1;
-        fn_800B6808(o, 3);
-        F(S32, o, 0x49c) = 0;
-        F(S32, o, 0x490) = 0;
-        fn_801C0E70(o + 0x8e8);
-        fn_801C0BD0(lbl_8035BFFC, o, o + 0x8e8, 1.0f, 0.0f);
-        break;
-    }
-    case 3:
-        if (F(S32, o, 0x488) != 0) {
-            F(F32, o, 0x64) = 0.0f;
-            F(F32, o, 0x6c) = 0.0f;
-            F(F32, o, 0x68) = 0.0f;
-            F(S32, o, 0xa20) = 0;
-            F(S32, o, 0xa24) = 0;
-            F(S32, o, 0x4b0) = 0;
-            fn_800B6808(o, 5);
-            F(S32, o, 0x868) = 0;
-            fn_80205600(o, 0.0f);
-            fn_8020669C(o, 0.0f);
-            fn_80205704(o, 0.0f);
-            fn_80206714(o, 0.0f);
-        }
-        if (F(S32, o, 0x870) == 0 && F(GP(char), o, 0x94c) != 0) {
-            if (fn_802ABAD4(F(GP(char), F(GP(char), o, 0x94c), 0x80), 3, lbl_8035C010) < 0) {
-                F(S32, o, 0x868) = 0;
-                fn_800B65C8(o, 5);
-            }
-        }
-        break;
-    case 5:
-        if (F(S32, o, 0x870) != 0) {
-            KeepPos(o);
-            if (!OGe(F(F32, o, 0x918), F(F32, o, 0x838))) {
-                F(GP(char), o, 0x94c) = F(GP(char), o, 0x908);
-                fn_800B65C8(o, 7);
-            } else {
-                fn_800B65C8(o, 1);
-            }
-        } else if (F(GP(char), o, 0x94c) != 0 && F(S32, F(GP(char), o, 0x94c), 0x1fc) == 0xe1) {
-            F(S32, o, 0xa20) = 0;
-            F(S32, o, 0xa24) = 0;
-            fn_800B65C8(o, 3);
-        } else {
-            KeepPos(o);
-            fn_800B65C8(o, 1);
-        }
-        break;
-    default:
-        break;
-    }
-}
 // ppcdiff-run: PPC_RET=fn_800BA260=0,fn_802ABAD4=2 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x968=0x41300000,0x803D527C=0x41200000,a1+0x410=0x92600000,a1+0x488=1,a1+0x870=0,a1+0x94c=0x92610000,0x926101fc=0xe1,0x92610080=0x92620000,a1+0x918=0x41100000,a1+0x838=0x40a00000,a1+0x908=0x92630000
 // ppcdiff-run: PPC_RET=fn_800BA260=0,fn_802ABAD4=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x968=0x41100000,0x803D527C=0x41200000,a1+0x410=0x92600000,a1+0x488=1,a1+0x870=0,a1+0x94c=0,0x926101fc=0xe1,0x92610080=0x92620000,a1+0x918=0x3f800000,a1+0x838=0x40a00000,a1+0x908=0x92630000
 // ppcdiff-run: PPC_RET=fn_800BA260=0,fn_802ABAD4=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x968=0x41300000,0x803D527C=0x41200000,a1+0x410=0,a1+0x488=1,a1+0x870=0,a1+0x94c=0,0x926101fc=0xe1,0x92610080=0x92620000,a1+0x918=0x41100000,a1+0x838=0x40a00000,a1+0x908=0x92630000
@@ -153,3 +38,134 @@ extern "C" void fn_800B87F8(char* o)
 // ppcdiff-run: PPC_RET=fn_800BA260=1,fn_802ABAD4=-1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x968=0x41100000,0x803D527C=0x41200000,a1+0x410=0,a1+0x488=0,a1+0x870=0,a1+0x94c=0x92610000,0x926101fc=0xe1,0x92610080=0x92620000,a1+0x918=0x3f800000,a1+0x838=0x40a00000,a1+0x908=0x92630000
 // ppcdiff-run: PPC_RET=fn_800BA260=1,fn_802ABAD4=-1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x968=0x41100000,0x803D527C=0x41200000,a1+0x410=0x92600000,a1+0x488=0,a1+0x870=0,a1+0x94c=0x92610000,0x926101fc=0xe1,0x92610080=0x92620000,a1+0x918=0x41100000,a1+0x838=0x40a00000,a1+0x908=0x92630000
 // ppcdiff-run: PPC_RET=fn_800BA260=0,fn_802ABAD4=0 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=1,a1+0x934=2,a1+0x968=0x41100000,0x803D527C=0x41200000,a1+0x410=0,a1+0x488=1,a1+0x870=0,a1+0x94c=0x92610000,0x926101fc=5,0x92610080=0x92620000,a1+0x918=0x3f800000,a1+0x838=0x40a00000,a1+0x908=0x92630000
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Clock { char p0[0x1c]; F32 dt; F32 time; F32 real; };
+extern "C" Clock lbl_803D525C;           // game time at +0x20
+struct Model;
+// Slot classes: creature body (vptr +0x30) and its path mover at +0x40c (vptr +0xa0)
+struct Body { char pad[0x30]; VS8(a) VS3(b) virtual void Show(int); };
+struct MoverSlots { char pad[0xa0]; VS8(a) VS7(b) virtual void SetA(float); virtual void SetB(float); };
+struct Mover {
+    S32 f0; GP(void) path;                    // +0x04
+    char p8[0x7c - 8]; S32 atEnd;             // +0x7c
+    char p80[4]; S32 f84; char p88[8]; S32 f90; char p94[4]; S32 f98; char p9c[8];
+    S32 active;                               // +0xa4
+    char pa8[0xd0 - 0xa8]; F32 speed;         // +0xd0
+    int HasPath() { int r = 0; if (path != 0) r = 1; return r; }
+};
+struct Creature {
+    char p0[0x34];
+    Vec3f pos;                                // +0x34
+    char p40[0x24]; Vec3f vel;                // +0x64
+    char p70[0x10]; GP(Model) model;
+    char p84[0x1fc - 0x84]; S32 kind;
+    char p200[0x24c - 0x200]; S32 hidden;
+    char p250[0x40c - 0x250]; Mover mover;
+    char p4e0[0x820 - 0x4e0]; GP(void) owner;
+    char p824[0x838 - 0x824]; F32 range;
+    char p83c[0x868 - 0x83c]; S32 f868; S32 f86c; S32 f870;
+    char p874[0x8e8 - 0x874]; S32 sound;
+    char p8ec[0x908 - 0x8ec]; GP(Creature) target;
+    char p90c[0xc]; F32 dist;
+    char p91c[0x934 - 0x91c]; S32 phase;
+    char p938[0x94c - 0x938]; GP(Creature) rider;
+    char p950[0x10]; S32 busy; F32 busyStart; F32 timeout;
+    char p96c[0xa20 - 0x96c]; S32 moveOn; S32 fa24;
+    char pa28[0xa84 - 0xa28]; Vec3f home;
+    void SetSpeed(float v) { mover.speed = v; ((MoverSlots*)((char*)this + 0x40c))->SetB(v); ((MoverSlots*)((char*)this + 0x40c))->SetA(v); }
+    void Hold(float t) { timeout = lbl_803D525C.time + t; busy = 1; busyStart = lbl_803D525C.time; }
+};
+extern "C" {
+extern char lbl_803D5340[];              // message hub
+void fn_800B65C8(Creature*, int);            // set state
+void fn_800B6808(Creature*, int);            // set action
+int fn_800BA260(Creature*);
+int fn_801C0BD0(const char*, Creature*, S32*, float, float);
+int fn_801C0E70(S32*);
+void fn_801CA81C(void*, int, void*, void*, void*);
+void fn_80205600(Creature*, float);
+void fn_80205704(Creature*, float);
+void fn_8020669C(Creature*, float);
+void fn_80206714(Creature*, float);
+int fn_8023AF58(Creature*, float);
+int fn_802ABAD4(Model*, int, const char*);      // model int property
+}
+// Enemy "float along a path" state (loop sound "happy_floating_loop"). Action 0: fn_800BA260 must find it a path
+// (else removed); message 0x20086, then a 5 s hold. Action 1 starts the path mover (o+0x40c, speeds 3) and the loop
+// sound. Action 3: at the end of the path (o+0x488) it stops and goes to action 5; if its target (o+0x94c) reports a
+// negative "numGunkHit" property, state 5. Action 5 picks the next state from o+0x870 and the target's kind (0xe1).
+extern "C" void fn_800B87F8(Creature* o)
+{
+    if (o->busy != 0) {
+        if (!(o->timeout >= lbl_803D525C.time)) {
+            fn_800B6808(o, 0);
+            o->busy = 0;
+        }
+        return;
+    }
+    switch (o->phase) {
+    case 0:
+        if (fn_800BA260(o)) {
+            fn_801CA81C(lbl_803D5340, 0x20086, 0, o, o->owner);
+            fn_800B6808(o, 1);
+            o->Hold(5.0f);
+        } else {
+            fn_8023AF58(o, 0.0f);
+        }
+        break;
+    case 1: {
+        o->hidden = 0;
+        ((Body*)o)->Show(0);
+        Mover* m = &o->mover;
+        o->SetSpeed(3.0f);
+        o->mover.active = m->HasPath();
+        m->f98 = 1;
+        fn_800B6808(o, 3);
+        m->f84 = 0;
+        m->f90 = 0;
+        fn_801C0E70(&o->sound);
+        fn_801C0BD0("happy_floating_loop", o, &o->sound, 1.0f, 0.0f);
+        break;
+    }
+    case 3:
+        if (o->mover.atEnd != 0) {
+            o->vel = Vec3f(0.0f, 0.0f, 0.0f);
+            o->moveOn = 0;
+            o->fa24 = 0;
+            o->mover.active = 0;
+            fn_800B6808(o, 5);
+            o->f868 = 0;
+            fn_80205600(o, 0.0f);
+            fn_8020669C(o, 0.0f);
+            fn_80205704(o, 0.0f);
+            fn_80206714(o, 0.0f);
+        }
+        if (o->f870 == 0 && o->rider != 0) {
+            if (fn_802ABAD4(o->rider->model, 3, "numGunkHit") < 0) {
+                o->f868 = 0;
+                fn_800B65C8(o, 5);
+            }
+        }
+        break;
+    case 5:
+        if (o->f870 != 0) {
+            o->home = o->pos;
+            if (!(o->dist >= o->range)) {
+                o->rider = o->target;
+                fn_800B65C8(o, 7);
+            } else {
+                fn_800B65C8(o, 1);
+            }
+        } else if (o->rider != 0 && o->rider->kind == 0xe1) {
+            o->fa24 = 0;
+            o->moveOn = 0;
+            fn_800B65C8(o, 3);
+        } else {
+            o->home = o->pos;
+            fn_800B65C8(o, 1);
+        }
+        break;
+    }
+}

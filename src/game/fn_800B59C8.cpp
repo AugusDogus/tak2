@@ -12,28 +12,24 @@
 // ppcdiff-run: PPC_POKE=a1+0x824=11
 // ppcdiff-run: PPC_POKE=a1+0x824=12
 // ppcdiff-run: PPC_POKE=a1+0x824=0xffffffff
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
+struct Creature { char p0[0x824]; S32 stance; };
 extern "C" {
-extern char lbl_8034B96C[];              // "head"
-extern char lbl_8034BA74[];              // bone name of the upright body types
-extern char lbl_8035BB3C[];              // bone name of body type 0
-int fn_8023B99C(char*, const char*);     // bone index
-void fn_8023BE98(Vec3f* out, void*, int);       // out a1=3   (bone position)
+int fn_8023B99C(Creature*, const char*);     // bone index
+Vec3f fn_8023BE98(Creature*, int);           // bone position
 }
 // Aim point of an enemy (p) by body type (p+0x824): the position of a type-specific bone (unknown types use bone
 // 0xff), lowered by a type-specific amount.
-extern "C" void fn_800B59C8(char* p, Vec3f* out)
+extern "C" void fn_800B59C8(Creature* p, Vec3f* out)
 {
-    volatile float ox = 0.0f, oz = 0.0f;
-    float oy = 0.0f;
+    Vec3f ofs(0.0f, 0.0f, 0.0f);
     int bone = 0xff;
-    switch (F(S32, p, 0x824)) {
+    switch (p->stance) {
     case 2:
     case 5:
     case 11:
-        bone = fn_8023B99C(p, lbl_8034B96C);
+        bone = fn_8023B99C(p, "head");
         break;
     case 1:
     case 3:
@@ -43,45 +39,26 @@ extern "C" void fn_800B59C8(char* p, Vec3f* out)
     case 8:
     case 9:
     case 10:
-        bone = fn_8023B99C(p, lbl_8034BA74);
+        bone = fn_8023B99C(p, "main");
         break;
     case 0:
-        bone = fn_8023B99C(p, lbl_8035BB3C);
-        break;
-    default:
+        bone = fn_8023B99C(p, "brow");
         break;
     }
-    PORT_TEMP0(Vec3f, v);
-    fn_8023BE98(&v, p, bone);
-    F(U32, out, 0) = F(U32, &v, 0);
-    F(U32, out, 4) = F(U32, &v, 4);
-    F(U32, out, 8) = F(U32, &v, 8);
-    switch (F(S32, p, 0x824)) {
-    case 1:
-    case 9:
-        oy = -0.75f;
-        break;
-    case 2:
-    case 3:
-    case 5:
-    case 8:
-        oy = -0.25f;
-        break;
-    case 4:
-    case 6:
-    case 7:
-    case 10:
-        oy = -0.5f;
-        break;
+    *out = fn_8023BE98(p, bone);
+    switch (p->stance) {
+    case 1: ofs.Set(0.0f, -0.75f, 0.0f); break;
+    case 2: ofs.Set(0.0f, -0.25f, 0.0f); break;
+    case 3: ofs.Set(0.0f, -0.25f, 0.0f); break;
+    case 4: ofs.Set(0.0f, -0.5f, 0.0f); break;
+    case 5: ofs.Set(0.0f, -0.25f, 0.0f); break;
+    case 6: ofs.Set(0.0f, -0.5f, 0.0f); break;
+    case 7: ofs.Set(0.0f, -0.5f, 0.0f); break;
+    case 8: ofs.Set(0.0f, -0.25f, 0.0f); break;
+    case 9: ofs.Set(0.0f, -0.75f, 0.0f); break;
+    case 10: ofs.Set(0.0f, -0.5f, 0.0f); break;
     case 0:
-    case 11:
-        oy = -0.125f;
-        break;
-    default:
-        break;
+    case 11: ofs.Set(0.0f, -0.125f, 0.0f); break;
     }
-    float x = out->x + ox, z = out->z + oz, y = out->y + oy;
-    out->z = z;
-    out->x = x;
-    out->y = y;
+    *out += ofs;
 }

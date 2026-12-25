@@ -1,98 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern F32 lbl_803D527C;                 // game time
-extern char lbl_8035BF70[];              // "puffer_explode"
-extern char lbl_8035C7E0[];              // "puffer_dead_spin_loop"
-extern char lbl_80354894[];              // "NMOctoDie"
-void fn_800B6808(char*, int);            // set action
-void fn_800D0928(char*);
-float fn_8018CF54(float);                // sqrt
-int fn_801C0BA4(const char*, char*, void*);
-void fn_801C0BFC(char*, Vec3f*, int);    // sound at position
-void fn_801C0E70(char*);                 // stop sound handle
-void fn_8020B34C(char*);
-void fn_8023AF58(void*, float);
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
-void fn_80287308(void* p);
-int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
-int fn_80294BF0(void*);
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Puffer knocked off the player (o+0x908): releases the player (speed scales back to 1, grab cleared), then is
-// thrown 6 away from the hit (o+0xa54) with 11 up under gravity -15; lands into action 5. Flag 2 of o+0x974 bursts it
-// at once instead. Once thrown it is removed when it falls 25 below o+0xa88.
-extern "C" void fn_800C6F60(char* o)
-{
-    if (F(S32, o, 0x960) != 0) {
-        if (!OGe(F(F32, o, 0x38), F(F32, o, 0xa88) - 25.0f))
-            fn_8023AF58(o, 0.0f);
-        return;
-    }
-    switch (F(S32, o, 0x934)) {
-    case 0: {
-        if (F(GP(void), o, 0x8dc) != 0)
-            fn_80294BF0(F(GP(void), o, 0x8dc));
-        F(F32, F(GP(char), o, 0x908), 0x6534) = 1.0f;
-        F(F32, F(GP(char), o, 0x908), 0x6538) = 1.0f;
-        if (F(S32, o, 0x904) != 0) {
-            F(S32, F(GP(char), o, 0x908), 0x6364) = 0;
-            F(S32, o, 0x904) = 0;
-        }
-        F(S32, o, 0x250) = 1;
-        F(S32, o, 0x24c) = 1;
-        fn_8020B34C(o);
-        F(F32, o, 0x948) = F(F32, o, 0x38);
-        if (F(GP(void), o, 0x990) != 0)
-            fn_80287308(F(GP(void), o, 0x990));
-        if (F(U32, o, 0x974) & 2) {
-            fn_800D0928(o);
-            fn_801C0BFC(lbl_8035BF70, (Vec3f*)(o + 0x34), 0);
-            fn_8028D774(lbl_80354894, (Vec3f*)(o + 0x34), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-            fn_8023AF58(o, 0.0f);
-            break;
-        }
-        F(F32, o, 0x534) = -15.0f;
-        float dx = F(F32, o, 0x34) - F(F32, o, 0xa54), dy = F(F32, o, 0x38) - F(F32, o, 0xa58), dz = F(F32, o, 0x3c) - F(F32, o, 0xa5c);
-        float inv = 1.0f / fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-        float vx = Mulf(dx, inv) * 6.0f, vz = Mulf(dz, inv) * 6.0f;
-        F(F32, o, 0x38) = F(F32, o, 0x38) + 0.5f;
-        F(S32, o, 0xa28) = 0;
-        F(S32, o, 0xa24) = 1;
-        F(F32, o, 0xa34) = 0.0f;
-        F(F32, o, 0xa30) = 0.0f;
-        fn_8023B8C8(o, 0x600, 1, 0, 0);
-        fn_801C0E70(o + 0x8e8);
-        fn_801C0BA4(lbl_8035C7E0, o, o + 0x8e8);
-        fn_800B6808(o, 1);
-        F(F32, o, 0x64) = vx;
-        F(F32, o, 0x6c) = vz;
-        F(F32, o, 0x68) = 11.0f;
-        F(S32, o, 0x960) = 1;
-        F(F32, o, 0x964) = lbl_803D527C;
-        break;
-    }
-    case 1:
-        fn_801C0E70(o + 0x8e8);
-        F(F32, o, 0x534) = -9.81f;
-        F(F32, o, 0x64) = 0.0f;
-        F(F32, o, 0x6c) = 0.0f;
-        F(F32, o, 0x68) = 0.0f;
-        F(S32, o, 0x378) = 0;
-        F(S32, o, 0x374) = 0;
-        F(S32, o, 0x28) = 0;
-        fn_800B6808(o, 5);
-        break;
-    default:
-        break;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x8dc=0,a1+0x908=0x92610000,a1+0x904=1,a1+0x990=0x92620000,a1+0x974=0,a1+0xa88=0x00000000,0x803D527C=0x41200000,a1+0x34=0xc004588f,a1+0x38=0x3fde99c8,a1+0x3c=0x4072d0ba,a1+0xa54=0x3c863984,a1+0xa58=0x40087633,a1+0xa5c=0x409b18c5
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x8dc=0x92600000,a1+0x908=0x92610000,a1+0x904=1,a1+0x990=0x92620000,a1+0x974=2,a1+0xa88=0x42200000,0x803D527C=0x41200000,a1+0x34=0x3f848072,a1+0x38=0xc09e4ff5,a1+0x3c=0x4084476a,a1+0xa54=0xc05609a9,a1+0xa58=0xbf71219e,a1+0xa5c=0x4081ee31
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x8dc=0,a1+0x908=0x92610000,a1+0x904=1,a1+0x990=0,a1+0x974=0,a1+0xa88=0x42200000,0x803D527C=0x41200000,a1+0x34=0x3f09660d,a1+0x38=0xc030ce2f,a1+0x3c=0x3fc0d30e,a1+0xa54=0x3fab61bc,a1+0xa58=0x3fc7b049,a1+0xa5c=0xbfb12ca4
@@ -117,3 +22,111 @@ extern "C" void fn_800C6F60(char* o)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x8dc=0x92600000,a1+0x908=0x92610000,a1+0x904=1,a1+0x990=0x92620000,a1+0x974=2,a1+0xa88=0x00000000,0x803D527C=0x41200000,a1+0x34=0x3f0d3a8f,a1+0x38=0xc00c6a4d,a1+0x3c=0xc080ce2b,a1+0xa54=0xbfa0d348,a1+0xa58=0xc08f1976,a1+0xa5c=0xc0611520
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x8dc=0,a1+0x908=0x92610000,a1+0x904=0,a1+0x990=0x92620000,a1+0x974=0,a1+0xa88=0x42200000,0x803D527C=0x41200000,a1+0x34=0xc083dc3b,a1+0x38=0x4057ce3e,a1+0x3c=0x4096d9a2,a1+0xa54=0xc0147d35,a1+0xa58=0xc0974017,a1+0xa5c=0x406a7fdc
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=1,a1+0x934=0,a1+0x8dc=0x92600000,a1+0x908=0x92610000,a1+0x904=0,a1+0x990=0x92620000,a1+0x974=0,a1+0xa88=0x42200000,0x803D527C=0x41200000,a1+0x34=0x3e0b0dab,a1+0x38=0x3fcd4c2d,a1+0x3c=0xbef66f9b,a1+0xa54=0x3f2fba7f,a1+0xa58=0xbfe14a6e,a1+0xa5c=0x403cf0b1
+#include "port/types.h"
+#include "math/vec.h"
+struct Model { char p0[2]; U16 flags; char p4[0x100]; U32 f104; char p108[4]; };
+struct Player { char p0[0x80]; GP(Model) model; char p84[0x6364 - 0x84]; S32 grabbed; char p6368[0x1cc]; F32 speedX, speedZ; };
+struct Hit { GP(char) from; char p4[0x18]; Vec3f pos; char p28[0x1c]; };
+struct Creature {
+    char p0[0x28]; S32 f28; char p2c[8];
+    Vec3f pos; Mtx33 rot; Vec3f vel;              // +0x34
+    char p70[0x10]; GP(Model) model;              // +0x80
+    char p84[0x24c - 0x84]; S32 f24c, f250;
+    char p254[0x374 - 0x254]; S32 f374, f378;
+    char p37c[0x500 - 0x37c]; S32 f500;
+    char p504[0x534 - 0x504]; F32 gravity;        // +0x534
+    char p538[0x58c - 0x538]; F32 f58c;
+    char p590[0x890 - 0x590]; F32 until;          // +0x890
+    S32 pieces; char p898[4]; GP(Creature) piece[5];   // +0x894
+    char p8b0[0x8dc - 0x8b0]; GP(void) effect;    // +0x8dc
+    char p8e0[8]; S32 sound, sound2;              // +0x8e8
+    char p8f0[0x904 - 0x8f0]; S32 holding; GP(Player) target; Vec3f goal;   // +0x904
+    char p918[4]; F32 yaw; char p920[0xc]; S32 prevState, f930, phase;      // +0x91c
+    char p938[0x948 - 0x938]; F32 f948;
+    char p94c[0x960 - 0x94c]; S32 busy; F32 since;     // +0x960
+    char p968[0xc]; U32 flags; char p978[0x18]; GP(void) trail[5];   // +0x974, +0x990
+    char p9a4[0xa24 - 0x9a4]; S32 fa24, fa28; F32 fa2c, fa30, fa34;
+    Hit hit; GP(char) group; char pa80[4]; Vec3f home;   // +0xa38, +0xa7c, +0xa84
+    const Vec3f& Pos() const { return pos; }
+};
+extern "C" {
+extern F32 lbl_803D527C[];               // game time
+void fn_800B6808(Creature*, int);        // set action
+void fn_800D0928(Creature*);
+int fn_801C0BFC(const char*, const Vec3f*, int);   // sound at position
+void fn_8023AF58(Creature*, float);
+int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
+int fn_8028D774(const char*, const Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int fn_801C0BA4(const char*, Creature*, S32*);
+int fn_801C0E70(S32*);                   // stop a sound handle
+void fn_8020B34C(Creature*);
+void fn_80287308(void*);
+int fn_80294BF0(void*);
+}
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void AddY(Vec3f& v, float d) { v.y += d; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+// Puffer knocked off the player (o+0x908): releases the player (speed scales back to 1, grab cleared), then is
+// thrown 6 away from the hit (o+0xa54) with 11 up under gravity -15; lands into action 5. Flag 2 of o+0x974 bursts it
+// at once instead. Once thrown it is removed when it falls 25 below o+0xa88.
+extern "C" void fn_800C6F60(Creature* s)
+{
+    if (s->busy != 0) {
+        if (!(s->pos.y >= s->home.y - 25.0f)) fn_8023AF58(s, 0.0f);
+        return;
+    }
+    Vec3f v;
+    switch (s->phase) {
+    case 0:
+        if (s->effect != 0) fn_80294BF0(s->effect);
+        s->target->speedX = 1.0f;
+        s->target->speedZ = 1.0f;
+        if (s->holding != 0) {
+            s->target->grabbed = 0;
+            s->holding = 0;
+        }
+        s->f250 = 1;
+        s->f24c = 1;
+        fn_8020B34C(s);
+        s->f948 = s->Pos().y;
+        if (s->trail[0] != 0) fn_80287308(s->trail[0]);
+        if (s->flags & 2) {
+            fn_800D0928(s);
+            fn_801C0BFC("puffer_explode", &s->pos, 0);
+            fn_8028D774("NMOctoDie", &s->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            fn_8023AF58(s, 0.0f);
+        } else {
+            s->gravity = -15.0f;
+            v = s->Pos() - s->hit.pos;
+            NormFast(v);
+            v = v * 6.0f;
+            SetY(v, 11.0f);
+            AddY(s->pos, 0.5f);
+            s->fa28 = 0;
+            s->fa24 = 1;
+            s->fa30 = 0.0f;
+            s->fa34 = 0.0f;
+            fn_8023B8C8(s, 0x600, 1, 0, 0);
+            fn_801C0E70(&s->sound);
+            fn_801C0BA4("puffer_dead_spin_loop", s, &s->sound);
+            fn_800B6808(s, 1);
+            s->vel = v;
+            s->busy = 1;
+            s->since = lbl_803D527C[0];
+        }
+        break;
+    case 1:
+        fn_801C0E70(&s->sound);
+        s->gravity = -9.81f;
+        Zero(v);
+        s->vel = v;
+        s->f374 = 0;
+        s->f28 = 0;
+        s->f378 = 0;
+        fn_800B6808(s, 5);
+        break;
+    case 5:
+        break;
+    }
+}

@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000  PPC_RET=fn_802ABEEC=4608,fn_800B6218=1 PPC_POKE=0x80404F64=0x92800000,0x92800000=0,0x928003a0=0x92810000,0x92500824=0x3,0x92500928=0x11,0x92600000=0x3,0x92500034=0x40a00000,0x92500038=0x40000000,0x9250003c=0x3f800000,0x92600008=0x00000000,0x9260000c=0x3f800000,0x92600010=0x3f800000,0x92600014=0x3f000000,0x92600018=0x3f000000,0x9260001c=0x3dcccccd,0x92500830=0xc0a00000,0x92500920=0x40000000,0x92500878=0x1,0x92500898=0x0,0x925008dc=0x0,0x925008e0=0x0,0x92500960=0x1,0x92500a7c=0x0,0x92810004=0x25,0x92500080=0x92900000,0x929000f0=0x92a00000,0x92a0000a=0x16000000
@@ -64,154 +63,165 @@
 // ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1
 // ppcdiff-plain: off random inputs alias self and the hit record
-#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Effect; struct Creature;
+extern "C" int fn_80294BF0(Effect*);     // stop an effect
+struct AnimState { char p0[0xa]; S16 id; };
+struct Model { U16 f0; U16 flags; char p4[0xf0 - 4]; GP(AnimState) st; };
+struct Group;
+struct Blast { S32 kind; S32 f4; Vec3f pos; F32 nearRange; F32 range; F32 strength; };
+struct HitRecord { S32 m0; S32 type; S32 m8, mc, m10; S32 strength; S32 kind; Vec3f pos; };
+struct Creature {
+    char p0[0x34]; Vec3f pos; char p40[0x24]; Vec3f vel;   // +0x64
+    char p70[0x10]; GP(Model) model;
+    char p84[0x824 - 0x84]; S32 stance; char p828[8]; F32 health;      // +0x830
+    char p834[0x878 - 0x834]; S32 f878;
+    char p87c[0x898 - 0x87c]; S32 carry;
+    char p89c[0x8dc - 0x89c]; GP(Effect) effect; GP(Effect) effect2; char p8e4[4]; S32 sound;
+    char p8ec[0x920 - 0x8ec]; F32 bearing;
+    char p924[4]; S32 state;
+    char p92c[0x960 - 0x92c]; S32 busy; F32 busyStart;
+    char p968[0xa20 - 0x968]; S32 moveOn; S32 aimOn; S32 turnOn; F32 speed; F32 aimYaw; F32 aimPitch;
+    HitRecord hit;                                          // +0xa38
+    char pa60[0xa7c - 0xa60]; GP(Group) group;
+    const Vec3f& Pos() const { return pos; }
+    void Damage(float d) { health -= d; }
+    int Stance() { return stance; }
+    int State() { return state; }
+    int Anim() { return model->st->id; }
+    void StopEffect() { if (effect != 0) { fn_80294BF0(effect); effect = 0; } }
+    void StopEffect2() { if (effect2 != 0) { fn_80294BF0(effect2); effect2 = 0; } }
+};
+struct Clock { char p0[0x1c]; F32 dt; F32 time; F32 real; };
+struct Level { S32 f0; S32 id; };
+struct World { char p0[0x3a0]; GP(Level) level; };
 extern "C" {
-extern float lbl_8035BFE0[], lbl_8035BFE4[], lbl_8035BFE8[], lbl_8035BFEC[], lbl_8035BFF0[], lbl_8035BFF4[], lbl_803D527C[];
-extern float lbl_80406F68, lbl_80406F70;
-extern GP(char) lbl_80404F64;
-extern char lbl_803D5340[];
-void fn_800B65C8(char*, int);
-int fn_802ABEEC(char*, int);
-void fn_80294BF0(int);
-void fn_8023B8C8(char*, int, int, int, int);
-void fn_801CA6EC(char*, int, char*, char*, int);
-void fn_800B6A34(char*, int);
-void fn_801C0E70(char*);
-int fn_800B6218(char*);
-void fn_800B607C(char*);
-void fn_801E8AE8(char*, float);
-void fn_800DA1F0(char*, char*);
-float fn_8018C24C(float, float);
+extern GP(World) lbl_80404F64;
+extern Clock lbl_803D525C;               // game time at +0x20
+extern char lbl_803D5340[];              // message hub
+extern F32 lbl_80406F68, lbl_80406F70;   // pi, half pi
+void fn_800B65C8(Creature*, int);        // set state
+int fn_802ABEEC(Model*, int);            // current animation id
+int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
+void fn_801CA6EC(void*, int, void*, void*, int);
+void fn_800B6A34(Creature*, int);
+int fn_801C0E70(S32*);
+int fn_800B6218(Creature*);
+void fn_800B607C(Creature*);
+void fn_801E8AE8(Creature*, float);
+int fn_800DA1F0(Group*, Creature*);
+float fn_8018C24C(float, float);         // atan2f
 }
-static inline void Free(char* self, int off) {
-    int h = F(int, self, off);
-    if (h != 0) { fn_80294BF0(h); F(int, self, off) = 0; }
+static inline float Atan2(float x, float z)
+{
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(x, z);
 }
-
-// Reaction of an actor to a hit (hit: kind +0, position +8, near/far radii +0x14/+0x18, push +0x1c): decides from the actor state (+0x824),
-// animation (+0x928) and distance whether to ignore it, switch state, or knock the actor back (velocity at +0x64, state 5 when the push is spent).
-// Returns 0 when the hit is too far away, 1 otherwise.
-extern "C" int fn_800B7C04(char* self, char* hit) {
-    Vec3f d(F(float, self, 0x34) - F(float, hit, 8), F(float, self, 0x38) - F(float, hit, 0xc), F(float, self, 0x3c) - F(float, hit, 0x10));
-    PORT_TEMP0(Vec3f, sq);
-    sq.x = d.x * d.x; sq.y = d.y * d.y; sq.z = d.z * d.z;
-    float len = fn_8018CF54((sq.x + sq.y) + sq.z);
-    int state = F(int, self, 0x824);
-    if (state == 4 && F(int, self, 0x928) == 0x10) return 1;
-    int mode = F(int, F(char*, lbl_80404F64, 0x3a0), 4);
-    if (mode == 0xa && state == 1 && F(int, hit, 0) == 1 && OLt(len, F(float, hit, 0x18) + F(float, hit, 0x18))) {
-        F(float, self, 0x830) = lbl_8035BFE0[0];
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+static inline void Normalize(Vec3f& v)
+{
+    float l = v.Ref().Length();
+    v *= 1.0f / l;
+}
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+// Reaction of an actor to a hit (hit: kind +0, position +8, near/far radii +0x14/+0x18, push +0x1c): decides from
+// the actor's stance (+0x824), state (+0x928) and distance whether to ignore it, switch state, or knock the actor
+// back (velocity at +0x64, state 5 when the health is spent). Returns 0 when the hit is too far away, 1 otherwise.
+extern "C" int fn_800B7C04(Creature* self, Blast* hit)
+{
+    Vec3f d;
+    d = self->Pos() - hit->pos;
+    float len = d.Ref().Length();
+    if (self->stance == 4 && self->state == 0x10) return 1;
+    if (lbl_80404F64->level->id == 0xa && self->stance == 1 && hit->kind == 1 && !(len >= hit->range * 2.0f)) {
+        self->health = 0.0f;
         fn_800B65C8(self, 5);
         return 1;
     }
-    if (state == 9) {
-        if ((short)fn_802ABEEC(F(char*, self, 0x80), 0) == 0x1200 && F(int, self, 0x8dc) != 0) Free(self, 0x8dc);
-    }
-    if (F(int, hit, 0) == 3) {
-        if (F(int, self, 0x824) == 4 || F(int, self, 0x824) == 0xa) return 1;
-    }
-    if (!OLe(len, F(float, hit, 0x18) + F(float, hit, 0x18))) return 0;
-    int r = F(int, self, 0x928);
-    int freeOnly = 0;
-    if (r == 0xd || r == 0x1e) freeOnly = 1;
-    else if (r == 0x1a) { Free(self, 0x8dc); freeOnly = 1; }
-    else if (r == 0x1c) {
+    if (self->stance == 9 && (S16)fn_802ABEEC(self->model, 0) == 0x1200) self->StopEffect();
+    if (hit->kind == 3 && (self->stance == 4 || self->stance == 0xa)) return 1;
+    if (!(len <= hit->range * 2.0f)) return 0;
+    switch (self->state) {
+    case 5:
+    case 6:
+        return 1;
+    case 0x1a:
+        self->StopEffect();
+    case 0xd:
+    case 0x1e:
+        self->StopEffect2();
+        break;
+    case 0x1c:
         fn_8023B8C8(self, 0x2100, 0, 0, 0);
         return 0;
-    } else if (r >= 5 && r <= 6) return 1;
-    if (freeOnly) Free(self, 0x8e0);
-    if (F(int, self, 0x928) == 0x12) fn_801CA6EC(lbl_803D5340, 0x800d2, 0, self, 0);
-    if (F(int, self, 0x878) != 0 && F(int, self, 0x898) != 0) {
-        if (F(int, self, 0x824) != 9) F(int, self, 0x878) = 0;
+    }
+    if (self->state == 0x12) fn_801CA6EC(lbl_803D5340, 0x800d2, 0, self, 0);
+    if (self->f878 != 0 && self->carry != 0) {
+        if (self->stance != 9) self->f878 = 0;
         fn_800B6A34(self, 0);
-        fn_801C0E70(self + 0x8e8);
-        int s2 = F(int, self, 0x824);
-        if (s2 == 3 || s2 == 4 || s2 == 0xa || s2 == 9) fn_800B65C8(self, 0xd);
+        fn_801C0E70(&self->sound);
+        if (self->stance == 3 || self->Stance() == 4 || self->stance == 0xa || self->Stance() == 9) fn_800B65C8(self, 0xd);
         return 1;
     }
-    int st = F(int, self, 0x824);
-    if (st == 1) {
-        if (OLt(__builtin_fabsf(F(float, self, 0x920)), lbl_80406F70)) return 1;
-        int v = F(short, F(char*, F(char*, self, 0x80), 0xf0), 0xa);
-        if (v == 0x1400 || v == 0x1500) return 1;
-    } else if (st == 0) {
-        int v = F(int, self, 0x928);
-        if (v == 0x10 || v == 0x11) return 1;
-    } else if (st == 7 || st == 8) {
+    switch (self->stance) {
+    case 0:
+        if (self->state == 0x10 || self->State() == 0x11) return 1;
+        break;
+    case 1:
+        if (__builtin_fabsf(self->bearing) < lbl_80406F70) return 1;
+        if (self->Anim() == 0x1400 || self->Anim() == 0x1500) return 1;
+        break;
+    case 7:
+    case 8:
         return 1;
     }
-    if (st == 2) {
-        if (F(unsigned short, F(char*, self, 0x80), 2) & 1) return 1;
-    }
-    if (fn_800B6218(self) != 0) fn_800B607C(self);
-    if (F(int, self, 0x960) != 0) F(int, self, 0x960) = 0;
-    int s6 = F(int, self, 0x824);
-    if (!OGt(len, F(float, hit, 0x14))) {
-        PORT_TEMP0(Vec3f, q);
-        q.y = d.y * d.y; q.z = d.z * d.z; q.x = d.x * d.x;
-        float l2 = fn_8018CF54((q.x + q.y) + q.z);
-        float inv = lbl_8035BFE4[0] / l2;
-        PORT_TEMP0(Vec3f, n);
-        n.y = d.y * inv; n.z = d.z * inv; n.x = d.x * inv;
-        d = n;
-        float k = lbl_8035BFE8[0];
-        PORT_TEMP0(Vec3f, ds);
-        ds.y = d.y * k; ds.x = d.x * k; ds.z = d.z * k;
-        d = ds;
-        d.y = (s6 == 0 || s6 == 2 || s6 == 5) ? lbl_8035BFEC[0] : lbl_8035BFE0[0];
-        F(float, self, 0x830) = F(float, self, 0x830) - (F(float, hit, 0x1c) + F(float, hit, 0x1c));
+    if (self->stance == 2 && (self->model->flags & 1)) return 1;
+    if (fn_800B6218(self)) fn_800B607C(self);
+    if (self->busy != 0) self->busy = 0;
+    if (!(len > hit->nearRange)) {
+        Normalize(d);
+        d = d * 4.0f;
+        if (self->stance == 0 || self->stance == 2 || self->stance == 5) SetY(d, 6.0f);
+        else SetY(d, 0.0f);
+        self->Damage(hit->strength * 2.0f);
     } else {
-        PORT_TEMP0(Vec3f, q);
-        q.y = d.y * d.y; q.z = d.z * d.z; q.x = d.x * d.x;
-        float l2 = fn_8018CF54((q.x + q.y) + q.z);
-        float inv = lbl_8035BFE4[0] / l2;
-        PORT_TEMP0(Vec3f, n);
-        n.y = d.y * inv; n.z = d.z * inv; n.x = d.x * inv;
-        d = n;
-        PORT_TEMP0(Vec3f, dd);
-        dd.y = d.y + d.y; dd.x = d.x + d.x; dd.z = d.z + d.z;
-        d = dd;
-        d.y = (s6 == 0 || s6 == 2 || s6 == 5) ? lbl_8035BFF0[0] : lbl_8035BFE0[0];
-        F(float, self, 0x830) = F(float, self, 0x830) - F(float, hit, 0x1c);
+        Normalize(d);
+        d = d * 2.0f;
+        if (self->stance == 0 || self->stance == 2 || self->stance == 5) SetY(d, 3.0f);
+        else SetY(d, 0.0f);
+        self->Damage(hit->strength);
     }
-    fn_801E8AE8(self, lbl_8035BFE0[0]);
-    F(Vec3f, self, 0x64) = d;
-    F(int, self, 0xa38) = 0;
-    float f31 = lbl_8035BFE0[0];
-    F(Vec3f, self, 0xa54) = F(Vec3f, hit, 8);
-    F(int, self, 0xa50) = 0x36;
-    if (!OGt(F(float, self, 0x830), f31)) {
+    fn_801E8AE8(self, 0.0f);
+    self->vel = d;
+    self->hit.m0 = 0;
+    self->hit.pos = hit->pos;
+    self->hit.kind = 0x36;
+    if (!(self->health > 0.0f)) {
         fn_800B65C8(self, 5);
         return 1;
     }
-    if (F(int, self, 0x824) != 0) {
-        if (F(int, self, 0x824) == 6) {
-            if (F(int, self, 0x928) == 0x10) return 1;
+    if (self->stance == 0) {
+        fn_800B65C8(self, 2);
+        if (!(len >= hit->range)) {
+            if (self->group != 0) fn_800DA1F0(self->group, self);
+            d = hit->pos - self->Pos();
+            float yaw = Yaw(d);
+            self->turnOn = 1;
+            self->aimOn = 1;
+            self->aimYaw = yaw;
+            self->aimPitch = 0.0f;
+            fn_8023B8C8(self, 0x1a00, 1, 0, 0);
+            self->busy = 1;
+            self->busyStart = lbl_803D525C.time;
         }
+    } else {
+        if (self->stance == 6 && self->state == 0x10) return 1;
         fn_800B65C8(self, 4);
-        return 1;
     }
-    fn_800B65C8(self, 2);
-    if (!OLt(len, F(float, hit, 0x18))) return 1;
-    if (F(char*, self, 0xa7c) != 0) fn_800DA1F0(F(char*, self, 0xa7c), self);
-    float dx = F(float, hit, 8) - F(float, self, 0x34);
-    float dy = F(float, hit, 0xc) - F(float, self, 0x38);
-    float dz = F(float, hit, 0x10) - F(float, self, 0x3c);
-    (void)dy;
-    float ang;
-    if (dz == f31) {
-        if (dx == f31) ang = f31;
-        else if (!OLe(dx, f31)) ang = lbl_80406F68 * lbl_8035BFF4[0];
-        else ang = -lbl_80406F68 * lbl_8035BFF4[0];
-    } else ang = fn_8018C24C(dx, dz);
-    F(int, self, 0xa28) = 1;
-    F(int, self, 0xa24) = 1;
-    F(float, self, 0xa34) = lbl_8035BFE0[0];
-    F(float, self, 0xa30) = ang;
-    fn_8023B8C8(self, 0x1a00, 1, 0, 0);
-    F(int, self, 0x960) = 1;
-    F(float, self, 0x964) = lbl_803D527C[0];
     return 1;
 }

@@ -47,99 +47,117 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
 // ppcdiff_c: frange=3 zeroish=fn_800BA260,fn_800D3908,fn_800D3714 nullish=fn_8026C3A4 vargs=2
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
+struct Path;
+// Path mover at +0x40c (vptr at +0xa0): slot 12 = SetPath, slot 13 = SetT
+struct Mover { char pad[0xa0]; VS8(a) VS3(b) virtual void SetPath(Path*); virtual void SetT(float); };
+struct Body { char pad[0x30]; VS8(a) VS3(b) virtual void Show(int); };     // creature body, slot 12
+struct Creature {
+    char p0[0x34];
+    Vec3f pos;                                // +0x34
+    char p40[0x24]; Vec3f vel;                // +0x64
+    char p70[0x838 - 0x70]; F32 range;
+    char p83c[0x868 - 0x83c]; S32 f868; S32 f86c; S32 f870;
+    char p874[0x8a8 - 0x874]; char pathName[0x60];
+    GP(Creature) target;                      // +0x908
+    char p90c[0xc]; F32 dist;
+    char p91c[0x92c - 0x91c]; S32 nextState; char p930[4]; S32 phase;
+    char p938[0x94c - 0x938]; GP(Creature) rider;
+    char p950[4]; Vec3f center; S32 busy; F32 busyStart; F32 timeout;
+    char p96c[0xc]; Vec3f aim; F32 aimYaw;
+    char p988[0xa20 - 0x988]; S32 moveOn; S32 fa24;
+    char pa28[0xa84 - 0xa28]; Vec3f home;
+};
+struct Clock { char p0[0x1c]; F32 dt; F32 time; F32 real; };
 extern "C" {
-extern F32 lbl_803D527C[];     // game time
-extern char lbl_80405F88[4];     // random number state
-float fn_801CDFCC(char*, float, float);
-int fn_800BA260(char*);
-void fn_8023AF58(char*, float);
-void fn_8023B8C8(char*, int, int, int, int);
-char* fn_8026C034();
-char* fn_8026C3A4(char*, char*, int);
-void fn_800B6808(char*, int);
-void fn_800B5820(char*, Vec3f*);
-void fn_800B65C8(char*, int);
-int fn_800D3908(char*);
-int fn_800D3714(char*);
-void fn_80205B5C(char*, float, float, float);
-float fn_8018CF54(float);
+extern Clock lbl_803D525C;               // game time at +0x20
+extern S32 lbl_80405F88;                 // random number state
+float fn_801CDFCC(S32*, float, float);
+int fn_800BA260(Creature*);
+int fn_8023AF58(Creature*, float);
+int fn_8023B8C8(Creature*, int, int, int, int);
+void* fn_8026C034();
+Path* fn_8026C3A4(void*, const char*, int);
+void fn_800B6808(Creature*, int);
+void fn_800B5820(Creature*, Vec3f);
+void fn_800B65C8(Creature*, int);
+int fn_800D3908(Creature*);
+int fn_800D3714(Creature*);
+void fn_80205B5C(Creature*, float, float, float);
 }
-struct Body { char pad[0x30]; VS8(a) VS3(b) virtual void s11(int); };
-struct Sub { char pad[0xa0]; VS8(a) VS3(b) virtual void s11(char*); virtual void s12(float); };
-#define V(o) F(Vec3f, p, o)
-#define RND(a, b) fn_801CDFCC(lbl_80405F88, (a), (b))
-
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline bool Normalize(Vec3f& v)
+{
+    float l = v.Ref().Length();
+    if (IsZero(l, 1.0f)) return false;
+    v *= 1.0f / l;
+    return true;
+}
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
 // Hover/wander state machine (p+0x934: 0 start, 1 wander, 3 wait, 5 leave).
-extern "C" void fn_800BA2A8(char* p) {
-    if (F(S32, p, 0x960) != 0) return;
-    int st = F(S32, p, 0x934);
-    if (st == 0) {
-        if (fn_800BA260(p) == 0 && F(S32, p, 0x92c) == 0) fn_8023AF58(p, 0.0f);
+extern "C" void fn_800BA2A8(Creature* p)
+{
+    Vec3f d;
+    if (p->busy != 0) return;
+    switch (p->phase) {
+    case 0:
+        if (!fn_800BA260(p) && p->nextState == 0) fn_8023AF58(p, 0.0f);
         fn_8023B8C8(p, 0x100, 0, 0, 0);
-        if (F(S32, p, 0x868) != 0 && F(S32, p, 0x92c) != 0x15) {
-            F(S32, p, 0xa24) = 0;
-            F(S32, p, 0xa20) = 0;
-            char* n = fn_8026C3A4(fn_8026C034(), p + 0x8a8, -1);
-            if (n != 0) {
-                Sub* sub = (Sub*)(p + 0x40c);
-                sub->s11(n);
-                sub->s12(0.0f);
-                ((Body*)p)->s11(1);
+        if (p->f868 != 0 && p->nextState != 0x15) {
+            p->moveOn = 0;
+            p->fa24 = 0;
+            Path* path = fn_8026C3A4(fn_8026C034(), p->pathName, -1);
+            if (path != 0) {
+                ((Mover*)((char*)p + 0x40c))->SetPath(path);
+                ((Mover*)((char*)p + 0x40c))->SetT(0.0f);
+                ((Body*)p)->Show(1);
                 fn_800B6808(p, 3);
                 return;
             }
         }
-        ((Body*)p)->s11(0);
+        ((Body*)p)->Show(0);
         fn_800B6808(p, 1);
-        V(0x954) = V(0x34);
-        if (F(S32, p, 0x92c) == 0x15) V(0x954) = V(0x34);
-        else V(0x954) = V(0xa84);
-        Vec3f g = V(0x954);
-        fn_800B5820(p, &g);
-        F(F32, p, 0x968) = lbl_803D527C[0] + 5.0f;
-    } else if (st == 3) {
-        if (fn_800D3908(p) == 0 || F(S32, p, 0x870) != 0) fn_800B65C8(p, 0x15);
-    } else if (st == 1) {
-        Vec3f* pos = &V(0x34);
-        Vec3f* q = &V(0x978);
-        Vec3f d = *pos - *q;
-        Vec3f sq = d * d;
-        float r = 1.5f;
-        if (!(sq.Sum() > r)) {
-            Vec3f T;
-            Vec3f* pt = &T;
-            T.x = 0.0f;
-            pt->z = 0.0f;
-            pt->y = 0.0f;
-            T.x = RND(-1.5f, r);
-            pt->y = RND(-1.5f, r);
-            pt->z = RND(-1.5f, r);
-            Vec3f sum = T + V(0x954);
-            T = sum;
-            Vec3f g = T;
-            fn_800B5820(p, &g);
+        p->center = p->pos;
+        if (p->nextState == 0x15) p->center = p->pos;
+        else p->center = p->home;
+        fn_800B5820(p, p->center);
+        p->timeout = lbl_803D525C.time + 5.0f;
+        break;
+    case 3:
+        if (!fn_800D3908(p) || p->f870 != 0) fn_800B65C8(p, 0x15);
+        break;
+    case 1: {
+        const Vec3f& pos = p->pos;
+        if (!(LenSq(pos - p->aim) >= 1.5f)) {
+            d.Set(0.0f, 0.0f, 0.0f);
+            d.x = fn_801CDFCC(&lbl_80405F88, -1.5f, 1.5f);
+            SetY(d, fn_801CDFCC(&lbl_80405F88, -1.5f, 1.5f));
+            SetZ(d, fn_801CDFCC(&lbl_80405F88, -1.5f, 1.5f));
+            d = d + p->center;
+            fn_800B5820(p, d);
         } else {
-            Vec3f T;
-            Vec3f e = *q - *pos;
-            T = e;
-            T *= 1.0f / fn_8018CF54((T * T).Ref().Sum());
-            V(0x64) = T;
-            fn_80205B5C(p, F(F32, p, 0x984), 1.0f, 0.0f);
+            d = p->aim - pos;
+            Normalize(d);
+            p->vel = d;
+            fn_80205B5C(p, p->aimYaw, 1.0f, 0.0f);
         }
-        if (F(S32, p, 0x870) != 0) {
-            if (!(F(F32, p, 0x918) >= F(F32, p, 0x838))) {
-                F(S32, p, 0x94c) = F(S32, p, 0x908);
+        if (p->f870 != 0) {
+            if (!(p->dist >= p->range)) {
+                p->rider = p->target;
                 fn_800B6808(p, 5);
             }
-        } else if (lbl_803D527C[0] > F(F32, p, 0x968)) {
-            F(F32, p, 0x968) = lbl_803D527C[0] + 5.0f;
-            if (fn_800D3714(p) != 0) fn_800B6808(p, 5);
+        } else if (!(lbl_803D525C.time <= p->timeout)) {
+            p->timeout = lbl_803D525C.time + 5.0f;
+            if (fn_800D3714(p)) fn_800B6808(p, 5);
         }
-    } else if (st == 5) {
+        break;
+    }
+    case 5:
         fn_800B65C8(p, 7);
+        break;
     }
 }

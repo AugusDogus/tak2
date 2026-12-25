@@ -217,301 +217,6 @@
 // ppcdiff-run: PPC_VRET=1 PPC_ARGS=a1=0x92500000 PPC_RET=fn_80289EA8=1,fn_801CDF9C=0x41000000 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D378:a4+0x88=0x92a20000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92a00028=0,0x92a0001c=0x92a10000,0x92a10028=0,0x92a1001c=0x92a20000,0x92a00018=0x92a30000,0x92a20034=0x92a50000,0x92a50023=5,0x92a50020=1,0x92a5001f=0x00,0x92a20088=0x3f800000,0x92a20014=9,0x92500458=1,0x92500080=0x92600000,0x92600001=0,0x92600000=0x00000000,0x92600000=0x00000000,0x92600002=0,0x92600078=0x92700000,0x92700000=0x92700100,0x92700108=0x00000000,0x9270010c=0x40400000,0x92700100=0x92700200,0x92700104=0x92700200,0x92700108=0x92700200,0x92700200=0x01000000,0x92600174=0x0,0x925000a0=0x92900000,0x804056B0=0x92800000,0x92800018=0x41200000,0x9250043c=0x3f800000,0x92500440=1,0x9250040c=0x92c00000,0x92c000d0=0x40400000,0x92c000d8=0x40000000,0x80404F74=1,0x92500438=0,0x9250044c=0x3f000000,0x92500454=0,0x92500444=0x00000000,0x92600094=0x92d00000,0x92d0000c=119,0x803D6A94=0x77,0x803d5278=0x3f000000,0x8040506C=0x00000000,0x92500448=0x0,0x92900000=0x92e00000,0x92e0006c=0x00000000,0x92e00008=3,0x92e0003c=0x92f00000,0x92e0000c=0x92f10000
 // ppcdiff-run: PPC_VRET=0 PPC_ARGS=a1=0x92500000 PPC_RET=fn_80289EA8=0,fn_801CDF9C=0x41000000 PPC_AFTER=fn_8021D378:a2+0x14=0x92a00000;fn_8021D378:a4+0x88=0x92a20000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92a00028=0,0x92a0001c=0x92a10000,0x92a10028=0,0x92a1001c=0x92a20000,0x92a00018=0x92a30000,0x92a20034=0x92a50000,0x92a50023=5,0x92a50020=1,0x92a5001f=0x00,0x92a20088=0x3f800000,0x92a20014=4,0x92500458=0,0x92500080=0x92600000,0x92600001=0,0x92600000=0x00000000,0x92600000=0x00000000,0x92600002=0,0x92600078=0x92700000,0x92700000=0x92700100,0x92700108=0x3f800000,0x9270010c=0x00000000,0x92700100=0x92700200,0x92700104=0x92700200,0x92700108=0x92700200,0x92700200=0x01000000,0x92600174=0x0,0x925000a0=0x92900000,0x804056B0=0x92800000,0x92800018=0x41200000,0x9250043c=0x40000000,0x92500440=1,0x9250040c=0x92c00000,0x92c000d0=0x40400000,0x92c000d8=0x40000000,0x80404F74=1,0x92500438=0,0x9250044c=0x00000000,0x92500454=0,0x92500444=0x3fc00000,0x92600094=0x92d00000,0x92d0000c=119,0x803D6A94=0x77,0x803d5278=0x3f000000,0x8040506C=0x3f800000,0x92500448=0x0,0x92900000=0x92e00000,0x92e0006c=0x40000000,0x92e00008=3,0x92e0003c=0x92f00000,0x92e0000c=0x92f10000
 // ppcdiff-plain: off random inputs alias self, the body and the hit chains; the steered runs cover the paths
-#define F(T, p, off) PORT_F(T, p, off)
-#include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-#include "game/rayquery.h"
-#include "game/rayhit.h"
-#include "game/segquery.h"
-#include "game/qexclude.h"
-extern "C" {
-extern S32 lbl_803C5CBC[];
-extern char lbl_80368728[];
-extern F32 lbl_8035A278[], lbl_8035A27C[], lbl_8035A280[], lbl_8035A284[], lbl_8035A288[], lbl_8035A28C[], lbl_8035A290[], lbl_8035A294[];
-extern F32 lbl_8035A298[], lbl_8035A29C[], lbl_8035A2A0[], lbl_8035A2A4[], lbl_8035A2A8[], lbl_8035A2AC[];
-extern F32 lbl_803D5278[];
-extern F32 lbl_8040506C;
-extern S32 lbl_80404F74, lbl_80405BC0, lbl_80405BE0, lbl_80405C00, lbl_80405C0C;
-extern U32 lbl_80406FC8;
-extern char *lbl_804056B0, *lbl_80404F64;
-extern S32 lbl_803D6A94;
-extern char lbl_803D525C[], lbl_80405F88[];
-extern RhTypeId lbl_803C5D5C[];
-char* fn_8028AC10();
-void fn_8023C384(char*, int);
-void fn_8023C578(char*, int);
-void fn_80239DD0(char*, float);
-int fn_80289EA8(int, int);
-void fn_80289F10(int, int);
-void fn_802B0D6C(char*, int, int);
-void fn_80239E38(char*, float);
-void fn_80239E6C(char*, Vec3f*, Vec3f*, int);   // out a2=3 a3=3
-void fn_80239E04(char*, void*);  // stores a2 at +0x184 (collected object list); ign a2=0 a2=3 (data points at a stack buffer whose unwritten words differ by frame layout)
-void fn_8026410C(char*, char*, char*);
-void fn_802648D4(char*, char*, float);
-void fn_802649BC(char*, char*);
-void fn_8026A5CC(char*, int);
-float fn_801CDF9C(char*, float);
-int fn_801CDEFC(char*, int, int);
-void fn_8009F410(char*, int);
-float fn_801CDFCC(char*, float, float);
-void fn_80183B80(void*, int);
-}
-#include "game/boxgather.h"
-struct Chr { char pad[0x30]; VS8(a) VS3(b) virtual void S11(int); };
-struct Cam { virtual int N(Vec3f*); };
-struct Refo { virtual void s0(); VS2(a) virtual void S3(char* owner); };   // the owning object goes in r4 (as in fn_80035ED8)
-struct Fx { char pad[0x3c]; virtual void s0(); virtual char* Get(char*); };
-
-// Reference object of a body: its +0x78 pointer, or one of three entries picked by the first two thresholds when flag 4 is set.
-static inline char* RefBody(char* body, float f13) {
-    if (!(F(unsigned short, body, 2) & 4)) return F(char*, body, 0x78);
-    char* p = F(char*, body, 0x78);
-    if (!OGe(f13, F(float, p, 8))) return F(char*, p, 0);     // f13 < p[8]: first LOD (cror un,eq,gt + bso skips it; NaN falls through)
-    if (!OGe(f13, F(float, p, 0xc))) return F(char*, p, 4);
-    return F(char*, p, 8);
-}
-
-extern "C" void fn_8009DD10(char* self) {
-    F(int, self, 0x448) = 0;
-    if (F(int, self, 0x458) != 0) {
-        char* body = F(char*, self, 0x80);
-        int cond = 0;
-        char* r9;
-        if (!(F(unsigned char, body, 1) & 0x20)) r9 = RefBody(body, lbl_8035A278[0]);
-        else r9 = 0;
-        if ((F(unsigned short, r9, 2) & 0x100) && !(F(unsigned short, body, 2) & 0x80)) cond = 1;
-        if (cond) {
-            F(char*, self, 0xd8) = (char*)fn_8028AC10();
-            fn_8023C384(self, 1);
-            PORT_TEMP0(RayQuery, rq);
-            Vec3f start(F(float, self, 0x34), F(float, self, 0x38) + lbl_8035A27C[0], F(float, self, 0x3c));
-            RayQueryInit(&rq, start, lbl_8035A280[0], lbl_8035A278[0], 0);
-            char* R = (char*)&rq + 0x5c;
-            char* n = RayQueryCastNode(&rq);
-            int id = 0xffff;
-            if (n) {
-                unsigned fl = F(unsigned, R, 0x1c) & lbl_80406FD8;
-                if (fl == lbl_80406FC4 || fl == lbl_80406FC8) {
-                    char* prim = F(char*, R, 0x2c);
-                    int k = F(int, prim, 0x14);
-                    if (k == 0) {
-                        char* m = F(int, prim, 0x34) ? prim + 0x34 : 0;
-                        id = F(unsigned short, F(char*, m, 0), 4);
-                    } else if (k == 1) {
-                        char* own = 0;
-                        for (char* x = F(char*, n, 0x14); x; x = F(char*, x, 0x28)) {
-                            for (char* y = F(char*, x, 0x1c); y; y = F(char*, y, 0x28)) {
-                                if (F(char*, y, 0x1c) == prim) { own = x; goto found; }
-                            }
-                        }
-                    found:
-                        char* obj = F(char*, own, 0x18);
-                        if (RhIsType(obj, lbl_803C5C6C)) id = F(unsigned short, F(char*, prim, 0x1c), 0x58);
-                    }
-                }
-            }
-            fn_8023C578(self, id);
-            fn_8023C384(self, 2);
-            fn_80004020(&rq, 2);
-        }
-        F(float, F(char*, self, 0x80), 0xac) = F(float, lbl_804056B0, 0x18) - lbl_8035A284[0];
-        body = F(char*, self, 0x80);
-        unsigned short bf = F(unsigned short, body, 2);
-        if ((bf & 0x7008) == 0) F(unsigned short, body, 2) = bf | 0x1400;
-        if (F(char*, self, 0xa0) != 0) {
-            fn_80239DD0(F(char*, self, 0xa0), lbl_803D5278[0]);
-            if (fn_80289EA8(0, 0x10)) fn_80289F10(0, 0);
-        }
-        if (F(char*, F(char*, self, 0x80), 0x174) != 0)
-            fn_802B0D6C(F(char*, F(char*, self, 0x80), 0x174), (short)(int)(lbl_803D5278[0] * lbl_8035A288[0]), 1);
-        body = F(char*, self, 0x80);
-        if (F(unsigned char, body, 1) & 0x20) {
-            ((Refo*)F(char*, body, 0x78))->S3(body);
-        } else {
-            char* r7 = RefBody(body, lbl_8035A278[0]);
-            if (r7) {
-                Vec3f v(F(float, r7, 4), F(float, r7, 8), F(float, r7, 0xc));
-                F32* M = (F32*)(body + 0x10);
-                PORT_TEMP0(Vec3f, w);
-                float t = v.y * M[4];
-                t = v.x * M[0] + t;
-                w.x = v.z * M[8] + t;
-                float u = v.y * M[5];
-                u = v.x * M[1] + u;
-                w.y = v.z * M[9] + u;
-                float s = v.y * M[6];
-                s = v.x * M[2] + s;
-                w.z = v.z * M[10] + s;
-                PORT_TEMP0(Vec3f, p);
-                p.x = w.x + F(float, body, 0x40);
-                p.z = w.z + F(float, body, 0x48);
-                p.y = w.y + F(float, body, 0x44);
-                F(Vec3f, body, 0x50) = p;
-                float rad = F(float, body, 0x5c);
-                PORT_TEMP0(Vec3f, lo);
-                lo.y = F(float, body, 0x54) - rad; lo.x = F(float, body, 0x50) - rad; lo.z = F(float, body, 0x58) - rad;
-                F(Vec3f, body, 0x60) = lo;
-                PORT_TEMP0(Vec3f, hi);
-                hi.x = F(float, body, 0x50) + rad; hi.z = F(float, body, 0x58) + rad; hi.y = F(float, body, 0x54) + rad;
-                F(Vec3f, body, 0x6c) = hi;
-            }
-        }
-        F(int, self, 0x458) = 0;
-        return;
-    }
-    // idle / contact scan
-    {
-        char* pos = self + 0x34;
-        if (lbl_80404F74 == 0 || F(int, self, 0x438) != 0 || ((Cam*)lbl_804056B0)->N((Vec3f*)pos) > 3) {
-            ((Chr*)self)->S11(1);
-            F(int, self, 0x440) = 1;
-            return;
-        }
-        if (!OLt(__builtin_fabsf(F(float, self, 0x43c) - lbl_8035A27C[0]), lbl_8035A28C[0])) {
-            F(int, self, 0x440) = 1;
-        } else {
-            if (F(int, self, 0x440) != 0) {
-                F(int, self, 0x440) = 0;
-                F(float, self, 0x444) = F(float, F(char*, self, 0x40c), 0xd0);
-            }
-            float f13 = F(float, self, 0x444);
-            if (OGt(f13, lbl_8035A278[0])) {
-                f13 = f13 - lbl_803D5278[0];
-                F(float, self, 0x444) = f13;
-                if (F(char*, self, 0xa0) != 0) {
-                    // the sound rate is scaled only while the countdown is still positive; the call is made either way
-                    char* a = F(char*, self, 0x40c);
-                    float f1 = F(float, a, 0xd8);
-                    if (OGt(f13, lbl_8035A278[0])) {
-                        float f0 = f13 / F(float, a, 0xd0);
-                        f0 = lbl_8035A27C[0] - f0;
-                        f1 = f1 * f0;
-                    }
-                    fn_80239E38(F(char*, self, 0xa0), f1);
-                }
-            }
-        }
-        char* body = F(char*, self, 0x80);
-        if (F(int, body, 0x174) != 0 && F(char*, self, 0xa0) != 0 && F(int, F(char*, body, 0x94), 0xc) == lbl_803D6A94 &&
-            !(((Cam*)lbl_804056B0)->N((Vec3f*)pos) > 0) && F(int, self, 0x440) == 0) {
-            Vec3f A, B;
-            fn_80239E6C(F(char*, self, 0xa0), &A, &B, 0);
-            PORT_TEMP0(RayQuery, bq);
-            BoxQueryInit(&bq);
-            char* Q = (char*)&bq;
-            char* R = Q + 0x5c;
-            F(Vec3f, R, 0x04) = A;
-            F(Vec3f, R, 0x10) = B;
-            SegPoolReset();
-            unsigned f1 = lbl_80405BC0 | lbl_80405C0C;
-            unsigned f2 = f1 | lbl_80405C00;
-            unsigned f3 = f2 | lbl_80405BE0;
-            F(unsigned, R, 0x34) = f1;
-            F(unsigned, Q, 0x1c) = f3;
-            F(unsigned, R, 0x2c) = f2;
-            F(unsigned, R, 0x3c) = f3;
-            F(unsigned, R, 0x24) = f3;
-            QueryExclude(Q, self);
-            PORT_TEMP0(PArr, arr);
-            PORT_TEMP0(PBuf50, buf);
-            arr.n = 0; arr.cap = 0x32; arr.data = buf.w;
-            char* n = SegQueryCast(&bq);
-            if (n) {
-                for (char* e = F(char*, n, 0x14); e; e = F(char*, e, 0x28)) {
-                    for (char* x = F(char*, e, 0x1c); x; x = F(char*, x, 0x28)) {
-                        if (arr.n >= arr.cap) goto done;
-                        arr.data[arr.n++] = F(int, x, 0x18);
-                    }
-                }
-            }
-        done:
-            fn_80239E04(F(char*, self, 0xa0), &arr);
-            if (n) {
-                for (char* e = F(char*, n, 0x14); e; e = F(char*, e, 0x28)) {
-                    char* obj = F(char*, e, 0x18);
-                    if (F(int, self, 0x448) != 0) {
-                        if (RhIsType(obj, lbl_803C5D5C)) F(char*, self, 0x448) = obj;
-                    } else {
-                        if (RhIsType(obj, lbl_803C5CFC)) F(char*, self, 0x448) = obj;
-                    }
-                }
-            }
-            char* fx = lbl_803D525C;
-            fn_80239DD0(F(char*, self, 0xa0), F(float, fx, 0x1c));
-            if (fn_80289EA8(0, 0x10)) fn_80289F10(0, 0);
-            float v = F(float, self, 0x44c);
-            float d = F(float, fx, 0x1c);
-            if (OGt(v, lbl_8035A278[0])) {
-                v = v - d;
-                F(float, self, 0x44c) = v;
-                if (OLt(v, lbl_8035A278[0])) F(float, self, 0x44c) = lbl_8035A278[0];
-            } else if (!OGe(v, lbl_8035A278[0])) {
-                v = v + d;
-                F(float, self, 0x44c) = v;
-                if (OGt(v, lbl_8035A278[0])) F(float, self, 0x44c) = lbl_8035A278[0];
-            }
-            if (F(int, self, 0x454) != 0 && F(int, self, 0x448) == 0) F(int, self, 0x454) = 0;
-            if (F(int, self, 0x448) != 0) {
-                char* sub = F(char*, self, 0xa0);
-                char* r7 = F(char*, sub, 0);
-                float f0 = F(float, r7, 0x6c);
-                int idx = F(int, r7, 8) - 1;
-                Vec3f vecA;
-                PORT_TEMP0(Vec3f, tmp);
-                if (IsZero(f0, lbl_8035A27C[0])) {
-                    vecA = F(Vec3f, F(char*, r7, 0x3c) + idx * 0x6c, 0x24);
-                } else {
-                    float inv = lbl_8035A27C[0] / f0;
-                    char* a = F(char*, r7, 0x3c) + idx * 0x6c + 0x18;
-                    char* b = F(char*, r7, 0xc) + idx * 0x34 + 0x28;
-                    tmp.x = F(float, b, 0) - F(float, a, 0);
-                    tmp.y = F(float, b, 4) - F(float, a, 4);
-                    tmp.z = F(float, b, 8) - F(float, a, 8);
-                    vecA.x = tmp.x * inv; vecA.z = tmp.z * inv; vecA.y = tmp.y * inv;
-                }
-                if (F(float, self, 0x44c) == lbl_8035A278[0]) {
-                    PORT_TEMP0(Vec3f, sq);
-                    sq.x = vecA.x * vecA.x; sq.y = vecA.y * vecA.y; sq.z = vecA.z * vecA.z;
-                    float sum = (sq.x + sq.y) + sq.z;
-                    if (OGt(sum, lbl_8035A290[0])) {
-                        float len = fn_8018CF54((sq.x + sq.y) + sq.z);
-                        float f31 = len * lbl_8035A294[0];
-                        if (!OLe(f31, lbl_8035A27C[0])) f31 = lbl_8035A27C[0];
-                        char* g = F(char*, lbl_80404F64, 0x38a4);
-                        if (g) {
-                            char* r30 = ((Fx*)g)->Get(F(char*, self, 0x40c) + 0xdc);
-                            if (r30) {
-                                fn_8026410C(g, r30, pos);
-                                fn_802648D4(g, r30, f31);
-                                fn_802649BC(g, r30);
-                                fn_8026A5CC(r30, 3);
-                            }
-                        }
-                        F(float, self, 0x44c) = lbl_8035A298[0];
-                    }
-                }
-                if (RhIsType(F(char*, self, 0x448), lbl_803C5D5C) && lbl_8040506C == lbl_8035A278[0]) {
-                    PORT_TEMP0(Vec3f, sq);
-                    sq.x = vecA.x * vecA.x; sq.y = vecA.y * vecA.y; sq.z = vecA.z * vecA.z;
-                    float sum = (sq.x + sq.y) + sq.z;
-                    if (OGt(sum, lbl_8035A29C[0]) && F(int, self, 0x454) == 0) {
-                        F(int, self, 0x454) = 1;
-                        if (OLt(fn_801CDF9C(lbl_80405F88, lbl_8035A2A0[0]), lbl_8035A2A4[0])) {
-                            int r = fn_801CDEFC(lbl_80405F88, 3, 6);
-                            fn_8009F410(self, r);
-                            lbl_8040506C = fn_801CDFCC(lbl_80405F88, lbl_8035A2A8[0], lbl_8035A27C[0]) * lbl_8035A2AC[0];
-                        }
-                    }
-                }
-            }
-            fn_802B0D6C(F(char*, F(char*, self, 0x80), 0x174), (short)(int)(lbl_803D5278[0] * lbl_8035A288[0]), 1);
-            fn_80183B80(&bq, 2);
-        }
-    }
-    ((Chr*)self)->S11(0);
-}
 // ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x458=0,0x80404F74=1,a1+0x438=0,a1+0x43c=0x3f800000,a1+0x440=0,a1+0x444=0,a1+0x80=0x92600000,0x92600174=1,a1+0xa0=0x92610000,0x92600094=0x92620000,0x9262000c=5,0x803D6A94=5,a1+0x40c=0x92630000,0x926300d0=0x40000000,0x926300d8=0x3f800000,0x80404F64=0x92400000,0x924038a4=0,0x803C5D5C=0x1000,0x803C5D60=0xff00,0x803C5CFC=0x2000,0x803C5D00=0xff00,0x92a0001c=0x92a10000,0x92a10018=7,0x92a10028=0,0x92a00018=0x92a20000,0x92a20000=0x2055,0x92a00028=0x92a01000,0x92a0101c=0x92a11000,0x92a11018=8,0x92a11028=0,0x92a01018=0x92a21000,0x92a21000=0x1055,0x92a01028=0,0x92610000=0x92640000,0x92640008=2,0x9264003c=0x92650000,0x9264000c=0x92660000,a1+0x454=1,a1+0x44c=0x3f000000 PPC_AFTER=fn_8021D828:a2+0x14=0x92a00000 PPC_VRET=0 PPC_RET=fn_80289EA8=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x458=0,0x80404F74=1,a1+0x438=0,a1+0x43c=0x3f800000,a1+0x440=0,a1+0x444=0,a1+0x80=0x92600000,0x92600174=1,a1+0xa0=0x92610000,0x92600094=0x92620000,0x9262000c=5,0x803D6A94=5,a1+0x40c=0x92630000,0x926300d0=0x40000000,0x926300d8=0x3f800000,0x80404F64=0x92400000,0x924038a4=0,0x803C5D5C=0x1000,0x803C5D60=0xff00,0x803C5CFC=0x2000,0x803C5D00=0xff00,0x92a0001c=0x92a10000,0x92a10018=7,0x92a10028=0,0x92a00018=0x92a20000,0x92a20000=0x2055,0x92a00028=0x92a01000,0x92a0101c=0x92a11000,0x92a11018=8,0x92a11028=0,0x92a01018=0x92a21000,0x92a21000=0x1055,0x92a01028=0,0x92610000=0x92640000,0x92640008=2,0x9264003c=0x92650000,0x9264000c=0x92660000,a1+0x454=1,a1+0x44c=0xbf000000,0x92a21000=0x3055 PPC_AFTER=fn_8021D828:a2+0x14=0x92a00000 PPC_VRET=0 PPC_RET=fn_80289EA8=1
 // ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x458=0,0x80404F74=1,a1+0x438=0,a1+0x43c=0x3f800000,a1+0x440=0,a1+0x444=0,a1+0x80=0x92600000,0x92600174=1,a1+0xa0=0x92610000,0x92600094=0x92620000,0x9262000c=5,0x803D6A94=5,a1+0x40c=0x92630000,0x926300d0=0x40000000,0x926300d8=0x3f800000,0x80404F64=0x92400000,0x924038a4=0,0x803C5D5C=0x1000,0x803C5D60=0xff00,0x803C5CFC=0x2000,0x803C5D00=0xff00,0x92a0001c=0x92a10000,0x92a10018=7,0x92a10028=0,0x92a00018=0x92a20000,0x92a20000=0x2055,0x92a00028=0x92a01000,0x92a0101c=0x92a11000,0x92a11018=8,0x92a11028=0,0x92a01018=0x92a21000,0x92a21000=0x1055,0x92a01028=0,0x92610000=0x92640000,0x92640008=2,0x9264003c=0x92650000,0x9264000c=0x92660000,a1+0x454=1,a1+0x44c=0,0x9264006c=0 PPC_AFTER=fn_8021D828:a2+0x14=0x92a00000 PPC_VRET=0 PPC_RET=fn_80289EA8=1
@@ -522,3 +227,647 @@ extern "C" void fn_8009DD10(char* self) {
 // ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x458=0,0x80404F74=1,a1+0x438=0,a1+0x43c=0x3f800000,a1+0x440=0,a1+0x444=0,a1+0x80=0x92600000,0x92600174=1,a1+0xa0=0x92610000,0x92600094=0x92620000,0x9262000c=5,0x803D6A94=5,a1+0x40c=0x92630000,0x926300d0=0x40000000,0x926300d8=0x3f800000,0x80404F64=0x92400000,0x924038a4=0,0x803C5D5C=0x1000,0x803C5D60=0xff00,0x803C5CFC=0x2000,0x803C5D00=0xff00,0x92a0001c=0x92a10000,0x92a10018=7,0x92a10028=0,0x92a00018=0x92a20000,0x92a20000=0x2055,0x92a00028=0x92a01000,0x92a0101c=0x92a11000,0x92a11018=8,0x92a11028=0,0x92a01018=0x92a21000,0x92a21000=0x1055,0x92a01028=0,0x92610000=0x92640000,0x92640008=2,0x9264003c=0x92650000,0x9264000c=0x92660000,a1+0x454=1,0x80404F74=0 PPC_VRET=0
 // ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x458=0,0x80404F74=1,a1+0x438=0,a1+0x43c=0x3f800000,a1+0x440=0,a1+0x444=0,a1+0x80=0x92600000,0x92600174=1,a1+0xa0=0x92610000,0x92600094=0x92620000,0x9262000c=5,0x803D6A94=5,a1+0x40c=0x92630000,0x926300d0=0x40000000,0x926300d8=0x3f800000,0x80404F64=0x92400000,0x924038a4=0,0x803C5D5C=0x1000,0x803C5D60=0xff00,0x803C5CFC=0x2000,0x803C5D00=0xff00,0x92a0001c=0x92a10000,0x92a10018=7,0x92a10028=0,0x92a00018=0x92a20000,0x92a20000=0x2055,0x92a00028=0x92a01000,0x92a0101c=0x92a11000,0x92a11018=8,0x92a11028=0,0x92a01018=0x92a21000,0x92a21000=0x1055,0x92a01028=0,0x92610000=0x92640000,0x92640008=2,0x9264003c=0x92650000,0x9264000c=0x92660000,a1+0x454=1 PPC_VRET=5
 // ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x458=0,0x80404F74=1,a1+0x438=0,a1+0x43c=0x3f800000,a1+0x440=0,a1+0x444=0,a1+0x80=0x92600000,0x92600174=1,a1+0xa0=0x92610000,0x92600094=0x92620000,0x9262000c=5,0x803D6A94=5,a1+0x40c=0x92630000,0x926300d0=0x40000000,0x926300d8=0x3f800000,0x80404F64=0x92400000,0x924038a4=0,0x803C5D5C=0x1000,0x803C5D60=0xff00,0x803C5CFC=0x2000,0x803C5D00=0xff00,0x92a0001c=0x92a10000,0x92a10018=7,0x92a10028=0,0x92a00018=0x92a20000,0x92a20000=0x2055,0x92a00028=0x92a01000,0x92a0101c=0x92a11000,0x92a11018=8,0x92a11028=0,0x92a01018=0x92a21000,0x92a21000=0x1055,0x92a01028=0,0x92610000=0x92640000,0x92640008=2,0x9264003c=0x92650000,0x9264000c=0x92660000,a1+0x454=1,a1+0x44c=0 PPC_AFTER=fn_8021D828:a2+0x14=0 PPC_VRET=0
+#include "math/vec.h"
+#include "game/vtab.h"
+#ifdef TAK2_HOST
+typedef __SIZE_TYPE__ SizeT;
+#else
+typedef unsigned SizeT;
+#endif
+struct Pool;
+struct Mark;
+struct Chunk {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    Chunk() {}
+    virtual ~Chunk();
+};
+extern "C" Chunk* fn_80181434(Chunk*, Pool*);   // constructor of the marker node
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    S32 size;
+    S32 top;
+    S32 last;
+    S32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    void* Alloc(unsigned n)
+    {
+        if ((unsigned)(top + n) >= (unsigned)limit) return 0;
+        Chunk* p = (Chunk*)(base + top);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return p;
+    }
+    void Free(Chunk* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
+            } else {
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
+            }
+        } else {
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((Chunk*)(base + n->prev))->self = n->self;
+        }
+    }
+    void Rewind();
+};
+struct Mark {
+    GP(Chunk) node;
+    GP(Mark) prev;
+    GP(Mark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    Mark() { Clear(); }
+    void Release()
+    {
+        if (node) {
+            Pool* p = node->pool;
+            if (this == p->marks) p->marks = prev;
+            prev->next = next;
+            if (next) next->prev = prev;
+            node->~Chunk();
+            p->Free(node);
+            Clear();
+        }
+    }
+    void Set(Pool* p)
+    {
+        Release();
+        int off = p->top;
+        Chunk* n = (Chunk*)p->Alloc(sizeof(Chunk));
+        if (n) {
+            fn_80181434(n, p);
+            node = n;
+            prev = p->marks;
+            next = 0;
+            top = p->top;
+            last = off;
+            p->marks->next = this;
+            p->marks = this;
+        }
+    }
+};
+inline void Pool::Rewind()
+{
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+// Collision query classes: CStageEntity <- CQuery <- CQuerySeg (segment). Vtable pointers are plain members here.
+struct Obj;
+struct Id16 { S32 w[4]; };
+struct Flags { U32 v; Flags() {} Flags(const Flags& o) : v(o.v) {}
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; }
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; } };
+struct Prim;
+struct Ray;
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+extern "C" {
+extern Id16 lbl_803C5CAC, lbl_803C5CBC;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BC0, lbl_80405C0C, lbl_80405C00, lbl_80405BE0;
+extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FC8, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B20[], lbl_80368728[], lbl_80344E68[], lbl_80344E50[];
+extern GP(Pool) lbl_80405754;                 // shape pool
+extern F32 lbl_80405900, lbl_80405908;
+}
+struct StageEntity {
+    Id16 id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24;
+    GP(Obj) f28;
+    GP(void) f2c;
+    GP(char) vt;
+    StageEntity(const Id16& i) {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        f24 = 1;
+        f28 = 0;
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Ray) ray;
+    Filter() { vt = lbl_80344E68; ray = 0; }
+    void SetRay(Ray* r) { ray = r; }
+};
+struct Targets : Chunk {
+    char p14[4];
+    S32 count; S32 f1c; GP(GP(Obj)) ids;
+};
+extern "C" Targets* fn_8021E898(Pool*, ...);     // array of the objects in the list, up to the first 0
+struct Query;
+struct QueryVt : StageEntity {
+    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(Targets) targets;
+    S32 owns;
+    Mark mark;
+    Query(const Id16& i) : QueryVt(i) {
+        f10 |= lbl_80405BC8;
+        targets = 0;
+        owns = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    void SetTargets() {
+        if (targets == 0) {
+            f24 = 0;
+            f28 = 0;
+            return;
+        }
+        int n = targets->count;
+        if (n > 1) {
+            f24 = 1;
+        } else {
+            f24 = 0;
+            if (n == 1) f28 = targets->ids[0];
+            else f28 = 0;
+        }
+    }
+    void FreeTargets() {
+        if (owns) {
+            mark.Release();
+            if (targets) {
+                Targets* t = targets;
+                if (t->pool) {
+                    t->~Targets();
+                    t->pool->Free(t);
+                } else
+                    delete t;
+            }
+        }
+    }
+    void SetTarget(Obj* o) {
+        FreeTargets();
+        if (f34) {
+            f28 = o;
+            f24 = 0;
+        }
+        if (!o) {
+            targets = 0;
+            owns = 0;
+        } else {
+            targets = fn_8021E898(lbl_80405754, o, 0);
+            Pool* p = lbl_80405754;
+            owns = 1;
+            mark.Set(p);
+        }
+    }
+};
+struct Bits {
+    U32 v;
+    Bits() {}
+    void Set(U32 x, U32 mask) { v = (v & ~mask) | (x & mask); }
+    static U32 Mix(U32 f, U32 x, U32 mask) { return (f & ~mask) | (x & mask); }
+};
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    Bits flags;
+    F32 t0, t1, t;
+    GP(Prim) prim;
+    S32 f30;
+    Vec3f hit;
+    Ray() {
+        type = 1;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        t0 = 0.0f;
+        t1 = 1.0f;
+        U32 f = 0;
+        f = Bits::Mix(f, lbl_80406FBC, lbl_80406FD4);
+        f = Bits::Mix(f, lbl_80406FAC, lbl_80406FD0);
+        f = Bits::Mix(f, lbl_80406FC0, lbl_80406FD8);
+        flags.v = f;
+        f30 = 0;
+    }
+    void Init(U32 c, float a, float b) {
+        U32 f = flags.v;
+        f = Bits::Mix(f, lbl_80406FBC, lbl_80406FD4);
+        f = Bits::Mix(f, lbl_80406FAC, lbl_80406FD0);
+        f = Bits::Mix(f, c, lbl_80406FD8);
+        flags.v = f;
+        t1 = b;
+        t0 = a;
+    }
+    int IsSolid() const
+    {
+        U32 k = flags.v & lbl_80406FD8;
+        return k == lbl_80406FC4 || k == lbl_80406FC8;
+    }
+    Vec3f& Start() { return start; }
+    Vec3f& Dir() { return dir; }
+};
+struct LineQueryVt : Query {
+    LineQueryVt(const Id16& i) : Query(i) { vt = lbl_80384B20; }
+};
+// Vertical line query.
+struct LineQuery : LineQueryVt {
+    Ray ray;
+    void SetTop(float y) { ray.Start().y = y; ray.Dir().Set(0.0f, -1.0f, 0.0f); }
+    void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
+    void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
+    void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
+    LineQuery(const Id16& i = lbl_803C5CAC) : LineQueryVt(i) {
+        f24 = 0;
+        f34 = 1;
+        f2c = &ray;
+        filter.SetRay(&ray);
+        SetTargets();
+        ray.Init(lbl_80406FC4, 0.0f, lbl_80405908);
+        SetTop(lbl_80405900);
+        SetXZ(0.0f, 0.0f);
+    }
+    void Destroy(int) asm("fn_80004020");         // destructor
+};
+struct BoxShape {
+    S32 type;
+    Vec3f lo, hi;
+    S32 f1c;
+    BoxShape() { type = 3; }
+    Vec3f& Lo() { return lo; }
+    Vec3f& Hi() { return hi; }
+    void Set(const Vec3f& l, const Vec3f& h) { Lo() = l; Hi() = h; }
+};
+struct BoxQueryVt : Query {
+    BoxQueryVt(const Id16& i) : Query(i) { vt = lbl_80368728; }
+};
+struct BoxQuery : BoxQueryVt {
+    BoxShape shape;
+    BoxQuery(const Id16& i = lbl_803C5CBC) : BoxQueryVt(i) {
+        f34 = 1;
+        f2c = &shape;
+        filter.SetRay((Ray*)(void*)&shape);
+        SetTargets();
+    }
+    void Destroy(int) asm("fn_80183B80");         // destructor
+};
+struct Result {
+    GP(Pool) pool;
+    S32 prev, self, end;
+    GP(void) vt;
+    GP(char) hits;
+    void* operator new(SizeT n) { return ::operator new(n); }
+    void* operator new(SizeT n, Pool* p) throw() { return p->Alloc(n); }
+    Result(Pool* p) { vt = lbl_80344E50; pool = p; hits = 0; }
+};
+static inline Result* NewResult(Pool* p) { if (p) return new (p) Result(p); return new Result(p); }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
+{
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free((Chunk*)n);
+    } else
+        Dtor(n, 3);
+}
+
+
+
+struct TypeId { U32 value, mask; };
+struct Obj { U32 type; };
+extern "C" TypeId lbl_803C5C6C[], lbl_803C5CFC[], lbl_803C5D5C[];
+static inline int IsType(const Obj* o, const TypeId* t) { return (o->type & t->mask) == t->value; }
+struct Mat { char p0[4]; U16 id; };
+struct MatRef { GP(Mat) mat; };
+struct Tri { char p0[0x58]; U16 mat; };
+struct Prim {
+    char p0[0x14]; S32 kind; char p18[4]; GP(Tri) tri; char p20[0x34 - 0x20]; MatRef ref;
+    const MatRef* Mtl() const { const MatRef* m = &ref; if (!ref.mat) m = 0; return m; }
+};
+struct Touch { char p0[0x18]; GP(Obj) obj; GP(Prim) prim; char p20[8]; GP(Touch) next; };
+struct Hit { char p0[0x18]; GP(Obj) obj; GP(Touch) touches; char p20[8]; GP(Hit) next; };
+static inline const Hit* FindHit(const Hit* h, const Ray* s)
+{
+    for (; h; h = h->next)
+        for (const Touch* x = h->touches; x; x = x->next)
+            if (x->prim == s->prim) return h;
+    return 0;
+}
+static inline U16 Material(const Ray* s, Result* r)
+{
+    if (s->IsSolid()) {
+        const Prim* p = s->prim;
+        switch (p->kind) {
+        case 0:
+            return p->Mtl()->mat->id;
+        case 1:
+            if (IsType(FindHit((Hit*)(void*)r->hits, s)->obj, lbl_803C5C6C)) return p->tri->mat;
+            break;
+        }
+    }
+    return 0xffff;
+}
+struct Engine;
+extern "C" {
+extern GP(Engine) lbl_80405750;
+void fn_8021D378(Engine*, Result*, Pool*, Query*);
+}
+struct Engine {
+    S32 f0;
+    Pool pool;
+    Result* Find(Query* q)
+    {
+        Pool* p = &pool;
+        Result* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D378(this, n, p, q);
+        if (!n->hits) {
+            Delete(n);
+            n = 0;
+        }
+        return n;
+    }
+};
+static inline Result* Cast(Query* q) { lbl_80405750->pool.Rewind(); return lbl_80405750->Find(q); }
+struct M4 {
+    F32 m[4][4];
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+};
+// Render instance: matrix, bounding sphere and box.
+static inline Vec3f Sub(const Vec3f& v, float r) { return Vec3f(v.x - r, v.y - r, v.z - r); }
+static inline Vec3f Add(const Vec3f& v, float r) { return Vec3f(v.x + r, v.y + r, v.z + r); }
+struct Inst;
+struct Anim;
+struct Level { char p0[0xc]; S32 id; };
+struct Sphere { U16 f0, flags; Vec3f c; F32 r; };
+struct LodSet { GP(Sphere) s0; GP(Sphere) s1; union { GP(Sphere) s2; F32 d0; }; F32 d1; };
+struct Bounder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Update(Inst* i); };
+struct Inst {
+    U8 b0, flags; U16 h2; char pad4[0xc]; M4 m; Vec3f center; F32 radius; Vec3f lo; Vec3f hi;
+    union { GP(Bounder) bounder; GP(Sphere) sphere; GP(LodSet) lods; };
+    char p7c[0x94 - 0x7c]; GP(Level) level; char p98[0xac - 0x98]; F32 shown; char pb0[0x174 - 0xb0]; GP(Anim) anim;
+    Sphere* Lod(float d)
+    {
+        if (!(h2 & 4)) return sphere;
+        if (!(d >= lods->d0)) return lods->s0;
+        if (!(d >= lods->d1)) return lods->s1;
+        return lods->s2;
+    }
+    // Bounding sphere at distance d; 0 when a Bounder computes the bounds.
+    Sphere* GetSphere(float d)
+    {
+        if (flags & 0x20) return 0;
+        if (!(h2 & 4)) return sphere;
+        if (!(d >= lods->d0)) return lods->s0;
+        if (!(d >= lods->d1)) return lods->s1;
+        return lods->s2;
+    }
+    void Bounds()
+    {
+        if (flags & 0x20) {
+            bounder->Update(this);
+        } else {
+            Sphere* s = Lod(0.0f);
+            if (s) {
+                center = m.Transform(s->c);
+                lo = Sub(center, radius);
+                hi = Add(center, radius);
+            }
+        }
+    }
+};
+struct Point { char p0[0x28]; Vec3f pos; };                                  // 0x34 bytes
+struct Seg { char p0[0x18]; Vec3f start; Vec3f vel; char p30[0x3c]; };       // 0x6c bytes
+struct Path {
+    char p0[8]; S32 n; GP(Point) pts; char p10[0x2c]; GP(Seg) segs; char p40[0x2c]; F32 step;
+    // Velocity along segment i: the stored one when the time step is unusable.
+    Vec3f Vel(int i)
+    {
+        if (IsZero(step, 1.0f)) return segs[i].vel;
+        float inv = 1.0f / step;
+        return (pts[i].pos - segs[i].start).Ref() * inv;
+    }
+};
+struct Model { GP(Path) root; };
+// Fixed list of the objects touched by a query, passed to the model.
+template <int N> struct Collected {
+    S32 f0;
+    S32 count, cap;
+    GP(GP(Obj)) data;
+    GP(Obj) buf[N];
+    Collected() { count = 0; cap = N; data = buf; }
+    void Collect(Result* r)
+    {
+        if (!r) return;
+        for (Hit* h = (Hit*)(void*)r->hits; h; h = h->next)
+            for (Touch* t = h->touches; t; t = t->next) {
+                if (count >= cap) return;
+                data[count++] = t->obj;
+            }
+    }
+};
+struct Info { char p0[0xd0]; F32 fade, fd4, volume; char name[4]; };
+struct CameraVt { virtual int View(Vec3f*); };
+struct Camera : CameraVt { char p4[0x14]; F32 time; };
+struct Prog { char p0[0x3c]; virtual void s0(); virtual void* Find(const char*); };
+struct Globals { char p0[0x38a4]; GP(Prog) sounds; };
+struct Clock { char p0[0x1c]; F32 dt; };
+struct SelfVt {
+    char p0[0x30];
+    VS8(a) VS3(b) virtual void Show(int);        // vptr at 0x30, entry 0x60
+};
+struct Self : SelfVt {
+    Vec3f pos;                                   // 0x34
+    char p40[0x80 - 0x40];
+    GP(Inst) inst;                               // 0x80
+    char p84[0xa0 - 0x84];
+    GP(Model) model;                             // 0xa0
+    char pa4[0xd8 - 0xa4];
+    S32 stamp;                                   // 0xd8
+    char pdc[0x40c - 0xdc];
+    GP(Info) info;                               // 0x40c
+    char p410[0x438 - 0x410];
+    S32 hidden;                                  // 0x438
+    F32 alpha;                                   // 0x43c
+    S32 faded;                                   // 0x440
+    F32 fade;                                    // 0x444
+    GP(Obj) touched;                             // 0x448
+    F32 wait;                                    // 0x44c
+    char p450[4];
+    S32 said;                                    // 0x454
+    S32 dirty;                                   // 0x458
+};
+extern "C" {
+extern S32 lbl_80404F74;
+extern GP(Camera) lbl_804056B0;
+extern GP(Globals) lbl_80404F64;
+extern S32 lbl_803D6A94[];
+extern Clock lbl_803D525C;
+extern F32 lbl_8040506C;
+extern S32 lbl_80405F88;                         // random state
+int fn_8028AC10();
+void fn_8023C384(Self*, int);
+void fn_8023C578(Self*, U16);
+void fn_80239DD0(Model*, float);
+int fn_80289EA8(int, int);
+void fn_80289F10(int, int);
+int fn_802B0D6C(Anim*, S16, int);
+void fn_80239E38(Model*, float);
+void fn_80239E6C(Model*, Vec3f*, Vec3f*, int);
+void fn_80239E04(Model*, void*);
+int fn_8026410C(Prog*, void*, Vec3f*);
+int fn_802648D4(Prog*, void*, float);
+int fn_802649BC(Prog*, void*);
+void fn_8026A5CC(void*, int);
+float fn_801CDF9C(S32*, float);
+int fn_801CDEFC(S32*, int, int);
+void fn_8009F410(Self*, int);
+float fn_801CDFCC(S32*, float, float);
+}
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+// Moves v towards 0 by step.
+static inline void Decay(F32& v, float step)
+{
+    if (v > 0.0f) {
+        v -= step;
+        if (v < 0.0f) v = 0.0f;
+    } else if (v < 0.0f) {
+        v += step;
+        if (v > 0.0f) v = 0.0f;
+    }
+}
+// Per-frame update of an object with an animated model (+0xa0). While +0x458 is set it only refreshes the ground
+// material, the animation and the bounds. Otherwise the model is shown or hidden and faded in, collides with the
+// objects in its box, and touching one while it moves fast enough plays a sound and may trigger fn_8009F410.
+extern "C" void fn_8009DD10(Self* o)
+{
+    o->touched = 0;
+    if (o->dirty) {
+        int marked = 0;
+        if ((o->inst->GetSphere(0.0f)->flags & 0x100) && !(o->inst->h2 & 0x80)) marked = 1;
+        if (marked) {
+            o->stamp = fn_8028AC10();
+            fn_8023C384(o, 1);
+            PORT_TEMP0(LineQuery, q);
+            q.f14 = lbl_80405BF4;
+            const Ray* ray = &q.ray;
+            q.Above(o->pos, 1.0f);
+            Result* r = Cast(&q);
+            if (r) fn_8023C578(o, Material(ray, r));
+            else fn_8023C578(o, 0xffff);
+            fn_8023C384(o, 2);
+            q.Destroy(2);
+        }
+        o->inst->shown = lbl_804056B0->time - 5.0f;
+        if (!(o->inst->h2 & 0x7008)) o->inst->h2 |= 0x1400;
+        if (o->model) {
+            fn_80239DD0(o->model, lbl_803D525C.dt);
+            if (fn_80289EA8(0, 0x10)) fn_80289F10(0, 0);
+        }
+        if (o->inst->anim) fn_802B0D6C(o->inst->anim, (S16)(lbl_803D525C.dt * 300.0f), 1);
+        o->inst->Bounds();
+        o->dirty = 0;
+        return;
+    }
+    if (!lbl_80404F74 || o->hidden || lbl_804056B0->View(&o->pos) > 3) {
+        o->Show(1);
+        o->faded = 1;
+        return;
+    }
+    if (__builtin_fabsf(o->alpha - 1.0f) >= 0.0000001f) {
+        o->faded = 1;
+    } else {
+        if (o->faded) {
+            o->faded = 0;
+            o->fade = o->info->fade;
+        }
+        if (o->fade > 0.0f) {
+            o->fade -= lbl_803D525C.dt;
+            if (o->model) {
+                float v = o->info->volume;
+                if (o->fade > 0.0f) v *= 1.0f - o->fade / o->info->fade;
+                fn_80239E38(o->model, v);
+            }
+        }
+    }
+    if (o->inst->anim && o->model && o->inst->level->id == lbl_803D6A94[0] && lbl_804056B0->View(&o->pos) <= 0 && !o->faded) {
+        PORT_TEMP0(Vec3f, lo);
+        PORT_TEMP0(Vec3f, hi);
+        fn_80239E6C(o->model, &lo, &hi, 0);
+        PORT_TEMP0(BoxQuery, q);
+        q.shape.Set(lo, hi);
+        lbl_80405750->pool.Rewind();
+        q.f1c = lbl_80405BC0 | lbl_80405C0C | lbl_80405C00 | lbl_80405BE0;
+        q.SetTarget((Obj*)(void*)o);
+        Result* r = lbl_80405750->Find(&q);
+        PORT_TEMP0(Collected<50>, objs);
+        objs.Collect(r);
+        fn_80239E04(o->model, &objs);
+        if (r) {
+            for (Hit* h = (Hit*)(void*)r->hits; h; h = h->next) {
+                if (!o->touched) {
+                    if (IsType(h->obj, lbl_803C5CFC)) o->touched = h->obj;
+                } else if (IsType(h->obj, lbl_803C5D5C)) { o->touched = h->obj; break; }
+            }
+        }
+        Clock& clock = lbl_803D525C;
+        fn_80239DD0(o->model, clock.dt);
+        if (fn_80289EA8(0, 0x10)) fn_80289F10(0, 0);
+        Decay(o->wait, clock.dt);
+        if (o->said && !o->touched) o->said = 0;
+        if (o->touched) {
+            Path* p = o->model->root;
+            Vec3f vel = p->Vel(p->n - 1);
+            if (o->wait == 0.0f && LenSq(vel) > 0.2f * 0.2f) {
+                float s = vel.Length() * 0.25f;
+                if (s > 1.0f) s = 1.0f;
+                Prog* snd = lbl_80404F64->sounds;
+                if (snd) {
+                    void* h = snd->Find(o->info->name);
+                    if (h) {
+                        fn_8026410C(snd, h, &o->pos);
+                        fn_802648D4(snd, h, s);
+                        fn_802649BC(snd, h);
+                        fn_8026A5CC(h, 3);
+                    }
+                }
+                o->wait = 0.4f;
+            }
+            if (IsType(o->touched, lbl_803C5D5C) && lbl_8040506C == 0.0f && LenSq(vel) > 2.25f && !o->said) {
+                o->said = 1;
+                if (fn_801CDF9C(&lbl_80405F88, 100.0f) < 15.0f) {
+                    fn_8009F410(o, fn_801CDEFC(&lbl_80405F88, 3, 6));
+                    lbl_8040506C = fn_801CDFCC(&lbl_80405F88, 0.75f, 1.0f) * 30.0f;
+                }
+            }
+        }
+        fn_802B0D6C(o->inst->anim, (S16)(lbl_803D525C.dt * 300.0f), 1);
+        q.Destroy(2);
+    }
+    o->Show(0);
+}
