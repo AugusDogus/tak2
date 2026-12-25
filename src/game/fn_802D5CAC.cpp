@@ -1,48 +1,51 @@
 #include "port/types.h"
 #include "game/vtab.h"
-struct Base { char pad[0x198]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) VS8(h) VS8(i) VS8(j) VS8(k) VS5(l) virtual void S93(); };
-struct O : Base { };
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void* __builtin_vec_new(unsigned);
 extern "C" {
-void fn_8029F1D4(int);
-void fn_8029F760(int, int, S32*, S32*, GP(char)*);
+int fn_8029F1D4(int);
+int fn_8029F760(int, int, GP(F32)*, GP(F32)*, GP(U8)*);
 int fn_8029F7D0(int);
-int fn_8029F2E4(int, int, int, int, int, int, char*, int);
+int fn_8029F2E4(int, int, int, int, F32*, F32*, U8*, int);
 void fn_802D21F8(void*);
 }
-extern "C" int fn_802D5CAC(O* o)
+struct Base {
+    char pad[0x198];
+    VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) VS8(h) VS8(i) VS8(j) VS8(k) VS5(l)
+    virtual void S93();
+};
+// The data at the start of the same object.
+struct Data {
+    char p0[0x14];
+    S32 f14;
+    char p18[0x168 - 0x18];
+    GP(S32) src;
+    S32 numSrc;
+    GP(S32) tex;
+    S32 numTex;
+};
+extern "C" int fn_802D5CAC(Base* self)
 {
-    o->S93();
-    if (F(int, o, 0x168) == 0)
-        return 0;
-    F(S32*, o, 0x170) = (S32*)__builtin_vec_new(F(int, o, 0x16c) * 4);
-    if (F(S32*, o, 0x170) == 0)
-        return 0;
-    F(int, o, 0x174) = F(int, o, 0x16c);
-    fn_8029F1D4(F(int, o, 0x14));
-    int i = 0;
-    int w;
-    int h;
-    char* data;
-    if (i < F(int, o, 0x174)) {
-        do {
-            int off = i * 4;
-            fn_8029F760(*(S32*)((char*)F(S32*, o, 0x168) + off), 0, &w, &h, &data);
-            i++;
-            int t = fn_8029F7D0(*(S32*)((char*)F(S32*, o, 0x168) + off));
-            int r = fn_8029F2E4(t, 0, 0, 0x200, w, h, data, -1);
-            *(S32*)((char*)F(S32*, o, 0x170) + off) = r;
-            if (*(S32*)((char*)F(S32*, o, 0x170) + off)) {
-                fn_8029F760(*(S32*)((char*)F(S32*, o, 0x170) + off), 0, 0, 0, &data);
-                for (int k = 0; k < 4; k++) {
-                    data[k * 4] = 0;
-                    data[k * 4 + 1] = 0;
-                    data[k * 4 + 2] = 0;
-                    data[k * 4 + 3] = 0;
-                }
+    Data* o = (Data*)self;
+    self->S93();
+    if (!o->src) return 0;
+    o->tex = PORT_NEW_ARR(S32, o->numSrc);
+    if (!o->tex) return 0;
+    o->numTex = o->numSrc;
+    fn_8029F1D4(o->f14);
+    GP(F32) pos;
+    GP(F32) uv;
+    GP(U8) colors;
+    for (int i = 0; i < o->numTex; i++) {
+        fn_8029F760(o->src[i], 0, &pos, &uv, &colors);
+        o->tex[i] = fn_8029F2E4(fn_8029F7D0(o->src[i]), 0, 0, 0x200, pos, uv, colors, -1);
+        if (o->tex[i]) {
+            fn_8029F760(o->tex[i], 0, 0, 0, &colors);
+            for (int k = 0; k < 4; k++) {
+                colors[k * 4] = 0;
+                colors[k * 4 + 1] = 0;
+                colors[k * 4 + 2] = 0;
+                colors[k * 4 + 3] = 0;
             }
-        } while (i < F(int, o, 0x174));
+        }
     }
     fn_802D21F8(o);
     return 1;

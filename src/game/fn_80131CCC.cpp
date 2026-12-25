@@ -1,8 +1,25 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" char lbl_8035F4B4[]; extern "C" char lbl_8035F4A0[];
-extern "C" F32 lbl_8036168C[];
 extern "C" int fn_8011515C(char*, char*, int);
 extern "C" Vec3f fn_8023BA5C(char*, int);
 extern "C" float fn_80110A24(char*);
-extern "C" void fn_80131CCC(char* p) { PORT_F(S32, p, 0x281c) = !fn_8011515C(PORT_F(GP(char), p, 0), lbl_8035F4B4, 0); PORT_F(S32, p, 0x2820) = !fn_8011515C(PORT_F(GP(char), p, 0), lbl_8035F4A0, 0); PORT_F(S32, p, 0x28bc) = PORT_F(S32, p, 0x2824); float m = lbl_8036168C[0]; if (PORT_F(S32, p, 0x28d4)) { m = fn_8023BA5C(PORT_F(GP(char), p, 0), PORT_F(U8, p, 0x28e0)).y; float y = fn_8023BA5C(PORT_F(GP(char), p, 0), PORT_F(U8, p, 0x28e1)).y; if (y < m) m = y; float h = fn_80110A24(PORT_F(GP(char), p, 0)); if (h < m) m = h; if (m < lbl_8036168C[0]) m = lbl_8036168C[0]; } float old = PORT_F(F32, p, 0x28d8); PORT_F(F32, p, 0x28d8) = m; PORT_F(F32, p, 0x28dc) = m - old; }
+struct P { GP(char) pl; char p4[0x2818]; S32 f281c, f2820, f2824; char p2828[0x28bc-0x2828]; S32 f28bc; char p28c0[0x14]; S32 f28d4; F32 cur, delta; U8 b0, b1; };
+static inline float GetY(char* pl, int i) { return fn_8023BA5C(pl, i).Ref().y; }
+extern "C" void fn_80131CCC(P* p) {
+    p->f281c = !fn_8011515C(p->pl, lbl_8035F4B4, 0);
+    p->f2820 = !fn_8011515C(p->pl, lbl_8035F4A0, 0);
+    p->f28bc = p->f2824;
+    float m = 0.0f;
+    if (p->f28d4) {
+        m = GetY(p->pl, p->b0);
+        float y = GetY(p->pl, p->b1);
+        if (y < m) m = y;
+        y = fn_80110A24(p->pl);
+        if (y < m) m = y;
+        if (m < 0.0f) m = 0.0f;
+    }
+    float old = p->cur;
+    p->cur = m;
+    p->delta = m - old;
+}

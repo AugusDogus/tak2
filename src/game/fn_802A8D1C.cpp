@@ -1,39 +1,35 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2
-struct P { char pad[0x38]; S32 f38; };
-struct X {
-    char pad[0x1c];
-    GP(P) p1c;
-    char pad2[0x30 - 0x20];
-    GP(S32) st;
-    GP(signed char) ty;
+struct Defs { char a[0x38]; S32 v38; };
+// A script thread: its value stack holds 4-byte cells, float or int, with one type byte per cell.
+struct Thread {
+    char a[8]; S8 n; S8 b9; S16 h0a; S32 vc; S32 v10; S32 v14; char c[4]; GP(Defs) q; char d[0x10]; GP(F32) st; GP(U8) ty;
+    F32* Top() { return &st[n]; }
+    F32* Pop() { F32* q = &st[n]; n--; return q; }
+    void SetType(int t) { ty[n] = t; }
 };
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" int fn_802A8D1C(char* o, int idx, S32* cnt) {
-    char* x = F(char*, o + 0xf0, idx * 4);
-    if (x && F(P*, x, 0x1c)->f38) *cnt = *cnt + 4;
-    signed char top = F(signed char, x, 8);
-    signed char* ty = F(signed char*, x, 0x34);
-    S32* st = F(S32*, x, 0x30);
-    int t1 = (unsigned char)ty[top];
-    int t0 = (unsigned char)ty[top - 1];
-    signed char nt = top - 1;
-    F(signed char, x, 8) = nt;
-    F32* fa = (F32*)&st[top];
-    F32* fb = (F32*)&st[nt];
-    if (t1 == t0) {
-        if (t1 == 1) {
-            st[nt] = st[nt] + st[top];
-            ty[(signed char)F(signed char, x, 8)] = t1;
-            return 0;
-        }
-    } else if (t1 == 1) {
-        *fa = (float)st[top];
+struct O { char a[0xf0]; GP(Thread) s[4]; };
+extern "C" int fn_802A8D1C(O* o, int i, S32* pc)
+{
+    Thread* s = o->s[i];
+    if (s && s->q->v38) *pc = *pc + 4;
+    int tb = s->ty[s->n];
+    int ta = s->ty[s->n - 1];
+    F32* b = s->Pop();
+    F32* a = s->Top();
+    if (tb == ta && tb == 1) {
+        *(S32*)a = *(S32*)a + *(S32*)b;
+        s->SetType(1);
     } else {
-        *fb = (float)st[nt];
+        if (tb != ta) {
+            if (tb == 1)
+                *b = (float)*(S32*)b;
+            else
+                *a = (float)*(S32*)a;
+        }
+        *a = *a + *b;
+        s->SetType(2);
     }
-    *fb = *fb + *fa;
-    ty[(signed char)F(signed char, x, 8)] = 2;
     return 0;
 }

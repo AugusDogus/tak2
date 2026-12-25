@@ -14,10 +14,9 @@ extern "C" void fn_80064218(void* self, Quad* q, Vec3f* out, UV* uv)
     else if (!(v <= hi))
         v = hi;
     float w = q->w * v;
-    if (q->flip) w = -w;
-    float x0 = q->x;
-    float x1 = w * q->sx + x0;
     float hgt = 16.0f;
+    float x0 = q->x;
+    float x1 = (q->flip ? -w : w) * q->sx + x0;
     float y0 = hgt * 0.5f + q->y;
     float y1 = hgt * q->sy + y0;
     x0 *= 0.001953125f;

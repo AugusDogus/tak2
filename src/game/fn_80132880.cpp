@@ -1,7 +1,17 @@
 #include "port/types.h"
-extern "C" F32 lbl_803616C4[];
-extern "C" F32 lbl_803616C8[];
-extern "C" F32 lbl_803616CC[];
-extern "C" const F32 lbl_80406F68;
-extern "C" const F32 lbl_80406F6C;
-extern "C" void fn_80132880(char* p, float a, float b, float c) { float k = lbl_803616C4[0]; F32* v = (F32*)(PORT_F(GP(char), p, 0) + 0x70); v[0] = k; v[1] = c + PORT_F(F32, p, 0x27f0); v[2] = k; float t = PORT_F(F32, p, 0x27f0) * a + b; if (t > lbl_803616C8[0] || !(t >= lbl_803616CC[0])) t = k; float pi = lbl_80406F68; char* q = PORT_F(GP(char), p, 0); while (t < -pi) t += lbl_80406F6C; while (t > pi) t -= lbl_80406F6C; PORT_F(F32, q, 0x36c) = t; }
+extern "C" F32 lbl_80406F68;
+extern "C" F32 lbl_80406F6C;
+struct V3 { F32 x, y, z; void Set(float a, float b, float c) { x = a; y = b; z = c; } };
+static inline float WrapPi(float t) {
+    if (t > 1000.0f || !(t >= -1000.0f)) t = 0.0f;
+    while (t < -lbl_80406F68) t += lbl_80406F6C;
+    while (t > lbl_80406F68) t -= lbl_80406F6C;
+    return t;
+}
+struct Pl { char p0[0x70]; V3 vel; char p7c[0x36c - 0x7c]; F32 yaw; F32 f370; void SetYaw(float t) { yaw = t; } };
+struct P { GP(Pl) pl; char p4[0x27f0 - 4]; F32 speed; };
+extern "C" void fn_80132880(P* p, float a, float b, float c) {
+    p->pl->vel.Set(0.0f, c + p->speed, 0.0f);
+    float t = p->speed * a + b;
+    p->pl->SetYaw(WrapPi(t));
+}

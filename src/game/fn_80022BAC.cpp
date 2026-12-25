@@ -7,8 +7,10 @@ void fn_802AB5A4(void*, void*, float);
 float fn_8018D424(float);    // sinf
 float fn_8018D25C(float);    // cosf
 extern float lbl_803D5278[];  // frame time
-extern float lbl_80346EC0[], lbl_80346EC4[], lbl_80346EC8[], lbl_80346ECC[], lbl_80346ED0[], lbl_80346ED4[];
 }
+
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline void Norm(Vec3f& v) { float l = v.Length(); v *= 1.0f / l; }
 
 // Script (cx, cy, cz, angle, radius, tx, ty, tz, reverse): orbit step. Move the centre 0.1
 // toward the target (snap when within 0.1), advance the angle by pi*dt (backwards if reverse),
@@ -26,27 +28,28 @@ extern "C" void fn_80022BAC(char* a, void* b) {
     float tz = fn_802AB6B8(a, b);
     int rev = fn_802AB650(a, b);
     Vec3f d(tx - cx, ty - cy, tz - cz);
-    if ((d * d).Ref().Sum() < lbl_80346EC0[0]) {
+    if (LenSq(d) < 0.1f * 0.1f) {
         cx = tx;
         cy = ty;
         cz = tz;
     } else {
-        d *= lbl_80346EC4[0] / d.Length();
+        Norm(d);
         Vec3f s = d;
-        s *= lbl_80346EC8[0];
+        s *= 0.1f;
         cx += s.x;
         cy += s.y;
         cz += s.z;
     }
-    if (rev == 0) ang = ang + lbl_803D5278[0] * lbl_80346ECC[0];
-    else ang = ang - lbl_803D5278[0] * lbl_80346ECC[0];
-    if (r > lbl_80346ED0[0]) r -= lbl_80346ED4[0];
-    else r = lbl_80346ED0[0];
-    F(Vec3f, self, 0x34).Set(fn_8018D424(ang) * r + cx, cy, fn_8018D25C(ang) * r + cz);
+    float na;
+    if (rev == 0) na = ang + lbl_803D5278[0] * 3.1415925f;
+    else na = ang - lbl_803D5278[0] * 3.1415925f;
+    if (r > 0.5f) r -= 0.05f;
+    else r = 0.5f;
+    F(Vec3f, self, 0x34).Set(fn_8018D424(na) * r + cx, cy, fn_8018D25C(na) * r + cz);
     fn_802AB5A4(a, b, cx);
     fn_802AB5A4(a, b, cy);
     fn_802AB5A4(a, b, cz);
-    fn_802AB5A4(a, b, ang);
+    fn_802AB5A4(a, b, na);
     fn_802AB5A4(a, b, r);
 }
 // ppcdiff-run: PPC_POKE=a1+0xc8=0x92500000,0x803D5278=0x3d4ccccd PPC_RETFSEQ=fn_802AB6B8=0.0/0.0/0.0/1.0/2.0/0.01/0.0/0.0 PPC_RET=fn_802AB650=0

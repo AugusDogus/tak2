@@ -4,65 +4,64 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_SEEDSTUB=1
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Path { S32 a[4]; };
+struct Ease { S32 a[2]; };
+struct PathCamera {
+    char p0[0x10];
+    Vec3f pos, look;
+    Vec3f posTo, lookTo, posFrom, lookFrom;
+    F32 posTime, posLeft, lookTime, lookLeft;
+    Path posPath; Ease posEase;
+    Path lookPath; Ease lookEase;
+    GP(char) script; S32 scriptDone; S32 doneMsg;
+};
 extern "C" {
-extern const F32 lbl_8037F134[], lbl_8037F138[], lbl_8037F13C[], lbl_8037F140[];
 extern F32 lbl_803D5278[];
 extern char lbl_803D5340[];
-void fn_802A5A0C(void*, int, unsigned);
-void fn_801CA6EC(void*, int, int, int, int);
-int fn_802159E0(void*);
-int fn_80215820(void*);
-float fn_80215838(void*, float);
-void fn_802159F8(void*, float, void*, int);
+int fn_802A5A0C(void*, int, unsigned short);
+int fn_801CA6EC(void*, int, int, int, int);
+int fn_802159E0(Path*);
+int fn_80215820(Ease*);
+float fn_80215838(Ease*, float);
+int fn_802159F8(Path*, float, Vec3f*, int);
 Vec3f fn_80215DEC(float, Vec3f*, Vec3f*);
-void fn_8021428C(void*, void*, void*, void*);
+int fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);
 }
-extern "C" void fn_80215B50(char* o, void* arg)
+// Runs the camera script, moves position and look point along their paths and builds the view matrix.
+extern "C" void fn_80215B50(PathCamera* o, void* out)
 {
-    if (F(char*, o, 0x98)) {
-        if (F(int, o, 0x9c)) {
-            delete F(char*, o, 0x98);
-            int id = F(int, o, 0xa0);
-            F(int, o, 0x9c) = 0;
-            F(int, o, 0x98) = 0;
-            if (id)
-                fn_801CA6EC(lbl_803D5340, id, 0, 0, 0);
-        } else
-            fn_802A5A0C(F(char*, o, 0x98), 3, (unsigned short)(int)(lbl_803D5278[0] * lbl_8037F134[0]));
-    }
-    Vec3f t(lbl_8037F138[0], lbl_8037F13C[0], lbl_8037F138[0]);
-    char* p1 = o + 0x10;
-    if (F(float, o, 0x5c) > lbl_8037F138[0]) {
-        float a = F(float, o, 0x5c) - lbl_803D5278[0];
-        F(float, o, 0x5c) = a;
-        if (!(a >= lbl_8037F138[0]))
-            F(float, o, 0x5c) = lbl_8037F138[0];
-        float f = lbl_8037F13C[0] - F(float, o, 0x5c) / F(float, o, 0x58);
-        if (fn_802159E0(o + 0x68)) {
-            if (fn_80215820(o + 0x78))
-                f = fn_80215838(o + 0x78, F(float, o, 0x58) - F(float, o, 0x5c)) * lbl_8037F140[0];
-            fn_802159F8(o + 0x68, f, p1, 0);
+    if (o->script) {
+        if (o->scriptDone) {
+            delete o->script;
+            o->script = 0;
+            o->scriptDone = 0;
+            if (o->doneMsg) fn_801CA6EC(lbl_803D5340, o->doneMsg, 0, 0, 0);
         } else {
-            Vec3f r = fn_80215DEC(f, (Vec3f*)(o + 0x40), (Vec3f*)(o + 0x28));
-            F(Vec3f, o, 0x10) = r;
+            fn_802A5A0C(o->script, 3, (int)(lbl_803D5278[0] * 300.0f));
         }
     }
-    char* p2 = o + 0x1c;
-    if (F(float, o, 0x64) > lbl_8037F138[0]) {
-        float a = F(float, o, 0x64) - lbl_803D5278[0];
-        F(float, o, 0x64) = a;
-        if (!(a >= lbl_8037F138[0]))
-            F(float, o, 0x64) = lbl_8037F138[0];
-        float f = lbl_8037F13C[0] - F(float, o, 0x64) / F(float, o, 0x60);
-        if (fn_802159E0(o + 0x80)) {
-            if (fn_80215820(o + 0x90))
-                f = fn_80215838(o + 0x90, F(float, o, 0x58) - F(float, o, 0x5c)) * lbl_8037F140[0];
-            fn_802159F8(o + 0x80, f, p2, 0);
+    Vec3f up(0.0f, 1.0f, 0.0f);
+    if (o->posLeft > 0.0f) {
+        o->posLeft -= lbl_803D5278[0];
+        if (o->posLeft < 0.0f) o->posLeft = 0.0f;
+        float f = 1.0f - o->posLeft / o->posTime;
+        if (fn_802159E0(&o->posPath)) {
+            if (fn_80215820(&o->posEase)) f = fn_80215838(&o->posEase, o->posTime - o->posLeft) * 0.01f;
+            fn_802159F8(&o->posPath, f, &o->pos, 0);
         } else {
-            Vec3f r = fn_80215DEC(f, (Vec3f*)(o + 0x4c), (Vec3f*)(o + 0x34));
-            F(Vec3f, o, 0x1c) = r;
+            o->pos = fn_80215DEC(f, &o->posFrom, &o->posTo);
         }
     }
-    fn_8021428C(p1, p2, &t, arg);
+    if (o->lookLeft > 0.0f) {
+        o->lookLeft -= lbl_803D5278[0];
+        if (o->lookLeft < 0.0f) o->lookLeft = 0.0f;
+        float f = 1.0f - o->lookLeft / o->lookTime;
+        if (fn_802159E0(&o->lookPath)) {
+            if (fn_80215820(&o->lookEase)) f = fn_80215838(&o->lookEase, o->posTime - o->posLeft) * 0.01f;
+            fn_802159F8(&o->lookPath, f, &o->look, 0);
+        } else {
+            o->look = fn_80215DEC(f, &o->lookFrom, &o->lookTo);
+        }
+    }
+    fn_8021428C(&o->pos, &o->look, &up, out);
 }

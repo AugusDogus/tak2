@@ -2,7 +2,6 @@
 // ppcdiff-run: PPC_RET=fn_8029ABE0=0 PPC_FEWVALS=2
 // ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
-#include "game/vtab.h"
 struct Q { U16 n; char a[2]; };
 struct Obj { char a[0x2d0]; S32 v2d0; GP(Q) v2d4; S32 v2d8; S32 v2dc; char b[0x48]; S32 v328; };
 struct R { char a[0xc]; F32 f0c; char b[0x7c]; S32 v8c; };
@@ -26,7 +25,7 @@ extern "C" int fn_8029ACC0(int a, Q* b, unsigned h)
             if (fn_80275B34(b, b->n - 1)->f0c == lbl_80383E08[0]) o->v2d8 = b->n - 1;
         }
         o->v2dc = 0;
-        if (!b) return 1;
+        if (b)
         for (int i = 0; i < o->v2d4->n; i++) {
             if (fn_80275B34(o->v2d4, i)->v8c != -1) { o->v2dc = 1; break; }
         }

@@ -7,20 +7,30 @@
 #include "math/vec.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { U32 value, mask; };
-struct Seek { Vec3f pos; F32 yaw; F32 pitch; F32 range; F32 best; F32 hyst; F32 yawCone; F32 pitchCone; GP(char) cur; GP(char) sticky; };
+struct Model { char pad[0x5c]; F32 height; };
+struct Actor {
+    U32 id; char pad4[0x34 - 4]; Vec3f pos; Mtx33 rot; Vec3f vel; char pad70[0x80 - 0x70]; GP(Model) model; char pad84[0x1fc - 0x84]; S32 kind;
+    const Vec3f& Pos() const { return pos; }
+    bool Is(const TypeId* t) const { return (id & t->mask) == t->value; }
+};
+struct Node { GP(Actor) obj; char pad4[0x14 - 4]; GP(Node) next; };
+struct Actors { char pad[0x2c]; GP(Node) head; Node* Next(Node* n) { if (n) return n->next; return head; } };
+struct Seek {
+    Vec3f pos; F32 yaw; F32 pitch; F32 range; F32 best; F32 hyst; F32 yawCone; F32 pitchCone; GP(Actor) cur; GP(Actor) sticky;
+};
+struct Missile;
 extern "C" {
 extern F32 lbl_80406F68;               // pi
 extern F32 lbl_80406F88;               // degrees -> radians
-extern F32 lbl_803D5280;               // game time
-extern GP(char) lbl_80405778;               // actor lists
+extern F32 lbl_803D5280[];             // game time
+extern GP(Actors) lbl_80405778;        // actor lists
 extern char lbl_803D5340[];
 extern TypeId lbl_803C5E8C[], lbl_803C5E3C[], lbl_803C5E7C[], lbl_803C5D1C[];
 float fn_8018C24C(float, float);         // atan2
-void fn_801CA81C(char*, int, Seek*, char*, char*);   // in a3=12f
-void fn_8007E458(Seek*, char*);          // consider a target
-int fn_8007F7A8(char*);
+void fn_801CA81C(char*, int, Seek*, Missile*, Actor*);   // in a3=12f
+void fn_8007E458(Seek*, Actor*);          // consider a target
+int fn_8007F7A8(Missile*);
 }
-static inline bool IsType(char* o, TypeId* t) { return (F(unsigned, o, 0x0) & t->mask) == t->value; }
 static inline float Atan2(float y, float x)
 {
     float z = 0.0f;
@@ -31,6 +41,7 @@ static inline float Atan2(float y, float x)
     }
     return fn_8018C24C(y, x);
 }
+static inline float HalfAngle(float deg) { return lbl_80406F88 * deg * 0.5f; }
 // Column form: M * v.
 static inline Vec3f MulCol(const Mtx33& M, const Vec3f& v)
 {
@@ -38,63 +49,75 @@ static inline Vec3f MulCol(const Mtx33& M, const Vec3f& v)
                  v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
                  v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
 }
-static inline Vec3f Unit(const Vec3f& v) { Vec3f r = v; r *= 1.0f / r.Length(); return r; }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+static inline Vec3f Unit(const Vec3f& v) { Vec3f r = v; NormFast(Self(r)); return r; }
+struct Missile {
+    char pad0[0x34]; Vec3f pos; Mtx33 rot; Vec3f vel; char pad70[0x1f8 - 0x70];
+    Mtx33 inv; char pad21c[0x30c - 0x21c]; Vec3f force; char pad318[0x364 - 0x318]; F32 startTime;
+    char pad368[0x3dc - 0x368]; GP(Actor) target; char pad3e0[0x44c - 0x3e0]; S32 spent;
+    const Vec3f& Pos() const { return pos; }
+    const Mtx33& Rot() const { return rot; }
+    void AddForce(const Vec3f& f) { force += MulCol(inv, f); }
+    float Yaw() const { const Vec3f* v = &vel; return Atan2(v->x, v->z); }
+    float Pitch() const { const Vec3f* v = &vel; return Atan2(-v->y, fn_8018CF54(v->x * v->x + v->z * v->z)); }
+};
 
 // Seeker missile: without a target, search the actor list for the nearest target inside a
 // 15 x 10 degree cone around the flight direction (range 20; type-specific actors are asked by
 // message, enemies and some actors are tested directly) and keep it; once armed (0.15s) and while
 // the target is valid, steer toward its centre (model height +0x5c / 2) with strength 50 and damp
 // the velocity direction (-25) through the orientation and body matrices into the force.
-extern "C" void fn_8007D7B4(char* o)
+extern "C" void fn_8007D7B4(Missile* o)
 {
-    if (F(int, o, 0x44c)) return;
-    if (!F(char*, o, 0x3dc)) {
-        Seek s;
-        s.yawCone = lbl_80406F88 * 30.0f * 0.5f;
-        s.pitchCone = lbl_80406F88 * 20.0f * 0.5f;
-        s.pos = F(Vec3f, o, 0x34);
-        s.hyst = 20.0f * 20.0f;
-        s.sticky = s.cur = F(char*, o, 0x3dc);
-        s.range = 20.0f;
-        s.best = 20.0f * 20.0f;
-        Vec3f* v = &F(Vec3f, o, 0x64);
-        s.yaw = Atan2(v->x, v->z);
-        float ny = -v->y;
-        s.pitch = Atan2(ny, fn_8018CF54(v->x * v->x + v->z * v->z));
-        GP(char)* lists = (GP(char)*)lbl_80405778;
-        for (char* nd = lists[11]; nd; nd = nd ? F(char*, nd, 0x14) : ((GP(char)*)lbl_80405778)[11]) {
-            char* a = F(char*, nd, 0);
-            if (IsType(a, lbl_803C5E8C)) {
+    Seek s;
+    if (o->spent) return;
+    if (!o->target) {
+        s.yawCone = HalfAngle(30.0f);
+        s.pitchCone = HalfAngle(20.0f);
+        s.pos = o->pos;
+        float range = 20.0f;
+        s.cur = o->target;
+        s.range = range;
+        s.best = range * range;
+        s.hyst = range * range;
+        s.sticky = o->target;
+        s.yaw = o->Yaw();
+        s.pitch = o->Pitch();
+        for (Node* n = lbl_80405778->head; n; n = lbl_80405778->Next(n)) {
+            Actor* a = n->obj;
+            if (a->Is(lbl_803C5E8C)) {
                 fn_801CA81C(lbl_803D5340, 0x200e2, &s, o, a);
-            } else if (IsType(a, lbl_803C5E3C) || IsType(a, lbl_803C5E7C)) {
+            } else if (a->Is(lbl_803C5E3C) || a->Is(lbl_803C5E7C)) {
                 fn_8007E458(&s, a);
-            } else if (IsType(a, lbl_803C5D1C)) {
-                switch (F(int, a, 0x1fc)) {
+            } else if (a->Is(lbl_803C5D1C)) {
+                switch (a->kind) {
                 case 0x3f: case 0x40: case 0xd6: case 0xdc:
                     fn_8007E458(&s, a);
                     break;
                 }
             }
         }
-        if (s.cur) F(char*, o, 0x3dc) = s.cur;
+        if (s.cur) o->target = s.cur;
     }
-    if (F(float, o, 0x364) + 0.15f > lbl_803D5280) return;
-    if (!F(char*, o, 0x3dc)) return;
+    if (o->startTime + 0.15f > lbl_803D5280[0]) return;
+    if (!o->target) return;
     if (!fn_8007F7A8(o)) {
-        F(char*, o, 0x3dc) = 0;
+        o->target = 0;
         return;
     }
-    char* t = F(char*, o, 0x3dc);
+    Actor* t = o->target;
     if (!t) return;
-    Vec3f d(F(float, t, 0x34) - F(float, o, 0x34),
-            F(float, F(char*, t, 0x80), 0x5c) * 0.5f + (F(float, t, 0x38) - F(float, o, 0x38)),
-            F(float, t, 0x3c) - F(float, o, 0x3c));
-    Vec3f a = Unit(d) * 50.0f;
-    a = MulCol(F(Mtx33, o, 0x40), a);
-    F(Vec3f, o, 0x30c) += MulCol(F(Mtx33, o, 0x1f8), a);
-    Vec3f e = Unit(F(Vec3f, o, 0x64)) * -25.0f;
-    e = MulCol(F(Mtx33, o, 0x40), e);
-    F(Vec3f, o, 0x30c) += MulCol(F(Mtx33, o, 0x1f8), e);
+    const float push = 50.0f, damp = -25.0f;
+    float dy = (t->Pos().y - o->Pos().y) + t->model->height * 0.5f;
+    Vec3f d(t->Pos().x - o->Pos().x, dy, t->Pos().z - o->Pos().z);
+    Vec3f a = Unit(d) * push;
+    a = MulCol(o->Rot(), a);
+    o->AddForce(a);
+    Vec3f v = o->vel;
+    Vec3f e = Unit(v) * damp;
+    e = MulCol(o->Rot(), e);
+    o->AddForce(e);
 }
 // ppcdiff-run: PPC_POKE=a1+0x44c=0,a1+0x3dc=0,a1+0x364=0,0x803D5280=0x3f800000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x64=0,a1+0x68=0,a1+0x6c=0x3f800000,0x80405778=0x92800000,0x9280002c=0x92810000,0x92810000=0x92820000,0x92810014=0x92811000,0x92811000=0x92821000,0x92811014=0x92812000,0x92812000=0x92822000,0x92812014=0x92813000,0x92813000=0x92823000,0x92813014=0x92814000,0x92814000=0x92824000,0x92814014=0,0x803C5E8C=0x1000,0x803C5E90=0xff00,0x803C5E3C=0x2000,0x803C5E40=0xff00,0x803C5E7C=0x3000,0x803C5E80=0xff00,0x803C5D1C=0x4000,0x803C5D20=0xff00,0x92820000=0x1055,0x92821000=0x2055,0x92822000=0x3055,0x92823000=0x4055,0x928231fc=0x3f,0x92824000=0x4055,0x928241fc=0x41 PPC_AFTER=fn_8007E458:a1+0x20=0x92823000 PPC_RET=fn_8007F7A8=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_POKE=a1+0x44c=0,a1+0x3dc=0,a1+0x364=0,0x803D5280=0x3f800000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x64=0,a1+0x68=0,a1+0x6c=0x3f800000,0x80405778=0x92800000,0x9280002c=0x92810000,0x92810000=0x92820000,0x92810014=0x92811000,0x92811000=0x92821000,0x92811014=0x92812000,0x92812000=0x92822000,0x92812014=0x92813000,0x92813000=0x92823000,0x92813014=0x92814000,0x92814000=0x92824000,0x92814014=0,0x803C5E8C=0x1000,0x803C5E90=0xff00,0x803C5E3C=0x2000,0x803C5E40=0xff00,0x803C5E7C=0x3000,0x803C5E80=0xff00,0x803C5D1C=0x4000,0x803C5D20=0xff00,0x92820000=0x1055,0x92821000=0x2055,0x92822000=0x3055,0x92823000=0x4055,0x928231fc=0x3f,0x92824000=0x4055,0x928241fc=0x41 PPC_AFTER=fn_8007E458:a1+0x20=0x92823000 PPC_RET=fn_8007F7A8=0

@@ -1,40 +1,36 @@
 #include "port/types.h"
 #include "game/vtab.h"
-struct V3 {
-    F32 x, y, z;
-    V3() {}
-    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+#include "math/vec.h"
+struct CurveBase {
+    char pad[0x14];
+    VS1(a) virtual Vec3f S1(float);
 };
-static inline V3 operator*(const V3& v, float k) { return V3(v.x * k, v.y * k, v.z * k); }
-static inline V3 operator+(const V3& a, const V3& b) { return V3(a.x + b.x, a.y + b.y, a.z + b.z); }
-struct CB { char pad[0x14]; VS1(a) virtual V3 S1(float); };
-struct C : CB { char pad2[0x60 - 0x18]; F32 t0; F32 u; GP(V3) p0; GP(V3) p1; GP(V3) p2; GP(V3) p3; };
+struct Curve : CurveBase {
+    char pad2[0x60 - 0x18];
+    F32 t;
+    F32 u;
+    GP(Vec3f) p0;
+    GP(Vec3f) p1;
+    GP(Vec3f) p2;
+    GP(Vec3f) p3;
+};
 extern "C" {
 extern S32 lbl_804057B0;
-extern const F32 lbl_80382D9C[];
-extern const F32 lbl_80382DA0[];
-extern const F32 lbl_80382DA4[];
 void fn_801BCD70(int);
 void fn_801BCE44(int);
 }
-extern "C" V3* fn_8026F01C(V3* out, C* c, float t)
+// First derivative of the cubic Bezier segment at t (the segment and u are cached for the last t).
+extern "C" Vec3f fn_8026F01C(Curve* c, float t)
 {
-    if (c->t0 != t)
-        c->S1(t);
+    if (c->t != t) c->S1(t);
     fn_801BCD70(lbl_804057B0);
     float u = c->u;
-    float a = lbl_80382D9C[0] - u;
-    float k2 = lbl_80382DA0[0];
-    float A = a * a * k2;
-    V3 s0 = *c->p0 * -A;
-    float B = u * (a * lbl_80382DA4[0]);
-    float w1 = A - B;
-    float C2 = u * u * k2;
-    float w2 = B - C2;
-    V3 s1 = s0 + *c->p1 * w1;
-    V3 s2 = s1 + *c->p2 * w2;
-    V3 s3 = s2 + *c->p3 * C2;
+    float v = 1.0f - u;
+    float a = v * v * 3.0f;
+    v *= 6.0f;
+    float b = u * v;
+    float d = u * u * 3.0f;
+    Vec3f r = *c->p0 * -a + *c->p1 * (a - b) + *c->p2 * (b - d) + *c->p3 * d;
     fn_801BCE44(lbl_804057B0);
-    *out = s3;
-    return out;
+    return r;
 }

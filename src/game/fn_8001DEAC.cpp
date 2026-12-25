@@ -15,6 +15,12 @@ extern S32 lbl_80405F88;
 float fn_801CDFCC(S32* seed, float lo, float hi);
 }
 
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void Norm(Vec3f& v) {
+    float l = v.Length();
+    v *= 1.0f / l;
+}
+
 // Script (x, -, z, -, -, -): push a random-length (2..8) horizontal offset from the caller
 // toward (x, z).
 extern "C" void fn_8001DEAC(char* a, void* b) {
@@ -26,11 +32,13 @@ extern "C" void fn_8001DEAC(char* a, void* b) {
     fn_802AB6B8(a, b);
     fn_802AB6B8(a, b);
     fn_802AB6B8(a, b);
-    Vec3f t(0.0f, 0.0f, 0.0f);
-    Vec3f d(0.0f, 0.0f, 0.0f);
+    Vec3f t;
+    Zero(t);
     t.Set(x, pp->y, z);
+    Vec3f d;
+    Zero(d);
     d = t - *pp;
-    d *= 1.0f / d.Length();
+    Norm(d);
     d = d * fn_801CDFCC(&lbl_80405F88, 2.0f, 8.0f);
     float rx = d.x, ry = d.y, rz = d.z;
     fn_802AB5A4(a, b, rx);

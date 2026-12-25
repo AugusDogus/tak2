@@ -38,113 +38,165 @@
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
+struct Clock { char pad[0x1c]; F32 dt; char pad20[8]; F32 f28; };
+struct Path;
+struct Anim;
+struct Pads;
+struct Actor;
 extern "C" {
-extern char lbl_803D525C[];
-extern float lbl_80364D84[], lbl_80364D88[], lbl_80364D8C[], lbl_80364D90[], lbl_80364D94[], lbl_80364D98[];
-extern char lbl_80364770[];
-void fn_80136478(char*);
+extern Clock lbl_803D525C;               // game clock
+void fn_80136478(void*);
 void fn_801550F8(char*, float);
-void fn_80161B04(char*);
-float fn_8026BB1C(char*);
-int fn_802ABEEC(char*, int);
-int fn_80119BE8(char*, int);
-void fn_801150F4(char*, const char*, int, int);
-void fn_8023BDC4(char*, int, float);
-void fn_8010F108(char*, int);
-void fn_8010F7AC(char*, int);
-void fn_801187FC(char*, int, int, int, int, int);
-void fn_8020D3A0(char*, Vec3f*, int, int, int);
-void fn_80294BF0(char*);
+void fn_80161B04(void*);
+float fn_8026BB1C(Path*);                // path length
+int fn_802ABEEC(Anim*, int);             // current animation id
+int fn_80119BE8(Pads*, int);
+void fn_801150F4(Actor*, const char*, int, int);
+void fn_8023BDC4(Actor*, int, float);    // set animation speed
+void fn_8010F108(Actor*, int);
+void fn_8010F7AC(Actor*, int);
+void fn_801187FC(Actor*, int, int, int, int, int);   // start a move
+void fn_8020D3A0(Mtx33*, Vec3f*, int, int, int);
+void fn_80294BF0(void*);                 // release effect
 }
-// Follow-target object (vptr at +0x14): slot 1 gives a position for time t, slot 2 sets t, slot 9 steps it.
-struct Path { char pad[0x14]; VS1(a) virtual Vec3f s1(float); virtual Vec3f s2(float); VS6(b) virtual void s9(float); };
-struct World { char pad[0x30]; VS8(a) VS8(b) VS1(c) virtual void s17(); VS8(d) VS8(e) VS7(f) virtual char* s40_(); };
-#define G F(GP(char), p, 0)
-#define P F(GP(Path), p, 0x20c)
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+// Path being followed (vptr at +0x14): slot 1 gives the position for time t, slot 2 the direction, slot 9 sets the step.
+struct Path {
+    char pad[0x14];
+    VS1(a) virtual Vec3f At(float t);
+    virtual Vec3f Dir(float t);
+    VS6(b) virtual void SetStep(float step);
+    Vec3f End() { return At(fn_8026BB1C(this)); }
+};
+struct ActorBase {
+    char pad[0x30];
+    VS8(a) VS8(b) VS1(c) virtual void Moved();
+    VS8(d) VS8(e) VS7(f) virtual Vec3f* Speed();
+};
+struct Actor : ActorBase {
+    Vec3f pos;
+    Mtx33 rot;
+    Vec3f vel;
+    char pad70[0x10];
+    GP(Anim) anim;
+    char pad84[0x330 - 0x84];
+    GP(Pads) pads;
+};
+struct Tables { char pad[0x4d8]; F32 speed; F32 f4dc, k0, k1; };
+struct Body {
+    char pad[0x128];
+    Tables tables;
+    char pad610[0x618 - 0x128 - sizeof(Tables)];
+    F32 f618;
+    char pad61c[0x2824 - 0x61c];
+    S32 flapping;
+    char pad2828[0x1c];
+    Vec3f pos;
+    char pad2850[0x70];
+    S32 start;
+};
+struct Hooks { char pad[0x30]; GP(char) h30; char pad34[0xb4]; };
+struct Squirrel {
+    GP(Actor) actor;
+    GP(char) vt;
+    Hooks hooks;
+    GP(Body) body;
+    char padf4[0x1c];
+    char box[0x70];
+    char state[0x5c];
+    F32 speed, meter, shown;
+    char pad1e8[8];
+    F32 f1f0, f1f4;
+    S32 slow;
+    S32 armed;
+    char pad200[4];
+    GP(void) effect;
+    char pad208[4];
+    GP(Path) path;
+    F32 t;
+    S32 onPath;
+};
 
-// Per-frame update of the rope/zipline follower p (path +0x20c, time +0x210, owner +0xf0).
-extern "C" void fn_80161274(char* p) {
-    float dt = F(F32, lbl_803D525C, 0x1c);
-    fn_80136478(F(GP(char), p, 0xf0));
-    fn_801550F8(p + 0x110, lbl_80364D84[0]);
+// Per-frame update of the squirrel state p (path +0x20c, time +0x210, body +0xf0): follows the path, or updates the
+// flap meter.
+extern "C" void fn_80161274(Squirrel* p) {
+    float dt = lbl_803D525C.dt;
+    fn_80136478(p->body);
+    fn_801550F8(p->box, 1.0f);
     fn_80161B04(p);
-    char* o = F(GP(char), p, 0x214);
-    if (o != 0) {
-        P->s9(lbl_80364D88[0]);
-        F(F32, p, 0x210) = dt * lbl_80364D8C[0] + F(F32, p, 0x210);
-        if (F(F32, p, 0x210) > fn_8026BB1C(F(GP(char), p, 0x20c))) {
-            F(S32, F(GP(char), p, 0xf0), 0x2824) = 0;
-            F(S32, p, 0x214) = 0;
-            Vec3f v = P->s1(fn_8026BB1C(F(GP(char), p, 0x20c)));
-            Vec3f* vel = &F(Vec3f, G, 0x64);
-            vel->x = lbl_80364D90[0]; vel->z = lbl_80364D90[0]; vel->y = lbl_80364D90[0];
-            F(Vec3f, G, 0x34) = v;
-            F(Vec3f, F(GP(char), p, 0xf0), 0x2844) = v;
-            ((World*)G)->s17();
-            fn_8010F108(G, 1);
-            fn_801187FC(G, 0x100, 0, 0, 0, 1);
+    if (p->onPath) {
+        p->path->SetStep(0.25f);
+        p->t += dt * 3.0f;
+        if (!(p->t <= fn_8026BB1C(p->path))) {
+            p->onPath = 0;
+            p->body->flapping = 0;
+            Vec3f v = p->path->End();
+            Zero(p->actor->vel);
+            p->actor->pos = v;
+            p->body->pos = v;
+            p->actor->Moved();
+            fn_8010F108(p->actor, 1);
+            fn_801187FC(p->actor, 0x100, 0, 0, 0, 1);
         } else {
-            F(S32, F(GP(char), p, 0xf0), 0x2824) = 0;
-            Vec3f v = P->s1(F(F32, p, 0x210));
-            Vec3f d = v - F(Vec3f, G, 0x34);
-            F(Vec3f, G, 0x64) = d;
-            F(Vec3f, G, 0x34) = v;
-            F(Vec3f, F(GP(char), p, 0xf0), 0x2844) = v;
-            d = P->s2(F(F32, p, 0x210));
-            fn_8020D3A0(G + 0x40, &d, 2, 1, 1);
-            ((World*)G)->s17();
+            p->body->flapping = 0;
+            Vec3f v = p->path->At(p->t);
+            {
+                Vec3f d = v - p->actor->pos;
+                p->actor->vel = d;
+            }
+            p->actor->pos = v;
+            p->body->pos = v;
+            Vec3f d = p->path->Dir(p->t);
+            fn_8020D3A0(&p->actor->rot, &d, 2, 1, 1);
+            p->actor->Moved();
         }
-    } else {
-        if ((short)fn_802ABEEC(F(GP(char), G, 0x80), 0) == 0x1b00) goto tail;
-        char* ow = F(GP(char), p, 0xf0);
-        if (F(S32, ow, 0x2824) == 0) {
-            if (F(S32, p, 0x1fc) != 0) {
-                F(F32, p, 0x1f0) = F(F32, ow, 0x618);
-                F(S32, p, 0x1fc) = 0;
+    } else if ((S16)fn_802ABEEC(p->actor->anim, 0) != 0x1b00) {
+        if (p->body->flapping == 0) {
+            if (p->armed) {
+                p->f1f0 = p->body->f618;
+                p->armed = 0;
             } else {
-                float k = F(F32, lbl_803D525C, 0x28);
-                float zero = lbl_80364D90[0];
-                F(F32, p, 0x1f0) = zero;
-                if (F(F32, ((World*)G)->s40_(), 4) < zero) {
-                    if (fn_80119BE8(F(GP(char), G, 0x330), 4) != 0) {
-                        fn_801150F4(G, lbl_80364770, 1, 0);
+                float k = lbl_803D525C.f28;
+                p->f1f0 = 0.0f;
+                if (!(p->actor->Speed()->y >= 0.0f)) {
+                    if (fn_80119BE8(p->actor->pads, 4)) {
+                        fn_801150F4(p->actor, "squirrelFlap", 1, 0);
                     } else {
-                        fn_801150F4(G, lbl_80364770, 0, 0);
-                        F(S32, p, 0x1f8) = 0;
+                        fn_801150F4(p->actor, "squirrelFlap", 0, 0);
+                        p->slow = 0;
                     }
                 }
-                if (F(S32, p, 0x1f8) == 0) {
-                    char* h = F(GP(char), p, 0xf0) + 0x128;
-                    float a = (F(F32, h, 0x4e0) * F(F32, p, 0x1dc) + k * F(F32, h, 0x4d8)) / (F(F32, h, 0x4e0) + k);
-                    F(F32, p, 0x1dc) = a;
-                    float b = (F(F32, p, 0x1e0) * F(F32, h, 0x4e4) + a * k) / (F(F32, h, 0x4e4) + k);
-                    F(F32, p, 0x1e0) = b;
-                    if (!(b >= zero)) F(F32, p, 0x1e0) = zero;
-                    if (F(F32, p, 0x1e0) >= lbl_80364D84[0]) F(F32, p, 0x1e4) = lbl_80364D84[0];
-                    else F(F32, p, 0x1e4) = F(F32, p, 0x1e0);
+                if (p->slow == 0) {
+                    Tables* h = &p->body->tables;
+                    p->speed = (h->k0 * p->speed + k * h->speed) / (h->k0 + k);
+                    p->meter = (p->meter * h->k1 + p->speed * k) / (h->k1 + k);
+                    if (!(p->meter >= 0.0f)) p->meter = 0.0f;
+                    if (!(p->meter >= 1.0f)) p->shown = p->meter;
+                    else p->shown = 1.0f;
                 } else {
-                    fn_8023BDC4(G, 0, -F(F32, p, 0x1f4) * lbl_80364D94[0] + lbl_80364D94[0]);
+                    fn_8023BDC4(p->actor, 0, -p->f1f4 * 0.5f + 0.5f);
                 }
             }
-        } else if (F(S32, ow, 0x28c0) != 0) {
-            F(GP(char), p, 0x38) = p + 0x180;
-            F(S32, p, 0x1fc) = 1;
-            float zero = lbl_80364D90[0];
-            F(F32, p, 0x1e0) = zero;
-            F(F32, p, 0x1e4) = zero;
-            F(F32, p, 0x1dc) = F(F32, F(GP(char), p, 0xf0), 0x600);
-            fn_801150F4(G, lbl_80364770, 0, 0);
-            F(F32, p, 0x1f0) = zero;
-            fn_8010F7AC(G, 0);
-            if (F(S32, p, 0x1f8) != 0) F(S32, p, 0x1f8) = 0;
+        } else if (p->body->start) {
+            p->armed = 1;
+            {
+                Hooks* h = &p->hooks;
+                h->h30 = p->state;
+            }
+            p->speed = p->body->tables.speed;
+            p->meter = 0.0f;
+            p->shown = 0.0f;
+            fn_801150F4(p->actor, "squirrelFlap", 0, 0);
+            p->f1f0 = 0.0f;
+            fn_8010F7AC(p->actor, 0);
+            if (p->slow) p->slow = 0;
         }
     }
-tail:
-    if (F(S32, F(GP(char), p, 0xf0), 0x2824) != 0) fn_8010F7AC(G, 0);
-    if (F(F32, p, 0x1dc) < F(F32, F(GP(char), p, 0xf0), 0x604) * lbl_80364D98[0]) {
-        if (F(GP(char), p, 0x204) != 0) {
-            fn_80294BF0(F(GP(char), p, 0x204));
-            F(S32, p, 0x204) = 0;
+    if (p->body->flapping) fn_8010F7AC(p->actor, 0);
+    if (!(p->speed >= p->body->tables.f4dc * 0.7f)) {
+        if (p->effect) {
+            fn_80294BF0(p->effect);
+            p->effect = 0;
         }
     }
 }

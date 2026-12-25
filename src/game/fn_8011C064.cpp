@@ -10,73 +10,75 @@
 // ppcdiff-run: PPC_ARGS=a2=9
 // ppcdiff-run: PPC_ARGS=a2=0x1d
 // ppcdiff-run: PPC_ARGS=a2=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+struct Weapon { char pad[0x50]; char m50[0x354]; S32 mode; };
+struct Held;
 extern "C" {
 void fn_800862D4(char*, int);
-void* fn_80086358(void*, int);
-void fn_80115440(char*, int, int);
-void fn_80117BD8(char*, int, int);
-void fn_8011B954(char*);
-void fn_8011E288(void*, int);
-void fn_8020B34C(char*);
-void fn_802B01D4(char* p, float t);
+void fn_80086358(char*, int);
+struct Player;
+int fn_80115440(Player*, int, int);
+int fn_80117BD8(Player*, int, int);
+void fn_8011E288(Weapon*, int);
+int fn_8020B34C(Held*);
+int fn_802B01D4(char* p, float t);
 }
-static inline void Play(char* s, int anim, int w)
+struct Held { char pad[0x5e0]; S32 m5e0; void Release() { m5e0 = 1; fn_8020B34C(this); } };
+struct Actor { char pad[0x11c]; char m11c[4]; };
+struct Player { char pad[0x80]; GP(Actor) actor; char pad84[0x5b78]; Weapon weapon; char pad5fa4[0x534]; GP(Held) held; };
+struct Inv;
+extern "C" int fn_8011B954(Inv*);
+struct Inv { char pad0[4]; S32 m4; char pad8[0x1a8]; S32 m1b0, m1b4, m1b8, m1bc, m1c0, m1c4; char pad1c8[0x54]; GP(Player) o; };
+static inline void SetMode(Weapon* w, int anim, int m) { fn_80086358(w->m50, anim); w->mode = m; }
+static inline void Play(Inv* s, int anim, int m)
 {
-    fn_800862D4(F(GP(char), s, 0x21c) + 0x5c4c, anim);
-    char* pl = F(GP(char), s, 0x21c);
-    fn_80086358(pl + 0x5c4c, anim);
-    F(S32, pl + 0x5bfc, 0x3a4) = w;
-    fn_8011E288(F(GP(char), s, 0x21c) + 0x5bfc, 1);
+    fn_800862D4(s->o->weapon.m50, anim);
+    SetMode(&s->o->weapon, anim, m);
+    fn_8011E288(&s->o->weapon, 1);
 }
 // Start a reaction of the given kind on the player's reaction component (s; player at +0x21c): unless `keep`, the
 // current one is ended first. Kinds 5, 6 and 0x1c play their animation with their own blend weight; kinds 4, 0x15,
 // 0xd and 8 are hits (animation, move flags 0x3e8001a for 0.2 s, and the carried object at +0x64d8 is dropped).
-extern "C" void fn_8011C064(char* s, int kind, int arg, int keep)
+extern "C" void fn_8011C064(Inv* s, U32 kind, int arg, int keep)
 {
-    if (keep == 0) fn_8011B954(s);
-    F(S32, s, 0x1b4) = arg;
-    float t = 0.0f;
+    if (!keep) fn_8011B954(s);
+    s->m1b0 = kind;
+    s->m1b4 = arg;
     int anim = -1;
-    F(S32, s, 0x1b0) = kind;
     int hit = 0;
     int flags = 0;
+    float t = 0.0f;
     switch (kind) {
+    case 0: break;
     case 5:
         anim = 3;
         Play(s, 3, 0xf);
-        fn_80115440(F(GP(char), s, 0x21c), 3, 1);
-        F(S32, s, 0x1c4) = 5;
+        fn_80115440(s->o, 3, 1);
+        s->m1c4 = 5;
         break;
     case 6:
         anim = 0x24;
         Play(s, 0x24, 0x10);
-        F(S32, s, 0x1c4) = kind;
+        s->m1c4 = 6;
         break;
     case 0x1c:
         anim = 0x54;
         Play(s, 0x54, 0x18);
-        F(S32, s, 0x1c4) = kind;
+        s->m1c4 = 0x1c;
         break;
-    case 4: flags = 0x3e8001a; t = 0.2f; anim = 4; hit = 1; break;
-    case 0x15: flags = 0x3e8001a; t = 0.2f; anim = 5; hit = 1; break;
-    case 0xd: flags = 0x3e8001a; t = 0.2f; anim = 0x35; hit = 1; break;
-    case 8: flags = 0x3e8001a; t = 0.2f; anim = 0x23; hit = 1; break;
+    case 4: anim = 4; t = 0.2f; hit = 1; flags = 0x3e8001a; break;
+    case 0x15: anim = 5; t = 0.2f; hit = 1; flags = 0x3e8001a; break;
+    case 0xd: anim = 0x35; t = 0.2f; hit = 1; flags = 0x3e8001a; break;
+    case 8: anim = 0x23; t = 0.2f; hit = 1; flags = 0x3e8001a; break;
     default: break;
     }
     if (anim != -1) Play(s, anim, 1);
     if (hit) {
-        char* o = F(GP(char), F(GP(char), s, 0x21c), 0x64d8);
-        if (o != 0) {
-            F(S32, o, 0x5e0) = 1;
-            fn_8020B34C(o);
-        }
+        if (s->o->held) s->o->held->Release();
     }
-    if (OGt(t, 0.0f)) {
-        fn_80117BD8(F(GP(char), s, 0x21c), flags, 0x1000);
-        fn_802B01D4(F(GP(char), F(GP(char), s, 0x21c), 0x80) + 0x11c, t);
+    if (t > 0.0f) {
+        fn_80117BD8(s->o, flags, 0x1000);
+        fn_802B01D4(s->o->actor->m11c, t);
     }
-    F(S32, s, 0x4) = F(S32, s, 0x1b0);
+    s->m4 = s->m1b0;
 }

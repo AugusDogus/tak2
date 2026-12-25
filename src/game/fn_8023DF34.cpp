@@ -10,18 +10,15 @@ struct Nd { GP(B) b; char pad[0x10]; GP(Nd) next; };
 struct O { GP(Nd) head; GP(A) p4; };
 extern "C" int fn_8023DF34(O* o, B* n) {
     Nd* c = o->head;
-    if (c) {
-        int nz = n != 0;
-        do {
-            if (n == c->b) {
-                o->p4->v1(c);
-                int f = 0;
-                if (n->p88) f = (n->p84 == 0);
-                if (f && nz) n->s6(3);
-                return 1;
-            }
-            c = c->next;
-        } while (c);
+    while (c) {
+        if (n == c->b) {
+            o->p4->v1(c);
+            int f = 0;
+            if (n->p88) f = (n->p84 == 0);
+            if (f && n) n->s6(3);
+            return 1;
+        }
+        c = c->next;
     }
     return 0;
 }

@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2
@@ -7,90 +6,73 @@
 // ppcdiff-run: PPC_ARGS=a1=0
 // ppcdiff-run: PPC_ARGS=a2=0
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { U32 value, mask; };
+struct M33 {
+    F32 m[3][3];
+    Vec3f Dir() const { return Vec3f(m[2][0], m[2][1], m[2][2]); }
+};
+struct O {
+    U32 type; char pad4[0x40 - 4]; M33 rot; char pad64[0x2a0 - 0x64]; Vec3f ang; char pad2ac[0x3b8 - 0x2ac];
+    GP(O) carrier; char flag; char pad3bd[3]; F32 f3c0; char pad3c4[0xc]; F32 f3d0, f3d4; char pad3d8[0x3f4 - 0x3d8];
+    S32 f3f4;
+    Vec3f& Ang() { return ang; }
+};
 extern "C" {
-extern const F32 lbl_8037DC80[];
-extern const F32 lbl_8037DC84[];
-extern const F32 lbl_8037DC88[];
-extern const F32 lbl_8037DC8C[];
-extern const F32 lbl_8037DC90[];
-extern const F32 lbl_80406F68[];
-extern const F32 lbl_80406F6C[];
+extern F32 lbl_80406F68;   // pi
+extern F32 lbl_80406F6C;   // 2*pi
 extern TypeId lbl_803C5D1C[];
 extern S32 lbl_8040594C;
 float fn_8018C24C(float, float);
-void fn_80250BD4(void*, void*);
-void fn_802E8418(int, void*, float, float);
-void fn_8020D0D8(void*, void*);  // out a2=3
-void fn_8020B34C(void*);
+int fn_80250BD4(O*, O*);
+int fn_802E8418(int, int, float, float);
+int fn_8020D0D8(M33*, Vec3f*);  // out a2=3
+int fn_8020B34C(O*);
 }
+static inline bool IsType(O* o, TypeId* t) { return (o->type & t->mask) == t->value; }
 static inline float Atan2(float x, float z)
 {
-    float zero = lbl_8037DC80[0];
-    if (z == zero) {
-        if (x == zero)
-            return zero;
-        if (x > zero)
-            return lbl_80406F68[0] * lbl_8037DC84[0];
-        return -lbl_80406F68[0] * lbl_8037DC84[0];
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (x > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
     }
     return fn_8018C24C(x, z);
 }
-static inline float Norm(float a)
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+static inline float WrapPi(float a)
 {
-    if (a > lbl_8037DC88[0] || a < lbl_8037DC8C[0])
-        a = lbl_8037DC80[0];
-    float pi = lbl_80406F68[0];
-    if (a < -pi) {
-        do {
-            a += lbl_80406F6C[0];
-        } while (a < -pi);
-    }
-    if (a > pi) {
-        do {
-            a -= lbl_80406F6C[0];
-        } while (a > pi);
-    }
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
-extern "C" void fn_80208F18(char* o, char* tgt, char flag, float f)
+extern "C" void fn_80208F18(O* o, O* tgt, char flag, float f)
 {
     if (tgt) {
-        F(char, o, 0x3bc) = flag;
-        F(float, o, 0x3c0) = f;
-        F(char*, o, 0x3b8) = tgt;
-        Vec3f ta = F(Vec3f, tgt, 0x58);
-        Vec3f ta2 = ta;
-        float a1 = Atan2(ta2.x, ta2.z);
-        Vec3f tb = F(Vec3f, o, 0x58);
-        Vec3f tb2 = tb;
-        float a2 = Atan2(tb2.x, tb2.z);
-        float d = Norm(a2 - a1);
-        F(float, o, 0x3d0) = d;
-        float zero = lbl_8037DC80[0];
-        F(float, o, 0x3d4) = zero;
+        o->flag = flag;
+        o->f3c0 = f;
+        o->carrier = tgt;
+        Vec3f a;
+        a = tgt->rot.Dir();
+        float a1 = Yaw(a);
+        Vec3f b;
+        b = o->rot.Dir();
+        float a2 = Yaw(b);
+        o->f3d0 = WrapPi(a2 - a1);
+        o->f3d4 = 0.0f;
         fn_80250BD4(o, tgt);
-        if (F(int, o, 0x3f4))
-            fn_802E8418(lbl_8040594C, F(void*, o, 0x3f4), zero, lbl_8037DC90[0]);
+        if (o->f3f4) fn_802E8418(lbl_8040594C, o->f3f4, 0.0f, 1.0f);
     } else {
-        char* cur = F(char*, o, 0x3b8);
-        if (cur) {
-            if ((F(unsigned, cur, 0) & lbl_803C5D1C[0].mask) != lbl_803C5D1C[0].value) {
-                char* v = o + 0x2a0;
-                fn_8020D0D8(o + 0x40, v);
-                float x = Norm(F(float, v, 0));
-                float y = Norm(F(float, v, 4));
-                float z = Norm(F(float, v, 8));
-                F(float, o, 0x2a0) = x;
-                F(float, v, 8) = z;
-                F(float, v, 4) = y;
-            }
+        if (o->carrier && !IsType(o->carrier, lbl_803C5D1C)) {
+            fn_8020D0D8(&o->rot, &o->ang);
+            float x = WrapPi(o->Ang().x);
+            float y = WrapPi(o->Ang().y);
+            float z = WrapPi(o->Ang().z);
+            o->Ang().Set(x, y, z);
         }
-        F(int, o, 0x3b8) = 0;
+        o->carrier = 0;
         fn_80250BD4(o, 0);
-        if (F(int, o, 0x3f4))
-            fn_802E8418(lbl_8040594C, F(void*, o, 0x3f4), lbl_8037DC90[0], lbl_8037DC84[0]);
+        if (o->f3f4) fn_802E8418(lbl_8040594C, o->f3f4, 1.0f, 0.5f);
     }
     fn_8020B34C(o);
 }

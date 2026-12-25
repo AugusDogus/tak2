@@ -1,34 +1,45 @@
+// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=7
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-struct P8 { S32 a, b; };                      // g++ 2.95 member-function pointer (delta/index, pfn)
+struct Player;
+struct State;
+typedef void (State::*Method)();
 extern "C" {
 extern char lbl_8036AF20[], lbl_8036B048[], lbl_8036B030[];   // vtables
-extern P8 lbl_80360A84;
-extern P8 lbl_80360A8C;
-extern P8 lbl_80360A94;
-extern P8 lbl_80360A9C;
-extern char lbl_80360AA4[], lbl_80360AB4[];   // event names
-void fn_80119EA8(char*);
-void fn_8011501C(char*, void (*)(), char*, char*, int);   // subscribe owner to a named event
+int fn_80119EA8(char*);
+void fn_8011501C(Player*, void (*)(), const char*, State*, int);   // subscribe owner to a named event
 void fn_80182A84();
 void fn_80182AA8();
 }
-#define CB(off, vt, pmf) F(GP(char), p, off) = vt; s = p + (off); F(P8, s, 8) = pmf; F(GP(char), s, 4) = p;
-
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=7
+// functors bound to a member function of the state; the two classes differ only in their vtable
+struct Functor { GP(char) vt; GP(State) owner; Method fn; };
+struct FunctorA : Functor { void Init(State* o, Method f) { vt = lbl_8036B048; owner = o; fn = f; } };
+struct FunctorB : Functor { void Init(State* o, Method f) { vt = lbl_8036B030; owner = o; fn = f; } };
+struct State {
+    GP(Player) pl;
+    GP(char) vt;
+    char pad8[0x4c];
+    char m54[0xe8];
+    FunctorA onA;
+    FunctorB onB, onC, onD;
+    S32 m17c;
+    void A() asm("fn_8012590C");
+    void B() asm("fn_80125B1C");
+    void C() asm("fn_80125BB4");
+    void D() asm("fn_80125BB8");
+};
 // Constructor: owner a, vptr, member at +0x54, four state callbacks (vptr, owner, member-function pointer), id b, and two
 // event subscriptions on the owner.
-extern "C" char* fn_8012447C(char* p, char* a, int b) {
-    char* s;
-    F(GP(char), p, 0) = a;
-    F(GP(char), p, 4) = lbl_8036AF20;
-    fn_80119EA8(p + 0x54);
-    CB(0x13c, lbl_8036B048, lbl_80360A84)
-    CB(0x14c, lbl_8036B030, lbl_80360A8C)
-    CB(0x15c, lbl_8036B030, lbl_80360A94)
-    CB(0x16c, lbl_8036B030, lbl_80360A9C)
-    F(S32, p, 0x17c) = b;
-    fn_8011501C(F(GP(char), p, 0), fn_80182A84, lbl_80360AA4, p, 0);
-    fn_8011501C(F(GP(char), p, 0), fn_80182AA8, lbl_80360AB4, p, 0);
+extern "C" State* fn_8012447C(State* p, Player* a, int b)
+{
+    p->pl = a;
+    p->vt = lbl_8036AF20;
+    fn_80119EA8(p->m54);
+    p->onA.Init(p, &State::A);
+    p->onB.Init(p, &State::B);
+    p->onC.Init(p, &State::C);
+    p->onD.Init(p, &State::D);
+    p->m17c = b;
+    fn_8011501C(p->pl, fn_80182A84, "LedgeGravity", p, 0);
+    fn_8011501C(p->pl, fn_80182AA8, "SetLedgeCriteriaGround", p, 0);
     return p;
 }

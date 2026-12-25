@@ -22,11 +22,8 @@ extern "C" void fn_801D7670(char* o, int ch)
     int own;
     char* name = fn_802AB73C(o, ch, &own);
     char* blk = PORT_F(char*, o, 0xc8);
-    Mtx33* m = (Mtx33*)(blk + 0x40);
-    Vec3f pos = PORT_F(Vec3f, blk, 0x34);
-    P = P * *m;
-    Vec3f t = P + pos;
-    P = t;
+    P = P * PORT_F(Mtx33, blk, 0x40);
+    P += PORT_F(Vec3f, blk, 0x34);
     int h = fn_80293088(name, &P, &D, 0, 0, 0, 1, 0, -1);
     fn_802AB564(o, ch, h);
     if (own && name) fn_801BBA44(name);

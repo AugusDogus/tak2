@@ -1,8 +1,47 @@
-#include "port/types.h"
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x768=-1,a1+0x410=0,a1+0x414=0x92100000,a1+0x418=0x92200000
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x768=-1,a1+0x410=0,a1+0x414=0,a1+0x418=0x92200000
-struct Blk { F32 s[4][2]; char g[0x10]; F32 d[4][2]; char r[0x90 - 0x50]; };
-struct Pp { char pad[0x488]; Blk b[2]; };
-extern "C" void fn_800A4D44(char*, char*);
-extern "C" void fn_800A4A98(char*, char*);
-extern "C" void fn_800A5528(char* p) { if (PORT_F(S32, p, 0x768) < 0) { for (int j = 0; j <= 1; j++) { Blk* b = &((Pp*)p)->b[j]; for (int k = 0; k < 2; k++) { b->d[0][k] = b->s[0][k]; b->d[1][k] = b->s[1][k]; b->d[2][k] = b->s[2][k]; b->d[3][k] = b->s[3][k]; } } PORT_F(F32, p, 0x570) = PORT_F(F32, p, 0x568); PORT_F(F32, p, 0x574) = PORT_F(F32, p, 0x56c); if (PORT_F(GP(char), p, 0x410)) fn_800A4D44(p, PORT_F(GP(char), p, 0x410) + 0x34); else if (PORT_F(GP(char), p, 0x414)) fn_800A4A98(p, PORT_F(GP(char), p, 0x414) + 0x34); } }
+#include "port/types.h"
+#include "math/vec.h"
+// One end of a dangling prop. Every F32 pair holds the values of the two sides.
+struct Joint {
+    Vec3f a, b, c, d;
+    F32 swingRest[2], twistRest[2];
+    F32 swing[2], swingVel[2], twist[2], twistVel[2];
+    F32 swingGoal[2], twistGoal[2];
+    F32 oldSwing[2], oldSwingVel[2], oldTwist[2], oldTwistVel[2];
+};
+struct Actor { char p0[0x34]; Vec3f pos; };
+struct Dangle {
+    char p0[0x410];
+    GP(Actor) user;
+    GP(Actor) lastUser;
+    char p418[0x448 - 0x418];
+    Joint joints[2];
+    F32 sway, swayVel, oldSway, oldSwayVel;
+    char p578[0x764 - 0x578];
+    F32 windScale;
+    S32 flags;
+};
+extern "C" void fn_800A4D44(Dangle*, Vec3f*);
+extern "C" void fn_800A4A98(Dangle*, Vec3f*);
+// Start of a spring step (flag 0x80000000): saves the state and sets the goals from the user, or the last one.
+extern "C" void fn_800A5528(Dangle* p)
+{
+    if (p->flags < 0) {
+        for (int i = 0; i < 2; i++) {
+            Joint* j = &p->joints[i];
+            for (int k = 0; k < 2; k++) {
+                j->oldSwing[k] = j->swing[k];
+                j->oldSwingVel[k] = j->swingVel[k];
+                j->oldTwist[k] = j->twist[k];
+                j->oldTwistVel[k] = j->twistVel[k];
+            }
+        }
+        p->oldSway = p->sway;
+        p->oldSwayVel = p->swayVel;
+        if (p->user)
+            fn_800A4D44(p, &p->user->pos);
+        else if (p->lastUser)
+            fn_800A4A98(p, &p->lastUser->pos);
+    }
+}

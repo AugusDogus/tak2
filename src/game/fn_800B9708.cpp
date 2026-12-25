@@ -12,7 +12,6 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=2
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
 extern "C" {
 extern float lbl_803D527C[];             // game time
 extern char lbl_8035C0BC[];              // model part name
@@ -26,22 +25,23 @@ void fn_802AB940(void*, int, const char*, int);   // show / hide a model part
 }
 // Phase step of a creature's alert state, stance 0 variant of fn_800B9A40 (twin of fn_800B98A4): animations
 // 0x1b01 / 0x1b02, blocked restart 0x800.
+static inline int B(int f) { int v = 0; if (f) v = 1; return v; }
 extern "C" void fn_800B9708(char* s)
 {
     if (F(S32, s, 0x960) != 0) return;
     switch (F(S32, s, 0x934)) {
     case 0:
-        fn_802AB940(F(GP(void), s, 0x80), 0, lbl_8035C0BC, F(S32, s, 0x880) != 0 ? 1 : 0);
+        fn_802AB940(F(GP(void), s, 0x80), 0, lbl_8035C0BC, B(F(S32, s, 0x880)));
         if (F(S32, s, 0x880) != 0) fn_800D6B70(s);
         fn_8023B8C8(s, 0x100, 1, 0, 0);
         fn_800B6808(s, 1);
         break;
     case 1:
-        if (OLt(F(F32, s, 0x918), F(F32, s, 0x838))) fn_800B65C8(s, 2);
+        if (F(F32, s, 0x918) < F(F32, s, 0x838)) fn_800B65C8(s, 2);
         else if (F(S16, F(GP(char), F(GP(char), s, 0x80), 0xf0), 0xa) == 0x1b01) fn_800B6808(s, 3);
         break;
     case 3:
-        if (!OGe(F(F32, s, 0x918), F(F32, s, 0x838))) {
+        if (!(F(F32, s, 0x918) >= F(F32, s, 0x838))) {
             fn_800B65C8(s, 2);
         } else if (F(S16, F(GP(char), F(GP(char), s, 0x80), 0xf0), 0xa) == 0x1b02) {
             fn_800B6808(s, 0);

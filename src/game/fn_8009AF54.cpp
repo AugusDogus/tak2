@@ -34,85 +34,87 @@
 // ppcdiff-run: PPC_POKE=0x92100014=0x92200000,0x92100010=0x92200010,0x92100018=0x92200020,a1+0x5dc=0,0x92100008=0x10,a1+0x5ec=0,0x92200000=0x41000000,0x92200010=0,0x92200020=0,0x92100050=0x40000000,0x92100054=5,a1+0x644=0 PPC_FEWVALS=3
 // ppcdiff-run: PPC_POKE=0x92100014=0x92200000,0x92100010=0x92200010,0x92100018=0x92200020,a1+0x5dc=0x92100000,0x92100008=0x20,a1+0x5ec=0,0x92200000=0,0x92200010=0,0x92200020=0,0x92100050=0x40000000,0x92100054=0,a1+0x644=0
 // ppcdiff-run: PPC_POKE=0x92100014=0x92200000,0x92100010=0x92200010,0x92100018=0x92200020,a1+0x5dc=0x92100000,0x92100008=0x100,a1+0x5ec=9,0x92200000=0x41000000,0x92200010=0,0x92200020=0,0x92100050=0,0x92100054=1,a1+0x644=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
+struct Prop;
+struct Actor;
 extern "C" {
 extern char lbl_803D5340[];              // message hub
-void fn_801C0BFC(char*, Vec3f*, int);    // sound at position
-void fn_801CA6EC(void*, int, void*, void*, void*);     // post a message
-void fn_8020B464(char*, int, int, char*);
-void fn_8020B5C8(void*, int);
-void fn_8023AF58(void*, float);
-void fn_80252418(char*);
-void fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
+int fn_801C0BFC(const char*, Vec3f*, int);    // sound at position
+void fn_801CA6EC(void*, int, int, Prop*, int);     // post a message
+void fn_8020B464(Prop*, int, int, Actor*);
+void fn_8020B5C8(Prop*, int);
+void fn_8023AF58(Prop*, float);
+void fn_80252418(Prop*);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 void fn_80294BF0(void*);                 // stop an attached effect
 }
 struct Anim { char pad[0xc]; VS4(a) virtual void Play(const char* name); };
-struct Obj { char pad[0x30]; VS8(a) VS3(b) virtual void S11(int); };
-static inline bool Str(const char* s) { return s != 0 && s[0] != 0; }
-// A breakable/usable prop (p) is hit by `who`, driven by its descriptor (p+0x5dc): flag bits 0x10 / 0x20 send its
-// message (descriptor +0x24, +0x28) to the hub / to the hitter, 0x100 hides it; its looping effect (p+0x5ec) stops;
-// the optional hit animation, effect and sound (descriptor +0x14, +0x10, +0x18) play; then, when the descriptor has
-// a respawn time (+0x50), the prop goes dormant for it (hit count p+0x644 against the limit +0x54, bit 0x800000
-// returns it to its home p+0x5f0, bit 0x2000000 carries it along the hitter's velocity for that time).
-extern "C" void fn_8009AF54(char* p, char* who)
+// What a prop does when it is hit.
+struct PropDef {
+    char p0[8];
+    U32 flags;
+    S32 fc;
+    GP(char) effect;
+    GP(char) anim;
+    GP(char) sound;
+    char p1c[0x24 - 0x1c];
+    S32 msg, arg;
+    char p2c[0x50 - 0x2c];
+    F32 respawn;
+    S32 maxHits;
+};
+struct Actor { char p0[0x64]; Vec3f vel; };
+struct PropBase { char p0[0x30]; VS8(a) VS3(b) virtual void Hide(int); };
+struct Prop : PropBase {
+    Vec3f pos;
+    char p40[0xa8 - 0x40];
+    GP(Anim) anim;
+    char pac[0x5dc - 0xac];
+    GP(PropDef) def;
+    char p5e0[0x5ec - 0x5e0];
+    GP(void) loopFx;
+    Vec3f home;
+    char p5fc[0x640 - 0x5fc];
+    F32 timer;
+    S32 hits;
+};
+// A breakable/usable prop (p) is hit by `who`, driven by its descriptor: flag bits 0x10 / 0x20 send its
+// message to the hub / to the hitter, 0x100 hides it; its looping effect stops; the optional hit animation,
+// effect and sound play; then, when the descriptor has a respawn time, the prop goes dormant for it (hit count
+// against the limit, bit 0x800000 returns it to its home, bit 0x2000000 carries it along the hitter's velocity).
+extern "C" void fn_8009AF54(Prop* p, Actor* who)
 {
-    char* d = F(GP(char), p, 0x5dc);
-    if (F(S32, d, 8) & 0x30) {
-        if (F(S32, d, 8) & 0x10)
-            fn_801CA6EC(lbl_803D5340, F(S32, d, 0x24), F(GP(void), d, 0x28), p, 0);
-        d = F(GP(char), p, 0x5dc);
-        if (F(S32, d, 8) & 0x20)
-            fn_8020B464(p, F(S32, d, 0x24), F(S32, d, 0x28), who);
+    if (p->def->flags & 0x30) {
+        if (p->def->flags & 0x10)
+            fn_801CA6EC(lbl_803D5340, p->def->msg, p->def->arg, p, 0);
+        if (p->def->flags & 0x20)
+            fn_8020B464(p, p->def->msg, p->def->arg, who);
     }
-    if (F(S32, F(GP(char), p, 0x5dc), 8) & 0x100)
+    if (p->def->flags & 0x100)
         fn_8023AF58(p, 0.0f);
-    if (F(GP(void), p, 0x5ec) != 0) {
-        fn_80294BF0(F(GP(void), p, 0x5ec));
-        F(S32, p, 0x5ec) = 0;
+    if (p->loopFx) {
+        fn_80294BF0(p->loopFx);
+        p->loopFx = 0;
     }
-    d = F(GP(char), p, 0x5dc);
-    if (d == 0)
-        return;
-    if (Str(F(GP(char), d, 0x14)))
-        F(GP(Anim), p, 0xa8)->Play(F(GP(char), d, 0x14));
-    d = F(GP(char), p, 0x5dc);
-    if (d == 0)
-        return;
-    if (Str(F(GP(char), d, 0x10)))
-        fn_8028D774(F(GP(char), d, 0x10), (Vec3f*)(p + 0x34), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-    d = F(GP(char), p, 0x5dc);
-    if (d == 0)
-        return;
-    if (Str(F(GP(char), d, 0x18)))
-        fn_801C0BFC(F(GP(char), d, 0x18), (Vec3f*)(p + 0x34), 0);
-    d = F(GP(char), p, 0x5dc);
-    if (d == 0)
-        return;
-    float t = F(F32, d, 0x50);
-    if (t == 0.0f)
-        return;
-    F(F32, p, 0x640) = t;
-    F(S32, p, 0x644) = F(S32, p, 0x644) + 1;
-    if (F(S32, d, 8) & 0x800000) {
-        F(U32, p, 0x34) = F(U32, p, 0x5f0);
-        F(U32, p, 0x3c) = F(U32, p, 0x5f8);
-        F(U32, p, 0x38) = F(U32, p, 0x5f4);
-    }
-    int lim = F(S32, F(GP(char), p, 0x5dc), 0x54);
-    if (lim != 0 && F(S32, p, 0x644) > lim)
-        fn_8023AF58(p, 0.0f);
-    ((Obj*)p)->S11(1);
-    fn_8020B5C8(p, 1);
-    fn_80252418(p);
-    if (F(S32, F(GP(char), p, 0x5dc), 8) & 0x2000000) {
-        float k = F(F32, p, 0x640);
-        float mz = F(F32, who, 0x6c) * k, my = F(F32, who, 0x68) * k, mx = F(F32, who, 0x64) * k;
-        float x = F(F32, p, 0x34) + mx, y = F(F32, p, 0x38) + my, z = F(F32, p, 0x3c) + mz;
-        F(F32, p, 0x34) = x;
-        F(F32, p, 0x3c) = z;
-        F(F32, p, 0x38) = y;
+    if (p->def && p->def->anim && p->def->anim[0])
+        p->anim->Play(p->def->anim);
+    if (p->def && p->def->effect && p->def->effect[0])
+        fn_8028D774(p->def->effect, &p->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    if (p->def && p->def->sound && p->def->sound[0])
+        fn_801C0BFC(p->def->sound, &p->pos, 0);
+    if (p->def && p->def->respawn != 0.0f) {
+        p->timer = p->def->respawn;
+        p->hits++;
+        if (p->def->flags & 0x800000)
+            p->pos = p->home;
+        if (p->def->maxHits && p->hits > p->def->maxHits)
+            fn_8023AF58(p, 0.0f);
+        p->Hide(1);
+        fn_8020B5C8(p, 1);
+        fn_80252418(p);
+        if (p->def->flags & 0x2000000)
+            p->pos += who->vel * p->timer;
     }
 }

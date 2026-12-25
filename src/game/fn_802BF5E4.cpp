@@ -34,7 +34,14 @@ struct Tex {
     U16 owned;                // +0xa2
     char pada4[4];
 };
-struct Range { U16 start, size; GP(Tex) slots; };
+struct Range {
+    U16 start, size;
+    GP(Tex) slots;
+    Tex* Get(int id) {
+        if (!slots) return 0;
+        return slots + (id - start);
+    }
+};
 extern "C" {
 extern GP(char) lbl_804058EC;               // range table
 int fn_802B874C(void);
@@ -51,64 +58,63 @@ char* fn_802B8734(void);
 int fn_80191110(const char*, const char*);
 void fn_802B8758(unsigned short);
 }
+// Texture slot for id (honours the redirect when active).
+static inline Tex* GetTex(int id)
+{
+    char* table = lbl_804058EC;
+    if (fn_802B874C()) {
+        fn_802B871C();
+        if (id == fn_802B8728()) id = fn_802B871C();
+    }
+    Range* r = fn_802C15D8(table, id);
+    if (!r) return 0;
+    return r->Get(id);
+}
 // Create texture id from descriptor d (allocate its own image/palette when alloc is set).
 extern "C" int fn_802BF5E4(unsigned short id, int skip, TexDesc* d, int alloc)
 {
     Mip* mips = d->mips;
     if (skip) return 1;
-    char* table = lbl_804058EC;
-    int slot = id;
-    if (fn_802B874C()) {
-        fn_802B871C();
-        if (id == fn_802B8728()) slot = fn_802B871C();
-    }
-    Tex* t;
-    Range* r = fn_802C15D8(table, slot);
-    if (!r) t = 0;
-    else {
-        Tex* p = 0;
-        if (r->slots) p = r->slots + (slot - r->start);
-        t = p;
-    }
+    Tex* t = GetTex(id);
     t->owned = 0;
     fn_802BF49C(id, 2);
     t->width = d->width;
     t->height = d->height;
-    unsigned f = d->format;
-    switch (f & 0x38) {
+    switch (d->format & 0x38) {
     case 0x00:
-        switch (f & 7) {
-        case 2: t->gxFormat = 4; break;
-        case 3: case 4: break;
+        switch (d->format & 7) {
         case 5: t->gxFormat = 0xe; break;
-        default: break;
+        case 4: break;
+        case 3: break;
+        case 2: t->gxFormat = 4; break;
+        case 1: break;
+        case 0: break;
         }
         break;
     case 0x18:
-        switch (f & 7) {
+        switch (d->format & 7) {
+        case 0: break;
+        case 1: break;
         case 2: t->gxFormat = 5; break;
-        case 3: break;
         case 4:
-            if (f & 0x8000) { t->gxFormat = 0xe; t->tlutFormat = 1; }
+            if (d->format & 0x8000) { t->gxFormat = 0xe; t->tlutFormat = 1; }
             else t->gxFormat = 6;
             break;
-        default: break;
         }
         break;
     case 0x08:
     case 0x28:
         switch (d->format & 7) {
-        case 0: t->tlutFormat = 8; t->w1c = 0; t->gxFormat = 8; break;
-        case 1: t->tlutFormat = 9; t->w1c = 0; t->gxFormat = 9; break;
         case 2: t->gxFormat = 0xa; break;
-        default: break;
+        case 1: t->gxFormat = 9; t->tlutFormat = 9; t->w1c = 0; break;
+        case 0: t->gxFormat = 8; t->tlutFormat = 8; t->w1c = 0; break;
         }
         break;
     case 0x10:
-        switch (f & 7) {
-        case 1: t->gxFormat = 2; break;
+        switch (d->format & 7) {
         case 2: t->gxFormat = 3; break;
-        default: break;
+        case 1: t->gxFormat = 2; break;
+        case 0: break;
         }
         break;
     }
@@ -119,10 +125,9 @@ extern "C" int fn_802BF5E4(unsigned short id, int skip, TexDesc* d, int alloc)
     } else {
         t->image = d->data;
     }
-    unsigned cls = d->format & 0x38;
-    if (cls == 0x08 || cls == 0x28) {
-        t->flagsA0 |= 2;
+    if ((d->format & 0x38) == 0x08 || (d->format & 0x38) == 0x28) {
         int n;
+        t->flagsA0 |= 2;
         if (t->gxFormat == 8) { t->tlutEntries = 1; n = 0x10; }
         else { t->tlutEntries = 0x10; n = 0x100; }
         t->tlutSize = n * 2;
@@ -138,15 +143,11 @@ extern "C" int fn_802BF5E4(unsigned short id, int skip, TexDesc* d, int alloc)
     } else if (d->format & 0x8000) {
         t->owned |= 4;
     }
-    t->b25 = 0;
-    t->b24 = 0;
+    t->b24 = 0; t->b25 = 0;
+    int none = 0;
     fn_802BFDA8(id, 0, 0, 1);
-    t->levels = 0;
-    t->filter = 1;
-    for (; mips; mips = mips->next) {
-        t->filter = 5;
-        t->levels++;
-    }
+    t->filter = 1; t->levels = none;
+    while (mips) { mips = mips->next; t->filter = 5; t->levels++; }
     fn_802BFEB4(id, t->filter, 1);
     t->owned |= 8;
     if (fn_802B8740() && fn_80191110(d->name, fn_802B8734())) fn_802B8758(id);

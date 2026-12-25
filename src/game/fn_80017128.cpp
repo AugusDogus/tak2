@@ -10,17 +10,20 @@ struct CamMode {
     virtual void Id_pad3();
     virtual int Id();                    // vtable +0x28
 };
-static inline int ModeId(CamMode* m) {
-    int id;
-    if (!m) id = 0;
-    else id = m->Id();
-    return id;
-}
+struct CamCtl {                          // camera +0x70
+    char pad[0x10];
+    GP(CamMode) mode;
+    int ModeId() {
+        int id;
+        if (!mode) id = 0;
+        else id = mode->Id();
+        return id;
+    }
+};
 extern "C" {
 extern GP(char) lbl_8040572C;              // camera
 extern GP(char) lbl_80404F64;              // game globals
 extern S32 lbl_80405B58;                // camera mode saved before the cut-scene camera
-extern const F32 lbl_80346760[], lbl_80346764[], lbl_80346768[];   // 1.0, 0.0, 0.01
 int fn_802AB650(void*, void*);
 float fn_802AB6B8(void*, void*);
 char* fn_802AB73C(void*, void*, S32*);
@@ -42,10 +45,20 @@ static inline void Snap(char* cam) {
     F(V3, cam, 0x94) = F(V3, cam, 0x40);
     Copy9(&F(F32, cam, 0xa0), &F(F32, cam, 0x4c));
 }
-static inline char* Player(unsigned i) {
-    char* g = lbl_80404F64;
-    return i < F(U32, g, 0x3e4) ? ((GP(char)*)(g + 0x3dc))[i] : 0;
-}
+static inline CamCtl* Ctl(char* cam) { return (CamCtl*)(cam + 0x70); }
+struct Player {
+    char p0[0x32c];
+    S32 state;
+    char p1[0x40c - 0x330];
+    GP(void) items[1];                   // by state
+    void* Item() { return items[state]; }
+};
+struct Game {
+    char p0[0x3dc];
+    GP(Player) players[2];
+    U32 count;
+    Player* Get(unsigned i) { return i < count ? players[i] : 0; }
+};
 
 // Script (on, obj1, obj2, time, path name, blend): on == 1 switches to the scripted path
 // camera (mode 0xb) following path name over time (negative time = speed), looking at the
@@ -64,29 +77,26 @@ extern "C" void fn_80017128(char* a, void* b) {
     if (o2) t2 = F(GP(char), o2, 0x80);
     char* cam = lbl_8040572C;
     if (on && lbl_80405B58 != 0xb) {
-        char* ctl = cam + 0x70;
-        if (ModeId(F(GP(CamMode), ctl, 0x10)) != 0xb) {
-            lbl_80405B58 = ModeId(F(GP(CamMode), ctl, 0x10));
-            char* p = Player(0);
-            if (F(S32, p, 0x32c) == 0xb) {
-                p = Player(0);
-                GP(void)* arr = (GP(void)*)(p + 0x40c);
-                if (fn_8013D230(arr[F(S32, p, 0x32c)]) == 0xd) lbl_80405B58 = 0xa;
+        if (Ctl(cam)->ModeId() != 0xb) {
+            CamCtl* ctl = Ctl(cam);
+            lbl_80405B58 = ctl->ModeId();
+            if (((Game*)lbl_80404F64)->Get(0)->state == 0xb) {
+                if (fn_8013D230(((Game*)lbl_80404F64)->Get(0)->Item()) == 0xd) lbl_80405B58 = 0xa;
             }
-            fn_80215158(cam, lbl_80346760[0]);
+            fn_80215158(cam, 1.0f);
             if (fn_80214620(ctl, 0xb)) Snap(cam);
             char* m = F(GP(char), ctl, 0x10);
             fn_800FF848(m, name);
             F(GP(char), m, 0x20) = t1;
             F(GP(char), m, 0x24) = t2;
-            if (!(time >= lbl_80346764[0])) time = fn_8026BB1C(F(GP(void), m, 0x40)) / -time;
+            if (!(time >= 0.0f)) time = fn_8026BB1C(F(GP(void), m, 0x40)) / -time;
             F(F32, m, 0x14) = time;
             fn_80066AC8(lbl_80404F64, 0);
             F(S32, lbl_80404F64, 0x38dc) = 1;
         }
     } else {
-        if (!(blend > lbl_80346764[0])) {
-            fn_80215158(cam, lbl_80346768[0]);
+        if (!(blend > 0.0f)) {
+            fn_80215158(cam, 0.01f);
         } else {
             F(S32, cam, 0x84) = 1;
             F(S32, cam, 0x90) = 1;

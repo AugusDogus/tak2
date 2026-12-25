@@ -24,13 +24,11 @@ extern "C" int fn_801CE6D4(Cfg* o, int pa4)
     char buf[0x100];
     int key;
     int val;
-    void* rd = &o->rd;
-    fn_801CED04(rd, pa4);
+    fn_801CED04(&o->rd, pa4);
     bool ok = o->rd != 0;
     if (!ok) return 0;
     int cur = -1;
-    void* rd2 = rd;
-    while (fn_801CEDE4(rd2, buf, 0x100) > 0) {
+    while (fn_801CEDE4(&o->rd, buf, 0x100) > 0) {
         if (fn_801CEBB8(o, buf, &key, &val)) {
             cur = o->Make(o->Key(key), o->Val(val));
         } else if (cur >= 0) {
@@ -38,6 +36,6 @@ extern "C" int fn_801CE6D4(Cfg* o, int pa4)
                 if (n->Parse(buf, cur)) break;
         }
     }
-    fn_801CED5C(rd2);
+    fn_801CED5C(&o->rd);
     return 1;
 }

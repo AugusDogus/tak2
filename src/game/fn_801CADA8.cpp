@@ -1,65 +1,85 @@
 #include "port/types.h"
 struct Nd { GP(Nd) prev; GP(Nd) next; };
-struct L { GP(Nd) head; GP(Nd) tail; S32 flag; S32 count; };
-struct Arr { GP(GP(void)) data; S32 count; };
-struct Pool { char pad[8]; GP(Arr) arr; };
-struct O { GP(void) p0; char pad[8]; GP(void) pc; char pad1[0x114 - 0x10]; L a114; L a124; L a134; L a144; char pad2[0xc]; GP(Pool) pool; };
-extern "C" {
-void fn_801CA940(Nd*, int);
-}
-static inline void Drain(O* o, L* l)
-{
-    while (l->head) {
-        Nd* n = l->head;
-        GP(Nd)* r = (GP(Nd)*)o->pool;
-        if (n) {
-            fn_801CA940(n, 2);
-            n->prev = *r;
-            *r = n;
-        }
-        Nd* h = l->head;
-        l->head = h->next;
-        if (l->tail == h) l->tail = h->prev;
-        else h->next->prev = h->prev;
-        if (l->flag) {
-            if (h) fn_801CA940(h, 3);
+extern "C" void fn_801CA940(Nd*, int);   // node dtor (deleting when flags & 1)
+struct List {
+    GP(Nd) head;
+    GP(Nd) tail;
+    S32 owns;
+    S32 count;
+    Nd* Head() const { return head; }
+    void RemoveHead() {
+        Nd* n = head;
+        head = n->next;
+        if (tail == n) tail = n->prev;
+        else n->next->prev = n->prev;
+        if (owns) {
+            if (n) fn_801CA940(n, 3);
         } else {
-            h->next = 0;
-            h->prev = 0;
+            n->prev = 0;
+            n->next = 0;
         }
-        l->count--;
+        count--;
     }
-}
-extern "C" void fn_801CADA8(O* o)
+};
+struct Arr {
+    GP(GP(char)) data;
+    S32 count;
+    GP(char)& At(int i) { return data[i]; }
+    ~Arr() { if (data) delete data; }
+};
+// Free-list pool of nodes: the first word of a free node points to the next one.
+struct Pool {
+    GP(Nd) head;
+    S32 n;
+    GP(Arr) blocks;
+    void Free(Nd* p) {
+        if (p) {
+            fn_801CA940(p, 2);
+            p->prev = head;
+            head = p;
+        }
+    }
+    ~Pool() {
+        if (blocks) {
+            int c = blocks->count;
+            for (int i = 0; i < c; i++) delete[] blocks->At(i);
+            delete blocks;
+            blocks = 0;
+        }
+    }
+};
+struct Obj {
+    GP(char) buf;
+    char pad4[8];
+    GP(char) bufC;                       // +0xc
+    char pad10[0x114 - 0x10];
+    List a114, a124, a134, a144;
+    char pad154[0xc];
+    GP(Pool) pool;                       // +0x160
+};
+// Frees the two buffers, returns the nodes of the four lists to the pool and deletes the pool.
+extern "C" void fn_801CADA8(Obj* o)
 {
-    if (o->p0) delete[] (char*)o->p0;
-    o->p0 = 0;
-    if (o->pc) delete[] (char*)o->pc;
-    o->pc = 0;
-    Drain(o, &o->a114);
-    Drain(o, &o->a124);
-    Drain(o, &o->a134);
-    Drain(o, &o->a144);
-    Pool* p = o->pool;
-    if (p) {
-        if (p->arr) {
-            if (p->arr->count > 0) {
-                int n = p->arr->count;
-                int i = 0;
-                do {
-                    void* x = p->arr->data[i];
-                    if (x) delete[] (char*)x;
-                    i++;
-                } while (--n);
-            }
-            Arr* a = p->arr;
-            if (a) {
-                if (a->data) delete (char*)a->data;
-                delete (char*)a;
-            }
-            p->arr = 0;
-        }
-        delete (char*)p;
+    delete[] o->buf;
+    o->buf = 0;
+    delete[] o->bufC;
+    o->bufC = 0;
+    while (o->a114.Head()) {
+        o->pool->Free(o->a114.Head());
+        o->a114.RemoveHead();
     }
+    while (o->a124.Head()) {
+        o->pool->Free(o->a124.Head());
+        o->a124.RemoveHead();
+    }
+    while (o->a134.Head()) {
+        o->pool->Free(o->a134.Head());
+        o->a134.RemoveHead();
+    }
+    while (o->a144.Head()) {
+        o->pool->Free(o->a144.Head());
+        o->a144.RemoveHead();
+    }
+    delete o->pool;
     o->pool = 0;
 }

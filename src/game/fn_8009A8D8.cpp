@@ -4,156 +4,139 @@
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
+struct Kind { S32 f0; S32 type; U32 flags; S32 fc; GP(char) effect; };
+struct Anim { char pad[0xc]; S32 id; };
+struct Model { U8 b0; U8 b1; U16 flags; char pad4[0x90]; GP(Anim) anim; };
+struct Level { S32 f0; S32 index; };
+struct Globals { char pad[0x3a0]; GP(Level) level; };
+struct LevelRow { U32 flags; char pad[0x30]; };
+struct LevelTable { char pad[0x20]; LevelRow rows[1]; };
+struct Base {
+    char pad0[0x28]; S32 f28; char pad2c[4];
+    VS8(a) VS3(b) virtual void Show(int); VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) VS2(h) virtual int Hidden();
+};
+struct Pickup : Base {
+    Vec3f pos; char pad40[0x24]; Vec3f vel; char pad70[0x10]; GP(Model) model; char pad84[0x1c4];
+    S32 f248; S32 f24c; S32 f250; char pad254[0x120]; S32 f374; S32 f378; char pad37c[0x184];
+    S32 f500; char pad504[0x88]; F32 f58c; char pad590[0x4c]; GP(Kind) kind; char pad5e0[0x1c];
+    S32 f5fc; char pad600[8]; S32 f608; F32 f60c; F32 f610; F32 f614; GP(Pickup) f618; F32 f61c; char pad620[0x10];
+    F32 f630; F32 f634; F32 f638; S32 f63c; F32 f640;
+};
 extern "C" {
-extern const F32 lbl_8035A170[];
-extern const F32 lbl_8035A174[];
-extern const F32 lbl_8035A178[];
-extern const F32 lbl_8035A17C[];
-extern const F32 lbl_803D5278[];
-extern const F32 lbl_803D613C[];
-extern S32 lbl_803D6A94;
-extern S32 lbl_80405F88;
-extern GP(char) lbl_80404F64;
-extern char lbl_80399440[];
-extern char lbl_8035A158[];
-extern char lbl_8035485C[];
-void fn_801E4F90(char*);
-int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
-void fn_8009C0C0(char*);
-void fn_8023AF58(char*, float);
-void fn_8020B34C(char*);
-void fn_8020B5C8(char*, int);
-void fn_802523D0(char*);
-void fn_801E2870(char*, int);
-void fn_8009B50C(char*);
-void fn_80206BCC(char*, float);
-void fn_8009C20C(char*);
-void fn_8009BA50(char*, int);
-float fn_801CDFCC(S32*, float, float);
-void fn_801E3D78(char*, int);
-void fn_801C0BFC(char*, Vec3f*, int);
+extern F32 lbl_803D5278[];               // frame time
+extern Vec3f lbl_803D613C[];             // zero vector
+extern S32 lbl_803D6A94[];
+extern S32 lbl_80405F88;                 // random state
+extern GP(Globals) lbl_80404F64;
+extern LevelTable lbl_80399440;
+int fn_801E4F90(Pickup*);
+int fn_8028D774(const char* name, Vec3f* pos, int, int, int, float, float, int, float, float, int, int, int, int);
+int fn_8009C0C0(Pickup*);
+int fn_8023AF58(Pickup*, float);
+int fn_8020B34C(Pickup*);
+int fn_8020B5C8(Pickup*, int);
+int fn_802523D0(Pickup*);
+int fn_801E2870(Pickup*, int);
+int fn_8009B50C(Pickup*);
+int fn_80206BCC(Pickup*, float);
+int fn_8009C20C(Pickup*);
+int fn_8009BA50(Pickup*, int);
+float fn_801CDFCC(S32*, float, float);   // random in [a, b]
+int fn_801E3D78(Pickup*, int);
+int fn_801C0BFC(const char*, Vec3f*, int);
 }
-struct Ob { char pad[0x30]; VS8(a) VS3(b) virtual void s11(int); VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) VS2(h) virtual int s54(); };
 
 // Per-frame timers of a hurt/stunned actor: +0x634 (flash end), +0x640 (stun), +0x60c, +0x630,
 // +0x638 (idle sound countdown), the follow target release (+0x618 within +0x61c), the
 // stop-velocity reset and the sparkle spawned when +0x58c becomes positive.
-extern "C" void fn_8009A8D8(char* p) {
+extern "C" void fn_8009A8D8(Pickup* p)
+{
     fn_801E4F90(p);
-    float t = F(F32, p, 0x634);
-    if (!(t <= lbl_8035A170[0])) {
-        float t2 = t - lbl_803D5278[0];
-        F(F32, p, 0x634) = t2;
-        if (!(t2 > lbl_8035A170[0])) {
-            char* a = F(GP(char), p, 0x5dc);
-            if (a != 0 && F(GP(char), a, 0x10) != 0 && F(U8, F(GP(char), a, 0x10), 0) != 0)
-                fn_8028D774(F(GP(char), a, 0x10), &F(Vec3f, p, 0x34), 0, 0, 0, 0, lbl_8035A170[0], lbl_8035A174[0], lbl_8035A174[0], lbl_8035A174[0], 0, -1, 0, 0);
-            if (F(S32, p, 0x63c) != 0) fn_8009C0C0(p);
-            fn_8023AF58(p, lbl_8035A170[0]);
+    if (p->f634 > 0.0f) {
+        p->f634 -= lbl_803D5278[0];
+        if (p->f634 <= 0.0f) {
+            if (p->kind && p->kind->effect && p->kind->effect[0])
+                fn_8028D774(p->kind->effect, &p->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            if (p->f63c) fn_8009C0C0(p);
+            fn_8023AF58(p, 0.0f);
         }
     }
-    float f31 = lbl_8035A170[0];
-    float s = F(F32, p, 0x640);
-    if (s != f31) {
-        float s2 = s - lbl_803D5278[0];
-        F(F32, p, 0x640) = s2;
-        if (!(s2 <= f31)) {
-            if (F(S32, p, 0x24c) == 0) {
-                F(S32, p, 0x250) = 0;
+    if (p->f640 != 0.0f) {
+        p->f640 -= lbl_803D5278[0];
+        if (p->f640 > 0.0f) {
+            if (!p->f24c) {
+                p->f250 = 0;
                 fn_8020B34C(p);
             }
         } else {
-            F(F32, p, 0x640) = f31;
-            ((Ob*)p)->s11(0);
+            p->f640 = 0.0f;
+            p->Show(0);
             fn_8020B5C8(p, 0);
             fn_802523D0(p);
             fn_801E2870(p, 0);
-            if (F(U32, F(GP(char), p, 0x5dc), 8) & 0x2000) fn_8009B50C(p);
-            if (F(U32, F(GP(char), p, 0x5dc), 8) & 0x1000000) {
-                fn_80206BCC(p, f31);
+            if (p->kind->flags & 0x2000) fn_8009B50C(p);
+            if (p->kind->flags & 0x1000000) {
+                fn_80206BCC(p, 0.0f);
                 fn_8020B5C8(p, 1);
             }
-            char* b = F(GP(char), F(GP(char), p, 0x5dc), 0x10);
-            if (b != 0 && F(U8, b, 0) != 0)
-                fn_8028D774(b, &F(Vec3f, p, 0x34), 0, 0, 0, 0, f31, lbl_8035A174[0], lbl_8035A174[0], lbl_8035A174[0], 0, -1, 0, 0);
-            if (F(S32, F(GP(char), p, 0x5dc), 4) == 1) {
-                int idx = F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4);
-                if (!(F(U32, lbl_80399440 + 0x20, idx * 0x34) & 0x80)) fn_8009C20C(p);
-            }
+            if (p->kind->effect && p->kind->effect[0])
+                fn_8028D774(p->kind->effect, &p->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            if (p->kind->type == 1 && !(lbl_80399440.rows[lbl_80404F64->level->index].flags & 0x80)) fn_8009C20C(p);
         }
     }
-    if (F(S32, p, 0x250) == 0) return;
-    if (F(S32, p, 0x608) != 0) {
-        float v = F(F32, p, 0x60c);
-        if (!(v > lbl_8035A170[0])) fn_8009BA50(p, 0);
-        else F(F32, p, 0x60c) = v - lbl_803D5278[0];
+    if (!p->f250) return;
+    if (p->f608) {
+        if (p->f60c <= 0.0f) fn_8009BA50(p, 0);
+        else p->f60c -= lbl_803D5278[0];
     }
-    float v630 = F(F32, p, 0x630);
-    if (!(v630 <= lbl_8035A170[0])) F(F32, p, 0x630) = v630 - lbl_803D5278[0];
-    float v638 = F(F32, p, 0x638);
-    if (!(v638 <= lbl_8035A170[0])) {
-        float n = v638 - lbl_803D5278[0];
-        F(F32, p, 0x638) = n;
-        if (!(n > lbl_8035A170[0])) {
-            if (F(U16, F(GP(char), p, 0x80), 2) & 1) {
-                F(F32, p, 0x638) = F(F32, p, 0x634) * lbl_8035A178[0];
-                ((Ob*)p)->s11(0);
+    if (p->f630 > 0.0f) p->f630 -= lbl_803D5278[0];
+    if (p->f638 > 0.0f) {
+        p->f638 -= lbl_803D5278[0];
+        if (p->f638 <= 0.0f) {
+            if (p->model->flags & 1) {
+                p->f638 = p->f634 * 0.25f;
+                p->Show(0);
             } else {
-                F(F32, p, 0x638) = fn_801CDFCC(&lbl_80405F88, lbl_8035A17C[0], lbl_8035A178[0]);
-                ((Ob*)p)->s11(1);
+                p->f638 = fn_801CDFCC(&lbl_80405F88, 0.1f, 0.25f);
+                p->Show(1);
             }
         }
     }
-    char* tg = F(GP(char), p, 0x618);
-    if (tg != 0) {
-        Vec3f d = F(Vec3f, p, 0x34) - F(Vec3f, tg, 0x34);
-        float len = d.Length();
-        if (!(len <= F(F32, p, 0x61c))) {
-            F(S32, p, 0x618) = 0;
-            F(S32, p, 0x374) = 0;
-            F(S32, p, 0x28) = 0;
-            F(S32, p, 0x378) = 0;
+    if (p->f618) {
+        if ((p->pos - p->f618->pos).Length() > p->f61c) {
+            p->f374 = 0;
+            p->f28 = 0;
+            p->f378 = 0;
+            p->f618 = 0;
         }
     }
-    int go = 0;
-    if (F(S32, p, 0x5fc) != 0) go = 1;
-    else if (F(S32, p, 0x500) != 0) {
-        Vec3f v = F(Vec3f, p, 0x64);
-        if ((v * v).Ref().Sum() == lbl_8035A170[0]) go = 1;
-    }
-    if (go) {
-        F(Vec3f, p, 0x64) = *(Vec3f*)lbl_803D613C;
-        if (!(F(U32, F(GP(char), p, 0x5dc), 8) & 0x200)) fn_801E3D78(p, 1);
-        if (F(S32, p, 0x618) == 0) {
-            F(S32, p, 0x378) = 0;
-            F(S32, p, 0x374) = 0;
-            F(S32, p, 0x28) = 0;
+    if (p->f5fc || (p->f500 && (p->vel * p->vel).Ref().Sum() == 0.0f)) {
+        p->vel = lbl_803D613C[0];
+        if (!(p->kind->flags & 0x200)) fn_801E3D78(p, 1);
+        if (!p->f618) {
+            p->f374 = 0;
+            p->f28 = 0;
+            p->f378 = 0;
         }
     }
-    if ((F(U32, F(GP(char), p, 0x5dc), 8) & 0x2000) && F(S32, p, 0x608) == 0) {
-        if (F(S32, p, 0x248) != 0) {
-            float r = fn_801CDFCC(&lbl_80405F88, lbl_8035A170[0], lbl_8035A174[0]);
-            F(F32, p, 0x610) = F(F32, p, 0x610) + r;
+    if ((p->kind->flags & 0x2000) && !p->f608) {
+        if (p->f248) {
+            p->f610 += fn_801CDFCC(&lbl_80405F88, 0.0f, 1.0f);
             fn_8009B50C(p);
         }
-        if (F(S32, F(GP(char), F(GP(char), p, 0x80), 0x94), 0xc) == lbl_803D6A94) {
-            F(F32, p, 0x610) = F(F32, p, 0x610) + lbl_803D5278[0];
+        if (p->model->anim->id == lbl_803D6A94[0]) {
+            p->f610 += lbl_803D5278[0];
             fn_8009B50C(p);
         }
     }
-    if (((Ob*)p)->s54() != 0) return;
-    if (F(U32, F(GP(char), p, 0x5dc), 8) & 0x200000) return;
-    float c = F(F32, p, 0x58c);
-    if (!(c <= lbl_8035A170[0])) {
-        if (F(F32, p, 0x614) == lbl_8035A170[0]) {
-            Vec3f* pos = &F(Vec3f, p, 0x34);
-            fn_8028D774(lbl_8035A158, pos, 0, 0, 0, 0, lbl_8035A170[0], lbl_8035A174[0], lbl_8035A174[0], lbl_8035A174[0], 0, -1, 0, 0);
-            fn_801C0BFC(lbl_8035485C, pos, 0);
-        }
+    if (p->Hidden()) return;
+    if (p->kind->flags & 0x200000) return;
+    if (p->f58c > 0.0f && p->f614 == 0.0f) {
+        fn_8028D774("OneHand_Object_splash", &p->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        fn_801C0BFC("water_splash", &p->pos, 0);
     }
-    F(F32, p, 0x614) = F(F32, p, 0x58c);
+    p->f614 = p->f58c;
 }

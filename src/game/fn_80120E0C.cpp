@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0x3f800000,0x92200060=0 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000
 // ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0x3f800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
 // ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0xbf800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
@@ -19,65 +18,74 @@
 // ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0x3f800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000
 // ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0,0x92200060=0 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
 // ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0xbf800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=0,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
 #include "game/vtab.h"
+struct M3 {
+    F32 m[9];
+    M3& operator=(const M3& o)
+    {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+    Vec3f Dir() const { return Vec3f(m[6], m[7], m[8]); }
+};
+struct MountBase {
+    char pad[0x30];
+    VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) VS3(h)
+    virtual void SeatPos(Vec3f* out);
+    virtual void SeatRot(M3* out);
+};
+struct Mount : MountBase {
+    Vec3f pos; M3 rot; Vec3f m64, m70; char pad7c[0x228]; F32 heading;
+};
+struct Body { char pad[0x34]; Vec3f pos; M3 rot; Vec3f m64, m70; char pad7c[0x2f0]; F32 heading; };
+struct Carrier : Body { char pad370[0x20c]; F32 lean; };
+struct Handle;
+struct Ride { GP(Body) pl; char pad4[0xec]; GP(Handle) h; };
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
-void fn_800E67B0(char*, Vec3f*);         // seat position on a carrier
-int fn_8012A234(char*);                  // riding a mount object
-int fn_8012A23C(char*);                  // riding a carrier
-char* fn_8012A244(void*);                // the mount
-char* fn_8012A260(void* h);              // the carrier
+int fn_800E67B0(Carrier*, Vec3f*);       // seat position on a carrier
+int fn_8012A234(Handle*);                // riding a mount object
+int fn_8012A23C(Handle*);                // riding a carrier
+Mount* fn_8012A244(Handle*);             // the mount
+Carrier* fn_8012A260(Handle*);           // the carrier
 float fn_8018C24C(float, float);         // atan2
-void fn_8023BDC4(char*, int, float);
+int fn_8023BDC4(Body*, int, float);
 }
-struct Mount { char pad[0x30]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) VS3(h) virtual void SeatPos(Vec3f* out); virtual void SeatRot(F32* out); };
-static inline void Copy3(char* dst, int doff, char* src, int soff)
+static inline float Atan2(float y, float x)
 {
-    U32 wx = F(U32, src, soff), wz = F(U32, src, soff + 8), wy = F(U32, src, soff + 4);
-    F(U32, dst, doff) = wx;
-    F(U32, dst, doff + 8) = wz;
-    F(U32, dst, doff + 4) = wy;
+    if (x == 0.0f) {
+        if (y == 0.0f) return 0.0f;
+        if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(y, x);
 }
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 // Rider placement of the player's ride component (s; *s = player, ride handle s+0xf0). On a mount the player takes
 // its seat position and orientation, heading (mount+0x2a4), velocity and +0x70 vector. On a carrier the seat
 // position comes from fn_800E67B0, orientation, velocity and +0x70 are copied, the heading follows the forward
 // axis, and the player's lean animation is set from the carrier's +0x57c (1 - (v * 0.5 + 0.5)).
-extern "C" void fn_80120E0C(char* s)
+extern "C" void fn_80120E0C(Ride* s)
 {
-    if (fn_8012A234(F(GP(char), s, 0xf0)) != 0) {
-        ((Mount*)fn_8012A244(F(GP(void), s, 0xf0)))->SeatPos((Vec3f*)(F(GP(char), s, 0) + 0x34));
-        ((Mount*)fn_8012A244(F(GP(void), s, 0xf0)))->SeatRot(&F(F32, F(GP(char), s, 0), 0x40));
-        float hd = F(F32, fn_8012A244(F(GP(void), s, 0xf0)), 0x2a4);
-        F(F32, F(GP(char), s, 0), 0x36c) = hd;
-        char* m = fn_8012A244(F(GP(void), s, 0xf0));
-        Copy3(F(GP(char), s, 0), 0x64, m, 0x64);
-        m = fn_8012A244(F(GP(void), s, 0xf0));
-        Copy3(F(GP(char), s, 0), 0x70, m, 0x70);
-    } else if (fn_8012A23C(F(GP(char), s, 0xf0)) != 0) {
-        char* c = fn_8012A260(F(GP(void), s, 0xf0));
-        fn_800E67B0(c, (Vec3f*)(F(GP(char), s, 0) + 0x34));
-        char* pl = F(GP(char), s, 0);
-        for (int i = 0; i < 9; i++)
-            F(F32, pl, 0x40 + i * 4) = F(F32, c, 0x40 + i * 4);
-        Copy3(F(GP(char), s, 0), 0x64, c, 0x64);
-        Copy3(F(GP(char), s, 0), 0x70, c, 0x70);
-        pl = F(GP(char), s, 0);
-        float fx = F(F32, pl, 0x58), fz = F(F32, pl, 0x60);
-        float ang;
-        if (fz == 0.0f) {
-            if (fx == 0.0f)
-                ang = 0.0f;
-            else if (!OLe(fx, 0.0f))
-                ang = lbl_80406F68 * 0.5f;
-            else
-                ang = -lbl_80406F68 * 0.5f;
-        } else {
-            ang = fn_8018C24C(fx, fz);
-        }
-        F(F32, F(GP(char), s, 0), 0x36c) = ang;
-        fn_8023BDC4(F(GP(char), s, 0), 0, 1.0f - (F(F32, c, 0x57c) * 0.5f + 0.5f));
+    if (fn_8012A234(s->h)) {
+        fn_8012A244(s->h)->SeatPos(&s->pl->pos);
+        fn_8012A244(s->h)->SeatRot(&s->pl->rot);
+        s->pl->heading = fn_8012A244(s->h)->heading;
+        s->pl->m64 = fn_8012A244(s->h)->m64;
+        s->pl->m70 = fn_8012A244(s->h)->m70;
+    } else if (fn_8012A23C(s->h)) {
+        Carrier* c = fn_8012A260(s->h);
+        fn_800E67B0(c, &s->pl->pos);
+        s->pl->rot = c->rot;
+        s->pl->m64 = c->m64;
+        s->pl->m70 = c->m70;
+        Vec3f d;
+        d = s->pl->rot.Dir();
+        s->pl->heading = Yaw(d);
+        fn_8023BDC4(s->pl, 0, 1.0f - (c->lean * 0.5f + 0.5f));
     }
 }

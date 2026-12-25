@@ -1,60 +1,47 @@
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Actor { char p0[0x34]; Vec3f pos; char p40[0x24]; Vec3f vel; };
+struct Mover { GP(Actor) actor; F32 maxSpeed, power; S32 fc; GP(Mover) next; };
+struct Wind { GP(Vec3f) pos; GP(Vec3f) vel; F32 maxSpeed, power; S32 f10; GP(Wind) next; };
+struct Field { char p0[0x3b4]; GP(Field) next; };
+struct O { S32 f0; GP(Field) fields; char p8[0xc]; GP(Mover) movers; char p18[0xc]; GP(Wind) winds; };
+struct Clock { char p0[0x1c]; F32 dt; char p20[0x1c]; S32 running; };
 extern "C" {
-extern char lbl_803D525C[];
-extern const float lbl_80389BA0[], lbl_80389BA4[], lbl_80389BA8[], lbl_80389BAC[];
-float fn_8018CF54(float);
+extern Clock lbl_803D525C;
 void fn_801BCD70(int);
 void fn_801BCE44(int);
-void fn_802E2010(void*, void*, float);
-void fn_802E2140(void*, float, void*);
+void fn_802E2010(Field*, Vec3f*, float);
+void fn_802E2140(Field*, float, void*);
 }
-static inline float Clamp(float q)
+static inline float Clamp(float v, float lo, float hi)
 {
-    float c = lbl_80389BA4[0];
-    if (!(q < lbl_80389BA4[0])) {
-        c = q;
-        if (!(q <= lbl_80389BA8[0]))
-            c = lbl_80389BA8[0];
-    }
-    return c;
+    if (v < lo) return lo;
+    if (!(v <= hi)) return hi;
+    return v;
 }
-extern "C" void fn_802DD3E4(char* o, void* arg)
+extern "C" void fn_802DD3E4(O* o, void* arg)
 {
-    float dt = F(float, lbl_803D525C, 0x1c);
-    if (!F(int, lbl_803D525C, 0x3c))
-        return;
-    fn_801BCD70(0xf);
-    for (char* n = F(char*, o, 0x14); n; n = F(char*, n, 0x10)) {
-        char* src = F(char*, n, 0);
-        Vec3f v = F(Vec3f, src, 0x64);
-        v.y = v.y * lbl_80389BA0[0];
-        Vec3f sq(v.x * v.x, v.y * v.y, v.z * v.z);
-        float len = fn_8018CF54(sq.x + sq.y + sq.z);
-        float c = Clamp(len / F(float, n, 4));
-        if (!(__builtin_fabs(c) < lbl_80389BAC[0])) {
-            float s = c * F(float, n, 8);
-            for (char* w = F(char*, o, 4); w; w = F(char*, w, 0x3b4))
-                fn_802E2010(w, F(char*, n, 0) + 0x34, s);
+    float dt = lbl_803D525C.dt;
+    if (!lbl_803D525C.running) return;
+    fn_801BCD70(15);
+    for (Mover* m = o->movers; m; m = m->next) {
+        Vec3f vel = m->actor->vel;
+        Vec3f& v = vel;
+        v.y *= 0.25f;
+        float t = Clamp(v.Length() / m->maxSpeed, 0.0f, 1.0f);
+        if (!(__builtin_fabsf(t) < 1e-7f)) {
+            float s = t * m->power;
+            for (Field* f = o->fields; f; f = f->next) fn_802E2010(f, &m->actor->pos, s);
         }
     }
-    for (char* n = F(char*, o, 0x24); n; n = F(char*, n, 0x14)) {
-        float c;
-        char* p = F(char*, n, 4);
-        if (!p)
-            c = lbl_80389BA8[0];
-        else {
-            Vec3f sq(F(float, p, 0) * F(float, p, 0), F(float, p, 4) * F(float, p, 4), F(float, p, 8) * F(float, p, 8));
-            float len = fn_8018CF54(sq.x + sq.y + sq.z);
-            c = Clamp(len / F(float, n, 8));
-        }
-        if (!(__builtin_fabs(c) < lbl_80389BAC[0])) {
-            float s = c * F(float, n, 0xc);
-            for (char* w = F(char*, o, 4); w; w = F(char*, w, 0x3b4))
-                fn_802E2010(w, F(void*, n, 0), s);
+    for (Wind* w = o->winds; w; w = w->next) {
+        float t;
+        if (!w->vel) t = 1.0f;
+        else t = Clamp(w->vel->Length() / w->maxSpeed, 0.0f, 1.0f);
+        if (!(__builtin_fabsf(t) < 1e-7f)) {
+            float s = t * w->power;
+            for (Field* f = o->fields; f; f = f->next) fn_802E2010(f, w->pos, s);
         }
     }
-    for (char* w = F(char*, o, 4); w; w = F(char*, w, 0x3b4))
-        fn_802E2140(w, dt, arg);
-    fn_801BCE44(0xf);
+    for (Field* f = o->fields; f; f = f->next) fn_802E2140(f, dt, arg);
+    fn_801BCE44(15);
 }

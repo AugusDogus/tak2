@@ -1,5 +1,5 @@
 #include "port/types.h"
-struct Rec { S32 w0; F32 f4, f8; unsigned char bc, bd; char pad[2]; };
+struct Rec { S32 w0; F32 f4, f8; U8 bc, bd; char pad[2]; };
 struct Tb { S32 n; Rec r[1]; };
 struct O {
     char pad[4];
@@ -18,23 +18,24 @@ struct O {
     F32 f50, f54;
     S32 i58, i5c, i60, i64, i68, i6c;
 };
+struct G { char pad[0x2a0]; S32 tables[1]; };
 extern "C" {
-extern S32 lbl_803D62B4[];
+extern G lbl_803D62B4;
 Tb* fn_80275B34(int, int);
-int fn_8028E9B0(int, int, int, int, int, int, int, int, float, float, float, float, float, int, int, int, int, int);
+int fn_8028E9B0(int, int, int, int, int, int, float, float, float, float, float, int, int, int, int, int, int, int);
 }
 extern "C" int fn_80295820(O* o) {
-    Tb* t = fn_80275B34(lbl_803D62B4[0x2a0 / 4 + o->i4], o->i8);
-    for (int i = 0; i < t->n; i++) {
-        Rec* r = &t->r[i];
+    Tb* t = fn_80275B34(lbl_803D62B4.tables[o->i4], o->i8);
+    Rec* r = t->r;
+    for (int i = 0; i < t->n; i++, r++) {
         float tm = r->f4;
-        float step = r->f8 / (float)(unsigned)r->bc;
-        for (int k = r->bc; k; k--) {
+        float step = r->f8 / (float)r->bc;
+        int n = r->bc;
+        for (int k = 0; k < n; k++) {
             if (!(r->bd & 2)) {
-                float cur = tm;
-                tm = tm + step;
-                fn_8028E9B0(o->i4, o->i18, o->i28, o->i30, o->i40, o->i58, r->w0, o->i4c,
-                            o->f44, o->f48, o->f50, o->f54, cur, o->i5c, o->i60, o->i64, o->i6c, o->i68);
+                fn_8028E9B0(o->i4, o->i18, o->i28, o->i30, o->i40, o->i58,
+                            o->f44, o->f48, o->f50, o->f54, tm, r->w0, o->i4c, o->i5c, o->i60, o->i64, o->i6c, o->i68);
+                tm += step;
             }
         }
     }

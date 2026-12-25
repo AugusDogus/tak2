@@ -1,4 +1,29 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" F32 lbl_8035E2A0[]; extern "C" F32 lbl_8035E2A4[]; extern "C" F32 lbl_8035E2A8[]; extern "C" F32 lbl_8035E2AC[]; extern "C" F32 lbl_8035E2B0[]; extern "C" F32 lbl_8035E2B4[];
-extern "C" void fn_800F0B7C(char* self, F32* s, Vec3f* c, F32* uv) { float lo = s[4], hi = s[5]; float t = s[7] * (hi - lo) + lo; if (!(t >= lo)) t = lo; else if (!(t <= hi)) t = hi; float w = s[2] * t; float x0 = s[0]; float x1; if (PORT_F(S32, s, 0x18)) x1 = x0 - w; else x1 = x0 + w; float h = lbl_8035E2A0[0]; float y0 = h * lbl_8035E2A4[0] + s[1]; float y1 = y0 + h; float kx = lbl_8035E2A8[0], ky = lbl_8035E2AC[0], z0 = lbl_8035E2B0[0]; c[0].Set(x0 * kx, y0 * ky, z0); c[1].Set(x1 * kx, y0 * ky, z0); c[2].Set(x1 * kx, y1 * ky, z0); c[3].Set(x0 * kx, y1 * ky, z0); float one = lbl_8035E2B4[0]; uv[0] = z0; uv[1] = z0; uv[2] = t; uv[3] = z0; uv[4] = t; uv[5] = one; uv[6] = z0; uv[7] = one; }
+struct Bar { F32 x, y, w, h; F32 lo, hi; S32 flip; F32 value; };
+// Corners (in units of the 512 x 448 screen) and texture coordinates of a 16 unit high meter filled up to `value`.
+extern "C" void fn_800F0B7C(char* self, Bar* s, Vec3f* c, Vec2f* uv) {
+    float lo = s->lo, hi = s->hi;
+    float t = s->value * (hi - lo) + lo;
+    if (!(t >= lo)) t = lo;
+    else if (!(t <= hi)) t = hi;
+    float w = s->w * t;
+    float h = 16.0f;
+    float x0 = s->x;
+    float x1;
+    if (s->flip) x1 = x0 - w; else x1 = x0 + w;
+    float y0 = h * 0.5f + s->y;
+    float y1 = y0 + h;
+    x0 *= 1.0f / 512.0f;
+    x1 *= 1.0f / 512.0f;
+    y0 *= 1.0f / 448.0f;
+    y1 *= 1.0f / 448.0f;
+    c[0].Set(x0, y0, 0.0f);
+    c[1].Set(x1, y0, 0.0f);
+    c[2].Set(x1, y1, 0.0f);
+    c[3].Set(x0, y1, 0.0f);
+    uv[0].x = 0.0f; uv[0].y = 0.0f;
+    uv[1].x = t; uv[1].y = 0.0f;
+    uv[2].x = t; uv[2].y = 1.0f;
+    uv[3].x = 0.0f; uv[3].y = 1.0f;
+}

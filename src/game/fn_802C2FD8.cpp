@@ -5,82 +5,101 @@
 // ppcdiff-run: PPC_FEWVALS=2
 #include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { U32 value, mask; };
-struct VC { VS8(a) VS3(b) virtual int Q(void* pos, int a5, int k); };
+struct VC { VS8(a) VS3(b) virtual int Q(Vec3f* pos, int a5, int k); };
+struct Obj { U32 type; char pad4[0x94]; GP(VC) query; };
+struct Ent { char pad[0x24]; GP(Vec3f) pos; char pad28[0x5a - 0x28]; unsigned char id; };
+struct Node { char pad[0x18]; GP(Ent) ent; char pad1c[0xc]; GP(Node) next; };
+struct Tri { char pad[6]; unsigned char id; };
+struct Key { GP(Tri) tri; char pad4[0x48]; };
+struct Track {
+    char pad[0x18];
+    S32 count;
+    char pad1c[4];
+    GP(Key) keys;
+    int Count() const { return count; }
+    const Key& Get(int i) const { return keys[i]; }
+};
+struct Path { char pad[0xc]; GP(Track) track; int Count() const { return track ? track->Count() : 0; } };
+struct Shape { char pad[0x14]; S32 kind; char pad18[0x10]; Path path; };
+struct Holder { char pad[0x1c]; GP(Shape) shape; };
+struct Link { char pad[0x14]; GP(Obj) a; GP(Obj) b; union { GP(Node) list; GP(Holder) holder; }; };
 extern "C" {
 extern TypeId lbl_803C5CFC[];
 extern TypeId lbl_803C5C6C[];
 extern TypeId lbl_803C5C5C[];
-int fn_80237668(void*, int, void*);
-void fn_802377A8(void*, void*, int);
+int fn_80237668(Path*, int, Vec3f*);        // position of key i, 0 when out of range
+void fn_802377A8(Vec3f*, Path*, int);       // position of key i
 }
-static inline float Dist2(const Vec3f& a, const F32* b)
+static inline void Diff(Vec3f& d, const Vec3f& a, const Vec3f& b)
 {
-    Vec3f d(a.x - b[0], a.y - b[1], a.z - b[2]);
-    Vec3f sq(d.x * d.x, d.y * d.y, d.z * d.z);
-    return sq.x + sq.y + sq.z;
+    float x = a.x - b.x;
+    float y = a.y - b.y;
+    float z = a.z - b.z;
+    d.x = x;
+    d.y = y;
+    d.z = z;
 }
-extern "C" void fn_802C2FD8(char* node, Vec3f* pos, int a5, unsigned char* outA, unsigned char* outB)
+// Id of the list entry nearest to pos.
+static inline void NearestNode(Node* n, const Vec3f* pos, unsigned char* outB)
+{
+    if (!n) return;
+    Vec3f d;
+    Ent* e = n->ent;
+    Diff(d, *pos, *e->pos);
+    Vec3f sq = d.Ref() * d.Ref();
+    float best = sq.Ref().Sum();
+    *outB = e->id;
+    for (n = n->next; n; n = n->next) {
+        Ent* e = n->ent;
+        Diff(d, *pos, *e->pos);
+        Vec3f sq = d.Ref() * d.Ref();
+        float dist = sq.Ref().Sum();
+        if (dist < best) {
+            best = dist;
+            *outB = e->id;
+        }
+    }
+}
+extern "C" void fn_802C2FD8(Link* node, Vec3f* pos, int a5, unsigned char* outA, unsigned char* outB)
 {
     *outA = 0xff;
     *outB = 0xff;
-    if (!node)
-        return;
-    char* X = F(char*, node, 0x14);
-    if ((F(unsigned, X, 0) & lbl_803C5CFC[0].mask) == lbl_803C5CFC[0].value) {
-        VC* c = F(VC*, X, 0x98);
-        if (c)
-            *outA = c->Q(pos, a5, -1);
+    if (!node) return;
+    if ((node->a->type & lbl_803C5CFC[0].mask) == lbl_803C5CFC[0].value) {
+        VC* c = node->a->query;
+        if (c) *outA = c->Q(pos, a5, -1);
     }
-    char* Y = F(char*, node, 0x18);
-    if ((F(unsigned, Y, 0) & lbl_803C5C6C[0].mask) == lbl_803C5C6C[0].value) {
-        char* nd = F(char*, node, 0x1c);
-        if (!nd)
-            return;
-        char* e = F(char*, nd, 0x18);
-        float best = Dist2(*pos, F(F32*, e, 0x24));
-        *outB = F(unsigned char, e, 0x5a);
-        for (char* n = F(char*, nd, 0x28); n; n = F(char*, n, 0x28)) {
-            char* e2 = F(char*, n, 0x18);
-            float dd = Dist2(*pos, F(F32*, e2, 0x24));
-            if (dd < best) {
-                best = dd;
-                *outB = F(unsigned char, e2, 0x5a);
+    Obj* b = node->b;
+    if ((b->type & lbl_803C5C6C[0].mask) == lbl_803C5C6C[0].value) {
+        NearestNode(node->list, pos, outB);
+    } else if ((b->type & lbl_803C5C5C[0].mask) == lbl_803C5C5C[0].value) {
+        Shape* s = node->holder->shape;
+        Path* path = 0;
+        if (s->kind == 2) path = &s->path;
+        if (!path) return;
+        PORT_TEMP0(Vec3f, p);
+        if (!fn_80237668(path, 0, &p)) return;
+        Vec3f d;
+        PORT_TEMP0(Vec3f, q);
+        Diff(d, *pos, p);
+        Vec3f sq = d * d;
+        float best = sq.Ref().Sum();
+        int near = 0;
+        int count = path->Count();
+        for (int i = 1; i < count; i++) {
+            fn_802377A8(&q, path, i);
+            Diff(d, *pos, q);
+            Vec3f sq = d * d;
+            float dist = sq.Ref().Sum();
+            if (dist < best) {
+                best = dist;
+                near = i;
             }
         }
-    } else if ((F(unsigned, Y, 0) & lbl_803C5C5C[0].mask) == lbl_803C5C5C[0].value) {
-        char* s = F(char*, node, 0x1c);
-        char* m = F(char*, s, 0x1c);
-        char* mm = 0;
-        if (F(int, m, 0x14) == 2)
-            mm = m + 0x28;
-        if (!mm)
-            return;
-        float pt[3];
-        if (!fn_80237668(mm, 0, pt))
-            return;
-        float best = Dist2(*pos, pt);
-        int idx = 0;
-        char* lst = F(char*, mm, 0xc);
-        int n = 0;
-        if (lst)
-            n = F(int, lst, 0x18);
-        for (int k = 1; k < n; k++) {
-            float tmp[3];
-            fn_802377A8(tmp, mm, k);
-            float dd = Dist2(*pos, tmp);
-            if (dd < best) {
-                best = dd;
-                idx = k;
-            }
-        }
-        char* l2 = F(char*, mm, 0xc);
-        char* ent = F(char*, F(char*, l2, 0x20), idx * 0x4c);
-        *outB = F(unsigned char, ent, 6);
-    } else if ((F(unsigned, Y, 0) & lbl_803C5CFC[0].mask) == lbl_803C5CFC[0].value) {
-        VC* c = F(VC*, Y, 0x98);
-        if (c)
-            *outB = c->Q(pos, a5, -1);
+        *outB = path->track->Get(near).tri->id;
+    } else if ((b->type & lbl_803C5CFC[0].mask) == lbl_803C5CFC[0].value) {
+        VC* c = b->query;
+        if (c) *outB = c->Q(pos, a5, -1);
     }
 }

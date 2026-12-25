@@ -8,61 +8,53 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct GxB { char pad[8]; virtual void D(); virtual void S1(); virtual void S2(int, int, int, int); };
+struct G { char pad[8]; virtual void D(); virtual void S1(); virtual void S2(int, int, int, int); };
+struct Rect { S32 l, t, r, b; int W() const { return r - l; } };
+struct O {
+    char pad[0x58];
+    Rect r;
+    S32 cx, cy;
+    S32 i70, i74;
+    char pad3[4];
+    GP(char) buf;
+    S32 pitch, i84;
+};
 extern "C" {
-extern GP(GxB) lbl_80405914[];
-void* memcpy(void*, const void*, ...);
-void fn_802C5E48(char*, int, int);
+extern GP(G) lbl_80405914;
+void* memcpy(void*, const void*, unsigned);
+void fn_802C5E48(O*, char, char);
 }
-extern "C" int fn_802C60C0(char* o, int n)
+extern "C" int fn_802C60C0(O* o, int n)
 {
-    if (F(int, o, 0x74) == 0 || F(int, o, 0x70) != 0)
-        return 0;
-    int x0 = F(int, o, 0x58);
-    int w = F(int, o, 0x60) - x0;
-    int bytes = w * 2;
-    int y0 = F(int, o, 0x5c);
-    int pitch = F(int, o, 0x80);
-    int lim = F(int, o, 0x64) - n;
-    int rowb = pitch * n;
-    int x = x0;
-    int y = y0;
-    if (F(int, o, 0x84)) {
+    if (!o->i74 || o->i70) return 0;
+    int col = o->r.l;
+    int row = o->r.t;
+    int bytes = (o->r.r - o->r.l) << 1;
+    int last = o->r.b - n;
+    int step = o->pitch * n;
+    int x = col;
+    int y = row;
+    if (o->i84) {
         x = 0;
         y = 0;
     }
-    char* p = F(char*, o, 0x7c) + x * 2 + y * pitch;
-    GxB* g = lbl_80405914[0];
-    if (g)
-        g->S1();
-    int yy = y0;
-    if (lim <= F(int, o, 0x5c)) {
-        fn_802C5E48(o, 0x20, 7);
+    char* p = o->buf + (x << 1) + y * o->pitch;
+    if (lbl_80405914) lbl_80405914->S1();
+    if (last <= o->r.t) {
+        fn_802C5E48(o, ' ', 7);
     } else {
-        while (yy < lim) {
-            char* q = p + rowb;
-            memcpy(p, q, bytes);
-            yy++;
-            p = q;
+        for (; row < last; row++) {
+            memcpy(p, p + step, bytes);
+            p += step;
         }
-        if (yy < F(int, o, 0x64)) {
-            do {
-                int nx = yy + 1;
-                if (x0 < F(int, o, 0x60)) {
-                    do {
-                        p[0] = 0x20;
-                        x0++;
-                        p[1] = 7;
-                        p += 2;
-                    } while (x0 < F(int, o, 0x60));
-                }
-                yy = nx;
-            } while (yy < F(int, o, 0x64));
+        for (; row < o->r.b; row++) {
+            for (; col < o->r.r; col++) {
+                p[0] = ' ';
+                p[1] = 7;
+                p += 2;
+            }
         }
     }
-    g = lbl_80405914[0];
-    if (g)
-        g->S2(0, 0, 0x4f, 0x2a);
+    if (lbl_80405914) lbl_80405914->S2(0, 0, 0x4f, 0x2a);
     return 1;
 }

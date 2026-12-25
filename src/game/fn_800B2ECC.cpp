@@ -9,7 +9,6 @@
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
 extern "C" {
 extern F32 lbl_804050C8;                 // fall distance that counts as "fell off"
 void fn_800933A8(char*);                 // base update
@@ -38,13 +37,16 @@ extern "C" void fn_800B2ECC(char* s)
     }
     if (F(S32, s, 0xa1c) == 0 && F(S32, s, 0x928) != 5 && F(S32, s, 0x928) != 6) fn_800D0D48(s);
     if (F(GP(char), s, 0xa7c) != 0) fn_800D804C(F(GP(char), s, 0xa7c));
-    if (!OLe(F(F32, s, 0x58c), 0.5f)) fn_800B65C8(s, 5);
-    if (F(S32, s, 0x928) != 0 && !OLe(F(F32, s, 0xa88) - F(F32, s, 0x38), lbl_804050C8)) {
+    if (!(F(F32, s, 0x58c) <= 0.5f)) fn_800B65C8(s, 5);
+    if (F(S32, s, 0x928) != 0) {
+        Vec3f* home = &F(Vec3f, s, 0xa84);
+        Vec3f* pos = &F(Vec3f, s, 0x34);
+        if (!(home->y - pos->y <= lbl_804050C8)) {
         if (F(GP(char), s, 0xa7c) != 0) {
             S32 n = fn_800D8010(F(GP(char), s, 0xa7c), 2);
-            S32 m = fn_800DA568(F(GP(char), s, 0xa7c), 5, 2);
-            if (n - m > 0) {
-                F(Vec3f, s, 0x34) = F(Vec3f, s, 0xa84);
+            S32 left = n - fn_800DA568(F(GP(char), s, 0xa7c), 5, 2);
+            if (left > 0) {
+                *pos = *home;
                 fn_800B65C8(s, 5);
             } else {
                 fn_8023AF58(s, 0.0f);
@@ -52,6 +54,7 @@ extern "C" void fn_800B2ECC(char* s)
         } else {
             fn_8023AF58(s, 0.0f);
         }
+    }
     }
     if (F(S32, s, 0x85c) == 0) {
         fn_800B83D0(s);

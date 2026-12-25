@@ -2,28 +2,25 @@
 #include "math/vec.h"
 extern "C" {
 extern char lbl_8037F3A8[];
-extern F32 lbl_8037F280[], lbl_8037F284[], lbl_8037F288[], lbl_8037F28C[];
-void fn_80218B4C(void* o);
 }
+struct Obj {
+    S32 f0, f4, f8;
+    GP(char) vt;
+    Vec3f v10, v1c, v28;
+    S32 f34;
+};
+extern "C" void fn_80218B4C(Obj* o);
 // Constructor: table pointer, zeroed header, defaults and the vector copies.
-extern "C" char* fn_80218648(char* o)
+extern "C" Obj* fn_80218648(Obj* o)
 {
-    int z = 0;
-    PORT_F(char*, o, 0xc) = lbl_8037F3A8;
-    PORT_F(S32, o, 0x34) = z;
-    PORT_F(S32, o, 0) = z;
-    PORT_F(S32, o, 4) = z;
-    PORT_F(S32, o, 8) = z;
+    o->vt = lbl_8037F3A8;
+    o->f0 = 0;
+    o->f4 = 0;
+    o->f8 = 0;
+    o->f34 = 0;
     fn_80218B4C(o);
-    float a = lbl_8037F280[0];
-    float b = lbl_8037F284[0];
-    float c = lbl_8037F288[0];
-    PORT_F(F32, o, 0x10) = a;
-    PORT_F(F32, o, 0x18) = c;
-    PORT_F(F32, o, 0x14) = b;
-    PORT_F(Vec3f, o, 0x1c) = PORT_F(Vec3f, o, 0x10);
-    PORT_F(F32, o, 0x28) = a;
-    PORT_F(F32, o, 0x30) = lbl_8037F28C[0];
-    PORT_F(F32, o, 0x2c) = b;
+    o->v10.Set(0.0f, 10.0f, -10.0f);
+    o->v1c = o->v10;
+    o->v28.Set(0.0f, 10.0f, -7.0f);
     return o;
 }

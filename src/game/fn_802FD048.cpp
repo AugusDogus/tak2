@@ -1,52 +1,64 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct V3 { F32 x, y, z; };
-struct M9 { F32 m[9]; };
-struct PList { GP(GP(void)) data; S32 count; };
+struct M3 {
+    F32 m[9];
+    M3& operator=(const M3& o)
+    {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+};
+struct Frame { V3 a, b; F32 c; char pad[8]; M3 rot; V3 pos; S32 f54; };
+struct Tex;
+struct Ring {
+    GP(GP(Tex)) data;
+    S32 count;
+    GP(Tex)& operator[](int k) { return data[k]; }
+    int Wrap(int k) const { int c = count; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    GP(Tex)& At(int k) { k = Wrap(k); return (*this)[k]; }
+};
+struct Water {
+    GP(Ring) texs;
+    char pad4[0x1c - 0x4];
+    Frame cur;     // +0x1c
+    Frame prev;    // +0x74
+    char padcc[0x138 - 0xcc];
+    F32 level, target, rate;
+    char pad144[0x154 - 0x144];
+    F32 time, dt;
+};
 extern "C" {
-void fn_802FF5FC(void* h, float dt);
-void fn_802FF800(void*, float);
-void fn_8030033C(void*);
-void fn_80305BB0(void*, float, void*);
+void fn_802FF5FC(Water*, float);
+void fn_802FF800(Water*, float);
+void fn_8030033C(Water*);
+void fn_80305BB0(Tex*, float, void*);
 }
-extern "C" void fn_802FD048(char* o, float dt, void* a)
+extern "C" void fn_802FD048(Water* o, float dt, void* a)
 {
-    unsigned n = F(PList*, o, 0)->count;
-    F(float, o, 0x154) = F(float, o, 0x154) + dt;
-    F(float, o, 0x158) = dt;
-    float cur = F(float, o, 0x138);
-    float tgt = F(float, o, 0x13c);
-    if (cur != tgt) {
-        if (!(tgt <= cur)) {
-            float v = F(float, o, 0x140) * dt + cur;
-            F(float, o, 0x138) = v;
-            if (!(v <= tgt))
-                F(float, o, 0x138) = tgt;
+    unsigned n = o->texs->count;
+    o->time += dt;
+    o->dt = dt;
+    if (o->level != o->target) {
+        if (!(o->target >= o->level)) {
+            o->level -= o->rate * dt;
+            if (!(o->level >= o->target)) o->level = o->target;
         } else {
-            float v = cur - F(float, o, 0x140) * dt;
-            F(float, o, 0x138) = v;
-            if (!(v >= tgt))
-                F(float, o, 0x138) = tgt;
+            o->level += o->rate * dt;
+            if (!(o->level <= o->target)) o->level = o->target;
         }
     }
-    F(V3, o, 0x74) = F(V3, o, 0x1c);
-    F(V3, o, 0x80) = F(V3, o, 0x28);
-    F(float, o, 0x8c) = F(float, o, 0x34);
-    F(M9, o, 0x98) = F(M9, o, 0x40);
-    F(V3, o, 0xbc) = F(V3, o, 0x64);
-    F(float, o, 0xc0) = F(float, o, 0xc0) + F(float, o, 0x138);
+    o->prev.a = o->cur.a;
+    o->prev.b = o->cur.b;
+    o->prev.c = o->cur.c;
+    o->prev.rot = o->cur.rot;
+    o->prev.pos = o->cur.pos;
+    V3& p = o->prev.pos;
+    p.y += o->level;
     fn_802FF5FC(o, dt);
     fn_802FF800(o, dt);
     fn_8030033C(o);
-    for (unsigned i = 0; i < n;) {
-        PList* l = F(PList*, o, 0);
-        int k = i;
-        i++;
-        int c = l->count;
-        while (k < 0)
-            k += c;
-        while (k >= c)
-            k -= c;
-        fn_80305BB0(l->data[k], dt, a);
-    }
+    for (unsigned i = 0; i < n; i++)
+        fn_80305BB0(o->texs->At(i), dt, a);
 }

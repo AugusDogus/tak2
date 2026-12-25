@@ -5,30 +5,11 @@ extern "C" float fn_8026DCDC(O*, float);
 extern "C" int fn_8026DE20(O* o, float x)
 {
     x = fn_8026DCDC(o, x);
-    int n = o->n - 1;
-    Ent* t = o->tbl;
-    int idx = (int)((x - t->f18) * (float)n / o->f8);
-    Ent* e = &t[idx];
-    if (!(x >= e->f18)) {
-        if (idx > 0) {
-            Ent* p = e;
-            do {
-                idx--;
-                if (idx <= 0)
-                    break;
-                p--;
-            } while (x < p->f18);
-        }
-    } else if (idx < n) {
-        if (x > e[1].f18) {
-            int off = idx * 0x1c;
-            do {
-                idx++;
-                off += 0x1c;
-                if (idx >= n)
-                    break;
-            } while (x > ((Ent*)((char*)o->tbl + off))[1].f18);
-        }
+    int idx = (int)((x - o->tbl[0].f18) * (float)(o->n - 1) / o->f8);
+    if (!(x >= o->tbl[idx].f18)) {
+        while (idx > 0 && x < o->tbl[idx].f18) idx--;
+    } else {
+        while (idx < o->n - 1 && x > o->tbl[idx + 1].f18) idx++;
     }
     return idx;
 }

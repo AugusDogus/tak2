@@ -1,17 +1,19 @@
 #include "port/types.h"
-extern "C" void fn_802AF3BC(void* p, int a, F32* m);
-// Fetches the 3x4 matrix of the object and stores its 3x3 rotation part (rows of 4 skipped) in the output (9 floats).
-extern "C" void fn_8023BCCC(char* o, int a, F32* out)
+struct M4 { F32 m[4][4]; };
+struct M3 {
+    F32 m[3][3];
+    void Set(const M4& o)
+    {
+        m[0][0] = o.m[0][0]; m[0][1] = o.m[0][1]; m[0][2] = o.m[0][2];
+        m[1][0] = o.m[1][0]; m[1][1] = o.m[1][1]; m[1][2] = o.m[1][2];
+        m[2][0] = o.m[2][0]; m[2][1] = o.m[2][1]; m[2][2] = o.m[2][2];
+    }
+};
+extern "C" int fn_802AF3BC(void* p, int a, M4* m);
+// Fetches the 4x4 matrix of the object and stores its 3x3 rotation part in the output.
+extern "C" void fn_8023BCCC(char* o, int a, M3* out)
 {
-    float m[12];
-    fn_802AF3BC(PORT_F(char*, PORT_F(char*, o, 0x80), 0xc), a, m);
-    out[8] = m[10];
-    out[0] = m[0];
-    out[1] = m[1];
-    out[2] = m[2];
-    out[3] = m[4];
-    out[4] = m[5];
-    out[5] = m[6];
-    out[6] = m[8];
-    out[7] = m[9];
+    PORT_TEMP0(M4, m);
+    fn_802AF3BC(PORT_F(char*, PORT_F(char*, o, 0x80), 0xc), a, &m);
+    out->Set(m);
 }

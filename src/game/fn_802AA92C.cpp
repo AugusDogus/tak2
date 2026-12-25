@@ -1,46 +1,34 @@
 #include "port/types.h"
-struct P { char pad[0x38]; S32 f38; };
-struct X {
-    char pad[0x1c];
-    GP(P) p1c;
-    char pad2[0x30 - 0x20];
-    GP(S32) st;
+struct Defs { char a[0x38]; S32 v38; };
+// A script thread: its value stack holds 4-byte cells, float or int, with one type byte per cell.
+struct Thread {
+    char a[8]; S8 n; char b[0x1c - 9]; GP(Defs) q; char d[0x10]; GP(F32) st; GP(U8) ty;
+    int PopInt() { return *(S32*)&st[n--]; }
 };
-struct XX : X { };
-struct S { char pad[8]; signed char top; };
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct O { char pad[0xf0]; GP(X) x[4]; };
-extern "C" void fn_802A6700(O*, int, int, int, int);
-extern "C" void fn_802B02D0(char*, int);
-extern "C" int fn_802AA92C(char* o, int idx, S32* cnt) {
-    char* x = F(char*, o + 0xf0, idx * 4);
-    if (x && F(P*, x, 0x1c)->f38) *cnt = *cnt + 4;
-    signed char c = F(signed char, x, 8);
-    S32* st = F(S32*, x, 0x30);
-    F(signed char, x, 8) = c - 1;
-    int v1 = st[c];
-    signed char c2 = c - 1;
-    F(signed char, x, 8) = c2 - 1;
-    int v2 = st[c2];
-    signed char c3 = c2 - 1;
-    F(signed char, x, 8) = c3 - 1;
-    int v3 = st[c3];
-    signed char c4 = c3 - 1;
-    F(signed char, x, 8) = c4 - 1;
-    int v4 = st[c4];
-    signed char c5 = c4 - 1;
-    F(signed char, x, 8) = c5 - 1;
-    int v5 = st[c5];
-    if (v5 != 0xffff) {
-        int sel;
-        switch (v3 & 0x30100) {
-        case 0x100: sel = 1; break;
-        case 0x10000: sel = 2; break;
-        case 0x20000: sel = 3; break;
-        default: sel = 0; break;
+struct Track { char a[0x14]; };
+struct O { char a[0xf0]; GP(Thread) s[6]; Track tracks[4]; };
+extern "C" void fn_802A6700(O* o, int anim, int frame, unsigned fl, unsigned mask);
+extern "C" void fn_802B02D0(Track* t, unsigned speed);
+extern "C" int fn_802AA92C(O* o, int i, S32* pc)
+{
+    Thread* s = o->s[i];
+    if (s && s->q->v38) *pc = *pc + 4;
+    int mask = s->PopInt();
+    int speed = s->PopInt();
+    int fl = s->PopInt();
+    int frame = s->PopInt();
+    int anim = s->PopInt();
+    if (anim != 0xffff) {
+        int k;
+        switch (fl & 0x30100u) {
+        case 0:
+        default: k = 0; break;
+        case 0x100: k = 1; break;
+        case 0x10000: k = 2; break;
+        case 0x20000: k = 3; break;
         }
-        fn_802A6700((O*)o, v5, v4, v3, v1);
-        fn_802B02D0(o + 0x108 + sel * 0x14, (unsigned short)v2);
+        fn_802A6700(o, anim, frame, fl, mask);
+        fn_802B02D0(&o->tracks[k], (U16)speed);
     }
     return 0;
 }

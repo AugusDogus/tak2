@@ -1,28 +1,31 @@
 // ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
-struct V3 { S32 x, y, z; };
-extern "C" { extern S32 lbl_80407054; }
-// Entry commit when bit 0 is set and state is non-zero: stores the pending record in the current entry and marks it with the global flag; clears both states.
-extern "C" void fn_802007D0(char* o)
-{
-    if (PORT_F(S32, o, 0x5e8) & 1) {
-    if (PORT_F(S32, o, 0x5ec)) {
-    int i = PORT_F(S32, o, 0x5f0);
-    char* m = o + 0x40c;
-    V3* p = (V3*)PORT_F(char*, o, 0x5f4) + i;
+#include "math/vec.h"
+struct Flag { S32 bits; };   // flag constants are one-member structs
+extern "C" { extern const Flag lbl_80407054; }
+struct Ent { S32 f0, flags, f8; Vec3f pos; char pad18[0x6c - 0x18]; };
+struct Table {
+    char pad[8];
+    S32 count;
+    char padc[0x3c - 0xc];
+    GP(Ent) items;
+    void SetPos(int i, const Vec3f& p)
     {
-        if (i >= 0 && i < PORT_F(S32, m, 8)) {
-            char* e = PORT_F(char*, m, 0x3c) + i * 0x6c;
-            PORT_F(S32, e, 8) = 0;
-            e = PORT_F(char*, m, 0x3c) + i * 0x6c;
-            PORT_F(V3, e, 0xc) = *p;
+        if (i >= 0 && i < count) {
+            items[i].f8 = 0;
+            items[i].pos = p;
         }
     }
-    int g = lbl_80407054;
-    int j = PORT_F(S32, o, 0x5f0);
-    if (j >= 0 && j < PORT_F(S32, m, 8)) PORT_F(S32, PORT_F(char*, m, 0x3c) + j * 0x6c, 4) = g;
-    PORT_F(S32, o, 0x630) = 0;
-    PORT_F(S32, o, 0x5ec) = 0;
-    }
+    void SetFlags(int i, Flag f) { if (i >= 0 && i < count) items[i].flags = f.bits; }
+};
+struct Obj { char pad[0x40c]; Table tab; char pad44c[0x5e8 - 0x44c]; S32 bits; S32 state; S32 cur; GP(Vec3f) recs; char pad5f8[0x630 - 0x5f8]; S32 f630; };
+// Entry commit when bit 0 is set and state is non-zero: stores the pending record in the current entry and marks it with the global flag; clears both states.
+extern "C" void fn_802007D0(Obj* o)
+{
+    if ((o->bits & 1) && o->state) {
+        o->tab.SetPos(o->cur, o->recs[o->cur]);
+        o->tab.SetFlags(o->cur, lbl_80407054);
+        o->state = 0;
+        o->f630 = 0;
     }
 }

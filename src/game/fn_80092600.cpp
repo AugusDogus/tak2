@@ -1,8 +1,25 @@
 #include "port/types.h"
-extern "C" U32 lbl_80405BDC;
-extern "C" U32 lbl_80405BF0;
-extern "C" U32 lbl_80405BE4;
-extern "C" U32 lbl_80405BCC;
-extern "C" void fn_8020B34C(char*);
-extern "C" void fn_801E3D78(char*, int);
-extern "C" void fn_80092600(char* p) { U32 t[6]; PORT_F(S32, p, 0x128) = 0; PORT_F(U32, p, 0x10) |= lbl_80405BDC; U32 m = lbl_80405BF0 | lbl_80405BE4; U32 a = lbl_80405BCC; U32 r = a & m; t[0] = a; PORT_F(U32, p, 0x37c) = r; t[4] = m; t[6 - 0] ; t[2] = r; fn_8020B34C(p); fn_801E3D78(p, 0); }
+struct Flags {
+    U32 v;
+    Flags(unsigned x) : v(x) {}
+    Flags(const Flags& o) : v(o.v) {}
+    Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
+    Flags operator&(const Flags& o) const { Flags r(*this); r.v &= o.v; return r; }
+    void operator|=(const Flags& o) { v |= o.v; }
+};
+extern "C" {
+extern Flags lbl_80405BDC, lbl_80405BF0, lbl_80405BE4, lbl_80405BCC;
+void fn_8020B34C(char*);
+void fn_801E3D78(char*, int);
+}
+struct Obj {
+    char pad0[0x10]; Flags f10; char pad14[0x114]; S32 f128; char pad12c[0x250]; Flags f37c;
+    void SetKind(Flags f) { f37c = f & (lbl_80405BF0 | lbl_80405BE4); fn_8020B34C((char*)this); }
+};
+extern "C" void fn_80092600(Obj* p)
+{
+    p->f128 = 0;
+    p->f10 |= lbl_80405BDC;
+    p->SetKind(lbl_80405BCC);
+    fn_801E3D78((char*)p, 0);
+}

@@ -1,56 +1,46 @@
 #include "port/types.h"
-struct W5 { S32 w[5]; };
-typedef void (*Fn)(int, int, int, W5*, int);
-struct R { Fn fn; S32 a; GP(W5) dst; W5 d; U16 fl; U16 x22; char pad[4]; U16 x28; };
-struct R2 { Fn fn; S32 a; GP(W5) dst; S32 w0, w1, f14, w3, w4; U16 x20, x22; char pad[4]; S16 x28; };
-struct Sb { char pad[0x18]; S32 f18; };
-struct O { U32 n; GP(Sb) s; GP(R2) r; };
+struct Track {
+    U16 frame; S16 left; S16 h4; S16 speed; U32 fl; S32 anim; S32 next;
+};
+struct Skel { char a[0x18]; S32 dirty; };
+struct Slot {
+    GFN(void, fn, (int arg, Skel* skel, int index, Track* t, int dt));
+    S32 arg; GP(Track) out; Track t; U16 fl; S16 dt; S32 v24; U16 delay; 
+    int On() { return fl & 1; }
+};
+struct Mixer { U32 n; GP(Skel) skel; GP(Slot) slots; };
 extern "C" {
-void fn_802B0010(void*, int);
-void fn_802ADA04(Sb*);
+void fn_802B0010(Track*, int);
+void fn_802ADA04(Skel*);
 }
-extern "C" void fn_802AFA00(O* o)
+extern "C" void fn_802AFA00(Mixer* o)
 {
     int any = 0;
-    unsigned i = 0;
-    R2* r = o->r;
-    if (i < o->n) {
-        do {
-            if (r->fn) {
-                unsigned short fl = r->x20;
-                if (fl & 1) {
-                    unsigned f14 = r->f14;
-                    if (!(f14 & 0x22)) {
-                        short h = r->x28;
-                        if (h <= 0) {
-                            r->x20 = fl & 0xfffe;
-                            r->f14 = f14 & ~0xa;
-                        } else {
-                            unsigned short s = r->x22;
-                            r->f14 = f14 | 0xa;
-                            r->x28 = h - s;
-                            *(U16*)((char*)r + 0xe) = h;
-                        }
-                    } else
-                        r->x20 = fl & 0xfffe;
-                }
-                if (r->x20 & 2) {
-                    if (r->x20 & 4)
-                        r->f14 = r->f14 | 0x8000;
-                    else
-                        r->f14 = r->f14 & 0xffff7fff;
-                    any = 1;
-                    r->fn(r->a, o->s ? (int)o->s : 0, (unsigned char)i, (W5*)&r->w0, (short)r->x22);
-                }
-                if (r->dst && !(r->x20 & 1)) {
-                    *r->dst = *(W5*)&r->w0;
+    Slot* slots = o->slots;
+    for (unsigned i = 0; i < o->n; i++) {
+        if (slots[i].fn) {
+            if (slots[i].fl & 1) {
+                if (!(slots[i].t.fl & 0x22)) {
+                    if ((S16)slots[i].delay <= 0) {
+                        slots[i].fl &= ~1;
+                        slots[i].t.fl &= ~0xa;
+                    } else {
+                        slots[i].t.fl |= 0xa;
+                        slots[i].t.left = slots[i].delay;
+                        slots[i].delay -= slots[i].dt;
+                    }
                 } else
-                    fn_802B0010(&r->w0, (short)r->x22);
+                    slots[i].fl &= ~1;
             }
-            i++;
-            r = (R2*)((char*)r + 0x2c);
-        } while (i < o->n);
+            if (slots[i].fl & 2) {
+                if (slots[i].fl & 4) slots[i].t.fl |= 0x8000;
+                else slots[i].t.fl &= ~0x8000;
+                slots[i].fn(slots[i].arg, o->skel, (U8)i, &slots[i].t, slots[i].dt);
+                any = 1;
+            }
+            if (slots[i].out && !slots[i].On()) *slots[i].out = slots[i].t;
+            else fn_802B0010(&slots[i].t, slots[i].dt);
+        }
     }
-    if (any || o->s->f18)
-        fn_802ADA04(o->s);
+    if (any || o->skel->dirty) fn_802ADA04(o->skel);
 }

@@ -10,17 +10,21 @@ struct W { char d[0x60];
 };
 extern "C" {
 W* fn_802612F8(void*);
-void fn_80190DEC(void*, void*);
+int fn_80190DEC(void*, void*);
 }
 extern "C" W* fn_80261218(int name, void* path)
 {
     W* o = fn_802612F8(new Big);
     if (o == 0) return 0;
     fn_80190DEC((char*)o + 0x20, path);
-    if (o->A(name)) {
-        if (o->C(0x7d00, 1)) return o;
-        o->B();
+    if (!o->A(name)) {
+        delete o;
+        return 0;
     }
-    delete o;
-    return 0;
+    if (!o->C(0x7d00, 1)) {
+        o->B();
+        delete o;
+        return 0;
+    }
+    return o;
 }

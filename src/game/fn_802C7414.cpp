@@ -6,36 +6,15 @@ extern "C" void fn_802C7414(O* o, float f)
     o->f4 = f;
     if (!o->cur) {
         o->cur = o->head;
-        if (!o->head) return;
+        if (!o->cur) return;
     }
-    N* n = o->cur;
-    if (n->t > f) {
-        if (n->prev) {
-            N* m = n;
-            do {
-                N* p = m->prev;
-                o->cur = p;
-                if (!p->prev) break;
-                m = p;
-            } while (m->t > f);
-        }
-        N* c = o->cur;
-        o->nxt = c;
-        N* nx = c->next;
-        if (!nx) return;
-        if (c->t > f) return;
-        o->nxt = nx;
+    if (o->cur->t > f) {
+        while (o->cur->prev && o->cur->t > f) o->cur = o->cur->prev;
+        o->nxt = o->cur;
+        if (o->cur->next && !(o->cur->t > f)) o->nxt = o->cur->next;
     } else {
-        if (n->next && n->t < f) {
-            do {
-                n = o->cur->next;
-                o->cur = n;
-                if (!n->next) break;
-            } while (n->t < f);
-        }
-        N* c = o->cur;
-        o->nxt = c->next;
-        if (c->next) return;
-        o->nxt = c;
+        while (o->cur->next && o->cur->t < f) o->cur = o->cur->next;
+        o->nxt = o->cur->next;
+        if (!o->nxt) o->nxt = o->cur;
     }
 }

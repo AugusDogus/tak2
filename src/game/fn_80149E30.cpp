@@ -1,3 +1,28 @@
 #include "port/types.h"
-extern "C" F32 lbl_803634C4[]; extern "C" F32 lbl_803634C8[]; extern "C" F32 lbl_803634CC[]; extern "C" F32 lbl_803634D0[]; extern "C" F32 lbl_803634D4[];
-extern "C" void fn_80149E30(char* p, int n) { if (PORT_F(GP(char), p, 0x2c)) delete[] PORT_F(GP(char), p, 0x2c); PORT_F(GP(char), p, 0x2c) = (char*)operator new[](n * 0x2c); if (n > 0) { float a = lbl_803634C4[0], b = lbl_803634C8[0], c = lbl_803634CC[0], d = lbl_803634D0[0], e = lbl_803634D4[0]; for (int i = 0, o = 0; i < n; i++, o += 0x2c) { PORT_F(F32, PORT_F(GP(char), p, 0x2c), o) = a; PORT_F(F32, PORT_F(GP(char), p, 0x2c) + o, 4) = b; PORT_F(F32, PORT_F(GP(char), p, 0x2c) + o, 8) = c; PORT_F(F32, PORT_F(GP(char), p, 0x2c) + o, 0xc) = d; PORT_F(F32, PORT_F(GP(char), p, 0x2c) + o, 0x10) = b; PORT_F(F32, PORT_F(GP(char), p, 0x2c) + o, 0x14) = a; PORT_F(F32, PORT_F(GP(char), p, 0x2c) + o, 0x18) = b; PORT_F(F32, PORT_F(GP(char), p, 0x2c) + o, 0x1c) = b; PORT_F(F32, PORT_F(GP(char), p, 0x2c) + o, 0x20) = e; PORT_F(S32, PORT_F(GP(char), p, 0x2c) + o, 0x24) = 0; PORT_F(S32, PORT_F(GP(char), p, 0x2c) + o, 0x28) = 0; } } }
+struct Item {
+    F32 f0, f4, f8, fc, f10, f14, f18, f1c, f20;
+    S32 f24, f28;
+};
+struct Table {
+    char p0[0x2c];
+    GP(Item) items;
+};
+// (Re)allocates the item table and sets every entry to its defaults.
+extern "C" void fn_80149E30(Table* t, int n)
+{
+    if (t->items) delete[] (char*)t->items;
+    t->items = (Item*)operator new[](n * sizeof(Item));
+    for (int i = 0; i < n; i++) {
+        t->items[i].f0 = 5.0f;
+        t->items[i].f4 = 1.0f;
+        t->items[i].f8 = 6.0f;
+        t->items[i].fc = 0.05f;
+        t->items[i].f10 = 1.0f;
+        t->items[i].f14 = 5.0f;
+        t->items[i].f18 = 1.0f;
+        t->items[i].f1c = 1.0f;
+        t->items[i].f20 = 4.4f;
+        t->items[i].f24 = 0;
+        t->items[i].f28 = 0;
+    }
+}

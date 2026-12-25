@@ -1,61 +1,63 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a2=1
-#include "game/vtab.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct L { GP(char) base; char pad[8]; S32 head; S32 tail; };
-struct NB { char pad[0x10]; virtual void D(int); };
-struct N : NB { };
-extern "C" {
-void fn_802EE26C(void*);
-void fn_802EE140(void*, int);
+#include "game/vtab.h"   // matching build only (virtual class with data)
+struct Heap;
+// A block that may live in a relocatable heap (links are offsets from the heap base, -1 = none).
+struct Block {
+    GP(Heap) heap; S32 next, prev, off;
+    virtual ~Block();
+};
+struct Hdr { S32 f0, next, prev, off; };
+struct Heap {
+    GP(char) base; S32 f4, f8; S32 head, tail;
+    void Free(Block* b) {
+        if (b->off == head) {
+            int n = b->next;
+            tail = n;
+            if (n == -1) head = 0;
+            else {
+                Hdr* h = (Hdr*)(base + n);
+                head = h->off;
+                h->prev = head;
+            }
+        } else {
+            ((Hdr*)(base + b->prev))->next = b->next;
+            if (b->next != -1) ((Hdr*)(base + b->next))->prev = b->prev;
+        }
+    }
+};
+extern "C" void fn_802EE26C(void*);
+extern "C" void fn_802EE140(void*, int);
+struct Sub { S32 h; ~Sub() { fn_802EE140(this, 2); } };
+struct N { char pad[0x38]; GP(Block) block; Sub sub; GP(N) prev; GP(N) next; };
+struct L {
+    GP(N) head; GP(N) tail; S32 flag; S32 count;
+    void Remove(N* n) {
+        if (head == n) head = n->next;
+        else n->prev->next = n->next;
+        if (tail == n) tail = n->prev;
+        else n->next->prev = n->prev;
+        n->prev = 0;
+        n->next = 0;
+        count--;
+    }
+};
+struct O { char pad[0x44]; L l; };
+inline void Destroy(Block* b) {
+    if (b) {
+        if (b->heap) {
+            b->~Block();
+            b->heap->Free(b);
+        } else delete b;
+    }
 }
-extern "C" void fn_802EC7A0(char* o, char* n)
+extern "C" void fn_802EC7A0(O* o, N* n)
 {
     if (n) {
-        char* sub = n + 0x3c;
-        fn_802EE26C(sub);
-        char* a = F(char*, n, 0x38);
-        if (a) {
-            if (F(L*, a, 0)) {
-                ((N*)a)->D(2);
-                L* l = F(L*, a, 0);
-                if (F(int, a, 0xc) == l->head) {
-                    l->tail = F(int, a, 4);
-                    int p = F(int, a, 4);
-                    if (p == -1)
-                        l->head = 0;
-                    else {
-                        char* t = l->base + p;
-                        int h = F(int, t, 0xc);
-                        l->head = h;
-                        F(int, t, 8) = h;
-                    }
-                } else {
-                    char* t = l->base + F(int, a, 8);
-                    F(int, t, 4) = F(int, a, 4);
-                    if (F(int, a, 4) != -1)
-                        F(int, l->base + F(int, a, 4), 8) = F(int, a, 8);
-                }
-            } else
-                ((N*)a)->D(3);
-        }
-        char* lst = o + 0x44;
-        if (F(char*, o, 0x44) == n)
-            F(char*, o, 0x44) = F(char*, n, 0x44);
-        else
-            F(char*, F(char*, n, 0x40), 0x44) = F(char*, n, 0x44);
-        if (F(char*, lst, 4) == n)
-            F(char*, lst, 4) = F(char*, n, 0x40);
-        else
-            F(char*, F(char*, n, 0x44), 0x40) = F(char*, n, 0x40);
-        int z = 0;
-        F(int, n, 0x44) = z;
-        F(int, n, 0x40) = z;
-        F(int, lst, 0xc) = F(int, lst, 0xc) - 1;
-        if (n) {
-            fn_802EE140(sub, 2);
-            delete n;
-        }
+        fn_802EE26C(&n->sub);
+        Destroy(n->block);
+        o->l.Remove(n);
+        delete n;
     }
 }

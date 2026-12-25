@@ -4,27 +4,31 @@
 struct TypeId { S32 val; S32 mask; };
 extern "C" TypeId lbl_803C5E3C[];
 struct Kind { GP(S32) type; char pad4[0xc - 4]; S32 deflected; };
-static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+struct Rot { F32 m[9]; Vec3f Row(int i) const { return Vec3f(m[i * 3], m[i * 3 + 1], m[i * 3 + 2]); } };
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+static inline Vec3f Unit(const Vec3f& v) { Vec3f r = v; NormFast(Self(r)); return r; }
 // Deflection test against a guarding actor (type 0x2b deflects kinds 0x24-0x26 and 0x28 coming from
-// its front; type 0x32 deflects everything) (owns its literals).
+// its front; type 0x32 deflects everything).
 extern "C" void fn_8007C690(char* o, void* a, S32* t)
 {
     if (!t || (*t & lbl_803C5E3C[0].mask) != lbl_803C5E3C[0].val) return;
-    Kind* k = F(Kind*, o, 0x34c);
-    int kind = *k->type;
+    int kind = *F(Kind*, o, 0x34c)->type;
     if (t[0x1fc / 4] == 0x2b) {
-        if (kind < 0x24) return;
-        if (kind > 0x26 && kind != 0x28) return;
-        Vec3f dir;
-        dir = Neg(F(Vec3f, o, 0x64));
-        dir.Normalize();
-        Vec3f fwd;
-        fwd = Vec3f(F(float, t, 0x58), F(float, t, 0x5c), F(float, t, 0x60));
-        fwd *= 1.0f / fwd.Length();
-        Vec3f f = fwd;
-        if (!((f * dir).Ref().Sum() <= 0.0f)) F(Kind*, o, 0x34c)->deflected = 1;
+        switch (kind) {
+        case 0x24: case 0x25: case 0x26: case 0x28: {
+            Vec3f fwd;
+            Vec3f dir;
+            Vec3f& v = F(Vec3f, o, 0x64);
+            dir = Vec3f(-v.x, -v.y, -v.z);
+            dir.Normalize();
+            fwd = Unit(((Rot*)((char*)t + 0x40))->Row(2));
+            if (!((fwd * dir).Ref().Sum() <= 0.0f)) F(Kind*, o, 0x34c)->deflected = 1;
+            break;
+        }
+        }
     } else if (t[0x1fc / 4] == 0x32)
-        k->deflected = 1;
+        F(Kind*, o, 0x34c)->deflected = 1;
 }
 // ppcdiff-run: PPC_ARGS=a3=0x92600000 PPC_POKE=0x803C5E3C=0x1000,0x803C5E40=0xff00,0x92600000=0x1055,a1+0x34c=0x92700000,0x92700000=0x92710000,0x92600058=0,0x9260005c=0,0x92600060=0x3f800000,a1+0x64=0,a1+0x68=0,0x926001fc=0x2b,0x92710000=0x23,a1+0x6c=0xbf800000
 // ppcdiff-run: PPC_ARGS=a3=0x92600000 PPC_POKE=0x803C5E3C=0x1000,0x803C5E40=0xff00,0x92600000=0x1055,a1+0x34c=0x92700000,0x92700000=0x92710000,0x92600058=0,0x9260005c=0,0x92600060=0x3f800000,a1+0x64=0,a1+0x68=0,0x926001fc=0x2b,0x92710000=0x24,a1+0x6c=0xbf800000

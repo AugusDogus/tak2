@@ -4,58 +4,77 @@
 // ppcdiff-run: --sane PPC_POKE=0x80406114=0x92100000,0x92100000=0,0x92100004=0,0x92100008=0,0x9210000c=4,0x92100010=1
 // ppcdiff-run: --sane PPC_POKE=0x80406114=0x92100000,0x92100000=0x92200000,0x92100004=4,0x92100008=4,0x9210000c=4,0x92100010=1 PPC_RET=fn_801BB95C=0
 // ppcdiff-plain: off the emitter list header is random memory; the runs set it
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-struct V4 { S32 a, b, c, d; };
+#ifdef TAK2_HOST
+#include <string.h>
+#else
 extern "C" {
-extern GP(char) lbl_80406114;               // list of live emitters (data, count, capacity, growth, zero-fill)
-void* fn_801BB8D8(int);                  // new
-void* fn_801BB95C(int);                  // new[]
-void fn_801BB9E0(void*);                 // delete
-int fn_802B7A88(int, int, float);
-char* fn_80309718(char* p, Vec3f* a, Vec3f* b, int i80, int i84, int i9c, int i94, V4* c1,
-                  float f88, float f8c, float f90, float f60, float f64, float f68, float f98, float ff4,
-                  V4* c2, V4* c3, float s1, float s2, int s3, float s4, float s5);
-void* memcpy(void*, const void*, unsigned);
 void* memset(void*, int, unsigned);
+void* memcpy(void*, const void*, ...);
 void* memmove(void*, const void*, unsigned);
 }
-// Spawn a particle emitter: a 0x10c-byte emitter is constructed with all the arguments (fn_80309718) and appended
-// to the global emitter list (which grows by its step when full; a failed growth leaves the emitter unlisted);
-// fn_802B7A88(0, 0, 1) is called and the emitter returned.
-extern "C" char* fn_803092F0(Vec3f* a, Vec3f* b, int i80, int i84, int i9c, int i94, V4* c1, V4* c2,
-                             float f88, float f8c, float f90, float f60, float f64, float f68, float f98, float ff4,
-                             V4* c3, float s1, float s2, int s3, float s4, float s5)
-{
-    char* e = fn_80309718((char*)fn_801BB8D8(0x10c), a, b, i80, i84, i9c, i94, c1, f88, f8c, f90, f60, f64, f68, f98,
-                          ff4, c2, c3, s1, s2, s3, s4, s5);
-    char* arr = lbl_80406114;
-    S32 idx = F(S32, arr, 4);
-    bool add = true;
-    if (idx == F(S32, arr, 8)) {
-        S32 newBytes = (idx + F(S32, arr, 0xc)) * 4;
-        char* nd = (char*)fn_801BB95C(newBytes);
-        if (nd == 0) {
-            add = false;
-        } else {
-            if (F(GP(char), arr, 0) != 0) {
-                memcpy(nd, F(GP(char), arr, 0), (unsigned)(idx * 4));
-                if (F(GP(char), arr, 0) != 0) fn_801BB9E0(F(GP(char), arr, 0));
+#endif
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+    T& operator[](int i) { return data[i]; }
+    int Insert(int i, const T& v)
+    {
+        if (count == cap) {
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
+            if (data) {
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
             }
-            S32 zero = F(S32, arr, 0x10);
-            F(GP(char), arr, 0) = nd;
-            F(S32, arr, 8) = F(S32, arr, 8) + F(S32, arr, 0xc);
-            if (zero != 0) memset(nd + idx * 4, 0, (unsigned)(newBytes - idx * 4));
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
         }
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
+        count++;
+        return 1;
     }
-    if (add) {
-        char* d = F(GP(char), arr, 0);
-        S32 tail = F(S32, arr, 4) - idx;
-        if (tail != 0) memmove(d + idx * 4 + 4, d + idx * 4, (unsigned)(tail * 4));
-        F(GP(char), d, idx * 4) = e;
-        F(S32, arr, 4) = F(S32, arr, 4) + 1;
-    }
+    int Add(const T& v) { return Insert(count, v); }
+};
+struct Ctl;
+struct Emitter {
+    char p[0x10c];
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Emitter(Vec3f* pos, Vec3f* vel, int n80, int n84, float f88, float f8c, float f90, float f60, float f64,
+            float f68, float f98, int n9c, float ff4, Ctl* ctl, Vec4f* c0, Vec4f* c1, Vec4f* c2, float s1, float s2,
+            int s3, float s4, float s5) asm("fn_80309718");
+};
+extern "C" {
+extern GP(Array<GP(Emitter)>) lbl_80406114;   // live emitters
+int fn_802B7A88(int, int, float);
+}
+static inline void Register(Emitter* e)
+{
+    GP(Emitter) p = e;
+    lbl_80406114->Add(p);
+}
+// Spawns a particle emitter and appends it to the list of live emitters.
+extern "C" Emitter* fn_803092F0(Vec3f* pos, Vec3f* vel, int n80, int n84, float f88, float f8c, float f90, float f60,
+                                float f64, float f68, float f98, int n9c, float ff4, Ctl* ctl, Vec4f* c0, Vec4f* c1,
+                                Vec4f* c2, float s1, float s2, int s3, float s4, float s5)
+{
+    Emitter* e = new Emitter(pos, vel, n80, n84, f88, f8c, f90, f60, f64, f68, f98, n9c, ff4, ctl, c0, c1, c2, s1,
+                                s2, s3, s4, s5);
+    Register(e);
     fn_802B7A88(0, 0, 1.0f);
     return e;
 }

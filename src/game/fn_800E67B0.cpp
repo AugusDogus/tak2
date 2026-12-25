@@ -1,4 +1,9 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" F32 lbl_8035D988[];
-extern "C" void fn_800E67B0(char* p, Vec3f* out) { float k = lbl_8035D988[0]; Vec3f o(k, k, k); Vec3f* s = (Vec3f*)(p + 0x544); Vec3f u(s->x + o.x, s->y, s->z); Vec3f r = u * *(Mtx33*)(p + 0x40); *out = r + *(Vec3f*)(p + 0x34); }
+struct Obj { char p0[0x34]; Vec3f pos; Mtx33 rot; char p1[0x544 - 0x64]; Vec3f off; };
+static inline Vec3f AddX(const Vec3f& a, float dx) { return Vec3f(a.x + dx, a.y, a.z); }
+// World position of the point at +0x544 (object space).
+extern "C" void fn_800E67B0(Obj* p, Vec3f* out) {
+    Vec3f o(0.0f, 0.0f, 0.0f);
+    *out = AddX(p->off, o.x) * p->rot + p->pos;
+}

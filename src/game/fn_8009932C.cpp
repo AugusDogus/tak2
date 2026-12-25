@@ -16,13 +16,13 @@ char* fn_802AB73C(void*, void*, S32*);   // out a3=1   pop a string argument (se
 // Script command "spawn": pops the yaw, the position (z, y, x) and four strings (script, extra name, model, class
 // name), creates the actor with the owner's id (+0xc8 -> +0x408, -1 without an owner), frees the strings that
 // were allocated for the call and pushes the actor.
+static inline F32& Inline1(Vec3f& pos) { return pos.x; }
+static inline float Inline2(char* vm, void* ctx, Vec3f& pos) { float yaw = fn_802AB6B8(vm, ctx); pos.z = fn_802AB6B8(vm, ctx); pos.y = fn_802AB6B8(vm, ctx); return yaw; }
 extern "C" void fn_8009932C(char* vm, void* ctx)
 {
     Vec3f pos;
-    float yaw = fn_802AB6B8(vm, ctx);
-    pos.z = fn_802AB6B8(vm, ctx);
-    pos.y = fn_802AB6B8(vm, ctx);
-    pos.x = fn_802AB6B8(vm, ctx);
+    float yaw = Inline2(vm, ctx, pos);
+    Inline1(pos) = fn_802AB6B8(vm, ctx);
     PORT_TEMP0(S32, own1);
     PORT_TEMP0(S32, own2);
     PORT_TEMP0(S32, own3);

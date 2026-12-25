@@ -1,4 +1,26 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" F32 lbl_8035E2C8[]; extern "C" F32 lbl_8035E2CC[]; extern "C" F32 lbl_8035E2D0[]; extern "C" F32 lbl_8035E2D4[]; extern "C" F32 lbl_8035E2D8[]; extern "C" F32 lbl_8035E2DC[];
-extern "C" void fn_800F0D40(char* self, F32* s, Vec3f* c, F32* uv) { float x = s[0]; float w = lbl_8035E2C8[0]; float x0; if (PORT_F(S32, s, 0x18)) x0 = x + (w * lbl_8035E2CC[0] - s[2]); else x0 = x + (s[2] - w * lbl_8035E2CC[0]); float x1; if (PORT_F(S32, s, 0x18)) x1 = x0 - w; else x1 = x0 + w; float y = s[1]; float y2 = y + s[3]; float kx = lbl_8035E2D0[0], ky = lbl_8035E2D4[0], z0 = lbl_8035E2D8[0]; c[0].Set(x0 * kx, y * ky, z0); c[1].Set(x1 * kx, y * ky, z0); c[2].Set(x1 * kx, y2 * ky, z0); c[3].Set(x0 * kx, y2 * ky, z0); float one = lbl_8035E2DC[0]; uv[0] = z0; uv[1] = z0; uv[2] = one; uv[3] = z0; uv[4] = one; uv[5] = one; uv[6] = z0; uv[7] = one; }
+struct Bar { F32 x, y, w, h; F32 f10, f14; S32 flip; F32 f1c; };
+extern "C" void fn_800F0D40(char* self, Bar* s, Vec3f* c, Vec2f* uv) {
+    float x = s->x;
+    float w = 32.0f;
+    float x0;
+    if (s->flip) x0 = x + (w * 0.75f - s->w);
+    else x0 = x + (s->w - w * 0.75f);
+    float x1;
+    if (s->flip) x1 = x0 - w; else x1 = x0 + w;
+    float y = s->y;
+    float y2 = y + s->h;
+    x0 *= 1.0f / 512.0f;
+    x1 *= 1.0f / 512.0f;
+    y *= 1.0f / 448.0f;
+    y2 *= 1.0f / 448.0f;
+    c[0].Set(x0, y, 0.0f);
+    c[1].Set(x1, y, 0.0f);
+    c[2].Set(x1, y2, 0.0f);
+    c[3].Set(x0, y2, 0.0f);
+    uv[0].x = 0.0f; uv[0].y = 0.0f;
+    uv[1].x = 1.0f; uv[1].y = 0.0f;
+    uv[2].x = 1.0f; uv[2].y = 1.0f;
+    uv[3].x = 0.0f; uv[3].y = 1.0f;
+}

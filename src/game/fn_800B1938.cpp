@@ -1,6 +1,11 @@
 #include "port/types.h"
-struct E { S32 id; char r[0x2c]; };
-struct L { GP(E) d; S32 n; S32 x, y, clr; };
 extern "C" void* Memmove(void*, const void*, U32) asm("memmove");
 extern "C" void* Memset(void*, int, U32) asm("memset");
-extern "C" void fn_800B1938(char* p, int id) { L* l = (L*)(p + 0x5cc); int n = l->n; for (int i = 0; i < n; i++) { if (PORT_F(GP(E), p, 0x5cc)[i].id == id) { int k = i; if (k < 0) k = l->n - 1; else if (k >= l->n) continue; E* d = &l->d[k]; int c = l->n - (k + 1); if (c > 0) Memmove(d, d + 1, c * sizeof(E)); l->n--; if (l->clr) Memset(&l->d[l->n], 0, sizeof(E)); } } }
+struct E { S32 id; char r[0x2c]; };
+struct L {
+    GP(E) d; S32 n; S32 cap, grow, clr;
+    E& operator[](int k) { return d[k]; }
+    int Remove(int k, int m = 1) { if (k < 0) k = n - 1; else if (k >= n) return 0; E* q = &d[k]; int c = n - (k + m); if (c > 0) Memmove(q, q + m, c * sizeof(E)); n -= m; if (clr) Memset(&d[n], 0, m * sizeof(E)); return 1; }
+};
+struct Obj { char p0[0x5cc]; L list; };
+extern "C" void fn_800B1938(Obj* p, int id) { L* l = &p->list; int n = l->n; for (int i = 0; i < n; i++) if (p->list[i].id == id) p->list.Remove(i); }

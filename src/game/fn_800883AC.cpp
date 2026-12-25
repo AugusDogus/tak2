@@ -12,10 +12,10 @@ struct Arr24 {
 };
 struct Store { GP(Arr24) arr; S32 count; };
 // Index of the record with this key, or -1.
+static inline int Inline1(Arr24* a) { return a->count; }
 extern "C" int fn_800883AC(Store* s, int key)
 {
-    Arr24* a = s->arr;
-    for (int i = 0; i < a->count; i++)
-        if (a->At(i).key == key) return i;
+    
+    { int i = 0; for (; i < Inline1(s->arr); i++) { if (key == s->arr->At(i).key) return i; } }
     return -1;
 }

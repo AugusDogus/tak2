@@ -6,20 +6,20 @@ extern "C" G lbl_803DAE68;
 extern "C" short fn_802B7A88(int u, unsigned b) {
     G* g = &lbl_803DAE68;
     if (!(b & 0x3f)) b |= 2;
-    unsigned short h = g->h6;
-    if (h) {
-        if (g->w10 == b) return h;
-        fn_802BF038(h, 0);
+    
+    if ((&lbl_803DAE68)->h6) {
+        if ((&lbl_803DAE68)->w10 == b) return (&lbl_803DAE68)->h6;
+        fn_802BF038((&lbl_803DAE68)->h6, 0);
     }
-    g->h6 = fn_802BEF4C();
-    g->w10 = b;
+    (&lbl_803DAE68)->h6 = fn_802BEF4C();
+    (&lbl_803DAE68)->w10 = b;
     B x;
     memset(&x, 0, 0x48);
     int v0 = lbl_803A9380[0];
     int v1 = lbl_803A9380[1];
     x.s10 = v0;
     x.s12 = v1;
-    x.k = g->w10;
-    fn_802BF5E4(g->h6, 0, &x, 1);
-    return g->h6;
+    x.k = (&lbl_803DAE68)->w10;
+    fn_802BF5E4((&lbl_803DAE68)->h6, 0, &x, 1);
+    return (&lbl_803DAE68)->h6;
 }

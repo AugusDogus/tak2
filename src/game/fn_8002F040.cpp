@@ -9,60 +9,76 @@
 #include "math/vec.h"
 struct TypeId { U32 value, mask; };
 extern "C" {
-extern GP(char) lbl_80405778;              // object lists (+0x2c active, +0x20 hidden)
+extern GP(struct ObjLists) lbl_80405778;              // object lists (+0x2c active, +0x20 hidden)
 extern TypeId lbl_803C5D1C[], lbl_803C5E5C[];
 
-extern F32 lbl_803478CC[];
 }
 struct ListNode { GP(char) obj; char pad[0x10]; GP(ListNode) next; };
 
+struct ObjLists {
+    char pad[0x20];
+    GP(ListNode) hidden;
+    char pad2[8];
+    GP(ListNode) active;
+    ListNode* NextActive(ListNode* n) { if (n) return n->next; return active; }
+    ListNode* NextHidden(ListNode* n) { if (n) return n->next; return hidden; }
+};
+
+// Model flag test (props +0x104).
+static inline unsigned Has(char* o, unsigned m) { return F(unsigned, F(char*, o, 0x80), 0x104) & m; }
+
+static inline int IsA(char* o, TypeId* t) { return (F(unsigned, o, 0) & t->mask) == t->value; }
+static inline float LenSq(const Vec3f& d) { return (d * d).Ref().Sum(); }
+
+static inline Vec3f& Pos(char* o) { return F(Vec3f, o, 0x34); }
 // Nearest type 5D1C object to from (excluding from and excl) whose state is in states[0..n),
 // searching the active then the hidden list. With filter, skips busy 5E5C objects and applies
 // from-state specific model-flag rules (0x29, 0x18, 0x14/0x1e).
 extern "C" char* fn_8002F040(S32* states, int n, char* from, char* excl, int filter) {
     int fst = -1;
-    if ((F(unsigned, from, 0) & lbl_803C5D1C[0].mask) == lbl_803C5D1C[0].value) fst = F(int, from, 0x1fc);
-    float best = lbl_803478CC[0];
+    if (IsA(from, lbl_803C5D1C)) fst = F(int, from, 0x1fc);
+    float best = 3.39e38f;
     char* res = 0;
     int first = 1;
-    ListNode* it = F(ListNode*, lbl_80405778, 0x2c);
+    ListNode* it = lbl_80405778->active;
     if (it) do {
         char* o = it->obj;
         if (first) {
-            char* L = lbl_80405778;
-            if (it) it = it->next;
-            else it = F(ListNode*, L, 0x2c);
+            it = lbl_80405778->NextActive(it);
             if (!it) {
-                it = F(ListNode*, L, 0x20);
+                it = lbl_80405778->hidden;
                 first = 0;
             }
         } else {
-            char* L = lbl_80405778;
-            if (it) it = it->next;
-            else it = F(ListNode*, L, 0x20);
+            it = lbl_80405778->NextHidden(it);
         }
         if (o == from || o == excl) continue;
-        unsigned type = F(unsigned, o, 0);
-        if ((type & lbl_803C5D1C[0].mask) != lbl_803C5D1C[0].value) continue;
+        if (!IsA(o, lbl_803C5D1C)) continue;
         int st = F(int, o, 0x1fc);
         int i;
         for (i = 0; i < n && st != states[i]; i++) {}
         if (i == n) continue;
         if (filter) {
-            if ((type & lbl_803C5E5C[0].mask) == lbl_803C5E5C[0].value && F(int, o, 0x5e0)) continue;
+            if (IsA(o, lbl_803C5E5C) && F(int, o, 0x5e0)) continue;
             if (fst == 0x29) {
-                if ((st == 0x9a || st == 0xab) && !(F(unsigned, F(char*, o, 0x80), 0x104) & 1)) continue;
+                if (st == 0x9a || st == 0xab) {
+                    if (!Has(o, 1)) continue;
+                }
             } else if (fst == 0x18) {
-                unsigned fl = F(unsigned, F(char*, o, 0x80), 0x104);
-                if (fl & 0x200000) continue;
-                if (st == 0x17 && (fl & 1)) continue;
-                if (st == 0x1e && (fl & 0x80)) continue;
-            } else if (fst == 0x14 || fst == 0x1e) {
-                if (st == 0x17 && !(F(unsigned, F(char*, o, 0x80), 0x104) & 1)) continue;
+                if (Has(o, 0x200000)) continue;
+                if (st == 0x17 && Has(o, 1)) continue;
+                if (st == 0x1e && Has(o, 0x80)) continue;
+            } else if (fst == 0x14) {
+                if (st == 0x17) {
+                    if (!Has(o, 1)) continue;
+                }
+            } else if (fst == 0x1e) {
+                if (st == 0x17) {
+                    if (!Has(o, 1)) continue;
+                }
             }
         }
-        Vec3f d = F(Vec3f, from, 0x34) - F(Vec3f, o, 0x34);
-        float dd = (d * d).Ref().Sum();
+        float dd = LenSq(Pos(from) - Pos(o));
         if (dd < best) {
             best = dd;
             res = o;

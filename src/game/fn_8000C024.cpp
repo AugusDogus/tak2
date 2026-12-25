@@ -1,16 +1,21 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" float lbl_80345A98[];
-#define VEC_ONE lbl_80345A98[0]
 #include "math/vec.h"
 extern "C" {
-extern F32 lbl_80345A9C[];     // half width
 void fn_802A4C90(int);           // begin strip
 char* fn_8029AC10(int);          // camera
 void fn_802A4E48(int, int, Vec3f*, Vec3f*);   // strip edge
 }
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b) {
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
 static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) {
-    return Vec3f(a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, a.x * b.y - b.x * a.y);
+    Vec3f r;
+    SetCross(r, a, b);
+    return r;
 }
 
 // Draw strip `h` as a camera-facing beam from *a to *b.
@@ -19,10 +24,9 @@ extern "C" void fn_8000C024(int h, Vec3f* a, Vec3f* b) {
     fn_802A4C90(h);
     Vec3f d = *a - *b;
     Vec3f e = F(Vec3f, fn_8029AC10(0), 0x2c4) - *a;
-    Vec3f n;
-    n = Cross(d, e);
+    Vec3f n = Cross(d, e);
     n.Normalize();
-    n *= lbl_80345A9C[0];
+    n *= 0.02f;
     Vec3f p, q;
     p = *a + n;
     q = *a - n;

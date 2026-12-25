@@ -1,91 +1,105 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
 #include "game/vtab.h"
+struct Wheel {
+    char p0[0x880];
+    S32 surface;
+    char p1[0x8ac - 0x884];
+    int Surface() const { return surface; }
+};
+struct Axle { Wheel wheels[2]; S32 pad[2]; };   // 0x1160
+struct Hub { char pad[0x18]; VS1(a) virtual void Send(S32 id, S32 a, S32 b); };
+struct Vehicle {
+    char p0[0x38];
+    F32 y;                  // +0x38
+    char p1[0x348 - 0x3c];
+    char hub[0x5cc - 0x348];
+    Axle axles[2];          // +0x5cc
+    char p2[0x2adc - 0x288c];
+    S32 f2adc;
+    char p3[0x2af8 - 0x2ae0];
+    S32 sound;              // +0x2af8
+    S32 handle;             // +0x2afc
+    char p4[4];
+    S32 last[4];            // +0x2b04
+    S32 surface;            // +0x2b14
+    F32 speed;              // +0x2b18
+    char p5[0x2b58 - 0x2b1c];
+    S32 s58, s5c, s60, s64, s68, s6c, s70;   // surface ids by class
+    char p6[0x2c04 - 0x2b74];
+    F32 fallY;              // +0x2c04
+    S32 grounded;           // +0x2c08
+};
 extern "C" {
-extern char lbl_8035D838[];              // "rolling_01"
-extern char lbl_8035DA54[];              // "rolling_d1"
-void fn_800EA4F4(char*);
-void fn_800EA53C(char*);
-void fn_800EA5E4(char*);
-void fn_800EA62C(char*);
-void fn_801C0BD0(char*, char*, char*, float, float);
-void fn_802648D4(void*, void*, float);   // sound volume
-void fn_8026491C(void*, void*, float);   // sound pitch
-void fn_80264AB4(void*, void*);          // stop sound
+int fn_800EA4F4(Wheel*);
+int fn_800EA53C(Wheel*);
+int fn_800EA5E4(Wheel*);
+int fn_800EA62C(Wheel*);
+int fn_801C0BD0(const char*, Vehicle*, float, float, S32*);
+int fn_802648D4(int, int, float);        // sound volume
+int fn_8026491C(int, int, float);        // sound pitch
+int fn_80264AB4(int, S32*);              // stop sound
 }
-struct Hub18 { char pad[0x18]; VS1(a) virtual void Send(S32 id, S32 a, S32 b); };
-// Vehicle surface handling for its four wheels (0x8ac bytes each from v+0x5cc, in two axle blocks 0x1160 apart;
-// surface id at wheel+0x880, last seen ids at v+0x2b04): a wheel changing surface switches its dust / splash
-// effects by surface class, the rolling loop sound (handle v+0x2afc) follows the last grounded wheel's surface with
-// volume and pitch from the speed v+0x2b18, and a vehicle airborne for a 50 unit drop sends message 0x30021.
-extern "C" void fn_800E787C(char* v)
+static inline float Clamp(float v, float lo, float hi) {
+    if (!(v >= lo)) return lo;
+    if (!(v <= hi)) return hi;
+    return v;
+}
+// Vehicle surface handling for its four wheels (two axles): a wheel changing surface switches its dust / splash
+// effects by surface class, the rolling loop sound follows the last grounded wheel's surface with volume and pitch
+// from the speed, and a vehicle airborne for a 50 unit drop sends message 0x30021.
+extern "C" void fn_800E787C(Vehicle* v)
 {
-    S32 cur = -1, sum = 0;
+    int cur = -1;
     S32 seen[4];
-    for (int a = 0; a <= 1; a++) {
-        for (int b = 0; b <= 1; b++) {
-            char* wheel = v + 0x5cc + a * 0x1160 + b * 0x8ac;
-            int idx = a * 2 + b;
-            S32 surf = F(S32, wheel, 0x880);
-            seen[idx] = surf;
-            if (surf != F(S32, v, 0x2b04 + idx * 4)) {
-                if (surf == -1 || surf == F(S32, v, 0x2b5c) || surf == F(S32, v, 0x2b60) || surf == F(S32, v, 0x2b68)) {
-                    fn_800EA62C(wheel);
-                    fn_800EA53C(wheel);
-                } else if (surf == F(S32, v, 0x2b58) || surf == 0) {
-                    fn_800EA62C(wheel);
-                    fn_800EA4F4(wheel);
-                } else if (surf == F(S32, v, 0x2b64) || surf == F(S32, v, 0x2b70) || surf == F(S32, v, 0x2b6c)) {
-                    fn_800EA53C(wheel);
-                    fn_800EA5E4(wheel);
+    int sum = 0;
+    for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 2; j++) {
+            Axle& a = v->axles[i];
+            seen[i * 2 + j] = v->axles[i].wheels[j].Surface();
+            if (seen[i * 2 + j] != v->last[i * 2 + j]) {
+                if (seen[i * 2 + j] == -1 || seen[i * 2 + j] == v->s5c || seen[i * 2 + j] == v->s60 ||
+                    seen[i * 2 + j] == v->s68) {
+                    fn_800EA62C(&a.wheels[j]);
+                    fn_800EA53C(&a.wheels[j]);
+                } else if (seen[i * 2 + j] == v->s58 || seen[i * 2 + j] == 0) {
+                    fn_800EA62C(&a.wheels[j]);
+                    fn_800EA4F4(&a.wheels[j]);
+                } else if (seen[i * 2 + j] == v->s64 || seen[i * 2 + j] == v->s70 || seen[i * 2 + j] == v->s6c) {
+                    fn_800EA53C(&a.wheels[j]);
+                    fn_800EA5E4(&a.wheels[j]);
                 }
             }
-            S32 s = seen[idx];
-            if (s != -1)
-                cur = s;
-            F(S32, v, 0x2b04 + idx * 4) = s;
-            sum += s;
+            if (seen[i * 2 + j] != -1) cur = seen[i * 2 + j];
+            v->last[i * 2 + j] = seen[i * 2 + j];
+            sum += seen[i * 2 + j];
         }
     }
-    if (sum == -4)
-        cur = -1;
-    if (cur != F(S32, v, 0x2b14)) {
-        if (F(GP(void), v, 0x2afc) != 0) {
-            fn_80264AB4(F(GP(void), v, 0x2af8), v + 0x2afc);
-            F(GP(void), v, 0x2afc) = 0;
+    if (sum == -4) cur = -1;
+    if (cur != v->surface) {
+        if (v->handle) {
+            fn_80264AB4(v->sound, &v->handle);
+            v->handle = 0;
         }
-        if (cur == F(S32, v, 0x2b60) || cur == F(S32, v, 0x2b5c) || cur == F(S32, v, 0x2b68) || cur == 0)
-            fn_801C0BD0(lbl_8035D838, v, v + 0x2afc, 0.0f, 0.0f);
-        else if (cur == F(S32, v, 0x2b64))
-            fn_801C0BD0(lbl_8035DA54, v, v + 0x2afc, 0.0f, 0.0f);
-        else if (cur == F(S32, v, 0x2b58) || cur == F(S32, v, 0x2b70) || cur == F(S32, v, 0x2b6c))
-            fn_801C0BD0(lbl_8035DA54, v, v + 0x2afc, 0.0f, 0.0f);
+        if (cur == v->s60 || cur == v->s5c || cur == v->s68 || cur == 0)
+            fn_801C0BD0("rolling_01", v, 0.0f, 0.0f, &v->handle);
+        else if (cur == v->s64)
+            fn_801C0BD0("rolling_d1", v, 0.0f, 0.0f, &v->handle);
+        else if (cur == v->s58 || cur == v->s70 || cur == v->s6c)
+            fn_801C0BD0("rolling_d1", v, 0.0f, 0.0f, &v->handle);
     }
-    float speed = F(F32, v, 0x2b18);
-    float vol = speed * 0.04500000178813934f;
-    if (!OGe(vol, 0.0f))
-        vol = 0.0f;
-    else if (!OLe(vol, 0.550000011920929f))
-        vol = 0.550000011920929f;
-    float pitch = speed * 3.0f - 24.0f;
-    if (!OGe(pitch, -24.0f))
-        pitch = -24.0f;
-    else if (!OLe(pitch, 24.0f))
-        pitch = 24.0f;
-    if (cur == -1)
-        vol = 0.0f;
-    if (F(GP(void), v, 0x2af8) != 0 && F(GP(void), v, 0x2afc) != 0) {
-        fn_802648D4(F(GP(void), v, 0x2af8), F(GP(void), v, 0x2afc), vol);
-        fn_8026491C(F(GP(void), v, 0x2af8), F(GP(void), v, 0x2afc), pitch);
+    float vol = Clamp(v->speed * 0.045f, 0.0f, 0.55f);
+    float pitch = Clamp(v->speed * 3.0f - 24.0f, -24.0f, 24.0f);
+    if (cur == -1) vol = 0.0f;
+    if (v->sound && v->handle) {
+        fn_802648D4(v->sound, v->handle, vol);
+        fn_8026491C(v->sound, v->handle, pitch);
     }
-    F(S32, v, 0x2b14) = cur;
+    v->surface = cur;
     if (cur == -1) {
-        if (F(S32, v, 0x2c08) != 0 && F(S32, v, 0x2adc) == -1 && !OGe(F(F32, v, 0x38), F(F32, v, 0x2c04) - 50.0f))
-            ((Hub18*)(v + 0x348))->Send(0x30021, 0, 0);
+        if (v->grounded && v->f2adc == -1 && !(v->y >= v->fallY - 50.0f)) ((Hub*)v->hub)->Send(0x30021, 0, 0);
     } else {
-        F(S32, v, 0x2c08) = 1;
-        F(F32, v, 0x2c04) = F(F32, v, 0x38);
+        v->grounded = 1;
+        v->fallY = v->y;
     }
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x2b58=11,a1+0x2b5c=12,a1+0x2b60=13,a1+0x2b64=14,a1+0x2b68=15,a1+0x2b6c=16,a1+0x2b70=17,a1+0xe4c=0xe,a1+0x2b04=0xd,a1+0x16f8=0xc,a1+0x2b08=0xe,a1+0x1fac=0xc,a1+0x2b0c=0x10,a1+0x2858=0xe,a1+0x2b10=0xc,a1+0x2b14=0x11,a1+0x2afc=0x92600000,a1+0x2af8=0x92610000,a1+0x2b18=0x41100000,a1+0x2c08=0,a1+0x2adc=0xffffffff,a1+0x38=0xc2a00000,a1+0x2c04=0x41200000

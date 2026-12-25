@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RET=fn_801BB95C=0x93000000,fn_801BB8D8=0x93100000,fn_8023E000=0 PPC_POKE=0x80405750=0x92100000,0x921010e4=0x92200000,0x92200050=0x92201000,0x92201000=0x92202000,0x92201004=0x2,0x92201008=0x4,0x9220100c=0x4,0x92201010=0x1,0x92200054=0x1,0x92200040=0x92203000,0x92203000=0x0,0x92200044=0x2,0x92200048=0x92204000,0x92204000=0x92205000,0x92204004=0x0,0x92204008=0x10,0x9220400c=0x4,0x92204010=0x0,0x92202000=0x92206000,0x92206014=0x92300500,0x92206010=0x92207000,0x92206018=0x92208000,0x9220601c=0x92208100,0x92207010=0x92206000,0x92207014=0x5678,0x9220701c=0x5,0x92202004=0x92206100,0x92206114=0x92300000,0x92206110=0x92207100,0x92206118=0x92208000,0x9220611c=0x92208100,0x92207110=0x1234,0x92207114=0x92206100,0x9220711c=0x5,0x92202008=0x92206200,0x92206214=0x92300502,0x92206210=0x92207200,0x92206218=0x92208000,0x9220621c=0x92208100,0x92207210=0x92206200,0x92207214=0x5678,0x9220721c=0x5,0x9220200c=0x92206300,0x92206314=0x92300503,0x92206310=0x92207300,0x92206318=0x92208000,0x9220631c=0x92208100,0x92207310=0x1234,0x92207314=0x92206300,0x9220731c=0x5,0x92202010=0x92206400,0x92206414=0x92300504,0x92206410=0x92207400,0x92206418=0x92208000,0x9220641c=0x92208100,0x92207410=0x92206400,0x92207414=0x5678,0x9220741c=0x5,0x92202014=0x92206500,0x92206514=0x92300505,0x92206510=0x92207500,0x92206518=0x92208000,0x9220651c=0x92208100,0x92207510=0x1234,0x92207514=0x92206500,0x9220751c=0x5,0x92202018=0x92206600,0x92206614=0x92300506,0x92206610=0x92207600,0x92206618=0x92208000,0x9220661c=0x92208100,0x92207610=0x92206600,0x92207614=0x5678,0x9220761c=0x5,0x9220201c=0x92206700,0x92206714=0x92300507,0x92206710=0x92207700,0x92206718=0x92208000,0x9220671c=0x92208100,0x92207710=0x1234,0x92207714=0x92206700,0x9220771c=0x5,0x92000074=0x92301000,0x92301000=0x92300000,0x92301014=0x0,0x92000068=0x0,0x92302000=0x92300100,0x92302014=0x0,0x92000038=0x0,0x92303000=0x92300100,0x92303014=0x0
@@ -14,194 +13,302 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RET=fn_801BB95C=0x93000000,fn_801BB8D8=0x93100000,fn_8023E000=0 PPC_POKE=0x80405750=0x92100000,0x921010e4=0x92200000,0x92200050=0x92201000,0x92201000=0x92202000,0x92201004=0x2,0x92201008=0x4,0x9220100c=0x4,0x92201010=0x1,0x92200054=0x1,0x92200040=0x92203000,0x92203000=0x0,0x92200044=0x2,0x92200048=0x92204000,0x92204000=0x92205000,0x92204004=0x0,0x92204008=0x10,0x9220400c=0x4,0x92204010=0x0,0x92202000=0x92206000,0x92206014=0x92300500,0x92206010=0x92207000,0x92206018=0x92208000,0x9220601c=0x92208100,0x92207010=0x92206000,0x92207014=0x5678,0x9220701c=0x5,0x92202004=0x92206100,0x92206114=0x92300501,0x92206110=0x92207100,0x92206118=0x92208000,0x9220611c=0x92208100,0x92207110=0x1234,0x92207114=0x92206100,0x9220711c=0x5,0x92202008=0x92206200,0x92206214=0x92300502,0x92206210=0x92207200,0x92206218=0x92208000,0x9220621c=0x92208100,0x92207210=0x92206200,0x92207214=0x5678,0x9220721c=0x5,0x9220200c=0x92206300,0x92206314=0x92300503,0x92206310=0x92207300,0x92206318=0x92208000,0x9220631c=0x92208100,0x92207310=0x1234,0x92207314=0x92206300,0x9220731c=0x5,0x92202010=0x92206400,0x92206414=0x92300504,0x92206410=0x92207400,0x92206418=0x92208000,0x9220641c=0x92208100,0x92207410=0x92206400,0x92207414=0x5678,0x9220741c=0x5,0x92202014=0x92206500,0x92206514=0x92300505,0x92206510=0x92207500,0x92206518=0x92208000,0x9220651c=0x92208100,0x92207510=0x1234,0x92207514=0x92206500,0x9220751c=0x5,0x92202018=0x92206600,0x92206614=0x92300506,0x92206610=0x92207600,0x92206618=0x92208000,0x9220661c=0x92208100,0x92207610=0x92206600,0x92207614=0x5678,0x9220761c=0x5,0x9220201c=0x92206700,0x92206714=0x92300507,0x92206710=0x92207700,0x92206718=0x92208000,0x9220671c=0x92208100,0x92207710=0x1234,0x92207714=0x92206700,0x9220771c=0x5,0x92000074=0x92301000,0x92301000=0x92300000,0x92301014=0x0,0x92000068=0x0,0x92302000=0x92300100,0x92302014=0x0,0x92000038=0x0,0x92303000=0x92300100,0x92303014=0x0
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RET=fn_801BB95C=0x93000000,fn_801BB8D8=0x93100000,fn_8023E000=0 PPC_POKE=0x80405750=0x92100000,0x921010e4=0x92200000,0x92200050=0x92201000,0x92201000=0x92202000,0x92201004=0x2,0x92201008=0x4,0x9220100c=0x4,0x92201010=0x1,0x92200054=0x1,0x92200040=0x92203000,0x92203000=0x0,0x92200044=0x2,0x92200048=0x92204000,0x92204000=0x92205000,0x92204004=0x0,0x92204008=0x10,0x9220400c=0x4,0x92204010=0x0,0x92202000=0x92206000,0x92206014=0x92300500,0x92206010=0x92207000,0x92206018=0x92208000,0x9220601c=0x92208100,0x92207010=0x92206000,0x92207014=0x5678,0x9220701c=0x5,0x92202004=0x92206100,0x92206114=0x92300000,0x92206110=0x92207100,0x92206118=0x92208000,0x9220611c=0x92208100,0x92207110=0x1234,0x92207114=0x92206100,0x9220711c=0x5,0x92202008=0x92206200,0x92206214=0x92300502,0x92206210=0x92207200,0x92206218=0x92208000,0x9220621c=0x92208100,0x92207210=0x92206200,0x92207214=0x5678,0x9220721c=0x5,0x9220200c=0x92206300,0x92206314=0x92300503,0x92206310=0x92207300,0x92206318=0x92208000,0x9220631c=0x92208100,0x92207310=0x1234,0x92207314=0x92206300,0x9220731c=0x5,0x92202010=0x92206400,0x92206414=0x92300504,0x92206410=0x92207400,0x92206418=0x92208000,0x9220641c=0x92208100,0x92207410=0x92206400,0x92207414=0x5678,0x9220741c=0x5,0x92202014=0x92206500,0x92206514=0x92300505,0x92206510=0x92207500,0x92206518=0x92208000,0x9220651c=0x92208100,0x92207510=0x1234,0x92207514=0x92206500,0x9220751c=0x5,0x92202018=0x92206600,0x92206614=0x92300506,0x92206610=0x92207600,0x92206618=0x92208000,0x9220661c=0x92208100,0x92207610=0x92206600,0x92207614=0x5678,0x9220761c=0x5,0x9220201c=0x92206700,0x92206714=0x92300507,0x92206710=0x92207700,0x92206718=0x92208000,0x9220671c=0x92208100,0x92207710=0x1234,0x92207714=0x92206700,0x9220771c=0x5,0x92000074=0x92301000,0x92301000=0x92300000,0x92301014=0x0,0x92000068=0x92302000,0x92302000=0x92300100,0x92302014=0x0,0x92000038=0x0,0x92303000=0x92300100,0x92303014=0x0
 // ppcdiff-run: PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#include <new>
+#else
 extern "C" {
-int fn_8023E000(char* list, char* key, char* out);
-void fn_80246D68(char* q, char* key);
-void fn_80246AA8(char* q, char* key);
-void fn_8023E12C(char* list);
-void* fn_801BB8D8(int);     // new
-void* fn_801BB95C(int);     // new[]
-void fn_801BB9E0(void*);    // delete
+void* memset(void*, int, unsigned);
 void* memcpy(void*, const void*, ...);
 void* memmove(void*, const void*, unsigned);
-void* memset(void*, int, unsigned);
-extern GP(char) lbl_80405750;
-extern F32 lbl_80380C44[];
 }
-// Pointer array: data +0, count +4, capacity +8, growth +0xc, clear-new-slots flag +0x10.
-// Appends v at the end (growing by +0xc slots); false when the allocation fails.
-static inline bool ArrAdd(char* a, char* v) {
-    int n = F(int, a, 4);
-    if (n == F(int, a, 8)) {
-        int oldb = n * 4;
-        int newb = (n + F(int, a, 0xc)) * 4;
-        char* nd = (char*)fn_801BB95C(newb);
-        if (nd == 0) return false;
-        if (F(char*, a, 0) != 0) {
-            memcpy(nd, F(char*, a, 0), oldb);
-            if (F(char*, a, 0) != 0) fn_801BB9E0(F(char*, a, 0));
-        }
-        int cap = F(int, a, 8) + F(int, a, 0xc);
-        int clr = F(int, a, 0x10);
-        F(char*, a, 0) = nd;
-        F(int, a, 8) = cap;
-        if (clr != 0) memset(nd + oldb, 0, newb - oldb);
+inline void* operator new(unsigned, void* p) { return p; }
+#endif
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int c, int g)
+    {
+        data = PORT_NEW_ARR(T, c);
+        cap = c;
+        count = 0;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
     }
-    char* data = F(char*, a, 0);
-    int at = n * 4;
-    int rest = F(int, a, 4) - n;
-    if (rest != 0) memmove(data + at + 4, data + at, rest * 4);
-    F(char*, data, at) = v;
-    F(int, a, 4) = F(int, a, 4) + 1;
-    return true;
-}
-static inline int Wrap(int i, int n) {
-    if (i < 0) { do { i += n; } while (i < 0); }
-    if (i >= n) { do { i -= n; } while (i >= n); }
-    return i;
-}
-// Pool of 0x20-byte nodes (free list +0, chunk size +4, chunk array object +8). Refill: allocate a chunk and chain it.
-static inline bool PoolRefill(char* pool) {
-    int cnt = F(int, pool, 4);
-    if (cnt == 0) return false;
-    char* chunk = (char*)fn_801BB95C(cnt << 5);
-    bool ok = false;
-    if (chunk != 0) {
-        char* d = F(char*, pool, 8);
-        ok = ArrAdd(d, chunk);
-        if (ok) {
-            char* first = 0;
-            char* last = 0;
-            char* p = chunk;
-            for (int i = 0; (unsigned)i < (unsigned)cnt; i++) {
-                if (i == 0) first = p;
-                if (i == cnt - 1) last = p;
-                F(char*, p, 0) = p + 0x20;
-                p += 0x20;
+    T& Get(int i)
+    {
+        int n = count;
+        while (i < 0)
+            i += n;
+        while (i >= n)
+            i -= n;
+        return data[i];
+    }
+    T* Slot(int i)
+    {
+        int n = count;
+        while (i < 0)
+            i += n;
+        while (i >= n)
+            i -= n;
+        return data + i;
+    }
+    void RemoveAt(int i)
+    {
+        if (i >= 0) {
+            if (i < count) goto ok;
+            return;
+        }
+        i = count - 1;
+    ok:
+        T* p = data + i;
+        int next = i + 1;
+        int tail = count - next;
+        if (tail > 0) memmove(p, p + 1, tail * sizeof(T));
+        count--;
+        if (clearOnFree)
+            memset(data + count, 0, sizeof(T));
+    }
+    int Insert(int i, const T& v)
+    {
+        if (count == cap) {
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
+            if (data) {
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
             }
-            F(char*, last, 0) = F(char*, pool, 0);
-            F(char*, pool, 0) = first;
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
+        }
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
+        count++;
+        return 1;
+    }
+    int Add(const T& v) { return Insert(count, v); }
+};
+// Free-list pool: blocks of n nodes; the first word of a free node points to the next one.
+template <class T> struct Pool {
+    GP(T) head;
+    S32 n;
+    GP(Array<GP(T)>) blocks;
+    S32 used;
+    Pool(int perBlock, int initial)
+    {
+        n = perBlock;
+        head = 0;
+        used = 0;
+        Init(initial);
+    }
+    void Init(int c)
+    {
+        if (n == 0) blocks = new Array<GP(T)>(1, 0);
+        else blocks = new Array<GP(T)>(8, 4);
+        Grow(c);
+    }
+    int Grow(int c)
+    {
+        GP(T) blk = PORT_NEW_ARR(T, c);
+        if (!blk) return 0;
+        if (!blocks->Add(blk)) return 0;
+        T* first;
+        T* last;
+        T* p = blk;
+        for (unsigned i = 0; i < (unsigned)c; i++) {
+            if (i == 0) first = p;
+            if ((int)i == c - 1) last = p;
+            T* nx = p + 1;
+            p->next = nx;
+            p = nx;
+        }
+        last->next = head;
+        head = first;
+        return 1;
+    }
+    void Free(T* p)
+    {
+        if (p) {
+            p->next = head;
+            head = p;
         }
     }
-    return ok;
+    T* Alloc()
+    {
+        if (!blocks) Init(n);
+        if (!head) {
+            if (n) {
+                if (!Grow(n)) return 0;
+            } else {
+                return 0;
+            }
+        }
+        T* p = head;
+        head = p->next;
+        return p;
+    }
+};
+struct Link;
+struct LinkList {
+    GP(Link) head;
+    GP(Link) tail;
+    S32 f8;
+    S32 count;
+    void Remove(Link* n);
+};
+struct Group {
+    char pad0[0x10];
+    LinkList list;
+};
+// Pool node that ties an object to the group it was spawned by.
+struct Link {
+    F32 x, y, z, w;
+    GP(Group) group;
+    GP(void) obj;
+    GP(Link) prev;
+    GP(Link) next;
+    Link(void* o)
+    {
+        x = 0.0f;
+        y = 0.0f;
+        z = 0.0f;
+        w = 0.0f;
+        group = 0;
+        obj = o;
+    }
+};
+// A Link while it is on the free list.
+struct FreeLink {
+    GP(FreeLink) next;
+    char pad4[0x1c];
+};
+inline void LinkList::Remove(Link* n)
+{
+    if (head == n) head = n->next;
+    else n->prev->next = n->next;
+    if (tail == n) tail = n->prev;
+    else n->next->prev = n->prev;
+    n->prev = 0;
+    n->next = 0;
+    count--;
 }
-static inline void PoolInit(char* pool) {
-    int cnt = F(int, pool, 4);
-    char* d = (char*)fn_801BB8D8(0x18);
-    if (cnt == 0) {
-        F(char*, d, 0) = (char*)fn_801BB95C(4);
-        F(int, d, 8) = 1;
-        F(int, d, 4) = cnt;
-        F(int, d, 0xc) = cnt;
-        F(int, d, 0x10) = cnt;
-        F(int, d, 0x14) = cnt;
-    } else {
-        F(char*, d, 0) = (char*)fn_801BB95C(0x20);
-        F(int, d, 8) = 8;
-        F(int, d, 0xc) = 4;
-        F(int, d, 0x14) = 0;
-        F(int, d, 4) = 0;
-        F(int, d, 0x10) = 0;
+inline int IsNull(void* p) { return p == 0; }
+struct LinkRef {
+    GP(Array<GP(Link)>) a;
+    S32 owns;
+    int Count() const { return a->count; }
+    int Add(Link* l) { return a->Add(l); }
+    void Remove(int i)
+    {
+        if (owns) {
+            GP(Link)* p = a->Slot(i);
+            if (p) PORT_DELETE(*p);
+        }
+        a->RemoveAt(i);
     }
-    F(char*, pool, 8) = d;
+};
+struct Spawner {
+    char pad0[0x40];
+    Pool<FreeLink> pool;
+    LinkRef links;
+    // Gives a new object its link.
+    void Track(void* obj)
+    {
+        void* mem = pool.Alloc();
+        Link* l = (Link*)mem;
+        if (IsNull(l)) return;
+        new (l) Link(obj);
+        links.Add(l);
+        l = 0;   // the array owns it now
+    }
+    // Drops the link of an object that goes away.
+    void Forget(void* obj)
+    {
+        int n = links.Count();
+        for (int i = 0; i < n; i++) {
+            Link* l = links.a->Get(i);
+            if (l->obj == obj) {
+                if (l->group) {
+                    l->group->list.Remove(l);
+                    l->group = 0;
+                }
+                pool.Free((FreeLink*)(void*)l);
+                links.Remove(i);
+                return;
+            }
+        }
+    }
+};
+struct World {
+    char pad0[0x10e4];
+    GP(Spawner) spawner;
+};
+extern "C" GP(World) lbl_80405750;
+extern "C" {
+int fn_8023E000(void* list, void* obj, void* to);
+void fn_8023E12C(void* list);
+int fn_80246D68(void*, void*);
+int fn_80246AA8(void*, void*);
 }
-
-// Reconciles the entity list of a scene object t with the wanted list t+0x68: entries of t+0x74 not in t+0x38 are dropped from the
-// world array (env+0x50, unlinked from their lists, returned to the node pool at env+0x40); entries of t+0x68 not yet in the
-// lists get a fresh node from the pool (cleared, key stored at +0x14) and are appended to the world array.
-extern "C" void fn_80253F28(char* t) {
-    char* env = F(char*, lbl_80405750, 0x10e4);
-    char* r21 = 0;
-    for (;;) {
-        r21 = r21 ? F(char*, r21, 0x14) : F(char*, t, 0x74);
-        if (!r21) break;
-        char* key = F(char*, r21, 0);
-        if (fn_8023E000(t + 0x38, key, t + 0x50) != 0) continue;
-        fn_8023E000(t + 0x44, key, t + 0x5c);
-        fn_80246D68(t + 0x80, key);
-        env = F(char*, lbl_80405750, 0x10e4);
-        char* A = F(char*, env, 0x50);
-        int n0 = F(int, A, 4);
-        for (int idx = 0; idx < n0; idx++) {
-            A = F(char*, env, 0x50);
-            int w = Wrap(idx, F(int, A, 4));
-            char* elem = F(char*, F(char*, A, 0), w * 4);
-            if (F(char*, elem, 0x14) != key) continue;
-            char* own = F(char*, elem, 0x10);
-            if (own) {
-                char* h = own + 0x10;
-                if (F(char*, own, 0x10) == elem) F(char*, own, 0x10) = F(char*, elem, 0x1c);
-                else { char* pv = F(char*, elem, 0x18); F(char*, pv, 0x1c) = F(char*, elem, 0x1c); }
-                if (F(char*, h, 4) == elem) F(char*, h, 4) = F(char*, elem, 0x18);
-                else { char* nx = F(char*, elem, 0x1c); F(char*, nx, 0x18) = F(char*, elem, 0x18); }
-                F(int, elem, 0x18) = 0;
-                F(int, elem, 0x1c) = 0;
-                F(int, h, 0xc) = F(int, h, 0xc) - 1;
-                F(int, elem, 0x10) = 0;
-            }
-            if (elem) {
-                F(char*, elem, 0) = F(char*, env, 0x40);
-                F(char*, env, 0x40) = elem;
-            }
-            char* e50 = env + 0x50;
-            if (F(int, e50, 4) != 0) {
-                char* A2 = F(char*, env, 0x50);
-                int w2 = Wrap(idx, F(int, A2, 4));
-                if (F(char*, A2, 0) + w2 * 4 != 0) fn_801BB9E0(F(char*, F(char*, A2, 0), w2 * 4));
-            }
-            char* A3 = F(char*, e50, 0);
-            int at = idx;
-            if (idx < 0) at = F(int, A3, 4) - 1;
-            else if (!(idx < F(int, A3, 4))) break;
-            char* data = F(char*, A3, 0);
-            int cntv = F(int, A3, 4);
-            if (cntv - (at + 1) > 0) memmove(data + at * 4, data + at * 4 + 4, (cntv - (at + 1)) * 4);
-            int nc = F(int, A3, 4) - 1;
-            F(int, A3, 4) = nc;
-            if (F(int, A3, 0x10) != 0) memset(F(char*, A3, 0) + nc * 4, 0, 4);
-            break;
-        }
+struct Entry {
+    GP(void) obj;
+    char pad4[0x10];
+    GP(Entry) next;
+};
+struct ObjList {
+    GP(Entry) head;
+    S32 f4, f8;
+    Entry* Next(Entry* e)
+    {
+        if (e) return e->next;
+        return head;
     }
-    fn_8023E12C(t + 0x74);
-    char* r15 = t + 0x68;
-    r21 = 0;
-    for (;;) {
-        r21 = r21 ? F(char*, r21, 0x14) : F(char*, t, 0x68);
-        if (!r21) break;
-        char* key = F(char*, r21, 0);
-        if (fn_8023E000(t + 0x50, key, t + 0x38) != 0) continue;
-        bool have = false;
-        for (char* p = F(char*, t, 0x38); p; p = F(char*, p, 0x14)) if (F(char*, p, 0) == key) { have = true; break; }
-        if (have) continue;
-        fn_8023E000(t + 0x5c, key, t + 0x44);
-        fn_80246AA8(t + 0x80, key);
-        env = F(char*, lbl_80405750, 0x10e4);
-        char* pool = env + 0x40;
-        if (F(char*, pool, 8) == 0) {
-            PoolInit(pool);
-            PoolRefill(pool);
-        }
-        char* node;
-        if (F(char*, pool, 0) == 0) {
-            bool ok = false;
-            if (F(int, pool, 4) != 0) ok = PoolRefill(pool);
-            if (!ok) node = 0;
-            else { node = F(char*, pool, 0); F(char*, pool, 0) = F(char*, node, 0); }
-        } else {
-            node = F(char*, pool, 0);
-            F(char*, pool, 0) = F(char*, node, 0);
-        }
-        if (!node) continue;
-        float z = lbl_80380C44[0];
-        F(int, node, 0x10) = 0;
-        F(float, node, 0xc) = z;
-        F(char*, node, 0x14) = key;
-        F(float, node, 0) = z;
-        F(float, node, 4) = z;
-        F(float, node, 8) = z;
-        char* A = F(char*, env, 0x50);
-        if (!ArrAdd(A, node)) continue;
+    int Has(void* obj)
+    {
+        for (Entry* e = head; e; e = e->next)
+            if (obj == e->obj) return 1;
+        return 0;
     }
-    fn_8023E12C(r15);
+};
+struct Stage {
+    char pad0[0x14];
+    ObjList l14, l20, l2c, l38, l44, l50, l5c, l68, l74;
+    char groups[4];
+};
+// Carries out the queued removals (l74) and additions (l68).
+extern "C" void fn_80253F28(Stage* o)
+{
+    Entry* e = 0;
+    while ((e = o->l74.Next(e)) != 0) {
+        void* obj = e->obj;
+        if (fn_8023E000(&o->l38, obj, &o->l50)) continue;
+        fn_8023E000(&o->l44, obj, &o->l5c);
+        fn_80246D68(o->groups, obj);
+        lbl_80405750->spawner->Forget(obj);
+    }
+    fn_8023E12C(&o->l74);
+    while ((e = o->l68.Next(e)) != 0) {
+        void* obj = e->obj;
+        if (fn_8023E000(&o->l50, obj, &o->l38)) continue;
+        if (o->l38.Has(obj)) continue;
+        fn_8023E000(&o->l5c, obj, &o->l44);
+        fn_80246AA8(o->groups, obj);
+        lbl_80405750->spawner->Track(obj);
+    }
+    fn_8023E12C(&o->l68);
 }

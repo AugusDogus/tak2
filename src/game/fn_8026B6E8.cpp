@@ -1,13 +1,26 @@
 #include "port/types.h"
-#include "game/vtab.h"
 extern "C" {
-extern char lbl_803823A8[], lbl_80382AC8[];
-char* fn_80265AF8(void* o, int a);
+extern char lbl_803823A8[], lbl_80382368[], lbl_80382AC8[];
+void fn_80265AF8(void* o, int flags);
 }
-// Sets the two table pointers (+0x28, +0x30) and runs the base step.
-extern "C" char* fn_8026B6E8(char* o, int a)
+struct Mixin {
+    S32 f0;
+    GP(char) vt;
+    ~Mixin() { vt = lbl_80382AC8; }
+};
+struct Base {
+    char pad[0x28];
+    GP(char) vt;
+};
+struct O : Base {
+    Mixin m;
+};
+// Destructor: restores the tables of the class (+0x28) and of its mix-in (+0x2c), destroys the mix-in and runs the
+// base destructor.
+extern "C" void fn_8026B6E8(O* o, int flags)
 {
-    PORT_F(char*, o, 0x28) = lbl_803823A8;
-    PORT_F(char*, o, 0x30) = lbl_80382AC8;
-    return fn_80265AF8(o, a);
+    o->m.vt = lbl_80382368;
+    o->vt = lbl_803823A8;
+    o->m.~Mixin();
+    fn_80265AF8(o, flags);
 }

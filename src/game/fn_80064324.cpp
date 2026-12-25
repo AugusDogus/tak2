@@ -7,9 +7,8 @@ struct Quad { F32 x, y, w, h; char pad10[8]; F32 sx, sy; S32 flip; };
 extern "C" void fn_80064324(void* self, Quad* q, Vec3f* out, UV* uv)
 {
     float w = q->w;
-    if (q->flip) w = -w;
     float x0 = q->x;
-    float x1 = w * q->sx + x0;
+    float x1 = (q->flip ? -w : w) * q->sx + x0;
     float y0 = q->y;
     float y1 = q->h * q->sy + y0;
     x0 *= 0.001953125f;

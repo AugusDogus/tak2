@@ -2,57 +2,55 @@
 // ppcdiff-run: PPC_RET=fn_8026BB24=0 PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "game/vtab.h"
-struct V3 {
-    F32 x, y, z;
-    V3() {}
-    V3(float a, float b, float c) : x(a), y(b), z(c) {}
-};
-struct Cv { char pad[0x14]; VS1(a) virtual V3 S1(float); virtual V3 S2(float); };
-struct O {
-    char pad[4]; GP(Cv) c; char pad2[0x1c - 8]; F32 t; char pad3[0x24 - 0x20]; F32 f24; F32 f28; F32 f2c; char pad4[0x38 - 0x30];
-    V3 p38; V3 p44; char pad5[0x7c - 0x50]; S32 f7c; char pad6[0x84 - 0x80]; S32 f84; char pad7[0x8c - 0x88]; S32 f8c;
+#include "math/vec.h"
+struct Curve { char pad[0x14]; VS1(a) virtual Vec3f Pos(float t); virtual Vec3f Dir(float t); };   // slots 1, 2
+struct Mover {
+    char pad[4];
+    GP(Curve) curve;
+    char pad8[0x1c - 8];
+    F32 t;
+    char pad20[4];
+    F32 speed, target, rate;
+    char pad30[0x38 - 0x30];
+    Vec3f dir;
+    Vec3f pos;
+    char pad50[0x7c - 0x50];
+    S32 done;
+    char pad80[4];
+    S32 pingPong;
+    char pad88[4];
+    S32 constant;
 };
 extern "C" {
-extern const F32 lbl_8037D0D4[];
-float fn_8026BB1C(Cv*);
-int fn_8026BB24(Cv*);
-void fn_801FE910(O*);
-V3 fn_8026CE50(Cv*, float);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)
-V3 fn_8026CF70(Cv*, float);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)
+float fn_8026BB1C(Curve* c);
+int fn_8026BB24(Curve* c);
+void fn_801FE910(Mover* o);
+Vec3f fn_8026CE50(Curve* c, float t);
+Vec3f fn_8026CF70(Curve* c, float t);
 }
-extern "C" void fn_801FDF2C(O* o, float dt)
+// Advances the curve parameter; at either end wraps, reverses or stops. Then samples position and direction.
+extern "C" void fn_801FDF2C(Mover* o, float dt)
 {
-    float z = lbl_8037D0D4[0];
-    float t = o->t + dt;
-    o->f7c = 0;
-    o->t = t;
-    if (t < z || !(o->t <= fn_8026BB1C(o->c))) {
-        o->f7c = 1;
-        if (fn_8026BB24(o->c)) {
+    o->done = 0;
+    o->t += dt;
+    if (o->t < 0.0f || o->t > fn_8026BB1C(o->curve)) {
+        o->done = 1;
+        if (fn_8026BB24(o->curve)) {
             fn_801FE910(o);
-        } else if (o->f84) {
-            float a = -o->f2c;
-            float b = -o->f24;
-            o->f2c = a;
-            o->f28 = b;
+        } else if (o->pingPong) {
+            o->rate = -o->rate;
+            o->target = -o->speed;
         } else {
-            if (!(o->t >= z))
-                o->t = z;
-            else
-                o->t = fn_8026BB1C(o->c);
-            o->f2c = lbl_8037D0D4[0];
+            if (o->t < 0.0f) o->t = 0.0f;
+            else o->t = fn_8026BB1C(o->curve);
+            o->rate = 0.0f;
         }
     }
-    V3 r;
-    V3* p = &r;
-    if (o->f8c) {
-        *(V3*)(p) = fn_8026CE50(o->c, o->t);
-        o->p44 = *p;
-        *(V3*)(p) = fn_8026CF70(o->c, o->t);
+    if (o->constant) {
+        o->pos = fn_8026CE50(o->curve, o->t);
+        o->dir = fn_8026CF70(o->curve, o->t);
     } else {
-        *p = o->c->S1(o->t);
-        o->p44 = *p;
-        *p = o->c->S2(o->t);
+        o->pos = o->curve->Pos(o->t);
+        o->dir = o->curve->Dir(o->t);
     }
-    o->p38 = *p;
 }

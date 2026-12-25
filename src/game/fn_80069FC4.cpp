@@ -12,12 +12,6 @@ extern GP(char) lbl_80405954;
 extern GP(char) lbl_80405948;
 extern GP(char) lbl_804060DC;
 extern S32 lbl_803D53F4[];
-extern char lbl_8034F26C[];
-extern char lbl_8034FF1C[];
-extern char lbl_80351EC0[];
-extern char lbl_80351EE0[];
-extern char lbl_80351EA8[];
-extern char lbl_80351FCC[];
 char* fn_802F6A88(void*);
 void fn_802F6E3C(char*, float, float, float, int);
 void fn_802F6E98(char*, int);
@@ -58,7 +52,7 @@ extern "C" View lbl_803A9380;
 struct Cfg { char pad[0x10]; S32 lang; };
 extern "C" Cfg lbl_803D53E4;
 struct LevelInfo { S32 pad0; S32 world; char pad8[8]; U32 players; };
-struct Game { char pad[0x3a0]; GP(LevelInfo) info; };
+struct Game { char pad[0x3a0]; GP(LevelInfo) info; char pad3a4[0x1ae0 - 0x3a4]; char flare[0x1b58 - 0x1ae0]; char flares[0x1bac - 0x1b58]; char fx[0x1be8 - 0x1bac]; S32 shadow; S32 sqarshad; };
 // Level start-up: snow (snow worlds), flares, the world's particle sets, projection, flare object,
 // level objects, shadows and the global managers. Literals are mostly game-wide merged strings.
 extern "C" int fn_80069FC4(Game* g)
@@ -67,8 +61,11 @@ extern "C" int fn_80069FC4(Game* g)
     lbl_8040596C = 0;
     int w = g->info->world;
     int snow = (lbl_80399440[w].flags >> 10) & 1;
-    if (w <= 0x1b) {
-        if (!(w < 0x19)) snow = 1;
+    switch (w) {
+    case 0x19:
+    case 0x1a:
+    case 0x1b:
+        snow = 1;
     }
     if (snow) {
         lbl_8040596C = fn_802F6A88(::operator new(0x2c));
@@ -76,22 +73,20 @@ extern "C" int fn_80069FC4(Game* g)
         fn_802F6E98(lbl_8040596C, 30);
         char* s = lbl_8040596C;
         F(float, s, 0x24) = 40.0f;
-        fn_802F6EB4(s, lbl_80351EA8, 1.0f);
+        fn_802F6EB4(s, "miscobj\\snowtrak.dbl", 1.0f);
     }
-    char* flares = (char*)g + 0x1b58;
-    fn_802EC59C(flares, lbl_8034F26C);
-    char* fx = (char*)g + 0x1bac;
+    fn_802EC59C(g->flares, "Flares\\flares.dbl");
     fn_80067FA8(g, buf);
     fn_80190CB4(buf, fn_80068908(g));
-    fn_802EC5F4(flares, lbl_803D53F4[0], 0);
-    fn_802F583C(fx, flares);
+    fn_802EC5F4(g->flares, lbl_803D53F4[0], 0);
+    fn_802F583C(g->fx, g->flares);
     char* name = lbl_80399440[g->info->world].name;
-    if (fn_80190C20(name, lbl_80351EC0)) {
+    if (fn_80190C20(name, "none")) {
         char path[0x40];
         __builtin_strcpy(path, "particles\\");
         fn_80190CB4(path, name);
         fn_80190CB4(path, "Particles");
-        fn_80190CB4(path, lbl_80351EE0);
+        fn_80190CB4(path, ".dbl");
         fn_8028C864(path);
         switch (g->info->world) {
         case 0x1e:
@@ -118,7 +113,7 @@ extern "C" int fn_80069FC4(Game* g)
             fn_8028C864("particles\\Tak2Nights.dbl");
             break;
         case 5:
-            fn_80273AA0(lbl_80351FCC, 0, 0);
+            fn_80273AA0("worlds\\d_phnx\\meters.dbl", 0, 0);
         case 0:
         case 3:
         case 9:
@@ -131,19 +126,18 @@ extern "C" int fn_80069FC4(Game* g)
     }
     fn_8028D3B8(fn_801832AC);
     fn_802F55DC(lbl_803A9380.fov, 1.3333334f, lbl_803A9380.nearz, lbl_803A9380.farz);
-    char* flare = (char*)g + 0x1ae0;
     fn_80068070(g, buf, "flare");
-    fn_80190CB4(buf, lbl_8034FF1C);
-    if (fn_801B8BE8(buf)) fn_802F2118(flare, "miscobj\\flare.dbl");
-    fn_802F2170(flare, fn_80068070(g, buf, "flare"), 0, 0);
-    fn_802F583C(fx, flare);
+    fn_80190CB4(buf, ".var");
+    if (fn_801B8BE8(buf)) fn_802F2118(g->flare, "miscobj\\flare.dbl");
+    fn_802F2170(g->flare, fn_80068070(g, buf, "flare"), 0, 0);
+    fn_802F583C(g->fx, g->flare);
     fn_8006A448(g);
     fn_8006A560(g);
     char* m = fn_802E7ECC(::operator new(0x20));
     lbl_8040594C = m;
     fn_802E8038(m);
-    F(int, g, 0x1bec) = fn_802E81AC(lbl_8040594C, &lbl_803D53E4, "miscobj\\sqarshad");
-    F(int, g, 0x1be8) = fn_802E81AC(lbl_8040594C, &lbl_803D53E4, "miscobj\\shadow");
+    g->sqarshad = fn_802E81AC(lbl_8040594C, &lbl_803D53E4, "miscobj\\sqarshad");
+    g->shadow = fn_802E81AC(lbl_8040594C, &lbl_803D53E4, "miscobj\\shadow");
     m = fn_802EBEB8(::operator new(0x28));
     lbl_80405950 = m;
     fn_802EC010(m);

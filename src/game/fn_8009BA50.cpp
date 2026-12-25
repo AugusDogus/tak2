@@ -1,74 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/vtab.h"
-struct Blast { S32 kind, who; F32 pos[3]; F32 half, radius, power; S32 on; };
-extern "C" {
-extern GP(char) lbl_80404F64;            // game globals
-extern GP(char) lbl_8040572C;            // camera manager
-extern char lbl_803D5340[];              // message hub
-extern char lbl_8035A1AC[], lbl_8035A1B8[];   // "napefire", "napejar_explode"
-char* fn_800869D8(void*, int);           // item definition by index
-void fn_801C0BFC(char*, Vec3f*, int);    // sound at position
-void fn_801CA6EC(void*, int, void*, void*, void*);
-void fn_801CA81C(void*, int, void*, void*, void*);
-void fn_801CA8D4(void*, int, Blast*, void*);      // in a3=9
-void fn_80215348(float, float, float, float, float, void*, Vec3f*);   // in a2=3   (camera shake)
-void fn_8023AF58(void*, float);
-int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
-}
-struct Item48 { char pad[0x48]; VS1(a) virtual S32 Kind(); };   // +0x10
-struct Actor30 { char pad[0x30]; VS8(a) VS3(b) virtual void Slot11(int); };
-static inline void Fx(const char* name, char* o)
-{
-    fn_8028D774(name, (Vec3f*)(o + 0x34), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-}
-static inline void Shake(char* o, float amp)
-{
-    PORT_TEMP(Vec3f, p)(F(F32, o, 0x34), F(F32, o, 0x38), F(F32, o, 0x3c));
-    fn_80215348(0.5f, amp, 20.0f, 5.0f, 15.0f, lbl_8040572C, &p);
-}
-// Thrown jar goes off. When its item definition (index (o+0x5dc)->+0x4c) is of kind 1: its sound and effect
-// plus two generic ones, and unless `quiet` a camera shake before and after and the blast message 0xb0015 (radius
-// and power from the definition, owner o+0x5d4). Then the object is cleared (message 0x10023, its holder o+0x5cc told
-// with 0xa0006), hidden and removed after 2 seconds.
-extern "C" void fn_8009BA50(char* o, S32 quiet)
-{
-    char* held = F(GP(char), o, 0x5dc);
-    if (held != 0 && F(S32, held, 0x4c) != -1) {
-        char* item = fn_800869D8(lbl_80404F64 + 0x20, F(S32, held, 0x4c));
-        if (item != 0 && ((Item48*)item)->Kind() == 1) {
-            char* def = item + 0x78;
-            if (quiet == 0)
-                Shake(o, 0.4f);
-            fn_801C0BFC(F(GP(char), def, 0x40), (Vec3f*)(o + 0x34), 0);
-            Fx(F(GP(char), def, 0x28), o);
-            Fx(lbl_8035A1AC, o);
-            Fx(lbl_8035A1B8, o);
-            if (quiet == 0) {
-                PORT_TEMP0(Blast, b);
-                b.kind = 5;
-                b.who = F(S32, o, 0x5d4);
-                b.pos[0] = F(F32, o, 0x34);
-                b.pos[1] = F(F32, o, 0x38);
-                b.pos[2] = F(F32, o, 0x3c);
-                b.half = F(F32, def, 0xc) * 0.5f;
-                b.radius = F(F32, def, 0xc);
-                b.power = F(F32, def, 8);
-                b.on = 1;
-                fn_801CA8D4(lbl_803D5340, 0xb0015, &b, o);
-                Shake(o, 0.25f);
-            }
-        }
-    }
-    F(S32, o, 0x608) = 0;
-    F(F32, o, 0x60c) = 0.0f;
-    fn_801CA6EC(lbl_803D5340, 0x10023, 0, o, 0);
-    if (F(GP(void), o, 0x5cc) != 0)
-        fn_801CA81C(lbl_803D5340, 0xa0006, o, o, F(GP(void), o, 0x5cc));
-    ((Actor30*)o)->Slot11(1);
-    fn_8023AF58(o, 2.0f);
-}
 // ppcdiff-run: PPC_VRET=2 PPC_RET=fn_800869D8=0 PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0x5dc=0,0x9260004c=0xffffffff,0x80404F64=0x92700000,0x8040572C=0x92800000,a1+0x5cc=0x92620000,a1+0x5d4=7,0x926100b8=0x92630000,0x926100a0=0x92640000,0x92610084=0x40a00000,0x92610080=0x40000000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0xc0400000
 // ppcdiff-run: PPC_VRET=2 PPC_RET=fn_800869D8=0x92610000 PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0x5dc=0,0x9260004c=0xffffffff,0x80404F64=0x92700000,0x8040572C=0x92800000,a1+0x5cc=0x92620000,a1+0x5d4=7,0x926100b8=0x92630000,0x926100a0=0x92640000,0x92610084=0x40a00000,0x92610080=0x40000000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0xc0400000
 // ppcdiff-run: PPC_VRET=2 PPC_RET=fn_800869D8=0 PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0x5dc=0,0x9260004c=3,0x80404F64=0x92700000,0x8040572C=0x92800000,a1+0x5cc=0,a1+0x5d4=7,0x926100b8=0x92630000,0x926100a0=0x92640000,0x92610084=0x40a00000,0x92610080=0x40000000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0xc0400000
@@ -89,3 +18,92 @@ extern "C" void fn_8009BA50(char* o, S32 quiet)
 // ppcdiff-run: PPC_VRET=1 PPC_RET=fn_800869D8=0x92610000 PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0x5dc=0x92600000,0x9260004c=3,0x80404F64=0x92700000,0x8040572C=0x92800000,a1+0x5cc=0,a1+0x5d4=7,0x926100b8=0x92630000,0x926100a0=0x92640000,0x92610084=0x40a00000,0x92610080=0x40000000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0xc0400000
 // ppcdiff-run: PPC_VRET=2 PPC_RET=fn_800869D8=0x92610000 PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5dc=0x92600000,0x9260004c=3,0x80404F64=0x92700000,0x8040572C=0x92800000,a1+0x5cc=0x92620000,a1+0x5d4=7,0x926100b8=0x92630000,0x926100a0=0x92640000,0x92610084=0x40a00000,0x92610080=0x40000000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0xc0400000
 // ppcdiff-run: PPC_VRET=2 PPC_RET=fn_800869D8=0x92610000 PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0x5dc=0x92600000,0x9260004c=3,0x80404F64=0x92700000,0x8040572C=0x92800000,a1+0x5cc=0x92620000,a1+0x5d4=7,0x926100b8=0x92630000,0x926100a0=0x92640000,0x92610084=0x40a00000,0x92610080=0x40000000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0xc0400000
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Prop;
+// Blast message: who set it off, where, inner and outer radius, power.
+struct Blast {
+    S32 kind, who;
+    Vec3f pos;
+    F32 half, radius, power;
+    S32 on;
+    Blast() { kind = 0; who = -1; }
+};
+struct Camera;
+struct BlastDef {                        // part of an item definition
+    char p0[8];
+    F32 power, radius;
+    char p10[0x28 - 0x10];
+    GP(char) effect;
+    char p2c[0x40 - 0x2c];
+    GP(char) sound;
+};
+struct ItemBase { char pad[0x48]; VS1(a) virtual S32 Kind(); };
+struct Item : ItemBase { char p4c[0x78 - 0x4c]; BlastDef blast; };
+struct Game { char p0[0x20]; char items[1]; };
+extern "C" {
+extern GP(Game) lbl_80404F64;            // game globals
+extern GP(Camera) lbl_8040572C;          // camera manager
+extern char lbl_803D5340[];              // message hub
+Item* fn_800869D8(void*, int);           // item definition by index
+int fn_801C0BFC(const char*, Vec3f*, int);    // sound at position
+void fn_801CA6EC(void*, int, int, Prop*, int);
+void fn_801CA81C(void*, int, Prop*, Prop*, void*);
+void fn_801CA8D4(void*, int, Blast*, Prop*);
+void fn_80215348(float, float, float, float, float, Camera*, Vec3f);   // camera shake
+void fn_8023AF58(Prop*, float);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+}
+struct PropDef { char p0[0x4c]; S32 item; };
+struct PropBase { char p0[0x30]; VS8(a) VS3(b) virtual void Hide(int); };
+struct Prop : PropBase {
+    Vec3f pos;
+    char p40[0x5cc - 0x40];
+    GP(void) holder;
+    char p5d0[4];
+    S32 owner;
+    char p5d8[4];
+    GP(PropDef) def;
+    char p5e0[0x608 - 0x5e0];
+    S32 armed;
+    F32 fuse;
+};
+// Thrown jar goes off. When its item definition is of kind 1: its sound and effect plus two generic ones, and
+// unless `quiet` a camera shake before and after and the blast message 0xb0015 (radius and power from the
+// definition). Then the object is cleared (message 0x10023, its holder told with 0xa0006), hidden and removed
+// after 2 seconds.
+extern "C" void fn_8009BA50(Prop* o, int quiet)
+{
+    if (o->def && o->def->item != -1) {
+        Item* item = fn_800869D8(lbl_80404F64->items, o->def->item);
+        if (item && item->Kind() == 1) {
+            BlastDef* def = &item->blast;
+            if (!quiet)
+                fn_80215348(0.5f, 0.4f, 20.0f, 5.0f, 15.0f, lbl_8040572C, o->pos);
+            fn_801C0BFC(def->sound, &o->pos, 0);
+            fn_8028D774(def->effect, &o->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            fn_8028D774("napefire", &o->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            fn_8028D774("napejar_explode", &o->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            PORT_TEMP0(Blast, b);
+            b.kind = 5;
+            b.who = o->owner;
+            b.pos = o->pos;
+            b.half = def->radius * 0.5f;
+            b.radius = def->radius;
+            b.power = def->power;
+            b.on = 1;
+            if (!quiet) {
+                fn_801CA8D4(lbl_803D5340, 0xb0015, &b, o);
+                fn_80215348(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, lbl_8040572C, o->pos);
+            }
+        }
+    }
+    o->armed = 0;
+    o->fuse = 0.0f;
+    fn_801CA6EC(lbl_803D5340, 0x10023, 0, o, 0);
+    if (o->holder)
+        fn_801CA81C(lbl_803D5340, 0xa0006, o, o, o->holder);
+    o->Hide(1);
+    fn_8023AF58(o, 2.0f);
+}

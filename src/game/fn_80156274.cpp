@@ -1,10 +1,30 @@
 #include "port/types.h"
-struct P8 { S32 a, b; };
-extern "C" P8 lbl_80364240;
-extern "C" P8 lbl_80364248;
-extern "C" P8 lbl_80364250;
 extern "C" char lbl_8036C848[];
 extern "C" char lbl_8036C950[];
 extern "C" char lbl_8036C938[];
-extern "C" void fn_80152D40(char*, int, char*);
-extern "C" char* fn_80156274(char* p, int a, char* b) { fn_80152D40(p, a, b); PORT_F(GP(char), p, 4) = lbl_8036C848; PORT_F(GP(char), p, 0xf4) = lbl_8036C950; char* s = p + 0xf4; PORT_F(P8, s, 8) = lbl_80364240; PORT_F(GP(char), s, 4) = p; PORT_F(GP(char), p, 0x104) = lbl_8036C938; s = p + 0x104; PORT_F(P8, s, 8) = lbl_80364248; PORT_F(GP(char), s, 4) = p; PORT_F(GP(char), p, 0x114) = lbl_8036C938; s = p + 0x114; PORT_F(P8, s, 8) = lbl_80364250; PORT_F(GP(char), s, 4) = p; return p; }
+struct State;
+typedef void (State::*Method)();
+// functors bound to a member function of the state; the classes differ only in their vtable
+struct Functor { GP(char) vt; GP(State) owner; Method fn; };
+struct FunctorA : Functor { void Init(State* o, Method f) { vt = lbl_8036C950; owner = o; fn = f; } };
+struct FunctorB : Functor { void Init(State* o, Method f) { vt = lbl_8036C938; owner = o; fn = f; } };
+struct State {
+    S32 avatar;
+    GP(char) vt;
+    char p8[0xec];
+    FunctorA onA;
+    FunctorB onB, onC;
+    void A() asm("fn_80156AD4");
+    void B() asm("fn_801565DC");
+    void C() asm("fn_801566A4");
+};
+extern "C" char* fn_80152D40(State*, int, char*);
+extern "C" State* fn_80156274(State* p, int a, char* b)
+{
+    fn_80152D40(p, a, b);
+    p->vt = lbl_8036C848;
+    p->onA.Init(p, &State::A);
+    p->onB.Init(p, &State::B);
+    p->onC.Init(p, &State::C);
+    return p;
+}

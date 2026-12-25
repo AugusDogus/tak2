@@ -1,6 +1,10 @@
 #include "port/types.h"
+#ifdef TAK2_HOST
+#include <new>
+#else
 inline void* operator new(unsigned, void* p) { return p; }
-struct Sub { S32 a, b, c, d; Sub() { a = 0; b = 0; c = 1; d = 0; } };
+#endif
+struct Sub { S32 a, b, c, d; Sub() { b = 0; a = 0; c = 1; d = 0; } };
 struct Tmp { S32 a; S32 b; };
 struct Big { char d[0x64]; };
 struct Obj { char pad[0x50]; GP(char) vt; Sub sub; char pad2[4]; };
@@ -18,8 +22,8 @@ void fn_80262BFC(void*, void*, void*, int, void*);
 extern "C" Obj* fn_80261BE0(Owner* o, int unused, Src* s)
 {
     char* d = s->data;
-    unsigned n = (s->size + 1) >> 1;
-    unsigned len = (n + 0x1f) & ~0x1f;
+    unsigned len = (s->size + 1) >> 1;
+    len = (len + 0x1f) & ~0x1f;
     DCStoreRange(d, len);
     DCInvalidateRange(d, len);
     int dst = o->off;

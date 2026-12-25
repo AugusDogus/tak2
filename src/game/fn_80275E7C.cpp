@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=0x92100004,a4=0x92100010,f1=5.0 PPC_POKE=0x92000000=0,0x920000ac=0x41200000,0x92000078=0x92200000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=0x92100004,a4=0x92100010,f1=12.0 PPC_POKE=0x92000000=0,0x920000ac=0x41200000,0x92000078=0x92200000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=0x92100004,a4=0x92100010,f1=30.0 PPC_POKE=0x92000000=0,0x920000ac=0x41200000,0x92000078=0x92200000
@@ -18,94 +17,91 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-struct Sub { char pad[0x70]; S32 f70; };
-struct O { char pad[2]; U16 fl; char pad2[0x5c - 4]; F32 f5c; char pad3[0x78 - 0x60]; GP(GP(Sub)) arr; char pad4[0xac - 0x7c]; F32 fac; };
-struct G { char pad[0x28]; S32 f28; unsigned char f2c; };
-struct Out { GP(GP(Sub)) a; S32 b; };
-extern "C" {
-extern G lbl_803D6BE0;
-extern const F32 lbl_80383224[];
-extern const F32 lbl_80383228[];
-extern const F32 lbl_8038322C[];
-extern const F32 lbl_80383230[];
-}
-extern "C" void fn_80275E7C(O* o, S32* idx, F32* t, Out* out, float x)
+#include "port/types.h"
+struct Model {
+    char pad[0x70];
+    S32 ready;
+};
+struct Lods {
+    GP(Model) models[2];
+    F32 dist[2];
+};
+struct Obj {
+    char pad0[2];
+    U16 flags;
+    char pad4[0x58];
+    F32 blend;
+    char pad60[0x18];
+    GP(Lods) lods;
+    char pad7c[0x30];
+    F32 fade;
+};
+struct Settings {
+    char pad[0x28];
+    S32 useLod;
+    U8 forced;
+};
+struct Out {
+    GP(Lods) a;
+    S32 b;
+};
+extern "C" Settings lbl_803D6BE0;
+extern "C" void fn_80275E7C(Obj* o, S32* idx, F32* t, Out* out, float x)
 {
-    if (o->fl & 4) {
-        *t = lbl_80383224[0];
-        if (lbl_803D6BE0.f28 == 0) {
+    float lo, hi;
+    if (o->flags & 4) {
+        *t = 1.0f;
+        if (lbl_803D6BE0.useLod == 0) {
             *idx = 0;
             return;
         }
-        int n = lbl_803D6BE0.f2c;
-        if (n != 0) {
-            n = n - 1;
-            *idx = n;
-            if (((S32*)o->arr)[n] != 0)
-                return;
-            do {
-                n = *idx - 1;
-                *idx = n;
-            } while (((S32*)o->arr)[n] == 0);
+        if (lbl_803D6BE0.forced) {
+            *idx = lbl_803D6BE0.forced - 1;
+            while (!o->lods->models[*idx]) (*idx)--;
             return;
         }
-        float k = lbl_80383224[0];
-        float tt = o->f5c;
-        F32* p = (F32*)o->arr + 2;
-        int off = 0;
-        int r = 0;
-        do {
-            float e = *p + tt;
-            p++;
-            if (!(x >= e)) {
-                *idx = 0;
-                F32* a = (F32*)o->arr;
-                float lo = *(F32*)((char*)(a + 2) + off) - o->f5c;
+        for (int i = 0; i < 1; i++) {
+            hi = o->lods->dist[i] + o->blend;
+            if (!(x >= hi)) {
+                *idx = i;
+                lo = o->lods->dist[i] - o->blend;
                 if (!(x >= lo)) {
-                    *t = k;
+                solid:
+                    *t = 1.0f;
                     return;
                 }
-                if (((GP(Sub)*)a)[off / 4]->f70 == 0) {
-                    *t = k;
-                    return;
-                }
-                *t = (e - x) / (e - lo);
+                if (!o->lods->models[i]->ready) goto solid;
+                *t = (hi - x) / (hi - lo);
                 return;
             }
-            off += 4;
-            r++;
-        } while (r <= 0);
+        }
         *idx = 1;
-        *t = lbl_80383224[0];
+        *t = 1.0f;
         return;
     }
     *idx = 0;
-    float f = o->fac;
-    if (__builtin_fabsf(f) >= lbl_8038322C[0]) {
-        float z = lbl_80383228[0];
-        if (f > z) {
-            if (x >= f) {
-                float e = f + lbl_80383230[0];
-                if (x > e)
-                    *t = z;
-                else
-                    *t = (e - x) / (e - f);
-            } else
-                *t = lbl_80383224[0];
-        } else {
-            float lo = -f;
-            if (!(x >= lo))
-                *t = z;
+    if (__builtin_fabsf(o->fade) >= 0.0000001f) {
+        if (o->fade > 0.0f) {
+            lo = o->fade;
+            if (x < lo) *t = 1.0f;
             else {
-                float e = lo + lbl_80383230[0];
-                if (x > e)
-                    *t = lbl_80383224[0];
-                else
-                    *t = lbl_80383224[0] - (e - x) / (e - lo);
+                hi = lo + 5.0f;
+                if (x > hi) *t = 0.0f;
+                else *t = (hi - x) / (hi - lo);
+            }
+        } else {
+            lo = -o->fade;
+            if (!(x >= lo)) *t = 0.0f;
+            else {
+                hi = lo + 5.0f;
+                if (x > hi) *t = 1.0f;
+                else *t = 1.0f - (hi - x) / (hi - lo);
             }
         }
-    } else
-        *t = lbl_80383224[0];
+    } else {
+        *t = 1.0f;
+    }
+    Lods* l = o->lods;
     out->b = 0;
-    out->a = o->arr;
+    out->a = l;
 }

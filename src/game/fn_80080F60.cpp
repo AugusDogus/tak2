@@ -9,21 +9,70 @@
 // ppcdiff-run: PPC_RET=fn_80084FD0=0 PPC_POKE=0x803C5D5C=1
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a5=0
-#include "math/vec.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
+extern "C" float fn_8018CF54(float x);
+inline bool IsZero(float f, float ref) {
+    unsigned e = (*(unsigned*)&f >> 23) & 0xff;
+    if (e != 0) return ((*(unsigned*)&ref >> 23) & 0xff) >= e + 127;
+    return true;
+}
+struct Vec3f {
+    F32 x, y, z;
+    Vec3f() {}
+    Vec3f(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    void SetY(float v) { y = v; }
+    Vec3f operator+(const Vec3f& o) const { return Vec3f(x + o.x, y + o.y, z + o.z); }
+    Vec3f operator*(const Vec3f& o) const { return Vec3f(x * o.x, y * o.y, z * o.z); }
+    Vec3f operator*(float s) const { return Vec3f(x * s, y * s, z * s); }
+    Vec3f operator*=(float s) { *this = *this * s; return *this; }
+    Vec3f operator+=(const Vec3f& o) { Vec3f t = *this + o; *this = t; return t; }
+    float Sum() const { return x + y + z; }
+    const Vec3f& Ref() const { return *this; }
+    float Length() const { return fn_8018CF54((*this * *this).Ref().Sum()); }
+    void Normalize() {
+        float l = Length();
+        if (!IsZero(l, 1.0f)) *this *= 1.0f / l;
+    }
+};
+struct Mtx33 {
+    F32 m[9];
+    Vec3f Dir() const { return Vec3f(m[6], m[7], m[8]); }
+};
 struct TypeId { U32 value, mask; };
-// Shot spawn data filled by fn_80084FD0: +0x18 aim direction.
-struct Muzzle { char pad[0x18]; Vec3f dir; char pad2[4]; };
+struct Def {                             // weapon definition
+    S32 type;
+    char pad4[0x3c - 4];
+    F32 gravity;
+    U32 flags;
+    char pad44[0x4c - 0x44];
+    U32 rank;
+    Vec3f offset;
+    F32 speed;
+    S32 addOwnerVel;
+};
+struct Link { char pad[0x108]; U16 rank; };
+struct Owner {
+    U32 type;
+    char pad4[0x34 - 4];
+    Vec3f pos;
+    char pad40[0x64 - 0x40];
+    Vec3f vel;
+    char pad70[0x80 - 0x70];
+    GP(Link) link;
+    const Vec3f& Vel() const { return vel; }
+};
+struct Weapon { GP(Def) def; };
 extern "C" {
 extern TypeId lbl_803C5D5C[];            // player type
 unsigned fn_8008640C(char*);
 int fn_8011551C(char*);
 int fn_8023BD8C(char*, int);
 void fn_8011E308(char*, int);
-void fn_80086358(char*, int);
-int fn_80084FD0(char*, char*, int, Muzzle*, void*, Vec3f*, int, S32*);
-void fn_80080810(char*, void*, Vec3f*, Vec3f*, Vec3f*, char*, char*, Vec3f*, int);
-void fn_80084C18(char*);
+int fn_80086358(char*, int);
+int fn_80084FD0(Weapon*, char*, int, Mtx33*, Mtx33*, Vec3f*, int, S32*);
+int fn_80080810(Def*, Mtx33*, Vec3f*, Vec3f*, const Vec3f&, char*, Weapon*, Vec3f*, int);
+int fn_80084C18(Weapon*);
 }
 static inline bool IsType(char* o, TypeId* t) { return (F(unsigned, o, 0x0) & t->mask) == t->value; }
 
@@ -33,12 +82,12 @@ static inline bool IsType(char* o, TypeId* t) { return (F(unsigned, o, 0x0) & t-
 // (given direction, else the muzzle direction; weapon offset +0x50, speed +0x5c * power, owner
 // velocity if +0x60), apply per-type launch tweaks (lobbed types raise the launch speed until
 // the target height is reachable under gravity +0x3c) and spawn the projectile (owns its literals).
-extern "C" void fn_80080F60(char* w, char* o, int a5, int, Vec3f* dirp, int a8, S32* force, Vec3f* tgt,
-                            float power, int extra)
+extern "C" void fn_80080F60(Weapon* w, char* o, int a5, int, Vec3f* dirp, int a8, S32* force,
+                            float power, Vec3f* tgt, int extra)
 {
     int fired = 0;
-    int tag = 0;
-    if (IsType(o, lbl_803C5D5C) && !F(int, o, 0x6374)) {
+    S32 tag = 0;
+    if (IsType(o, lbl_803C5D5C) && !F(S32, o, 0x6374)) {
         char* inv = o + 0x5c4c;
         char* st = o + 0x5bfc;
         unsigned ammo = fn_8008640C(inv);
@@ -48,43 +97,36 @@ extern "C" void fn_80080F60(char* w, char* o, int a5, int, Vec3f* dirp, int a8, 
             fn_8011E308(st, 0);
             fired = 1;
             fn_80086358(inv, 0x6a);
-            F(int, st, 0x3a4) = fired;
+            F(S32, st, 0x3a4) = fired;
             return;
         }
     }
-    Muzzle mz;
-    char b38[0x28];
+    Mtx33 mz;
+    Mtx33 rot;
     Vec3f start;
-    if (!fn_80084FD0(w, o, a5, &mz, b38, &start, a8, &tag)) return;
-    char* d = F(char*, w, 0);
-    if (F(unsigned short, F(char*, o, 0x80), 0x108) <= F(unsigned, d, 0x4c) && !*force) return;
+    if (!fn_80084FD0(w, o, a5, &mz, &rot, &start, a8, &tag)) return;
+    if (((Owner*)o)->link->rank <= w->def->rank && !*force) return;
+    Def* d = w->def;
     Vec3f v;
-    Vec3f z;
     if (!dirp) {
-        z = mz.dir;
-        v = z;
+        v = mz.Dir();
         v.Normalize();
     } else {
         v = *dirp;
-        if (__builtin_fabsf(v.x) < 1e-7f && __builtin_fabsf(v.y) < 1e-7f && __builtin_fabsf(v.z) < 1e-7f) {
-            v.x = 0.0f;
-            v.y = 1.0f;
-            v.z = 0.0f;
-        }
+        if (__builtin_fabsf(v.x) < 1e-7f && __builtin_fabsf(v.y) < 1e-7f && __builtin_fabsf(v.z) < 1e-7f) v.Set(0.0f, 1.0f, 0.0f);
     }
-    if (F(unsigned, d, 0x40) & 0x40) v.y = 0.0f;
-    v += F(Vec3f, d, 0x50);
-    v *= F(float, d, 0x5c) * power;
-    if (F(int, d, 0x60)) v += F(Vec3f, o, 0x64);
-    if (F(int, d, 0) == 0x35) {
+    if (d->flags & 0x40) v.SetY(0.0f);
+    v += d->offset;
+    v *= d->speed * power;
+    if (d->addOwnerVel) v += ((Owner*)o)->Vel();
+    if (d->type == 0x35) {
+        start.y = ((Owner*)o)->pos.y + 0.5f;
         v *= 5.0f;
-        start.y = F(float, o, 0x38) + 0.5f;
-        v.y = 0.6f;
+        v.SetY(0.6f);
     }
-    int k = F(int, d, 0);
-    if (k == 0x27 || k == 0x24 || k == 0x25 || k == 0x26 || k == 0x28) {
+    if (d->type == 0x27 || d->type == 0x24 || d->type == 0x25 || d->type == 0x26 || d->type == 0x28) {
         if (IsType(o, lbl_803C5D5C)) {
-            int m = F(int, F(char*, o, 0x5bf8), 0x1b8);
+            int m = F(S32, F(char*, o, 0x5bf8), 0x1b8);
             int has = 1;
             if (!m) has = 0;
             if (has && m == 0x1a) {
@@ -95,17 +137,15 @@ extern "C" void fn_80080F60(char* w, char* o, int a5, int, Vec3f* dirp, int a8, 
         start.y += 0.3f;
     tweaked:;
     }
-    if ((unsigned)(F(int, d, 0) - 0x29) <= 3) {
+    if ((unsigned)(d->type - 0x29) <= 3) {
         float dy = tgt->y - start.y;
-        for (;;) {
-            float g = -F(float, d, 0x3c);
-            if (!(v.y * v.y - (g + g) * dy < 0.0f)) break;
-            v.y += 1.0f;
-        }
+        float h;
+        do {
+            float g = -d->gravity;
+            h = v.y * v.y - (g + g) * dy;
+            if (h < 0.0f) v.y += 1.0f;
+        } while (h < 0.0f);
     }
-    z.x = 0.0f;
-    z.z = 0.0f;
-    z.y = 0.0f;
-    fn_80080810(d, b38, &start, &v, &z, o, w, tgt, extra);
+    fn_80080810(d, &rot, &start, &v, Vec3f(0.0f, 0.0f, 0.0f), o, w, tgt, extra);
     fn_80084C18(w);
 }

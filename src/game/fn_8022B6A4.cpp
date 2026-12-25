@@ -18,8 +18,8 @@ static inline void Release(char* n)
             ((N*)n)->D(2);
             L* l = F(L*, n, 0);
             if (F(int, n, 0xc) == l->head) {
-                l->tail = F(int, n, 4);
-                int p = F(int, n, 4);
+                int p = F(int, n, 4); l->tail = F(int, n, 4);
+                
                 if (p == -1)
                     l->head = 0;
                 else {

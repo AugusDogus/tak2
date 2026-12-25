@@ -1,50 +1,40 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void fn_8027C8FC(char* o, int i)
+struct Buf { char pad[0x24]; S32 stride; S32 pad28; GP(char) data; char pad30[0x10]; S32 normal; };
+struct Mesh { GP(Buf) buf; };
+struct Ref {
+    GP(Mesh) mesh; S32 index;
+    Vec3f& Pos() { return *(Vec3f*)(mesh->buf->data + index * mesh->buf->stride); }
+    Vec3f& Normal() { return *(Vec3f*)(mesh->buf->data + (index * mesh->buf->stride + mesh->buf->normal)); }
+};
+struct Def { char pad[0xc]; U16 front, back; char pad10[9]; U8 flags; char pad1a[2]; };
+struct Defs { S32 pad; GP(Def) defs; };
+struct Inst { GP(Ref) refs; char pad4[0x18]; F32 thickness; S32 pad20; };
+struct Obj { S32 pad; GP(Defs) d; S32 pad8; GP(Inst) inst; };
+extern "C" void fn_8027C8FC(Obj* o, int i)
 {
-    char* ent = F(char*, o, 0xc) + i * 0x24;
-    char* e0 = F(char*, ent, 0);
-    char* C = F(char*, F(char*, e0, 0), 0);
-    int idx = F(int, e0, 4);
-    char* base = F(char*, C, 0x2c);
-    Vec3f* p4 = (Vec3f*)(base + idx * F(int, C, 0x24));
-    Vec3f* p12 = (Vec3f*)(base + (idx * F(int, C, 0x24) + F(int, C, 0x40)));
-    char* pr = e0 + 8;
-    unsigned j = 1;
-    for (; j < F(unsigned short, F(char*, F(char*, o, 4), 4) + i * 0x1c, 0xc); ) {
-        char* a = F(char*, pr, 0);
-        int b = F(int, pr, 4);
-        j++;
-        char* Cc = F(char*, a, 0);
-        F(Vec3f, F(char*, Cc, 0x2c), b * F(int, Cc, 0x24)) = *p4;
-        char* a2 = F(char*, pr, 0);
-        int b2 = F(int, pr, 4);
-        pr += 8;
-        char* C2 = F(char*, a2, 0);
-        F(Vec3f, F(char*, C2, 0x2c), b2 * F(int, C2, 0x24) + F(int, C2, 0x40)) = *p12;
+    Ref* first = o->inst[i].refs;
+    Vec3f* pos = &first->Pos();
+    Vec3f* nrm = &first->Normal();
+    Ref* r = first + 1;
+    unsigned j;
+    for (j = 1; j < o->d->defs[i].front; j++) {
+        r->Pos() = *pos;
+        r->Normal() = *nrm;
+        r++;
     }
-    char* rec = F(char*, F(char*, o, 4), 4) + i * 0x1c;
-    if (F(unsigned short, rec, 0xe)) {
-        Vec3f neg(-p12->x, -p12->y, -p12->z);
-        Vec3f cp = *p4;
-        if (F(unsigned char, F(char*, F(char*, o, 4), 4) + i * 0x1c, 0x19) & 1) {
-            float s = F(float, F(char*, o, 0xc) + i * 0x24, 0x1c);
-            Vec3f t(neg.x * s, neg.y * s, neg.z * s);
-            Vec3f u(cp.x + t.x, cp.y + t.y, cp.z + t.z);
-            Vec3f u2 = u;
-            cp = u;
-        }
-        for (unsigned k = 0; k < F(unsigned short, F(char*, F(char*, o, 4), 4) + i * 0x1c, 0xe); k++) {
-            char* a = F(char*, pr, 0);
-            int b = F(int, pr, 4);
-            char* Cc = F(char*, a, 0);
-            F(Vec3f, F(char*, Cc, 0x2c), b * F(int, Cc, 0x24)) = cp;
-            char* a2 = F(char*, pr, 0);
-            int b2 = F(int, pr, 4);
-            pr += 8;
-            char* C2 = F(char*, a2, 0);
-            F(Vec3f, F(char*, C2, 0x2c), b2 * F(int, C2, 0x24) + F(int, C2, 0x40)) = neg;
+    if (o->d->defs[i].back) {
+        float x = -nrm->x, y = -nrm->y, z = -nrm->z;
+        Vec3f n;
+        n.x = x;
+        n.y = y;
+        n.z = z;
+        Vec3f p = *pos;
+        if (o->d->defs[i].flags & 1) p += n * o->inst[i].thickness;
+        for (j = 0; j < o->d->defs[i].back; j++) {
+            r->Pos() = p;
+            r->Normal() = n;
+            r++;
         }
     }
 }

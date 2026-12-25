@@ -7,19 +7,20 @@ int fn_802AB650(void*, void*);
 void fn_802AB564(void*, void*, int);
 void fn_8023AF58(void*, float);
 
-extern F32 lbl_803471B0[];
 void fn_8020B34C(void*);
 }
 struct RingEnt { GP(char) obj; char pad[0x14]; };
 struct Ring {
     GP(RingEnt) data;
     S32 count;
-    RingEnt& Get(int i) {
-        int n = count;
-        while (i < 0) i += n;
-        while (i >= n) i -= n;
-        return data[i];
+    int Count() const { return count; }
+    int Wrap(int k) const {
+        int c = count;
+        while (k < 0) k += c;
+        while (k >= c) k -= c;
+        return k;
     }
+    RingEnt& Get(int i) const { i = Wrap(i); return data[i]; }
 };
 struct Group { S32 pad; Ring ring; };
 extern "C" Group* fn_800B6220(int);   // find group by id
@@ -37,9 +38,8 @@ extern "C" void fn_8002504C(char* a, void* b) {
     int mode = fn_802AB650(a, b);
     Group* g = fn_800B6220(id);
     if (g) {
-        Ring* r = &g->ring;
-        for (int i = 0; i < r->count; i++) {
-            char* o = r->Get(i).obj;
+        for (int i = 0; i < g->ring.Count(); i++) {
+            char* o = g->ring.Get(i).obj;
             switch (mode) {
             case 0:
                 F(int, o, 0x24c) = mode;
@@ -52,7 +52,7 @@ extern "C" void fn_8002504C(char* a, void* b) {
                 ((Member*)o)->SetHidden(1);
                 break;
             case 2:
-                fn_8023AF58(o, lbl_803471B0[0]);
+                fn_8023AF58(o, 0.0f);
                 break;
             }
         }

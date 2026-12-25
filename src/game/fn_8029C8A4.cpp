@@ -1,65 +1,72 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Vec4 { F32 x, y, z, w; };
+struct Color {
+    U8 r, g, b, a;
+    void Set(const Vec4& v)
+    {
+        r = (int)(v.x * 255.0f);
+        g = (int)(v.y * 255.0f);
+        b = (int)(v.z * 255.0f);
+        a = (int)(v.w * 255.0f);
+    }
+    U32 Word() const { return *(U32*)this; }
+};
+struct Mtx44 {
+    F32 m[4][4];
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+};
+// Vertex buffer with a run-time layout: fields of vertex i live at data + stride * i + offset.
+struct VbDesc { char pad[0x24]; S32 stride; S32 v28; GP(char) data; S32 size; S32 v34; S32 colorOff; char pad2[8]; S32 uvOff; };
+struct VertBuf {
+    GP(VbDesc) d;
+    void SetPos(int i, float x, float y, float z) { F32* p = (F32*)(d->data + d->stride * i); p[0] = x; p[1] = y; p[2] = z; }
+    void SetUV(int i, float u, float v) { F32* p = (F32*)(d->data + (d->stride * i + d->uvOff)); p[0] = u; p[1] = v; }
+    void SetColor(int i, U32 c) { U32* p = (U32*)(d->data + (d->stride * i + d->colorOff)); *p = c; }
+};
+struct Mesh;
+struct O { char pad[0x344]; GP(VertBuf) vb; GP(Mesh) mesh; };
 extern "C" {
-extern const F32 lbl_80383F04[];
-extern const F32 lbl_80383F08[];
-extern const F32 lbl_80383F0C[];
-void fn_8029C6AC(void*);
-void fn_8029D2B0(void*, F32*, U32*);
+void fn_8029C6AC(O*);
+void fn_8029D2B0(O*, Vec4*, U32*);
 int fn_802B85E0(void);
-void fn_802BDD70(void*, int, int, int, int, int, int, int);
-void fn_802C0C7C(void*);
-void fn_802C0E3C(void*);
+void fn_802BDD70(Mesh*, int, S16, int, int, int, int, int);
+void fn_802C0C7C(VertBuf*);
+void fn_802C0E3C(VertBuf*);
 void fn_802B1920(int, int);
-void fn_802BE39C(void*, F32*, F32*, F32*, int);
+void fn_802BE39C(Mesh*, Mtx44*, Mtx44*, Mtx44*, int);
 }
-// out a2=4 a3=1
-extern "C" void fn_8029C8A4(char* o)
+extern "C" void fn_8029C8A4(O* o)
 {
-    float col[4];
-    unsigned flags;
-    unsigned char b[4];
-    float m[16];
+    Vec4 col;
+    U32 flags;
     fn_8029C6AC(o);
-    fn_8029D2B0(o, col, &flags);
-    unsigned md = flags & 3;
-    int k;
-    if (md == 1)
-        k = 8;
-    else if (md == 2)
-        k = 9;
-    else
-        k = 1;
-    void* h = F(void*, o, 0x348);
-    fn_802BDD70(h, 0, (short)fn_802B85E0(), 1, 0, 0, 0, k);
-    b[0] = (int)(col[0] * lbl_80383F04[0]);
-    b[1] = (int)(col[1] * lbl_80383F04[0]);
-    b[2] = (int)(col[2] * lbl_80383F04[0]);
-    b[3] = (int)(col[3] * lbl_80383F04[0]);
-    unsigned c = *(U32*)b;
-    fn_802C0C7C(F(void*, o, 0x344));
-    F(unsigned, F(char*, F(GP(char)*, F(char*, o, 0x344), 0), 0x2c), F(int, F(char*, F(char*, o, 0x344), 0), 0x38)) = c;
-    {
-        char* P = F(char*, F(char*, o, 0x344), 0);
-        F(unsigned, F(char*, P, 0x2c), F(int, P, 0x24) + F(int, P, 0x38)) = c;
-    }
-    {
-        char* P = F(char*, F(char*, o, 0x344), 0);
-        F(unsigned, F(char*, P, 0x2c), F(int, P, 0x24) * 2 + F(int, P, 0x38)) = c;
-    }
-    {
-        char* P = F(char*, F(char*, o, 0x344), 0);
-        F(unsigned, F(char*, P, 0x2c), F(int, P, 0x24) * 3 + F(int, P, 0x38)) = c;
-    }
-    fn_802C0E3C(F(void*, o, 0x344));
-    float A = lbl_80383F0C[0];
-    float B = lbl_80383F08[0];
-    for (int i = 0; i < 16; i++)
-        m[i] = (i % 5 == 0) ? B : A;
+    fn_8029D2B0(o, &col, &flags);
+    int blend;
+    switch (flags & 3) {
+    case 1: blend = 8; break;
+    case 2: blend = 9; break;
+case 0: blend = 1; break; case 3: blend = 1; break; default: blend = 1; break;    }
+    fn_802BDD70(o->mesh, 0, fn_802B85E0(), 1, 0, 0, 0, blend);
+    Color rgba;
+    rgba.Set(col);
+U32 c = rgba.Word();    fn_802C0C7C(o->vb);
+    o->vb->SetColor(0, c);
+    o->vb->SetColor(1, c);
+    o->vb->SetColor(2, c);
+    o->vb->SetColor(3, c);
+    fn_802C0E3C(o->vb);
+    Mtx44 m;
+    m.SetIdentity();
     fn_802B1920(0x17, 0);
     fn_802B1920(6, 0);
     fn_802B1920(5, 0);
-    fn_802BE39C(F(void*, o, 0x348), m, m, m, 0);
+    fn_802BE39C(o->mesh, &m, &m, &m, 0);
     fn_802B1920(6, 1);
     fn_802B1920(0x17, 1);
     fn_802B1920(5, 1);

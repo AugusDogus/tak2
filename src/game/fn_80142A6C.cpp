@@ -34,94 +34,96 @@
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92105bc4=0x92110000,0x92105bf8=0x92200000,0x922001a4=0x92210000,a1+0x78=0x92300000,0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=2,0x9212000c=0x92130000,0x92130028=0,0x9213002c=0x7e001000,0x92110080=0x92120000,0x922001b0=1,0x922100d0=0x40,0x921064d8=0,0x80399488=0x80,0x9230060c=1,0x9230044c=0x447a0000 PPC_RET=V@7e001000=0xa
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92105bc4=0x92110000,0x92105bf8=0x92200000,0x922001a4=0x92210000,a1+0x78=0x92300000,0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=2,0x9212000c=0x92130000,0x92130028=0,0x9213002c=0x7e001000,0x92110080=0x92120000,0x922001b0=1,0x922100d0=0x20,0x921064d8=0x92400000,0x80399488=0,0x9230060c=1,0x9230044c=0x45000000 PPC_RET=V@7e001000=0xa PPC_FEWVALS=3
 // ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92105bc4=0x92110000,0x92105bf8=0x92200000,0x922001a4=0x92210000,a1+0x78=0x92300000,0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=2,0x9212000c=0x92130000,0x92130028=0,0x9213002c=0x7e001000,0x92110080=0x92120000,0x922001b0=1,0x922100d0=0x40,0x921064d8=0x92400000,0x80399488=0x80,0x9230060c=0,0x9230044c=0x45000000 PPC_RET=V@7e001000=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
 #include "game/vtab.h"
-extern "C" {
-extern GP(char) lbl_80404F64;               // game globals
-extern GP(char) lbl_80404EDC;               // HUD
-extern char lbl_80399440[];              // level table (0x34-byte entries, flags at +0x20)
-extern char lbl_803D5340[];              // message hub
-void fn_8005559C(char*, int, int, float);       // HUD prompt
-void fn_800FE714(void*, int, float, float);
-void fn_800FE834(char*, int, float);
-void fn_8011BDD8(char*, int);
-void fn_8011E364(F32* out, char* src);   // out a1=3
-void fn_8011E644(char*);
-void fn_80144698(char*);
-void fn_80145AE4(char*);
-void fn_801CA6EC(void*, int, void*, void*, void*);     // post a message
-char* fn_8021467C(void*, int);
-void fn_80250BD4(void*, void*);
-}
 struct Cam { char pad[0xc]; VS4(a) virtual int Mode(); };
+struct CamMode { char p0[0x160]; F32 dist, height; };
+struct CamMgr {
+    char p0[0x70]; char set[0x10]; GP(Cam) cur;
+    int Mode() { int id; if (!cur) id = 0; else id = cur->Mode(); return id; }
+};
+struct Vel : Vec3f { void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
+struct Item { S32 flags; char p4[0xcc]; };
+struct ZV : Vec3f { ZV() { x = 0.0f; y = 0.0f; z = 0.0f; } };
+struct Items { char p0[0x1a4]; GP(Item) items; char p1a8[8]; S32 cur; };
 struct Obj { char pad[0x30]; VS8(a) VS3(b) virtual void S11(int); };
+struct ObjV : Obj { Vec3f pos; };
+struct Drive { char p0[0x40]; F32 top; };
+struct Veh { char p0[0x10c]; U32 flags; char p110[0x40c - 0x110]; Drive drive; char p450[0x60c - 0x450]; S32 weapon; };
+struct Pl {
+    char p0[0x28]; GP(Veh) ride; char p2c[0x44]; Vel vel; char p7c[0x5bc4 - 0x7c]; GP(CamMgr) cam; char p5bc8[0x30];
+    GP(Items) inv; char aim[0x3a8]; Vec3f aimVel; char p5fb0[0x10]; S32 aiming; char p5fc4[0x64d8 - 0x5fc4]; GP(ObjV) held;
+    void SetAimVel(Vec3f v) { aimVel = v; }
+    void Ride(Veh* v) { ride = v; if (v) v->flags |= 0x10000; }
+};
+struct St { GP(Pl) pl; char p4[0x74]; GP(Veh) next; GP(Veh) veh; char p80[8]; F32 top, dist, height; char p94[0x50]; char gun[4]; };
+struct Level { S32 f0, id; };
+struct Globs { char p0[0x3a0]; GP(Level) level; };
+struct LevelRow { S32 flags; char p4[0x30]; };
+struct LevelTable { char p0[0x20]; LevelRow rows[1]; };
+extern "C" {
+extern GP(Globs) lbl_80404F64;               // game globals
+extern GP(char) lbl_80404EDC;               // HUD
+extern LevelTable lbl_80399440;              // level table (0x34-byte entries, flags at +0x20)
+extern char lbl_803D5340[];              // message hub
+int fn_8005559C(char*, int, int, float);       // HUD prompt
+void fn_800FE714(void*, int, float, float);
+int fn_800FE834(CamMode*, int, float);
+int fn_8011BDD8(Items*, int);
+Vec3f fn_8011E364(char* src);
+int fn_8011E644(char*);
+int fn_80144698(St*);
+int fn_80145AE4(char*);
+void fn_801CA6EC(void*, int, void*, void*, void*);     // post a message
+CamMode* fn_8021467C(void*, int);
+int fn_80250BD4(void*, void*);
+}
 // Entering the "driving a vehicle" state of a player component (s; *s = player, vehicle s+0x78): the chase camera's
 // two distances are saved (s+0x8c, s+0x90) and set for the vehicle, the player is attached to the vehicle and stops,
 // the vehicle's top speed (vehicle+0x40c -> +0x40, saved in s+0x88) is raised to at least 1500 and its rider bit
 // 0x10000 set; a held item is dropped (item flag 0x20) or its carried object put down (0x40); the HUD prompt 10/11
 // (vehicle with or without a weapon, +0x60c) shows outside flag-0x80 levels; message 0x8010a. Returns s+0xe4.
-extern "C" char* fn_80142A6C(char* s)
+extern "C" char* fn_80142A6C(St* s)
 {
-    char* cm = F(GP(char), F(GP(char), s, 0), 0x5bc4);
-    Cam* cam = F(GP(Cam), cm, 0x80);
-    int mode = cam == 0 ? 0 : cam->Mode();
-    if (mode == 0xa) {
-        char* c = fn_8021467C(cm + 0x70, 0xa);
-        F(F32, s, 0x8c) = F(F32, c, 0x160);
-        F(F32, s, 0x90) = F(F32, c, 0x164);
+    CamMgr* cm = s->pl->cam;
+    if (cm->Mode() == 0xa) {
+        CamMode* c = fn_8021467C(cm->set, 0xa);
+        s->dist = c->dist;
+        s->height = c->height;
         fn_800FE714(c, 0, -3.5f, 1.0f);
         fn_800FE834(c, 0, 1.850000023841858f);
     }
-    F(U32, s, 0x7c) = F(U32, s, 0x78);
-    fn_80250BD4(F(GP(void), s, 0), F(GP(void), s, 0x78));
+    s->veh = s->next;
+    fn_80250BD4(s->pl, s->veh);
     fn_80144698(s);
-    char* pl = F(GP(char), s, 0);
-    F(F32, pl, 0x70) = 0.0f;
-    F(F32, pl, 0x78) = 0.0f;
-    F(F32, pl, 0x74) = 0.0f;
-    char* q = F(GP(char), s, 0x7c) + 0x40c;
-    float top = F(F32, q, 0x40);
-    F(F32, s, 0x88) = top;
-    if (!OGe(top, 1500.0f))
-        F(F32, q, 0x40) = 1500.0f;
-    fn_80145AE4(s + 0xe4);
-    char* veh = F(GP(char), s, 0x7c);
-    F(GP(char), F(GP(char), s, 0), 0x28) = veh;
-    if (veh != 0)
-        F(U32, veh, 0x10c) = F(U32, veh, 0x10c) | 0x10000;
-    pl = F(GP(char), s, 0);
-    char* w = F(GP(char), pl, 0x5bf8);
-    int item = F(S32, w, 0x1b0);
-    if (item != 0) {
-        int fl = F(S32, F(GP(char), w, 0x1a4), item * 0xd0);
+    s->pl->vel.Zero();
+    Drive* d = &s->veh->drive;
+    float top = d->top;
+    s->top = top;
+    if (!(top >= 1500.0f)) d->top = 1500.0f;
+    fn_80145AE4(s->gun);
+    s->pl->Ride(s->veh);
+    Items* inv = s->pl->inv;
+    if (inv->cur) {
+        int fl = inv->items[inv->cur].flags;
         if (fl & 0x20) {
-            F(F32, pl, 0x5fa4) = 0.0f;
-            F(F32, pl, 0x5fac) = 0.0f;
-            F(F32, pl, 0x5fa8) = 0.0f;
-            F(S32, F(GP(char), s, 0), 0x5fc0) = 0;
-            fn_8011E644(F(GP(char), s, 0) + 0x5bfc);
+            { Vec3f z(0.0f, 0.0f, 0.0f); s->pl->SetAimVel(z); }
+            s->pl->aiming = 0;
+            fn_8011E644(s->pl->aim);
         } else if (fl & 0x40) {
-            char* h = F(GP(char), pl, 0x64d8);
-            if (h != 0) {
-                PORT_TEMP0(F32, at[3]);
-                fn_8011E364(at, pl + 0x5bfc);
-                F(F32, h, 0x34) = at[0];
-                F(F32, h, 0x3c) = at[2];
-                F(F32, h, 0x38) = at[1];
-                F(GP(Obj), F(GP(char), s, 0), 0x64d8)->S11(0);
+            ObjV* h = s->pl->held;
+            if (h) {
+                Vec3f& d = h->pos; d = fn_8011E364(s->pl->aim);
+                s->pl->held->S11(0);
             }
-            fn_8011BDD8(F(GP(char), F(GP(char), s, 0), 0x5bf8), 0);
+            fn_8011BDD8(s->pl->inv, 0);
         }
     }
-    if (!(F(S32, lbl_80399440 + 0x20, F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) * 0x34) & 0x80)) {
-        if (F(S32, F(GP(char), s, 0x7c), 0x60c) != 0)
-            fn_8005559C(lbl_80404EDC + 0x516c, 0xa, 0, 0.0f);
-        else
-            fn_8005559C(lbl_80404EDC + 0x516c, 0xb, 0, 0.0f);
+    if (!(lbl_80399440.rows[lbl_80404F64->level->id].flags & 0x80)) {
+        if (s->veh->weapon) fn_8005559C(lbl_80404EDC + 0x516c, 0xa, 0, 0.0f);
+        else fn_8005559C(lbl_80404EDC + 0x516c, 0xb, 0, 0.0f);
     }
-    fn_801CA6EC(lbl_803D5340, 0x8010a, 0, F(GP(void), s, 0), 0);
-    return s + 0xe4;
+    fn_801CA6EC(lbl_803D5340, 0x8010a, 0, s->pl, 0);
+    return s->gun;
 }

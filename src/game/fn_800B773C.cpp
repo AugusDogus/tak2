@@ -1,11 +1,26 @@
 #include "port/types.h"
-extern "C" F32 lbl_8035BFC8[];
-extern "C" F32 lbl_8035BFCC[];
+#include "math/vec.h"
 extern "C" F32 lbl_803D527C[];
-extern "C" char lbl_8035BE84[];
-extern "C" char lbl_8035BFBC[];
-extern "C" void fn_801E8AE8(char*, float);
-extern "C" int fn_8028D774(char*, char*, int, int, int, int, float, float, float, float, int, int, int, int);
+extern "C" int fn_801E8AE8(char*, float);
+extern "C" int fn_8028D774(const char* name, Vec3f* pos, Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
 extern "C" int fn_8023B8C8(char*, int, int, int, int);
-extern "C" void fn_801C0BFC(char*, char*, int);
-extern "C" int fn_800B773C(char* p, char* a, int b) { int s = PORT_F(S32, p, 0x824); if (s) return 1; float k = lbl_8035BFC8[0]; int one = 1; PORT_F(S32, p, 0xa28) = one; PORT_F(F32, p, 0xa34) = k; PORT_F(S32, p, 0xa24) = one; PORT_F(S32, p, 0xa20) = s; PORT_F(F32, p, 0xa30) = PORT_F(F32, p, 0x91c); fn_801E8AE8(p, k); fn_8028D774(lbl_8035BE84, a, b, 0, 0, 0, k, lbl_8035BFCC[0], lbl_8035BFCC[0], lbl_8035BFCC[0], 0, -1, s, s); fn_8023B8C8(p, 0xa00, 1, 0, 0); fn_801C0BFC(lbl_8035BFBC, p + 0x34, 0); PORT_F(S32, p, 0x960) = one; PORT_F(F32, p, 0x964) = lbl_803D527C[0]; return 1; }
+extern "C" int fn_801C0BFC(const char*, Vec3f*, int);
+struct S { char p0[0x824]; S32 kind; char p828[0x91c-0x828]; F32 f91c; char p920[0x960-0x920]; S32 f960; F32 f964; char p968[0xa20-0x968]; S32 fa20, fa24, fa28, fa2c; F32 fa30, fa34; };
+extern "C" int fn_800B773C(S* p, Vec3f* a, Vec3f* b)
+{
+    if (p->kind != 0) return 1;
+    if (p->kind == 0) {   // redundant test: keeps the early return a separate block, as in retail
+    p->fa28 = 1;
+    p->fa30 = p->f91c;
+    p->fa34 = 0.0f;
+    p->fa24 = 1;
+    p->fa20 = 0;
+    fn_801E8AE8((char*)p, 0.0f);
+    fn_8028D774("rhino_hit", a, b, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    fn_8023B8C8((char*)p, 0xa00, 1, 0, 0);
+    fn_801C0BFC("Shield_Hit", (Vec3f*)((char*)p + 0x34), 0);
+    p->f960 = 1;
+    p->f964 = lbl_803D527C[0];
+    return 1;
+    }
+}

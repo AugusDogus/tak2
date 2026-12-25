@@ -1,15 +1,15 @@
 #include "port/types.h"
-extern "C" const float lbl_803841C0[];
-struct T { char pad[0x38]; S32 f38; };
-struct Ob { char pad[8]; unsigned char b8; char pad2[7]; S32 c10; char pad3[0x8]; GP(T) p1c; char pad4[0x10]; GP(U32) p30; };
-extern "C" int fn_802A6BF4(char* o, int k, S32* cnt, int u1, int u2) {
-    GP(Ob)* tb = (GP(Ob)*)(o + 0xf0);
-    Ob* e = tb[k];
-    if (e) { if (e->p1c->f38) *cnt = *cnt + 4; }
-    unsigned char b = e->b8;
-    e->b8 = b - 1;
-    unsigned v = e->p30[(signed char)b];
-    Ob* e2 = tb[k];
-    e2->c10 = (int)((float)v * lbl_803841C0[0]);
+struct Defs { char a[0x20]; S32 base; char b[0x14]; S32 v38; };
+struct Thread {
+    char a[8]; S8 n; S8 b9; U16 h0a; U32 vc; S32 v10; S32 v14; S32 v18; GP(Defs) q; char d[0x10]; GP(U32) st; GP(U8) ty;
+    unsigned Pop() { return st[n--]; }
+};
+struct O { char a[0xf0]; GP(Thread) s[4]; };
+extern "C" int fn_802A6BF4(O* o, int i, S32* pc)
+{
+    Thread* s = o->s[i];
+    if (s && s->q->v38) *pc = *pc + 4;
+    unsigned v = s->Pop();
+    o->s[i]->v10 = (int)((float)v * 10.000001f);
     return 1;
 }

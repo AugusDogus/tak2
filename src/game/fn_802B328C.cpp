@@ -9,11 +9,59 @@ struct RenderMode {
     unsigned char sample[12][2];         // +0x1a
     unsigned char vfilter[7];            // +0x32
 };
-struct Node { GP(Node) next; GP(Node) prev; GP(char) data; };
-struct Node2 { GP(Node2) prev; GP(Node2) next; GP(char) bufs[0x64]; S32 nBufs; };   // nBufs at +0x198
-struct List { GP(Node) head; GP(Node) tail; S32 owns; S32 count; };
-struct List2 { GP(Node2) head; GP(Node2) tail; S32 owns; S32 count; };
-struct FrameLists { List a; List2 b; S32 x20; };
+extern "C" void fn_801BAC74(char*);      // free
+struct Node {
+    GP(Node) next; GP(Node) prev; GP(char) data;
+#ifdef TAK2_HOST
+    void operator delete(void* p) { port_free(p, 0); }
+#endif
+    ~Node() { fn_801BAC74(data); }
+};
+struct Node2 {
+    GP(Node2) prev; GP(Node2) next; GP(char) bufs[100]; S32 nBufs;   // nBufs at +0x198
+#ifdef TAK2_HOST
+    void operator delete(void* p) { port_free(p, 0); }
+#endif
+    ~Node2() { for (int i = 0; i < nBufs; i++) fn_801BAC74(bufs[i]); }
+};
+struct List {
+    GP(Node) head; GP(Node) tail; S32 owns; S32 count;
+    void RemoveHead()
+    {
+        Node* n = head;
+        head = n->next;
+        if (tail == n) tail = n->prev;
+        else n->next->prev = n->prev;
+        if (owns) delete n;
+        else {
+            n->prev = 0;
+            n->next = 0;
+        }
+        count--;
+    }
+    void Clear() { while (head) RemoveHead(); }
+};
+struct List2 {
+    GP(Node2) head; GP(Node2) tail; S32 owns; S32 count;
+    void RemoveHead()
+    {
+        Node2* n = head;
+        head = n->next;
+        if (tail == n) tail = n->prev;
+        else n->next->prev = n->prev;
+        if (owns) delete n;
+        else {
+            n->prev = 0;
+            n->next = 0;
+        }
+        count--;
+    }
+    void Clear() { while (head) RemoveHead(); }
+};
+struct FrameLists {
+    List a; List2 b; S32 x20;
+    void Clear() { a.Clear(); b.Clear(); x20 = 0; }
+};
 struct Fades { char pad[0x60]; unsigned char vsyncs; };
 extern "C" {
 extern GP(RenderMode) lbl_803A93D0[];       // current render mode
@@ -42,7 +90,7 @@ void fn_8032013C(void);                  // GXFlush
 void fn_80320474(unsigned short);        // GXSetDrawSync
 void fn_8031E88C(void*, GP(char)*, GP(char)*); // GXGetFifoPtrs  // out a2=1 a3=1
 void fn_80320C3C(unsigned short, unsigned short, unsigned short, unsigned short);   // GXSetDispCopySrc
-void fn_80320D34(unsigned short, unsigned short);   // GXSetDispCopyDst
+int fn_80320D34(unsigned short, unsigned short);   // GXSetDispCopyDst
 void fn_80320F14(float);                 // GXSetDispCopyYScale
 void fn_80321058(unsigned char, unsigned char (*)[2], int, unsigned char*);   // GXSetCopyFilter
 void fn_80321274(char*, int);            // GXCopyDisp
@@ -52,19 +100,20 @@ int OSReport(const char*, ...);
 void fn_802B3CE0(void);
 int fn_8031EC80(void);                   // overflow count
 void fn_8031EC88(void);
-void fn_801BAC74(char*);                 // free
 void fn_801BB9E0(void*);                 // operator delete
 void VIWaitForRetrace(void);
 void fn_802B39F0(void);
 void fn_8031E968(char*);
 }
-static inline void CopyToXfb(RenderMode* rm, char* xfb)
+static inline void CopyToXfb(RenderMode* rm, int buf)
 {
     fn_80320C3C(0, 0, rm->fbWidth, rm->efbHeight);
     fn_80320D34(rm->fbWidth, rm->xfbHeight);
     fn_80320F14((float)rm->xfbHeight / (float)rm->efbHeight);
     fn_80321058(rm->aa, rm->sample, 1, rm->vfilter);
-    fn_80321274(xfb, 0);
+    int off = buf * 4;
+    char* xfbs = (char*)lbl_80406094;
+    fn_80321274(*(GP(char)*)(xfbs + off), 0);
     fn_8032013C();
 }
 // End the frame: wait for the GPU (reporting and stopping on a hang), copy the frame to the
@@ -85,7 +134,7 @@ extern "C" int fn_802B328C(int late)
     char* rd;
     char* wr;
     fn_8031E88C(lbl_803A93CC[0], &rd, &wr);
-    if (!late) CopyToXfb(rm, lbl_80406094[buf]);
+    if (!late) CopyToXfb(rm, buf);
     else lbl_8040609E = token;
     unsigned start = lbl_80405864;
     while (fn_80320528() != lbl_8040609E) {
@@ -114,39 +163,7 @@ extern "C" int fn_802B328C(int late)
     fn_801BCE44(1);
     FrameLists* L = lbl_80405868;
     if (L) {
-        while (L->a.head) {
-            Node* n = L->a.head;
-            L->a.head = n->next;
-            if (L->a.tail == n) L->a.tail = n->prev;
-            else n->next->prev = n->prev;
-            if (L->a.owns) {
-                if (n) {
-                    fn_801BAC74(n->data);
-                    fn_801BB9E0(n);
-                }
-            } else {
-                n->next = 0;
-                n->prev = 0;
-            }
-            L->a.count--;
-        }
-        while (L->b.head) {
-            Node2* n = L->b.head;
-            L->b.head = n->next;
-            if (L->b.tail == n) L->b.tail = n->prev;
-            else n->next->prev = n->prev;
-            if (L->b.owns) {
-                if (n) {
-                    for (int i = 0; i < n->nBufs; i++) fn_801BAC74(n->bufs[i]);
-                    fn_801BB9E0(n);
-                }
-            } else {
-                n->next = 0;
-                n->prev = 0;
-            }
-            L->b.count--;
-        }
-        L->x20 = 0;
+        L->Clear();
     }
     fn_801BCD70(2);
     if (lbl_803D6BE0.vsyncs) {
@@ -154,7 +171,7 @@ extern "C" int fn_802B328C(int late)
         lbl_804060A0 = 0;
     }
     fn_801BCE44(2);
-    if (late) CopyToXfb(rm, lbl_80406094[buf]);
+    if (late) CopyToXfb(rm, buf);
     FrameLists* cur = lbl_8040586C;
     FrameLists* other = lbl_804060A4;
     lbl_80405868 = cur;

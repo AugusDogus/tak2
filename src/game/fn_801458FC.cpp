@@ -1,31 +1,41 @@
 // ppcdiff-run: --sane
 // ppcdiff-run: PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-struct Pmf { U32 w[2]; };                 // a g++ 2.95 pointer to member (delta/index, function)
-extern "C" {
-extern char lbl_8036E278[];               // vtable of this component
-extern char lbl_8036E380[], lbl_8036E368[];   // vtables of the two event handler kinds
-extern Pmf lbl_803631F8[], lbl_80363200[], lbl_80363208[], lbl_80363210[], lbl_80363218[], lbl_80363220[], lbl_80363228[];
-void fn_80119EA8(char*);                  // state block constructor
-}
-struct Handler { GP(char) vt; GP(char) self; Pmf method; };
-static inline void Bind(Handler* h, char* vt, char* self, const Pmf* m) { Pmf t = *m; h->vt = vt; h->method = t; h->self = self; }
+extern "C" char lbl_8036E278[];               // vtable of this component
+extern "C" char lbl_8036E380[], lbl_8036E368[];   // vtables of the two event handler kinds
+struct State;
+typedef void (State::*Method)();
+struct Timers { char d[0xe8]; Timers* Init() asm("fn_80119EA8"); };
+// functors bound to a member function of the state; the two classes differ only in their vtable
+struct Functor { GP(char) vt; GP(State) owner; Method fn; };
+struct FunctorA : Functor { void Init(State* o, Method f) { vt = lbl_8036E380; owner = o; fn = f; } };
+struct FunctorB : Functor { void Init(State* o, Method f) { vt = lbl_8036E368; owner = o; fn = f; } };
+struct State {
+    S32 avatar; GP(char) vt; S32 f8; S32 id; Timers timers;
+    FunctorA on0, on1, on2, on3; FunctorB on4; FunctorA on5, on6; S32 p168[2]; S32 x170;
+    void M0() asm("fn_80145D90");
+    void M1() asm("fn_80145D9C");
+    void M2() asm("fn_801825BC");
+    void M3() asm("fn_80145DC4");
+    void M4() asm("fn_80146380");
+    void M5() asm("fn_80145DFC");
+    void M6() asm("fn_80145E00");
+};
 // Constructor of a component (owner at +0, id at +0xc): sets its vtable, constructs the state block at +0x10 and
 // binds the seven event handlers at +0xf8..+0x158 (16 bytes each: vtable, self, method) to this; +0x170 cleared.
-extern "C" char* fn_801458FC(char* s, char* owner, S32 id)
+extern "C" State* fn_801458FC(State* p, S32 owner, S32 id)
 {
-    F(GP(char), s, 0) = owner;
-    F(GP(char), s, 4) = lbl_8036E278;
-    F(S32, s, 0xc) = id;
-    fn_80119EA8(s + 0x10);
-    Bind((Handler*)(s + 0xf8), lbl_8036E380, s, lbl_803631F8);
-    Bind((Handler*)(s + 0x108), lbl_8036E380, s, lbl_80363200);
-    Bind((Handler*)(s + 0x118), lbl_8036E380, s, lbl_80363208);
-    Bind((Handler*)(s + 0x128), lbl_8036E380, s, lbl_80363210);
-    Bind((Handler*)(s + 0x138), lbl_8036E368, s, lbl_80363218);
-    Bind((Handler*)(s + 0x148), lbl_8036E380, s, lbl_80363220);
-    Bind((Handler*)(s + 0x158), lbl_8036E380, s, lbl_80363228);
-    F(S32, s, 0x170) = 0;
-    return s;
+    p->avatar = owner;
+    p->vt = lbl_8036E278;
+    p->id = id;
+    p->timers.Init();
+    p->on0.Init(p, &State::M0);
+    p->on1.Init(p, &State::M1);
+    p->on2.Init(p, &State::M2);
+    p->on3.Init(p, &State::M3);
+    p->on4.Init(p, &State::M4);
+    p->on5.Init(p, &State::M5);
+    p->on6.Init(p, &State::M6);
+    p->x170 = 0;
+    return p;
 }

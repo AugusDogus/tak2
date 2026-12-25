@@ -12,8 +12,9 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-extern U32 lbl_803C5E8C[2];              // class id / mask
-extern U32 lbl_803C5D5C[2];              // class id / mask (hazard)
+struct TypeId { U32 value, mask; };
+extern TypeId lbl_803C5E8C[];              // class id / mask
+extern TypeId lbl_803C5D5C[];              // class id / mask (hazard)
 void fn_800B5FAC(char*);
 int fn_800B6218(char*);
 void fn_800B65C8(char*, int);            // set state
@@ -32,8 +33,10 @@ int fn_800B783C(char*, char*);
 // special reactions are tried in order (block, dodge, attacker-class and hazard handlers, parry), and if none
 // takes it and it is not immune the creature lets go (state 9), is hurt and goes to state 4 / action 0.
 // Always returns 1.
+static inline int IsType(char* o, TypeId* t) { return (F(U32, o, 0) & t->mask) == t->value; }
 extern "C" int fn_800B4BC4(char* s, char* from, char* kind, Vec3f* dir, Vec3f* at)
 {
+    Vec3f unused;
     fn_800B6BC8(s, from, at, dir, kind);
     if (F(S32, s, 0x8f0) != 0) return 1;
     if (F(S32, s, 0xa50) == 0x54 && F(S32, s, 0x928) != 5 && F(S32, s, 0x928) != 6) {
@@ -45,10 +48,10 @@ extern "C" int fn_800B4BC4(char* s, char* from, char* kind, Vec3f* dir, Vec3f* a
     }
     if (fn_800B6DB0(s) != 0) return 1;
     if (fn_800B6F84(s) != 0) return 1;
-    if ((F(U32, from, 0) & lbl_803C5E8C[1]) == lbl_803C5E8C[0]) {
+    if (IsType(from, lbl_803C5E8C)) {
         if (fn_800B783C(s, from) != 0) return 1;
     }
-    if ((F(U32, from, 0) & lbl_803C5D5C[1]) == lbl_803C5D5C[0]) {
+    if (IsType(from, lbl_803C5D5C)) {
         if (fn_800B7044(s) != 0) return 1;
     }
     if (fn_800B6218(s) != 0) {

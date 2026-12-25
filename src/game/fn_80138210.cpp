@@ -40,19 +40,14 @@ static inline float WrapPi(float a) {
     while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
-static inline float Atan2(float y, float x) {
-    float z = 0.0f;
-    if (x == z) {
-        if (y == z) return z;
-        if (y > z) return lbl_80406F68 * 0.5f;
-        return -lbl_80406F68 * 0.5f;
-    }
-    return fn_8018C24C(y, x);
-}
+static inline float Max(float a, float b) { if (a > b) return a; return b; }
+static inline float Yaw(const Vec3f& v) { float x = v.x, z = v.z; if (z == 0.0f) { if (x == 0.0f) return 0.0f; if (x > 0.0f) return lbl_80406F68 * 0.5f; return -lbl_80406F68 * 0.5f; } return fn_8018C24C(x, z); }
 #define G F(char*, p, 0)
 
+struct Pl { char p0[0x64]; Vec3f vel; char p70[0x224 - 0x70]; F32 f224; };
+struct Own { GP(Pl) pl; };
 // Move the player by stick input `dir` scaled by `a`, turning to face the motion (mode = move kind).
-extern "C" void fn_80138210(char* p, int unused, Vec3f* dir, int mode, float a, float b) {
+extern "C" void fn_80138210(char* p, int unused, Vec3f* dir, float a, float b, int mode) {
     if (F(Ctl*, p, 0x638)->s24() != 0) return;
     if (fn_8013D230(p) == 1) return;
     if (fn_8013D230(p) == 2) fn_8015C4DC(p + 0xac8);
@@ -77,27 +72,24 @@ extern "C" void fn_80138210(char* p, int unused, Vec3f* dir, int mode, float a, 
     F(float, G, 0x224) = 0.5f;
     Vec3f v = Neg(*dir);
     v *= a;
+    Vec3f& r = v;
     if (F(int, p, 0x2824) != 0) {
-        if (mode == 0x1c || mode == 0x37) {
-            v.y = 0.0f;
-        } else {
-            float c = a * 0.3f;
-            float y = v.y;
-            if (y <= c) y = c;
-            v.y = y;
-        }
+        if (mode == 0x1c || mode == 0x37) r.y = 0.0f;
+        else r.y = Max(r.y, a * 0.3f);
     }
     int turned = 0;
     if (a > 5.0f) {
-        F(Vec3f, G, 0x64) += v;
-        float ang = Atan2(v.x, v.z);
+        ((Own*)p)->pl->vel += v;
+        float ang = Yaw(v);
         float d = F(float, G, 0x36c) - ang;
-        if (d > 1000.0f || d < -1000.0f) d = 0.0f;
-        d = WrapPi(d);
+        if (d > 1000.0f || !(d >= -1000.0f)) d = 0.0f;
+        while (d < -lbl_80406F68) d += lbl_80406F6C;
+        while (d > lbl_80406F68) d -= lbl_80406F6C;
         if (fabsf(d) > lbl_80406F70) {
             ang = ang + lbl_80406F68;
-            if (ang > 1000.0f || ang < -1000.0f) ang = 0.0f;
-            ang = WrapPi(ang);
+            if (ang > 1000.0f || !(ang >= -1000.0f)) ang = 0.0f;
+        while (ang < -lbl_80406F68) ang += lbl_80406F6C;
+        while (ang > lbl_80406F68) ang -= lbl_80406F6C;
             turned = 1;
         }
         F(float, G, 0x36c) = ang;
@@ -106,8 +98,8 @@ extern "C" void fn_80138210(char* p, int unused, Vec3f* dir, int mode, float a, 
     if (a > 5.0f) {
         if (fn_8013D230(p) != 6) {
             fn_80130B38(p);
-            F(int, p, 0x2964) = turned ^ 1;
             F(int, p, 0x2960) = 1;
+            F(int, p, 0x2964) = turned ^ 1;
         }
     } else {
         if (fn_8013D230(p) == 6) fn_80130734(p);

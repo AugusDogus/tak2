@@ -8,4 +8,27 @@
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 static inline float Clamp(float v, float lo, float hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }
-extern "C" void fn_80308274(char* p, int x, int y, char* e, char* cfg, F32* out) { char* m = PORT_F(GP(char), p, 0xac); float v = PORT_F(F32, e, 0xd0) + PORT_F(F32, PORT_F(GP(char), m, 0x2c) + (x + y * PORT_F(S32, p, 0x94)) * PORT_F(S32, m, 0x24), 8); int k = PORT_F(S32, cfg, 0); float c, lo; if (k == 3) { lo = PORT_F(F32, cfg, 0x48); c = Clamp(v, lo, PORT_F(F32, cfg, 0x4c)); } else if (k == 4) { lo = PORT_F(F32, cfg, 0x48); c = Clamp(-v, lo, PORT_F(F32, cfg, 0x4c)); } else { lo = PORT_F(F32, cfg, 0x48); if (k == 5) c = Clamp(__builtin_fabsf(v), lo, PORT_F(F32, cfg, 0x4c)); } float r = (c - lo) * PORT_F(F32, cfg, 0x50); out[1] = r; out[0] = r; }
+struct Cfg { S32 mode; char p4[0x44]; F32 lo, hi, scale; };
+struct Cell { char p0[8]; F32 height; };
+struct Grid { char p0[0x24]; S32 stride; char p28[4]; GP(char) data; };
+struct Map {
+    char p0[0x94];
+    S32 cols;
+    char p98[0x14];
+    GP(Grid) grid;
+    Cell* At(int x, int y) { return (Cell*)(grid->data + (x + y * cols) * grid->stride); }
+};
+struct Obj { char p0[0xd0]; F32 y; };
+struct Vec2 { F32 x, y; };
+extern "C" void fn_80308274(Map* p, int x, int y, Obj* e, Cfg* cfg, Vec2* out)
+{
+    float v = e->y + p->At(x, y)->height;
+    float c;
+    if (cfg->mode == 3)
+        c = Clamp(v, cfg->lo, cfg->hi);
+    else if (cfg->mode == 4)
+        c = Clamp(-v, cfg->lo, cfg->hi);
+    else if (cfg->mode == 5)
+        c = Clamp(__builtin_fabsf(v), cfg->lo, cfg->hi);
+    out->y = out->x = (c - cfg->lo) * cfg->scale;
+}

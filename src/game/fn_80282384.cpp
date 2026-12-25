@@ -26,21 +26,14 @@ extern "C" int fn_80282384(T* t, Q* q, GP(void)* a, GP(void)* b)
     for (int i = 0; i < t->count; i++) {
         It* it = fn_80275B34(t, i);
         switch (it->kind) {
-        case 0x11:
-            fn_80282664(it, r28, g);
-            break;
-        case 0x13:
-            break;
-        case 0x15:
-            fn_8028278C(it, r28, g);
-            break;
-        default:
-            break;
+        case 0x15: fn_8028278C(it, r28, g); break;
+        case 0x11: fn_80282664(it, r28, g); break;
+        case 0x10: case 0x13: break;
         }
         if (it->flags & 0x40) {
-            if (!(it->flags & 1)) {
-                prev = it;
+            if ((it->flags & 1) == 0) {
                 fn_80282594(it, fn_80282998(it));
+                prev = it;
             } else {
                 it->f2c = prev->f2c;
             }

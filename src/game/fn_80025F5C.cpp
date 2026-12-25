@@ -55,6 +55,7 @@ extern "C" void fn_80025F5C(char* a, void* b) {
     fn_8010F39C(o, &d, 3.0f);
     if (fn_8013D230(((Obj*)o)->parts[F(int, o, 0x32c)]) != 1) return;
     if (!F(char*, o, 0x6364)) return;
+    ang = Ang(self);
     float h = ang->y;
     if (fn_801CDF4C(&lbl_80405F88) < 0.5f) h -= lbl_80406F88 * 30.0f;
     else h += lbl_80406F88 * 30.0f;

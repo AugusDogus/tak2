@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x803C5D8C=1,0x803C5D4C=0,0x80405BFC=0xffffffff,a2+0x10=0xffffffff,a2+0x1fc=0x26,a1+0x708=1,a1+0x714=1,a2+0x4dc=0x47000000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x803C5D8C=1,0x803C5D4C=0,0x80405BFC=0xffffffff,a2+0x10=0xffffffff,a2+0x1fc=0x1a,a1+0x708=1,a1+0x714=0,a2+0x4dc=0xc7000000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x803C5D4C=0,0x80405BFC=0,a2+0x10=0,a1+0x720=1,a2+0x1fc=0xc2
@@ -21,131 +20,141 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x73c=1,a1+0x4cc=0x40000000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=1,a1+0x4cc=0x44fa0000
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "port/types.h"
 #include "math/vec.h"
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline void Norm(Vec3f& d) { float l = d.Length(); d *= 1.0f / l; }
+static inline Vec3f Unit(const Vec3f& v) { Vec3f d(v); Norm(Self(d)); return d; }
+static inline Vec3f Row2(const Mtx33& M) { return Vec3f(M.m[6], M.m[7], M.m[8]); }
+struct TypeId { S32 value, mask; };
+struct Flags {
+    U32 v;
+    Flags(const Flags& o) : v(o.v) {}
+    bool Has(const Flags& o) const { return (v & o.v) != 0; }
+};
+struct HitRec { S32 kind; };
+struct HitInfo { GP(HitRec) rec; };
+struct Msg {
+    S32 type; char pad4[0xc]; Flags flags; char pad14[0x20]; Vec3f pos; Mtx33 rot; Vec3f vel;
+    char pad70[0x124]; char snd194[0x68]; S32 id; char pad200[0x4c]; Vec3f speed; char pad258[0xf0]; char snd348[4];
+    GP(HitInfo) hit; char pad350[0x18c]; F32 power;
+    int Is(const TypeId& t) const { return (type & t.mask) == t.value; }
+    const Mtx33& Rot() const { return rot; }
+    Vec3f Dir() const { return Row2(rot); }
+};
+struct Actor {
+    char pad0[0x64]; Vec3f v64; char pad70[0x148]; char name[0x314]; Vec3f vel; char pad4d8[0x220];
+    S32 kind; S32 f6fc; S32 f700; S32 f704; S32 f708; S32 f70c; S32 f710; S32 f714; S32 f718; S32 f71c;
+    S32 f720; S32 f724; S32 f728; S32 f72c; S32 f730; S32 f734; S32 f738; S32 f73c; S32 f740; S32 f744;
+    S32 f748; S32 f74c; S32 f750; S32 f754; S32 f758; S32 f75c; S32 f760; S32 f764; S32 f768; char pad76c[0x48];
+    S32 hp;
+};
 extern "C" {
-extern float lbl_803558D8[], lbl_803558DC[], lbl_803558E0[], lbl_803558E4[], lbl_803558E8[], lbl_803558EC[];   // 4.0 0.0 -1.0 1.5 3.0 1.0
-extern char lbl_803C5CFC[], lbl_803C5D9C[], lbl_803C5D5C[], lbl_803C5D8C[], lbl_803C5D4C[];   // message type {value, mask}
-extern char lbl_803D613C[], lbl_803D5340[], lbl_803558C4[];
-extern S32 lbl_80405BFC;
-void fn_8008D7F0(char*, char*);
-void fn_8008F990(char*, int, Vec3f*);
-void fn_8008F3E8(char*);
-int fn_80190C20(char*, char*);
-void fn_8020B464(char*, int, int, char*);
-void fn_8008D518(char*);
-void fn_80090034(char*);
-void fn_80090BC4(char*);
-void fn_80091754(char*);
-void fn_801CA6EC(char*, int, int, char*, char*);
-void fn_8008EC84(char*, char*, Vec3f*);
+extern TypeId lbl_803C5CFC[], lbl_803C5D9C[], lbl_803C5D5C[], lbl_803C5D8C[], lbl_803C5D4C[];   // message types
+extern Vec3f lbl_803D613C[];
+extern char lbl_803D5340[];
+extern Flags lbl_80405BFC;
+void fn_8008D7F0(Actor*, Vec3f*);
+void fn_8008F990(Actor*, int, Vec3f*);
+void fn_8008F3E8(Actor*);
+int fn_80190C20(const char*, const char*);
+void fn_8020B464(Actor*, int, int, Actor*);
+void fn_8008D518(Actor*);
+void fn_80090034(Actor*);
+void fn_80090BC4(Actor*);
+void fn_80091754(Actor*);
+void fn_801CA6EC(char*, int, int, Actor*, char*);
+void fn_8008EC84(Actor*, const Vec3f&, const Vec3f&);
 }
-struct MT { S32 val, mask; };
-static inline bool Hit(int m, char* t) { return (m & ((MT*)t)->mask) == ((MT*)t)->val; }
 
-// Hit/damage message handler of an actor (this r, message m): picks the reaction from the message type
+// Hit/damage message handler of an actor (message m): picks the reaction from the message type
 // (value/mask pairs lbl_803C5xxx), the actor's state flags and the message payload.
-extern "C" void fn_8008BC8C(char* r, char* m) {
-    if (F(int, r, 0x73c) != 0) {
-        Vec3f* v = (Vec3f*)(r + 0x4cc);
-        if ((*v * *v).Ref().Sum() > lbl_803558D8[0]) {
-            fn_8008D7F0(r, r + 0x64);
+extern "C" void fn_8008BC8C(Actor* r, Msg* m)
+{
+    if (r->f73c) {
+        if ((r->vel * r->vel).Ref().Sum() > 4.0f) {
+            fn_8008D7F0(r, &r->v64);
             return;
         }
     }
-    int t = F(int, m, 0);
-    if (!Hit(t, lbl_803C5CFC)) return;
-    if (Hit(t, lbl_803C5D9C)) {
-        int k = F(int, F(char*, F(char*, m, 0x34c), 0), 0);
-        if (k == -1) return;
-        if (k == 0x36) {
-            if (F(int, r, 0x730) == 0) return;
-        } else if (k == 0x3b) {
-            if (F(int, r, 0x740) == 0) return;
-            if (F(int, r, 0x750) != 8) return;
-        } else {
-            if (F(int, r, 0x728) == 0) {
-                if (F(int, r, 0x710) == 0) return;
+    if (!m->Is(lbl_803C5CFC[0])) return;
+    if (m->Is(lbl_803C5D9C[0])) {
+        int k = m->hit->rec->kind;
+        switch (k) {
+        case -1:
+            return;
+        case 0x36:
+            if (!r->f730) return;
+            fn_8008D7F0(r, lbl_803D613C);
+            return;
+        case 0x3b:
+            if (!r->f740) return;
+            if (r->f750 != 8) return;
+            fn_8008D7F0(r, lbl_803D613C);
+            return;
+        default: {
+            if (!r->f728) {
+                if (!r->f710) return;
                 if (k != 0x3d) return;
             }
-            Vec3f v = Vec3f(lbl_803558DC[0], lbl_803558E0[0], lbl_803558DC[0]);
-            int c = F(int, r, 0x7b4) - 1;
-            F(int, r, 0x7b4) = c;
-            if (c > 0) {
-                if (F(int, r, 0x6fc) != 0) fn_8008F990(r, 2, &v);
-                if (F(int, r, 0x700) != 0) fn_8008F3E8(r);
-                if (fn_80190C20(r + 0x1b8, lbl_803558C4) == 0) fn_8020B464(r, 0x200a3, 0, r);
+            Vec3f v; Zero(v); SetY(v, -1.0f);
+            r->hp--;
+            if (r->hp <= 0) {
+                if (r->f6fc) fn_8008F990(r, 4, &v);
+                if (r->f700) {
+                    if (r->hp == 0) fn_8008F3E8(r);
+                } else
+                    fn_8008D7F0(r, &v);
             } else {
-                if (F(int, r, 0x6fc) != 0) fn_8008F990(r, 4, &v);
-                if (F(int, r, 0x700) != 0) {
-                    if (F(int, r, 0x7b4) != 0) return;
-                    fn_8008F3E8(r);
-                } else {
-                    fn_8008D7F0(r, (char*)&v);
-                }
+                if (r->f6fc) fn_8008F990(r, 2, &v);
+                if (r->f700) fn_8008F3E8(r);
+                if (fn_80190C20(r->name, "spawn generator exp") == 0) fn_8020B464(r, 0x200a3, 0, r);
             }
             return;
         }
-        fn_8008D7F0(r, lbl_803D613C);
-        return;
+        }
     }
-    if (Hit(t, lbl_803C5D5C)) {
-        if (F(int, r, 0x738) != 1) return;
-        unsigned k = F(int, r, 0x6f8) - 1;
-        if (k > 5) {
+    if (m->Is(lbl_803C5D5C[0])) {
+        if (r->f738 != 1) return;
+        if (r->kind >= 1 && r->kind <= 6) {
+            Vec3f v = m->vel;
+            fn_8008D7F0(r, &v);
+            if (r->f768 != 1) return;
+            if (r->kind == 1 || r->kind == 2) fn_80090034(r);
+            else if (r->kind == 3 || r->kind == 4) fn_80090BC4(r);
+            else if (r->kind == 5 || r->kind == 6) fn_80091754(r);
+        } else
             fn_8008D518(r);
-            return;
-        }
-        Vec3f v = F(Vec3f, m, 0x64);
-        fn_8008D7F0(r, (char*)&v);
-        if (F(int, r, 0x768) != 1) return;
-        int s = F(int, r, 0x6f8);
-        if ((unsigned)(s - 1) <= 1) fn_80090034(r);
-        else if ((unsigned)(s - 3) <= 1) fn_80090BC4(r);
-        else if ((unsigned)(s - 5) <= 1) fn_80091754(r);
         return;
     }
-    bool hitmask = (F(int, m, 0x10) & lbl_80405BFC) != 0;
-    if (hitmask) {
-        if (Hit(t, lbl_803C5D8C)) {
-            if (F(int, r, 0x70c) == 0) return;
-            char* snd = m ? m + 0x348 : 0;
-            fn_801CA6EC(lbl_803D5340, 0x20036, 0, r, snd);
-            Vec3f* pv = &F(Vec3f, m, 0x24c);
-            float len = pv->Length();
-            Vec3f v = Vec3f(lbl_803558DC[0], 0.0f, len * lbl_803558E4[0]);
-            Vec3f w = v * F(Mtx33, m, 0x40);
-            v = w;
-            fn_8008D7F0(r, (char*)&v);
-        } else if (Hit(t, lbl_803C5D4C)) {
-            int k = F(int, m, 0x1fc);
-            if (k != 0x26 && k != 0x1a) return;
-            if (F(int, r, 0x708) == 0 && F(int, r, 0x714) == 0) return;
-            char* snd = m ? m + 0x194 : 0;
-            fn_801CA6EC(lbl_803D5340, 0x20036, 0, r, snd);
-            float f = F(float, m, 0x4dc);
-            if (!(f >= lbl_803558E8[0])) {
-                if (F(int, r, 0x714) == 0) return;
+    if (m->flags.Has(lbl_80405BFC)) {
+        if (m->Is(lbl_803C5D8C[0])) {
+            if (!r->f70c) return;
+            fn_801CA6EC(lbl_803D5340, 0x20036, 0, r, m ? m->snd348 : 0);
+            Vec3f v(0.0f, 0.0f, m->speed.Length() * 1.5f);
+            v = v * m->Rot();
+            fn_8008D7F0(r, &v);
+        } else if (m->Is(lbl_803C5D4C[0])) {
+            if (m->id != 0x26 && m->id != 0x1a) return;
+            if (!r->f708 && !r->f714) return;
+            fn_801CA6EC(lbl_803D5340, 0x20036, 0, r, m ? m->snd194 : 0);
+            float f = m->power;
+            if (!(f >= 3.0f)) {
+                if (!r->f714) return;
             }
-            Vec3f v = Vec3f(lbl_803558DC[0], 0.0f, f * lbl_803558E4[0]);
-            Vec3f w = v * F(Mtx33, m, 0x40);
-            v = w;
-            fn_8008D7F0(r, (char*)&v);
+            Vec3f v(0.0f, 0.0f, f * 1.5f);
+            v = v * m->Rot();
+            fn_8008D7F0(r, &v);
         }
-    } else if (Hit(t, lbl_803C5D4C)) {
-        if (F(int, r, 0x720) != 0) {
-            if (F(int, m, 0x1fc) != 0xc2) return;
-            Vec3f row = Vec3f(F(float, m, 0x58), F(float, m, 0x5c), F(float, m, 0x60));
-            Vec3f d = row;
-            float l = d.Length();
-            Vec3f n = d * (lbl_803558EC[0] / l);
-            d = n;
-            Vec3f out = d;
-            fn_8008EC84(r, m + 0x34, &out);
+    } else if (m->Is(lbl_803C5D4C[0])) {
+        if (r->f720) {
+            if (m->id != 0xc2) return;
+            fn_8008EC84(r, m->pos, Unit(m->Dir()));
         } else {
-            if (F(int, m, 0x1fc) != 0xbb) return;
-            char* snd = m ? m + 0x194 : 0;
-            fn_801CA6EC(lbl_803D5340, 0x20036, 0, r, snd);
+            if (m->id != 0xbb) return;
+            fn_801CA6EC(lbl_803D5340, 0x20036, 0, r, m ? m->snd194 : 0);
         }
     }
 }

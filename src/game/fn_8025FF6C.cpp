@@ -1,50 +1,69 @@
 #include "port/types.h"
 extern "C" {
-extern const F32 lbl_80381AEC[];       // 1.0
-extern const F32 lbl_80381AF0[];       // 0.0
 extern char lbl_80382250[];              // vtable
 extern char lbl_80382318[];              // parameter base vtable
 extern char lbl_803822C8[];              // parameter A vtable
 extern char lbl_803822F0[];              // parameter B vtable
 }
-// Animated parameter: value, rate, vptr (+8), ..., target.
-struct Param { F32 value, rate; GP(char) vt; S32 pad; F32 target; };
-struct Flags { S32 a, b, c, d; };
-struct Obj {
-    S32 w0, w4;
-    unsigned char b8;
-    char pad9[0x48 - 9];
-    F32 f48, f4c;
-    S32 w50;
-    Param pa;                            // +0x54
-    Param pb;                            // +0x68
-    S32 w7c, w80, w84, w88, w8c, w90, w94, w98, w9c;
-    Flags fl;                            // +0xa0
-    GP(char) vt;                            // +0xb0
+inline void* operator new(unsigned, void* p) { return p; }
+// Animated parameter: value, start, vptr (+8), ..., length.
+struct Fade {
+    F32 value, start;
+    GP(char) vt;
+    Fade() { vt = lbl_80382318; value = 1.0f; }
 };
-static inline void InitParam(Param* p, char* derived)
+struct FadeIn : Fade {
+    S32 pad;
+    F32 length;
+    FadeIn() { start = 0.0f; length = 1.0f; vt = lbl_803822C8; }
+};
+struct FadeOut : Fade {
+    S32 pad;
+    F32 length;
+    FadeOut() { start = 0.0f; length = 1.0f; vt = lbl_803822F0; }
+};
+struct List {
+    S32 head, tail, own, count;
+    List() { tail = 0; head = 0; own = 1; count = 0; }
+};
+struct ChannelBase {
+    S32 source, w4;
+    U8 b8;
+    char pad9[0x48 - 9];
+    F32 volume, scale;
+    S32 mode;                            // 0 fading in, 1 fading out, 2 none
+    FadeIn in;                           // +0x54
+    FadeOut out;                         // +0x68
+    S32 w7c, w80, w84, w88, w8c, w90, w94, w98, w9c;
+    List voices;                         // +0xa0
+    GP(char) vt;                         // +0xb0
+    void Init()
+    {
+        vt = lbl_80382250;
+        new (&in) FadeIn;
+        new (&out) FadeOut;
+        new (&voices) List;
+        source = 0;
+        w4 = 0;
+        b8 = 0;
+        volume = 1.0f;
+        w80 = 0;
+        w90 = 0;
+        w94 = 0;
+        w98 = 0;
+        w9c = 0;
+        w7c = 0;
+        w84 = 0;
+        w88 = 0;
+        scale = 1.0f;
+        mode = 2;
+        w8c = 0;
+    }
+};
+// Constructor: vtable (+0xb0), two fades, voice list, zeroed state.
+extern "C" ChannelBase* fn_8025FF6C(ChannelBase* o)
 {
-    p->vt = lbl_80382318;
-    p->value = lbl_80381AEC[0];
-    p->vt = derived;
-    p->rate = lbl_80381AF0[0];
-    p->target = lbl_80381AEC[0];
-}
-static inline void InitFlags(Flags* f) { f->b = 0; f->a = 0; f->c = 1; f->d = 0; }
-// Base ctor: vtable (+0xb0), two animated parameters, flags record, zeroed state.
-extern "C" Obj* fn_8025FF6C(Obj* o)
-{
-    o->vt = lbl_80382250;
-    Param* pa = &o->pa;
-    Param* pb = &o->pb;
-    Flags* fl = &o->fl;
-    InitParam(pa, lbl_803822C8);
-    InitParam(pb, lbl_803822F0);
-    InitFlags(fl);
-    o->f4c = lbl_80381AEC[0];
-    o->w50 = 2;
-    o->w8c = 0; o->w0 = 0; o->w4 = 0; o->b8 = 0;
-    o->f48 = lbl_80381AEC[0];
-    o->w80 = 0; o->w90 = 0; o->w94 = 0; o->w98 = 0; o->w9c = 0; o->w7c = 0; o->w84 = 0; o->w88 = 0;
+    o->Init();
     return o;
 }
+

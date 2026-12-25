@@ -29,25 +29,39 @@ extern "C" int fn_80072840(char* o)
     int n = 0;
     for (Node* c = Next(0); c; c = Next(c)) {
         Actor* x = (Actor*)c->obj;
-        int k = fn_80073EAC(x);
-        if (k == 0) {
-            if (!fn_802A5D84(F(int, x, 0x80))) continue;
-            if (!fn_80072810(o, x)) goto next;
-            n += x->SaveSize();
-        } else {
-            if ((unsigned)k > 3) continue;
-            if (!fn_80072810(o, x)) goto next;
-            if (F(int, o, 0x50) == 0) n += x->SaveSize();
+        U32 k = fn_80073EAC(x);
+        switch (k) {
+        case 0:
+            if (fn_802A5D84(F(int, x, 0x80))) {
+                if (fn_80072810(o, x)) {
+                    n += x->SaveSize();
+                    if ((x->id & lbl_803C5D1C[0].mask) == lbl_803C5D1C[0].val && (F(U32, x, 0x108) & 0x10000000) &&
+                        F(int, F(char*, o, 0x38), 4)) {
+                        int h = fn_800883AC(F(char*, o, 0x38), x);
+                        int s = fn_80088418(F(char*, o, 0x38), h);
+                        s += ((fn_80088418(F(char*, o, 0x38), h) ^ 0xf) + 1) & 0xf;
+                        n += s;
+                    }
+                }
+                n += 0x60;
+            }
+            break;
+        case 1:
+        case 2:
+        case 3:
+            if (fn_80072810(o, x)) {
+                if (F(int, o, 0x50) == 0) n += x->SaveSize();
+                if ((x->id & lbl_803C5D1C[0].mask) == lbl_803C5D1C[0].val && (F(U32, x, 0x108) & 0x10000000) &&
+                    F(int, F(char*, o, 0x38), 4)) {
+                    int h = fn_800883AC(F(char*, o, 0x38), x);
+                    int s = fn_80088418(F(char*, o, 0x38), h);
+                    s += ((fn_80088418(F(char*, o, 0x38), h) ^ 0xf) + 1) & 0xf;
+                    n += s;
+                }
+            }
+            n += 0x60;
+            break;
         }
-        if ((x->id & lbl_803C5D1C[0].mask) == lbl_803C5D1C[0].val && (F(unsigned, x, 0x108) & 0x10000000) &&
-            F(int, F(char*, o, 0x38), 4)) {
-            int h = fn_800883AC(F(char*, o, 0x38), x);
-            int s = fn_80088418(F(char*, o, 0x38), h);
-            s += ((fn_80088418(F(char*, o, 0x38), h) ^ 0xf) + 1) & 0xf;
-            n += s;
-        }
-    next:
-        n += 0x60;
     }
     return n;
 }

@@ -10,48 +10,60 @@
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=3,0x92000918=0x40000000,0x92000838=0x3f800000,0x92000080=0x92100000,0x921000f0=0x92200000,0x92200008=0x00001001 PPC_RET=fn_800D5BC8=1
 // ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=3,0x92000918=0x40000000,0x92000838=0x3f800000,0x92000080=0x92100000,0x921000f0=0x92200000,0x92200008=0x00001001 PPC_RET=fn_800D5BC8=0
 // ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=2
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+struct AnimState { char p0[0xa]; S16 id; };
+struct AnimCtl { char p0[0xf0]; GP(AnimState) st; };
+struct Npc {
+    char p0[0x80]; GP(AnimCtl) model;
+    char p84[0x7e4 - 0x84]; S32 f7e4;
+    char p7e8[0x838 - 0x7e8]; F32 range;
+    char p83c[0x880 - 0x83c]; S32 armed;
+    char p884[4]; F32 stopDist;
+    char p88c[0x898 - 0x88c]; S32 carry;
+    char p89c[0x918 - 0x89c]; F32 dist;
+    char p91c[0x934 - 0x91c]; S32 phase;
+    char p938[0x960 - 0x938]; S32 busy; F32 busyStart;
+    char p968[0xa20 - 0x968]; S32 fa20;
+    char pa24[8]; F32 fa2c;
+    int Anim() { return model->st->id; }
+};
 extern "C" {
 extern float lbl_803D527C[];             // game time
-extern char lbl_8035C0BC[];              // model part name
-void fn_800B65C8(char*, int);            // set state
-void fn_800B6808(char*, int);            // set action
-int fn_800D5BC8(char*, float);
-void fn_800D6B70(char*);
-void fn_801E8AE8(char*, float);
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
-void fn_802AB940(void*, int, const char*, int);   // show / hide a model part
+int fn_800B65C8(Npc*, int);            // set state
+void fn_800B6808(Npc*, int);            // set action
+int fn_800D5BC8(Npc*, float);
+int fn_800D6B70(Npc*);
+void fn_801E8AE8(Npc*, float);
+int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
+int fn_802AB940(void*, int, const char*, int);   // show / hide a model part
 }
-// Phase step of a creature's alert state, stance 5 variant of fn_800B9A40: nothing is dropped in phase 0, the
-// animations are 0x1001 / 0x1002 and the blocked restart plays 0x300.
-extern "C" void fn_800B98A4(char* s)
+static inline int B(int f) { int v = 0; if (f) v = 1; return v; }
+extern "C" void fn_800B98A4(Npc* s)
 {
-    if (F(S32, s, 0x960) != 0) return;
-    switch (F(S32, s, 0x934)) {
+    if (s->busy != 0) return;
+    switch (s->phase) {
     case 0:
-        fn_802AB940(F(GP(void), s, 0x80), 0, lbl_8035C0BC, F(S32, s, 0x880) != 0 ? 1 : 0);
-        if (F(S32, s, 0x880) != 0) fn_800D6B70(s);
+        fn_802AB940(s->model, 0, "doWander", B(s->armed));
+        if (s->armed != 0) fn_800D6B70(s);
         fn_8023B8C8(s, 0x100, 1, 0, 0);
         fn_800B6808(s, 1);
         break;
     case 1:
-        if (OLt(F(F32, s, 0x918), F(F32, s, 0x838))) fn_800B65C8(s, 2);
-        else if (F(S16, F(GP(char), F(GP(char), s, 0x80), 0xf0), 0xa) == 0x1001) fn_800B6808(s, 3);
+        if (s->dist < s->range) fn_800B65C8(s, 2);
+        else if (s->Anim() == 0x1001) fn_800B6808(s, 3);
         break;
     case 3:
-        if (!OGe(F(F32, s, 0x918), F(F32, s, 0x838))) {
+        if (!(s->dist >= s->range)) {
             fn_800B65C8(s, 2);
-        } else if (F(S16, F(GP(char), F(GP(char), s, 0x80), 0xf0), 0xa) == 0x1002) {
+        } else if (s->Anim() == 0x1002) {
             fn_800B6808(s, 0);
-        } else if (fn_800D5BC8(s, F(F32, s, 0x888)) != 0) {
-            F(S32, s, 0xa20) = 0;
+        } else if (fn_800D5BC8(s, s->stopDist) != 0) {
+            s->fa20 = 0;
             fn_801E8AE8(s, 0.0f);
             fn_800B6808(s, 0);
             fn_8023B8C8(s, 0x300, 1, 0, 0);
-            F(S32, s, 0x960) = 1;
-            F(F32, s, 0x964) = lbl_803D527C[0];
+            s->busy = 1;
+            s->busyStart = lbl_803D527C[0];
         }
         break;
     }

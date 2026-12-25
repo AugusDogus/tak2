@@ -1,29 +1,41 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct PMF8 { S32 a, b; };
 extern "C" {
-extern PMF8 lbl_80345014[], lbl_8034501C[];
 extern char lbl_80345088[], lbl_80345198[], lbl_80345180[];
-void fn_8013DBD8(void*, int, int);
 }
-// Callback member: vptr, owner, bound method pointer.
-struct Cb { GP(void) vt; GP(char) owner; PMF8 fn; };
+struct State;
+typedef void (State::*Method)();
+// functors bound to a member function of the state; the two classes differ only in their vtable
+struct Functor { GP(char) vt; GP(State) owner; Method fn; };
+struct FunctorA : Functor { void Init(State* o, Method f) { vt = lbl_80345198; owner = o; fn = f; } };
+struct FunctorB : Functor { void Init(State* o, Method f) { vt = lbl_80345180; owner = o; fn = f; } };
+// events that a functor handles
+struct Table {
+    GP(Functor) a[58];
+    void Init(Functor* f, Functor* g) {
+        a[0] = f;
+        a[12] = f;
+        a[15] = f;
+        a[57] = g;
+    }
+};
+struct State {
+    S32 avatar;
+    GP(char) vt;
+    Table on;
+    char pF0[0x110 - 0x8 - 58 * 4];
+    FunctorA onA;
+    FunctorB onB;
+    void A() asm("fn_80004BDC");
+    void B() asm("fn_80004C00");
+};
+extern "C" State* fn_8013DBD8(State*, int, int);
 
-extern "C" char* fn_8000435C(char* p, int pa4, int pa5) {
-    fn_8013DBD8(p, pa4, pa5);
-    F(void*, p, 0x4) = lbl_80345088;
-    Cb* a = &F(Cb, p, 0x110);
-    a->vt = lbl_80345198;
-    a->fn = lbl_80345014[0];
-    a->owner = p;
-    Cb* b = &F(Cb, p, 0x120);
-    b->vt = lbl_80345180;
-    b->fn = lbl_8034501C[0];
-    b->owner = p;
-    char* s = p + 0x8;
-    F(Cb*, p, 0x8) = a;
-    F(Cb*, s, 0xe4) = b;
-    F(Cb*, s, 0x3c) = a;
-    F(Cb*, s, 0x30) = a;
+// state constructor: binds the two functors and enters them in the event table
+extern "C" State* fn_8000435C(State* p, int a, int b) {
+    fn_8013DBD8(p, a, b);
+    p->vt = lbl_80345088;
+    p->onA.Init(p, &State::A);
+    p->onB.Init(p, &State::B);
+    p->on.Init(&p->onA, &p->onB);
     return p;
 }

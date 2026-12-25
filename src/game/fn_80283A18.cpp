@@ -9,30 +9,31 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0x0012,0x92000008=0x00050000
 struct It { char pad[6]; U16 c; U16 e; };
 extern "C" {
-extern F32 lbl_8038393C[];
-short fn_802B7ED0(void);
-short fn_802B7ED8(void);
-int fn_802B7A88(int, int, float);
-short fn_802B85E0(void);
+int fn_802B7ED0(void);
+int fn_802B7ED8(void);
+short fn_802B7A88(int, int, float);
+int fn_802B85E0(void);
 void* fn_802B7EE4(void);
-short fn_802B7F44(void*, int);
+int fn_802B7F44(void*, int);
 }
 extern "C" void fn_80283A18(It* it)
 {
-    int r;
+    S16 r;
     switch (it->c) {
-    case 0xfffd:
-        r = fn_802B7ED0();
-        goto fix;
     case 0xfffe:
         r = fn_802B7ED8();
-        goto fix;
-    case 0xfffc:
-        r = fn_802B7A88(0, 0, lbl_8038393C[0]);
-    fix:
         if (r == 0) r = fn_802B85E0();
-        it->e = r;
-        it->c = r;
+        it->c = r; it->e = r;
+        break;
+    case 0xfffd:
+        r = fn_802B7ED0();
+        if (r == 0) r = fn_802B85E0();
+        it->c = r; it->e = r;
+        break;
+    case 0xfffc:
+        r = fn_802B7A88(0, 0, 1.0f);
+        if (r == 0) r = fn_802B85E0();
+        it->c = r; it->e = r;
         break;
     case 0xffff:
         it->c = fn_802B85E0();

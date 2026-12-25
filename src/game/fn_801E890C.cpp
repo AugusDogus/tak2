@@ -1,36 +1,30 @@
+// Returns a point in front of the object, offset sideways by the stick or by the left/right buttons, in world space.
 #include "port/types.h"
 #include "game/vtab.h"
-struct V3 {
-    F32 x, y, z;
-    V3() {}
-    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+#include "math/vec.h"
+struct Dirs { char pad[8]; S32 left; char padc[0xc]; S32 right; };
+struct Pad {
+    char pad[4];
+    Dirs dirs;
+    char pad20[0x9c - 0x20];
+    F32 x, y;
+    char pada4[0xdc - 0xa4];
+    S32 analog;
+    float X() { if (analog) return x; return 0.0f; }
 };
-struct GB { virtual void D(); VS8(a) VS1(b) virtual char* S10(int); };
-extern "C" {
-extern GP(GB) lbl_804055C4[];
-extern const F32 lbl_8037CC44[];
-extern const F32 lbl_8037CC48[];
-}
-extern "C" void fn_801E890C(V3* out, char* o, float f)
+struct PadMgr { VS8(a) VS2(b) virtual Pad* Get(int i); };   // slot 10
+struct Obj { char pad[0x34]; Vec3f pos; Mtx33 rot; char pad64[0x580 - 0x64]; S32 player; };
+extern "C" { extern GP(PadMgr) lbl_804055C4; }
+extern "C" Vec3f fn_801E890C(Obj* o, float f)
 {
-    char* pad = lbl_804055C4[0]->S10(*(S32*)(o + 0x580));
-    float v;
-    if (*(S32*)(pad + 0xdc))
-        v = *(F32*)(pad + 0x9c);
-    else
-        v = lbl_8037CC44[0];
-    V3 d;
-    d.x = -v * f;
-    d.y = lbl_8037CC44[0];
-    d.z = lbl_8037CC48[0];
-    char* q = pad + 4;
-    if (*(S32*)(q + 8))
-        d.x = f;
-    if (*(S32*)(q + 0x18))
-        d.x = -f;
-    F32* m = (F32*)(o + 0x40);
-    V3* P = (V3*)(o + 0x34);
-    V3 r(d.x * m[0] + d.y * m[3] + d.z * m[6] + P->x, d.x * m[1] + d.y * m[4] + d.z * m[7] + P->y, d.x * m[2] + d.y * m[5] + d.z * m[8] + P->z);
-    V3 t = r;
-    *out = t;
+    Pad* p = lbl_804055C4->Get(o->player);
+    Vec3f d(-p->X() * f, 0.0f, 1.0f);
+    Dirs* q = &p->dirs;
+    if (q->left) d.x = f;
+    if (q->right) d.x = -f;
+    const Vec3f& P = o->pos;
+    const Mtx33& M = o->rot;
+    Vec3f r;
+    r = d * M + P;
+    return r;
 }

@@ -14,8 +14,104 @@ int fn_802AF10C(void* model, GP(char)* node, const char* name);
 void fn_802AD2A8(char* node);
 }
 
-struct Mtx44 { F32 m[4][4]; };
-extern "C" void fn_8000FBA0(Mtx44* dst, Mtx44* src);   // in a2=16f
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+};
 
 static inline void RotY(Mtx33& M, float a) {
     float s = fn_8018D424(a);
@@ -23,55 +119,6 @@ static inline void RotY(Mtx33& M, float a) {
     M.m[0] = c; M.m[1] = 0.0f; M.m[2] = -s;
     M.m[3] = 0.0f; M.m[4] = 1.0f; M.m[5] = 0.0f;
     M.m[6] = s; M.m[7] = 0.0f; M.m[8] = c;
-}
-
-static inline void Identity(Mtx44& M) {
-    M.m[0][0] = 1.0f; M.m[0][1] = 0.0f; M.m[0][2] = 0.0f; M.m[0][3] = 0.0f;
-    M.m[1][0] = 0.0f; M.m[1][1] = 1.0f; M.m[1][2] = 0.0f; M.m[1][3] = 0.0f;
-    M.m[2][0] = 0.0f; M.m[2][1] = 0.0f; M.m[2][2] = 1.0f; M.m[2][3] = 0.0f;
-    M.m[3][0] = 0.0f; M.m[3][1] = 0.0f; M.m[3][2] = 0.0f; M.m[3][3] = 1.0f;
-}
-
-static inline void RotX(Mtx44& M, float a) {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
-    M.m[0][0] = 1.0f; M.m[0][1] = 0.0f; M.m[0][2] = 0.0f; M.m[0][3] = 0.0f;
-    M.m[1][0] = 0.0f; M.m[1][1] = c; M.m[1][2] = s; M.m[1][3] = 0.0f;
-    M.m[2][0] = 0.0f; M.m[2][1] = -s; M.m[2][2] = c; M.m[2][3] = 0.0f;
-    M.m[3][0] = 0.0f; M.m[3][1] = 0.0f; M.m[3][2] = 0.0f; M.m[3][3] = 1.0f;
-}
-
-static inline void RotZ(Mtx44& M, float a) {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
-    M.m[0][0] = c; M.m[0][1] = s; M.m[0][2] = 0.0f; M.m[0][3] = 0.0f;
-    M.m[1][0] = -s; M.m[1][1] = c; M.m[1][2] = 0.0f; M.m[1][3] = 0.0f;
-    M.m[2][0] = 0.0f; M.m[2][1] = 0.0f; M.m[2][2] = 1.0f; M.m[2][3] = 0.0f;
-    M.m[3][0] = 0.0f; M.m[3][1] = 0.0f; M.m[3][2] = 0.0f; M.m[3][3] = 1.0f;
-}
-
-// Affine product (last column fixed to 0,0,0,1).
-static inline void MulAffine(Mtx44& r, const Mtx44& a, const Mtx44& b) {
-    { float a0 = a.m[0][0], a1 = a.m[0][1], a2 = a.m[0][2];
-      r.m[0][0] = a0 * b.m[0][0] + a1 * b.m[1][0] + a2 * b.m[2][0];
-      r.m[0][1] = a0 * b.m[0][1] + a1 * b.m[1][1] + a2 * b.m[2][1];
-      r.m[0][2] = a0 * b.m[0][2] + a1 * b.m[1][2] + a2 * b.m[2][2];
-      r.m[0][3] = 0.0f; }
-    { float a0 = a.m[1][0], a1 = a.m[1][1], a2 = a.m[1][2];
-      r.m[1][0] = a0 * b.m[0][0] + a1 * b.m[1][0] + a2 * b.m[2][0];
-      r.m[1][1] = a0 * b.m[0][1] + a1 * b.m[1][1] + a2 * b.m[2][1];
-      r.m[1][2] = a0 * b.m[0][2] + a1 * b.m[1][2] + a2 * b.m[2][2];
-      r.m[1][3] = 0.0f; }
-    { float a0 = a.m[2][0], a1 = a.m[2][1], a2 = a.m[2][2];
-      r.m[2][0] = a0 * b.m[0][0] + a1 * b.m[1][0] + a2 * b.m[2][0];
-      r.m[2][1] = a0 * b.m[0][1] + a1 * b.m[1][1] + a2 * b.m[2][1];
-      r.m[2][2] = a0 * b.m[0][2] + a1 * b.m[1][2] + a2 * b.m[2][2];
-      r.m[2][3] = 0.0f; }
-    { float a0 = a.m[3][0], a1 = a.m[3][1], a2 = a.m[3][2];
-      r.m[3][0] = a0 * b.m[0][0] + a1 * b.m[1][0] + a2 * b.m[2][0] + b.m[3][0];
-      r.m[3][1] = a0 * b.m[0][1] + a1 * b.m[1][1] + a2 * b.m[2][1] + b.m[3][1];
-      r.m[3][2] = a0 * b.m[0][2] + a1 * b.m[1][2] + a2 * b.m[2][2] + b.m[3][2];
-      r.m[3][3] = 1.0f; }
 }
 
 // Script (object, t): turn the player-form root bone ("Tak", "TakCat", ...) of the object
@@ -96,7 +143,7 @@ extern "C" void fn_8001D0A0(char* a, void* b) {
     }
     if (t == 0.0f) {
         if (node) {
-            Identity(F(Mtx44, node, 0x40));
+            F(M4, node, 0x40).SetIdentity();
             fn_802AD2A8(node);
         }
         fn_802AB5A4(a, b, 0.0f);
@@ -108,15 +155,16 @@ extern "C" void fn_8001D0A0(char* a, void* b) {
     Mtx33 M;
     RotY(M, ang.y - F(float, o, 0x36c));
     Vec3f v = ang * M;
+    F(M4, node, 0x40).SetRotX(v.x);
     {
-        RotX(F(Mtx44, node, 0x40), v.x);
-        Mtx44 Z;
-        RotZ(Z, v.z);
-        Mtx44 R;
-        MulAffine(R, F(Mtx44, node, 0x40), Z);
-        fn_8000FBA0(&F(Mtx44, node, 0x40), &R);
-        fn_802AD2A8(node);
+        float az = v.z;
+        M4& d = F(M4, node, 0x40);
+        PORT_TEMP0(M4, Z);
+        M4* r = &Z;              // the pointer matters for codegen
+        r->SetRotZ(az);
+        d.Mul(d, *r);
     }
+    fn_802AD2A8(node);
 
     float speed = fn_8018CF54(F(float, self, 0x148) * F(float, self, 0x148) +
                               F(float, self, 0x150) * F(float, self, 0x150));
@@ -128,8 +176,8 @@ extern "C" void fn_8001D0A0(char* a, void* b) {
     d = d * M;
     float x = 0.0f, z = 0.0f;
     if (dist != 0.0f) {
-        z = k * -d.x / dist * lbl_80406F88;
         x = k * d.z / dist * lbl_80406F88;
+        z = k * -d.x / dist * lbl_80406F88;
     }
     fn_802AB5A4(a, b, x);
     fn_802AB5A4(a, b, z);

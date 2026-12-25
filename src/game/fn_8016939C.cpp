@@ -8,52 +8,88 @@
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
-extern "C" {
-extern char lbl_8036556C[], lbl_80365580[], lbl_80365594[];   // sound names
-void fn_8010F210(char*, float*, float*);   // out a2=1 a3=1   stick
-void fn_80167D8C(char*, char*, float, int);   // start an animation on the float
-void fn_80168114(char* a);
-void fn_80169D38(char* s, float sx, float sy);
-void fn_8016AA94(char*, const char*, char*);
-int fn_80214620(void*, int);             // camera mode switch
-void fn_80215158(void*, float);         // set blend time
-}
+struct Tuning { char pad[4]; S32 kayak; char pad8[0x30]; F32 lean, speed; char pad40[0x64]; F32 limit; };
+struct Push : Vec3f { void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
+struct Float {
+    char pad[0x118];
+    Push push;
+    char pad124[0x34c - 0x124];
+    GP(Tuning) tuning;
+    int IsKayak() { int r = 1; if (tuning->kayak == 0) r = 0; return r; }
+};
 struct CamMode { char pad[0xc]; VS4(a) virtual S32 Id(); };
+struct Pose {
+    Vec3f pos;
+    Mtx33 rot;
+};
+static inline void CopyMtx(Mtx33& d, const Mtx33& s) {
+    d.m[0] = s.m[0]; d.m[1] = s.m[1]; d.m[2] = s.m[2];
+    d.m[3] = s.m[3]; d.m[4] = s.m[4]; d.m[5] = s.m[5];
+    d.m[6] = s.m[6]; d.m[7] = s.m[7]; d.m[8] = s.m[8];
+}
+extern "C" int fn_80214620(void*, int);             // camera mode switch
+struct Cam {
+    char pad[0x40];
+    Pose cur;
+    char modes[0x10];
+    GP(CamMode) mode;
+    S32 f84;
+    F32 blend, t;
+    char pad90[4];
+    Pose from;
+    int ModeId() { int id; if (!mode) id = 0; else id = mode->Id(); return id; }
+    void Restart() { t = blend; from.pos = cur.pos; CopyMtx(from.rot, cur.rot); }
+};
+struct Player { char pad[0x5bc4]; GP(Cam) cam; };
+struct Sound { char d[8]; };
+struct FloatState {
+    GP(Player) owner;
+    GP(char) vt;
+    char d8[0xe8];
+    GP(Float) flt;
+    Sound snd[3];
+    char on[0x70];
+    S32 leanMode;
+    F32 lean;
+    S32 speedMode;
+    F32 speed;
+    F32 limit;
+    char d190[0x10];
+    S32 camMode;
+    void SetLean(int m, float v) { leanMode = m; lean = v; }
+    void SetSpeed(int m, float v) { speedMode = m; speed = v; }
+};
+extern "C" {
+void fn_8010F210(Player*, F32*, F32*);   // out a2=1 a3=1   stick
+void fn_80167D8C(Float*, const char*, int, float);   // start an animation on the float
+void fn_80168114(FloatState* a);
+void fn_80169D38(FloatState* s, float sx, float sy);
+void fn_8016AA94(Sound*, const char*, Player*);
+void fn_80215158(Cam*, float);         // set blend time
+}
 // Start of the float-riding state (s; owner at +0, float at +0xf0): links the ride data, loads its three sounds,
 // applies the current stick once, zeroes the float's push (+0x118) and takes the lean / speed limits from the
 // float's config (+0x34c: +0x38, +0x3c, +0xa4), starts animation 0x4900 when the config asks for it, remembers
 // the camera mode (+0x1a0) and, unless it is already 0xf, switches the camera to 0xf over 0.5 s.
-extern "C" void fn_8016939C(char* s)
+extern "C" void fn_8016939C(FloatState* s)
 {
     fn_80168114(s);
-    fn_8016AA94(s + 0xf4, lbl_8036556C, F(GP(char), s, 0));
-    fn_8016AA94(s + 0xfc, lbl_80365580, F(GP(char), s, 0));
-    fn_8016AA94(s + 0x104, lbl_80365594, F(GP(char), s, 0));
+    fn_8016AA94(&s->snd[0], "JujuHoverEmitter", s->owner);
+    fn_8016AA94(&s->snd[1], "JujuHoverEmitter2", s->owner);
+    fn_8016AA94(&s->snd[2], "WakeEmitter", s->owner);
     PORT_TEMP0(F32, sx);
     PORT_TEMP0(F32, sy);
-    fn_8010F210(F(GP(char), s, 0), &sx, &sy);
+    fn_8010F210(s->owner, &sx, &sy);
     fn_80169D38(s, sx, sy);
-    char* b = F(GP(char), s, 0xf0);
-    F(F32, b, 0x118) = 0.0f;
-    F(F32, b, 0x120) = 0.0f;
-    F(F32, b, 0x11c) = 0.0f;
-    b = F(GP(char), s, 0xf0);
-    F(S32, s, 0x17c) = 0;
-    F(F32, s, 0x180) = F(F32, F(GP(char), b, 0x34c), 0x38);
-    F(S32, s, 0x184) = 0;
-    F(F32, s, 0x188) = F(F32, F(GP(char), b, 0x34c), 0x3c);
-    F(F32, s, 0x18c) = F(F32, F(GP(char), b, 0x34c), 0xa4);
-    if (F(S32, F(GP(char), b, 0x34c), 4) != 0) fn_80167D8C(b, 0, 0.0f, 0x4900);
-    char* cam = F(GP(char), F(GP(char), s, 0), 0x5bc4);
-    CamMode* m = F(GP(CamMode), cam, 0x80);
-    S32 mode = m == 0 ? 0 : m->Id();
-    F(S32, s, 0x1a0) = mode;
-    if (mode != 0xf) {
+    s->flt->push.Zero();
+    s->SetLean(0, s->flt->tuning->lean);
+    s->SetSpeed(0, s->flt->tuning->speed);
+    s->limit = s->flt->tuning->limit;
+    if (s->flt->IsKayak()) fn_80167D8C(s->flt, 0, 0x4900, 0.0f);
+    Cam* cam = s->owner->cam;
+    s->camMode = cam->ModeId();
+    if (s->camMode != 0xf) {
         fn_80215158(cam, 0.5f);
-        if (fn_80214620(cam + 0x70, 0xf) != 0) {
-            F(F32, cam, 0x8c) = F(F32, cam, 0x88);
-            F(Vec3f, cam, 0x94) = F(Vec3f, cam, 0x40);
-            for (int i = 0; i < 9; i++) F(F32, cam, 0xa0 + i * 4) = F(F32, cam, 0x4c + i * 4);
-        }
+        if (fn_80214620(cam->modes, 0xf)) cam->Restart();
     }
 }

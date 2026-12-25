@@ -16,34 +16,30 @@
 #include "math/vec.h"
 extern "C" {
 extern GP(char) lbl_80404F64;              // game globals
-extern float lbl_80406F68, lbl_80406F6C;  // pi, 2pi
-extern float lbl_803466D4[], lbl_803466D8[], lbl_803466DC[], lbl_803466E0[];  // 0, 0.5, 1000, -1000
+extern F32 lbl_80406F68, lbl_80406F6C;  // pi, 2pi
 int fn_802AB650(void*, void*);
 void fn_802AB5A4(void*, void*, float);
 float fn_8018C24C(float, float);        // atan2f
 float fn_802AB6B8(void*, void*);
 void fn_801E1964(int, float);
 extern F32 lbl_803D5278[];          // frame time
-char* fn_8006687C(void*, Vec3f*, Vec3f*);  // target near point
+char* fn_8006687C(void*, Vec3f*, F32*);  // target near point
 }
 static inline float Atan2(float y, float x, float z) {
     if (x == z) {
         if (y == z) return z;
-        if (y > z) return lbl_80406F68 * lbl_803466D8[0];
-        return -lbl_80406F68 * lbl_803466D8[0];
+        if (y > z) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
     }
     return fn_8018C24C(y, x);
 }
-static inline float Sane(float a) {
-    if (a > lbl_803466DC[0] || !(a >= lbl_803466E0[0])) a = lbl_803466D4[0];
+static inline float Norm(float a) {
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
-static inline float WrapPi(float a) {
-    float pi = lbl_80406F68;
-    while (a < -pi) a += lbl_80406F6C;
-    while (a > pi) a -= lbl_80406F6C;
-    return a;
-}
+static inline float Min(float a, float b) { if (a > b) a = b; return a; }
 
 // Script (ctrl, angle, rate): turn angle towards the target near the caller by at most
 // rate * frame time; pass the new angle to ctrl (if any) and return it.
@@ -55,20 +51,18 @@ extern "C" void fn_800151BC(char* a, void* b) {
     float dt = lbl_803D5278[0];
     Vec3f p = F(Vec3f, self, 0x34);
     Vec3f* pp = &p;
-    Vec3f out;
-    char* t = fn_8006687C(lbl_80404F64, pp, &out);
+    F32 dist;
+    char* t = fn_8006687C(lbl_80404F64, pp, &dist);
     if (t) {
         *pp = F(Vec3f, t, 0x34);
         Vec3f d = *pp - F(Vec3f, self, 0x34);
-        float ang = Atan2(d.x, d.z, lbl_803466D4[0]);
-        float target = WrapPi(Sane(ang));   // unused, as in the original
-        float now = WrapPi(Sane(cur));      // unused, as in the original
-        float diff = WrapPi(Sane(ang - cur));
+        float ang = Atan2(d.x, d.z, 0.0f);
+        float target = Norm(ang);   // unused, as in the original
+        float now = Norm(cur);      // unused, as in the original
+        float diff = Norm(ang - cur);
         float step = rate * dt;
-        float ad = fabsf(diff);
-        float m = step;
-        if (!(step <= ad)) m = ad;
-        if (!(diff >= lbl_803466D4[0])) m = -m;
+        float m = Min(step, __builtin_fabsf(diff));
+        if (diff < 0.0f) m = -m;
         cur += m;
         if (ctrl) fn_801E1964(ctrl, cur);
     }

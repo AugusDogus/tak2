@@ -1,35 +1,41 @@
 #include "port/types.h"
-#include "game/vtab.h"
 struct W { char pad[0x198]; virtual ~W(); };
 struct Y { char pad[0x2c]; virtual ~Y(); };
-static inline W*& WP(char* b, int off) { return *(GP(W)*)(b + off); }
-static inline Y*& YP(char* b, int off) { return *(GP(Y)*)(b + off); }
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_803876C0[];
 extern S32 lbl_8040592C;
-void fn_802CA5FC(char*);
-void fn_802C68FC(char*, int);
-void fn_802D2124(char*, int);
-void fn_802C9548(char*, int);
+void fn_802CA5FC(void*);
+void fn_802C68FC(void*, int);
+void fn_802D2124(void*, int);
+void fn_802C9548(void*, int);
 }
-extern "C" void fn_802CA40C(char* o, int a) {
-    F(char*, o, 0x10) = lbl_803876C0;
+struct O {
+    char p0[0x10];
+    GP(char) vt;
+    char p14[0xc4 - 0x14];
+    char label[0x19c];
+    GP(W) a[18];
+    GP(W) b[18];
+    GP(W) c[18];
+    GP(W) d[18];
+    char anim[0x30];
+    GP(Y) e[18];
+    GP(Y) f[18];
+};
+extern "C" void fn_802CA40C(O* o, int flags)
+{
+    o->vt = lbl_803876C0;
     fn_802CA5FC(o);
-    int off = 0;
-    for (int n = 0x12; n; n--) {
-        W* w;
-        w = WP(o + 0x338, off); if (w) delete w;
-        w = WP(o + 0x260, off); if (w) delete w;
-        w = WP(o + 0x2a8, off); if (w) delete w;
-        w = WP(o + 0x2f0, off); if (w) delete w;
-        Y* y;
-        y = YP(o + 0x3b0, off); if (y) delete y;
-        y = YP(o + 0x3f8, off); if (y) delete y;
-        off += 4;
+    for (int i = 0; i < 18; i++) {
+        delete o->d[i];
+        delete o->a[i];
+        delete o->b[i];
+        delete o->c[i];
+        delete o->e[i];
+        delete o->f[i];
     }
-    lbl_8040592C = lbl_8040592C - 0x458;
-    fn_802C68FC(o + 0x380, 2);
-    fn_802D2124(o + 0xc4, 2);
-    fn_802C9548(o, a);
+    lbl_8040592C -= 0x458;
+    fn_802C68FC(o->anim, 2);
+    fn_802D2124(o->label, 2);
+    fn_802C9548(o, flags);
 }

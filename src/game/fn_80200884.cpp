@@ -1,25 +1,32 @@
 // ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
+struct Flag { S32 bits; };   // flag constants are one-member structs
 struct V3 { S32 x, y, z; };
-extern "C" { extern S32 lbl_80407054; void fn_8020099C(void* o, int);}
-// As fn_802007D0 but without the state test, then calls fn_8020099C.
-extern "C" void fn_80200884(char* o, int pa4)
-{
-    if (PORT_F(S32, o, 0x5e8) & 1) {
-        int i = PORT_F(S32, o, 0x5f0);
-        char* m = o + 0x40c;
-        V3* p = (V3*)PORT_F(char*, o, 0x5f4) + i;
-        if (i >= 0 && i < PORT_F(S32, m, 8)) {
-            char* e = PORT_F(char*, m, 0x3c) + i * 0x6c;
-            PORT_F(S32, e, 8) = 0;
-            e = PORT_F(char*, m, 0x3c) + i * 0x6c;
-            PORT_F(V3, e, 0xc) = *p;
+struct Rec { S32 f0, flag, f8; V3 pos; char pad[0x6c - 0x18]; };
+struct List {
+    char pad0[8]; S32 count; char pad[0x3c - 0xc]; GP(Rec) recs;
+    void SetPos(int i, const V3& p)
+    {
+        if (i >= 0 && i < count) {
+            recs[i].f8 = 0;
+            recs[i].pos = p;
         }
-        int g = lbl_80407054;
-        int j = PORT_F(S32, o, 0x5f0);
-        if (j >= 0 && j < PORT_F(S32, m, 8)) PORT_F(S32, PORT_F(char*, m, 0x3c) + j * 0x6c, 4) = g;
-        PORT_F(S32, o, 0x630) = 0;
-        PORT_F(S32, o, 0x5ec) = 0;
+    }
+    void SetFlag(int i, int g) { if (i >= 0 && i < count) recs[i].flag = g; }
+};
+struct O {
+    char pad[0x40c]; List list; char pad2[0x5e8 - 0x40c - sizeof(List)];
+    S32 f5e8, f5ec, cur; GP(V3) pts; char pad3[0x630 - 0x5f8]; S32 f630;
+};
+extern "C" { extern const Flag lbl_80407054; void fn_8020099C(O* o, int); }
+// As fn_802007D0 but without the state test, then calls fn_8020099C.
+extern "C" void fn_80200884(O* o, int pa4)
+{
+    if (o->f5e8 & 1) {
+        o->list.SetPos(o->cur, o->pts[o->cur]);
+        o->list.SetFlag(o->cur, lbl_80407054.bits);
+        o->f5ec = 0;
+        o->f630 = 0;
         fn_8020099C(o, pa4);
     }
 }

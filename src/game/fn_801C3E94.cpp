@@ -16,16 +16,23 @@ struct Var {
     virtual int Value(char*, int);         // +0x28: text of the value
     virtual void Changed();                // +0x30
 };
-struct Ring { GP(S32) data; S32 count; };
+struct Ring {
+    GP(S32) data;
+    S32 count;
+    int Count() const { return count; }
+    int Wrap(int i) const {
+        int n = count;
+        while (i < 0) i += n;
+        while (i >= n) i -= n;
+        return i;
+    }
+    S32& At(int i) { i = Wrap(i); return data[i]; }
+};
 struct RingRef {
     GP(Ring) r;
     S32 owns;
-    int Get(int i) const {
-        int n = r->count;
-        while (i < 0) i += n;
-        while (i >= n) i -= n;
-        return r->data[i];
-    }
+    int Count() const { return r->Count(); }
+    S32& Get(int i) const { return r->At(i); }
 };
 struct Mgr { S32 cur; S32 on; RingRef ring; GP(char) sel; };
 extern "C" {
@@ -65,62 +72,59 @@ extern "C" int fn_801C3E94(Mgr* o, const char* elem, const char* vname, const ch
                 return 1;
             }
             fn_801C1B80(o, lbl_8037A884, vname);
-            goto fail;
+            o->sel = save;
+            return 0;
         }
     }
     if ((value && value[0]) || (v->flags & 8)) {
         if (v->flags & 1) {
             fn_801C1AE4(o, lbl_8037A89C, vname);
-            goto fail;
-        }
-        {
-            const char* rest = fn_801C42E0(value, lbl_8037A680, tok, 0xff, &dot);
-            char* se;
-            const char* sn;
-            if (!dot) {
-                se = o->sel;
-                sn = value;
-            } else {
-                sn = rest;
-                if (tok[0]) se = fn_801C1E9C(o, tok);
-                else se = (char*)o->ring.Get(0);
-            }
-            Var* src = se ? fn_801C63BC(se, sn) : 0;
-            int r;
-            if (src && !(src->flags & 2) && src->Value(buf, 0xfff)) r = v->Set(buf);
-            else r = v->Set(value);
-            if (!r) {
-                fn_801C1AE4(o, lbl_8037A8B0, vname, value);
-                goto fail;
-            }
-            v->Changed();
-            if (!(v->flags & 4)) {
-                bool ok = v->Value(buf, 0xfff) != 0;
-                if (!ok) goto novalue;
-                if (elem) fn_801C1B80(o, lbl_8037A8EC, elem, vname, buf);
-                else fn_801C1B80(o, lbl_8037A8F8, vname, buf);
-            }
-            lbl_804056A4 = 1;
             o->sel = save;
-            return 1;
+            return 0;
         }
-    }
-    {
-        // print
+        const char* sn = fn_801C42E0(value, lbl_8037A680, tok, 0xff, &dot);
+        char* se;
+        if (!dot) {
+            se = o->sel;
+            sn = value;
+        } else if (tok[0]) se = fn_801C1E9C(o, tok);
+        else se = (char*)o->ring.Get(0);
+        Var* src = se ? fn_801C63BC(se, sn) : 0;
+        int r;
+        if (!src || (src->flags & 2) || !src->Value(buf, 0xfff)) r = v->Set(value);
+        else r = v->Set(buf);
+        if (!r) {
+            fn_801C1AE4(o, lbl_8037A8B0, vname, value);
+            o->sel = save;
+            return 0;
+        }
+        v->Changed();
+        if (!(v->flags & 4)) {
+            bool ok = v->Value(buf, 0xfff) != 0;
+            if (!ok) {
+                fn_801C1AE4(o, lbl_8037A8CC, vname);
+                o->sel = save;
+                return 0;
+            }
+            if (elem) fn_801C1B80(o, lbl_8037A8EC, elem, vname, buf);
+            else fn_801C1B80(o, lbl_8037A8F8, vname, buf);
+        }
+        lbl_804056A4 = 1;
+    } else {
         if (v->flags & 2) {
             fn_801C1AE4(o, lbl_8037A900, vname);
-            goto fail;
+            o->sel = save;
+            return 0;
         }
         bool ok = v->Value(tok, 0xfff) != 0;
-        if (!ok) goto novalue;
+        if (!ok) {
+            fn_801C1AE4(o, lbl_8037A8CC, vname);
+            o->sel = save;
+            return 0;
+        }
         if (elem) fn_801C1A48(o, lbl_8037A8EC, elem, vname, tok);
         else fn_801C1A48(o, lbl_8037A8F8, vname, tok);
-        o->sel = save;
-        return 1;
     }
-novalue:
-    fn_801C1AE4(o, lbl_8037A8CC, vname);
-fail:
     o->sel = save;
-    return 0;
+    return 1;
 }

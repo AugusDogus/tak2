@@ -6,8 +6,8 @@ char* fn_801D5FBC(void*, void*, int);
 float fn_802AB6B8(void*, void*);
 char* fn_8023B9F8(void*, int);               // node by id
 int fn_802AD408(void*);                      // node usable
-void fn_802AD37C(void*, int);
-void fn_802AB564(void*, void*, int);
+int fn_802AD37C(void*, int);
+int fn_802AB564(void*, void*, int);
 void fn_802AB5A4(void*, void*, float);
 }
 
@@ -23,6 +23,7 @@ static inline void NodeLocal(Vec3f& p, char* node) {
 // it is unusable, node world position in the return registers; within range arg4 it is re-enabled.
 // (Mirror of fn_80005FD4.)
 // Note: node 0 seeds the search without the actor rotation (as in the original).
+static inline void Inline1(void* a, void* b, Vec3f& p) { fn_802AB5A4(a, b, p.x); fn_802AB5A4(a, b, p.y); fn_802AB5A4(a, b, p.z); }
 extern "C" void fn_800064EC(void* a, void* b) {
     int bestI = 0;
     char* actor = fn_801D5FBC(a, b, 0);
@@ -45,7 +46,7 @@ extern "C" void fn_800064EC(void* a, void* b) {
         p = p * Rot(actor);
         p += Pos(actor);
         d = q - p;
-        if ((d * d).Ref().Sum() < best) {
+        __typeof__((d * d).Ref().Sum()) t1 = (d * d).Ref().Sum(); if (t1 < best) {
             if (!fn_802AD408(node)) {
                 bestI = i;
                 best = (d * d).Ref().Sum();
@@ -59,7 +60,5 @@ extern "C" void fn_800064EC(void* a, void* b) {
     int missing = fn_802AD408(node) ^ 1;
     fn_802AB564(a, b, missing);
     if (missing && best < range) fn_802AD37C(node, 1);
-    fn_802AB5A4(a, b, p.x);
-    fn_802AB5A4(a, b, p.y);
-    fn_802AB5A4(a, b, p.z);
+    Inline1(a, b, p);
 }

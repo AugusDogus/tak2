@@ -1,182 +1,253 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=0x92200000,a4=0 PPC_RET=fn_801BB95C=0x93000000 PPC_POKE=0x92100030=0x2,0x92100028=0x20001,0x9210002c=0x10001,0x92100018=0x92101000,0x92100004=0x92107000,0x92101000=0x92102000,0x92101004=0x92103000,0x92101008=0x92104000,0x9210100c=0x92105000,0x92101010=0x92106000,0x92101014=0x30001,0x92102004=0x2000000,0x92103000=0x10000,0x92103004=0x80010002,0x92101018=0x92102100,0x9210101c=0x92103100,0x92101020=0x92104000,0x92101024=0x92105000,0x92101028=0x92106000,0x9210102c=0x30001,0x92102104=0x2000000,0x92103100=0x10000,0x92103104=0x80010002,0x92105000=0x20003,0x9210700c=0x20001,0x92107018=0x5020000,0x92107028=0x20001,0x92107034=0x5020000,0x93000008=0x92300000,0x9300000c=0x92300100,0x92300024=0x10,0x9230002c=0x92310000,0x92300038=0x0,0x92300044=0x0,0x92300048=0x8,0x9230004c=0x10,0x92300124=0x10,0x9230012c=0x92310000,0x92300138=0x0,0x92300144=0x0,0x92300148=0x8,0x9230014c=0x10,0x9220000c=0x92400000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=0x92200000,a4=0x5000 PPC_RET=fn_801BB95C=0x93000000 PPC_POKE=0x92100030=0x2,0x92100028=0x20001,0x9210002c=0x10001,0x92100018=0x92101000,0x92100004=0x92107000,0x92101000=0x92102000,0x92101004=0x92103000,0x92101008=0x92104000,0x9210100c=0x92105000,0x92101010=0x92106000,0x92101014=0x30001,0x92102004=0x2000000,0x92103000=0x10000,0x92103004=0x80010002,0x92101018=0x92102100,0x9210101c=0x92103100,0x92101020=0x92104000,0x92101024=0x92105000,0x92101028=0x92106000,0x9210102c=0x30001,0x92102104=0x2000000,0x92103100=0x10000,0x92103104=0x80010002,0x92105000=0x20003,0x9210700c=0x20001,0x92107018=0x5020000,0x92107028=0x20001,0x92107034=0x5020000,0x93000008=0x92300000,0x9300000c=0x92300100,0x92300024=0x10,0x9230002c=0x92310000,0x92300038=0x0,0x92300044=0x0,0x92300048=0x8,0x9230004c=0x10,0x92300124=0x10,0x9230012c=0x92310000,0x92300138=0x0,0x92300144=0x0,0x92300148=0x8,0x9230014c=0x10,0x9220000c=0x92400000
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=0x92200000,a4=0 PPC_RET=fn_801BB95C=0x93000000,fn_802B874C=1,fn_802B8728=5,fn_802B871C=9 PPC_POKE=0x92100030=0x2,0x92100028=0x20001,0x9210002c=0x10001,0x92100018=0x92101000,0x92100004=0x92107000,0x92101000=0x92102000,0x92101004=0x92103000,0x92101008=0x92104000,0x9210100c=0x92105000,0x92101010=0x92106000,0x92101014=0x30001,0x92102004=0x2000000,0x92103000=0x10000,0x92103004=0x80010002,0x92101018=0x92102100,0x9210101c=0x92103100,0x92101020=0x92104000,0x92101024=0x92105000,0x92101028=0x92106000,0x9210102c=0x30001,0x92102104=0x2000000,0x92103100=0x10000,0x92103104=0x80010002,0x92105000=0x20003,0x9210700c=0x20001,0x92107018=0x5020000,0x92107028=0x20001,0x92107034=0x5020000,0x93000008=0x92300000,0x9300000c=0x92300100,0x92300024=0x10,0x9230002c=0x92310000,0x92300038=0x0,0x92300044=0x0,0x92300048=0x8,0x9230004c=0x10,0x92300124=0x10,0x9230012c=0x92310000,0x92300138=0x0,0x92300144=0x0,0x92300148=0x8,0x9230014c=0x10,0x9220000c=0x92400000
 // ppcdiff-plain: off random 16-bit counts make the vertex loops run to the step limit; the steered runs build a small model
-#define F(T, p, off) PORT_F(T, p, off)
+#include "port/types.h"
+#include "game/alloc.h"
+struct TexCoord {
+    S32 u, v;
+};
+struct Layer {
+    S16 texture;
+    U8 b2, b3, b4, b5, b6;
+    char pad7[0x21];
+};
+struct Shape {
+    char pad0[4];
+    U8 layerCount;
+    char pad5;
+    Layer layers[1];
+};
+struct Mesh {
+    GP(Shape) shape;
+    GP(U16) verts;
+    GP(TexCoord) coords;
+    GP(U16) stripEnds;
+    GP(U16) indices;
+    U16 vertCount;
+    U16 stripCount;
+};
+struct Vertex {
+    F32 pos[3];
+    U16 countA;
+    U16 countB;
+    char pad10[8];
+    U8 bone;
+    U8 flags;
+};
+struct Model {
+    char pad0[4];
+    GP(Vertex) verts;
+    char pad8[0x10];
+    GP(Mesh) meshes;
+    char pad1c[4];
+    S32 f20;
+    S32 f24;
+    U16 vertCount;
+    U16 count2a;
+    U16 count2c;
+    U16 count2e;
+    char pad30[2];
+    U16 meshCount;
+    char pad34[4];
+    char name[1];
+};
+struct Buffer {
+    char pad0[0x24];
+    S32 stride;
+    char pad28[4];
+    GP(char) data;
+    S32 size;
+    char pad34[4];
+    S32 colorOffset;
+    char pad3c[8];
+    S32 coordOffset[8];
+};
+struct VertexBuffer {
+    GP(Buffer) buf;
+};
+struct Strip {
+    S32 f0, f4, f8, fc, f10, f14;
+    GP(void) vt;
+    void Set(int a, int b)
+    {
+        f4 = a;
+        f8 = b;
+    }
+};
+struct Ref {
+    GP(VertexBuffer) vb;
+    S32 vertex;
+};
+struct Entry {
+    GP(Ref) refs;
+    char pad4[0x1c];
+    S32 bone;
+#ifdef TAK2_HOST
+    void* operator new[](size_t n) { return port_alloc(n, 1); }
+#endif
+    Entry() {}
+};
+struct Kinds {
+    S32 k[8];
+};
+struct Owner {
+    char pad0[0xc];
+    GP(void) skeleton;
+};
+struct Instance {
+    GP(void) vt;
+    GP(Model) model;
+    GP(Owner) owner;
+    GP(Entry) entries;
+    GP(Ref) refs;
+    GP(VertexBuffer) buffers;
+    GP(Strip) strips;
+    GP(S32) f1c;
+    GP(S32) f20;
+    GP(S32) f24;
+    char pad28[0x1c];
+    S32 f44;
+    GP(void) f48;
+    U8 f4c;
+};
 extern "C" {
-void* fn_801BB95C(int);   // new[]
-void fn_802C0BCC(char*);
-void fn_802BD850(char*);
-void fn_802C0C28(char*, int, int, S32*);   // in a4=8
-void fn_802C0C7C(char*);
-void fn_802C0E3C(char*);
-void fn_802BD944(char*, int);
-int fn_802B874C();
-int fn_802B8728();
-int fn_802B871C();
-void fn_802BDD70(char*, int, int, int, int, int, int, int);
-void fn_802BDD68(char*, char*);
-void fn_802BDA0C(char*, char*, int);
-int fn_802AD9D8(char*, int);
-int fn_80280FA8(char*, char*, int);
-void fn_8027B60C(char*, char*, int);
+VertexBuffer* fn_802C0BCC(VertexBuffer*);   // constructors
+Strip* fn_802BD850(Strip*);
+void fn_802C0C28(VertexBuffer*, int, int, S32*);
+void fn_802C0C7C(VertexBuffer*);
+void fn_802C0E3C(VertexBuffer*);
+int fn_802BD944(Strip*, int);
+unsigned short fn_802B874C();
+unsigned short fn_802B8728();
+unsigned short fn_802B871C();
+void fn_802BDD70(Strip*, int, int, int, int, int, int, int);
+void fn_802BDD68(Strip*, VertexBuffer*);
+void fn_802BDA0C(Strip*, U16*, unsigned short);
+int fn_802AD9D8(void*, int);
+int fn_80280FA8(Instance*, char*, int);
+void fn_8027B60C(Instance*, Vertex*, int);
 extern char lbl_80384488[], lbl_803D61C4[];
 }
-struct S8w { S32 w[8]; };
-
-// Model instance constructor: this = (vtable, model m, owner a); builds the per-mesh vertex buffers (this+0x14) and strip objects
-// (this+0x18) from the model's mesh table (m+0x18, 0x18-byte records, m[0x32] of them), the per-material entry table (this+0xc,
-// 0x24 bytes each, item lists in this+0x10) and the three lookup arrays (+0x1c/+0x20/+0x24).
-extern "C" char* fn_8027937C(char* self, char* m, char* a, int b, int c) {
-    F(char*, self, 8) = a;
-    F(char*, self, 0) = lbl_80384488;
-    F(char*, self, 4) = m;
-    int n = F(unsigned short, m, 0x32);
-    char* p = (char*)fn_801BB95C(n * 4 + 8);
-    char* arr1 = p + 8;
-    F(int, arr1, -8) = n;
-    {
-        char* e = arr1;
-        int cnt = n - 1;
-        if (n != 0) do { fn_802C0BCC(e); e += 4; } while (cnt-- != 0);
+// What new T[n] does for a class with a destructor: the count sits 8 bytes before the first element.
+static inline VertexBuffer* NewBuffers(int n)
+{
+    VertexBuffer* a = (VertexBuffer*)(PORT_NEW_ARR(char, n * sizeof(VertexBuffer) + 8) + 8);
+    PORT_F(S32, a, -8) = n;
+    VertexBuffer* e = a;
+    int left = n - 1;
+    if (n != 0) {
+        do {
+            fn_802C0BCC(e);
+            e++;
+        } while (left-- != 0);
     }
-    F(char*, self, 0x14) = arr1;
-    m = F(char*, self, 4);
-    n = F(unsigned short, m, 0x32);
-    p = (char*)fn_801BB95C(n * 0x1c + 8);
-    char* arr2 = p + 8;
-    F(int, arr2, -8) = n;
-    {
-        char* e = arr2;
-        int cnt = n - 1;
-        if (n != 0) do { fn_802BD850(e); e += 0x1c; } while (cnt-- != 0);
+    return a;
+}
+static inline Strip* NewStrips(int n)
+{
+    Strip* a = (Strip*)(PORT_NEW_ARR(char, n * sizeof(Strip) + 8) + 8);
+    PORT_F(S32, a, -8) = n;
+    Strip* e = a;
+    int left = n - 1;
+    if (n != 0) {
+        do {
+            fn_802BD850(e);
+            e++;
+        } while (left-- != 0);
     }
-    F(char*, self, 0x18) = arr2;
+    return a;
+}
+// Model instance constructor: a vertex buffer and a strip object per mesh, then per model vertex the list of buffer vertices made from it.
+extern "C" Instance* fn_8027937C(Instance* self, Model* m, Owner* owner, void* b, int c)
+{
+    self->owner = owner;
+    self->vt = lbl_80384488;
+    self->model = m;
+    self->buffers = NewBuffers(self->model->meshCount);
+    self->strips = NewStrips(self->model->meshCount);
     int total = 0;
-    for (unsigned k = 0; k < F(unsigned short, F(char*, self, 4), 0x32); ) {
-        m = F(char*, self, 4);
-        char* rec = F(char*, m, 0x18) + k * 0x18;
-        char* shape = F(char*, rec, 0);
-        unsigned cntv = F(unsigned short, rec, 0x14);
-        unsigned ncomp = F(unsigned char, shape, 4);
-        total += cntv;
-        PORT_TEMP0(S8w, kinds);
-        for (int j = 0; j < 8; j++) kinds.w[j] = ((unsigned)j < ncomp) ? 2 : 0;
-        char* vbs = F(char*, self, 0x14) + k * 4;
-        fn_802C0C28(vbs, cntv, 3, kinds.w);
-        fn_802C0C7C(F(char*, self, 0x14) + k * 4);
-        for (unsigned v = 0; v < cntv; ) {
-            char* o = F(char*, F(char*, self, 0x14), k * 4);
-            F(int, F(char*, o, 0x2c), v * F(int, o, 0x24) + F(int, o, 0x38)) = -1;
-            int r6 = v * ncomp * 8;
-            for (unsigned cc = 0; cc < ncomp; cc++) {
-                char* o2 = F(char*, F(char*, self, 0x14), k * 4);
-                char* rec2 = F(char*, F(char*, self, 4), 0x18) + k * 0x18;
-                int off = F(int, o2, 0x44 + cc * 4);
-                char* src = F(char*, rec2, 8) + r6;
-                char* dst = F(char*, o2, 0x2c) + (v * F(int, o2, 0x24) + off);
-                F(int, dst, 0) = F(int, src, 0);
-                F(int, dst, 4) = F(int, src, 4);
-                r6 += 8;
+    unsigned i, j, k;
+    for (i = 0; i < self->model->meshCount; i++) {
+        unsigned n = self->model->meshes[i].vertCount;
+        unsigned layers = self->model->meshes[i].shape->layerCount;
+        total += n;
+        PORT_TEMP0(Kinds, kinds);
+        for (j = 0; j < 8; j++) {
+            kinds.k[j] = j < layers ? 2 : 0;
+        }
+        fn_802C0C28(&self->buffers[i], n, 3, kinds.k);
+        fn_802C0C7C(&self->buffers[i]);
+        for (j = 0; j < n; j++) {
+            Buffer* b = self->buffers[i].buf;
+            *(S32*)(b->data + (j * b->stride + b->colorOffset)) = -1;
+            for (k = 0; k < layers; k++) {
+                Buffer* b = self->buffers[i].buf;
+                *(TexCoord*)(b->data + (j * b->stride + b->coordOffset[k])) = self->model->meshes[i].coords[j * layers + k];
             }
-            v++;
         }
-        fn_802C0E3C(F(char*, self, 0x14) + k * 4);
-        fn_802BD944(F(char*, self, 0x18) + k * 0x1c, 0);
-        m = F(char*, self, 4);
-        char* sub = F(char*, self, 0x18) + k * 0x1c;
-        F(int, sub, 8) = F(int, m, 0x24);
-        F(int, sub, 4) = F(int, m, 0x20);
-        int off = 6;
-        for (unsigned cc = 0; cc < ncomp; cc++) {
-            char* sh = F(char*, F(char*, F(char*, self, 4), 0x18), k * 0x18);
-            int v1 = F(short, sh, off);
-            char* ent = sh + off;
-            if (fn_802B874C() != 0) {
-                int v2 = F(short, sh, off);
-                if (v2 == fn_802B8728()) v1 = (short)fn_802B871C();
+        fn_802C0E3C(&self->buffers[i]);
+        fn_802BD944(&self->strips[i], 0);
+        self->strips[i].Set(self->model->f20, self->model->f24);
+        for (j = 0; j < layers; j++) {
+            Shape* s = self->model->meshes[i].shape;
+            Layer* l = &s->layers[j];
+            short tex = l->texture;
+            if (fn_802B874C()) {
+                if (l->texture == fn_802B8728()) tex = fn_802B871C();
             }
-            fn_802BDD70(F(char*, self, 0x18) + k * 0x1c, cc, v1, F(unsigned char, ent, 2), F(unsigned char, ent, 4), F(unsigned char, ent, 5), F(unsigned char, ent, 6), F(unsigned char, ent, 3));
-            off += 0x28;
+            fn_802BDD70(&self->strips[i], j, tex, l->b2, l->b4, l->b5, l->b6, l->b3);
         }
-        fn_802BDD68(F(char*, self, 0x18) + k * 0x1c, F(char*, self, 0x14) + k * 4);
-        m = F(char*, self, 4);
-        int prev = 0;
-        for (unsigned s = 0; s < F(unsigned short, F(char*, m, 0x18) + k * 0x18, 0x16); ) {
-            char* r = F(char*, m, 0x18) + k * 0x18;
-            char* idx = F(char*, r, 0x10) + prev * 2;
-            int end = F(unsigned short, F(char*, r, 0xc), s * 2);
-            s++;
-            fn_802BDA0C(F(char*, self, 0x18) + k * 0x1c, idx, (unsigned short)(end - prev));
-            prev = end;
-            m = F(char*, self, 4);
-        }
-        k++;
-    }
-    F(char*, self, 0x10) = (char*)fn_801BB95C(total * 8);
-    m = F(char*, self, 4);
-    unsigned nm = F(unsigned short, m, 0x28);
-    F(char*, self, 0xc) = (char*)fn_801BB95C(nm * 0x24);
-    int idx = 0;
-    for (unsigned j = 0; j < F(unsigned short, F(char*, self, 4), 0x28); j++) {
-        char* ent = F(char*, self, 0xc) + j * 0x24;
-        F(char*, ent, 0) = F(char*, self, 0x10) + idx * 8;
-        char* r3 = F(char*, F(char*, self, 4), 4) + j * 0x1c;
-        idx += F(unsigned short, r3, 0xc) + F(unsigned short, r3, 0xe);
-        if ((F(unsigned char, r3, 0x19) & 2) && F(unsigned char, r3, 0x18) != 0xff && F(char*, F(char*, self, 8), 0xc) != 0) {
-            int t = fn_802AD9D8(F(char*, F(char*, self, 8), 0xc), F(unsigned char, r3, 0x18));
-            F(int, F(char*, self, 0xc) + j * 0x24, 0x20) = t;
-        } else {
-            F(int, F(char*, self, 0xc) + j * 0x24, 0x20) = 0;
+        fn_802BDD68(&self->strips[i], &self->buffers[i]);
+        int start = 0;
+        for (j = 0; j < self->model->meshes[i].stripCount; j++) {
+            int end = self->model->meshes[i].stripEnds[j];
+            fn_802BDA0C(&self->strips[i], &self->model->meshes[i].indices[start], end - start);
+            start = end;
         }
     }
-    for (int pass = 0; pass < 2; pass++) {
-        for (unsigned k = 0; k < F(unsigned short, F(char*, self, 4), 0x32); ) {
-            char* mm = F(char*, self, 4);
-            int base = k * 0x18;
-            for (unsigned v = 0; v < F(unsigned short, F(char*, mm, 0x18) + base, 0x14); v++) {
-                char* r = F(char*, F(char*, self, 4), 0x18) + base;
-                unsigned val = F(unsigned short, F(char*, r, 4), v * 2);
-                bool hi = (val & 0x8000) != 0;
-                if (hi == (pass == 1)) {
-                    unsigned ix = hi ? (val & 0x7fff) : val;
-                    char* tab = F(char*, self, 0xc);
-                    char* e0 = F(char*, tab, ix * 0x24);
-                    F(char*, e0, 0) = F(char*, self, 0x14) + k * 4;
-                    e0 = F(char*, F(char*, self, 0xc), ix * 0x24);
-                    F(int, e0, 4) = v;
-                    e0 = F(char*, F(char*, self, 0xc), ix * 0x24);
-                    F(char*, F(char*, self, 0xc), ix * 0x24) = e0 + 8;
-                }
+    self->refs = PORT_NEW_ARR(Ref, total);
+    self->entries = new Entry[self->model->vertCount];
+    int used = 0;
+    for (i = 0; i < self->model->vertCount; i++) {
+        self->entries[i].refs = &self->refs[used];
+        used += self->model->verts[i].countA + self->model->verts[i].countB;
+        if ((self->model->verts[i].flags & 2) && self->model->verts[i].bone != 0xff && self->owner->skeleton) self->entries[i].bone = fn_802AD9D8(self->owner->skeleton, self->model->verts[i].bone);
+        else self->entries[i].bone = 0;
+    }
+    for (i = 0; i < self->model->meshCount; i++) {
+        for (j = 0; j < self->model->meshes[i].vertCount; j++) {
+            int v = self->model->meshes[i].verts[j];
+            if (!(v & 0x8000)) {
+                self->entries[v].refs->vb = &self->buffers[i];
+                self->entries[v].refs->vertex = j;
+                self->entries[v].refs++;
             }
-            k++;
         }
     }
-    for (unsigned j = 0; j < F(unsigned short, F(char*, self, 4), 0x28); j++) {
-        char* r3 = F(char*, F(char*, self, 4), 4) + j * 0x1c;
-        char* ent = F(char*, self, 0xc) + j * 0x24;
-        F(char*, ent, 0) = F(char*, ent, 0) - (F(unsigned short, r3, 0xc) + F(unsigned short, r3, 0xe)) * 8;
+    for (i = 0; i < self->model->meshCount; i++) {
+        for (j = 0; j < self->model->meshes[i].vertCount; j++) {
+            int v = self->model->meshes[i].verts[j];
+            if (v & 0x8000) {
+                v &= 0x7fff;
+                self->entries[v].refs->vb = &self->buffers[i];
+                self->entries[v].refs->vertex = j;
+                self->entries[v].refs++;
+            }
+        }
     }
-    m = F(char*, self, 4);
-    unsigned n1 = F(unsigned short, m, 0x2a);
-    char* q = 0;
-    if (n1) q = (char*)fn_801BB95C(n1 * 4);
-    F(char*, self, 0x1c) = q;
-    unsigned n2 = F(unsigned short, F(char*, self, 4), 0x2c);
-    q = 0;
-    if (n2) q = (char*)fn_801BB95C(n2 * 4);
-    F(char*, self, 0x20) = q;
-    unsigned n3 = F(unsigned short, F(char*, self, 4), 0x2e);
-    q = 0;
-    if (n3) q = (char*)fn_801BB95C(n3 * 4);
-    F(char*, self, 0x24) = q;
-    F(unsigned char, self, 0x4c) = 3;
-    F(int, self, 0x44) = fn_80280FA8(self, F(char*, self, 4) + 0x38, c);
-    fn_8027B60C(self, F(char*, F(char*, self, 4), 4), 0);
-    for (unsigned j = 0; j < F(unsigned short, F(char*, self, 4), 0x28); j++)
-        fn_8027B60C(self, F(char*, F(char*, self, 4), 4) + j * 0x1c, 1);
-    if (b != 0) F(int, self, 0x48) = b;
-    else F(char*, self, 0x48) = lbl_803D61C4;
+    for (i = 0; i < self->model->vertCount; i++) self->entries[i].refs -= self->model->verts[i].countA + self->model->verts[i].countB;
+    if (self->model->count2a) self->f1c = PORT_NEW_ARR(S32, self->model->count2a);
+    else self->f1c = 0;
+    if (self->model->count2c) self->f20 = PORT_NEW_ARR(S32, self->model->count2c);
+    else self->f20 = 0;
+    if (self->model->count2e) self->f24 = PORT_NEW_ARR(S32, self->model->count2e);
+    else self->f24 = 0;
+    self->f4c = 3;
+    self->f44 = fn_80280FA8(self, self->model->name, c);
+    fn_8027B60C(self, &self->model->verts[0], 0);
+    for (i = 0; i < self->model->vertCount; i++) fn_8027B60C(self, &self->model->verts[i], 1);
+    if (b) self->f48 = b;
+    else self->f48 = lbl_803D61C4;
     return self;
 }

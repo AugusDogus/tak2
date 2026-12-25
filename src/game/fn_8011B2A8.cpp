@@ -7,16 +7,14 @@
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
 extern "C" {
 extern char lbl_8034BB90[];              // ""
 int fn_80190C20(const char*, const char*);      // strcmp
-void fn_801C0BA4(const char*, char*, void*);    // sound on an object
-void fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
+int fn_801C0BA4(const char*, char*, void*);    // sound on an object
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }
 static inline F32* Amounts(char* w) { return (F32*)(w + 0x18); }
 static inline F32* Maxima(char* w) { return (F32*)(w + 0x20); }
-// Equivalent (97.5% native): two fmr of the effect call's float arguments are one slot off; literal pool 0x803600C4-0x803600D0 is private.
 // Item slots of 0xc bytes at w+0x18: amount, flags, maximum; definitions at w+0x1a4 (0xd0 bytes: use sound +0x3a,
 // use effect +0x9e); player at w+0x21c.
 static inline void Use(char* w, int k)
@@ -26,7 +24,7 @@ static inline void Use(char* w, int k)
         fn_801C0BA4(F(GP(char), w, 0x1a4) + d + 0x3a, F(GP(char), w, 0x21c), 0);
     if (fn_80190C20(F(GP(char), w, 0x1a4) + d + 0x9e, lbl_8034BB90) != 0) {
         Vec3f* at = (Vec3f*)(F(GP(char), w, 0x21c) + 0x34);
-        fn_8028D774(F(GP(char), w, 0x1a4) + d + 0x9e, at, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+        fn_8028D774(F(GP(char), w, 0x1a4) + d + 0x9e, at, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
 }
 static inline void Take(char* w, int off, float a)
@@ -39,10 +37,10 @@ static inline void Take(char* w, int off, float a)
 static inline void ShrinkMax(char* w, int k, float a)
 {
     float max = Maxima(w)[k * 3];
-    if (!OLe(max, 1000.0f)) {
+    if (!(max <= 1000.0f)) {
         max = max - a;
         Maxima(w)[k * 3] = max;
-        if (!OGe(max, 1000.0f)) Maxima(w)[k * 3] = 1000.0f;
+        if (!(max >= 1000.0f)) Maxima(w)[k * 3] = 1000.0f;
     }
     k = -12345;
 }

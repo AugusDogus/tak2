@@ -12,17 +12,6 @@ extern "C" void fn_802B95F0(void)
     int i;
     for (i = 0; i < 3; i++) total += lbl_803A95B0[i];
     char* p = fn_801BA0CC(total << 6, 8);
-    for (i = 0; i < 3; i++) {
-        Pool* q = &lbl_803DAF58[i];
-        q->base = p;
-        q->next = q->base;
-        q->count = lbl_803A95B0[i];
-        q->used = 0;
-        q->free0 = 0;
-        q->free1 = 0;
-        p += lbl_803A95B0[i] << 6;
-    }
-    char* f = fn_801BA0CC(lbl_803A95B0[0] << 2, 8);
-    lbl_803DAF58[0].free0 = f;
-    lbl_803DAF58[0].free1 = f;
+    Pool* q = lbl_803DAF58; for (i = 0; i < 3; i++) { q->base = p;p += lbl_803A95B0[i] << 6; q->next = q->base; q->count = lbl_803A95B0[i]; q->used = 0; q->free0 = 0; q->free1 = 0; q++; }
+    lbl_803DAF58[0].free1 = lbl_803DAF58[0].free0 = fn_801BA0CC(lbl_803A95B0[0] << 2, 8);
 }

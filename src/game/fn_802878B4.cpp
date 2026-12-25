@@ -6,54 +6,43 @@ struct G { char pad[0xc]; GP(P) head; char pad2[0x1c - 0x10]; GP(GP(P)) arr; S32
 extern "C" {
 extern G lbl_803D6E88;
 extern F32 lbl_80405654;
-extern const F32 lbl_803839AC[];
 void fn_80287A88(P*);
 void fn_80287864(P*);
 }
 extern "C" void fn_802878B4(void)
 {
-    G* g = &lbl_803D6E88;
-    P* p = g->head;
-    if (p) {
-        g->n = 0;
-        do {
-            g->arr[g->n] = p;
-            g->n++;
-            p->fl |= 1;
-            p = p->next;
-        } while (p);
-        for (int i = 0; i < lbl_803D6E88.n; i++) {
-            P* q = lbl_803D6E88.arr[i];
-            if (!(q->fl & 1))
-                continue;
-            int die = 0;
-            if (q->fl & 2)
-                q->f14 = q->f18 * lbl_80405654 + q->f14;
-            if (q->fl & 8) {
-                q->fc = q->f10 * lbl_80405654 + q->fc;
-                if (!(q->fc > lbl_803839AC[0]))
-                    q->fl |= 0x20;
-            }
-            if (q->fl & 4) {
-                q->f1c = q->f20 * lbl_80405654 + q->f1c;
-                if (!(q->f1c > lbl_803839AC[0]))
-                    q->fl &= 0xfffb;
-            }
-            if (q->f24 != lbl_803839AC[0]) {
-                q->f24 = q->f24 - lbl_80405654;
-                if (!(q->f24 > lbl_803839AC[0])) {
-                    q->f24 = lbl_803839AC[0];
-                    if ((q->fl & 0x10) && q->f10 != lbl_803839AC[0])
-                        q->fl |= 8;
-                    else
-                        die = 1;
-                }
-            }
-            fn_80287A88(q);
-            if (!(q->f8 > lbl_803839AC[0]) && (q->fl & 0x20))
-                die = 1;
-            if (die)
-                fn_80287864(q);
+    P* q;
+    if (!lbl_803D6E88.head) return;
+    lbl_803D6E88.n = 0;
+    for (q = lbl_803D6E88.head; q; q = q->next) {
+        lbl_803D6E88.arr[lbl_803D6E88.n++] = q;
+        q->fl |= 1;
+    }
+    for (int i = 0; i < lbl_803D6E88.n; i++) {
+        q = lbl_803D6E88.arr[i];
+        if ((q->fl & 1) == 0) continue;
+        int die = 0;
+        if (q->fl & 2) q->f14 += q->f18 * lbl_80405654;
+        if (q->fl & 8) {
+            q->fc += q->f10 * lbl_80405654;
+            if (q->fc <= 0.0f) q->fl |= 0x20;
         }
+        if (q->fl & 4) {
+            q->f1c += q->f20 * lbl_80405654;
+            if (q->f1c <= 0.0f) q->fl &= ~4;
+        }
+        if (q->f24 != 0.0f) {
+            q->f24 -= lbl_80405654;
+            if (q->f24 <= 0.0f) {
+                q->f24 = 0.0f;
+                if ((q->fl & 0x10) && q->f10 != 0.0f)
+                    q->fl |= 8;
+                else
+                    die = 1;
+            }
+        }
+        fn_80287A88(q);
+        if (q->f8 <= 0.0f && (q->fl & 0x20)) die = 1;
+        if (die) fn_80287864(q);
     }
 }

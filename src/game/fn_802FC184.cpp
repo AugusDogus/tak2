@@ -3,26 +3,21 @@
 // ppcdiff-run: PPC_RET=fn_802FEFA4=0 PPC_FEWVALS=2
 // ppcdiff-run: PPC_CMPVALS=1
 extern "C" int fn_802FEFA4(void* e, char* a, char* b);
-extern "C" const float lbl_8038A838[];
-struct Ring { GP(GP(void)) a; S32 n; };
+struct Ring {
+    GP(GP(void)) a; S32 n;
+    GP(void)& operator[](int k) { return a[k]; }
+    int Wrap(int k) const { int c = n; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    GP(void)& At(int k) { k = Wrap(k); return (*this)[k]; }
+};
 struct O { GP(Ring) r; };
-extern "C" int fn_802FC184(O* o, char* a, char* b, F32* out) {
-    unsigned i = 0;
+struct V3 { F32 x, y, z; void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
+extern "C" int fn_802FC184(O* o, char* a, char* b, V3* out) {
     unsigned n = o->r->n;
-    if (i < n) {
-        float z = lbl_8038A838[0];
-        int nz = out != 0;
-        do {
-            Ring* r = o->r; int m = r->n; int k = i;
-            while (k < 0) k += m;
-            GP(void)* v = r->a;
-            while (k >= m) k -= m;
-            if (fn_802FEFA4(v[k], a, b)) {
-                if (nz) { out[2] = z; out[0] = z; out[1] = z; }
-                return i;
-            }
-            i++;
-        } while (i < n);
+    for (unsigned i = 0; i < n; i++) {
+        if (fn_802FEFA4(o->r->At(i), a, b)) {
+            if (out) out->Zero();
+            return i;
+        }
     }
     return -1;
 }

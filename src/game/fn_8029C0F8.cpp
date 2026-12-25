@@ -26,36 +26,48 @@ struct Hooks {
 extern Hooks lbl_803D6B98;
 void* memset(void*, int, unsigned int);
 float fn_8018C24C(float, float);         // atan2f
-void fn_8029BCC8(char*);
-void fn_8020E6CC(char*, F32*);
-void fn_802989E4(char*);
-void fn_802B6DBC(char*);
-void fn_802B6ECC(char*);
-void fn_80270A7C(char*, F32*);
-void fn_80281FDC(char*, char*);
-void fn_802720AC(char*);
-void fn_8029CDB4(char*, int);
-void fn_80309520(F32*);
-void fn_801BCD70(int);
-void fn_801BCE44(int);
-void fn_8028201C(char*);
-void fn_802BB2BC(void);
-void fn_802B1CE8(void);
-void fn_802B1D78(void);
+int fn_8029BCC8(char*);
+int fn_8020E6CC(char*, F32*);
+int fn_802989E4(char*);
+int fn_802B6DBC(char*);
+int fn_802B6ECC(char*);
+int fn_80270A7C(char*, F32*);
+int fn_80281FDC(char*, char*);
+int fn_802720AC(char*);
+int fn_8029CDB4(char*, int);
+int fn_80309520(F32*);
+int fn_801BCD70(int);
+int fn_801BCE44(int);
+int fn_8028201C(char*);
+int fn_802BB2BC(void);
+int fn_802B1CE8(void);
+int fn_802B1D78(void);
 void fn_8029CAF4(char*, int);
 int fn_8029D2E0(char*);
 unsigned fn_8029D2A8(char*);
-void fn_8029E374(char*);
-void fn_8029C8A4(char*);
-void fn_8028E024(char*);
-void fn_802A1674(void);
-void fn_8028B4EC(char*);
-void fn_802B1D44(int);
-void fn_802BA2C4(int);
-void fn_802B973C(F32*);
-void fn_802B56C4(void);
-void fn_802B8D50(void);
-void fn_802820B8(char*);
+int fn_8029E374(char*);
+int fn_8029C8A4(char*);
+int fn_8028E024(char*);
+int fn_802A1674(void);
+int fn_8028B4EC(char*);
+int fn_802B1D44(int);
+int fn_802BA2C4(int);
+int fn_802B973C(F32*);
+int fn_802B56C4(void);
+int fn_802B8D50(void);
+int fn_802820B8(char*);
+}
+
+struct Mtx44 {
+    F32 m[16];
+    Vec3f Pos() const { return Vec3f(m[12], m[13], m[14]); }
+};
+// Returns the result by value as well; the unused copy is in the retail code.
+static inline Vec3f RotateTo(Vec3f& d, const Vec3f& w, const Mtx44& A) {
+    d.Set(w.x * A.m[0] + w.y * A.m[4] + w.z * A.m[8],
+          w.x * A.m[1] + w.y * A.m[5] + w.z * A.m[9],
+          w.x * A.m[2] + w.y * A.m[6] + w.z * A.m[10]);
+    return d;
 }
 
 static inline float Atan2(float y, float x) {
@@ -68,6 +80,8 @@ static inline float Atan2(float y, float x) {
     return fn_8018C24C(y, x);
 }
 
+static inline float Yaw(const Vec3f& v) { return Atan2(v.z, v.x); }
+
 // Render one frame for the view object c (matrix at +0x284, scene at +0x2d0): update its matrices
 // unless `skip`, publish them to the globals, then draw the scene layers in order with the debug
 // hooks around them.
@@ -78,7 +92,7 @@ extern "C" void fn_8029C0F8(char* c, int skip) {
     if (skip == 0) {
         fn_8029BCC8(c);
         fn_8020E6CC(F(char*, c, 8), M);
-        F(Vec3f, c, 0x2c4) = Vec3f(M[12], M[13], M[14]);
+        F(Vec3f, c, 0x2c4) = ((Mtx44*)M)->Pos();
         fn_802989E4(c);
     }
     lbl_803D6A44[0] = c;
@@ -97,13 +111,9 @@ extern "C" void fn_8029C0F8(char* c, int skip) {
         lbl_803D5C0C[2] = 0.0f;
         lbl_8040603C = 1;
     }
-    F32* A = lbl_803D5FB8;
-    F32* w = lbl_803D5C0C;
-    Vec3f out(w[0] * A[0] + w[1] * A[4] + w[2] * A[8],
-              w[0] * A[1] + w[1] * A[5] + w[2] * A[9],
-              w[0] * A[2] + w[1] * A[6] + w[2] * A[10]);
-    Vec3f dir = out;
-    lbl_80406064 = Atan2(dir.z, dir.x);
+    Vec3f v;
+    RotateTo(v, *(Vec3f*)lbl_803D5C0C, *(Mtx44*)lbl_803D5FB8);
+    lbl_80406064 = Yaw(v);
     char* p2 = c + 0x98;
     fn_80270A7C(p2, lbl_803D5FF8);
     memset(lbl_803D6A08.data, 0, lbl_803D6A08.count * 4);

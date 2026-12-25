@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_ARGS=a2=0x92000000 PPC_POKE=0x92000000=0x4e6e6b28,0x92000004=0x3f800000,0x92000008=0x3f800000
 // ppcdiff-run: PPC_ARGS=a2=0x92000000 PPC_POKE=0x92000000=0x3f800000,0x92000004=0xce6e6b28,0x92000008=0x3f800000
 // ppcdiff-run: PPC_ARGS=a2=0x92000000 PPC_POKE=0x92000000=0x3f800000,0x92000004=0x3f800000,0x92000008=0x4e6e6b28
@@ -13,79 +12,91 @@
 // ppcdiff-run: PPC_RET=fn_8026DFC0=0 PPC_FEWVALS=2
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=2
+// out a2=3
+#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+static inline int Differs(const Vec3f& a, const Vec3f& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+struct Segment {
+    GP(Vec3f) a;
+    GP(Vec3f) b;
+    Vec3f dir;
+    F32 length;
+    F32 start;
+};
+struct Path {
+    char pad0[0x18];
+    S32 pointCount;
+    GP(Vec3f) points;
+    S32 segmentCount;
+    GP(Segment) segments;
+    char pad28[8];
+    Vec3f lastPos;
+    F32 dist;
+    F32 t;
+    F32 segT;
+    S32 prev;
+    S32 next;
+};
 extern "C" {
-extern const F32 lbl_80382CCC[];
-extern const F32 lbl_80382CD0[];
-extern const char lbl_80382C74[];
 extern GP(void) lbl_804057B0;
 void fn_801B77D8(const char*, ...);
 void fn_801BCD70(void*);
 void fn_801BCE44(void*);
-int fn_8026DFC0(void*, Vec3f*, float, int);
-int fn_8026BB24(void*);
-float fn_8026BBA8(void*, Vec3f*, int, int, F32*);
+int fn_8026DFC0(Path*, Vec3f*, int, float);
+int fn_8026BB24(Path*);
+float fn_8026BBA8(Path*, Vec3f*, Vec3f*, Vec3f*, F32*);
 }
-// out a2=3
-extern "C" float fn_8026D28C(char* o, Vec3f* in, float t, int arg)
+extern "C" float fn_8026D28C(Path* o, Vec3f* in, float lim, int mode)
 {
-    float lo = lbl_80382CCC[0];
-    float hi = lbl_80382CD0[0];
-    if (in->x < lo || in->x > hi || in->y < lo || in->y > hi || in->z < lo || !(in->y <= hi)) {
-        Vec3f* c = F(Vec3f*, o, 0x1c);
-        fn_801B77D8(lbl_80382C74, in->x, in->y, in->z, c->x, c->y, c->z);
-        *in = *c;
+    if (in->x < -1000000.0f || in->x > 1000000.0f || in->y < -1000000.0f || in->y > 1000000.0f || in->z < -1000000.0f || in->y > 1000000.0f) {
+        fn_801B77D8("WARNING: Bike in boonies (%5g, %5g, %5g), warping to (%5g, %5g, %5g)\n", in->x, in->y, in->z, o->points[0].x, o->points[0].y, o->points[0].z);
+        *in = o->points[0];
     }
     fn_801BCD70(lbl_804057B0);
-    Vec3f* p = (Vec3f*)(o + 0x30);
-    if (p->x != in->x || p->y != in->y || p->z != in->z) {
-        Vec3f cp = *in;
-        int idx = fn_8026DFC0(o, &cp, t, arg);
-        int orig = idx;
-        int lo_i;
+    Vec3f* last = &o->lastPos;
+    if (last->x != in->x || last->y != in->y || last->z != in->z) {
+        PORT_TEMP0(Vec3f, cp); cp = *in;
+        int next = fn_8026DFC0(o, &cp, mode, lim);
+        int orig = next;
+        int prev;
         if (fn_8026BB24(o)) {
-            if (idx == 0)
-                lo_i = F(int, o, 0x20) - 1;
-            else
-                lo_i = idx - 1;
+            if (next == 0) prev = o->segmentCount - 1;
+            else prev = next - 1;
         } else {
-            if (idx == 0)
-                lo_i = 0;
-            else if (idx == F(int, o, 0x20)) {
-                lo_i = orig - 1;
-                idx = idx - 1;
-            } else
-                lo_i = idx - 1;
+            if (next == 0) prev = 0;
+            else if (next == o->segmentCount) {
+                next--;
+                prev = orig - 1;
+            } else prev = next - 1;
         }
-        char* tb = F(char*, o, 0x24);
-        float o1;
-        float o2;
-        int a1 = F(int, tb, lo_i * 0x1c);
-        int b1 = F(int, tb + lo_i * 0x1c, 4);
-        int a2 = F(int, tb, idx * 0x1c);
-        int b2 = F(int, tb + idx * 0x1c, 4);
-        float d1 = fn_8026BBA8(o, in, a1, b1, &o1);
-        float d2 = fn_8026BBA8(o, in, a2, b2, &o2);
-        float best, ov;
+        PORT_TEMP0(F32, t1);
+        PORT_TEMP0(F32, t2);
+        Vec3f* a1 = o->segments[prev].a;
+        Vec3f* b1 = o->segments[prev].b;
+        Vec3f* a2 = o->segments[next].a;
+        Vec3f* b2 = o->segments[next].b;
+        float d1 = fn_8026BBA8(o, in, a1, b1, &t1);
+        float d2 = fn_8026BBA8(o, in, a2, b2, &t2);
+        float best, t;
         int sel;
         if (!(d1 >= d2)) {
             best = d1;
-            ov = o1;
-            sel = lo_i;
+            t = t1;
+            sel = prev;
         } else {
-            ov = o2;
-            sel = idx;
             best = d2;
+            t = t2;
+            sel = next;
         }
-        *p = *in;
-        F(float, o, 0x3c) = best;
-        char* rec = F(char*, o, 0x24) + sel * 0x1c;
-        F(float, o, 0x44) = ov;
-        F(float, o, 0x40) = ov * F(float, rec, 0x14) + F(float, rec, 0x18);
-        F(int, o, 0x48) = lo_i;
-        F(int, o, 0x4c) = idx;
+        o->lastPos = *in;
+        o->dist = best;
+        Segment* s = o->segments + sel;
+        best = t * s->length + s->start;
+        o->t = best;
+        o->segT = t;
+        o->prev = prev;
+        o->next = next;
     }
     fn_801BCE44(lbl_804057B0);
-    return F(float, o, 0x40);
+    return o->t;
 }

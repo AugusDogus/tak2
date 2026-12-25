@@ -1,88 +1,104 @@
 #include "port/types.h"
 #include "game/vtab.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Obj { char pad[0x34]; VS6(a) virtual void Go(); };
+extern "C" float fn_8018CF54(float);
+struct Seg {
+    F32 x, y, z;
+    // length of the x, y part
+    float Length() const { return fn_8018CF54(x * x + y * y); }
+};
+struct V3 {
+    F32 x, y, z;
+    void Set(float a, float b, float c) { x = a; y = b; z = c; }
+    void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; }
+    void One() { x = 1.0f; y = 1.0f; z = 1.0f; }
+};
+struct M4 {
+    F32 m[16];
+    void SetIdentity()
+    {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
+        m[4] = 0.0f; m[5] = 1.0f; m[6] = 0.0f; m[7] = 0.0f;
+        m[8] = 0.0f; m[9] = 0.0f; m[10] = 1.0f; m[11] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f; m[15] = 1.0f;
+    }
+};
+struct Joint { F32 f0; S32 i4, i8; char pad[0x68 - 0xc]; F32 len; };
+struct Node { S32 parent; char pad[0x34 - 4]; };
+struct P { char pad0; U8 b1; U16 h2; char pad[0x78 - 4]; GP(S32) p78; };
+struct Base {
+    char pad0[8];
+    S32 n;
+    GP(Node) nodes;
+    S32 i10;
+    F32 f14;
+    char pad1[0x34 - 0x18];
+    VS6(a)
+    virtual void Done();
+};
+struct O : Base {
+    char pad2[4];
+    GP(Joint) j;
+    F32 f40, f44;
+    char pad3[0x74 - 0x48];
+    S32 i74, i78;
+    U8 b7c;
+    char pad4[0x8c - 0x7d];
+    V3 v8c, v98;
+    S32 ia4;
+    M4 ma8;
+    V3 ve8;
+    S32 if4;
+    M4 mf8, m138;
+    F32 f178;
+};
 extern "C" {
-extern const float lbl_803808DC[], lbl_803808E0[], lbl_803808E4[], lbl_803808E8[];
-int fn_8023EB18(void*, int, void*, F32*);  // out a4=2
+int fn_8023EB18(O*, int, S32, Seg*);
 float fn_8018CF54(float);
 }
-static inline void Ident(F32* m, float one, float z)
+extern "C" int fn_80248F70(O* o, P* p, int a)
 {
-    m[0] = one;
-    m[15] = one;
-    m[1] = z; m[2] = z; m[3] = z; m[4] = z;
-    m[5] = one;
-    m[6] = z; m[7] = z; m[8] = z; m[9] = z;
-    m[10] = one;
-    m[11] = z; m[12] = z; m[13] = z; m[14] = z;
-}
-extern "C" int fn_80248F70(char* o, char* e, int arg)
-{
-    char* P = F(char*, o, 0x3c);
-    if (F(int, P, 8) == 0 && F(int, F(char*, o, 0xc), 0) != 0) {
-        F(int, P, 8) = F(int, F(char*, o, 0xc), 0);
-        F(int, F(char*, o, 0x3c), 4) = 1;
+    if (o->j[0].i8 == 0 && o->nodes[0].parent != 0) {
+        o->j[0].i8 = o->nodes[0].parent;
+        o->j[0].i4 = 1;
     }
-    float K = lbl_803808DC[0];
-    char* t;
-    if (F(unsigned char, e, 1) & 0x20)
-        t = 0;
-    else if (!(F(unsigned short, e, 2) & 4))
-        t = F(char*, e, 0x78);
-    else {
-        char* mm = F(char*, e, 0x78);
-        if (!(K >= F(float, mm, 8)))
-            t = F(char*, mm, 0);
-        else if (!(K >= F(float, mm, 0xc)))
-            t = F(char*, mm, 4);
-        else
-            t = F(char*, mm, 8);
+    float K = 0.0f;
+    int sel;
+    if (p->b1 & 0x20) {
+        sel = 0;
+    } else if (!(p->h2 & 4)) {
+        sel = (int)p->p78;
+    } else {
+        S32* t = p->p78;
+        if (!(K >= ((F32*)t)[2])) sel = t[0];
+        else if (!(K >= ((F32*)t)[3])) sel = t[1];
+        else sel = t[2];
     }
-    float v[2];
-    F(float, o, 0x14) = lbl_803808DC[0];
-    if (!fn_8023EB18(o, 1, t, v))
-        return 0;
-    float len = fn_8018CF54(v[1] * v[1] + v[0] * v[0]);
-    F(float, F(char*, o, 0x3c), 0x68) = len;
-    F(float, F(char*, o, 0x3c), 0xd4) = F(float, F(char*, o, 0x3c), 0x68);
-    int off = 0xd8;
-    for (int i = 2; i < F(int, o, 8); i++) {
-        if (!fn_8023EB18(o, i, t, v))
-            return 0;
-        float l2 = fn_8018CF54(v[1] * v[1] + v[0] * v[0]);
-        F(float, F(char*, o, 0x3c) + off, 0x68) = l2;
-        char* cur = F(char*, o, 0x3c) + off;
-        char* prev = cur - 0x6c;
-        F(float, prev, 0x68) = F(float, prev, 0x68) + F(float, cur, 0x68);
-        char* prev2 = F(char*, o, 0x3c) + off - 0x6c;
-        F(float, prev2, 0x68) = F(float, prev2, 0x68) * lbl_803808E0[0];
-        off += 0x6c;
+    Seg v;
+    o->f14 = 0.0f;
+    if (!fn_8023EB18(o, 1, sel, &v)) return 0;
+    o->j[0].len = v.Length();
+    o->j[1].len = o->j[0].len;
+    for (int i = 2; i < o->n; i++) {
+        if (!fn_8023EB18(o, i, sel, &v)) return 0;
+        o->j[i].len = v.Length();
+        o->j[i - 1].len += o->j[i].len;
+        o->j[i - 1].len *= 0.5f;
     }
-    float s = fn_8018CF54(F(float, o, 0x14));
-    float z = lbl_803808DC[0];
-    float one = lbl_803808E8[0];
-    F(int, o, 0x74) = 0;
-    F(int, o, 0x78) = 0;
-    F(unsigned char, o, 0x7c) = 0;
-    F(float, o, 0x14) = s;
-    F(float, o, 0x40) = lbl_803808E4[0];
-    F(float, o, 0x44) = one;
-    F(float, o, 0x8c) = z;
-    F(float, o, 0x90) = z;
-    F(float, o, 0x94) = z;
-    F(float, o, 0x98) = z;
-    F(float, o, 0x9c) = z;
-    F(float, o, 0xa0) = z;
-    F(int, o, 0xa4) = 0;
-    Ident((F32*)(o + 0xa8), one, z);
-    F(float, o, 0xe8) = one;
-    F(float, o, 0xec) = one;
-    F(float, o, 0xf0) = one;
-    Ident((F32*)(o + 0xf8), one, z);
-    Ident((F32*)(o + 0x138), one, z);
-    F(float, o, 0x178) = one;
-    F(int, o, 0x10) = arg;
-    ((Obj*)o)->Go();
+    o->f14 = fn_8018CF54(o->f14);
+    o->i74 = 0;
+    o->i78 = 0;
+    o->b7c = 0;
+    o->f40 = 300.0f;
+    o->f44 = 1.0f;
+    o->v8c.Zero();
+    o->v98.Zero();
+    o->ia4 = 0;
+    o->ma8.SetIdentity();
+    o->ve8.One();
+    o->mf8.SetIdentity();
+    o->m138.SetIdentity();
+    o->f178 = 1.0f;
+    o->i10 = a;
+    o->Done();
     return 1;
 }

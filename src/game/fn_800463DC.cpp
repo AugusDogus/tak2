@@ -157,12 +157,12 @@ struct Wd {
     virtual void s148();
     virtual void On180();   // vtable +0x4b0
 };
+struct Game { char pad[0x388c]; GP(Wd) menu; };
+struct Hud { char pad[0x138]; S32 f138; };
 extern "C" {
-extern GP(char) lbl_80404F64;              // game globals
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(Game) lbl_80404F64;              // game globals
+extern GP(Hud) lbl_80404EDC;              // HUD
 extern S32 lbl_80404E84;
-extern const F32 lbl_8034D4A4[];
-extern const F32 lbl_8034D4A8[];
 void fn_802CDD90(void*, float, int);
 int fn_802CE0CC(void*);
 void fn_800680E4(void*, int, int);
@@ -172,17 +172,17 @@ void fn_800680E4(void*, int, int);
 // result code to the screen's handler.
 extern "C" void fn_800463DC(int result, Wd* w) {
     if (!w) return;
-    fn_802CDD90((char*)w + 0xc8f4, lbl_8034D4A4[0], 0);
+    fn_802CDD90((char*)w + 0xc8f4, 0.2f, 0);
     switch (result) {
     case 0x128:
-        F(Wd*, lbl_80404F64, 0x388c)->Resume();
-        F(int, lbl_80404EDC, 0x138) = 2;
+        lbl_80404F64->menu->Resume();
+        lbl_80404EDC->f138 = 2;
         fn_800680E4(lbl_80404F64, -1, 0);
         break;
     case 0x16a:
         lbl_80404E84 = 1;
-        F(Wd*, lbl_80404F64, 0x388c)->Resume();
-        F(int, lbl_80404EDC, 0x138) = 2;
+        lbl_80404F64->menu->Resume();
+        lbl_80404EDC->f138 = 2;
         fn_800680E4(lbl_80404F64, -1, 0);
         break;
     case 0x208: w->On208(); break;
@@ -195,7 +195,7 @@ extern "C" void fn_800463DC(int result, Wd* w) {
     case 0x207: w->On207(); break;
     case (int)0x80000002: {
         char* dlg = (char*)w + 0x3b7b0;
-        if (fn_802CE0CC(dlg)) fn_802CDD90(dlg, lbl_8034D4A8[0], 0);
+        if (fn_802CE0CC(dlg)) fn_802CDD90(dlg, 0.0f, 0);
         w->OnCancel();
         break;
     }

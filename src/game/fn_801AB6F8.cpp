@@ -1,33 +1,39 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const float lbl_80378678[];       // 0.001 (ms to seconds)
-extern const float lbl_8037867C[];       // 0.0
-extern char lbl_803D525C[];              // frame timing record
-void fn_80190DEC(char*, const char*);    // strcpy
-}
-// Init: id, name (+0x24), extra (+0xa4); resets the global frame timing record (17 ms frames).
-extern "C" void fn_801AB6F8(char* o, int id, const char* name, int extra)
+#include "port/types.h"
+extern "C" char* fn_80190DEC(char*, const char*);    // strcpy
+// Frame clock.
+struct Clock {
+    S32 frame;            // +0
+    U32 now, last, delta; // +4
+    U32 stepMs;           // +0x10
+    S32 prevMs, ms;
+    F32 dt;               // +0x1c
+    F32 prevTime, time;
+    F32 scaledDt;         // +0x28
+    F32 prevScaled, scaled;
+    F32 x34, x38;
+    S32 mode;             // +0x3c
+    void Reset(unsigned step)
+    {
+        frame = 0; last = 0; stepMs = step; prevMs = 0; ms = 0; dt = (float)step * 0.001f; prevTime = 0.0f; time = 0.0f; scaledDt = (float)step * 0.001f; prevScaled = 0.0f; scaled = 0.0f; mode = 3;
+    }
+};
+extern "C" Clock lbl_803D525C;
+struct App {
+    char p0[0x10];
+    S32 id, x14, x18, x1c, x20;
+    char name[0x80];
+    S32 extra;
+    char pa8[4];
+};
+// Init: id, name (+0x24), extra (+0xa4); resets the global frame clock (17 ms frames).
+extern "C" void fn_801AB6F8(App* o, int id, const char* name, int extra)
 {
-    F(int, o, 0x10) = id;
-    F(int, o, 0x1c) = 0;
-    F(int, o, 0x20) = 0;
-    F(int, o, 0x18) = 0;
-    F(int, o, 0x14) = 0;
-    if (name) fn_80190DEC(o + 0x24, name);
-    F(int, o, 0xa4) = extra;
-    int ms = 17;
-    float dt = (float)ms * lbl_80378678[0];
-    char* t = lbl_803D525C;
-    F(int, t, 0x3c) = 3;
-    F(int, t, 0) = 0;
-    F(int, t, 0x18) = 0;
-    F(float, t, 0x28) = dt;
-    F(float, t, 0x30) = lbl_8037867C[0];
-    F(int, t, 8) = 0;
-    F(int, t, 0x10) = ms;
-    F(int, t, 0x14) = 0;
-    F(float, t, 0x1c) = dt;
-    F(float, t, 0x20) = lbl_8037867C[0];
-    F(float, t, 0x24) = lbl_8037867C[0];
-    F(float, t, 0x2c) = lbl_8037867C[0];
+    o->id = id;
+    o->x1c = 0;
+    o->x20 = 0;
+    o->x18 = 0;
+    o->x14 = 0;
+    if (name) fn_80190DEC(o->name, name);
+    o->extra = extra;
+    lbl_803D525C.Reset(17);
 }

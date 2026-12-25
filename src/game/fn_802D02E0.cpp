@@ -17,11 +17,11 @@ extern "C" void fn_802D02E0(char* o)
         float k = lbl_8038529C[0];
         char* q = p - 0x5554;
         fn_802C6DA8(*(GP(char)*)(n + 0x17c) + 0xf4, k, *(F32*)(n + 0x4c));
-        fn_802C6DA8(*(GP(char)*)(n + 0x17c) + 0xf4, k, *(F32*)(p - 0x5554));
+        fn_802C6DA8(*(GP(char)*)(n + 0x17c) + 0xf4, lbl_8038529C[0], *(F32*)(p - 0x5554));
         fn_802C71EC(*(GP(char)*)(n + 0x17c) + 0xf4, 1);
         fn_802C722C(*(GP(char)*)(n + 0x17c) + 0xf4, 0);
-        fn_802C6DA8(*(GP(char)*)(n + 0x17c) + 0x124, k, *(F32*)(n + 0x50));
-        fn_802C6DA8(*(GP(char)*)(n + 0x17c) + 0x124, k, *(F32*)(q + 4));
+        fn_802C6DA8(*(GP(char)*)(n + 0x17c) + 0x124, lbl_8038529C[0], *(F32*)(n + 0x50));
+        fn_802C6DA8(*(GP(char)*)(n + 0x17c) + 0x124, lbl_8038529C[0], *(F32*)(q + 4));
         fn_802C71EC(*(GP(char)*)(n + 0x17c) + 0x124, 1);
         fn_802C722C(*(GP(char)*)(n + 0x17c) + 0x124, 0);
         fn_802D32EC(n + 0x18, *(F32*)(p - 0x5564), *(F32*)(p - 0x5560), *(F32*)(p - 0x555c), *(F32*)(p - 0x5558));

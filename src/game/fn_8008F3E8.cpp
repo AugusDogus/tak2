@@ -32,149 +32,123 @@
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
+struct Obj {
+    char pad0[0x34]; Vec3f pos; char pad40[0x24]; Vec3f vel; char pad70[0x398]; S32 id; char pad40c[0x34c]; S32 fx;
+    const Vec3f& Pos() const { return pos; }
+};
 extern "C" {
-extern F32 lbl_803559C4[];
-extern F32 lbl_803559C8[];
-extern F32 lbl_803559CC[];
-extern F32 lbl_803559D0[];
-extern F32 lbl_803559D4[];
-extern F32 lbl_803559D8[];
-extern F32 lbl_803559DC[];
-extern F32 lbl_803559E0[];
-extern F32 lbl_803559E4[];
-extern F32 lbl_803559E8[];
-extern F32 lbl_803559EC[];
-extern F32 lbl_803559F0[];
-extern F32 lbl_803559F4[];
-extern F32 lbl_803559F8[];
-extern F32 lbl_803559FC[];
-extern char lbl_80352620[];
-extern char lbl_8034BB90[];
-char* fn_801BB8D8(int);
-char* fn_80099AD4(char*, int, Vec3f*, int);  // returns &lbl_80352620
-char* fn_80099780(char*, char*, char*, char*, Vec3f*, int);  // returns &lbl_80352620
-void fn_8009BF00(char*, Vec3f*, int, int, float);
-float fn_8020CB98(float, float);
-void fn_80206B40(char*, Vec3f*, int, float, float);
-void fn_8020B5C8(char*, int);
-void fn_802052A4(char*, float);
-void fn_80205190(char*, float);
-void fn_802053BC(char*, float);
-void fn_801E4CF0(char*, float);
-void fn_8009A874(char*, int);
+Obj* fn_80099AD4(void*, int, Vec3f, int);
+Obj* fn_80099780(const char*, const char*, const char*, const char*, const Vec3f&, int, float);
+int fn_8009BF00(Vec3f*, const Vec3f&, int, int, float);
+float fn_8020CB98(float, float);      // random in [a, b]
+void fn_80206B40(Obj*, const Vec3f&, int, float, float);
+void fn_8020B5C8(Obj*, int);
+void fn_802052A4(Obj*, float);
+int fn_80205190(Obj*, float);
+int fn_802053BC(Obj*, float);
+int fn_801E4CF0(Obj*, float);
+void fn_8009A874(Obj*, int);
 }
-#define K(n) lbl_803559##n[0]
 
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+#define JITTER(d, c, lo, hi) { float t = c; t += fn_8020CB98(lo, hi); d = t; }   // d = c + random
+static inline Vec3f& Self(Vec3f& v) { return v; }
 // Death/impact effects of an object, chosen by its kind (+0x758): single burst (0x55), spawned
 // effect objects at the object (0x57, 0x67, 0x65), and the random scatter loops (0x5e, 0x5f).
-extern "C" void fn_8008F3E8(char* p) {
-    switch (F(S32, p, 0x758)) {
+extern "C" void fn_8008F3E8(Obj* p)
+{
+    Obj* o;
+    switch (p->fx) {
     case 0x55: {
-        Vec3f v(K(C4), K(C8), K(C4));
-        fn_8009BF00(p + 0x34, &v, F(S32, p, 0x408), -1, K(CC));
+        Vec3f v; Zero(v); SetY(v, 4.0f);
+        fn_8009BF00(&p->pos, v, p->id, -1, 10.0f);
         break;
     }
     case 0x57: {
-        Vec3f v(K(C4), K(D0), K(C4));
-        Vec3f q = F(Vec3f, p, 0x34);
-        char* o = fn_80099AD4(fn_801BB8D8(0x648), 5, &q, F(S32, p, 0x408));
-        F(Vec3f, o, 0x64) = v;
+        Vec3f v; Zero(v); SetY(v, 8.0f);
+        o = fn_80099AD4(::operator new(0x648), 5, p->pos, p->id);
+        o->vel = v;
         break;
     }
     case 0x67: {
-        Vec3f v(K(C4), K(D0), K(C4));
-        Vec3f q = F(Vec3f, p, 0x34);
-        char* o = fn_80099AD4(fn_801BB8D8(0x648), 0xd, &q, F(S32, p, 0x408));
-        F(Vec3f, o, 0x64) = v;
+        Vec3f v; Zero(v); SetY(v, 8.0f);
+        o = fn_80099AD4(::operator new(0x648), 0xd, p->pos, p->id);
+        o->vel = v;
         break;
     }
     case 0x5e: {
-        Vec3f q = F(Vec3f, p, 0x34);
-        q.y = F(F32, p, 0x38) + K(D8);
-        Vec3f v(K(C4), K(D4), K(C4));
-        for (int i = 0; i <= 3;) {
-            float qx = q.x;
-            q.x = qx + fn_8020CB98(K(DC), K(E0));
-            float qz = q.z;
-            q.z = qz + fn_8020CB98(K(DC), K(E0));
-            fn_8020CB98(K(E4), K(D4));
-            char* n = fn_80099780(lbl_80352620, lbl_80352620, lbl_8034BB90, lbl_8034BB90, &q, F(S32, p, 0x408));
+        Vec3f v;
+        const Vec3f& pos = p->pos;
+        Vec3f q = pos;
+        Zero(v); SetY(v, 3.0f);
+        q.y = pos.y + 0.1f;
+        for (int i = 0; i < 4; i++) {
+            JITTER(q.x, q.x, -0.5f, 0.5f);
+            JITTER(q.z, q.z, -0.5f, 0.5f);
+            float yaw = fn_8020CB98(-3.0f, 3.0f);
+            Obj* n = fn_80099780("ALCMY_Animal", "ALCMY_Animal", "", "", q, p->id, yaw);
             if (!n) return;
-            i++;
             Vec3f w;
-            w.x = fn_8020CB98(K(E8), K(EC));
-            w.y = fn_8020CB98(K(E8), K(EC));
-            w.z = fn_8020CB98(K(E8), K(EC));
-            fn_80206B40(n, &w, 0, K(F0), K(C4));
+            w.x = fn_8020CB98(0.75f, 1.25f);
+            w.y = fn_8020CB98(0.75f, 1.25f);
+            w.z = fn_8020CB98(0.75f, 1.25f);
+            fn_80206B40(n, w, 0, 0.01f, 0.0f);
             fn_8020B5C8(n, 1);
-            fn_802052A4(n, K(E0));
+            fn_802052A4(n, 0.5f);
         }
         break;
     }
     case 0x5f: {
-        Vec3f q = F(Vec3f, p, 0x34);
-        Vec3f v(K(C4), K(D4), K(C4));
-        for (int i = 0; i <= 4; i++) {
-            Vec3f q2 = q;
-            char* o = fn_80099AD4(fn_801BB8D8(0x648), 0xa, &q2, F(S32, p, 0x408));
+        Vec3f v;
+        Vec3f q = p->pos;
+        Zero(v); SetY(v, 3.0f);
+        for (int i = 0; i < 5; i++) {
+            o = fn_80099AD4(::operator new(0x648), 0xa, q, p->id);
             if (!o) return;
-            F(Vec3f, o, 0x64) = v;
+            o->vel = v;
             fn_8020B5C8(o, 1);
-            fn_80205190(o, K(E0));
-            fn_802052A4(o, K(E0));
-            fn_802053BC(o, K(E0));
-            fn_801E4CF0(o, K(D8));
+            fn_80205190(o, 0.5f);
+            fn_802052A4(o, 0.5f);
+            fn_802053BC(o, 0.5f);
+            fn_801E4CF0(o, 0.1f);
             switch (i) {
-            case 0: {
-                float x = F(F32, p, 0x34);
-                q.x = x + fn_8020CB98(K(D8), K(E8));
-                v.y = v.y + fn_8020CB98(K(C4), K(F4));
+            case 0:
+                JITTER(q.x, p->Pos().x, 0.1f, 0.75f);
+                JITTER(Self(v).y, Self(v).y, 0.0f, 1.5f);
                 break;
-            }
-            case 1: {
-                float x = F(F32, p, 0x34);
-                q.x = x + fn_8020CB98(K(F8), K(D8));
-                v.y = v.y + fn_8020CB98(K(C4), K(F4));
+            case 1:
+                JITTER(q.x, p->Pos().x, -0.75f, 0.1f);
+                JITTER(Self(v).y, Self(v).y, 0.0f, 1.5f);
                 break;
-            }
-            case 2: {
-                q.x = F(F32, p, 0x34);
-                float z = F(F32, p, 0x3c);
-                q.z = z + fn_8020CB98(K(F8), K(D8));
-                v.y = v.y + fn_8020CB98(K(C4), K(F4));
+            case 2:
+                q.x = p->Pos().x;
+                JITTER(q.z, p->Pos().z, -0.75f, 0.1f);
+                JITTER(Self(v).y, Self(v).y, 0.0f, 1.5f);
                 break;
-            }
-            case 3: {
-                float z = F(F32, p, 0x3c);
-                q.z = z + fn_8020CB98(K(D8), K(E8));
-                v.y = v.y + fn_8020CB98(K(C4), K(F4));
-                break;
-            }
-            default:
+            case 3:
+                JITTER(q.z, p->Pos().z, 0.1f, 0.75f);
+                JITTER(Self(v).y, Self(v).y, 0.0f, 1.5f);
                 break;
             }
         }
         break;
     }
     case 0x65: {
-        Vec3f v(K(C4), K(D4), K(C4));
-        v.x = fn_8020CB98(K(E4), K(D4));
-        v.z = fn_8020CB98(K(E4), K(D4));
-        Vec3f q = F(Vec3f, p, 0x34);
-        q.y = q.y + K(FC);
-        Vec3f q2 = q;
-        char* o = fn_80099AD4(fn_801BB8D8(0x648), 0xb, &q2, F(S32, p, 0x408));
+        Vec3f v; Zero(v); SetY(v, 3.0f);
+        v.x = fn_8020CB98(-3.0f, 3.0f);
+        Self(v).z = fn_8020CB98(-3.0f, 3.0f);
+        Vec3f q = p->pos;
+        q.y += 1.0f;
+        o = fn_80099AD4(::operator new(0x648), 0xb, q, p->id);
         if (!o) return;
-        F(Vec3f, o, 0x64) = v;
+        o->vel = v;
         fn_8009A874(o, 0);
-        fn_802052A4(o, K(E0));
-        fn_801E4CF0(o, K(D8));
+        fn_802052A4(o, 0.5f);
+        fn_801E4CF0(o, 0.1f);
         break;
     }
-    default:
-        break;
     }
 }

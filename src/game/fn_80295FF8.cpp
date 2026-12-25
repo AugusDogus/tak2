@@ -1,50 +1,44 @@
 #include "port/types.h"
+#include "math/vec.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Color { S32 v; };
+struct Emitter { char pad[0xa4]; Color color; };
+struct Mgr {
+    char pad[0x474];
+    GP(Vec3f) verts;
+    S32 x478;
+    GP(Color) colors;
+    char pad480[0x5f0 - 0x480];
+    S32 fadeOn;
+    F32 fadeNear, fadeFar, fadeScale;
+};
 extern "C" {
-extern char lbl_803D62B4[];
+extern Mgr lbl_803D62B4;
 extern F32 lbl_803D5FB8[];
-extern const F32 lbl_80383CEC[];
-extern const F32 lbl_80383CF0[];
-void fn_8029618C(char*, void*, char*, void*, int); // out a2=3 a4=3
+void fn_8029618C(Emitter*, Vec3f*, Vec3f*, Vec3f*, int); // out a2=3 a4=3
 }
-extern "C" int fn_80295FF8(char* o, int a4, S32* pidx, int flag)
+extern "C" int fn_80295FF8(Emitter* o, int a4, S32* pidx, int flag)
 {
-    if (flag != 0)
-        return 0;
-    char* g = lbl_803D62B4;
+    if (flag) return 0;
     int idx = *pidx;
-    char* arr1 = F(char*, g, 0x474);
-    char* arr2 = F(char*, g, 0x47c);
-    int off = idx * 0xc;
-    int roff = idx & ~3;
-    char* rec = arr1 + off;
-    char* dst = arr2 + roff;
-    float t1[3];
-    float t2[3];
-    fn_8029618C(o, t1, rec, t2, a4);
-    F(int, arr2, roff) = F(int, o, 0xa4);
-    if (F(int, g, 0x5f0) != 0) {
-        F32* r2 = (F32*)(rec + 0x18);
-        float h = lbl_80383CEC[0];
-        float mx = (*(F32*)(arr1 + off) + r2[0]) * h;
-        float my = (((F32*)rec)[1] + r2[1]) * h;
-        float mz = (((F32*)rec)[2] + r2[2]) * h;
+    Vec3f* v = &lbl_803D62B4.verts[idx];
+    Color* c = &lbl_803D62B4.colors[idx >> 2];
+    Vec3f t1, t2;
+    fn_8029618C(o, &t1, v, &t2, a4);
+    *c = o->color;
+    if (lbl_803D62B4.fadeOn) {
+        Vec3f mid = (v[0] + v[2]) * 0.5f;
         F32* m = lbl_803D5FB8;
-        float d = mz * m[10] + (mx * m[2] + my * m[6]) + m[14];
-        float nd = -d;
-        float lim1 = F(float, g, 0x5f4);
-        if (!(nd <= lim1)) {
-            if (!(nd < F(float, g, 0x5f8)))
-                return 0;
-            float t = (float)(unsigned)F(unsigned char, dst, 3);
-            float fade = (nd - lim1) * F(float, g, 0x5fc);
-            fade = fade * fade;
-            float k = lbl_80383CF0[0] - fade;
-            F(unsigned char, dst, 3) = (unsigned)(t * k);
+        float d = -(m[2] * mid.x + m[6] * mid.y + m[10] * mid.z + m[14]);
+        if (!(d <= lbl_803D62B4.fadeNear)) {
+            if (!(d < lbl_803D62B4.fadeFar)) return 0;
+            float fade = (d - lbl_803D62B4.fadeNear) * lbl_803D62B4.fadeScale;
+            fade = 1.0f - fade * fade;
+            U8* a = (U8*)c + 3;
+            *a = (int)((float)*a * fade);
         }
     }
-    *pidx = *pidx + 4;
+    *pidx += 4;
     return 1;
 }

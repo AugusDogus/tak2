@@ -13,7 +13,10 @@ struct Rot {                             // object +0x40 rotation matrix
     Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
 };
 static inline void SetDir(char* o, Vec3f d) { F(Vec3f, o, 0x5fa4) = d; }
-static inline void Aim(char* o) {
+
+// Script (object): aim the object along its facing.
+extern "C" void fn_800191B4(char* a, void* b) {
+    char* o = fn_801D5FBC(a, b, 0);
     char* s = o + 0x5bfc;
     Vec3f f;
     Vec3f* pf = &f;
@@ -22,6 +25,3 @@ static inline void Aim(char* o) {
     SetDir(o, *pf);
     F(int, s, 0x3c0) = 1;
 }
-
-// Script (object): aim the object along its facing.
-extern "C" void fn_800191B4(char* a, void* b) { Aim(fn_801D5FBC(a, b, 0)); }

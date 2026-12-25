@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x92c=0x1a,a1+0x8dc=0,a1+0x8e0=7
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x92c=0x1a,a1+0x8dc=7,a1+0x8e0=0
 // ppcdiff-run: PPC_CMPVALS=1
@@ -7,109 +6,142 @@
 // ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_FEWVALS=3
 // ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_CMPVALS=1 PPC_FEWVALS=3
 // ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_RANDDATA=1 PPC_SEEDSTUB=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { extern F32 lbl_8035C7A0[]; }
-#define VEC_ONE lbl_8035C7A0[0]
-#include "game/vtab.h"
+#include "port/types.h"
 #include "math/vec.h"
+#include "game/vtab.h"
+struct Target { char pad0[0x21c]; F32 m21c; };
+struct Anim { char pad0[0xa]; S16 id; };
+struct Model { char pad0[0xf0]; GP(Anim) anim; char padf4[0x14]; char track[4]; };
+struct Hit { S32 m0; S32 type; S32 m8, mc, m10; S32 strength; S32 kind; Vec3f pos, from, dir; };
+struct Creature {
+    char pad0[0x34]; Vec3f pos;            // +0x34
+    Mtx33 rot; Vec3f vel;    // +0x64
+    char pad70[0x10]; GP(Model) model;
+    char pad84[0x24c - 0x84]; S32 m24c;
+    char pad250[0x410 - 0x250]; S32 m410;
+    char pad414[0x4b0 - 0x414]; S32 m4b0;
+    char pad4b4[0x4f0 - 0x4b4]; S32 gravityOff;   // +0x4f0
+    char pad4f4[0x534 - 0x4f4]; F32 m534;
+    char pad538[0x77c - 0x538]; S32 hold;  // +0x77c
+    char pad780[0x824 - 0x780]; S32 stance;
+    char pad828[8]; F32 health; F32 m834, giveUp, m83c, far;  // +0x830
+    char pad844[0x850 - 0x844]; F32 reach; // +0x850
+    char pad854[0x868 - 0x854]; S32 m868;
+    char pad86c[0x890 - 0x86c]; F32 respawn;
+    char pad894[0x8dc - 0x894]; GP(void) effect;   // +0x8dc
+    char pad8e0[8]; S32 sound1, sound2;    // +0x8e8
+    char pad8f0[0x908 - 0x8f0]; GP(Target) target;
+    Vec3f goal;                            // +0x90c
+    F32 dist;                              // +0x918
+    F32 yaw, turn;                         // +0x91c
+    char pad924[4]; S32 state, prevState, m930, phase;   // +0x928
+    char pad938[0x944 - 0x938]; S32 event; // +0x944
+    char pad948[4]; S32 m94c; F32 stateTime;
+    Vec3f effectPos; S32 running; F32 since, until;  // +0x954
+    char pad96c[4]; S32 armed;             // +0x970
+    char pad974[0x984 - 0x974]; F32 goalYaw;
+    char pad988[0xa20 - 0x988]; S32 moveOn, aimOn, turnOn; F32 speed, aimYaw, aimPitch;
+    Hit hit;                               // +0xa38
+    char pada78[0xc]; char ma84[0xac4 - 0xa84]; S32 mac4;
+    const Vec3f& Pos() const { return pos; }
+    const Mtx33& Rot() const { return rot; }
+    void Stop() { vel = Vec3f(0.0f, 0.0f, 0.0f); }
+    void SetVel(const Vec3f& v) { vel = v; }
+};
 extern "C" {
-extern F32 lbl_8035C794[], lbl_8035C798[], lbl_8035C79C[], lbl_8035C7A4[], lbl_8035C7A8[], lbl_8035C7AC[], lbl_8035C7B0[];
-extern F32 lbl_803D527C[];
-extern char lbl_8035C738[], lbl_8035C744[], lbl_8035C754[], lbl_8035C768[], lbl_8035C778[], lbl_8035C788[], lbl_8034B96C[];
-void fn_801C0E70(char*);
-int fn_801C0C2C(char*, char*, float, float, int);
-int fn_801C0BD0(char*, char*, char*, float, float);
-void fn_801C0BFC(char*, Vec3f*, int);
-int fn_8023B8C8(char*, int, int, int, int);
-int fn_8023B99C(char*, const char*);
-Vec3f fn_8023BE98(char*, int);
-Vec3f fn_8023BE1C(char*, int, const Vec3f&);
-void fn_8023AF58(char*, float);
-char* fn_80293088(const char*, Vec3f*, int, Vec3f*, int, int, int, int, int);
-int fn_80294BF0(char*);
-void fn_800B6808(char*, int);
-void fn_800B65C8(char*, int);
-void fn_801E2328(char*, char*);
-int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
+extern F32 lbl_803D527C[];                              // frame time
+int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+void fn_800B6808(Creature*, int);                       // set action
+void fn_800B65C8(Creature*, int);                       // set state
 }
 struct Mover { char pad[0x30]; VS1(a) VS2(b) VS8(c) virtual void Hit(int); };  // vptr at +0x30, entry 11
-
+extern "C" {
+int fn_801C0E70(S32*);
+int fn_801C0C2C(const char*, const Vec3f*, float, float, int);
+int fn_801C0BD0(const char*, Creature*, float, float, S32*);
+int fn_801C0BFC(const char*, const Vec3f*, int);
+int fn_8023B99C(Creature*, const char*);
+Vec3f fn_8023BE98(Creature*, int);
+Vec3f fn_8023BE1C(Creature*, int, const Vec3f&);
+void fn_8023AF58(Creature*, float);
+void* fn_80293088(const char*, Vec3f*, int, Vec3f*, int, int, int, int, int);
+int fn_80294BF0(void*);
+void fn_801E2328(Creature*, char*);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+}
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+static inline void Raise(Vec3f& v, float d) { v.y += d; }
 // Projectile state machine (p+0x934: 0 launch, 1 fly, 3 wait, 5 burst), with a trail effect at p+0x8dc.
-extern "C" void fn_800C64C8(char* p) {
-    if (F(int, p, 0x960) != 0) return;
-    switch (F(int, p, 0x934)) {
-    case 0: {
-        fn_801C0E70(p + 0x8e8);
-        Vec3f v = Vec3f(0.0f, 4.0f, -2.0f);
-        v = v * F(Mtx33, p, 0x40);
+extern "C" void fn_800C64C8(Creature* p)
+{
+    Vec3f v, w;
+    if (p->running) return;
+    switch (p->phase) {
+    case 0:
+        fn_801C0E70(&p->sound1);
+        v.Set(0.0f, 4.0f, -2.0f);
+        v = v * p->Rot();
         fn_8023B8C8(p, 0x300, 1, 0, 0);
-        fn_801C0C2C(lbl_8035C738, p + 0x34, 1.0f, 0.0f, 0);
-        fn_801C0C2C(lbl_8035C744, p + 0x34, 1.0f, 0.0f, 0);
-        fn_801C0BD0(lbl_8035C754, p, p + 0x8e8, 1.0f, 0.0f);
-        F(float, p, 0x968) = lbl_803D527C[0] + 2.0f;
-        if (F(int, p, 0x92c) == 0x1a) {
-            if (F(int, p, 0x8dc) != 0) {
-                fn_80294BF0(F(char*, p, 0x8dc));
-                F(int, p, 0x8dc) = 0;
+        fn_801C0C2C("happy_hit", &p->Pos(), 1.0f, 0.0f, 0);
+        fn_801C0C2C("happy_hit_voice", &p->Pos(), 1.0f, 0.0f, 0);
+        fn_801C0BD0("happy_spinning_loop", p, 1.0f, 0.0f, &p->sound1);
+        p->until = lbl_803D527C[0] + 2.0f;
+        if (p->prevState == 0x1a) {
+            if (p->effect) {
+                fn_80294BF0(p->effect);
+                p->effect = 0;
             }
-            Vec3f np = fn_8023BE98(p, fn_8023B99C(p, lbl_8034B96C));
-            F(Vec3f, p, 0x954) = np;
-            Vec3f w = Vec3f(0.0f, 0.0f, 0.0f);
-            F(float, p, 0x968) = F(float, p, 0x968) + 2.0f;
-            w.y = 2.0f;
-            w.z = 1.0f;
-            F(char*, p, 0x8dc) = fn_80293088(lbl_8035C768, &F(Vec3f, p, 0x954), 0, &w, 0, 0, 0, 0, -1);
-            Vec3f d = F(Vec3f, p, 0x34) - F(Vec3f, p, 0x90c);
-            v = d;
-            v.y = v.y + 1.0f;
+            p->effectPos = fn_8023BE98(p, fn_8023B99C(p, "head"));
+            p->until += 2.0f;
+            Zero(w);
+            SetY(w, 2.0f);
+            SetZ(w, 1.0f);
+            p->effect = fn_80293088("BurningHappy", &p->effectPos, 0, &w, 0, 0, 0, 0, -1);
+            v = p->Pos() - p->goal;
+            Raise(v, 1.0f);
             v.Normalize();
-            v = v * 6.0f;
-            F(float, p, 0x534) = -1.5f;
-            F(int, p, 0x4b0) = 0;
+            v *= 6.0f;
+            p->m534 = -1.5f;
+            p->m4b0 = 0;
         }
-        F(Vec3f, p, 0x64) = v;
+        p->SetVel(v);
         fn_800B6808(p, 1);
         break;
-    }
-    case 1: {
-        if (F(int, p, 0x8dc) != 0) {
-            Vec3f w = Vec3f(0.0f, 0.0f, 0.0f);
-            w.z = 0.1f;
-            Vec3f r = w * F(Mtx33, p, 0x40);
-            w = r;
-            Vec3f np = fn_8023BE1C(p, fn_8023B99C(p, lbl_8034B96C), w);
-            F(Vec3f, p, 0x954) = np;
+    case 1:
+        if (p->effect) {
+            Zero(w);
+            SetZ(w, 0.1f);
+            w = w * p->Rot();
+            p->effectPos = fn_8023BE1C(p, fn_8023B99C(p, "head"), w);
         }
-        if (!(lbl_803D527C[0] <= F(float, p, 0x968))) {
-            F(int, p, 0x94c) = 0;
+        if (!(lbl_803D527C[0] <= p->until)) {
+            p->m94c = 0;
             fn_800B6808(p, 5);
         }
         break;
-    }
-    case 3:
-        if (!(lbl_803D527C[0] <= F(float, p, 0x968))) fn_800B65C8(p, 1);
-        break;
-    case 5: {
-        if (F(int, p, 0x8dc) != 0) {
-            fn_80294BF0(F(char*, p, 0x8dc));
-            F(int, p, 0x8dc) = 0;
+    case 5:
+        if (p->effect) {
+            fn_80294BF0(p->effect);
+            p->effect = 0;
         }
-        fn_801C0E70(p + 0x8e8);
-        Vec3f pos = F(Vec3f, p, 0x34);
-        if (F(int, p, 0x410) != 0) {
-            F(int, p, 0x868) = 1;
-            fn_801E2328(p, p + 0xa84);
-            ((Mover*)(p))->Hit(1);
-            F(float, p, 0x968) = lbl_803D527C[0] + F(float, p, 0x890);
+        fn_801C0E70(&p->sound1);
+        v = p->Pos();
+        if (p->m410) {
+            p->m868 = 1;
+            fn_801E2328(p, p->ma84);
+            ((Mover*)(void*)p)->Hit(1);
+            p->until = lbl_803D527C[0] + p->respawn;
             fn_800B6808(p, 3);
         } else {
             fn_8023AF58(p, 0.0f);
         }
-        fn_801C0BFC(lbl_8035C778, &F(Vec3f, p, 0x34), 0);
-        fn_8028D774(lbl_8035C788, &pos, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+        fn_801C0BFC("happy_explode", &p->Pos(), 0);
+        fn_8028D774("GunkieDie", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         break;
-    }
-    default:
+    case 3:
+        if (!(lbl_803D527C[0] <= p->until)) fn_800B65C8(p, 1);
         break;
     }
 }

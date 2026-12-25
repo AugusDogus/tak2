@@ -6,63 +6,94 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
-#include "math/vec.h"
-#define F(T, p, off) PORT_F(T, p, off)
+struct Vec3 {
+    F32 x, y, z;
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+};
+struct Color {
+    F32 r, g, b, a;
+    void Set(float ar, float ag, float ab, float aa)
+    {
+        r = ar;
+        g = ag;
+        b = ab;
+        a = aa;
+    }
+    Color() {}
+    Color(const Color& o) { Set(o.r, o.g, o.b, o.a); }
+    const Color& Ref() const { return *this; }
+    float Sum() const { return r + g + b; }
+};
+struct Light {
+    Color color;
+    Vec3 pos;
+    char pad1c[0x30];
+    S32 type;
+};
+struct Lights {
+    U32 count;
+    U32 count2;
+    char pad8[0xc];
+    GP(GP(Light)) lights;
+    GP(GP(Light)) lights2;
+    char pad1c[0x14];
+    S32 active;
+    char pad34[4];
+    S32 enabled;
+    GP(Light)& Light2(int i) { return lights2[i]; }
+    int On() const { return active && enabled; }
+};
+// Colour product; the value-returning getters are what the original has, they decide the store addressing.
+static inline float R(const Color& c) { return c.r; }
+static inline float G(const Color& c) { return c.g; }
+static inline float B(const Color& c) { return c.b; }
+static inline float A(const Color& c) { return c.a; }
+static inline Color& SetMul(Color& c, const Color& p, const Color& o) { c.Set(R(p) * R(o), G(p) * G(o), B(p) * B(o), A(p) * A(o)); return c; }
+static inline Color Mul(const Color& p, const Color& o)
+{
+    Color c;
+    return SetMul(c, p, o);
+}
 extern "C" {
-extern const double lbl_80383398[];
-extern const F32 lbl_80383394[];
-extern const F32 lbl_803833A0[];
-extern F32 lbl_80405804[1];
+extern F32 lbl_80405804;
 extern U32 lbl_803D5268[];
 void fn_8028B0A0(void);
-void fn_80278D94(void*, void*);
-void fn_8028AB9C(void*);
-void fn_8028B404(Vec3f*, Vec3f*);
+void fn_80278D94(Lights*, Light*);
+void fn_8028AB9C(Light*);
+void fn_8028B404(Vec3*, Vec3*);
 }
-extern "C" void fn_80278B1C(char* o)
+// Per-frame light update: advances the light clock, animates the lights and sets the strongest directional one.
+extern "C" void fn_80278B1C(Lights* o)
 {
-    int ok = 0;
-    if (F(S32, o, 0x30))
-        if (F(S32, o, 0x38))
-            ok = 1;
-    if (!ok)
-        return;
+    if (!o->On()) return;
     fn_8028B0A0();
-    lbl_80405804[0] = (float)lbl_803D5268[0] * lbl_803833A0[0] + lbl_80405804[0];
-    char* best = 0;
-    float mx = lbl_80383394[0];
-    for (unsigned i = 0; i < F(U32, o, 0); i++) {
-        char* it = F(GP(GP(char)), o, 0x14)[i];
-        if (F(S32, it, 0x4c) == 0)
-            fn_80278D94(o, it);
-        if (F(S32, it, 0x4c) == 4) {
-            float x = F(F32, it, 0), y = F(F32, it, 4), z = F(F32, it, 8), w = F(F32, it, 0xc);
-            Vec4f sq(x * x, y * y, z * z, w * w);
-            Vec3f s3(sq.x, sq.y, sq.z);
-            float s = s3.x + s3.y + s3.z;
-            if (!(s <= mx)) {
+    lbl_80405804 += (float)lbl_803D5268[0] * 0.001f;
+    Light* best = 0;
+    float mx = 0.0f;
+    unsigned i;
+    for (i = 0; i < o->count; i++) {
+        Light* l = o->lights[i];
+        if (l->type == 0) fn_80278D94(o, l);
+        if (l->type == 4) {
+            float s = Mul(l->color, l->color).Ref().Sum();
+            if (s > mx) {
                 mx = s;
-                best = it;
+                best = l;
             }
         }
-        if (F(S32, it, 0x4c) == 5)
-            fn_8028AB9C(it);
+        if (l->type == 5) fn_8028AB9C(l);
     }
-    int have = best != 0;
-    for (unsigned i = 0; i < F(U32, o, 4); i++) {
-        char* it = F(GP(GP(char)), o, 0x18)[i];
-        if (F(S32, it, 0x4c) == 0)
-            fn_80278D94(o, it);
+    for (i = 0; i < o->count2; i++) {
+        if (o->Light2(i)->type == 0) fn_80278D94(o, o->Light2(i));
     }
-    if (have) {
-        Vec3f a = F(Vec3f, best, 0);
-        Vec3f b = F(Vec3f, best, 0x10);
-        Vec3f a2 = a;
-        fn_8028B404(&b, &a2);
+    if (best) {
+        Vec3 col;
+        col.Set(best->color.r, best->color.g, best->color.b);
+        PORT_TEMP0(Vec3, pos); pos = best->pos;
+        PORT_TEMP0(Vec3, dir); dir = col;
+        fn_8028B404(&pos, &dir);
     }
-    for (unsigned i = 0; i < F(U32, o, 4); i++) {
-        char* it = F(GP(GP(char)), o, 0x18)[i];
-        if (F(S32, it, 0x4c) == 0)
-            fn_80278D94(o, it);
+    for (i = 0; i < o->count2; i++) {
+        if (o->Light2(i)->type == 0) fn_80278D94(o, o->Light2(i));
     }
 }

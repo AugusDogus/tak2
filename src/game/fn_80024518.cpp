@@ -14,10 +14,7 @@
 #include "math/vec.h"
 extern "C" {
 extern GP(char) lbl_80405778;
-extern F32 lbl_8034716C[], lbl_80347170[], lbl_80347174[], lbl_80347178[], lbl_8034717C[];
-extern F32 lbl_80347180[], lbl_80347184[], lbl_80347188[];
 extern F32 lbl_80406F8C;    // 180 / pi
-extern char lbl_80347160[];   // "bCanGrapple"
 char* fn_801D5FBC(void*, void*, int);
 void fn_80119448(char*);
 int fn_800B6218(char*);
@@ -28,64 +25,76 @@ int fn_802ABAD4(void*, int, const char*);
 void fn_8010F474(char*, Vec3f*, float);
 }
 struct ListNode { GP(char) obj; char pad[0x10]; GP(ListNode) next; };
+struct Obj {
+    char p0[0x34];
+    Vec3f pos;               // +0x34
+    char p1[0x80 - 0x40];
+    GP(void) props;          // +0x80
+    char p2[0x8c - 0x84];
+    S32 mortal;              // +0x8c
+    S32 health;              // +0x90
+    char p3[0x1fc - 0x94];
+    S32 kind;                // +0x1fc
+    char p4[0x27c - 0x200];
+    Vec3f grapple;           // +0x27c
+    Vec3f Grapple() const { return grapple; }
+    int IsDead() const { int r = 0; if (mortal && health <= 0) r = 1; return r; }
+};
 
-static inline int InList(char* t) {
+static inline int InList(Obj* t) {
     for (ListNode* n = F(ListNode*, lbl_80405778, 0x2c); n; n = n->next)
-        if (t == n->obj) return 1;
+        if ((char*)t == n->obj) return 1;
     return 0;
 }
+static inline float Max(float a, float b) { if (a > b) return a; return b; }
+static inline float Min(float a, float b) { if (a < b) return a; return b; }
 
 // Script (grabber): handle the grab target stored at +0x6744 (cleared here). Valid live targets
 // of type 0x2a/0x2f are either released (fn_800B607C) or tossed ahead of the grabber; 0x43 (when
 // grappleable) and 0xd6 pull the grabber toward the target's grapple point.
 extern "C" void fn_80024518(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
-    fn_80119448(o);
-    char* t = F(char*, o, 0x6744);
+    Obj* o = (Obj*)fn_801D5FBC(a, b, 0);
+    fn_80119448((char*)o);
+    Obj* t = F(Obj*, o, 0x6744);
     F(char*, o, 0x6744) = 0;
     if (!t) return;
     if (!InList(t)) return;
-    int dead = 0;
-    if (F(int, t, 0x8c) && F(int, t, 0x90) <= 0) dead = 1;
-    if (dead) return;
-    Vec3f p;
-    Vec3f* pp = &p;
-    Vec3f* op = &F(Vec3f, o, 0x34);
-    float dy = op->y - F(float, t, 0x38);
+    if (t->IsDead()) return;
+    Vec3f& op = o->pos;
+    float dy = op.y - t->pos.y;
+
     int pull = 0;
-    switch (F(int, t, 0x1fc)) {
+    switch (t->kind) {
     case 0x2f:
     case 0x2a:
-        if (F(int, t, 0x1fc) == 0x2a) {
-            if (F(float, t, 0x534) >= lbl_8034716C[0]) return;
+        if (t->kind == 0x2a) {
+            if (F(float, t, 0x534) >= 0.0f) return;
             if (F(int, t, 0x928) == 0x10) return;
             if (F(int, t, 0x928) == 0x11) return;
         }
-        if (fn_800B6218(t)) {
-            fn_800B607C(t);
+        if (fn_800B6218((char*)t)) {
+            fn_800B607C((char*)t);
         } else {
-            p = *op;
-            fn_801B74A0(op, pp, F(float, o, 0x36c) * lbl_80406F8C, lbl_80347170[0]);
-            fn_801E4E28(t, pp, dy > lbl_80347174[0] ? lbl_80347178[0] : lbl_8034717C[0]);
+            Vec3f p = o->pos;
+            fn_801B74A0(&o->pos, &p, F(float, o, 0x36c) * lbl_80406F8C, 2.0f);
+            if (dy > 0.5f) fn_801E4E28((char*)t, &p, 6.0f);
+            else fn_801E4E28((char*)t, &p, 3.0f);
         }
         break;
     case 0x43:
-        pull = fn_802ABAD4(F(void*, t, 0x80), 3, lbl_80347160) != 0;
+        pull = fn_802ABAD4(t->props, 3, "bCanGrapple") != 0;
         break;
     case 0xd6:
         pull = 1;
         break;
     }
     if (pull) {
-        p = F(Vec3f, t, 0x27c);
-        Vec3f d = *pp - *op;
-        float f = (d.Length() - lbl_80347180[0]) * lbl_80347184[0] + lbl_80347188[0];
-        float r = lbl_80347188[0];
-        if (f > r) r = f;
-        f = r;
-        r = lbl_8034717C[0];
-        if (f < r) r = f;
-        fn_8010F474(o, pp, r);
-        F(char*, F(char*, o, 0x438), 0x1378) = t;
+        Vec3f p = t->Grapple();
+        Vec3f d = p - o->pos;
+        float f = (d.Length() - 10.0f) * 0.1375f + 0.25f;
+        f = Max(f, 0.25f);
+        f = Min(f, 3.0f);
+        fn_8010F474((char*)o, &p, f);
+        F(Obj*, F(char*, o, 0x438), 0x1378) = t;
     }
 }

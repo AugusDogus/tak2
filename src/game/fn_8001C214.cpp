@@ -34,6 +34,10 @@ extern "C" void fn_8001C214(char* a, void* b) {
     float f2 = fn_802AB6B8(a, b);
     float f3 = fn_802AB6B8(a, b);
     int flag = fn_802AB650(a, b) ? 1 : 0;
-    Vec4f v(r, g, bl, 1.0f);
+    Vec4f v;
+    v.x = r;
+    v.y = g;
+    v.z = bl;
+    v.w = 1.0f;
     fn_80299680(id, t, ToColor(v), on, f2, f3, flag, 0);
 }

@@ -6,12 +6,13 @@ struct Quad { F32 x, y, w, h; char pad10[8]; F32 sx, sy; S32 flip; };
 // h*sy high, scaled to 512x448 screen units, full-texture UVs (owns its literals).
 extern "C" void fn_800643E4(void* self, Quad* q, Vec3f* out, UV* uv)
 {
+    float w = 32.0f;
     float x0 = q->x - 10.0f;
     float x1;
     if (q->flip)
-        x1 = x0 - 32.0f;
+        x1 = x0 - w;
     else
-        x1 = x0 + 32.0f;
+        x1 = x0 + w;
     float y0 = q->y;
     float y1 = q->h * q->sy + y0;
     x0 *= 0.001953125f;

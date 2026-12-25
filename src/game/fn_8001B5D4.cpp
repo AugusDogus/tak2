@@ -68,10 +68,7 @@ extern "C" void fn_8001B5D4(char* a, void* b) {
     char* g2 = lbl_80404EDC;
     if (F(U32, F(GP(char), g2, 0x54a0), 0x4c) & 0x800) return;
     if (!(t >= lbl_803468A8[0])) t = lbl_803468A8[0];
-    char* g = lbl_80404F64;
-    if (LevelA(g, g2)) {
-        if (!LevelB(g)) return;
-    }
+    if (LevelA(lbl_80404F64, lbl_80404EDC) && !LevelB(lbl_80404F64)) return;
     char* cam = F(GP(char), o, 0x5bc4);
     CamSwitch(cam, 6, lbl_803468AC);
     char* m = F(GP(char), cam, 0x80);

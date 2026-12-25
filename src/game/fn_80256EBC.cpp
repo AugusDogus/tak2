@@ -11,106 +11,99 @@
 // ppcdiff-run: PPC_VRET=1 PPC_FEWVALS=2
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_ARGS=a2=0
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+// A text file read token by token.
+struct TokenFile {
+    S32 handle;
+    TokenFile(const char* path) asm("fn_801CEC8C");
+    void Destroy(int flags) asm("fn_801CECC4");   // the destructor: a real ~TokenFile() cannot carry the label
+    void Rewind() asm("fn_801CEDB0");
+    int Read(char* buf, int n) asm("fn_801CEDE4");
+    bool IsOpen() { return handle != 0; }
+};
+struct Row { GP(char) name; S32 builtin; S32 on; S32 fixed; };
+struct NameTable {
+    S32 count;
+    GP(void) vt;
+    S32 active;
+    GP(Row) rows;
+    S32 maxlen;
+};
 extern "C" {
-extern char lbl_80380E54[];
-void fn_8018E650(char*, const char*, ...);
+int fn_8018E650(char*, const char*, ...);
 int fn_80272CD0(void*);
 char* fn_80272CF8(void*, int);
-void fn_801CEC8C(void*, const char*);  // out a1=1
-int fn_801CEDE4(void*, char*, int);
-char* fn_802571A8(void*, char*);
+void* fn_801BB95C(unsigned int);
+char* fn_802571A8(NameTable*, char*);
 int fn_80190C20(const char*, const char*);
 int fn_80190E70(const char*);
-int fn_80257258(void*, const char*, int, int, int);
-void fn_80256E24(void*);
-void fn_801CEDB0(void*);
-int fn_802571EC(void*, char*);
-int fn_801CE3A8(void*, char*, int);
-void fn_801CECC4(void*, int);
+int fn_80257258(NameTable*, const char*, int, int, int);
+void fn_80256E24(NameTable*);
+int fn_802571EC(NameTable*, char*);
+int fn_801CE3A8(NameTable*, char*, int);
 }
-extern "C" void fn_80256EBC(char* o, void* src, const char* path)
+// Builds the table from the names of the resource and the tokens "name:state" of the file.
+extern "C" void fn_80256EBC(NameTable* o, void* src, const char* path)
 {
-    if (F(int, o, 0xc) != 0)
-        return;
-    char buf[0x88];
-    if (!path || !path[0])
-        fn_8018E650(buf, lbl_80380E54);
+    if (o->rows) return;
+    char buf[0x80];
+    if (!path || !path[0]) fn_8018E650(buf, "Loading surface type table without file.\n");
     int n;
-    if (src)
-        n = fn_80272CD0(src);
-    else
-        n = 0;
+    if (src) n = fn_80272CD0(src);
+    else n = 0;
     int total = n;
-    char reader[0x100];
     char line[0x100];
-    fn_801CEC8C(reader, path);
-    int open = F(int, reader, 0) != 0;
-    if (open) {
-        while (fn_801CEDE4(reader, line, 0x100) > 0) {
+    TokenFile file(path);
+    if (file.IsOpen()) {
+        while (file.Read(line, 0x100) > 0) {
             fn_802571A8(o, line);
-            int i = 0;
-            int found = 0;
-            for (;;) {
-                if (i >= n) {
-                    total++;
-                    break;
-                }
-                if (fn_80190C20(line, fn_80272CF8(src, i)) == 0) {
-                    found = 1;
-                    break;
-                }
-                i++;
+            int i;
+            for (i = 0; i < n; i++) {
+                if (fn_80190C20(line, fn_80272CF8(src, i)) == 0) break;
             }
+            if (i >= n) total++;
         }
     }
-    int len;
-    if (total > 0) {
-        char* arr = new char[total * 16];
-        F(char*, o, 0xc) = arr;
-        if (arr) {
-            F(int, o, 0) = 0;
-            F(int, o, 8) = 0;
-            if (0 < n) {
-                do {
-                    char* name = fn_80272CF8(src, F(int, o, 0));
-                    if (F(int, o, 0) >= total)
-                        goto fail;
-                    if (!fn_80257258(o, name, fn_80190E70(name), 1, 2))
-                        goto fail;
-                } while (F(int, o, 0) < n);
-            }
-            if (F(int, reader, 0) != 0) {
-                fn_801CEDB0(reader);
-                while ((len = fn_801CEDE4(reader, line, 0x100)) > 0) {
-                    char* x = fn_802571A8(o, line);
-                    int id = fn_802571EC(o, x);
-                    int idx = fn_801CE3A8(o, line, -1);
-                    if (idx < 0) {
-                        if (F(int, o, 0) >= total)
-                            goto fail;
-                        if (!fn_80257258(o, line, len, 0, id))
-                            goto fail;
-                    } else if (id == 0) {
-                        char* e = F(char*, o, 0xc) + idx * 16;
-                        if (F(int, e, 8) != 0)
-                            F(int, o, 8) = F(int, o, 8) - 1;
-                        F(int, F(char*, o, 0xc) + idx * 16, 8) = id;
-                        F(int, F(char*, o, 0xc) + idx * 16, 0xc) = 1;
-                    } else if (id == 1) {
-                        char* e = F(char*, o, 0xc) + idx * 16;
-                        if (F(int, e, 8) == 0)
-                            F(int, o, 8) = F(int, o, 8) + 1;
-                        F(int, F(char*, o, 0xc) + idx * 16, 8) = id;
-                        F(int, F(char*, o, 0xc) + idx * 16, 0xc) = id;
-                    }
-                }
-            }
-            fn_801CECC4(reader, 2);
-            return;
-        fail:
+    if (total <= 0) {
+        file.Destroy(2);
+        return;
+    }
+    o->rows = (Row*)fn_801BB95C(total * 16);
+    if (!o->rows) {
+        file.Destroy(2);
+        return;
+    }
+    o->count = 0;
+    o->active = 0;
+    while (o->count < n) {
+        char* name = fn_80272CF8(src, o->count);
+        if (o->count >= total || !fn_80257258(o, name, fn_80190E70(name), 1, 2)) {
             fn_80256E24(o);
+            file.Destroy(2);
+            return;
         }
     }
-    fn_801CECC4(reader, 2);
+    if (file.IsOpen()) {
+        file.Rewind();
+        int len;
+        while ((len = file.Read(line, 0x100)) > 0) {
+            int state = fn_802571EC(o, fn_802571A8(o, line));
+            int idx = fn_801CE3A8(o, line, -1);
+            if (idx < 0) {
+                if (o->count >= total || !fn_80257258(o, line, len, 0, state)) {
+                    fn_80256E24(o);
+                    file.Destroy(2);
+                    return;
+                }
+            } else if (state == 0) {
+                if (o->rows[idx].on != 0) o->active--;
+                o->rows[idx].on = state;
+                o->rows[idx].fixed = 1;
+            } else if (state == 1) {
+                if (o->rows[idx].on == 0) o->active++;
+                o->rows[idx].on = state;
+                o->rows[idx].fixed = state;
+            }
+        }
+    }
+    file.Destroy(2);
 }

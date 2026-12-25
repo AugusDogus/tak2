@@ -1,76 +1,68 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_ARGS=a4=0
+#include "port/types.h"
 #include "game/vtab.h"
-extern "C" void* __builtin_new(unsigned);
-struct Arena { GP(char) base; S32 p4, p8; S32 used; S32 last; S32 size; };
-struct Rec {
-    GP(Arena) arena; S32 h4; S32 h8; S32 hc; GP(void) vt; S32 f14, f18, f1c, f20, f24, f28, f2c, f30;
+extern "C" char lbl_8037FE78[];
+struct Arena {
+    GP(char) base;
+    S32 p4, p8;
+    U32 used;
+    S32 last;
+    U32 size;
+    void* Alloc(unsigned n);
 };
-struct B { char pad[0x30]; VS1(a) virtual void* S1(B*); virtual int S2(Rec*); };
-extern "C" {
-extern char lbl_8037FE78[];
-void fn_80222A60(Rec*, void*, void*, Arena*);
+// header of a block taken from the arena
+struct Block { S32 h0, prev; U32 top, end; };
+inline void* Arena::Alloc(unsigned n)
+{
+    if (used + n >= size) return 0;
+    Block* p = (Block*)(base + used);
+    p->prev = last;
+    last = used;
+    used += n;
+    p->top = used;
+    p->end = used;
+    return p;
 }
+struct Rec {
+    GP(Arena) arena;
+    S32 h4, h8, hc;
+    GP(char) vt;
+    S32 f14, f18, f1c, f20, f24, f28, f2c, f30;
+    Rec(Arena* a)
+    {
+        vt = lbl_8037FE78;
+        arena = a;
+        f14 = 0;
+        f18 = 0;
+        f1c = 0;
+        f20 = 0;
+        f24 = 0;
+        f28 = 0;
+        f30 = 0;
+    }
+    void* operator new(unsigned n) { return ::operator new(n); }
+    void* operator new(unsigned n, Arena* a) throw() { return a->Alloc(n); }
+};
+// throw(): the placement form can return 0, so the constructor call is guarded
+inline Rec* NewRec(Arena* a) { if (a) return new (a) Rec(a); return new Rec(a); }
+struct B { char pad[0x30]; VS1(a) virtual void* S1(B*); virtual int S2(Rec*); };
+extern "C" void fn_80222A60(Rec*, void*, void*, Arena*);
 extern "C" int fn_80222848(B* t, B* o, GP(Rec)* out, Arena* ar)
 {
     void* x = t->S1(o);
-    if (!x)
-        return 0;
+    if (!x) return 0;
     void* y = o->S1(t);
     if (!y) {
         t->S2(0);
         return 0;
     }
-    Rec* r;
-    if (ar) {
-        if (ar->used + 0x34 >= (unsigned)ar->size) {
-            r = 0;
-        } else {
-            Rec* p = (Rec*)(ar->base + ar->used);
-            p->h4 = ar->last;
-            r = p;
-            int u = ar->used;
-            ar->last = u;
-            ar->used = u + 0x34;
-            p->h8 = u + 0x34;
-            p->hc = ar->used;
-        }
-        if (r) {
-            int z = 0;
-            r->f30 = z;
-            r->vt = lbl_8037FE78;
-            r->arena = ar;
-            r->f14 = z;
-            r->f18 = z;
-            r->f1c = z;
-            r->f20 = z;
-            r->f24 = z;
-            r->f28 = z;
-        }
-    } else {
-        r = (Rec*)__builtin_new(0x34);
-        r->arena = ar;
-        r->f14 = (int)ar;
-        r->vt = lbl_8037FE78;
-        r->f18 = (int)ar;
-        r->f1c = (int)ar;
-        r->f20 = (int)ar;
-        r->f24 = (int)ar;
-        r->f28 = (int)ar;
-        r->f30 = (int)ar;
-    }
-    *out = r;
-    if (!r) {
+    *out = NewRec(ar);
+    if (!*out) {
         t->S2(0);
         o->S2(0);
         return 0;
     }
-    fn_80222A60(r, x, y, ar);
-    int res = 0;
-    if (t->S2(*out)) {
-        if (o->S2(*out))
-            res = 1;
-    }
-    return res;
+    fn_80222A60(*out, x, y, ar);
+    return t->S2(*out) && o->S2(*out);
 }

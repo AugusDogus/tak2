@@ -1,70 +1,50 @@
 #include "port/types.h"
-extern "C" void* __builtin_new(unsigned);
+struct VertFmt { S32 v[8]; };
+// Vertex buffer with a run-time layout: fields of vertex i live at data + stride * i + offset.
+struct VbDesc { char pad[0x24]; S32 stride; S32 v28; GP(char) data; S32 size; S32 v34; S32 colorOff; char pad2[8]; S32 uvOff; };
+struct VertBuf {
+    GP(VbDesc) d;
+    void SetPos(int i, float x, float y, float z) { F32* p = (F32*)(d->data + d->stride * i); p[0] = x; p[1] = y; p[2] = z; }
+    void SetUV(int i, float u, float v) { F32* p = (F32*)(d->data + (d->stride * i + d->uvOff)); p[0] = u; p[1] = v; }
+    void SetColor(int i, U32 c) { *(U32*)(d->data + (d->stride * i + d->colorOff)) = c; }
+};
 extern "C" {
-extern S32 lbl_80383EF0[];
-extern const F32 lbl_80383EF8[];
-extern const F32 lbl_80383EFC[];
-extern const F32 lbl_80383F00[];
-void* memset(void*, int, unsigned int);
-void* fn_802C0BCC(void*);
-void* fn_802BD850(void*);
-void fn_802C0C28(void*, int, int, void*);
-void fn_802BD944(void*, int);
-void fn_802BDD68(void*, void*);
-void fn_802BDA0C(void*, void*, int);
-void fn_802C0C7C(void*);
-void fn_802C0E3C(void*);
+void* memset(void*, int, unsigned);
+int fn_802C0C28(VertBuf*, int, int, VertFmt*);
+void fn_802C0C7C(VertBuf*);
+void fn_802C0E3C(VertBuf*);
 }
-struct Vb { char pad[0x24]; S32 stride; char pad2[0x2c - 0x28]; GP(char) data; char pad3[0x44 - 0x30]; S32 off; };
-struct Obj { GP(Vb) vb; };
-struct O { char pad[0x344]; GP(Obj) a; GP(void) b; };
+struct Mesh;
+VertBuf* VbCtor(void*) asm("fn_802C0BCC");
+Mesh* MeshCtor(void*) asm("fn_802BD850");
+extern "C" {
+void fn_802BD944(Mesh*, int);
+void fn_802BDD68(Mesh*, VertBuf*);
+int fn_802BDA0C(Mesh*, U16*, int);
+}
+struct O { char pad[0x344]; GP(VertBuf) vb; GP(Mesh) mesh; };
 extern "C" void fn_8029C6AC(O* o)
 {
-    if (o->a == 0) {
-        o->a = (Obj*)fn_802C0BCC(__builtin_new(4));
-        o->b = fn_802BD850(__builtin_new(0x1c));
-        int buf[8];
-        memset(buf, 0, 0x20);
-        buf[0] = 2;
-        fn_802C0C28(o->a, 4, 1, buf);
-        fn_802BD944(o->b, 0);
-        fn_802BDD68(o->b, o->a);
-        int name[2];
-        name[0] = lbl_80383EF0[0];
-        name[1] = lbl_80383EF0[1];
-        fn_802BDA0C(o->b, name, 4);
-        fn_802C0C7C(o->a);
-        float k0 = lbl_80383EF8[0];
-        float k1 = lbl_80383EFC[0];
-        float k2 = lbl_80383F00[0];
-        Vb* v = o->a->vb;
-        *(F32*)(v->data + v->off) = k0;
-        ((F32*)(v->data + v->off))[1] = k0;
-        v = o->a->vb;
-        *(F32*)(v->data + (v->stride + v->off)) = k1;
-        ((F32*)(v->data + v->stride + v->off))[1] = k0;
-        v = o->a->vb;
-        *(F32*)(v->data + (v->stride * 2 + v->off)) = k0;
-        ((F32*)(v->data + v->stride * 2 + v->off))[1] = k1;
-        v = o->a->vb;
-        *(F32*)(v->data + (v->stride * 3 + v->off)) = k1;
-        ((F32*)(v->data + v->stride * 3 + v->off))[1] = k1;
-        v = o->a->vb;
-        ((F32*)v->data)[0] = k2;
-        ((F32*)v->data)[2] = k2;
-        ((F32*)v->data)[1] = k2;
-        v = o->a->vb;
-        *(F32*)(v->data + v->stride) = k1;
-        ((F32*)(v->data + v->stride))[2] = k2;
-        ((F32*)(v->data + v->stride))[1] = k2;
-        v = o->a->vb;
-        *(F32*)(v->data + v->stride * 2) = k2;
-        ((F32*)(v->data + v->stride * 2))[2] = k2;
-        ((F32*)(v->data + v->stride * 2))[1] = k1;
-        v = o->a->vb;
-        *(F32*)(v->data + v->stride * 3) = k1;
-        ((F32*)(v->data + v->stride * 3))[2] = k2;
-        ((F32*)(v->data + v->stride * 3))[1] = k1;
-        fn_802C0E3C(o->a);
+    if (!o->vb) {
+        o->vb = VbCtor(operator new(4));
+        o->mesh = MeshCtor(operator new(0x1c));
+        VertFmt fmt;
+        memset(&fmt, 0, sizeof(fmt));
+        fmt.v[0] = 2;
+        fn_802C0C28(o->vb, 4, 1, &fmt);
+        fn_802BD944(o->mesh, 0);
+        fn_802BDD68(o->mesh, o->vb);
+        U16 idx[4] = { 0, 1, 2, 3 };
+        fn_802BDA0C(o->mesh, idx, 4);
+        fn_802C0C7C(o->vb);
+        o->vb->SetUV(0, 0.0f, 0.0f);
+        o->vb->SetUV(1, 1.0f, 0.0f);
+        o->vb->SetUV(2, 0.0f, 1.0f);
+        o->vb->SetUV(3, 1.0f, 1.0f);
+        o->vb->SetPos(0, -1.0f, -1.0f, -1.0f);
+        o->vb->SetPos(1, 1.0f, -1.0f, -1.0f);
+        o->vb->SetPos(2, -1.0f, 1.0f, -1.0f);
+        o->vb->SetPos(3, 1.0f, 1.0f, -1.0f);
+        fn_802C0E3C(o->vb);
     }
 }

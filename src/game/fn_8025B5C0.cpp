@@ -1,22 +1,35 @@
 #include "port/types.h"
 extern "C" { void fn_8026924C(void* p); void fn_8026063C(void* o, int a); }
-struct Ring { GP(GP(void)) a; S32 n; };
-struct O { char pad[0x184]; S32 c184; GP(Ring) r; };
+// Growable array read with an index that wraps around.
+struct Ring {
+    GP(GP(void)) data;
+    S32 count;
+    GP(void)& operator[](int k) { return data[k]; }
+    int Wrap(int k) const
+    {
+        int n = count;
+        while (k < 0) k += n;
+        while (k >= n) k -= n;
+        return k;
+    }
+    GP(void)& At(int k)
+    {
+        k = Wrap(k);
+        return (*this)[k];
+    }
+};
+struct RingRef {
+    GP(Ring) r;
+    int Count() const { return r->count; }
+    GP(void)& Get(int k) const { return r->At(k); }
+};
+struct O { char pad[0xcc]; char sub[0xb8]; S32 paused; RingRef ring; };
+// Resumes every entry of the ring, the second channel, and the first when a is set.
 extern "C" void fn_8025B5C0(O* o, int a) {
-    if (o->c184) {
-        o->c184 = 0;
-        int i = 0;
-        int flag = a != 0;
-        while (i < o->r->n) {
-            int k = i; int ni = i + 1;
-            Ring* r = o->r; int m = r->n;
-            while (k < 0) k += m;
-            GP(void)* v = r->a;
-            while (k >= m) k -= m;
-            fn_8026924C(v[k]);
-            i = ni;
-        }
-        fn_8026063C((char*)o + 0xcc, 0);
-        if (flag) fn_8026063C(o, 0);
+    if (o->paused) {
+        o->paused = 0;
+        for (int i = 0; i < o->ring.Count(); i++) fn_8026924C(o->ring.Get(i));
+        fn_8026063C(o->sub, 0);
+        if (a) fn_8026063C(o, 0);
     }
 }

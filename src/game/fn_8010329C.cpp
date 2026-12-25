@@ -5,36 +5,58 @@
 // ppcdiff-run: --sane PPC_POKE=a1+0x18=4,a1+0x1c=0xa PPC_RET=fn_80214620=0
 // ppcdiff-run: --sane PPC_POKE=a1+0x18=7,a1+0x1c=0xa PPC_RET=fn_80214620=0
 // ppcdiff-run: PPC_ZEROSTACK=1 PPC_FEWVALS=2 PPC_POKE=a1+0x18=2,a1+0x1c=0xa PPC_RET=fn_80214620=1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
+struct Rot {
+    F32 m[9];
+    Rot& operator=(const Rot& o) {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+};
+struct Mode { char pad[0x30]; Vec3f ofs, look; char p48[0x28]; Vec3f v70, v7c; };
+struct Modes { char pad[0x14]; };
 extern "C" {
-int fn_80214620(void*, int);             // camera mode switch
-char* fn_8021467C(void*, int);           // camera mode object by id
-void fn_80215158(void*, float);         // set blend time
+int fn_80214620(Modes*, int);      // camera mode switch
+Mode* fn_8021467C(Modes*, int);    // camera mode object by id
+int fn_80215158(void*, float);    // set blend time
 }
-// Leaves a camera override (o: player +0x10, the override's mode +0x18, the mode to return to +0x1c): blend time
-// 1 s, blending enabled unless the override was mode 7, switch back (restarting the blend from the current view
-// when blending). Returning to mode 0xa from anything but modes 4 / 7 also restores that mode's saved offset
-// (+0x2c -> mode +0x30) and look-at point (+0x20 -> mode +0x3c, +0x70, +0x7c).
-extern "C" void fn_8010329C(char* o)
-{
-    char* cam = F(GP(char), F(GP(char), o, 0x10), 0x5bc4);
-    fn_80215158(cam, 1.0f);
-    F(S32, cam, 0x84) = F(S32, o, 0x18) == 7 ? 0 : 1;
-    if (fn_80214620(cam + 0x70, F(S32, o, 0x1c)) != 0) {
-        F(F32, cam, 0x8c) = 0.0f;
-        if (F(S32, cam, 0x84) != 0) {
-            F(F32, cam, 0x8c) = F(F32, cam, 0x88);
-            F(Vec3f, cam, 0x94) = F(Vec3f, cam, 0x40);
-            for (int i = 0; i < 9; i++) F(F32, cam, 0xa0 + i * 4) = F(F32, cam, 0x4c + i * 4);
+struct Cam {
+    char pad[0x40];
+    Vec3f pos; Rot rot;            // 0x40, 0x4c
+    Modes modes;                   // 0x70
+    S32 blend; F32 time, left;     // 0x84
+    char p90[4];
+    Vec3f fromPos; Rot fromRot;    // 0x94, 0xa0
+    void SetMode(int id) {
+        if (fn_80214620(&modes, id)) {
+            left = 0.0f;
+            if (blend) {
+                left = time;
+                fromPos = pos;
+                fromRot = rot;
+            }
         }
     }
-    if (F(S32, o, 0x1c) == 0xa && F(S32, o, 0x18) != 4 && F(S32, o, 0x18) != 7) {
-        char* m = fn_8021467C(cam + 0x70, 0xa);
-        F(Vec3f, m, 0x30) = F(Vec3f, o, 0x2c);
-        F(Vec3f, m, 0x3c) = F(Vec3f, o, 0x20);
-        F(Vec3f, m, 0x7c) = F(Vec3f, o, 0x20);
-        F(Vec3f, m, 0x70) = F(Vec3f, o, 0x20);
+};
+struct Player { char pad[0x5bc4]; GP(Cam) cam; };
+struct Ovr { char pad[0x10]; GP(Player) player; char p14[4]; S32 mode, back; Vec3f look, ofs; };
+// Leaves a camera override: blend time 1 s, blending unless the override was mode 7, switch back.
+// Returning to mode 0xa from anything but modes 4 / 7 also restores that mode's offset and look-at point.
+extern "C" void fn_8010329C(Ovr* o)
+{
+    Cam* cam = o->player->cam;
+    fn_80215158(cam, 1.0f);
+    if (o->mode != 7) cam->blend = 1;
+    else cam->blend = 0;
+    cam->SetMode(o->back);
+    if (o->back == 0xa && o->mode != 4 && o->mode != 7) {
+        Mode* m = fn_8021467C(&cam->modes, 0xa);
+        m->ofs = o->ofs;
+        m->look = o->look;
+        m->v7c = o->look;
+        m->v70 = o->look;
     }
 }

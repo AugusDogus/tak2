@@ -1,11 +1,9 @@
 #include "port/types.h"
-extern "C" { extern F32 lbl_80381E2C[], lbl_80381E30[]; }
-extern "C" float fn_80267114(char* o, float f)
+struct O { char pad[0x10]; F32 f10; };
+static inline float Clamp(float v, float lo, float hi)
 {
-    float lo = lbl_80381E2C[0];
-    float x = f / PORT_F(F32, o, 0x10);
-    float hi = lbl_80381E30[0];
-    float v = lo;
-    if (!(x < lo)) { v = x; if (x > hi) v = hi; }
+    if (!(v >= lo)) return lo;
+    if (!(v <= hi)) return hi;
     return v;
 }
+extern "C" float fn_80267114(O* o, float f) { return Clamp(f / o->f10, 0.0f, 1.0f); }

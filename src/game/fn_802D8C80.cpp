@@ -1,52 +1,48 @@
 #include "port/types.h"
-struct O { char pad[0x34]; F32 f34, f38, f3c, f40, f44; };
 extern "C" {
 extern F32 lbl_80406F68;
 extern F32 lbl_80406F88;
-extern const F32 lbl_80385464[];
-extern const F32 lbl_80385468[];
-extern const F32 lbl_8038546C[];
-extern const F32 lbl_80385470[];
 float fn_8018CF54(float);
 float fn_8018C24C(float, float);
 float fn_8018D25C(float);
 float fn_8018D424(float);
 }
-extern "C" void fn_802D8C80(O* o, float a, float b, float c, float d, int n, char* grid)
+struct Vtx { F32 x, y, u, v, r, g, b, a; };
+struct Quad { S32 f0; Vtx v[4]; char p84[0x18]; };
+struct Twirl { char pad[0x34]; F32 cx, cy, amount, turns, phase; };
+static inline float Atan2(float y, float x)
 {
-    float dx = b - a;
-    float dy = d - c;
-    float len = fn_8018CF54(dy * dy + dx * dx);
-    float k = lbl_80385464[0];
-    float ox = dx * o->f34 + a;
-    float scale = len * k;
-    float oy = dy * o->f38 + c;
+    float r;
+    if (x == 0.0f) {
+        if (y == 0.0f) r = 0.0f;
+        else if (!(y <= 0.0f)) r = lbl_80406F68 * 0.5f;
+        else r = -lbl_80406F68 * 0.5f;
+    } else
+        r = fn_8018C24C(y, x);
+    return r;
+}
+extern "C" void fn_802D8C80(Twirl* o, float x0, float x1, float y0, float y1, int n, Quad* q)
+{
+    float w = x1 - x0;
+    float h = y1 - y0;
+    float radius = fn_8018CF54(w * w + h * h) * 0.5f;
+    float cx = w * o->cx + x0;
+    float cy = h * o->cy + y0;
     for (int i = 0; i < n; i++) {
-        F32* p = (F32*)(grid + 8 + i * 0x9c);
-        for (int j = 4; j; j--) {
-            float px = p[0] - oy;
-            float py = p[-1] - ox;
-            float r = fn_8018CF54(py * py + px * px) / scale;
-            float ang;
-            if (py == lbl_80385468[0]) {
-                if (px == lbl_80385468[0])
-                    ang = lbl_80385468[0];
-                else if (px > lbl_80385468[0])
-                    ang = lbl_80406F68 * k;
-                else
-                    ang = -lbl_80406F68 * k;
-            } else
-                ang = fn_8018C24C(px, py);
-            float t = py / dx;
-            float arg = (t * lbl_80406F88) * o->f40 + ang + o->f44 * lbl_80406F88;
-            float cs = fn_8018D25C(arg);
-            float off = (r * cs * px / dy) * (o->f3c * lbl_8038546C[0]);
-            float arg2 = (t * lbl_80406F88) * o->f40 + ang + o->f44 * lbl_80406F88;
-            float ny = ox + py - off;
-            float sn = fn_8018D424(arg2);
-            p[-1] = ny;
-            p[0] = (oy + px) - (r * sn * px / dy) * (o->f3c * lbl_80385470[0]);
-            p += 8;
+        for (int j = 0; j < 4; j++) {
+            float dx = q[i].v[j].x - cx;
+            float dy = q[i].v[j].y - cy;
+            float r = fn_8018CF54(dx * dx + dy * dy) / radius;
+            float ang = Atan2(dy, dx);
+            float t = dx / w;
+            float sx = r * fn_8018D25C(ang + t * lbl_80406F88 * o->turns + o->phase * lbl_80406F88) * dy / h;
+            float kx = o->amount * 25.0f;
+            float nx = cx + dx - sx * kx;
+            float sy = r * fn_8018D424(ang + t * lbl_80406F88 * o->turns + o->phase * lbl_80406F88) * dy / h;
+            float ky = o->amount * 50.0f;
+            float ny = cy + dy - sy * ky;
+            q[i].v[j].x = nx;
+            q[i].v[j].y = ny;
         }
     }
 }

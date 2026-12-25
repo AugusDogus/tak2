@@ -1,51 +1,33 @@
 #include "port/types.h"
-struct O { GP(char) tbl; S32 mode; };
-extern "C" {
-extern const F32 lbl_8037F058[];
-void fn_801C99B4(float, char*, char*, char*, char*, F32*, int);
-}
-extern "C" float fn_80215838(O* o, float t)
+struct V4 { F32 x, y, z, w; const V4& Ref() const { return *this; } };
+struct Key { F32 t, v, z; };
+struct Curve { char p0[0x40]; S32 count; S32 f44; Key keys[1]; };
+struct Player { GP(Curve) curve; S32 loop; };
+extern "C" void fn_801C99B4(float t, Key* p0, Key* p1, Key* p2, Key* p3, void* out, int tangent);
+// Value of the Bezier key curve at time t: clamps to the last key, or wraps once when looping.
+extern "C" float fn_80215838(Player* o, float t)
 {
-    char* tbl = o->tbl;
-    int n = *(S32*)(tbl + 0x40);
-    int off = n * 0xc + 0x3c;
-    char* last = tbl + off;
-    if (o->mode == 0) {
-        if (!(t < *(F32*)(tbl + off)))
-            return ((F32*)last)[1];
-    } else {
-        float f = *(F32*)(tbl + off);
-        if (!(t <= f))
-            t = t - f;
+    Key* last = &o->curve->keys[o->curve->count - 1];
+    if (o->loop == 0) {
+        if (t >= last->t) return last->v;
+    } else if (t > last->t) {
+        t -= last->t;
     }
-    tbl = o->tbl;
-    float r = lbl_8037F058[0];
-    int i = 3;
-    if (i < *(S32*)(tbl + 0x40)) {
-        int a = 0x48, b = 0x54, c = 0x60, d = 0x6c;
-        F32* p = (F32*)(tbl + 0x6c);
-        do {
-            float e = *p;
-            if (!(e < t)) {
-                float t0 = p[-9];
-                float len = e - t0;
-                float tmp[4];
-                int k = 1;
-                do {
-                    fn_801C99B4((t - t0) / len, o->tbl + a, o->tbl + b, o->tbl + c, o->tbl + d, tmp, 0);
-                    t = t + (t - tmp[0]);
-                    r = tmp[1];
-                    k--;
-                } while (k);
-                return r;
+    float r = 0.0f;
+    for (int i = 3; i < o->curve->count; i += 3) {
+        if (o->curve->keys[i].t >= t) {
+            Key* b = &o->curve->keys[i];
+            Key* a = &o->curve->keys[i - 3];
+            float t0 = a->t;
+            float len = b->t - t0;
+            V4 v;
+            for (int k = 0; k < 1; k++) {
+                fn_801C99B4((t - t0) / len, &o->curve->keys[i - 3], &o->curve->keys[i - 2], &o->curve->keys[i - 1], &o->curve->keys[i], &v, 0);
+                t += t - v.x;
+                r = v.Ref().y;
             }
-            i += 3;
-            a += 0x24;
-            b += 0x24;
-            c += 0x24;
-            d += 0x24;
-            p += 9;
-        } while (i < *(S32*)(tbl + 0x40));
+            return r;
+        }
     }
     return r;
 }

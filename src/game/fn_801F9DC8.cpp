@@ -1,26 +1,20 @@
 #include "port/types.h"
 #include "math/vec.h"
+struct Obj { char pad[0x148]; Vec3f ext; char pad154[0x288 - 0x154]; Vec3f local; Vec3f Local() { return local; } };
+struct Target { GP(Obj) owner; S32 f4, f8, fc; char pad10[0x3c - 0x10]; S32 slots[2]; char pad44[0x70 - 0x44]; Vec3f ofs; };
 extern "C" {
-extern F32 lbl_8037CDF8[];
-extern F32 lbl_8037CDFC[];
 void* memset(void* p, int c, unsigned n);
-void fn_801FCC98(void* t);
+int fn_801FCC98(Target* t);
 }
-static inline float Z(Vec3f v) { return v.z; }
-// Constructor: stores the owner, clears the slots and computes the initial extents from the owner's position and extents.
-extern "C" char* fn_801F9DC8(char* t, char* owner)
+static inline float LengthXZ(const Vec3f& d) { return fn_8018CF54(d.x * d.x + d.z * d.z); }
+// Constructor: stores the owner, clears the slots and computes the initial offset from the owner's extents.
+extern "C" Target* fn_801F9DC8(Target* t, Obj* owner)
 {
-    PORT_F(char*, t, 0) = owner;
-    PORT_F(S32, t, 0xc) = 0;
-    PORT_F(S32, t, 8) = 0;
-    memset(t + 0x3c, 0, 8);
+    t->owner = owner;
+    t->f8 = 0;
+    t->fc = 0;
+    memset(t->slots, 0, sizeof(t->slots));
     fn_801FCC98(t);
-    char* p = PORT_F(char*, t, 0);
-    float len = (PORT_F(F32, p, 0x148) * PORT_F(F32, p, 0x148) + PORT_F(F32, p, 0x150) * PORT_F(F32, p, 0x150));
-    len = fn_8018CF54(len);
-    char* q = t + 0x70;
-    PORT_F(F32, t, 0x70) = lbl_8037CDFC[0];
-    PORT_F(F32, q, 8) = len + Z(PORT_F(Vec3f, owner, 0x288)) + lbl_8037CDF8[0];
-    PORT_F(F32, q, 4) = lbl_8037CDFC[0];
+    t->ofs.Set(0.0f, 0.0f, LengthXZ(t->owner->ext) + owner->Local().z + 0.5f);
     return t;
 }

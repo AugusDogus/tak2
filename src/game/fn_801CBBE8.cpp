@@ -4,13 +4,19 @@
 // ppcdiff-run: PPC_FEWVALS=2
 #include "game/array.h"
 extern "C" {
-extern GP(char) lbl_80405778;
 int fn_80190E70(const char* s);   // strlen
 int fn_80190EDC(const char* a, const char* b, int n);   // strncmp
 char* fn_80274F60(int id, const char* kind, void* h, int z);
 int fn_801CBDF4(void* self, Array<GP(char)>* arr, char* tbl, const char* name, int n);
 }
-#define NEXT(n) ((n) ? PORT_F(char*, n, 0x14) : PORT_F(char*, lbl_80405778, 0x14))
+struct Actor { char p0[0x80]; GP(char) model; };
+struct Node { GP(Actor) actor; char p4[0x10]; GP(Node) next; };
+struct World {
+    char p0[0x14];
+    GP(Node) first;                      // +0x14
+    Node* Next(Node* n) { if (n) return n->next; return first; }
+};
+extern "C" GP(World) lbl_80405778;
 // Collect into arr every entry whose name starts with `name` from the tables of this object and its children and, when deep is set, from the global objects. Returns the count.
 extern "C" int fn_801CBBE8(char* o, Array<GP(char)>* arr, const char* name, const char* kind, int deep)
 {
@@ -23,10 +29,10 @@ extern "C" int fn_801CBBE8(char* o, Array<GP(char)>* arr, const char* name, cons
         if (t) count += fn_801CBDF4(o, arr, t, name, n);
     }
     if (deep) {
-        for (char* x = NEXT((char*)0); x; x = NEXT(x)) {
-            if (fn_80190EDC(name, PORT_F(char*, PORT_F(char*, PORT_F(char*, x, 0), 0x80), 0x94) + 0x20, n) == 0) {
+        for (Node* x = lbl_80405778->Next(0); x; x = lbl_80405778->Next(x)) {
+            if (fn_80190EDC(name, PORT_F(char*, x->actor->model, 0x94) + 0x20, n) == 0) {
                 count++;
-                char* te = PORT_F(char*, PORT_F(char*, x, 0), 0x80);
+                char* te = x->actor->model;
                 arr->Add(te);
             }
         }

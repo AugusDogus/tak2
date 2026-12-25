@@ -1,30 +1,33 @@
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Clock { char pad[0x20]; F32 time; };
 extern "C" {
-extern F32 lbl_803D527C;                 // game time
+extern Clock lbl_803D525C;               // game clock
+extern F32 lbl_803D527C[];               // game time
 extern S32 lbl_80405F88;                 // random seed
-extern char lbl_8035C100[];              // "NMAnglerFadeIn"
-void** fn_800939CC(char*, int);
+int fn_800939CC(char*, int);
 void fn_80093A50(void* self, Vec3f* target, int mode, float time);  // in a2=3   (move to)
 void fn_800B65C8(char*, int);            // set state
 void fn_800B6808(char*, int);            // set action
 void fn_800B6A34(char*, int);
 float fn_801CDFCC(S32* seed, float lo, float hi);
-void fn_801E8AE8(char*, float);
+int fn_801E8AE8(char*, float);           // set speed
 int fn_8023B8C8(char*, int, int, int, int);   // play animation
-int fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // in a2=3
 unsigned fn_802AFFB4(char*);             // animation frame
 }
+struct PtArr { GP(Vec3f) a[5]; };
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void AddY(Vec3f& v, float d) { v.y += d; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
 // Angler "move over the target" state. Action 0 starts animation 0x400; action 1, until frame 60 of it, re-aims
 // every 0.1 s at the point one unit above the target (o+0x908, in the target's frame) with a 4 second move and
 // toggles a latch (o+0x944 / o+0x77c); action 5 advances the slot cursor (o+0xac0 over o+0xaac[5], to the next used
 // slot) when it carries any, plays "NMAnglerFadeIn" 0.8 above itself and returns to state 1.
 extern "C" void fn_800CB168(char* o)
 {
-    if (F(S32, o, 0x960) != 0)
-        return;
+    if (F(S32, o, 0x960) != 0) return;
     switch (F(S32, o, 0x934)) {
     case 0:
         F(S32, o, 0xa28) = 1;
@@ -35,63 +38,59 @@ extern "C" void fn_800CB168(char* o)
         fn_801E8AE8(o, 0.0f);
         fn_8023B8C8(o, 0x400, 1, 0, 0);
         fn_800B6808(o, 1);
-        F(S32, o, 0x77c) = 0;
         F(F32, o, 0x968) = 0.0f;
         F(S32, o, 0x944) = 0;
+        F(S32, o, 0x77c) = 0;
         F(F32, o, 0x948) = fn_801CDFCC(&lbl_80405F88, 0.0f, 1.0f);
         F(S32, o, 0x960) = 1;
-        F(F32, o, 0x964) = lbl_803D527C;
+        F(F32, o, 0x964) = lbl_803D527C[0];
         break;
     case 1: {
-        if (fn_802AFFB4(F(GP(char), o, 0x80) + 0x108) > 0x3b) {
+        if (fn_802AFFB4(F(GP(char), o, 0x80) + 0x108) <= 0x3b) {
+            Clock* clock = &lbl_803D525C;
+            if (!(clock->time <= F(F32, o, 0x968))) {
+                F(S32, o, 0xa28) = 1;
+                F(F32, o, 0xa34) = 0.0f;
+                F(S32, o, 0xa24) = 1;
+                F(F32, o, 0xa30) = F(F32, o, 0x91c);
+                fn_800939CC(o, 0x4c);
+                PORT_TEMP0(Vec3f, at);
+                Zero(at);
+                SetY(at, 1.0f);
+                char* tg = F(GP(char), o, 0x908);
+                at = at * *(Mtx33*)(tg + 0x40);
+                at = at + *(Vec3f*)(tg + 0x34);
+                fn_80093A50(o, &at, 0, 4.0f);
+                F(F32, o, 0x968) = clock->time + 0.1f;
+                if (F(S32, o, 0x944) != 0) {
+                    F(S32, o, 0x77c) = 0;
+                    F(S32, o, 0x944) = 0;
+                } else {
+                    F(S32, o, 0x77c) = 1;
+                    F(S32, o, 0x944) = 1;
+                }
+            }
+        } else {
             fn_800B6808(o, 5);
             F(S32, o, 0x960) = 1;
-            F(F32, o, 0x964) = lbl_803D527C;
-            break;
-        }
-        if (OLe(lbl_803D527C, F(F32, o, 0x968)))
-            break;
-        F(S32, o, 0xa28) = 1;
-        F(F32, o, 0xa34) = 0.0f;
-        F(S32, o, 0xa24) = 1;
-        F(F32, o, 0xa30) = F(F32, o, 0x91c);
-        fn_800939CC(o, 0x4c);
-        volatile float ux = 0.0f;        // the original keeps the x term of (0, 1, 0) * M
-        char* tg = F(GP(char), o, 0x908);
-        float x = ux;
-        float wx = x * F(F32, tg, 0x40) + F(F32, tg, 0x4c);
-        float wy = x * F(F32, tg, 0x44) + F(F32, tg, 0x50);
-        float wz = x * F(F32, tg, 0x48) + F(F32, tg, 0x54);
-        volatile float vx = wx, vy = wy, vz = wz;
-        PORT_TEMP(Vec3f, at)(vx + F(F32, tg, 0x34), vy + F(F32, tg, 0x38), vz + F(F32, tg, 0x3c));
-        fn_80093A50(o, &at, 0, 4.0f);
-        F(F32, o, 0x968) = lbl_803D527C + 0.1f;
-        if (F(S32, o, 0x944) != 0) {
-            F(S32, o, 0x944) = 0;
-            F(S32, o, 0x77c) = 0;
-        } else {
-            F(S32, o, 0x944) = 1;
-            F(S32, o, 0x77c) = 1;
+            F(F32, o, 0x964) = lbl_803D527C[0];
         }
         break;
     }
     case 5: {
-        PORT_TEMP(Vec3f, pos)(F(F32, o, 0x34), F(F32, o, 0x38) + 0.8f, F(F32, o, 0x3c));
+        PORT_TEMP0(Vec3f, pos);
+        pos = *(Vec3f*)(o + 0x34);
+        AddY(pos, 0.8f);
         if (F(S32, o, 0x870) != 0) {
             do {
-                S32 i = F(S32, o, 0xac0) + 1;
-                F(S32, o, 0xac0) = i;
-                if (i > 4)
-                    F(S32, o, 0xac0) = 0;
-            } while (F(S32, o, 0xaac + F(S32, o, 0xac0) * 4) == 0);
+                if (++F(S32, o, 0xac0) > 4) F(S32, o, 0xac0) = 0;
+            } while (((PtArr*)(o + 0xaac))->a[F(S32, o, 0xac0)] == 0);
         }
         fn_800B6A34(o, 4);
-        fn_8028D774(lbl_8035C100, &pos, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+        fn_8028D774("NMAnglerFadeIn", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         fn_800B65C8(o, 1);
         break;
     }
-    default:
-        break;
     }
 }
 // ppcdiff-run: PPC_RET=fn_802AFFB4=10 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x80=0x92600000,a1+0x908=0x92610000,0x803D527C=0x41200000,a1+0x968=0x41300000,a1+0x944=0,a1+0x870=1,a1+0xac0=4,a1+0x91c=0x4009edce,a1+0xaac=0,a1+0xab0=5,a1+0xab4=0,a1+0xab8=7,a1+0xabc=0,0x92610040=0x3f7138fe,0x92610044=0xbdbfcdde,0x92610048=0xbd3bd58b,0x9261004c=0x3e999a8a,0x92610050=0x3ed7570e,0x92610054=0x3f2a0538,0x92610058=0xbf63abac,0x9261005c=0xbf420d56,0x92610060=0x3df5a6ca,0x92610034=0x4000bf93,a1+0x34=0x3ec0ab43,0x92610038=0x403207c9,a1+0x38=0xc0585cb1,0x9261003c=0xc09a2ab6,a1+0x3c=0x408bc456

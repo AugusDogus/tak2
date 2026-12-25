@@ -7,102 +7,106 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3
 #include "port/types.h"
 #include "game/vtab.h"
-#define F(T, p, off) PORT_F(T, p, off)
-struct An { char pad[0x34]; VS1(a) virtual int Q1(); virtual int Q2(int n); virtual int Q3(int i, char* rec); virtual int Q4(void* a, void* b); };
+struct BoneDesc { char pad[0xb0]; char name[0x18]; U8 group; };
+struct Bone { char pad[0xd8]; GP(BoneDesc) desc; char pad2[4]; };
+struct BoneTable { U16 count; char pad[0xe]; GP(Bone) bones; };
+struct Skeleton { char pad[0xc]; GP(BoneTable) table; char p10[4]; };
+struct Joint { GP(Bone) bone; char pad[0x30]; };
+struct Link { S32 f0; S32 flags; GP(Bone) control; char pad[0x60]; };
+struct ChainBase {
+    S32 f0;
+    GP(char) name;
+    S32 f8;
+    GP(Joint) joints;
+    char pad[0x24];
+    virtual void a0();
+    virtual int Fail();
+    virtual int Alloc(int n);
+    virtual int SetBone(int i, Bone* b);
+    virtual int Finish(Skeleton* s, char* p);
+};
+struct Chain : ChainBase {
+    S32 f38;
+    GP(Link) links;
+    char pad2[0x188 - 0x40];
+    S32 f188;
+};
 extern "C" {
-extern S32 lbl_80407054, lbl_80407058;
-extern char lbl_80380230[], lbl_80380238[], lbl_80380240[], lbl_803802A4[], lbl_80380248[], lbl_803802AC[], lbl_803802DC[];
-extern char lbl_8038030C[], lbl_80380314[], lbl_8038031C[], lbl_8038034C[], lbl_80380274[], lbl_80380378[];
-int fn_8023E828(void*, char*);
+extern const S32 lbl_80407054, lbl_80407058;   // control flags
+int fn_8023E828(Chain*, char*);
 int fn_80190E70(const char*);
 int fn_80190EDC(const char*, const char*, int);
 int fn_8018E650(char*, const char*, ...);
-int fn_802AF10C(void*, void*, char*);
+int fn_802AF10C(BoneTable*, GP(Bone)*, char*);
 }
-extern "C" int fn_8023A238(char* o, char* a, char* name)
+// Builds the chain from the skeleton's bones called "<name>!<i>" and their optional control bones.
+extern "C" int fn_8023A238(Chain* o, Skeleton* skel, char* name)
 {
     char buf[0x18];
-    char buf2[0x100];
-    PORT_TEMP0(GP(char), rec);   // out-parameter of fn_802AF10C (a guest pointer)
-    if (fn_8023E828(o, name)) {
-        char* r27 = F(GP(char), a, 0xc);
-        int n = 1;
-        rec = F(GP(char), r27, 0x10);
-        int len = fn_80190E70(name);
-        for (int i = 0; i < F(U16, r27, 0); i++) {
-            if (fn_80190EDC(F(GP(char), rec, 0xd8) + 0xb0, name, len) == 0 && F(U8, F(GP(char), rec, 0xd8) + 0xb0, len) == 0x21)
-                n++;
-            rec += 0xe0;
+    char msg[0x100];
+    PORT_TEMP0(GP(Bone), bone);
+    if (!fn_8023E828(o, name)) return o->Fail();
+    BoneTable* table = skel->table;
+    int n = 1;
+    bone = table->bones;
+    int len = fn_80190E70(name);
+    int i;
+    for (i = 0; i < table->count; i++) {
+        if (fn_80190EDC(bone->desc->name, name, len) == 0 && bone->desc->name[len] == '!') n++;
+        bone++;
+    }
+    if (!o->Alloc(n)) return o->Fail();
+    for (i = 1; i < n; i++) {
+        fn_8018E650(buf, "%s!%d", (char*)o->name, i);
+        fn_802AF10C(table, &bone, buf);
+        if (!o->SetBone(i, bone)) return o->Fail();
+        fn_8018E650(buf, "%s#%d", (char*)o->name, i);
+        if (fn_802AF10C(table, &o->links[i].control, buf)) o->links[i].flags = lbl_80407058;
+        fn_8018E650(buf, "%s@%d", (char*)o->name, i);
+        if (fn_802AF10C(table, &bone, buf)) {
+            if (o->links[i].control != 0) {
+                fn_8018E650(msg, "Overspecified chain control bone for %s!%d\n", (char*)o->name, i);
+                fn_8018E650(msg, "    by including both bones %s#%d and %s@%d\n", (char*)o->name, i, (char*)o->name, i);
+                return o->Fail();
+            }
+            o->links[i].control = bone;
+            o->links[i].flags = lbl_80407054;
         }
-        if (((An*)o)->Q2(n)) {
-            int r26 = lbl_80407058;
-            int r24 = lbl_80407054;
-            int r23 = r24 | r26;
-            int off = 0x6c;
-            for (int i = 1; i < n; i++, off += 0x6c) {
-                fn_8018E650(buf, lbl_80380230, (char*)F(GP(char), o, 4), i);
-                fn_802AF10C(r27, &rec, buf);
-                if (!((An*)o)->Q3(i, rec))
-                    goto fail;
-                fn_8018E650(buf, lbl_80380238, (char*)F(GP(char), o, 4), i);
-                if (fn_802AF10C(r27, F(GP(char), o, 0x3c) + off + 8, buf))
-                    F(S32, F(GP(char), o, 0x3c) + off, 4) = r26;
-                fn_8018E650(buf, lbl_80380240, (char*)F(GP(char), o, 4), i);
-                if (fn_802AF10C(r27, &rec, buf)) {
-                    char* E = F(GP(char), o, 0x3c) + off;
-                    if (F(S32, E, 8) != 0) {
-                        fn_8018E650(buf2, lbl_80380248, (char*)F(GP(char), o, 4), i);
-                        fn_8018E650(buf2, lbl_80380274, (char*)F(GP(char), o, 4), i, (char*)F(GP(char), o, 4), i);
-                        goto fail;
-                    }
-                    F(GP(char), E, 8) = rec;
-                    F(S32, F(GP(char), o, 0x3c) + off, 4) = r24;
-                }
-                fn_8018E650(buf, lbl_803802A4, (char*)F(GP(char), o, 4), i);
-                if (fn_802AF10C(r27, &rec, buf)) {
-                    char* E = F(GP(char), o, 0x3c) + off;
-                    if (F(S32, E, 8) != 0) {
-                        fn_8018E650(buf2, lbl_80380248, (char*)F(GP(char), o, 4), i);
-                        if (F(S32, F(GP(char), o, 0x3c) + off, 4) == r26)
-                            fn_8018E650(buf2, lbl_803802AC, (char*)F(GP(char), o, 4), i, (char*)F(GP(char), o, 4), i);
-                        else
-                            fn_8018E650(buf2, lbl_803802DC, (char*)F(GP(char), o, 4), i, (char*)F(GP(char), o, 4), i);
-                        goto fail;
-                    }
-                    F(GP(char), E, 8) = rec;
-                    F(S32, F(GP(char), o, 0x3c) + off, 4) = r23;
-                }
+        fn_8018E650(buf, "%s&%d", (char*)o->name, i);
+        if (fn_802AF10C(table, &bone, buf)) {
+            if (o->links[i].control != 0) {
+                fn_8018E650(msg, "Overspecified chain control bone for %s!%d\n", (char*)o->name, i);
+                if (o->links[i].flags == lbl_80407058)
+                    fn_8018E650(msg, "    by including both bones %s#%d and %s&%d\n", (char*)o->name, i, (char*)o->name, i);
+                else
+                    fn_8018E650(msg, "    by including both bones %s@%d and %s&%d\n", (char*)o->name, i, (char*)o->name, i);
+                return o->Fail();
             }
-            fn_8018E650(buf, lbl_8038030C, (char*)F(GP(char), o, 4));
-            if (fn_802AF10C(r27, F(GP(char), o, 0x3c) + 8, buf))
-                F(S32, F(GP(char), o, 0x3c), 4) = lbl_80407054;
-            fn_8018E650(buf, lbl_80380314, (char*)F(GP(char), o, 4));
-            if (fn_802AF10C(r27, &rec, buf)) {
-                char* E0 = F(GP(char), o, 0x3c);
-                if (F(S32, E0, 8) != 0) {
-                    fn_8018E650(buf2, lbl_8038031C, (char*)F(GP(char), o, 4));
-                    fn_8018E650(buf2, lbl_8038034C, (char*)F(GP(char), o, 4), (char*)F(GP(char), o, 4));
-                    goto fail;
-                }
-                F(GP(char), E0, 8) = rec;
-                F(S32, F(GP(char), o, 0x3c), 4) = lbl_80407054 | lbl_80407058;
-            }
-            char* oc = F(GP(char), o, 0xc);
-            int b0 = F(U8, F(GP(char), F(GP(char), oc, 0x34), 0xd8), 0xc8);
-            char* q = oc + 0x68;
-            for (int i = 2; i < n; i++, q += 0x34) {
-                int b = F(U8, F(GP(char), F(GP(char), q, 0), 0xd8), 0xc8);
-                if (b != b0) {
-                    fn_8018E650(buf2, lbl_80380378, (char*)F(GP(char), o, 4), i, b, b0);   // "Chain bone %s!%d is in group %d but is expected to be in group %d."
-                    goto fail;
-                }
-            }
-            if (((An*)o)->Q4(a, a + 0x10)) {
-                F(S32, o, 0x188) = 0;
-                return 1;
-            }
+            o->links[i].control = bone;
+            o->links[i].flags = lbl_80407054 | lbl_80407058;
         }
     }
-fail:
-    return ((An*)o)->Q1();
+    fn_8018E650(buf, "%s@0", (char*)o->name);
+    if (fn_802AF10C(table, &o->links[0].control, buf)) o->links[0].flags = lbl_80407054;
+    fn_8018E650(buf, "%s&0", (char*)o->name);
+    if (fn_802AF10C(table, &bone, buf)) {
+        if (o->links[0].control != 0) {
+            fn_8018E650(msg, "Overspecified control for start of chain %s\n", (char*)o->name);
+            fn_8018E650(msg, "    by including both bones %s@0 and %s&0\n", (char*)o->name, (char*)o->name);
+            return o->Fail();
+        }
+        o->links[0].control = bone;
+        o->links[0].flags = lbl_80407054 | lbl_80407058;
+    }
+    int group = o->joints[1].bone->desc->group;
+    for (i = 2; i < n; i++) {
+        int g = o->joints[i].bone->desc->group;
+        if (g != group) {
+            fn_8018E650(msg, "Chain bone %s!%d is in group %d but is expected to be in group %d.\n", (char*)o->name, i, g, group);
+            return o->Fail();
+        }
+    }
+    if (!o->Finish(skel, (char*)skel + 0x10)) return o->Fail();
+    o->f188 = 0;
+    return 1;
 }

@@ -29,8 +29,7 @@ extern "C" void fn_8006B2F0(Game* g)
         Hud* h = fn_8005F8AC();
         if (h) h->Refresh();
     }
-    LevelInfo* in = g->info;
-    if (in->state == 1 || in->state == 2) {
+    if (g->info->state == 1 || g->info->state == 2) {
         if (!lbl_80404EE4 && !lbl_80404EE8) {
             if (fn_8003D2E8(0)) {
                 Hud* h = fn_8005F8AC();
@@ -41,7 +40,7 @@ extern "C" void fn_8006B2F0(Game* g)
                 }
             }
             if (g->info->state == 1) fn_80066AC8(g, 0);
-        } else if (in->state == 1) {
+        } else if (g->info->state == 1) {
             fn_80066AC8(g, 0);
             if (lbl_80404EE4 || lbl_80404EE8) g->info->state = 2;
             Hud* h = fn_8005F8AC();

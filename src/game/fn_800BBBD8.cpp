@@ -1,132 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const float lbl_80406F88;         // pi / 180
-extern F32 lbl_803D527C;                 // game time
-extern char lbl_8035C1E0[], lbl_8035C1EC[], lbl_8035C200[];   // effect and two loop sounds
-void fn_800B65C8(char*, int);            // set state
-void fn_800B6808(char*, int);            // set action
-void fn_800D6CE4(char*);
-float fn_800D6CFC(char*);
-void fn_800D6D10(char*, float, float, float);
-void fn_800D6D30(char*, float, float, float);
-int fn_800D6D68(char*, float);
-void fn_800D7AF4(char*, float, float, float, float);
-void fn_8010F408(char*, Vec3f*, float);  // in a2=3
-void fn_8010F474(char*, Vec3f*, float);  // in a2=3
-int fn_801C0BD0(char*, char*, char*, float, float);
-void fn_801C0E70(char*);
-void fn_801E4CF0(void* o, float f);
-void fn_801E8AE8(char*, float);
-void fn_8020B34C(char*);
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
-void* fn_80293088(const char* name, Vec3f* pos, void*, int, int, int, int, int, int);
-}
-static inline float Fabs(float x)
-{
-    unsigned b = *(unsigned*)&x & 0x7fffffffu;
-    return *(float*)&b;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-// Flying enemy "swoop" state. Action 0: start (trail effect, two loop sounds, take-off animation). 3: climb, then once
-// drop the carried target (o+0x908) behind and above the start point. 1: fly at the target, dive when close, give up
-// when far. 5: land.
-extern "C" void fn_800BBBD8(char* o)
-{
-    if (F(S32, o, 0x960) != 0)
-        return;
-    S32 act = F(S32, o, 0x934);
-    F(F32, o, 0xa30) = F(F32, o, 0x91c);
-    F(S32, o, 0xa28) = 1;
-    switch (act) {
-    case 0:
-        F(S32, o, 0x944) = 0;
-        F(S32, o, 0xa20) = 0;
-        F(S32, o, 0xa24) = 0;
-        F(F32, o, 0xa2c) = 0.0f;
-        F(F32, o, 0xa34) = 0.0f;
-        if (F(GP(void), o, 0x8dc) == 0) {
-            F(GP(void), o, 0x8dc) = fn_80293088(lbl_8035C1E0, (Vec3f*)(o + 0x34), 0, 0, 0, 0, 0, 0, -1);
-            fn_801C0E70(o + 0x8e8);
-            fn_801C0BD0(lbl_8035C1EC, o, o + 0x8e8, 0.0f, 0.0f);
-            fn_801C0E70(o + 0x8ec);
-            fn_801C0BD0(lbl_8035C200, o, o + 0x8ec, 0.0f, 0.0f);
-        }
-        fn_8023B8C8(o, 0xb00, 0, 0, 0);
-        F(S32, o, 0x250) = 1;
-        F(S32, o, 0x24c) = 1;
-        fn_8020B34C(o);
-        fn_800B6808(o, 3);
-        F(S32, o, 0x960) = 1;
-        F(F32, o, 0x964) = lbl_803D527C;
-        break;
-    case 3:
-        if (fn_800D6D68(o, 0.5f) != 0) {
-            fn_800D7AF4(o, 0.9f, 2.0f, 0.9f, 0.2f);
-            fn_801E4CF0(o, 0.15f);
-            fn_800B6808(o, 1);
-            F(S32, o, 0x24c) = 0;
-        } else if (F(S32, o, 0x944) != 0) {
-            F(S32, o, 0x944) = 0;
-            F32 offs[3];
-            offs[0] = -8.0f; offs[1] = 1.0f; offs[2] = 0.0f;
-            const volatile F32* off = offs;
-            float oz = off[2], ox = off[0];
-            char* m = o + 0x40;
-            float wx = oz * F(F32, m, 0x18) + (ox * F(F32, m, 0x00) + F(F32, m, 0x0c));
-            float wy = oz * F(F32, m, 0x1c) + (ox * F(F32, m, 0x04) + F(F32, m, 0x10));
-            float wz = oz * F(F32, m, 0x20) + (ox * F(F32, m, 0x08) + F(F32, m, 0x14));
-            PORT_TEMP(Vec3f, at)(wx + F(F32, o, 0x90c), wy + F(F32, o, 0x910), wz + F(F32, o, 0x914));
-            char* tgt = F(GP(char), o, 0x908);
-            fn_8010F408(tgt, &at, at.y + 1.0f);
-            fn_8010F474(tgt, &at, 0.75f);
-            if (F(S32, tgt, 0x32c) == 0xb)
-                F(S32, tgt, 0x32c) = 0xc;
-        }
-        break;
-    case 1: {
-        if (F(S32, o, 0x7e4) == 0)
-            fn_800D6CE4(o);
-        float d = F(F32, o, 0x918);
-        if (!OLe(d, F(F32, o, 0x838) + 25.0f)) {
-            fn_8023B8C8(o, 0xd00, 0, 0, 0);
-            fn_800B6808(o, 5);
-            F(S32, o, 0x960) = act;
-            F(F32, o, 0x964) = lbl_803D527C;
-        } else if (!OLe(d, F(F32, o, 0x848) - 25.0f)) {
-            F(F32, o, 0xa34) = 0.1f;
-            if (!OGe(Fabs(F(F32, o, 0x920)), Mulf(lbl_80406F88, 90.0f)))
-                fn_800D6D10(o, 3.0f, 0.1f, fn_800D6CFC(o));
-            else
-                fn_800D6D30(o, 1.0f, 0.5f, fn_800D6CFC(o));
-            if (!OLe(F(F32, o, 0x68), 0.1f))
-                F(F32, o, 0x534) = -9.0f;
-        } else {
-            fn_800B65C8(o, 7);
-        }
-        break;
-    }
-    case 5: {
-        F(S32, o, 0xa20) = 0;
-        F(F32, o, 0x534) = -9.0f;
-        fn_801E8AE8(o, 0.0f);
-        U32 x = F(U32, o, 0x34), z = F(U32, o, 0x3c), y = F(U32, o, 0x38);
-        F(U32, o, 0xa90) = x;
-        F(U32, o, 0xa98) = z;
-        F(U32, o, 0xa94) = y;
-        fn_800B65C8(o, 1);
-        break;
-    }
-    default:
-        break;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D6D68=0 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x8dc=0x92600000,a1+0x944=0,a1+0x908=0x92610000,0x9261032c=0xb,a1+0x7e4=0,a1+0x918=0x42c80000,a1+0x838=0x42480000,a1+0x848=0x41a00000,a1+0x920=0xc0000000,a1+0x68=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D6D68=0 PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x8dc=0x92600000,a1+0x944=1,a1+0x908=0x92610000,0x9261032c=0xb,a1+0x7e4=0,a1+0x918=0x42200000,a1+0x838=0x42480000,a1+0x848=0x42700000,a1+0x920=0x40000000,a1+0x68=0x00000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D6D68=1 PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x8dc=0x92600000,a1+0x944=0,a1+0x908=0x92610000,0x9261032c=1,a1+0x7e4=0,a1+0x918=0xc1f00000,a1+0x838=0x42480000,a1+0x848=0x41a00000,a1+0x920=0x00000000,a1+0x68=0x3f800000
@@ -159,3 +30,151 @@ extern "C" void fn_800BBBD8(char* o)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D6D68=1 PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x8dc=0,a1+0x944=0,a1+0x908=0x92610000,0x9261032c=0xb,a1+0x7e4=1,a1+0x918=0x40a00000,a1+0x838=0x42480000,a1+0x848=0x41a00000,a1+0x920=0x40000000,a1+0x68=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D6D68=0 PPC_POKE=a1+0x960=0,a1+0x934=2,a1+0x8dc=0,a1+0x944=1,a1+0x908=0x92610000,0x9261032c=1,a1+0x7e4=1,a1+0x918=0x42200000,a1+0x838=0x42480000,a1+0x848=0x42700000,a1+0x920=0x40000000,a1+0x68=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D6D68=0 PPC_POKE=a1+0x960=1,a1+0x934=1,a1+0x8dc=0,a1+0x944=0,a1+0x908=0x92610000,0x9261032c=0xc,a1+0x7e4=1,a1+0x918=0xc1f00000,a1+0x838=0x42480000,a1+0x848=0x41a00000,a1+0x920=0x40000000,a1+0x68=0x3f800000
+#include "math/vec.h"
+struct Npc {
+    char p0[0x34 - 0x0];
+    Vec3f pos;
+    Mtx33 rot;
+    Vec3f vel;
+    char p70[0x24c - 0x70];
+    S32 f24c;
+    S32 f250;
+    char p254[0x32c - 0x254];
+    S32 f32c;
+    char p330[0x534 - 0x330];
+    F32 f534;
+    char p538[0x7e4 - 0x538];
+    S32 f7e4;
+    char p7e8[0x838 - 0x7e8];
+    F32 range;
+    char p83c[0x848 - 0x83c];
+    F32 f848;
+    char p84c[0x8dc - 0x84c];
+    GP(void) trail;
+    char p8e0[0x8e8 - 0x8e0];
+    S32 sound;
+    S32 sound2;
+    char p8f0[0x908 - 0x8f0];
+    GP(Npc) target;
+    Vec3f targetPos;
+    F32 dist;
+    F32 targetYaw;
+    F32 targetTurn;
+    char p924[0x934 - 0x924];
+    S32 phase;
+    char p938[0x944 - 0x938];
+    S32 drop;
+    char p948[0x960 - 0x948];
+    S32 busy;
+    F32 busyStart;
+    char p968[0xa20 - 0x968];
+    S32 fa20;
+    S32 fa24;
+    S32 fa28;
+    F32 fa2c;
+    F32 fa30;
+    F32 fa34;
+    char pa38[0xa90 - 0xa38];
+    Vec3f home;
+};
+extern "C" {
+extern F32 lbl_80406F88;               // pi / 180
+extern F32 lbl_803D527C[];             // game time
+int fn_800B65C8(Npc*, int);            // set state
+void fn_800B6808(Npc*, int);           // set action
+int fn_800D6CE4(Npc*);
+float fn_800D6CFC(Npc*);
+int fn_800D6D10(Npc*, float, float, float);
+int fn_800D6D30(Npc*, float, float, float);
+int fn_800D6D68(Npc*, float);
+int fn_800D7AF4(Npc*, float, float, float, float);
+int fn_8010F408(Npc*, Vec3f*, float);  // in a2=3
+int fn_8010F474(Npc*, Vec3f*, float);  // in a2=3
+int fn_801C0BD0(const char*, Npc*, float, float, S32*);
+int fn_801C0E70(S32*);
+int fn_801E4CF0(Npc*, float);
+void fn_801E8AE8(Npc*, float);
+int fn_8020B34C(Npc*);
+int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
+void* fn_80293088(const char* name, Vec3f* pos, void*, int, int, int, int, int, int);
+}
+static inline Mtx33& Rot(Npc* s) { return s->rot; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetX(Vec3f& v, float a) { v.x = a; }
+static inline void SetY(Vec3f& v, float a) { v.y = a; }
+static inline float Y(const Vec3f& v) { return v.y; }
+// Flying enemy "swoop" state. Action 0: start (trail effect, two loop sounds, take-off animation). 3: climb, then once
+// drop the carried target (+0x908) behind and above the start point. 1: fly at the target, dive when close, give up
+// when far. 5: land.
+extern "C" void fn_800BBBD8(Npc* s)
+{
+    if (s->busy != 0) return;
+    s->fa30 = s->targetYaw;
+    s->fa28 = 1;
+    switch (s->phase) {
+    case 0:
+        s->fa20 = 0;
+        s->fa24 = 0;
+        s->drop = 0;
+        s->fa2c = 0.0f;
+        s->fa34 = 0.0f;
+        if (s->trail == 0) {
+            s->trail = fn_80293088("OctoHover", &s->pos, 0, 0, 0, 0, 0, 0, -1);
+            fn_801C0E70(&s->sound);
+            fn_801C0BD0("octopus_rumble_loop", s, 0.0f, 0.0f, &s->sound);
+            fn_801C0E70(&s->sound2);
+            fn_801C0BD0("octopus_spin_loop", s, 0.0f, 0.0f, &s->sound2);
+        }
+        fn_8023B8C8(s, 0xb00, 0, 0, 0);
+        s->f250 = 1;
+        s->f24c = 1;
+        fn_8020B34C(s);
+        fn_800B6808(s, 3);
+        s->busy = 1;
+        s->busyStart = lbl_803D527C[0];
+        break;
+    case 3:
+        if (fn_800D6D68(s, 0.5f) != 0) {
+            fn_800D7AF4(s, 0.9f, 2.0f, 0.9f, 0.2f);
+            fn_801E4CF0(s, 0.15f);
+            fn_800B6808(s, 1);
+            s->f24c = 0;
+        } else if (s->drop != 0) {
+            s->drop = 0;
+            PORT_TEMP0(Vec3f, p);
+            Zero(p);
+            SetX(p, -8.0f);
+            SetY(p, 1.0f);
+            p = p * Rot(s);
+            Npc* t = s->target;
+            p = p + s->targetPos;
+            fn_8010F408(t, &p, Y(p) + 1.0f);
+            fn_8010F474(t, &p, 0.75f);
+            if (t->f32c == 0xb) t->f32c = 0xc;
+        }
+        break;
+    case 1:
+        if (s->f7e4 == 0) fn_800D6CE4(s);
+        if (!(s->dist <= s->range + 25.0f)) {
+            fn_8023B8C8(s, 0xd00, 0, 0, 0);
+            fn_800B6808(s, 5);
+            s->busy = 1;
+            s->busyStart = lbl_803D527C[0];
+        } else if (!(s->dist <= s->f848 - 25.0f)) {
+            s->fa34 = 0.1f;
+            if (!(__builtin_fabsf(s->targetTurn) >= lbl_80406F88 * 90.0f)) fn_800D6D10(s, 3.0f, 0.1f, fn_800D6CFC(s));
+            else fn_800D6D30(s, 1.0f, 0.5f, fn_800D6CFC(s));
+            if (!(s->vel.y <= 0.1f)) s->f534 = -9.0f;
+        } else {
+            fn_800B65C8(s, 7);
+        }
+        break;
+    case 5:
+        s->fa20 = 0;
+        s->f534 = -9.0f;
+        fn_801E8AE8(s, 0.0f);
+        s->home = s->pos;
+        fn_800B65C8(s, 1);
+        break;
+    }
+}
