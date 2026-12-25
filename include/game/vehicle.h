@@ -293,7 +293,7 @@ struct CatapultTuning {
     F32 jujuFireCost;               // 0x138
     F32 jujuFireMultiplier;         // 0x13C
 
-    CatapultTuning();       // 0x800E860C, loads the tyre tables for the first one
+    CatapultTuning();       // 0x800E84FC, loads the tyre tables for the first one
     ~CatapultTuning();      // frees them with the last one
 };
 SIZE_CHECK(CatapultTuning, 0x140);

@@ -141,11 +141,11 @@ void BoneChainSet__RegisterSkeletonCallback(BoneChainSet* self, ts_Actor* ts, in
 // The callback of the mixer, an AnimGroupFunc whose first argument is the set.
 void BoneChainSet__AnimGroupCallback(BoneChainSet* self, Skeleton* skeleton, int group, AnimPlayer* player)
 {
-    BoneChainSet__OnGroupPosed(self, group, player);
+    BoneChainSet__UpdateGroup(self, group, player);
 }
 
 // Steps the chain that hangs from a bone group. Only the first one of a group is reached.
-void BoneChainSet__OnGroupPosed(BoneChainSet* self, int group, AnimPlayer* player)
+void BoneChainSet__UpdateGroup(BoneChainSet* self, int group, AnimPlayer* player)
 {
     ModelBoneChain* chain = self->first;
     if (!chain) return;

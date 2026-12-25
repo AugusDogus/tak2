@@ -263,7 +263,7 @@ public:
     GP(ProtagonistSubgroup) next;   // 0x10
     S32 frame;                      // 0x14 the frame in which it was used last
 
-    ProtagonistSubgroup(ActorListOwner* owner);                             // 0x80242E1C
+    ProtagonistSubgroup(ActorListOwner* owner);                             // 0x80242E24
     virtual ~ProtagonistSubgroup();                                         // slot 0, 0x80242E6C
     virtual void Advance();                                           // slot 2, 0x80242F34
 };
