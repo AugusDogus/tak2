@@ -125,15 +125,15 @@ void AvatarModeFloat__PlayEvent(AvatarModeFloat* mode, const char* name, int ani
     if (name) ParticleEffect__Spawn(name, &mode->avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     if (animation != -1) StartAnimation(mode->avatar, animation, 1, 0, 0, 1);
 }
+}
 
-// FCB_GroundNormal::Evaluate, the up vector of the camera: the normal of the river below the avatar, or straight up.
-Vec3f FCB_GroundNormal__Evaluate(FCB_GroundNormal* self, FlexibleCamera* camera, float dt)
+// The up vector of the camera: the normal of the river below the avatar, or straight up.
+Vec3f FCB_GroundNormal::Evaluate(FlexibleCamera* camera, float dt)
 {
     RayHit hit;
-    self->avatar->floatHit->Get(&hit);
+    avatar->floatHit->Get(&hit);
     if (hit.surface != kNoSurface) return hit.normal;
     return Vec3f(0.0f, 1.0f, 0.0f);
-}
 }
 
 // The base of the floating states passes everything on to the mode.

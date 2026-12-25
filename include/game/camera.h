@@ -25,7 +25,6 @@ struct ProcModel;
 struct SceneNode;
 struct VertexBufferRef;
 
-
 // Type ids of the cameras. The names are the strings of the table at 0x8035F108.
 enum CameraType {
     kUnknownCam = 0,
@@ -173,6 +172,8 @@ OFFSET_CHECK(CCameraMgr, blending, 0x84);
 OFFSET_CHECK(CCameraMgr, fromRot, 0xA0);
 OFFSET_CHECK(CCameraMgr, shakeEnabled, 0xD4);
 
+// The order of the classes from here on is that of their vtables in the game: the class that is defined last has the first one.
+
 // Looks at a point above the player from beside another actor. Name from the type string "StickCam".
 class StickCamera : public Camera {
 public:
@@ -195,6 +196,326 @@ public:
 };
 SIZE_CHECK(StickCamera, 0x58);
 OFFSET_CHECK(StickCamera, up, 0x48);
+
+// Turns around its target and keeps out of walls. Name from the type string "BanjoCam".
+class BanjoCamera : public Camera {
+public:
+    GP(CActor) target;                    // 0x10
+    F32 height;                           // 0x14, above the target
+    F32 radius;                           // 0x18
+    F32 spin;                             // 0x1C, angle still to turn, radians
+    F32 decay;                            // 0x20, share of the spin that is turned per second
+    F32 unk_024;
+    F32 follow;                           // 0x28, share of the target's movement
+    Vec3f eye;                            // 0x2C
+    Vec3f viewEye;                        // 0x38, eye of the view matrix
+    Vec3f lastFocus;                      // 0x44
+    Vec3f look;                           // 0x50
+    S32 side;                             // 0x5C, 1: behind, 2: in front, 3 and 4: beside the target
+    char unk_060[0x18];
+    S32 fixed;                            // 0x78
+    S32 heightLocked;                     // 0x7C
+    F32 easeLeft;                         // 0x80
+    Vec3f easeEye;                        // 0x84
+    Vec3f easeLook;                       // 0x90
+    Vec3f feelers[12];                    // 0x9C, unit directions of the wall test
+
+    BanjoCamera();                        // 0x80210EEC
+    virtual void ComputeMatrix(Mtx44* out);  // 0x80211AAC
+    virtual void Start(Vec3f* start);  // slot 5, 0x80210FEC: starts at a point, or beside the target (0)
+
+    void SetStartSide(int s) { side = s; }
+    void SetSide(int s) { side = s; Start(0); }
+};
+SIZE_CHECK(BanjoCamera, 0x12C);
+OFFSET_CHECK(BanjoCamera, fixed, 0x78);
+
+// Key curve holder of a CinematicCamera. Descriptive name.
+struct CameraTrackArray {
+    GP(Vec3f) keys;                       // three per segment
+    S32 count;                            // 0x4
+    GP(F32) times;                        // 0x8
+    F32 length;                           // 0xC, scale of the time
+};
+SIZE_CHECK(CameraTrackArray, 0x10);
+
+// Key curve of a CameraEase; every third key is a point, the others are control points. Descriptive name.
+struct CameraEaseCurve {
+    char unk_000[0x40];
+    S32 count;                            // 0x40
+    S32 unk_044;
+    Vec3f keys[1];                        // 0x48, time, value and an unused number
+};
+OFFSET_CHECK(CameraEaseCurve, keys, 0x48);
+
+// Time curve of a CinematicCamera. Descriptive name.
+struct CameraEase {
+    GP(CameraEaseCurve) curve;
+    S32 loop;                             // 0x4
+};
+SIZE_CHECK(CameraEase, 8);
+
+// Moves eye and look point along key tracks, steered by a script. Nothing constructs it. Descriptive name.
+class CinematicCamera : public Camera {
+public:
+    Vec3f eye;                            // 0x10
+    Vec3f look;                           // 0x1C
+    Vec3f eyeTo;                          // 0x28
+    Vec3f lookTo;                         // 0x34
+    Vec3f eyeFrom;                        // 0x40
+    Vec3f lookFrom;                       // 0x4C
+    F32 eyeTime;                          // 0x58
+    F32 eyeLeft;                          // 0x5C
+    F32 lookTime;                         // 0x60
+    F32 lookLeft;                         // 0x64
+    CameraTrackArray eyeTrack;            // 0x68
+    CameraEase eyeEase;                   // 0x78
+    CameraTrackArray lookTrack;           // 0x80
+    CameraEase lookEase;                  // 0x90
+    GP(ts_Actor) script;                  // 0x98, runs the script of the camera
+    S32 scriptDone;                       // 0x9C
+    S32 doneMessage;                      // 0xA0
+
+    virtual ~CinematicCamera();               // 0x80215ADC
+    virtual void ComputeMatrix(Mtx44* out);  // 0x80215B50
+};
+SIZE_CHECK(CinematicCamera, 0xA4);
+
+// Looks along bone 1 of a camera model, whose length sets the field of view. Nothing constructs it. Descriptive name.
+class ModelCamera : public Camera {
+public:
+    GP(CActor) model;                     // 0x10
+
+    virtual void ComputeMatrix(Mtx44* out);  // ModelCamera__ComputeMatrix
+};
+SIZE_CHECK(ModelCamera, 0x14);
+
+// Looks along a direction. Name from the type string "1stPersonCam".
+class FirstPersonCamera : public Camera {
+public:
+    Vec3f eye;                            // 0x10
+    Vec3f dir;                            // 0x1C
+    Vec3f up;                             // 0x28
+
+    FirstPersonCamera();                  // 0x80215EE4
+    virtual void ComputeMatrix(Mtx44* out);  // 0x80216580
+};
+SIZE_CHECK(FirstPersonCamera, 0x34);
+
+extern "C" S32 gNextFreeCameraPort;        // pad port of the next FreeCamera
+
+// Flown with the pad for debugging. Name from the type string "FreeCam".
+class FreeCamera : public Camera {
+public:
+    S32 port;                             // 0x10
+    Vec3f eye;                            // 0x14
+    F32 pitch;                            // 0x20, degrees
+    F32 yaw;                              // 0x24, degrees
+    F32 moveSpeed;                        // 0x28
+    F32 turnSpeed;                        // 0x2C
+    TextItem posText;                     // 0x30
+    TextItem focusText;                   // 0x21C
+    S32 showText;                         // 0x408
+
+    FreeCamera();                         // 0x802165EC
+#ifdef WHOLE_UNIT
+    virtual ~FreeCamera() { gNextFreeCameraPort = 0; }  // 0x80218F20
+#else                                     // a part would write a copy of it
+    virtual ~FreeCamera();
+#endif
+    virtual void ComputeMatrix(Mtx44* out);  // 0x8021691C
+    virtual void ReadPad(F32* ahead, F32* side, F32* up, F32* pitch, F32* yaw);  // slot 5, 0x802166E4: reads the pad
+};
+SIZE_CHECK(FreeCamera, 0x40C);
+
+// Position and two angles. Name from the type string "FixedCam".
+class FixedCamera : public Camera {
+public:
+    Vec3f eye;                            // 0x10
+    F32 pitch;                            // 0x1C, degrees
+    F32 yaw;                              // 0x20, degrees
+
+    FixedCamera();                        // 0x80217068
+    virtual void ComputeMatrix(Mtx44* out);  // 0x802170AC
+};
+SIZE_CHECK(FixedCamera, 0x24);
+
+// Placed by its user. Name from the type string "GeneralCam".
+class GeneralCamera : public Camera {
+public:
+    S32 useLook;                          // 0x10, 0: along dir, 1: at look
+    Vec3f eye;                            // 0x14
+    Vec3f dir;                            // 0x20
+    Vec3f look;                           // 0x2C
+    Vec3f up;                             // 0x38
+
+    GeneralCamera();                      // 0x80217384
+    virtual void ComputeMatrix(Mtx44* out);  // 0x802173FC
+};
+SIZE_CHECK(GeneralCamera, 0x44);
+
+// Looks at the middle between an actor and another one or a point. Name from the type string "LinkCam".
+class LinkCamera : public Camera {
+public:
+    GP(CActor) target;                    // 0x10
+    GP(CActor) other;                     // 0x14
+    Vec3f otherPos;                       // 0x18, used without other
+    F32 yaw;                              // 0x24, radians
+    F32 pitch;                            // 0x28
+    F32 minPitch;                         // 0x2C
+    F32 maxPitch;                         // 0x30
+    F32 height;                           // 0x34
+    S32 port;                             // 0x38, pad that turns the camera, -1: none
+    Vec3f offset;                         // 0x3C
+    Vec3f eye;                            // 0x48
+    Vec3f look;                           // 0x54
+
+    LinkCamera();                         // 0x802175A0
+    virtual void ComputeMatrix(Mtx44* out);  // 0x802177D0
+    virtual void OnActivate();            // 0x8021765C
+};
+SIZE_CHECK(LinkCamera, 0x60);
+
+// Turns around an actor by fixed angles. Name from the type string "OrbitCam".
+class OrbitCamera : public Camera {
+public:
+    F32 pitch;                            // 0x10, radians
+    F32 yaw;                              // 0x14, radians
+    F32 distance;                         // 0x18
+    GP(CActor) target;                    // 0x1C
+    Vec3f offset;                         // 0x20
+    Vec3f look;                           // 0x2C
+
+    OrbitCamera();                        // 0x80217E7C
+    virtual void ComputeMatrix(Mtx44* out);  // 0x80217ED0
+};
+SIZE_CHECK(OrbitCamera, 0x38);
+
+// Looks at an actor from a fixed point. Nothing constructs it. Descriptive name.
+class WatchCamera : public Camera {
+public:
+    GP(CActor) target;                    // 0x10
+    Vec3f eye;                            // 0x14
+
+    virtual void ComputeMatrix(Mtx44* out);  // WatchCamera__ComputeMatrix
+};
+SIZE_CHECK(WatchCamera, 0x20);
+
+// Keeps a distance to its target that grows with the speed. Name from the type string "TetherCam".
+class TetherCamera : public Camera {
+public:
+    Vec3f eye;                            // 0x10
+    Vec3f wantedEye;                      // 0x1C
+    Vec3f look;                           // 0x28
+    GP(CActor) target;                    // 0x34
+    F32 closest;                          // 0x38
+    F32 minDist;                          // 0x3C
+    F32 maxDist;                          // 0x40, at fullSpeed
+    F32 fullSpeed;                        // 0x44
+    F32 eyeHeight;                        // 0x48
+    F32 lookHeight;                       // 0x4C
+    Vec3f viewEye;                        // 0x50, eye of the view matrix
+
+    TetherCamera();                       // 0x80218648
+    virtual void ComputeMatrix(Mtx44* out);  // 0x802186F4
+};
+SIZE_CHECK(TetherCamera, 0x5C);
+
+// The game's FreeCamera; starts near an actor. The Tak prefix is ours.
+class TakFreeCamera : public FreeCamera {
+public:
+    GP(CActor) target;                    // 0x40C
+
+    TakFreeCamera();                      // 0x801006E4
+    virtual void ComputeMatrix(Mtx44* out);  // 0x80100780
+    virtual void OnActivate();            // 0x80100728
+};
+SIZE_CHECK(TakFreeCamera, 0x410);
+
+// The game's TetherCamera. The Tak prefix is ours.
+class TakTetherCamera : public TetherCamera {
+public:
+    TakTetherCamera() {}
+    virtual void OnActivate();            // 0x801007A0
+};
+SIZE_CHECK(TakTetherCamera, 0x5C);
+
+// The game's FirstPersonCamera, at the neck of the player. The Tak prefix is ours.
+class TakFirstPersonCamera : public FirstPersonCamera {
+public:
+    GP(CAvatar) player;                   // 0x34
+    F32 yaw;                              // 0x38
+
+    TakFirstPersonCamera();               // 0x801007C4
+    virtual void ComputeMatrix(Mtx44* out);  // 0x80100814
+    virtual void OnActivate();            // 0x80100900
+};
+SIZE_CHECK(TakFirstPersonCamera, 0x3C);
+
+// A FirstPersonCamera that the first pad flies. Nothing constructs it. The name is ours.
+class PadFirstPersonCamera : public FirstPersonCamera {
+public:
+    virtual void ComputeMatrix(Mtx44* out);  // PadFirstPersonCamera__ComputeMatrix
+};
+SIZE_CHECK(PadFirstPersonCamera, 0x34);
+
+// The game's BanjoCamera. The Tak prefix is ours.
+class TakBanjoCamera : public BanjoCamera, public EventHandler {
+public:
+    S32 fixedDirection;                   // 0x148, cannot be turned, takes over all of the target's movement
+    S32 unk_14C;
+    S32 unk_150;
+    S32 unk_154;
+    S32 closeMode;                        // 0x158, 1: twice the distance, no lead
+    S32 toggleMode;                       // 0x15C, switch closeMode at the next update
+    F32 unk_160;
+    F32 unk_164;
+    F32 unk_168;
+    F32 savedDistance;                    // 0x16C
+    F32 savedLeadDistance;                // 0x170
+    char unk_174[8];
+    F32 unk_17C;
+    F32 startHeight;                      // 0x180
+    F32 stillTime;                        // 0x184
+    Vec3f lastPos;                        // 0x188, of the target
+    S32 seated;                           // 0x194
+
+    TakBanjoCamera();                     // 0x80100E6C
+    virtual void HandleEvent(int id, void* data, CActor* sender);  // 0x8010134C, does nothing
+#ifndef WHOLE_UNIT
+    virtual ~TakBanjoCamera();            // camera_members.cpp
+#endif
+    virtual void ComputeMatrix(Mtx44* out);  // 0x8010137C
+    virtual void OnActivate();            // 0x80101A68
+    virtual void LoadSettings();            // 0x80101BD0
+    virtual void Start(Vec3f* start);  // 0x80101350
+};
+SIZE_CHECK(TakBanjoCamera, 0x198);
+OFFSET_CHECK(TakBanjoCamera, closeMode, 0x158);
+
+// Stands still and looks at an actor. Name from the type string "SpectatorCam".
+class SpectatorCamera : public Camera {
+public:
+    Vec3f eye;                            // 0x10
+    GP(CActor) target;                    // 0x1C
+
+    SpectatorCamera();                    // 0x80101FA8
+    virtual void ComputeMatrix(Mtx44* out);  // 0x80101FF0
+};
+SIZE_CHECK(SpectatorCamera, 0x20);
+
+// Fixed in the frame of an actor. Name from the type string "AttachedCam".
+class AttachedCamera : public Camera {
+public:
+    GP(CActor) target;                    // 0x10
+    Vec3f offset;                         // 0x14
+    Mtx33 rot;                            // 0x20
+
+    AttachedCamera(CActor* actor = 0);    // 0x801000AC
+    virtual ~AttachedCamera();            // 0x80100110
+    virtual void ComputeMatrix(Mtx44* out);  // 0x801001D0
+};
+SIZE_CHECK(AttachedCamera, 0x44);
 
 // One breadcrumb of the target's way; FollowCamera keeps 40 of them. Descriptive name.
 struct FollowCrumb {
@@ -337,7 +658,6 @@ public:
     F32 reach;                            // 0x25C, of distance and height together, at least 3.5
 
     FollowCamera();                       // 0x800F48C8
-    virtual ~FollowCamera();              // 0x80182440
     virtual void ComputeMatrix(Mtx44* out);  // 0x800F4D2C
     virtual void LoadSettings();            // 0x800FC714
 };
@@ -366,7 +686,6 @@ public:
     GP(Path) path;                        // 0x40
 
     PathCamera();                         // 0x800FF7B8
-    virtual ~PathCamera();                // 0x80182474
     virtual void ComputeMatrix(Mtx44* out);  // 0x800FF8C4
 };
 SIZE_CHECK(PathCamera, 0x44);
@@ -384,35 +703,9 @@ public:
     GP(Path) path;                        // 0x34
 
     SidePathCamera();                     // 0x800FFE44
-    virtual ~SidePathCamera();            // 0x801824A8
     virtual void ComputeMatrix(Mtx44* out);  // 0x800FFE8C
 };
 SIZE_CHECK(SidePathCamera, 0x38);
-
-// Fixed in the frame of an actor. Name from the type string "AttachedCam".
-class AttachedCamera : public Camera {
-public:
-    GP(CActor) target;                    // 0x10
-    Vec3f offset;                         // 0x14
-    Mtx33 rot;                            // 0x20
-
-    AttachedCamera(CActor* actor = 0);    // 0x801000AC
-    virtual ~AttachedCamera();            // 0x80100110
-    virtual void ComputeMatrix(Mtx44* out);  // 0x801001D0
-};
-SIZE_CHECK(AttachedCamera, 0x44);
-
-// Stands still and looks at an actor. Name from the type string "SpectatorCam".
-class SpectatorCamera : public Camera {
-public:
-    Vec3f eye;                            // 0x10
-    GP(CActor) target;                    // 0x1C
-
-    SpectatorCamera();                    // 0x80101FA8
-    virtual ~SpectatorCamera();           // 0x8018240C
-    virtual void ComputeMatrix(Mtx44* out);  // 0x80101FF0
-};
-SIZE_CHECK(SpectatorCamera, 0x20);
 
 // What a UserCamera does (UserCamera::mode). Descriptive names.
 enum UserCameraMode {
@@ -468,7 +761,6 @@ public:
     F32 lookStart;                        // 0x128
 
     UserCamera();                         // 0x80102180
-    virtual ~UserCamera();                // 0x801824DC
     virtual void ComputeMatrix(Mtx44* out);  // 0x801021D8
 };
 SIZE_CHECK(UserCamera, 0x12C);
@@ -505,7 +797,6 @@ public:
     F32 startVelY;                        // 0x68, velocity of the target when rising started
 
     BoardCamera();                        // 0x80104CDC
-    virtual ~BoardCamera();               // 0x80182510
     virtual void ComputeMatrix(Mtx44* out);  // 0x80104DC0
 
     void SetAirborne(int v) { if (v) v = 1; airborne = v; }
@@ -538,108 +829,9 @@ public:
     FCB_Behavior() { time = 0.0f; }
     FCB_Behavior(float t) { time = t; }
     virtual Vec3f Evaluate(FlexibleCamera* camera, float dt) = 0;  // slot 0: the value
-    virtual void Start();      // slot 1, 0x80182544: called when added and when the camera starts
+    virtual void Start() {}      // slot 1, 0x80182544: called when added and when the camera starts
 };
 SIZE_CHECK(FCB_Behavior, 8);
-
-// Up vector: normal of the ground below an avatar.
-class FCB_GroundNormal : public FCB_Behavior {
-public:
-    GP(CAvatar) avatar;                   // 0x8
-
-    FCB_GroundNormal(CAvatar* a) { avatar = a; }
-    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80168024
-};
-SIZE_CHECK(FCB_GroundNormal, 0xC);
-
-// Adds a vector to the position for a short time.
-class FCB_Offset : public FCB_Behavior {
-public:
-    Vec3f offset;                         // 0x8
-
-    FCB_Offset(float t, Vec3f v) : FCB_Behavior(t), offset(v) {}
-    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x801092D4
-};
-SIZE_CHECK(FCB_Offset, 0x14);
-
-// Position of an actor.
-class FCB_ActorPosition : public FCB_Behavior {
-public:
-    GP(CActor) actor;                     // 0x8
-
-    FCB_ActorPosition(CActor* a) { actor = a; }
-    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107F4C
-};
-SIZE_CHECK(FCB_ActorPosition, 0xC);
-
-// Spring towards the goal. Original name.
-class FCB_MassMovement : public FCB_Behavior {
-public:
-    F32 mass;                             // 0x8
-    F32 damping;                          // 0xC
-    F32 power;                            // 0x10
-    Vec3f vel;                            // 0x14
-
-    FCB_MassMovement(float m, float d, float p) { mass = m; damping = d; power = p; }
-    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107BA0
-    virtual void Start();      // 0x80182548
-};
-SIZE_CHECK(FCB_MassMovement, 0x20);
-
-// Pushes the position out of the scene. Original name.
-class FCB_CollisionSphere : public FCB_Behavior {
-public:
-    F32 radius;                           // 0x8
-    F32 nearestDist;                      // 0xC, squared
-    Vec3f nearest;                        // 0x10
-    S32 hasSecond;                        // 0x1C
-    F32 secondDist;                       // 0x20, squared
-    Vec3f second;                         // 0x24, second contact, from the nearest
-    Vec3f delta;                          // 0x30, pos - nearest
-    Vec3f pos;                            // 0x3C
-    S32 noCollide;                        // 0x48, surface type "CamNoCollide"
-
-    FCB_CollisionSphere(float r);         // game/inline/camera.h
-    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80108824
-};
-SIZE_CHECK(FCB_CollisionSphere, 0x4C);
-OFFSET_CHECK(FCB_CollisionSphere, pos, 0x3C);
-
-// The same with a second, larger sphere that pushes with a factor. Original name.
-class FCB_DoubleCollisionSphere : public FCB_CollisionSphere {
-public:
-    F32 outerRadius;                      // 0x4C
-    F32 outerPush;                        // 0x50
-
-    FCB_DoubleCollisionSphere(float r, float outer, float push);    // game/inline/camera.h
-    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80109190
-};
-SIZE_CHECK(FCB_DoubleCollisionSphere, 0x54);
-
-// Point behind the anchor, seen from the look point. Original name.
-class FCB_LineOfSite : public FCB_Behavior {
-public:
-    F32 distance;                         // 0x8
-    F32 height;                           // 0xC
-
-    FCB_LineOfSite(float d, float h) { distance = d; height = h; }
-    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107F74
-};
-SIZE_CHECK(FCB_LineOfSite, 0x10);
-
-// Point on the path nearest the anchor. Original name.
-class FCB_SplineBased : public FCB_Behavior {
-public:
-    GP(const char) name;                  // 0x8, path group; "A" and "B" in front of it name a pair of groups
-    F32 lead;                             // 0xC, distance ahead on the path
-
-    FCB_SplineBased() {}
-    void Set(const char* n, float l) { lead = l; name = n; }  // the constructor needs it, declared first
-    FCB_SplineBased(const char* n, float l) { Set(n, l); }
-    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107980
-    virtual void Start();      // 0x80107B10
-};
-SIZE_CHECK(FCB_SplineBased, 0x10);
 
 // A behaviour in the list of a flexible camera, with its fading weight. Descriptive name.
 struct FCBEntry {
@@ -685,298 +877,98 @@ SIZE_CHECK(FlexibleCamera, 0xB4);
 OFFSET_CHECK(FlexibleCamera, reset, 0x7C);
 OFFSET_CHECK(FlexibleCamera, behaviors, 0x9C);
 
-// Keeps a distance to its target that grows with the speed. Name from the type string "TetherCam".
-class TetherCamera : public Camera {
+// Point on the path nearest the anchor. Original name.
+class FCB_SplineBased : public FCB_Behavior {
 public:
-    Vec3f eye;                            // 0x10
-    Vec3f wantedEye;                      // 0x1C
-    Vec3f look;                           // 0x28
-    GP(CActor) target;                    // 0x34
-    F32 closest;                          // 0x38
-    F32 minDist;                          // 0x3C
-    F32 maxDist;                          // 0x40, at fullSpeed
-    F32 fullSpeed;                        // 0x44
-    F32 eyeHeight;                        // 0x48
-    F32 lookHeight;                       // 0x4C
-    Vec3f viewEye;                        // 0x50, eye of the view matrix
+    GP(const char) name;                  // 0x8, path group; "A" and "B" in front of it name a pair of groups
+    F32 lead;                             // 0xC, distance ahead on the path
 
-    TetherCamera();                       // 0x80218648
-    virtual ~TetherCamera();              // 0x80219098
-    virtual void ComputeMatrix(Mtx44* out);  // 0x802186F4
+    FCB_SplineBased() {}
+    void Set(const char* n, float l) { lead = l; name = n; }  // the constructor needs it, declared first
+    FCB_SplineBased(const char* n, float l) { Set(n, l); }
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107980
+    virtual void Start();      // 0x80107B10
 };
-SIZE_CHECK(TetherCamera, 0x5C);
+SIZE_CHECK(FCB_SplineBased, 0x10);
 
-// The game's TetherCamera. The Tak prefix is ours.
-class TakTetherCamera : public TetherCamera {
+// Position of an actor.
+class FCB_ActorPosition : public FCB_Behavior {
 public:
-    TakTetherCamera() {}
-    virtual ~TakTetherCamera();           // 0x80182304
-    virtual void OnActivate();            // 0x801007A0
-};
-SIZE_CHECK(TakTetherCamera, 0x5C);
+    GP(CActor) actor;                     // 0x8
 
-// Flown with the pad for debugging. Name from the type string "FreeCam".
-class FreeCamera : public Camera {
+    FCB_ActorPosition(CActor* a) { actor = a; }
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107F4C
+};
+SIZE_CHECK(FCB_ActorPosition, 0xC);
+
+// Spring towards the goal. Original name.
+class FCB_MassMovement : public FCB_Behavior {
 public:
-    S32 port;                             // 0x10
-    Vec3f eye;                            // 0x14
-    F32 pitch;                            // 0x20, degrees
-    F32 yaw;                              // 0x24, degrees
-    F32 moveSpeed;                        // 0x28
-    F32 turnSpeed;                        // 0x2C
-    TextItem posText;                     // 0x30
-    TextItem focusText;                   // 0x21C
-    S32 showText;                         // 0x408
+    F32 mass;                             // 0x8
+    F32 damping;                          // 0xC
+    F32 power;                            // 0x10
+    Vec3f vel;                            // 0x14
 
-    FreeCamera();                         // 0x802165EC
-    virtual ~FreeCamera();                // 0x80218F20
-    virtual void ComputeMatrix(Mtx44* out);  // 0x8021691C
-    virtual void ReadPad(F32* ahead, F32* side, F32* up, F32* pitch, F32* yaw);  // slot 5, 0x802166E4: reads the pad
+    FCB_MassMovement(float m, float d, float p) { mass = m; damping = d; power = p; }
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107BA0
+#ifdef WHOLE_UNIT
+    virtual void Start() { ZeroVec(vel); }  // 0x80182548
+#else                                     // a part would write a copy of it
+    virtual void Start();
+#endif
 };
-SIZE_CHECK(FreeCamera, 0x40C);
+SIZE_CHECK(FCB_MassMovement, 0x20);
 
-// The game's FreeCamera; starts near an actor. The Tak prefix is ours.
-class TakFreeCamera : public FreeCamera {
+// Point behind the anchor, seen from the look point. Original name.
+class FCB_LineOfSite : public FCB_Behavior {
 public:
-    GP(CActor) target;                    // 0x40C
+    F32 distance;                         // 0x8
+    F32 height;                           // 0xC
 
-    TakFreeCamera();                      // 0x801006E4
-    virtual ~TakFreeCamera();             // 0x80182290
-    virtual void ComputeMatrix(Mtx44* out);  // 0x80100780
-    virtual void OnActivate();            // 0x80100728
+    FCB_LineOfSite(float d, float h) { distance = d; height = h; }
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80107F74
 };
-SIZE_CHECK(TakFreeCamera, 0x410);
+SIZE_CHECK(FCB_LineOfSite, 0x10);
 
-// Looks along a direction. Name from the type string "1stPersonCam".
-class FirstPersonCamera : public Camera {
+// Pushes the position out of the scene. Original name.
+class FCB_CollisionSphere : public FCB_Behavior {
 public:
-    Vec3f eye;                            // 0x10
-    Vec3f dir;                            // 0x1C
-    Vec3f up;                             // 0x28
+    F32 radius;                           // 0x8
+    F32 nearestDist;                      // 0xC, squared
+    Vec3f nearest;                        // 0x10
+    S32 hasSecond;                        // 0x1C
+    F32 secondDist;                       // 0x20, squared
+    Vec3f second;                         // 0x24, second contact, from the nearest
+    Vec3f delta;                          // 0x30, pos - nearest
+    Vec3f pos;                            // 0x3C
+    S32 noCollide;                        // 0x48, surface type "CamNoCollide"
 
-    FirstPersonCamera();                  // 0x80215EE4
-    virtual ~FirstPersonCamera();         // 0x80218EEC
-    virtual void ComputeMatrix(Mtx44* out);  // 0x80216580
+    FCB_CollisionSphere(float r);         // game/inline/camera.h
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80108824
 };
-SIZE_CHECK(FirstPersonCamera, 0x34);
+SIZE_CHECK(FCB_CollisionSphere, 0x4C);
+OFFSET_CHECK(FCB_CollisionSphere, pos, 0x3C);
 
-// The game's FirstPersonCamera, at the neck of the player. The Tak prefix is ours.
-class TakFirstPersonCamera : public FirstPersonCamera {
+// The same with a second, larger sphere that pushes with a factor. Original name.
+class FCB_DoubleCollisionSphere : public FCB_CollisionSphere {
 public:
-    GP(CAvatar) player;                   // 0x34
-    F32 yaw;                              // 0x38
+    F32 outerRadius;                      // 0x4C
+    F32 outerPush;                        // 0x50
 
-    TakFirstPersonCamera();               // 0x801007C4
-    virtual ~TakFirstPersonCamera();      // 0x80182338
-    virtual void ComputeMatrix(Mtx44* out);  // 0x80100814
-    virtual void OnActivate();            // 0x80100900
+    FCB_DoubleCollisionSphere(float r, float outer, float push);    // game/inline/camera.h
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80109190
 };
-SIZE_CHECK(TakFirstPersonCamera, 0x3C);
+SIZE_CHECK(FCB_DoubleCollisionSphere, 0x54);
 
-// Turns around its target and keeps out of walls. Name from the type string "BanjoCam".
-class BanjoCamera : public Camera {
+// Adds a vector to the position for a short time.
+class FCB_Offset : public FCB_Behavior {
 public:
-    GP(CActor) target;                    // 0x10
-    F32 height;                           // 0x14, above the target
-    F32 radius;                           // 0x18
-    F32 spin;                             // 0x1C, angle still to turn, radians
-    F32 decay;                            // 0x20, share of the spin that is turned per second
-    F32 unk_024;
-    F32 follow;                           // 0x28, share of the target's movement
-    Vec3f eye;                            // 0x2C
-    Vec3f viewEye;                        // 0x38, eye of the view matrix
-    Vec3f lastFocus;                      // 0x44
-    Vec3f look;                           // 0x50
-    S32 side;                             // 0x5C, 1: behind, 2: in front, 3 and 4: beside the target
-    char unk_060[0x18];
-    S32 fixed;                            // 0x78
-    S32 heightLocked;                     // 0x7C
-    F32 easeLeft;                         // 0x80
-    Vec3f easeEye;                        // 0x84
-    Vec3f easeLook;                       // 0x90
-    Vec3f feelers[12];                    // 0x9C, unit directions of the wall test
+    Vec3f offset;                         // 0x8
 
-    BanjoCamera();                        // 0x80210EEC
-    virtual ~BanjoCamera();               // 0x80218EB8
-    virtual void ComputeMatrix(Mtx44* out);  // 0x80211AAC
-    virtual void Start(Vec3f* start);  // slot 5, 0x80210FEC: starts at a point, or beside the target (0)
-
-    void SetStartSide(int s) { side = s; }
-    void SetSide(int s) { side = s; Start(0); }
+    FCB_Offset(float t, Vec3f v) : FCB_Behavior(t), offset(v) {}
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x801092D4
 };
-SIZE_CHECK(BanjoCamera, 0x12C);
-OFFSET_CHECK(BanjoCamera, fixed, 0x78);
-
-// The game's BanjoCamera. The Tak prefix is ours.
-class TakBanjoCamera : public BanjoCamera, public EventHandler {
-public:
-    S32 fixedDirection;                   // 0x148, cannot be turned, takes over all of the target's movement
-    S32 unk_14C;
-    S32 unk_150;
-    S32 unk_154;
-    S32 closeMode;                        // 0x158, 1: twice the distance, no lead
-    S32 toggleMode;                       // 0x15C, switch closeMode at the next update
-    F32 unk_160;
-    F32 unk_164;
-    F32 unk_168;
-    F32 savedDistance;                    // 0x16C
-    F32 savedLeadDistance;                // 0x170
-    char unk_174[8];
-    F32 unk_17C;
-    F32 startHeight;                      // 0x180
-    F32 stillTime;                        // 0x184
-    Vec3f lastPos;                        // 0x188, of the target
-    S32 seated;                           // 0x194
-
-    TakBanjoCamera();                     // 0x80100E6C
-    virtual ~TakBanjoCamera();            // 0x801823A0
-    virtual void ComputeMatrix(Mtx44* out);  // 0x8010137C
-    virtual void OnActivate();            // 0x80101A68
-    virtual void LoadSettings();            // 0x80101BD0
-    virtual void Start(Vec3f* start);  // 0x80101350
-    virtual void HandleEvent(int id, void* data, CActor* sender);  // 0x8010134C, does nothing
-};
-SIZE_CHECK(TakBanjoCamera, 0x198);
-OFFSET_CHECK(TakBanjoCamera, closeMode, 0x158);
-
-// Turns around an actor by fixed angles. Name from the type string "OrbitCam".
-class OrbitCamera : public Camera {
-public:
-    F32 pitch;                            // 0x10, radians
-    F32 yaw;                              // 0x14, radians
-    F32 distance;                         // 0x18
-    GP(CActor) target;                    // 0x1C
-    Vec3f offset;                         // 0x20
-    Vec3f look;                           // 0x2C
-
-    OrbitCamera();                        // 0x80217E7C
-    virtual ~OrbitCamera();               // 0x80219030
-    virtual void ComputeMatrix(Mtx44* out);  // 0x80217ED0
-};
-SIZE_CHECK(OrbitCamera, 0x38);
-
-// Looks at the middle between an actor and another one or a point. Name from the type string "LinkCam".
-class LinkCamera : public Camera {
-public:
-    GP(CActor) target;                    // 0x10
-    GP(CActor) other;                     // 0x14
-    Vec3f otherPos;                       // 0x18, used without other
-    F32 yaw;                              // 0x24, radians
-    F32 pitch;                            // 0x28
-    F32 minPitch;                         // 0x2C
-    F32 maxPitch;                         // 0x30
-    F32 height;                           // 0x34
-    S32 port;                             // 0x38, pad that turns the camera, -1: none
-    Vec3f offset;                         // 0x3C
-    Vec3f eye;                            // 0x48
-    Vec3f look;                           // 0x54
-
-    LinkCamera();                         // 0x802175A0
-    virtual ~LinkCamera();                // 0x80218FFC
-    virtual void ComputeMatrix(Mtx44* out);  // 0x802177D0
-    virtual void OnActivate();            // 0x8021765C
-};
-SIZE_CHECK(LinkCamera, 0x60);
-
-// Placed by its user. Name from the type string "GeneralCam".
-class GeneralCamera : public Camera {
-public:
-    S32 useLook;                          // 0x10, 0: along dir, 1: at look
-    Vec3f eye;                            // 0x14
-    Vec3f dir;                            // 0x20
-    Vec3f look;                           // 0x2C
-    Vec3f up;                             // 0x38
-
-    GeneralCamera();                      // 0x80217384
-    virtual ~GeneralCamera();             // 0x80218FC8
-    virtual void ComputeMatrix(Mtx44* out);  // 0x802173FC
-};
-SIZE_CHECK(GeneralCamera, 0x44);
-
-// Position and two angles. Name from the type string "FixedCam".
-class FixedCamera : public Camera {
-public:
-    Vec3f eye;                            // 0x10
-    F32 pitch;                            // 0x1C, degrees
-    F32 yaw;                              // 0x20, degrees
-
-    FixedCamera();                        // 0x80217068
-    virtual ~FixedCamera();               // 0x80218F94
-    virtual void ComputeMatrix(Mtx44* out);  // 0x802170AC
-};
-SIZE_CHECK(FixedCamera, 0x24);
-
-// Looks along bone 1 of a camera model, whose length sets the field of view. Nothing constructs it. Descriptive name.
-class ModelCamera : public Camera {
-public:
-    GP(CActor) model;                     // 0x10
-
-    virtual ~ModelCamera();               // ModelCamera__dtor
-    virtual void ComputeMatrix(Mtx44* out);  // ModelCamera__ComputeMatrix
-};
-SIZE_CHECK(ModelCamera, 0x14);
-
-// Looks at an actor from a fixed point. Nothing constructs it. Descriptive name.
-class WatchCamera : public Camera {
-public:
-    GP(CActor) target;                    // 0x10
-    Vec3f eye;                            // 0x14
-
-    virtual ~WatchCamera();               // WatchCamera__dtor
-    virtual void ComputeMatrix(Mtx44* out);  // WatchCamera__ComputeMatrix
-};
-SIZE_CHECK(WatchCamera, 0x20);
-
-// Key curve holder of a CinematicCamera. Descriptive name.
-struct CameraTrackArray {
-    GP(Vec3f) keys;                       // three per segment
-    S32 count;                            // 0x4
-    GP(F32) times;                        // 0x8
-    F32 length;                           // 0xC, scale of the time
-};
-SIZE_CHECK(CameraTrackArray, 0x10);
-
-// Key curve of a CameraEase; every third key is a point, the others are control points. Descriptive name.
-struct CameraEaseCurve {
-    char unk_000[0x40];
-    S32 count;                            // 0x40
-    S32 unk_044;
-    Vec3f keys[1];                        // 0x48, time, value and an unused number
-};
-OFFSET_CHECK(CameraEaseCurve, keys, 0x48);
-
-// Time curve of a CinematicCamera. Descriptive name.
-struct CameraEase {
-    GP(CameraEaseCurve) curve;
-    S32 loop;                             // 0x4
-};
-SIZE_CHECK(CameraEase, 8);
-
-// Moves eye and look point along key tracks, steered by a script. Nothing constructs it. Descriptive name.
-class CinematicCamera : public Camera {
-public:
-    Vec3f eye;                            // 0x10
-    Vec3f look;                           // 0x1C
-    Vec3f eyeTo;                          // 0x28
-    Vec3f lookTo;                         // 0x34
-    Vec3f eyeFrom;                        // 0x40
-    Vec3f lookFrom;                       // 0x4C
-    F32 eyeTime;                          // 0x58
-    F32 eyeLeft;                          // 0x5C
-    F32 lookTime;                         // 0x60
-    F32 lookLeft;                         // 0x64
-    CameraTrackArray eyeTrack;            // 0x68
-    CameraEase eyeEase;                   // 0x78
-    CameraTrackArray lookTrack;           // 0x80
-    CameraEase lookEase;                  // 0x90
-    GP(ts_Actor) script;                  // 0x98, runs the script of the camera
-    S32 scriptDone;                       // 0x9C
-    S32 doneMessage;                      // 0xA0
-
-    virtual ~CinematicCamera();               // 0x80215ADC
-    virtual void ComputeMatrix(Mtx44* out);  // 0x80215B50
-};
-SIZE_CHECK(CinematicCamera, 0xA4);
+SIZE_CHECK(FCB_Offset, 0x14);
 
 // Indices of Frustum::local and Frustum::world.
 enum FrustumPlane {
@@ -1116,7 +1108,6 @@ extern GP(CCameraMgr) gCameraMgr;         // one per player
 extern FollowCrumb gFollowCrumbs[kNumCrumbs];      // breadcrumbs of the follow camera
 extern GP(Frustum) gCurrentFrustum;          // frustum of the running culling tests
 extern GP(Scene) gCurrentScene[];          // scene being drawn
-extern S32 gNextFreeCameraPort;                  // pad port of the next FreeCamera
 extern Vec3f kUpVector;                // y axis, the up vector of most cameras
 // Settings "PlatCam" of the banjo camera
 extern F32 gPlatCamDistance;                  // Distance

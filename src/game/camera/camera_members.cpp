@@ -3,9 +3,8 @@
 #include "game/camera.h"
 #include "game/world.h"
 
-// The destructors of the base classes, inline here.
+#ifndef WHOLE_UNIT      // there the compiler writes them
 inline FreeCamera::~FreeCamera() { gNextFreeCameraPort = 0; }
-inline BanjoCamera::~BanjoCamera() {}
 
 // Body of the destructors without work of their own.
 static inline void Destroy(Camera* self, int flags)
@@ -24,8 +23,7 @@ extern "C" void TakTetherCamera__dtor(TakTetherCamera* self, int flags) { Destro
 
 extern "C" void TakFirstPersonCamera__dtor(TakFirstPersonCamera* self, int flags) { Destroy(self, flags); }
 
-// Destructor of the first person camera with the matrix function FirstPersonCamera__FlyWithPad, which nothing uses.
-extern "C" void PadFirstPersonCamera__dtor(FirstPersonCamera* self, int flags) { Destroy(self, flags); }
+extern "C" void PadFirstPersonCamera__dtor(PadFirstPersonCamera* self, int flags) { Destroy(self, flags); }
 
 TakBanjoCamera::~TakBanjoCamera() {}
 
@@ -45,5 +43,6 @@ extern "C" void BoardCamera__dtor(BoardCamera* self, int flags) { Destroy(self, 
 extern "C" void FCB_Behavior__Start(FCB_Behavior* self) {}
 
 void FCB_MassMovement::Start() { ZeroVec(vel); }
+#endif
 
 OrbitCamera* CWorld::GetOrbitCamera(int player) { return &orbitCameras[player]; }

@@ -83,8 +83,7 @@ extern "C" void TakFirstPersonCamera__Dropped(TakFirstPersonCamera* self, Mtx44*
 #endif
 
 // Free flight with the first controller: the stick turns the view, the C stick moves the eye along it, at most 4 m/s.
-// Nothing calls it.
-extern "C" void FirstPersonCamera__FlyWithPad(FirstPersonCamera* self, Mtx44* out)
+void PadFirstPersonCamera::ComputeMatrix(Mtx44* out)
 {
     float dt = gTime.dt;
     InputDevice* device = gInput->GetPlayerDevice(0);
@@ -94,12 +93,12 @@ extern "C" void FirstPersonCamera__FlyWithPad(FirstPersonCamera* self, Mtx44* ou
     Mat33 rot;
     rot.Ref().SetRotY(-x * dt);
     rot.Ref().RotateX(y * dt);
-    self->dir = self->dir * rot;
+    dir = dir * rot;
     float speed = dt * 4.0f;
-    self->eye += self->dir * (move * speed);
-    Vec3f at(self->eye + self->dir);
+    eye += dir * (move * speed);
+    Vec3f at(eye + dir);
     Vec3f up(0.0f, 1.0f, 0.0f);
-    Mtx44__LookAt(&self->eye, &at, &up, out);
+    Mtx44__LookAt(&eye, &at, &up, out);
 }
 
 // ---- Banjo camera ----

@@ -726,6 +726,7 @@ class SurfaceRecord;
 struct TriangleHit;
 struct TriangleRange;
 struct ZoneCell;
+class PadFirstPersonCamera;
 extern "C" {
 void* fn_80190B8C(void*, int, unsigned);
 #ifndef OWNS_800034A0
@@ -3376,7 +3377,6 @@ TakFirstPersonCamera* TakFirstPersonCamera__ctor(TakFirstPersonCamera* self);
 void TakFirstPersonCamera__ComputeMatrix(TakFirstPersonCamera* self, Mtx44* out);
 void TakFirstPersonCamera__OnActivate(TakFirstPersonCamera* self);
 Vec3f TakFirstPersonCamera__GetEyePos(TakFirstPersonCamera* self);
-void FirstPersonCamera__FlyWithPad(FirstPersonCamera* self, Mtx44* out);
 TakBanjoCamera* TakBanjoCamera__ctor(TakBanjoCamera* self);
 void TakBanjoCamera__Spin(TakBanjoCamera* self, float spin, float decay);
 void TakBanjoCamera__SetHeading(TakBanjoCamera* self, float heading);
@@ -3442,23 +3442,16 @@ Vec3f FlexibleCamera__EvaluateStage(FlexibleCamera* self, int stage, Vec3f rest,
 void FlexibleCamera__StartBehaviors(FlexibleCamera* self);
 void FlexibleCamera__UpdateWeights(FlexibleCamera* self, float dt);
 void FlexibleCamera__RemoveBehaviorAt(FlexibleCamera* self, int index);
-Vec3f FCB_SplineBased__Evaluate(FCB_SplineBased* self, FlexibleCamera* camera, float dt);
 void FCB_SplineBased__Start(FCB_SplineBased* self);
-Vec3f FCB_MassMovement__Evaluate(FCB_MassMovement* self, FlexibleCamera* camera, float dt);
-Vec3f FCB_ActorPosition__Evaluate(FCB_ActorPosition* self, FlexibleCamera* camera, float dt);
-Vec3f FCB_LineOfSite__Evaluate(FCB_LineOfSite* self, FlexibleCamera* camera, float dt);
 void FCB_CollisionSphere__CollectContacts(FCB_CollisionSphere* self, PooledListChunk* contacts, int pass);
 Vec3f FCB_CollisionSphere__ComputePush(FCB_CollisionSphere* self);
 PooledListChunk* FCB_CollisionSphere__CastSphere(FCB_CollisionSphere* self, float radius);
-Vec3f FCB_CollisionSphere__Evaluate(FCB_CollisionSphere* self, FlexibleCamera* camera, float dt);
 void FCB_CollisionSphere__AddTerrainContact(FCB_CollisionSphere* self, Contact* contact, int pass);
 void FCB_CollisionSphere__AddStaticBoxContact(FCB_CollisionSphere* self, Contact* contact, int pass);
 int FCB_CollisionSphere__NearestOnEdge(FCB_CollisionSphere* self, const Vec3f* normal, const Vec3f* a, const Vec3f* b, Vec3f* out);
 void FCB_CollisionSphere__AddPoint(FCB_CollisionSphere* self, Vec3f* point, int pass);
 void FCB_CollisionSphere__AddSecondPoint(FCB_CollisionSphere* self, Vec3f* point);
 void FCB_CollisionSphere__AddNearestPoint(FCB_CollisionSphere* self, Vec3f* point);
-Vec3f FCB_DoubleCollisionSphere__Evaluate(FCB_DoubleCollisionSphere* self, FlexibleCamera* camera, float dt);
-Vec3f FCB_Offset__Evaluate(FCB_Offset* self, FlexibleCamera* camera, float dt);
 AvatarRoamGoTo* AvatarRoamGoTo__ctor(AvatarRoamGoTo* self, CAvatar* avatar, AvatarModeRoam* mode);
 void AvatarRoamGoTo__Init(AvatarRoamGoTo* self);
 void AvatarRoamGoTo__Begin(AvatarRoamGoTo* self);
@@ -4557,7 +4550,6 @@ void AvatarModeFloat__Crash(AvatarModeFloat* self, int surface, const Vec3f* pos
 #ifndef OWNS_80167438
 int AvatarModeFloat__TouchSurface(AvatarModeFloat* mode, int surface, const Vec3f* point, const Vec3f* normal, float depth);
 void AvatarModeFloat__PlayEvent(AvatarModeFloat* mode, const char* name, int animation, float damage);
-Vec3f FCB_GroundNormal__Evaluate(FCB_GroundNormal* self, FlexibleCamera* camera, float dt);
 char* fn_801680C8(char*, int, int);
 void fn_80168114(char*);
 void fn_80168140(char*);
@@ -4844,7 +4836,7 @@ void TitleScreen__dtor(TitleScreen* self, int flags);
 void TakFreeCamera__dtor(TakFreeCamera* self, int flags);
 void TakTetherCamera__dtor(TakTetherCamera* self, int flags);
 void TakFirstPersonCamera__dtor(TakFirstPersonCamera* self, int flags);
-void PadFirstPersonCamera__dtor(FirstPersonCamera* self, int flags);
+void PadFirstPersonCamera__dtor(PadFirstPersonCamera* self, int flags);
 void TakBanjoCamera__dtor(TakBanjoCamera* self, int flags);
 void SpectatorCamera__dtor(SpectatorCamera* self, int flags);
 void FollowCamera__dtor(FollowCamera* self, int flags);
@@ -4852,7 +4844,6 @@ void PathCamera__dtor(PathCamera* self, int flags);
 void SidePathCamera__dtor(SidePathCamera* self, int flags);
 void UserCamera__dtor(UserCamera* self, int flags);
 void BoardCamera__dtor(BoardCamera* self, int flags);
-void FCB_Behavior__Start(FCB_Behavior* self);
 void FCB_MassMovement__Start(FCB_MassMovement* self);
 OrbitCamera* CWorld__GetOrbitCamera(CWorld* self, int player);
 #endif

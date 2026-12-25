@@ -51,7 +51,6 @@ static inline void SetCube(CQueryObb& query, const Mtx33& rot, const Vec3f& pos,
     Pos(query) = pos;
     SetCube(Box(query), centre, size);
 }
-__asm__(".set _vt.9CQueryObb,CQueryObb__vtable");
 
 static inline int CastRay_BoardCamera(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), CastQuery(&query)); }
 

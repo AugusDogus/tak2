@@ -29,7 +29,6 @@ PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath_FloatMode(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 }
 
-__asm__(".set _vt.10FCB_Offset,FCB_Offset__vtable");     // the vtable is in another file
 
 // The state that runs, and the state that Begin and Continue switch to. The mode has only one: &state.
 static inline AvatarState*& Current(AvatarModeFloat* mode) { return mode->current; }

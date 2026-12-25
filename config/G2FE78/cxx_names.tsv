@@ -481,6 +481,7 @@ ComputeMatrix__14TakBanjoCameraP5Mtx44	TakBanjoCamera__ComputeMatrix
 ComputeMatrix__15CinematicCameraP5Mtx44	CinematicCamera__ComputeMatrix
 ComputeMatrix__15SpectatorCameraP5Mtx44	SpectatorCamera__ComputeMatrix
 ComputeMatrix__17FirstPersonCameraP5Mtx44	FirstPersonCamera__ComputeMatrix
+ComputeMatrix__20PadFirstPersonCameraP5Mtx44	PadFirstPersonCamera__ComputeMatrix
 ComputeMatrix__20TakFirstPersonCameraP5Mtx44	TakFirstPersonCamera__ComputeMatrix
 ComputeMatrix__6CameraP5Mtx44	Camera__ComputeMatrix
 ComputePitch__5Voice	Voice__ComputePitch
@@ -696,8 +697,16 @@ Equals__8EzStringPCc	EzString__Equals
 Eval__20RopeCatenaryFunctionfPf	RopeCatenaryFunction__Eval
 EvaluateAtDistance__10BezierPathf	BezierPath__EvaluateAtDistance
 EvaluateAtDistance__10SplinePathf	SplinePath__EvaluateAtDistance
+Evaluate__10FCB_OffsetP14FlexibleCameraf	FCB_Offset__Evaluate
 Evaluate__11FadeInCurvef	FadeInCurve__Evaluate
 Evaluate__12FadeOutCurvef	FadeOutCurve__Evaluate
+Evaluate__14FCB_LineOfSiteP14FlexibleCameraf	FCB_LineOfSite__Evaluate
+Evaluate__15FCB_SplineBasedP14FlexibleCameraf	FCB_SplineBased__Evaluate
+Evaluate__16FCB_GroundNormalP14FlexibleCameraf	FCB_GroundNormal__Evaluate
+Evaluate__16FCB_MassMovementP14FlexibleCameraf	FCB_MassMovement__Evaluate
+Evaluate__17FCB_ActorPositionP14FlexibleCameraf	FCB_ActorPosition__Evaluate
+Evaluate__19FCB_CollisionSphereP14FlexibleCameraf	FCB_CollisionSphere__Evaluate
+Evaluate__25FCB_DoubleCollisionSphereP14FlexibleCameraf	FCB_DoubleCollisionSphere__Evaluate
 Evaluate__9SineCurvef	SineCurve__Evaluate
 Execute__14TestMenuTarget	TestMenuTarget__Execute
 Execute__8BaseMenu	BaseMenu__Execute
@@ -2233,6 +2242,7 @@ StartRumble__11InputDeviceii	InputDevice__StartRumble
 StartRumble__14InputDevicePadii	InputDevicePad__StartRumble
 Start__10UiAnimatori	UiAnimator__Start
 Start__11BanjoCameraP5Vec3f	BanjoCamera__Start
+Start__12FCB_Behavior	FCB_Behavior__Start
 Start__12FloatingBody	FloatingBody__Start
 Start__14TakBanjoCameraP5Vec3f	TakBanjoCamera__Start
 Start__15FCB_SplineBased	FCB_SplineBased__Start
@@ -2531,6 +2541,7 @@ _._10LinkCamera	LinkCamera__dtor
 _._10MenuScreen	MenuScreen__Destroy
 _._10NoiseTable	NoiseTable__Destroy
 _._10ObbObbPair	ObbObbPair__dtor
+_._10PathCamera	PathCamera__dtor
 _._10RayObbPair	RayObbPair__dtor
 _._10RenderNode	RenderNode__Destroy
 _._10SoundGroup	SoundGroup__Destroy
@@ -2538,12 +2549,15 @@ _._10SplinePath	SplinePath__Destroy
 _._10TextEffect	TextEffect__dtor
 _._10UiAnimator	UiAnimator__dtor
 _._10UiKeyframe	UiKeyframe__Destroy
+_._10UserCamera	UserCamera__dtor
 _._10VarInteger	VarInteger__dtor
 _._10VarMatrix3	VarMatrix3__dtor
 _._10VarMatrix4	VarMatrix4__dtor
 _._10ZoneSphere	ZoneSphere__dtor
 _._11AabbObbPair	AabbObbPair__dtor
 _._11AvatarVoice	AvatarVoice__Destroy
+_._11BanjoCamera	BanjoCamera__dtor
+_._11BoardCamera	BoardCamera__dtor
 _._11BufferOwner	BufferOwner__dtor
 _._11CNutcracker	CNutcracker__dtor
 _._11CTrampoline	CTrampoline__dtor
@@ -2561,6 +2575,7 @@ _._11LevelObject	LevelObject__dtor
 _._11LevelScript	LevelScript__dtor
 _._11LoadContext	LoadContext__Destroy
 _._11MeleeWeapon	MeleeWeapon__dtor
+_._11ModelCamera	ModelCamera__dtor
 _._11ObbMeshPair	ObbMeshPair__dtor
 _._11OrbitCamera	OrbitCamera__dtor
 _._11OwnedRipple	WaterRipple__dtor
@@ -2580,6 +2595,7 @@ _._11TuningTable	TuningTable__Destroy
 _._11VarRealUnit	VarRealUnit__Destroy
 _._11VoiceHandle	VoiceHandle__Destroy
 _._11VoiceOverDB	VoiceOverDB__dtor
+_._11WatchCamera	WatchCamera__dtor
 _._11WindowFrame	WindowFrame__dtor
 _._12AabbAabbPair	AabbAabbPair__dtor
 _._12AabbMeshPair	AabbMeshPair__dtor
@@ -2596,6 +2612,7 @@ _._12DebugSession	DebugSession__dtor
 _._12EventHandler	EventHandler__dtor
 _._12FadeOutCurve	FadeOutCurve__Destroy
 _._12FlareElement	LensFlareElement__Destroy
+_._12FollowCamera	FollowCamera__dtor
 _._12InputMgrBase	InputMgrBase__dtor
 _._12ItemSelector	ItemSelector__dtor
 _._12MainMenuList	MainMenuList__dtor
@@ -2631,6 +2648,7 @@ _._13SoundListener	SoundListener__Destroy
 _._13SphereObbPair	SphereObbPair__dtor
 _._13SplashSpawner	SplashSpawner__dtor
 _._13SurfaceRecord	SurfaceRecord__Destroy
+_._13TakFreeCamera	TakFreeCamera__dtor
 _._13WaterPathMesh	WaterPathMesh__Destroy
 _._13WaterVertices	VertexBufferRef__dtor
 _._14ActorInterface	ActorInterface__dtor
@@ -2656,6 +2674,7 @@ _._14PersistentData	PersistentData__dtor
 _._14ProbeLineQuery	CQueryLine__dtor
 _._14RowTableMiddle	fn_801B76C0
 _._14SecondaryModel	SecondaryModel__Destroy
+_._14SidePathCamera	SidePathCamera__dtor
 _._14SoundDriverGcn	SoundDriverGcn__Destroy
 _._14SoundOcclusion	SoundOcclusion__Destroy
 _._14SphereMeshPair	SphereMeshPair__dtor
@@ -2679,6 +2698,8 @@ _._15PooledListChunk	PooledListChunk__dtor
 _._15ProtagonistList	ProtagonistList__Destroy
 _._15ProtagonistNode	Attachment__Destroy
 _._15SoundSampleData	SoundSampleData__Destroy
+_._15SpectatorCamera	SpectatorCamera__dtor
+_._15TakTetherCamera	TakTetherCamera__dtor
 _._15TerrainQuadtree	TerrainQuadtree__dtor
 _._15TuningTableList	TuningTableList__Destroy
 _._15TwirlTextEffect	TwirlTextEffect__dtor
@@ -2716,7 +2737,9 @@ _._19AvatarSurfaceRecord	AvatarSurfaceRecord__dtor
 _._19DinkyProgressMeters	fn_800F1D3C
 _._19ProjectileWeaponDef	ProjectileWeaponDef__dtor
 _._19ProtagonistSubgroup	ProtagonistSubgroup__dtor
+_._20PadFirstPersonCamera	PadFirstPersonCamera__dtor
 _._20SurfacePairTableBase	SurfacePairTable__Destroy
+_._20TakFirstPersonCamera	TakFirstPersonCamera__dtor
 _._20WorldSpaceDistortion	WorldSpaceDistortion__dtor
 _._22DinkySplitScreenBorder	fn_800F326C
 _._23CollisionSoundOcclusion	CollisionSoundOcclusion__dtor
@@ -3134,6 +3157,7 @@ _vt.10CTippyDisc.12EventHandler	lbl_80366E20
 _vt.10CTippyDisc.12PathFollower	lbl_80366D50
 _vt.10CTippyDisc.14ActorInterface	lbl_80366E40
 _vt.10EngineBase	EngineBase__vtable
+_vt.10FCB_Offset	FCB_Offset__vtable
 _vt.10FoundBoxes	FoundBoxes__vtable
 _vt.10FreeCamera	lbl_8037F4F8
 _vt.10LedgeQuery	CQueryLine__vtable
@@ -3211,6 +3235,7 @@ _vt.12DebugOverlay	lbl_8036F760
 _vt.12DinkyMessage	DinkyMessage__vtable
 _vt.12EventHandler	lbl_8037B9D8
 _vt.12FloatingBody	lbl_8036B168
+_vt.12FollowCamera	FollowCamera__vtable
 _vt.12InputMgrBase	lbl_80379160
 _vt.12ItemSelector	lbl_80386BA0
 _vt.12LoadGameMenu	lbl_80371128
@@ -3392,6 +3417,7 @@ _vt.19ProjectileWeaponDef	ProjectileWeaponDef__vtable
 _vt.19ProtagonistSubgroup	ProtagonistSubgroup__vtable
 _vt.20AvatarRoamTrampoline	lbl_8036D630
 _vt.20AvatarUpdraftChicken	lbl_8036C848
+_vt.20PadFirstPersonCamera	PadFirstPersonCamera__vtable
 _vt.20RopeCatenaryFunction	lbl_8037DDB8
 _vt.20SingleShapeInterface	SingleShapeInterface__vtable
 _vt.20TakFirstPersonCamera	TakFirstPersonCamera__vtable
@@ -3503,6 +3529,7 @@ _vt.9CExploder.12EventHandler	lbl_80368FB0
 _vt.9CExploder.12PathFollower	lbl_80368EE0
 _vt.9CExploder.14ActorInterface	lbl_80368FD0
 _vt.9CInputMgr	lbl_80379068
+_vt.9CQueryObb	CQueryObb__vtable
 _vt.9CameraLOD	lbl_8037B9B8
 _vt.9CubeQuery	CQueryObb__vtable
 _vt.9DebugMenu	DebugMenu__vtable

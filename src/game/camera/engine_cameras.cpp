@@ -466,25 +466,27 @@ int CameraStack::GetType()
 
 // ---- Destructors ----
 
+#ifndef WHOLE_UNIT      // there the compiler writes them
 extern "C" void BanjoCamera__dtor(BanjoCamera* self, int flags) { Destroy(self, flags); }
 
-FirstPersonCamera::~FirstPersonCamera() {}
+extern "C" void FirstPersonCamera__dtor(FirstPersonCamera* self, int flags) { Destroy(self, flags); }
 
 FreeCamera::~FreeCamera() { gNextFreeCameraPort = 0; }
 
-FixedCamera::~FixedCamera() {}
+extern "C" void FixedCamera__dtor(FixedCamera* self, int flags) { Destroy(self, flags); }
 
-GeneralCamera::~GeneralCamera() {}
+extern "C" void GeneralCamera__dtor(GeneralCamera* self, int flags) { Destroy(self, flags); }
 
-LinkCamera::~LinkCamera() {}
+extern "C" void LinkCamera__dtor(LinkCamera* self, int flags) { Destroy(self, flags); }
 
-OrbitCamera::~OrbitCamera() {}
+extern "C" void OrbitCamera__dtor(OrbitCamera* self, int flags) { Destroy(self, flags); }
 
 extern "C" void WatchCamera__dtor(WatchCamera* self, int flags) { Destroy(self, flags); }
 
-TetherCamera::~TetherCamera() {}
+extern "C" void TetherCamera__dtor(TetherCamera* self, int flags) { Destroy(self, flags); }
 
 extern "C" void ModelCamera__dtor(ModelCamera* self, int flags) { Destroy(self, flags); }
+#endif
 
 // Calls it at the start of the game.
 extern "C" void fn_80219100() { fn_80218DBC(1, 0xffff); }

@@ -8,6 +8,7 @@
 #include "game/check.h"
 #include "game/actor.h"
 #include "game/array.h"
+#include "game/camera.h"
 #include "game/floating_body.h"
 #include "game/functor.h"
 #include "game/query.h"
@@ -2496,6 +2497,16 @@ public:
     void On_80169C08() asm("AvatarFloatKayakState__AttackB");
 };
 SIZE_CHECK(AvatarFloatKayakState, 0x1A8);
+
+// Up vector: normal of the ground below an avatar.
+class FCB_GroundNormal : public FCB_Behavior {
+public:
+    GP(CAvatar) avatar;                   // 0x8
+
+    FCB_GroundNormal(CAvatar* a) { avatar = a; }
+    virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80168024
+};
+SIZE_CHECK(FCB_GroundNormal, 0xC);
 
 // Mode 9, floating on a river.
 class AvatarModeFloat : public AvatarMode {

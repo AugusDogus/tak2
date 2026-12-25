@@ -2434,7 +2434,7 @@ address	name	origin	evidence
 80100814	TakFirstPersonCamera__ComputeMatrix	descriptive	virtual slot 1, turns view and player with the stick
 80100900	TakFirstPersonCamera__OnActivate	descriptive	virtual slot 2, takes eye, direction and yaw from the player
 8010099C	TakFirstPersonCamera__GetEyePos	descriptive	returns the point half a metre above the neck bone of the player
-80100A30	FirstPersonCamera__FlyWithPad	descriptive	free flight with controller 0, then the look-at; nothing calls it
+80100A30	PadFirstPersonCamera__ComputeMatrix	descriptive	free flight with controller 0, then the look-at; nothing constructs the camera
 80100E6C	TakBanjoCamera__ctor	descriptive	
 80100F10	TakBanjoCamera__Spin	descriptive	sets spin and decay of the BanjoCamera unless the direction is fixed
 80100F3C	TakBanjoCamera__SetHeading	descriptive	moves the eye around the target to a heading
@@ -3719,7 +3719,7 @@ address	name	origin	evidence
 80182290	TakFreeCamera__dtor	descriptive	
 80182304	TakTetherCamera__dtor	descriptive	
 80182338	TakFirstPersonCamera__dtor	descriptive	
-8018236C	PadFirstPersonCamera__dtor	descriptive	destructor of the unused first person camera whose matrix function is FirstPersonCamera__FlyWithPad
+8018236C	PadFirstPersonCamera__dtor	descriptive	destructor of the unused first person camera whose matrix function is PadFirstPersonCamera__ComputeMatrix
 801823A0	TakBanjoCamera__dtor	descriptive	
 8018240C	SpectatorCamera__dtor	descriptive	
 80182440	FollowCamera__dtor	descriptive	
@@ -9842,6 +9842,7 @@ address	name	origin	evidence
 8036E978	AttachedCamera__vtable	descriptive	
 8036E9B0	SpectatorCamera__vtable	descriptive	
 8036E9E8	TakBanjoCamera__vtable	descriptive	
+8036EA48	PadFirstPersonCamera__vtable	descriptive	
 8036EA80	TakFirstPersonCamera__vtable	descriptive	
 8036EAB8	TakTetherCamera__vtable	descriptive	
 8036EAF0	TakFreeCamera__vtable	descriptive	

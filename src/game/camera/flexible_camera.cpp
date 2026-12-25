@@ -228,17 +228,17 @@ extern "C" const char* FlexibleCamera__Dropped2(int stage)
 
 // Looks in the groups "name" and "Aname" for the path nearest to the anchor. A path of the group "Aname" is replaced by
 // its partner in "Bname", whose name differs in the first letter. Without a path the anchor itself is the value.
-extern "C" Vec3f FCB_SplineBased__Evaluate(FCB_SplineBased* self, FlexibleCamera* camera, float dt)
+Vec3f FCB_SplineBased::Evaluate(FlexibleCamera* camera, float dt)
 {
     char buffer[0x68];
     PathManager* paths = GetPathManager();
     Path* partner = 0;
-    strcpy(buffer + 1, self->name);
+    strcpy(buffer + 1, name);
     buffer[0] = 'A';
     int groupA = FindGroupMask(paths, buffer);
     buffer[0] = 'B';
     int groupB = FindGroupMask(paths, buffer);
-    int group = FindGroupMask(paths, self->name);
+    int group = FindGroupMask(paths, name);
     Vec3f anchor = camera->Anchor();
     Path* path = FindNearestPath(paths, anchor, groupA | group);
     if (path == 0) return anchor;
@@ -249,7 +249,7 @@ extern "C" Vec3f FCB_SplineBased__Evaluate(FCB_SplineBased* self, FlexibleCamera
     }
     if (partner == 0) partner = path;
     float distance = partner->GetNearestDistance(anchor);
-    return partner->EvaluateAtDistance(distance + self->lead);
+    return partner->EvaluateAtDistance(distance + lead);
 }
 
 // Makes the paths of the three groups measure distances with the height (Path::measureHeight).
@@ -275,34 +275,34 @@ static inline float Sign(float v)
 
 // The force on each axis is the distance to the goal raised to a power. The velocity is damped per frame, not per second,
 // and set to zero when it and its change are both below 0.1.
-extern "C" Vec3f FCB_MassMovement__Evaluate(FCB_MassMovement* self, FlexibleCamera* camera, float dt)
+Vec3f FCB_MassMovement::Evaluate(FlexibleCamera* camera, float dt)
 {
     Vec3f p = camera->Pos();
     Vec3f goal = camera->Goal();
     Vec3f d = goal - p;
     Vec3f a = Abs(d);
-    d.Set(powf(a.x, self->power) * Sign(d.x), powf(a.y, self->power) * Sign(d.y), powf(a.z, self->power) * Sign(d.z));
-    Vec3f acceleration = d * (1.0f / self->mass);
+    d.Set(powf(a.x, power) * Sign(d.x), powf(a.y, power) * Sign(d.y), powf(a.z, power) * Sign(d.z));
+    Vec3f acceleration = d * (1.0f / mass);
     Vec3f change = acceleration * dt;
-    if (LenSq(self->vel) < 0.01f && LenSq(change) < 0.01f)
-        ZeroVec(self->vel);
+    if (LenSq(vel) < 0.01f && LenSq(change) < 0.01f)
+        ZeroVec(vel);
     else
-        self->vel = self->vel * self->damping + change;
-    return p + self->vel * dt;
+        vel = vel * damping + change;
+    return p + vel * dt;
 }
 
 // Position of the actor.
-extern "C" Vec3f FCB_ActorPosition__Evaluate(FCB_ActorPosition* self, FlexibleCamera* camera, float dt) { return self->actor->pos; }
+Vec3f FCB_ActorPosition::Evaluate(FlexibleCamera* camera, float dt) { return actor->pos; }
 
 // Point behind the anchor, on the line from the look point, raised by the height.
-extern "C" Vec3f FCB_LineOfSite__Evaluate(FCB_LineOfSite* self, FlexibleCamera* camera, float dt)
+Vec3f FCB_LineOfSite::Evaluate(FlexibleCamera* camera, float dt)
 {
     Vec3f p = camera->Anchor();
     Vec3f d = p - camera->NextLook();
     d.Normalize();
-    d *= self->distance;
+    d *= distance;
     Vec3f r = p + d;
-    r.y += self->height;
+    r.y += height;
     return r;
 }
 
@@ -353,18 +353,18 @@ extern "C" PooledListChunk* FCB_CollisionSphere__CastSphere(FCB_CollisionSphere*
 }
 
 // Position of the camera, pushed out of the scene.
-extern "C" Vec3f FCB_CollisionSphere__Evaluate(FCB_CollisionSphere* self, FlexibleCamera* camera, float dt)
+Vec3f FCB_CollisionSphere::Evaluate(FlexibleCamera* camera, float dt)
 {
     if (__builtin_fabsf(dt) < kTiny) return camera->pos;
-    self->pos = camera->Pos();
-    PooledListChunk* contacts = FCB_CollisionSphere__CastSphere(self, self->radius);
+    pos = camera->Pos();
+    PooledListChunk* contacts = FCB_CollisionSphere__CastSphere(this, radius);
     if (contacts) {
-        FCB_CollisionSphere__CollectContacts(self, contacts, kPassNearest);
-        FCB_CollisionSphere__CollectContacts(self, contacts, kPassSecond);
-        Vec3f d = FCB_CollisionSphere__ComputePush(self);
-        return self->pos + d;
+        FCB_CollisionSphere__CollectContacts(this, contacts, kPassNearest);
+        FCB_CollisionSphere__CollectContacts(this, contacts, kPassSecond);
+        Vec3f d = FCB_CollisionSphere__ComputePush(this);
+        return pos + d;
     }
-    return self->pos;
+    return pos;
 }
 
 // Reports the nearest point of each terrain triangle that the centre is in front of.
@@ -456,23 +456,23 @@ extern "C" void FCB_CollisionSphere__AddNearestPoint(FCB_CollisionSphere* self, 
 
 // First the inner sphere, then the outer one with its share of the push. The push is still measured against the inner radius,
 // so a contact between the two radii does nothing.
-extern "C" Vec3f FCB_DoubleCollisionSphere__Evaluate(FCB_DoubleCollisionSphere* self, FlexibleCamera* camera, float dt)
+Vec3f FCB_DoubleCollisionSphere::Evaluate(FlexibleCamera* camera, float dt)
 {
     if (__builtin_fabsf(dt) < kTiny) return camera->pos;
-    self->pos = FCB_CollisionSphere__Evaluate(self, camera, dt);
-    PooledListChunk* contacts = FCB_CollisionSphere__CastSphere(self, self->outerRadius);
+    pos = FCB_CollisionSphere::Evaluate(camera, dt);
+    PooledListChunk* contacts = FCB_CollisionSphere__CastSphere(this, outerRadius);
     if (contacts) {
-        FCB_CollisionSphere__CollectContacts(self, contacts, kPassNearest);
-        FCB_CollisionSphere__CollectContacts(self, contacts, kPassSecond);
-        Vec3f d = FCB_CollisionSphere__ComputePush(self) * self->outerPush;
-        return self->pos + d;
+        FCB_CollisionSphere__CollectContacts(this, contacts, kPassNearest);
+        FCB_CollisionSphere__CollectContacts(this, contacts, kPassSecond);
+        Vec3f d = FCB_CollisionSphere__ComputePush(this) * outerPush;
+        return pos + d;
     }
-    return self->pos;
+    return pos;
 }
 
 // Position of the camera, moved by the offset.
-extern "C" Vec3f FCB_Offset__Evaluate(FCB_Offset* self, FlexibleCamera* camera, float dt)
+Vec3f FCB_Offset::Evaluate(FlexibleCamera* camera, float dt)
 {
     if (__builtin_fabsf(dt) < kTiny) return camera->pos;
-    return camera->Pos() + self->offset;
+    return camera->Pos() + offset;
 }
