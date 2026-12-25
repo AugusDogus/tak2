@@ -4,34 +4,39 @@
 // ppcdiff-run: PPC_RET=fn_801CB364=0
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_RET=fn_801BA0CC=0 PPC_FEWVALS=2
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct N { S32 a; S32 b; GP(N) prev; GP(N) next; };
-struct L { GP(N) head; GP(N) tail; S32 pad; S32 cnt; };
 extern "C" {
-S32* fn_801CB364(int a, int b, int c, int d);   // guest record
-N* fn_801BA0CC(int n, int a);
+void *fn_801BA0CC(unsigned int, unsigned int);
+void *fn_801CB364(int, int, int, int);
+typedef struct { S32 f0; S32 f1; } Pair8;
 }
-extern "C" N* fn_802E81AC(L* l, int a, int b)
-{
-    S32* src = fn_801CB364(a, b, 0, 0);
-    N* r = 0;
-    if (!src) return r;
-    N* n = fn_801BA0CC(0x10, 8);
-    if (!n) return 0;
-    n->a = src[0];
-    n->b = src[1];
-    if (l->head == 0) {
-        l->tail = n;
-        l->head = n;
-        n->prev = 0;   // the original stores the old (null) head it loaded for the test, not the new node
-        n->next = 0;
-    } else {
-        n->next = 0;
-        n->prev = l->tail;
-        l->tail->next = n;
-        l->tail = n;
+extern "C" void *fn_802E81AC(void *arg0, int arg1, int arg2) {
+    void *dbl;
+    void *n;
+    void *head;
+    dbl = fn_801CB364(arg1, arg2, 0, 0);
+    n = 0;
+    if (dbl == 0) {
+        return n;
     }
-    l->cnt = l->cnt + 1;
+    n = fn_801BA0CC(16, 8);
+    if (n == 0) {
+        return 0;
+    }
+    *(Pair8*)n = *(Pair8*)dbl;
+    head = PORT_F(GP(void), arg0, 0);
+    if (head == 0) {
+        PORT_F(GP(void), arg0, 4) = n;
+        PORT_F(GP(void), arg0, 0) = n;
+        ((GP(void)*)n)[3] = head;
+        ((GP(void)*)n)[2] = head;
+    } else {
+        ((GP(void)*)n)[3] = 0;
+        ((GP(void)*)n)[2] = PORT_F(GP(void), arg0, 4);
+        ((GP(void)*)(PORT_F(GP(void), arg0, 4)))[3] = n;
+        PORT_F(GP(void), arg0, 4) = n;
+    }
+    PORT_F(S32, arg0, 12) += 1;
     return n;
 }

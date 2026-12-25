@@ -1,23 +1,29 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-inline void* operator new(unsigned, void* p) { return p; }
-struct Sub { S32 a, b, c, d; Sub() { a = 0; b = 0; c = 1; d = 0; } };
-struct O {
-    S32 i0; char name[0x3f]; char b43; S32 i44; Sub sub; S32 i58; S32 i5c; S32 i60; GP(char) vt;
-};
 extern "C" {
+char* fn_80191044(char*, const char*, unsigned int);
 extern char lbl_80382618[];
-void fn_80191044(void*, const char*, int);
+struct SoundList { S32 head, tail, owned, count; };
+typedef struct SoundGroup {
+    S32 id;
+    char name[0x40];
+    S32 f44;
+    SoundList list;
+    S32 f58, f5c, f60;
+    GP(char) vt;
+} SoundGroup;
 }
-extern "C" O* fn_80268D3C(O* o, const char* name, int a, int b, int c)
+static inline void Init(SoundList* l) { l->tail = 0; l->head = 0; l->owned = 1; l->count = 0; }
+extern "C" SoundGroup* fn_80268D3C(SoundGroup* g, const char* name, int id, int d, int e)
 {
-    o->vt = lbl_80382618;
-    o->i0 = a;
-    o->i44 = c;
-    new (&o->sub) Sub;
-    fn_80191044(o->name, name, 0x3f);
-    o->i58 = b;
-    o->i60 = 0;
-    o->b43 = 0;
-    o->i5c = 0;
-    return o;
+    g->vt = lbl_80382618;
+    g->id = id;
+    g->f44 = e;
+    Init(&g->list);
+    fn_80191044(g->name, name, 63);
+    g->name[63] = 0;
+    g->f58 = d;
+    g->f5c = 0;
+    g->f60 = 0;
+    return g;
 }

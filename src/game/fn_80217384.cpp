@@ -6,8 +6,8 @@ extern char lbl_8037F488[];
 // Constructor: table pointer, zeroed fields and the float defaults.
 extern "C" char* fn_80217384(char* o)
 {
-    float k = lbl_8037F1FC[0];
-    float k2 = lbl_8037F200[0];
+    float k = 0.0f;
+    float k2 = 1.0f;
     int z = 0;
     PORT_F(char*, o, 0xc) = lbl_8037F488;
     char* a = o + 0x20;

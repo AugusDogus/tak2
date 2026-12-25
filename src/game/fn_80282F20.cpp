@@ -1,31 +1,52 @@
-// ppcdiff-plain: off random walk counts (+0x88 index into a node chain, +0x90 entry count) run past the step limit; steered below
 // ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_POKE=0x82000004=0x83000000,0x83000008=0x83000100,0x83000108=0x83000200,0x83000208=0,0x81000088=2,0x81000090=3,0x8100008c=-1,0x81000094=5,0x8100009c=6,0x810000a4=7
 // ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_POKE=0x82000004=0x83000000,0x83000008=0x83000100,0x83000108=0x83000200,0x83000208=0,0x81000088=0,0x81000090=0,0x8100008c=4,0x81000084=0xff
 // ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_POKE=0x82000004=0x83000000,0x83000008=0x83000100,0x83000108=0x83000200,0x83000208=0,0x81000088=1,0x81000090=1,0x8100008c=0,0x81000084=0 PPC_SEEDSTUB=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" { void* fn_80275B34(void* y, int a); void* fn_8022944C(void* t, void* a, void* b, void* c); void* fn_801BB8D8(unsigned n); }
-struct Nd { char pad[8]; GP(Nd) p8; };
-struct X { char pad[4]; GP(Nd) p4; };
-extern "C" int fn_80282F20(char* o, X* x, void* y) {
-    unsigned c = *(U32*)(o + 0x88);
-    unsigned i = 0;
-    Nd* n = x->p4;
-    while (i < c) { i++; n = n->p8; }
-    unsigned k = *(U32*)(o + 0x90);
-    *(GP(Nd)*)(o + 0x88) = n;
-    char* a = o + 0x54; char* b = o + 0x78; char* d = o + 0x3c;
+extern "C" {
+void *fn_80275B34(void*, int);
+void *fn_801BB8D8(unsigned int);
+void *fn_8022944C(void*, int, int, int);
+}
+extern "C" int fn_80282F20(void *arg0, void *arg1, void *arg2) {
+    unsigned int i;
+    unsigned int lim1;
+    unsigned int lim2;
+    void *a2;
+    void *p;
+    void *p84;
+    void *p60;
+    void *p120;
+    U8 *cur;
     i = 0;
-    if (i < k) {
-        char* p = o + 0x94;
+    lim1 = PORT_F(U32, arg0, 0x88);
+    a2 = arg2;
+    p = PORT_F(GP(void), arg1, 4);
+    if (i < lim1) {
         do {
-            i++;
-            *(GP(void)*)p = fn_80275B34(y, *(S32*)p);
-            p += 8;
-        } while (i < *(U32*)(o + 0x90));
+            i += 1;
+            p = PORT_F(GP(void), p, 8);
+        } while (i < lim1);
     }
-    *(GP(void)*)(o + 0x38) = fn_8022944C(fn_801BB8D8(0x28), a, b, d);
-    unsigned f = *(U32*)(o + 0x84);
-    if (*(S32*)(o + 0x8c) == -1) f |= 4; else f &= ~4u;
-    *(U32*)(o + 0x84) = f;
+    lim2 = PORT_F(U32, arg0, 0x90);
+    i = 0;
+    PORT_F(GP(void), arg0, 0x88) = p;
+    p84 = (char*)arg0 + 84;
+    p120 = (char*)arg0 + 120;
+    p60 = (char*)arg0 + 60;
+    if (i < lim2) {
+        cur = (U8*)arg0 + 148;
+        do {
+            i += 1;
+            PORT_F(GP(void), cur, 0) = fn_80275B34(a2, *(S32*)cur);
+            cur += 8;
+        } while (i < PORT_F(U32, arg0, 0x90));
+    }
+    PORT_F(GP(void), arg0, 0x38) = fn_8022944C(fn_801BB8D8(40), (int)p84, (int)p120, (int)p60);
+    if ((int)PORT_F(S32, arg0, 0x8C) == -1) {
+        PORT_F(S32, arg0, 0x84) = PORT_F(S32, arg0, 0x84) | 4;
+    } else {
+        PORT_F(S32, arg0, 0x84) = PORT_F(S32, arg0, 0x84) & 0xFFFFFFFB;
+    }
     return 1;
 }

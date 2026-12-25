@@ -1,35 +1,45 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" void memset(void*, int, int);
-struct Rec { unsigned char kind, b1; U16 h2; S32 w4; char rest[0x88 - 8]; };
-struct List { GP(Rec) head; GP(Rec) tail; S32 count; };
-struct Mgr { List free; List used; GP(Rec) records; S32 pad1c; S32 count; S32 w24; S16 h28; GP(GP(Rec)) order; char pad[0x38 - 0x30]; };
 extern "C" {
-extern Mgr lbl_803D6EAC;
-char* fn_801BA0CC(int, int);             // aligned heap allocation
-void fn_801BBAB8(List*, int);            // list ctor (link offset)
-void fn_801BBACC(List*, Rec*, int, int); // chain array elements into list
+struct WindEntry { S8 kind; S8 b1; S16 h2; S32 w4; char pad[0x7c]; GP(WindEntry) next; };
+struct WindList { S32 link; GP(WindEntry) head; GP(WindEntry) tail; };
+struct WindMgr {
+    WindList free;
+    WindList active;
+    GP(WindEntry) entries;
+    S32 f1c;
+    S32 count;
+    S32 f24;
+    S16 f28;
+    GP(GP(WindEntry)) order;
+    char pad[8];
+};
+void fn_801BBAB8(void*, int);
+void fn_801BBACC(void*, void*, int, int);
+void* fn_801BA0CC(unsigned int, int);
+void* memset(void*, int, U32);
+extern WindMgr lbl_803D6EAC;
 }
 // Init: n records (0x88 bytes, link at +0x84) on the free list, an order array, kind 2.
-extern "C" int fn_80287AF8(int n)
+extern "C" int fn_80287AF8(int count)
 {
-    Mgr* m = &lbl_803D6EAC;
-    memset(m, 0, 0x38);
-    m->h28 = -0x7000;
-    m->w24 = 0;
-    if (!n) return 1;
-    m->count = n;
-    m->records = (Rec*)fn_801BA0CC(n * 0x88, 8);
-    fn_801BBAB8(&m->free, 0x84);
-    fn_801BBACC(&m->free, m->records, m->count, 0x88);
-    fn_801BBAB8(&m->used, 0x84);
-    m->order = (GP(Rec)*)fn_801BA0CC(m->count << 2, 8);
-    Rec* r = m->records;
-    for (int i = 0; i < m->count; i++) {
-        r->kind = 2;
-        r->b1 = 0;
-        r->h2 = 0;
-        r->w4 = 0;
-        r++;
+    memset(&lbl_803D6EAC, 0, sizeof(WindMgr));
+    lbl_803D6EAC.f28 = 0x9000;
+    lbl_803D6EAC.f24 = 0;
+    if (count == 0)
+        return 1;
+    lbl_803D6EAC.count = count;
+    lbl_803D6EAC.entries = (WindEntry*)fn_801BA0CC(count * 0x88, 8);
+    fn_801BBAB8(&lbl_803D6EAC.free, 0x84);
+    fn_801BBACC(&lbl_803D6EAC.free, lbl_803D6EAC.entries, lbl_803D6EAC.count, 0x88);
+    fn_801BBAB8(&lbl_803D6EAC.active, 0x84);
+    lbl_803D6EAC.order = (GP(WindEntry)*)fn_801BA0CC(lbl_803D6EAC.count * 4, 8);
+    WindEntry* e = lbl_803D6EAC.entries;
+    for (int i = 0; i < lbl_803D6EAC.count; i++, e++) {
+        e->kind = 2;
+        e->b1 = 0;
+        e->h2 = 0;
+        e->w4 = 0;
     }
     return 1;
 }

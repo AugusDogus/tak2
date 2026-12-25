@@ -148,16 +148,16 @@ extern "C" void fn_802D6DF4(TextWidget* w)
 {
     fn_802D2690(w);
     w->Clear();
-    w->SetFont(fn_802C792C(), lbl_8038540C[0], lbl_8038540C[0]);
+    w->SetFont(fn_802C792C(), 0.0f, 0.0f);
     w->SetFlags(0x80);
-    w->SetF118(lbl_8038540C[0]);
-    w->SetF120(lbl_8038540C[0]);
-    w->SetF132(lbl_8038540C[0]);
-    w->SetF122(lbl_8038540C[0]);
-    w->SetF124(lbl_8038540C[0]);
-    w->SetF126(lbl_8038540C[0]);
-    w->SetF128(lbl_8038540C[0], lbl_8038540C[0]);
-    w->SetF133(lbl_8038540C[0]);
+    w->SetF118(0.0f);
+    w->SetF120(0.0f);
+    w->SetF132(0.0f);
+    w->SetF122(0.0f);
+    w->SetF124(0.0f);
+    w->SetF126(0.0f);
+    w->SetF128(0.0f, 0.0f);
+    w->SetF133(0.0f);
     F(int, w, 0x1d0) = 1;
     w->Update();
 }

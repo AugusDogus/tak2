@@ -1,61 +1,78 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-struct N { char pad[0xf4]; GP(N) prev; GP(N) next; };
-struct A { GP(GP(void)) p0; S32 n; };
-struct L { GP(N) head; GP(N) tail; S32 flag; S32 count; };
-struct O {
-    char pad[0x34];
-    L l;
-    char pad2[4];
-    GP(A) a4c;
-};
 extern "C" {
-void fn_802EB890(O*, N*);
+void fn_802EB890(void*, void*);
 void fn_801BBA44(void*);
-void __builtin_delete(void*);
+void fn_801BB9E0(void*);
 }
-extern "C" void fn_802EAA4C(O* o, int a) {
-    N* n = o->l.head;
-    if (n) {
+extern "C" void fn_802EAA4C(void *arg0, int arg1) {
+    void *head;
+    void *cur;
+    char *p2;
+    char *p3;
+    void *arr;
+    int n;
+    int cnt;
+    int idx;
+    void *e;
+    void *data;
+    void *node;
+    void *tail;
+    head = PORT_F(GP(void), arg0, 0x34);
+    if (head != 0) {
         do {
-            N* cur = n;
-            n = n->next;
-            fn_802EB890(o, cur);
-        } while (n);
+            cur = head;
+            head = PORT_F(GP(void), head, 0xF8);
+            fn_802EB890(arg0, cur);
+        } while (head != 0);
     }
-    O* oo = (O*)((char*)o + 0x44 - 0x44);
-    char* base44 = (char*)o + 0x44;
-    L* l = &o->l;
-    GP(A)* ap = (GP(A)*)(base44 + 8);
-    if (*ap) {
-        int cnt = (*ap)->n;
-        if (cnt > 0) {
-            int off = 0;
+    p2 = (char*)arg0 + 68;
+    p3 = (char*)arg0 + 52;
+    arr = PORT_F(GP(void), p2, 8);
+    if (arr != 0) {
+        n = PORT_F(S32, arr, 4);
+        if (n > 0) {
+            cnt = n;
+            idx = 0;
             do {
-                void* e = *(GP(void)*)((char*)(int)(*ap)->p0 + off);
-                if (e) fn_801BBA44(e);
-                off += 4;
-                cnt--;
-            } while (cnt);
+                e = *(GP(void)*)((char*)PORT_F(GP(void), PORT_F(GP(void), p2, 8), 0) + idx);
+                if (e != 0) {
+                    fn_801BBA44(e);
+                }
+                idx += 4;
+                cnt -= 1;
+            } while (cnt != 0);
         }
-        A* t = *ap;
-        if (t) {
-            if (t->p0) __builtin_delete(t->p0);
-            __builtin_delete(t);
+        data = PORT_F(GP(void), p2, 8);
+        if (data != 0) {
+            e = PORT_F(GP(void), data, 0);
+            if (e != 0) {
+                fn_801BB9E0(e);
+            }
+            fn_801BB9E0(data);
         }
-        *ap = 0;
+        PORT_F(GP(void), p2, 8) = 0;
     }
-    if (l->flag) {
-        if (o->l.head) {
-            do {
-                N* x = l->head;
-                l->head = x->next;
-                if (l->tail == x) l->tail = x->prev;
-                else x->next->prev = x->prev;
-                if (l->flag) __builtin_delete(x);
-                else { x->prev = 0; x->next = 0; }
-                l->count = l->count - 1;
-            } while (l->head);
-        }
+    if (PORT_F(GP(void), p3, 8) != 0 && PORT_F(GP(void), arg0, 0x34) != 0) {
+        do {
+            node = PORT_F(GP(void), p3, 0);
+            tail = PORT_F(GP(void), p3, 4);
+            PORT_F(GP(void), p3, 0) = PORT_F(GP(void), node, 0xF8);
+            if (tail == node) {
+                PORT_F(GP(void), p3, 4) = PORT_F(GP(void), node, 0xF4);
+            } else {
+                PORT_F(GP(void), PORT_F(GP(void), node, 0xF8), 0xF4) = PORT_F(GP(void), node, 0xF4);
+            }
+            if (PORT_F(GP(void), p3, 8) != 0) {
+                fn_801BB9E0(node);
+            } else {
+                PORT_F(GP(void), node, 0xF4) = 0;
+                PORT_F(GP(void), node, 0xF8) = 0;
+            }
+            PORT_F(S32, p3, 12) = PORT_F(S32, p3, 12) - 1;
+        } while (PORT_F(GP(void), p3, 0) != 0);
     }
-    if (a & 1) __builtin_delete(o);
+    if (arg1 & 1) {
+        fn_801BB9E0(arg0);
+    }
 }

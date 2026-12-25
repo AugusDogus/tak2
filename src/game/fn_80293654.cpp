@@ -4,20 +4,23 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct Ent { U32 id; U32 fl; char a[0x108]; };
-extern "C" { extern GP(Ent) lbl_803D66E4[]; }
-extern "C" { int fn_8029370C(unsigned h); }
-extern "C" int fn_80293654(unsigned h)
+extern "C" {
+typedef struct {
+    U32 handle;
+    U32 flags;
+    char pad[0x110 - 8];
+} Emitter;
+extern GP(Emitter) lbl_803D66E4[];
+int fn_8029370C(unsigned int handle);
+}
+extern "C" int fn_80293654(unsigned int handle)
 {
-    int r = 0;
-    Ent* e = &lbl_803D66E4[0][h >> 16];
-    if (e->id == h) {
-        if (!fn_8029370C(e->id)) {
-            e->fl = e->fl & ~0x40;
-            r = 1;
-        }
-    }
-    return r;
+    Emitter* e = &lbl_803D66E4[0][handle >> 16];
+    unsigned int id = e->handle;
+    if (id != handle) return 0;
+    if (fn_8029370C(id) != 0) return 0;
+    e->flags &= ~0x40;
+    return 1;
 }

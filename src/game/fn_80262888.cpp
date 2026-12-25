@@ -1,15 +1,16 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
 extern "C" {
+int fn_80312E90(int, float);
 extern F32 lbl_80405790;
-void fn_80312E90(void* h, float f);
 }
 // Stores the value (+0xc) and sets the handle's rate to value / scale; returns 1.
-extern "C" int fn_80262888(char* o, int v)
-{
-    char* c = PORT_F(char*, o, 0x1c);
-    PORT_F(S32, o, 0xc) = v;
-    char* h = PORT_F(char*, c, 8);
-    if (h) fn_80312E90(h, (float)v / lbl_80405790);
+extern "C" int fn_80262888(void *arg0, int arg1) {
+    int temp_r3;
+    PORT_F(S32, arg0, 0xC) = arg1;
+    temp_r3 = PORT_F(S32, PORT_F(GP(void), arg0, 0x1C), 8);
+    if (temp_r3 != 0) {
+        fn_80312E90(temp_r3, (float) (double) arg1 / lbl_80405790);
+    }
     return 1;
 }

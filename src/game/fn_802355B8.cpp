@@ -1,19 +1,26 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" void fn_802378C0(void* p);
+extern "C" void* fn_802378C0(void*);
+struct List { S32 head, tail, count; };
+static inline void Clear(List* l) { l->head = 0; l->tail = 0; l->count = 0; }
+struct TerrainMeshPart {
+    S32 f00, f04, f08, f0c;
+    U8 flag;
+    char pad[3];
+    S32 f14, f18;
+    List list;
+    char bounds[8];
+};
 // Constructor: clears the fields and initialises the member at +0x28.
-extern "C" char* fn_802355B8(char* o)
+extern "C" TerrainMeshPart* fn_802355B8(TerrainMeshPart* p)
 {
-    int z = 0;
-    PORT_F(S32, o, 0x1c) = z;
-    char* a = o + 0x1c;
-    PORT_F(S32, a, 8) = z;
-    PORT_F(S32, a, 4) = z;
-    fn_802378C0(o + 0x28);
-    PORT_F(S32, o, 0x18) = z;
-    PORT_F(S32, o, 0) = z;
-    PORT_F(S32, o, 4) = z;
-    PORT_F(S32, o, 8) = z;
-    PORT_F(char, o, 0x10) = z;
-    PORT_F(S32, o, 0x14) = z;
-    return o;
+    Clear(&p->list);
+    fn_802378C0(p->bounds);
+    p->f00 = 0;
+    p->f04 = 0;
+    p->f08 = 0;
+    p->flag = 0;
+    p->f14 = 0;
+    p->f18 = 0;
+    return p;
 }

@@ -1,28 +1,26 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
-struct T {
+struct Target {
     char pad[0x34];
     VS6(a)
-    virtual void Go();
+    virtual void Update();
 };
-struct O {
-    GP(T) t;
-    char pad[0x14 - 4];
-    F32 f14, f18;
-    Vec3f v1c;
-    char pad2[0x28 - 0x28];
-    Vec3f v28;
+struct Box {
+    GP(Target) target;
+    char pad[0x10];
+    F32 scale, radius;
+    Vec3f min;
+    Vec3f max;
 };
-extern "C" void fn_8023F760(O* o) {
-    Vec3f c;
-    Vec3f* v = &o->v1c;
-    Vec3f t(v->x - o->f14 * o->f18, v->y - o->f14 * o->f18, v->z - o->f14 * o->f18);
-    *v = t;
-    c = *v;
-    Vec3f* w = &o->v28;
-    Vec3f t2(w->x + o->f14 * o->f18, w->y + o->f14 * o->f18, w->z + o->f14 * o->f18);
-    *w = t2;
-    c = *w;
-    if (o->t) o->t->Go();
+static inline Vec3f operator-(const Vec3f& a, float s) { return Vec3f(a.x - s, a.y - s, a.z - s); }
+static inline Vec3f operator+(const Vec3f& a, float s) { return Vec3f(a.x + s, a.y + s, a.z + s); }
+static inline Vec3f operator-=(Vec3f& a, float s) { a = a - s; return a; }   // by value, as operator*= in math/vec.h
+static inline Vec3f operator+=(Vec3f& a, float s) { a = a + s; return a; }
+extern "C" void fn_8023F760(Box* o)
+{
+    o->min -= o->scale * o->radius;
+    o->max += o->scale * o->radius;
+    if (o->target) o->target->Update();
 }

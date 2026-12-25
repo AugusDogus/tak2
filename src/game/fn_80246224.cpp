@@ -1,32 +1,23 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
+int fn_8023E4B0(int, int, int);
 extern char lbl_80381240[];
-char* fn_8023E4B0(void* o, void* a, void* b);
+typedef struct { S32 a, b, c, d; } Q4;
 }
-struct V4 { S32 a, b, c, d; };
 // Constructor: base init, table pointer, cleared fields and two zero records (+0x1c, +0x54).
-extern "C" char* fn_80246224(char* o, char* a, char* b)
-{
-    fn_8023E4B0(o, a, b);
-    int z = 0;
-    PORT_F(S32, o, 0x48) = z;
-    PORT_F(char*, o, 0x18) = lbl_80381240;
-    PORT_F(S32, o, 0x44) = z;
-    PORT_F(S32, o, 0x40) = z;
-    PORT_F(S32, o, 0x4c) = z;
-    PORT_F(S32, o, 0x50) = z;
-    PORT_F(S32, o, 0x1c) = z;
-    PORT_F(S32, o, 0x20) = z;
-    PORT_F(S32, o, 0x24) = z;
-    PORT_F(S32, o, 0x28) = z;
-    char* q = o + 0x1c;
-    char* r = o + 0x54;
-    int w = PORT_F(S32, q, 0xc);
-    int y = PORT_F(S32, q, 4);
-    int x = PORT_F(S32, q, 8);
-    PORT_F(S32, o, 0x54) = z;
-    PORT_F(S32, r, 0xc) = w;
-    PORT_F(S32, r, 4) = y;
-    PORT_F(S32, r, 8) = x;
-    return o;
+extern "C" int fn_80246224(char *arg0, int arg1, int arg2) {
+    fn_8023E4B0((int) arg0, arg1, arg2);
+    PORT_F(S32, arg0, 0x48) = 0;
+    PORT_F(GP(char), arg0, 0x18) = lbl_80381240;
+    PORT_F(S32, arg0, 0x44) = 0;
+    PORT_F(S32, arg0, 0x40) = 0;
+    PORT_F(S32, arg0, 0x4C) = 0;
+    PORT_F(S32, arg0, 0x50) = 0;
+    PORT_F(S32, arg0, 0x1C) = 0;
+    PORT_F(S32, arg0, 0x20) = 0;
+    PORT_F(S32, arg0, 0x24) = 0;
+    PORT_F(S32, arg0, 0x28) = 0;
+    *(Q4*)(arg0 + 0x54) = *(Q4*)(arg0 + 0x1C);
+    return (int) arg0;
 }

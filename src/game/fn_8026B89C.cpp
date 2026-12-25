@@ -1,13 +1,12 @@
 // ppcdiff-run: PPC_FEWVALS=2
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" { extern F32 lbl_80382A94[], lbl_80382A98[]; }
-extern "C" float fn_8026B89C(float x, float lo, float hi)
+// 1 up to the distance a2, falling to 0 at a3.
+extern "C" float fn_8026B89C(float d, float min, float max)
 {
-    if (!(x > lo)) return lbl_80382A94[0];
-    float t = (x - lo) / (hi - lo);
-    float v = lbl_80382A94[0] - t;
-    if (v < lbl_80382A98[0]) return lbl_80382A98[0];
-    float r = v;
-    if (v > lbl_80382A94[0]) r = lbl_80382A94[0];
-    return r;
+    if (!(d > min)) return 1.0f;
+    float t = 1.0f - (d - min) / (max - min);
+    if (t < 0.0f) return 0.0f;
+    if (t > 1.0f) return 1.0f;
+    return t;
 }

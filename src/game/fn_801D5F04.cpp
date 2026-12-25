@@ -1,26 +1,42 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-void fn_802AB564(void* o, int ch, int v);
-void fn_802A5998(void* o, int ch, int v);
-void fn_802A5A0C(void* o, int ch, int v);
-int fn_802AB650(void* o, int ch);
+void fn_802AB564(void*, int, int);
+void fn_802A5998(void*, int, int);
+void fn_802A5A0C(void*, int, int);
+int fn_802AB650(void*, int);
+typedef struct {
+    char pad[8];
+    S8 b8;
+    S8 b9;
+    char pad2[12 - 10];
+    S32 w12;
+    S32 w16;
+} Sub;
+typedef struct {
+    char pad[252];
+    GP(Sub) sub;
+} State;
 }
 // As fn_801D5E08 with a single value b; returns the channel result and, when c is set and the result is valid, records it.
-extern "C" int fn_801D5F04(char* o, int a, int b, int c)
-{
-    char* s = PORT_F(char*, o, 0xfc);
-    int f10 = PORT_F(S32, s, 0x10);
-    int f0c = PORT_F(S32, s, 0xc);
-    fn_802AB564(o, 3, b);
-    fn_802A5998(o, 3, a);
-    fn_802A5A0C(o, 3, 1);
-    PORT_F(S32, PORT_F(char*, o, 0xfc), 0xc) = f0c;
-    PORT_F(S32, PORT_F(char*, o, 0xfc), 0x10) = f10;
-    int r = fn_802AB650(o, 3);
-    if (c && r != -1) {
-        PORT_F(S8, PORT_F(char*, o, 0xfc), 8) = -1;
-        PORT_F(S8, PORT_F(char*, o, 0xfc), 9) = -1;
-        fn_802A5998(o, 3, r);
+extern "C" int fn_801D5F04(State *s, int label, int val, int flag) {
+    Sub *sub = s->sub;
+    int sav12;
+    int sav16;
+    int res;
+    sav12 = sub->w12;
+    sav16 = sub->w16;
+    fn_802AB564(s, 3, val);
+    fn_802A5998(s, 3, label);
+    fn_802A5A0C(s, 3, 1);
+    s->sub->w12 = sav12;
+    s->sub->w16 = sav16;
+    res = fn_802AB650(s, 3);
+    if ((flag != 0) && (res != -1)) {
+        sub = s->sub;
+        sub->b9 = -1;
+        sub->b8 = -1;
+        fn_802A5998(s, 3, res);
     }
-    return r;
+    return res;
 }

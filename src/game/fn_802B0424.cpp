@@ -1,40 +1,36 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-struct Sub { char pad[0xb0]; char b0[1]; };
-struct Nd2 { char pad[0xc4]; GP(Nd2) next; char pad2[0xd4 - 0xc8]; GP(struct Rs) r; GP(Sub) sub; };
-struct Rs { char pad[4]; S32 f4; };
-struct Ent { U32 key; GP(Nd2) first; };
-struct H { char pad[8]; S32 f8; char pad2[8]; GP(Ent) tab; };
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
 extern "C" {
-char* fn_802B0370(char*, int);
-Rs* fn_802AC470(unsigned, char*);
-void fn_802AC7BC(Nd2*, int);
+struct BoneDef { char pad[0xb0]; char name[1]; };
+struct Track { char pad[4]; GP(char) data; };
+struct Bone { char pad[0xc4]; GP(Bone) next; char pad2[0xd4 - 0xc8]; GP(Track) track; GP(BoneDef) def; };
+struct Channel { U32 key; GP(Bone) first; };
+struct Instance { char pad[8]; GP(void) mirror; char pad2[8]; GP(Channel) channels; };
+char* fn_802B0370(char*, void*);
+Track* fn_802AC470(unsigned, char*);
+void fn_802AC7BC(Bone*, char*);
 }
-extern "C" void fn_802B0424(unsigned self, H* h, int idx, unsigned flags)
+static inline unsigned Key(unsigned anim, unsigned flags)
 {
-    Ent* e = &h->tab[idx];
-    int bit = (flags & 0x10) != 0;
-    unsigned key = self;
-    if (bit)
-        key = self | 1;
-    if (e->key != key) {
-        Nd2* n = e->first;
-        int off = idx << 3;
-        while (n) {
-            char* a;
-            if (bit)
-                a = fn_802B0370((char*)n->sub + 0xb0, h->f8);
+    if (flags & 0x10) return anim | 1;
+    return anim;
+}
+extern "C" void fn_802B0424(unsigned anim, Instance* inst, int idx, unsigned flags)
+{
+    if (inst->channels[idx].key != Key(anim, flags)) {
+        for (Bone* b = inst->channels[idx].first; b != 0; b = b->next) {
+            char* name;
+            if (flags & 0x10)
+                name = fn_802B0370(b->def->name, inst->mirror);
             else
-                a = (char*)n->sub + 0xb0;
-            n->r = fn_802AC470(self, a);
-            if (n->r)
-                fn_802AC7BC(n, n->r->f4 + 0x14);
-            n = n->next;
+                name = b->def->name;
+            b->track = fn_802AC470(anim, name);
+            if (b->track != 0)
+                fn_802AC7BC(b, b->track->data + 0x14);
         }
-        unsigned k2 = self;
-        if (flags & 0x10)
-            k2 = k2 | 1;
-        *(U32*)((char*)h->tab + off) = k2;
+        Channel* channels = inst->channels;
+        channels[idx].key = Key(anim, flags);
     }
 }

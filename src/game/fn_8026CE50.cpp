@@ -1,34 +1,48 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "math/vec.h"
-struct E { GP(Vec3f) p0; char pad[4]; Vec3f v8; char pad2[0x18 - 0x14]; F32 f18; char pad3[0x1c - 0x1c]; };
-struct O {
-    char pad[0x24];
-    GP(E) arr;
-    char pad2[0x30 - 0x28];
-    Vec3f v30;
-    char pad3[0x40 - 0x3c];
-    F32 f40;
-    char pad4[0x50 - 0x44];
-    S32 i50;
-};
 extern "C" {
-extern GP(void) lbl_804057B0;
-void fn_801BCD70(void*);
-void fn_801BCE44(void*);
-int fn_8026DE20(O*, float);
+void fn_801BCD70(int);
+int fn_8026DE20(int, float);
+void fn_801BCE44(int);
+extern S32 lbl_804057B0;
+typedef struct { F32 x, y, z; } V3;
 }
-extern "C" Vec3f fn_8026CE50(O* o, float t) {
+extern "C" V3 *fn_8026CE50(V3 *arg0, char *arg1, float dist) {
+    V3 tmp;
+    V3 pos;
+    V3 scaled;
+    char *seg;
+    V3 *start;
+    V3 *d;
+    float dt;
+    float dx, dy, dz;
+    float sx, sy, sz;
+    int idx;
     fn_801BCD70(lbl_804057B0);
-    if (o->f40 != t) {
-        int k = fn_8026DE20(o, t);
-        o->f40 = t;
-        o->i50 = k;
-        E* e = &o->arr[k];
-        Vec3f d = e->v8 * (t - e->f18);
-        Vec3f s = *e->p0 + d;
-        o->v30 = s;
-        Vec3f c = s;
+    if (*(F32*)(arg1 + 0x40) != dist) {
+        idx = fn_8026DE20((int) arg1, dist);
+        *(F32*)(arg1 + 0x40) = dist;
+        *(S32*)(arg1 + 0x50) = idx;
+        start = *(GP(V3)*)(*(GP(char)*)(arg1 + 0x24) + idx * 0x1C);
+        seg = *(GP(char)*)(arg1 + 0x24) + idx * 0x1C;
+        d = (V3*)(seg + 8);
+        dt = dist - *(F32*)(seg + 0x18);
+        dx = d->x;
+        dy = d->y;
+        dz = d->z;
+        scaled.x = dx * dt;
+        scaled.y = dy * dt;
+        scaled.z = dz * dt;
+        sx = start->x;
+        sy = start->y;
+        sz = start->z;
+        pos.x = sx + scaled.x;
+        pos.y = sy + scaled.y;
+        pos.z = sz + scaled.z;
+        tmp = pos;
+        *(V3*)(arg1 + 0x30) = tmp;
     }
     fn_801BCE44(lbl_804057B0);
-    return o->v30;
+    *arg0 = *(V3*)(arg1 + 0x30);
+    return arg0;
 }

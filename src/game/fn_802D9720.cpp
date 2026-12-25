@@ -1,13 +1,13 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct O { S32 v0; S32 v4; VS3(a) virtual void s3(); };
-extern "C" int fn_80273AA0(int a, int b, int c);
-extern "C" int fn_802D9720(O* o, int a)
+extern "C" void* fn_80273AA0(const char*, void*, int);
+extern "C" int fn_802D9720(char* self, const char* name)
 {
-    o->s3();
-    int r = fn_80273AA0(a, 0, 0);
-    o->v4 = r;
-    int res = 0;
-    if (r) res = 1;
-    return res;
+    char* vt = PORT_F(GP(char), self, 8);
+    PORT_FNAT(void, (void*), vt, 0x24)(self + PORT_F(S16, vt, 0x20));
+    void* res = fn_80273AA0(name, 0, 0);
+    PORT_F(GP(void), self, 4) = res;
+    if (res == 0)
+        return 0;
+    return 1;
 }

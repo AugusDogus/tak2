@@ -1,26 +1,36 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct Nd { char d[2]; U16 fl; char e[0x80]; GP(Nd) next; };
-struct G { char a[0xc]; GP(Nd) head; char b[0x1c]; GP(GP(Nd)) tbl; S32 cnt; };
 extern "C" {
-extern G lbl_803D6EAC;
-extern S32 lbl_803D6EDC[];
+typedef struct WNode {
+    char pad[2];
+    U16 flags;
+    char pad2[128];
+    GP(struct WNode) next;
+} WNode;
+typedef struct {
+    char pad0[12];
+    GP(WNode) head;
+    char pad1[28];
+    GP(WNode)*arr;
+    S32 cnt;
+} WSt2;
+extern WSt2 lbl_803D6EAC;
 }
-extern "C" int fn_80289EA8(int a, unsigned mask)
-{
-    G* g = &lbl_803D6EAC;
-    g->cnt = 0;
-    G* q = g;
-    Nd* n = g->head;
-    if (n) do {
-        Nd* c = n;
-        unsigned short h = c->fl;
-        n = n->next;
-        if (h & 0x200) {
-            if (h & mask) {
-                q->tbl[q->cnt++] = c;
+extern "C" int fn_80289EA8(void *mgr, unsigned int mask) {
+    WNode *n;
+    lbl_803D6EAC.cnt = 0;
+    n = lbl_803D6EAC.head;
+    if (n != 0) {
+        do {
+            WNode *cur;
+            unsigned short f;
+            cur = n;
+            n = n->next;
+            f = cur->flags;
+            if ((f & 512) && (f & mask)) {
+                lbl_803D6EAC.arr[lbl_803D6EAC.cnt++] = cur;
             }
-        }
-    } while (n);
-    return lbl_803D6EDC[0];
+        } while (n != 0);
+    }
+    return lbl_803D6EAC.cnt;
 }

@@ -1,16 +1,12 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct C { char a[0xc]; U32 v0c; };
-struct O { char a[0xc]; U16 h0c; char b[2]; GP(C) c; };
-extern "C" void fn_802B742C(O* o, unsigned v)
+struct TexAnim { char pad[0xc]; U32 frameCount; };
+struct TexState { char pad[0xc]; U16 frame; char pad2[2]; GP(TexAnim) anim; };
+extern "C" void fn_802B742C(TexState* s, unsigned short frame)
 {
-    C* c = o->c;
-    if (c) {
-        if (v >= c->v0c) {
-            do {
-                v = (unsigned short)(v - (unsigned short)c->v0c);
-            } while (v >= c->v0c);
-        }
+    if (s->anim != 0) {
+        while (frame >= s->anim->frameCount)
+            frame -= s->anim->frameCount;
     }
-    o->h0c = v;
+    s->frame = frame;
 }

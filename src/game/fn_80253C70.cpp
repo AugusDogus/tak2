@@ -1,39 +1,25 @@
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
 extern "C" {
-extern char lbl_80380A8C[];
-extern char lbl_80380AA4[];
-extern char lbl_80380AC0[];
-extern char lbl_80380AE0[];
-extern char lbl_80380AFC[];
-extern char lbl_80380B1C[];
-extern char lbl_80380B34[];
-extern char lbl_80380B50[];
-extern char lbl_80380B70[];
-extern char lbl_80380B88[];
-extern char lbl_80380BA4[];
-extern char lbl_80380BC0[];
-extern char lbl_80380BDC[];
-extern char lbl_80380BF8[];
-extern char lbl_80380C10[];
-extern char lbl_80380C28[];
-void fn_80246A68(char*);
-void fn_801BCCA8(int, char*, int);
+int fn_80246A68(char *);
+int fn_801BCCA8(int, const char *, int);
 }
-extern "C" void fn_80253C70(char* o) {
-    fn_80246A68(o + 0x80);
-    fn_801BCCA8(0x12, lbl_80380A8C, 0);
-    fn_801BCCA8(0x13, lbl_80380AA4, 0);
-    fn_801BCCA8(0x14, lbl_80380AC0, 0);
-    fn_801BCCA8(0x15, lbl_80380AE0, 0);
-    fn_801BCCA8(0x16, lbl_80380AFC, 0);
-    fn_801BCCA8(0x17, lbl_80380B1C, 0);
-    fn_801BCCA8(0x18, lbl_80380B34, 0);
-    fn_801BCCA8(0x19, lbl_80380B50, 0);
-    fn_801BCCA8(0x1a, lbl_80380B70, 0);
-    fn_801BCCA8(0x1b, lbl_80380B88, 0);
-    fn_801BCCA8(0x1c, lbl_80380BA4, 0);
-    fn_801BCCA8(0x1d, lbl_80380BC0, 0);
-    fn_801BCCA8(0x1e, lbl_80380BDC, 0);
-    fn_801BCCA8(0x1f, lbl_80380BF8, 0);
-    fn_801BCCA8(0x20, lbl_80380C10, 0);
-    fn_801BCCA8(0x21, lbl_80380C28, 0);
+extern "C" void fn_80253C70(char *arg0) {
+    fn_80246A68(arg0 + 0x80);
+    fn_801BCCA8(0x12, "Stage profile: ADVANCE", 0);
+    fn_801BCCA8(0x13, "Stage profile: BEGIN_FRAME", 0);
+    fn_801BCCA8(0x14, "Stage profile: BUILD_CLUSTER", 0);
+    fn_801BCCA8(0x15, "Stage profile: PROTAGONIST", 0);
+    fn_801BCCA8(0x16, "Stage profile: FIRST_SCATTER", 0);
+    fn_801BCCA8(0x17, "Stage profile: CLUSTER", 0);
+    fn_801BCCA8(0x18, "Stage profile: LAST_SCATTER", 0);
+    fn_801BCCA8(0x19, "Stage profile: NON_PROTAGONIST", 0);
+    fn_801BCCA8(0x1A, "Stage profile: ANIMATE", 0);
+    fn_801BCCA8(0x1B, "Stage profile: CHAIN_OBB", 0);
+    fn_801BCCA8(0x1C, "Stage profile: CHAIN_PREP", 0);
+    fn_801BCCA8(0x1D, "Stage profile: ANIM_PROCESS", 0);
+    fn_801BCCA8(0x1E, "Stage profile: CHAIN_SIM", 0);
+    fn_801BCCA8(0x1F, "Stage profile: GARBAGE", 0);
+    fn_801BCCA8(0x20, "Stage profile: DEBUG", 0);
+    fn_801BCCA8(0x21, "Stage profile: END_FRAME", 0);
 }

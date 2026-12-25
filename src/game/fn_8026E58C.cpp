@@ -1,45 +1,50 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-struct V3 { F32 x, y, z; };
-struct Rec { char pad[0x14]; F32 f14, f18; };
-struct O { char pad[8]; F32 f8; char pad1[0x14 - 0xc]; GP(char) vt; S32 cnt; GP(V3) pts; S32 n; GP(Rec) r; char pad3[0x78 - 0x28]; S32 h78, h7c, h80; };
 extern "C" {
+struct Vec3f { F32 x, y, z; };
+struct Segment { char pad[0x14]; F32 length, start; };
+typedef struct Path {
+    char pad[8];
+    F32 length;
+    char pad1[8];
+    GP(char) vt;
+    S32 pointCount;
+    GP(Vec3f) points;
+    S32 segmentCount;
+    GP(Segment) segments;
+    char pad2[0x78 - 0x28];
+    GP(struct Path) track;
+    S32 first, last;
+} Path;
 extern char lbl_80382E20[];
 void* fn_8026E740(void*, int, int, int, int);
-int fn_8026DF2C(int, V3*);
+int fn_8026DF2C(Path*, Vec3f*);
 }
-extern "C" O* fn_8026E58C(O* o, int a, int b, int c, O* h)
+// A path that runs along part of another one: its segments get the length and the start distance on the track.
+extern "C" Path* fn_8026E58C(Path* p, int a, int b, int c, Path* track)
 {
-    fn_8026E740(o, a, b, c, 0);
-    V3 v;
-    o->h78 = (int)h;
-    o->vt = lbl_80382E20;
-    v = o->pts[0];
-    o->h7c = fn_8026DF2C((int)h, &v);
-    v = o->pts[o->cnt - 1];
-    o->h80 = fn_8026DF2C(o->h78, &v);
-    float lo = ((O*)o->h78)->r[o->h7c].f18;
-    float hi = ((O*)o->h78)->r[o->h80].f18;
-    float span = hi - lo;
-    int i = 0;
-    if (i < o->n) {
-        do {
-            Rec* p = &o->r[i];
-            i++;
-            p->f14 = p->f14 / o->f8 * span;
-        } while (i < o->n);
+    fn_8026E740(p, a, b, c, 0);
+    p->track = track;
+    p->vt = lbl_80382E20;
+    Vec3f pt = p->points[0];
+    p->first = fn_8026DF2C(track, &pt);
+    pt = p->points[p->pointCount - 1];
+    p->last = fn_8026DF2C(p->track, &pt);
+    float end = p->track->segments[p->last].start;
+    float begin = p->track->segments[p->first].start;
+    float span = end - begin;
+    int i;
+    for (i = 0; i < p->segmentCount; i++) {
+        Segment* s = &p->segments[i];
+        s->length = s->length / p->length * span;
     }
-    i = 0;
-    float acc = lo;
-    if (i < o->n) {
-        do {
-            Rec* p = &o->r[i];
-            i++;
-            p->f18 = acc;
-            acc += p->f14;
-        } while (i < o->n);
+    float pos = begin;
+    for (i = 0; i < p->segmentCount; i++) {
+        Segment* s = &p->segments[i];
+        s->start = pos;
+        pos += s->length;
     }
-    Rec* last = &o->r[o->n - 1];
-    last->f14 = hi - last->f18;
-    o->f8 = span;
-    return o;
+    p->segments[p->segmentCount - 1].length = end - p->segments[p->segmentCount - 1].start;
+    p->length = span;
+    return p;
 }

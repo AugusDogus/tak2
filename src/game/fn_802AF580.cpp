@@ -1,16 +1,21 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" { char* fn_802AD9D8(void* a, int b); F32* fn_802AE24C(void* a); }
-struct V { F32 x, y, z; };
-struct Ob { char pad[0xd8]; GP(char) pd8; };
-extern "C" void fn_802AF580(void* a, int b, V* out) {
-    Ob* o = (Ob*)fn_802AD9D8(a, b);   // the caller's own arguments pass through (protoscan PASS, 2026-10-07)
-    if (o) {
-        F32* m = fn_802AE24C(o);
-        V* v = (V*)(o->pd8 + 0xa0);
-        V r;
-        r.x = v->x * m[0] + v->y * m[4] + v->z * m[8] + m[12];
-        r.y = v->x * m[1] + v->y * m[5] + v->z * m[9] + m[13];
-        r.z = v->x * m[2] + v->y * m[6] + v->z * m[10] + m[14];
-        *out = r;
+#include "math/vec.h"
+struct Bone { char pad[0xd8]; GP(char) def; };
+extern "C" {
+Bone* fn_802AD9D8(void*, int);
+F32* fn_802AE24C(Bone*);
+}
+static inline Vec3f Transform(const F32* m, const Vec3f& v)
+{
+    float x = v.x, y = v.y, z = v.z;
+    return Vec3f(x * m[0] + y * m[4] + z * m[8] + m[12], x * m[1] + y * m[5] + z * m[9] + m[13], x * m[2] + y * m[6] + z * m[10] + m[14]);
+}
+extern "C" void fn_802AF580(void* skel, int id, Vec3f* out)
+{
+    Bone* b = fn_802AD9D8(skel, id);
+    if (b) {
+        F32* m = fn_802AE24C(b);
+        *out = Transform(m, *(Vec3f*)(b->def + 0xa0));
     }
 }

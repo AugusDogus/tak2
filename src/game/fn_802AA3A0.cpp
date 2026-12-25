@@ -11,8 +11,8 @@ extern "C" int fn_802AA3A0(O* o, int i, S32* pc)
     unsigned char k = s->b8;
     F32* t = (F32*)s->v30;
     s->b8 = k - 1;
-    float k1 = lbl_80384250[0];
-    float k2 = lbl_80384254[0];
+    float k1 = 3e+02f;
+    float k2 = 0.5f;
     float v = t[(signed char)k] * k1 + k2;
     o->s[i]->v10 = (int)v;
     return 1;

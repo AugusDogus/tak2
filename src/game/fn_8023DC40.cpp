@@ -1,55 +1,58 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_VRET=0 PPC_FEWVALS=2
 // ppcdiff-run: PPC_RET=fn_802649BC=0 PPC_FEWVALS=2
 // ppcdiff-run: PPC_RET=fn_80264A50=0 PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_VRET=0
-#include "game/vtab.h"
-struct V3 { F32 x, y, z; };
-struct Mg { char pad[0x3c]; VS1(a) virtual int S1(char*); };
-struct O { S32 a; GP(Mg) m; S32 h; };
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
 extern "C" {
-extern char lbl_80380504[];
-extern char lbl_80380554[];
-extern char lbl_8038058C[];
-extern char lbl_80380594[];
-extern char lbl_803805CC[];
-extern const F32 lbl_80380618[];
-int fn_80264A50(Mg*, int);
-void fn_80264AB4(Mg*, S32*);
+#define F(e, t, o) (*(t)((char*)(e) + (o)))
+typedef struct V3 { F32 x, y, z; } V3;
+typedef struct Emitter { GP(void) actor; S32 player; S32 voice; } Emitter;
 void fn_801B77D8(char*, ...);
-int fn_8023B958(int, char*, unsigned char*);
-V3 fn_8023BAB8(int, int);
-void fn_8026410C(Mg*, int, V3*);
-int fn_802649BC(Mg*, int);
+int fn_8023B958(void*, char*, U8*);
+void *fn_8023BAB8(void*, void*, int);
+int fn_802649BC(int, int);
+void fn_80264AB4(int, void*);
+int fn_80264A50(int, int);
+void fn_8026410C(int, int, void*);
 }
-extern "C" void fn_8023DC40(O* o, char* name)
-{
-    if (o->h) {
-        if (fn_80264A50(o->m, o->h) == 0)
-            fn_80264AB4(o->m, &o->h);
-        else if (o->h) {
-            fn_801B77D8(lbl_80380504, name);
+extern "C" void fn_8023DC40(Emitter *self, char *name) {
+    V3 pos;
+    V3 *pp;
+    struct { U8 b; U8 p[7]; } bn;
+    V3 tmp;
+    V3 *pt;
+    int eff;
+    void *vt;
+    if (self->voice != 0) {
+        if (fn_80264A50(self->player, self->voice) == 0) {
+            fn_80264AB4(self->player, &self->voice);
+        } else if (self->voice != 0) {
+            fn_801B77D8("CActorSoundEmitter::PlayVoice() : effect dropped (voice already playing): %s.\n", name);
             return;
         }
     }
-    int p = o->m->S1(name);
-    if (!p)
-        fn_801B77D8(lbl_80380554, name);
-    V3 v;
-    float k = lbl_80380618[0];
-    v.x = k;
-    v.z = k;
-    v.y = k;
-    unsigned char buf[8];
-    if (fn_8023B958(o->a, lbl_8038058C, buf)) {
-        V3 t = fn_8023BAB8(o->a, buf[0]);
-        v = t;
-    } else
-        fn_801B77D8(lbl_80380594);
-    fn_8026410C(o->m, p, &v);
-    if (!fn_802649BC(o->m, p))
-        fn_801B77D8(lbl_803805CC, name);
-    o->h = p;
+    vt = F(self->player, GP(void)*, 0x3C);
+    eff = ((int (*)(void*, char*))F(vt, GP(void)*, 0x14))((char*)self->player + F(vt, S16*, 0x10), name);
+    if (eff == 0) {
+        fn_801B77D8("CActorSoundEmitter::PlayVoice() : missing effect: %s.\n", name);
+    }
+    pp = &pos;
+    pos.x = 0.0f;
+    pp->y = 0.0f;
+    pp->z = 0.0f;
+    if (fn_8023B958(self->actor, "head", &bn.b) != 0) {
+        pt = &tmp;
+        fn_8023BAB8(pt, self->actor, bn.b);
+        *pp = *pt;
+    } else {
+        fn_801B77D8("CActorSoundEmitter::PlayVoice() : missing head bone.\n");
+    }
+    fn_8026410C(self->player, eff, &pos);
+    if (fn_802649BC(self->player, eff) == 0) {
+        fn_801B77D8("CActorSoundEmitter::PlayVoice() : voice effect dropped (play failed): %s.\n", name);
+    }
+    self->voice = eff;
 }

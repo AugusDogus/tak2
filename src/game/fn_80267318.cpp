@@ -1,25 +1,28 @@
 // ppcdiff-run: PPC_SEEDSTUB=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
 extern "C" {
-int fn_8026725C(int a, int b);
+int fn_8026725C(void*, int);
 int fn_8030C594(void);
-char* fn_80267170(int a, int b);
-char* fn_802671CC(int a, void* n);
+int fn_802671CC(void*, int);
+int fn_80267170(void*, int);
 }
 // Picks a random node of the search results.
-extern "C" char* fn_80267318(int a, int x, int b)
-{
-    int c = fn_8026725C(a, b);
-    if (c) {
-        int r = fn_8030C594() % c;
-        char* n = fn_80267170(a, b);
-        if (n) do {
-            char* cur = n;
-            if (r == 0) return cur;
-            r--;
-            n = fn_802671CC(a, cur);
-        } while (n);
+extern "C" void *fn_80267318(void *arg0, int arg1, int arg2) {
+    int count;
+    int n;
+    int cand;
+    count = fn_8026725C(arg0, arg2);
+    if (count != 0) {
+        n = fn_8030C594() % count;
+        cand = fn_80267170(arg0, arg2);
+        while (cand != 0) {
+            n -= 1;
+            if (n + 1 == 0) {
+                return (void*) cand;
+            }
+            cand = fn_802671CC(arg0, cand);
+        }
     }
     return 0;
 }

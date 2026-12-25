@@ -1,23 +1,44 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" { extern S32 lbl_804058EC; int fn_802B874C(void); int fn_802B871C(void); int fn_802B8728(void); char* fn_802C15D8(int g, int s); }
-struct P { U16 h0; char pad[2]; GP(char) p4; };
-struct X { U32 fl; char pad[8]; S32 c0c; char pad2[0xc]; S32 c1c; };
-extern "C" int fn_802BFA8C(int s, X* x) {
-    int g = lbl_804058EC;
-    if (fn_802B874C()) {
+extern "C" {
+void *fn_802B874C(void*, void*);
+void *fn_802B871C();
+void *fn_802B8728();
+void *fn_802C15D8(void*, void*);
+extern GP(void) lbl_804058EC;
+}
+extern "C" int fn_802BFA8C(void *arg0, void *arg1) {
+    void *img = arg1;
+    void *x = arg0;
+    void *g = lbl_804058EC;
+    void *blk;
+    void *entry;
+    unsigned int bits;
+    if (fn_802B874C(arg0, arg1) != 0) {
         fn_802B871C();
-        if (s == fn_802B8728()) s = fn_802B871C();
+        if (x == fn_802B8728()) {
+            x = fn_802B871C();
+        }
     }
-    P* p = (P*)fn_802C15D8(g, s);
-    char* r;
-    if (!p) r = 0;
-    else {
-        r = 0;
-        if (p->p4) r = p->p4 + (s - p->h0) * 0xa8;
+    blk = fn_802C15D8(g, x);
+    if (blk == 0) {
+        entry = 0;
+    } else {
+        int d;
+        void *f4 = PORT_F(GP(void), blk, 4);
+        if (f4 == 0) {
+            d = 0;
+        } else {
+            int id = PORT_F(U16, blk, 0);
+            d = (int)((char*)f4 + ((int)x - id) * 168);
+        }
+        entry = (void*)d;
     }
-    *(S32*)r = x->c0c;
-    unsigned m = x->fl & 0x38;
-    if (m == 8 || m == 0x28) *(S32*)(r + 4) = x->c1c;
-    *(U16*)(r + 0xa2) = *(U16*)(r + 0xa2) | 8;
+    PORT_F(GP(void), entry, 0) = PORT_F(GP(void), img, 12);
+    bits = (unsigned int)PORT_F(U32, img, 0) & 0x38;
+    if (bits == 8 || bits == 40) {
+        PORT_F(GP(void), entry, 4) = PORT_F(GP(void), img, 28);
+    }
+    PORT_F(U16, entry, 162) |= 8;
     return 1;
 }

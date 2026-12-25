@@ -1,25 +1,38 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" void fn_801BBA44(void* p);
-struct Ob { char d[0x50]; virtual ~Ob(); };
-struct It { char pad[0xc]; GP(Ob) pc; };
-struct A { char pad[8]; S32 n; char pad2[8]; GP(It) p14; };
-struct O { char pad[8]; GP(A) p8; };
-extern "C" void fn_8025ED5C(O* o) {
-    if (o->p8) {
-        int i = 0;
-        if (i < o->p8->n) {
-            int off = 0;
+extern "C" {
+void fn_801BBA44(void*);
+}
+extern "C" void fn_8025ED5C(void *arg0) {
+    int i;
+    int off;
+    int zero;
+    void *obj;
+    void *vt;
+    void *list;
+    void *tail;
+    list = PORT_F(GP(void), arg0, 8);
+    if (list != 0) {
+        i = 0;
+        if (i < PORT_F(S32, list, 8)) {
+            zero = 0;
+            off = 0;
             do {
-                It* it = (It*)((char*)o->p8->p14 + off);
-                if (it->pc) {
-                    delete it->pc;
-                    ((It*)((char*)o->p8->p14 + off))->pc = 0;
+                obj = PORT_F(GP(void), (off + PORT_F(S32, list, 0x14)), 0xC);
+                if (obj != 0) {
+                    vt = PORT_F(GP(void), obj, 0x50);
+                    (*(int (**)(void*, int))((char*)(vt) + (0xC)))((char*)obj + PORT_F(S16, vt, 8), 3);
+                    PORT_F(S32, (off + PORT_F(S32, PORT_F(GP(void), arg0, 8), 0x14)), 0xC) = zero;
                 }
-                i++;
+                list = PORT_F(GP(void), arg0, 8);
+                i += 1;
                 off += 0x10;
-            } while (i < o->p8->n);
+            } while (i < PORT_F(S32, list, 8));
         }
-        if (o->p8) fn_801BBA44(o->p8);
-        o->p8 = 0;
+        tail = PORT_F(GP(void), arg0, 8);
+        if (tail != 0) {
+            fn_801BBA44(tail);
+        }
+        PORT_F(GP(void), arg0, 8) = 0;
     }
 }

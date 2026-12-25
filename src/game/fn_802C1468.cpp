@@ -1,73 +1,57 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-struct Pg { GP(Pg) prev; GP(Pg) next; char pad[0x8 - 8]; GP(void) arr[100]; S32 i198; };
-struct Lst { GP(Pg) head; GP(Pg) tail; S32 a8; S32 count; };
-struct G { char pad[0x10]; Lst l; GP(Pg) p20; };
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
 extern "C" {
-extern GP(G) lbl_8040586C;
-void fn_801BADE8(Pg*);
-void* __builtin_new(unsigned);
+struct Chunk { GP(Chunk) prev; GP(Chunk) next; GP(void) items[100]; S32 count; };
+struct ChunkList { GP(Chunk) head; GP(Chunk) tail; S32 f8; S32 count; };
+struct FreePool { char pad[0x10]; ChunkList chunks; GP(Chunk) current; };
+struct Geometry { char pad[0x80]; GP(void) mesh; };
+void* fn_801BB8D8(unsigned int);
+void fn_801BADE8(void*);
+extern GP(FreePool) lbl_8040586C;
 }
-struct O { char pad[0x80]; GP(void) p80; };
-extern "C" void fn_802C1468(O* o) {
-    void* p = o->p80;
-    if (p) {
-        G* g = lbl_8040586C;
-        int ok;
-        if (!g->p20) {
-            Pg* np = (Pg*)__builtin_new(0x19c);
-            np->i198 = 0;
-            g->p20 = np;
-            fn_801BADE8(np);
-            Lst* l = &g->l;
-            Pg* q = g->p20;
-            if (!l->head) {
-                l->tail = q;
-                l->head = q;
-                q->next = 0;
-                q->prev = 0;
-            } else {
-                q->next = l->head;
-                q->prev = 0;
-                l->head->prev = q;
-                l->head = q;
-            }
-            l->count = l->count + 1;
-        }
-        Pg* c = g->p20;
-        if (c->i198 > 99) {
-            ok = 0;
-        } else {
-            c->arr[c->i198] = p;
-            ok = 1;
-            c->i198 = c->i198 + 1;
-        }
-        if (!ok) {
-            Pg* np = (Pg*)__builtin_new(0x19c);
-            np->i198 = ok;
-            g->p20 = np;
-            fn_801BADE8(np);
-            Lst* l = &g->l;
-            Pg* q = g->p20;
-            if (!l->head) {
-                l->tail = q;
-                l->head = q;
-                q->next = 0;
-                q->prev = 0;
-            } else {
-                q->next = l->head;
-                q->prev = 0;
-                l->head->prev = q;
-                l->head = q;
-            }
-            l->count = l->count + 1;
-            Pg* d = g->p20;
-            if (d->i198 <= 99) {
-                d->arr[d->i198] = p;
-                d->i198 = d->i198 + 1;
-            }
-        }
-        o->p80 = 0;
+static inline void AddHead(ChunkList* l, Chunk* c)
+{
+    if (l->head == 0) {
+        l->tail = c;
+        l->head = c;
+        c->next = 0;
+        c->prev = 0;
+    } else {
+        c->next = l->head;
+        c->prev = 0;
+        l->head->prev = c;
+        l->head = c;
+    }
+    l->count++;
+}
+static inline Chunk* NewChunk() { Chunk* c = (Chunk*)fn_801BB8D8(sizeof(Chunk)); c->count = 0; return c; }
+static inline void Grow(FreePool* p)
+{
+    p->current = NewChunk();
+    fn_801BADE8(p->current);
+    AddHead(&p->chunks, p->current);
+}
+static inline int Put(Chunk* c, void* item)
+{
+    if (c->count >= 100) return 0;
+    c->items[c->count] = item;
+    c->count++;
+    return 1;
+}
+static inline void Free(FreePool* p, void* item)
+{
+    if (p->current == 0) Grow(p);
+    if (!Put(p->current, item)) {
+        Grow(p);
+        Put(p->current, item);
+    }
+}
+extern "C" void fn_802C1468(Geometry* g)
+{
+    if (g->mesh != 0) {
+        Free(lbl_8040586C, g->mesh);
+        g->mesh = 0;
     }
 }

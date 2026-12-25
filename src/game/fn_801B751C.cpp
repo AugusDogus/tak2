@@ -9,13 +9,13 @@ extern "C" int fn_801B751C(F1* s, F32* xp, float x0, float tol, int maxit) {
     if (!s->Eval(*xp - x0, &y0)) return 0;
     for (int i = 0; i < maxit; i++) {
         if (!s->Eval(*xp, &y1)) return 0;
-        float e = __builtin_fabsf(x0 * y1) * lbl_80379B64[0];
+        float e = __builtin_fabsf(x0 * y1) * 1e-09f;
         if (!(y0 < y1 - e)) {
             if (!(y0 > y1 + e)) return 0;
         }
         x0 = x0 * (y1 / (y0 - y1));
         *xp = *xp + x0;
-        if (__builtin_fabsf(*xp) > lbl_80379B68[0]) {
+        if (__builtin_fabsf(*xp) > 1.0f) {
             if (__builtin_fabsf(x0 / *xp) < tol) return 1;
         } else {
             if (__builtin_fabsf(x0) < tol) return 1;

@@ -1,19 +1,15 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct O { char a[0x4c]; F32 f4c; F32 f50; S32 v54; S16 h58; char b[0x1a]; F32 f74; F32 f78; F32 f7c; };
-extern "C" {
-extern F32 lbl_80389BD4[], lbl_80389BD8[];
-extern char lbl_80389B50[];
-}
-extern "C" void fn_802DD9C8(int u, O* o)
+struct Vec3f { F32 x, y, z; };
+struct Decal { char pad[0x4c]; F32 f4c, f50; char name[0x20]; Vec3f up; };
+extern "C" char* strcpy(char*, const char*);
+extern "C" void fn_802DD9C8(void* self, Decal* d)
 {
-    float a = lbl_80389BD4[0];
-    o->f4c = a;
-    o->f50 = a;
-    float b = lbl_80389BD8[0];
-    o->v54 = *(S32*)lbl_80389B50;
-    o->h58 = *(S16*)(lbl_80389B50 + 4);
-    o->f74 = b;
-    o->f7c = b;
-    o->f78 = a;
+    d->f4c = 1.0f;
+    d->f50 = 1.0f;
+    strcpy(d->name, "DECAL");
+    Vec3f* up = &d->up;
+    up->x = 0.0f;
+    up->y = 1.0f;
+    up->z = 0.0f;
 }

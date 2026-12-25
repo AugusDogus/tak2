@@ -1,20 +1,47 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1
-extern "C" { extern const F32 lbl_8038A498[]; extern const F32 lbl_8038A49C[]; void fn_802F46E0(void* o); void fn_802F4898(void* o, float f); }
-extern "C" void fn_802F4604(char* o, float f) {
-    if (*(S32*)(o + 0xb0) == 0) {
-        fn_802F46E0(o);
-        fn_802F4898(o, f);
-        F32* d = *(GP(F32)*)o;
-        F32* s = (F32*)(o + 0x2c);
-        float z = lbl_8038A498[0];
-        d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = z;
-        d[4] = s[3]; d[5] = s[4]; d[7] = z; d[6] = s[5];
-        d[8] = s[6]; d[9] = s[7]; d[11] = z; d[10] = s[8];
-        F32* q = (F32*)(o + 0x20);
-        d[12] = q[0]; d[13] = q[1]; d[14] = q[2];
-        d[15] = lbl_8038A49C[0];
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+extern "C" {
+struct Vec3f { F32 x, y, z; };
+struct Mtx33 { F32 m[3][3]; };
+struct Mtx44 { F32 m[4][4]; };
+struct Leaf {
+    GP(Mtx44) out;
+    char pad[0x1c];
+    Vec3f pos;
+    Mtx33 rot;
+    char pad2[0xb0 - 0x50];
+    S32 hidden;
+};
+void fn_802F46E0(Leaf*, float);
+void fn_802F4898(Leaf*, float);
+}
+static inline void Set(Mtx44* o, const Mtx33& r, const Vec3f& p)
+{
+    o->m[0][0] = r.m[0][0];
+    o->m[0][1] = r.m[0][1];
+    o->m[0][2] = r.m[0][2];
+    o->m[0][3] = 0.0f;
+    o->m[1][0] = r.m[1][0];
+    o->m[1][1] = r.m[1][1];
+    o->m[1][2] = r.m[1][2];
+    o->m[1][3] = 0.0f;
+    o->m[2][0] = r.m[2][0];
+    o->m[2][1] = r.m[2][1];
+    o->m[2][2] = r.m[2][2];
+    o->m[2][3] = 0.0f;
+    o->m[3][0] = p.x;
+    o->m[3][1] = p.y;
+    o->m[3][2] = p.z;
+    o->m[3][3] = 1.0f;
+}
+extern "C" void fn_802F4604(Leaf* leaf, float dt)
+{
+    if (leaf->hidden == 0) {
+        fn_802F46E0(leaf, dt);
+        fn_802F4898(leaf, dt);
+        Set(leaf->out, leaf->rot, leaf->pos);
     }
 }

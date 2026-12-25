@@ -1,25 +1,26 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" { extern char lbl_803849F8[]; void fn_802C1468(void* p); }
-struct S { GP(void) p0; S32 c4, c8; char pad[0xc]; GP(void) p18; S32 c1c, c20; };
-struct O { char pad[0x14]; GP(S) p14; GP(char) vt; };
-extern "C" void fn_802BD880(O* o, int a) {
-    S* s = o->p14;
-    o->vt = lbl_803849F8;
-    if (s) {
-        if (s->p0) delete s->p0;
-        int zero = 0;
-        s->c4 = zero;
-        S* t = s;
-        s->c8 = zero;
-        s->p0 = 0;
-        if (s->p18) delete s->p18;
-        t->c20 = zero;
-        s->c1c = zero;
-        s->p18 = 0;
-        fn_802C1468(s);
-        if (s->p18) delete s->p18;
-        if (s->p0) delete s->p0;
-        delete s;
+extern "C" {
+void fn_801BB9E0(void*);
+void fn_802C1468(void*);
+extern char lbl_803849F8[];
+struct PtrArray { GP(void) data; S32 count, cap; };
+struct Geometry { PtrArray a; char pad[0xc]; PtrArray b; };
+struct ProcModel { char pad[0x14]; GP(Geometry) geometry; GP(char) vt; };
+}
+static inline void Destroy(PtrArray* a) { if (a->data) fn_801BB9E0(a->data); }
+static inline void Clear(PtrArray* a) { Destroy(a); a->count = 0; a->cap = 0; a->data = 0; }
+extern "C" void fn_802BD880(ProcModel* m, int flags)
+{
+    Geometry* g = m->geometry;
+    m->vt = lbl_803849F8;
+    if (g) {
+        Clear(&g->a);
+        Clear(&g->b);
+        fn_802C1468(g);
+        Destroy(&g->b);
+        Destroy(&g->a);
+        fn_801BB9E0(g);
     }
-    if (a & 1) delete o;
+    if (flags & 1) fn_801BB9E0(m);
 }

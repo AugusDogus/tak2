@@ -2,23 +2,16 @@
 // ppcdiff-run: PPC_POKE=a2+0=0x41424344,a2+4=0
 // ppcdiff-run: PPC_POKE=a2+0=0
 // ppcdiff-run: PPC_FEWVALS=2
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 // Splits the string at the first colon.
-extern "C" char* fn_802571A8(int unused, unsigned char* s)
+extern "C" char* fn_802571A8(void* unused, char* s)
 {
-    int i = 0;
-    if (s[i]) {
-        unsigned char* r = s + 1;
-        unsigned char c = s[i];
-        do {
-            if (c == 0x3a) {
-                s[i] = 0;
-                return (char*)r;
-            }
-            i++;
-            r++;
-            c = s[i];
-        } while (c);
+    for (int i = 0; s[i] != 0; i++) {
+        if (s[i] == ':') {
+            s[i] = 0;
+            return &s[i + 1];
+        }
     }
     return 0;
 }

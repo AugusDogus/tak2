@@ -5,16 +5,14 @@
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct O { F32 f0; char a[0x10]; F32 f14; char b[0x10]; F32 f28; char c[0xb0]; U8 dc; };
-extern "C" { extern F32 lbl_803842EC[]; }
-extern "C" int fn_802AD408(O* o)
+struct Bone { F32 m[4][4]; char pad[0xdc - 0x40]; U8 opacity; };
+extern "C" int fn_802AD408(Bone* b)
 {
-    if (!o) return 0;
-    if (!o->dc) return 0;
-    float k = lbl_803842EC[0];
-    if (__builtin_fabsf(o->f0) < k) return 0;
-    if (__builtin_fabsf(o->f14) < k) return 0;
-    return __builtin_fabsf(o->f28) >= k;
+    if (b == 0) return 0;
+    if (b->opacity == 0) return 0;
+    if (__builtin_fabsf(b->m[0][0]) < 1e-7f) return 0;
+    if (__builtin_fabsf(b->m[1][1]) < 1e-7f) return 0;
+    return __builtin_fabsf(b->m[2][2]) >= 1e-7f;
 }

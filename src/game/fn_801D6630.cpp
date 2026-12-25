@@ -1,16 +1,23 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-int fn_802AB650(void* o, int ch);
-void fn_8023C384(char* p, int v);
+typedef struct {
+    char pad_000[0xC8];
+    GP(void) inner;
+} Actor;
+int fn_802AB650(void *script, void *context);
+void fn_8023C384(void *inner, int source);
 }
 // Passes the channel value to fn_8023C384 when it is 1, 2 or 3 (0 otherwise).
-extern "C" void fn_801D6630(char* o, int ch)
-{
-    int v = fn_802AB650(o, ch);
-    if (v == 1) {
-    } else if (v == 2) {
-    } else if (v == 3) {
-    } else
-        v = 0;
-    fn_8023C384(PORT_F(char*, o, 0xc8), v);
+extern "C" void fn_801D6630(Actor *self, void *context) {
+    int source = fn_802AB650(self, context);
+    if (source != 1) {
+        if (source <= 1) {
+            source = 0;
+        } else if (source != 2) {
+            if (source != 3)
+                source = 0;
+        }
+    }
+    fn_8023C384(self->inner, source);
 }

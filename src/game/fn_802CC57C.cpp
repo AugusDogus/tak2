@@ -1,25 +1,17 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-struct V { char d[0x10];
-    virtual void s0();
-    virtual void s1();
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void A();
-};
-struct O : V { };
-struct N { GP(N) parent; GP(N) first; GP(N) next; GP(N) prev; };
-extern "C" void fn_802CC57C(char* self, char* ch)
+extern "C" {
+struct EzNode { GP(EzNode) parent; char pad[4]; GP(EzNode) next; GP(EzNode) prev; GP(char) vt; };
+}
+extern "C" void fn_802CC57C(EzNode* self, EzNode* other)
 {
-    if (!ch || ch == self) return;
-    ((V*)ch)->A();
-    N* s = (N*)self;
-    N* c = (N*)ch;
-    c->parent = s->parent;
-    c->prev = s;
-    c->next = s->next;
-    if (s->next) s->next->prev = c;
-    s->next = c;
+    if (other == 0) return;
+    if (other == self) return;
+    PORT_FNAT(void, (void*), other->vt, 0x44)((char*)other + PORT_F(S16, other->vt, 0x40));
+    other->parent = self->parent;
+    other->next = self->next;
+    other->prev = self;
+    if (self->next != 0)
+        self->next->prev = other;
+    self->next = other;
 }

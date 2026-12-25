@@ -8,5 +8,5 @@ extern "C" void fn_8000BCB8(S32* out) {
     c.g = 0x20;
     c.b = 0x20;
     c.a = 0xff;
-    *out = fn_802A0DD4(2, &c, 0, lbl_80345A84[0], lbl_80345A88[0], lbl_80345A8C[0]);
+    *out = fn_802A0DD4(2, &c, 0, 1.0f, 5.0f, 1e+02f);
 }

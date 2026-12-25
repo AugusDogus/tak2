@@ -1,16 +1,16 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct O { S32 a, b, c, d, e, f, g, h; };
-extern "C" O* fn_802E7ECC(O* o)
-{
-    int z = 0;
-    o->b = z;
-    o->a = z;
-    o->c = z;
-    o->d = z;
-    o->f = z;
-    o->e = z;
-    o->h = z;
-    o->g = z;
-    return o;
+extern "C" void *fn_802E7ECC(void *arg0) {
+    void *a = arg0;
+    S32 *p;
+    PORT_F(S32, a, 4) = 0;
+    p = (S32*)((char*)a + 16);
+    PORT_F(S32, a, 0) = 0;
+    PORT_F(S32, a, 8) = 0;
+    PORT_F(S32, a, 12) = 0;
+    PORT_F(S32, p, 4) = 0;
+    PORT_F(S32, a, 16) = 0;
+    PORT_F(S32, p, 8) = 0;
+    PORT_F(S32, p, 12) = 0;
+    return arg0;
 }

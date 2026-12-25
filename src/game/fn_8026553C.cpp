@@ -1,16 +1,16 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-extern "C" { extern F32 lbl_80381D78[]; }
+extern "C" {
+extern char lbl_80381D78[];
+}
 // Clears the record.
-extern "C" void fn_8026553C(char* o)
-{
-    float k = lbl_80381D78[0];
-    int z = 0;
-    PORT_F(char, o, 0) = 0;
-    PORT_F(S32, o, 0x20) = z;
-    PORT_F(F32, o, 0x24) = k;
-    PORT_F(S32, o, 0x2c) = z;
-    PORT_F(S32, o, 0x28) = z;
-    PORT_F(F32, o, 0x34) = k;
-    PORT_F(F32, o, 0x30) = k;
+extern "C" void fn_8026553C(void *arg0) {
+    float f = *(F32*)lbl_80381D78;
+    PORT_F(S8, arg0, 0) = (signed char)0;
+    PORT_F(S32, arg0, 0x20) = 0;
+    PORT_F(F32, arg0, 0x24) = f;
+    PORT_F(S32, arg0, 0x2C) = 0;
+    PORT_F(F32, arg0, 0x34) = f;
+    PORT_F(S32, arg0, 0x28) = 0;
+    PORT_F(F32, arg0, 0x30) = f;
 }

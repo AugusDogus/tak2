@@ -1,30 +1,33 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-extern S32 lbl_804056A0;
-extern F32 lbl_8037B228[];
-extern F32 lbl_8037B22C[];
-extern const char lbl_8037B1DC[], lbl_8037B1E8[], lbl_8037B1F4[], lbl_8037B200[], lbl_8037B210[], lbl_8037B21C[];
-void fn_801C211C(int g, int id, int id2);
-void fn_801C2AE0(float f, int g, int id, const char* name, F32* out, int a, int b, int c, int d);
-void fn_801C239C(int g, int id);
+void fn_801C211C(void*, char*, char*);
+void fn_801C2AE0(float, void*, char*, const char*, void*, int, int, int, int);
+void fn_801C239C(void*, char*);
+extern GP(void) lbl_804056A0;
+typedef struct { char pad[8]; F32 f8; F32 f12; F32 f16; F32 f20; F32 f24; F32 f28; F32 f_32; } Self;
 }
 // Load the six channel values (names lbl_8037B1DC..) of id into +8..+0x1c, then scale them by the master value and square them into +0x24...
-extern "C" void fn_801CD538(char* o, int id)
-{
-    PORT_F(F32, o, 0x20) = lbl_8037B228[0];
-    fn_801C211C(lbl_804056A0, id, id);
-    fn_801C2AE0(lbl_8037B22C[0], lbl_804056A0, id, lbl_8037B1DC, (F32*)(o + 8), 0, 0, -1, 0);
-    fn_801C2AE0(lbl_8037B22C[0], lbl_804056A0, id, lbl_8037B1E8, (F32*)(o + 0xc), 0, 0, -1, 0);
-    fn_801C2AE0(lbl_8037B22C[0], lbl_804056A0, id, lbl_8037B1F4, (F32*)(o + 0x10), 0, 0, -1, 0);
-    fn_801C2AE0(lbl_8037B22C[0], lbl_804056A0, id, lbl_8037B200, (F32*)(o + 0x14), 0, 0, -1, 0);
-    fn_801C2AE0(lbl_8037B22C[0], lbl_804056A0, id, lbl_8037B210, (F32*)(o + 0x18), 0, 0, -1, 0);
-    fn_801C2AE0(lbl_8037B22C[0], lbl_804056A0, id, lbl_8037B21C, (F32*)(o + 0x1c), 0, 0, -1, 0);
-    fn_801C239C(lbl_804056A0, id);
-    F32* p = (F32*)(o + 0x24);
-    for (int i = 0; i < 6; i++) {
-        float v = p[-6] * PORT_F(F32, o, 8);
-        p[-6] = v;
-        p[0] = v * v;
-        p++;
+extern "C" void fn_801CD538(Self *self, char *file) {
+    F32 *d;
+    float v;
+    float w;
+    int i;
+    self->f_32 = -0.1f;
+    fn_801C211C(lbl_804056A0, file, file);
+    fn_801C2AE0(1.0f, lbl_804056A0, file, "LODScale", &self->f8, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, file, "ONCAMERA", &self->f12, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, file, "NEARCAMERA", &self->f16, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, file, "MEDIUMCAMERA", &self->f20, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, file, "FARCAMERA", &self->f24, 0, 0, -1, 0);
+    fn_801C2AE0(1.0f, lbl_804056A0, file, "OFFCAMERA", &self->f28, 0, 0, -1, 0);
+    fn_801C239C(lbl_804056A0, file);
+    d = (F32*)((char*)self + 36);
+    for (i = 0; i < 6; i++) {
+        v = d[-6] * self->f8;
+        w = v * v;
+        d[-6] = v;
+        d[0] = w;
+        d++;
     }
 }

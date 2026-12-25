@@ -1,43 +1,115 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-struct Mtx44;
-extern "C" Mtx44* fn_802C137C(Mtx44*, const Mtx44*);   // copy
-struct Mtx44 {
-    F32 m[4][4];
-    Mtx44() {}
-    Mtx44(const Mtx44& o) { fn_802C137C(this, &o); }
-
-};
-struct MStack { S32 x0; GP(Mtx44) top; S32 x8; GP(S32) aux; S32 x10; S32 depth; };   // 0x18
 extern "C" {
-extern MStack lbl_803DAF58[];
-extern S32 lbl_804058D8;                 // current stack
-void fn_802BA304(void);                  // current matrix changed
-}
-static inline Mtx44 Mul(const Mtx44& a, const Mtx44& b)
-{
-    Mtx44 r;
-    r.m[0][0] = a.m[0][0] * b.m[0][0] + a.m[0][1] * b.m[1][0] + a.m[0][2] * b.m[2][0] + a.m[0][3] * b.m[3][0];
-    r.m[0][1] = a.m[0][0] * b.m[0][1] + a.m[0][1] * b.m[1][1] + a.m[0][2] * b.m[2][1] + a.m[0][3] * b.m[3][1];
-    r.m[0][2] = a.m[0][0] * b.m[0][2] + a.m[0][1] * b.m[1][2] + a.m[0][2] * b.m[2][2] + a.m[0][3] * b.m[3][2];
-    r.m[0][3] = a.m[0][0] * b.m[0][3] + a.m[0][1] * b.m[1][3] + a.m[0][2] * b.m[2][3] + a.m[0][3] * b.m[3][3];
-    r.m[1][0] = a.m[1][0] * b.m[0][0] + a.m[1][1] * b.m[1][0] + a.m[1][2] * b.m[2][0] + a.m[1][3] * b.m[3][0];
-    r.m[1][1] = a.m[1][0] * b.m[0][1] + a.m[1][1] * b.m[1][1] + a.m[1][2] * b.m[2][1] + a.m[1][3] * b.m[3][1];
-    r.m[1][2] = a.m[1][0] * b.m[0][2] + a.m[1][1] * b.m[1][2] + a.m[1][2] * b.m[2][2] + a.m[1][3] * b.m[3][2];
-    r.m[1][3] = a.m[1][0] * b.m[0][3] + a.m[1][1] * b.m[1][3] + a.m[1][2] * b.m[2][3] + a.m[1][3] * b.m[3][3];
-    r.m[2][0] = a.m[2][0] * b.m[0][0] + a.m[2][1] * b.m[1][0] + a.m[2][2] * b.m[2][0] + a.m[2][3] * b.m[3][0];
-    r.m[2][1] = a.m[2][0] * b.m[0][1] + a.m[2][1] * b.m[1][1] + a.m[2][2] * b.m[2][1] + a.m[2][3] * b.m[3][1];
-    r.m[2][2] = a.m[2][0] * b.m[0][2] + a.m[2][1] * b.m[1][2] + a.m[2][2] * b.m[2][2] + a.m[2][3] * b.m[3][2];
-    r.m[2][3] = a.m[2][0] * b.m[0][3] + a.m[2][1] * b.m[1][3] + a.m[2][2] * b.m[2][3] + a.m[2][3] * b.m[3][3];
-    r.m[3][0] = a.m[3][0] * b.m[0][0] + a.m[3][1] * b.m[1][0] + a.m[3][2] * b.m[2][0] + a.m[3][3] * b.m[3][0];
-    r.m[3][1] = a.m[3][0] * b.m[0][1] + a.m[3][1] * b.m[1][1] + a.m[3][2] * b.m[2][1] + a.m[3][3] * b.m[3][1];
-    r.m[3][2] = a.m[3][0] * b.m[0][2] + a.m[3][1] * b.m[1][2] + a.m[3][2] * b.m[2][2] + a.m[3][3] * b.m[3][2];
-    r.m[3][3] = a.m[3][0] * b.m[0][3] + a.m[3][1] * b.m[1][3] + a.m[3][2] * b.m[2][3] + a.m[3][3] * b.m[3][3];
-    return r;
+typedef struct Mat4 {
+    F32 m[16];
+} Mat4;
+void *fn_802C137C(void*, void*);
+void fn_802BA304(void);
+extern S32 lbl_803DAF58[];
+extern S32 lbl_804058D8;
 }
 // Multiply the current stack's top by m (top = m * top).
-extern "C" void fn_802B97D8(Mtx44* m)
-{
-    Mtx44 t = Mul(*m, *lbl_803DAF58[lbl_804058D8].top);
-    *lbl_803DAF58[lbl_804058D8].top = t;
+extern "C" void fn_802B97D8(F32 *arg0) {
+    Mat4 a;
+    Mat4 b;
+    Mat4 c;
+    S32 *base;
+    S32 *f4;
+    F32 *top;
+    int idx;
+    F32 *ap;
+    float t0;
+    float t1;
+    float t2;
+    float t3;
+    float t4;
+    float t5;
+    float t6;
+    float t7;
+    float t8;
+    float t9;
+    float t10;
+    float t11;
+    float t12;
+    float t13;
+    float t14;
+    float t15;
+    float a0;
+    float a1;
+    float a2;
+    float a3;
+    base = lbl_803DAF58;
+    idx = lbl_804058D8 * 24;
+    f4 = (S32*)((char*)base + 4);
+    top = PORT_F(GP(F32), f4, idx);
+    t0 = top[0];
+    t1 = top[1];
+    t2 = top[2];
+    t3 = top[3];
+    t4 = top[4];
+    t5 = top[5];
+    t6 = top[6];
+    t7 = top[7];
+    t8 = top[8];
+    t9 = top[9];
+    t10 = top[10];
+    t11 = top[11];
+    t12 = top[12];
+    t13 = top[13];
+    t14 = top[14];
+    t15 = top[15];
+    a1 = arg0[1];
+    a0 = arg0[0];
+    a2 = arg0[2];
+    a3 = arg0[3];
+    c.m[0] = a0 * t0 + a1 * t4 + a2 * t8 + a3 * t12;
+    c.m[1] = a0 * t1 + a1 * t5 + a2 * t9 + a3 * t13;
+    c.m[2] = a0 * t2 + a1 * t6 + a2 * t10 + a3 * t14;
+    c.m[3] = a0 * t3 + a1 * t7 + a2 * t11 + a3 * t15;
+    a1 = arg0[5];
+    a0 = arg0[4];
+    a2 = arg0[6];
+    a3 = arg0[7];
+    c.m[4] = a0 * t0 + a1 * t4 + a2 * t8 + a3 * t12;
+    c.m[5] = a0 * t1 + a1 * t5 + a2 * t9 + a3 * t13;
+    c.m[6] = a0 * t2 + a1 * t6 + a2 * t10 + a3 * t14;
+    c.m[7] = a0 * t3 + a1 * t7 + a2 * t11 + a3 * t15;
+    a1 = arg0[9];
+    a0 = arg0[8];
+    a2 = arg0[10];
+    a3 = arg0[11];
+    c.m[8] = a0 * t0 + a1 * t4 + a2 * t8 + a3 * t12;
+    c.m[9] = a0 * t1 + a1 * t5 + a2 * t9 + a3 * t13;
+    c.m[10] = a0 * t2 + a1 * t6 + a2 * t10 + a3 * t14;
+    c.m[11] = a0 * t3 + a1 * t7 + a2 * t11 + a3 * t15;
+    a1 = arg0[13];
+    a0 = arg0[12];
+    a2 = arg0[14];
+    a3 = arg0[15];
+    c.m[12] = a0 * t0 + a1 * t4 + a2 * t8 + a3 * t12;
+    c.m[13] = a0 * t1 + a1 * t5 + a2 * t9 + a3 * t13;
+    c.m[14] = a0 * t2 + a1 * t6 + a2 * t10 + a3 * t14;
+    c.m[15] = a0 * t3 + a1 * t7 + a2 * t11 + a3 * t15;
+    fn_802C137C(&b, &c);
+    a = b;
+    ap = a.m;
+    top = PORT_F(GP(F32), f4, idx);
+    top[0] = a.m[0];
+    top[1] = ap[1];
+    top[2] = ap[2];
+    top[3] = ap[3];
+    top[4] = ap[4];
+    top[5] = ap[5];
+    top[6] = ap[6];
+    top[7] = ap[7];
+    top[8] = ap[8];
+    top[9] = ap[9];
+    top[10] = ap[10];
+    top[11] = ap[11];
+    top[12] = ap[12];
+    top[13] = ap[13];
+    top[14] = ap[14];
+    top[15] = ap[15];
     fn_802BA304();
 }

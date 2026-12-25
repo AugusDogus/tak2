@@ -1,14 +1,30 @@
-// ppcdiff-coverage: the uncovered instructions are the walk quirk (n ? n->next : head) fallback, dead inside the loop where n != 0
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct N { S32 k; char a[0x10]; GP(N) next; };
-extern "C" { extern GP(N) lbl_80405778; }
-extern "C" int fn_802A5CE4(int k)
-{
-    N* h = lbl_80405778;
-    for (N* n = h->next; n; n = n ? n->next : h->next)
-        if (n->k == k) return 1;
+extern "C" {
+typedef struct Node {
+    GP(void) f0;
+    char pad[16];
+    GP(struct Node) f20;
+    char pad2[20];
+    GP(struct Node) f44;
+} Node;
+extern GP(Node) lbl_80405778;
+}
+extern "C" int fn_802A5CE4(void *arg) {
+    Node *n = lbl_80405778;
+    Node *g = n;
+    n = n->f20;
+    while (n != 0) {
+        if (n->f0 == arg) {
+            return 1;
+        }
+        if (n != 0) {
+            n = n->f20;
+        } else {
+            n = g->f20;
+        }
+    }
     return 0;
 }

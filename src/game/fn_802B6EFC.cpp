@@ -1,9 +1,8 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct O { F32 f0, f4, f8, fc, f10, f14; S32 i18; char a[0x6c]; S32 i88; };
-extern "C" { void fn_802706B4(void* p, int a, float b, float c, float d, float e, float f, float g); }
-extern "C" void fn_802B6EFC(O* o)
+extern "C" int fn_802706B4(void*, float, float, int, float, float, float, float);
+extern "C" void fn_802B6EFC(char* v)
 {
-    o->i88 = 0;
-    fn_802706B4((char*)o + 0x8c, o->i18, o->f0, o->f4, o->f10, o->f14, o->f8, o->fc);
+    PORT_F(S32, v, 0x88) = 0;
+    fn_802706B4(v + 0x8c, PORT_F(F32, v, 0), PORT_F(F32, v, 4), PORT_F(S32, v, 0x18), PORT_F(F32, v, 0x10), PORT_F(F32, v, 0x14), PORT_F(F32, v, 8), PORT_F(F32, v, 0xc));
 }

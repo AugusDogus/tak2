@@ -1,35 +1,32 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-extern char lbl_8037F724[];
-char* fn_80274F60(int kind, const char* s, char* r, S32* size);
-void* fn_801BB8D8(unsigned n);   // operator new
-char* fn_802306E0(void* mem, int a, char* r, char* p);
+U32* fn_80274F60(int, const char*, void*, S32*);
+void* fn_801BB8D8(unsigned int);
+void* fn_802306E0(void*, int, U32*, U32*);
 }
-static inline unsigned Bswap(unsigned v)
+static inline U32 Swap(U32 in)
 {
-    unsigned a;
-    unsigned r;
-    unsigned char* pa = (unsigned char*)&a;
-    unsigned char* pr = (unsigned char*)&r;
-    a = v;
-    pr[0] = pa[3];
-    pr[1] = pa[2];
-    pr[2] = pa[1];
-    pr[3] = pa[0];
-    return r;
+    U32 out;
+    char* i = (char*)&in;
+    char* o = (char*)&out;
+    o[0] = i[3];
+    o[1] = i[2];
+    o[2] = i[1];
+    o[3] = i[0];
+    return out;
 }
+static inline void SwapAt(U32* p) { *p = Swap(*p); }
 // Loads the named resource, byte-swaps its header and 32 size words and builds the slot object from it.
-extern "C" char* fn_802304E4(char* name, int a)
+extern "C" void* fn_802304E4(void* file, int arg)
 {
-    int size;
-    char* r = fn_80274F60(0x281, lbl_8037F724, name, &size);
-    if (!r || !size) return 0;
-    char* tab = r + 0xa0;
-    PORT_F(U32, r, 0) = Bswap(PORT_F(U32, r, 0));
-    U32* q = (U32*)(r + 4);
-    for (int i = 0; i < 32; i++) {
-        *q = Bswap(*q);
-        q++;
-    }
-    return fn_802306E0(fn_801BB8D8(0x110), a, r, tab);
+    S32 size;
+    U32* data = fn_80274F60(641, "1000", file, &size);
+    if (data == 0) return 0;
+    if (size == 0) return 0;
+    U32* body = data + 40;
+    data[0] = Swap(data[0]);
+    for (int i = 0; i < 32; i++)
+        SwapAt(&data[1 + i]);
+    return fn_802306E0(fn_801BB8D8(272), arg, data, body);
 }

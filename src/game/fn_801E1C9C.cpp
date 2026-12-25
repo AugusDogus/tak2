@@ -1,20 +1,34 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-struct Gl;
 extern "C" {
-extern GP(Gl) lbl_80405778;
-extern char lbl_803C5D1C[];
-void fn_80202124(char* p);   // r3 = the node's object (PORT proto_asm 2026-10-06)
+extern S32 lbl_803C5D1C[];
+extern GP(void) lbl_80405778;
+void fn_80202124(void*);
 }
-struct Nd { GP(char) obj; char pad[0x10]; GP(Nd) next; };
-struct Gl { char pad[0x14]; GP(Nd) head; };
 // Clears the count, then walks the list calling fn_80202124 for each node whose first word matches the mask test.
-extern "C" void fn_801E1C9C(char* o)
-{
-    PORT_F(S32, o, 0) = 0;
-    Nd* n = lbl_80405778->head;
-    if (n) do {
-        if ((PORT_F(S32, n->obj, 0) & PORT_F(S32, lbl_803C5D1C, 4)) == PORT_F(S32, lbl_803C5D1C, 0))
-            fn_80202124(n->obj);
-        n = n ? n->next : lbl_80405778->head;
-    } while (n);
+extern "C" void fn_801E1C9C(S32 *arg0) {
+    void *head;
+    void *node;
+    void *obj;
+    head = lbl_80405778;
+    *arg0 = 0;
+    node = PORT_F(GP(void), head, 20);
+    if (node == 0) {
+        return;
+    }
+    do {
+        obj = PORT_F(GP(void), node, 0);
+        if ((*(S32*)obj & lbl_803C5D1C[1]) == lbl_803C5D1C[0]) {
+            fn_80202124(obj);
+        }
+        {
+            void *list;
+            list = lbl_80405778;
+            if (node != 0) {
+                node = PORT_F(GP(void), node, 20);
+            } else {
+                node = PORT_F(GP(void), list, 20);
+            }
+        }
+    } while (node != 0);
 }

@@ -1,23 +1,25 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct B {
-    char d[0x10];
-    VS8(f0)
-    VS8(f1)
-    VS8(f2)
-    VS3(f3)
-    virtual void s27(int a, int b, int c);
-};
-struct A {
-    char d[0x10];
-    VS8(f0)
-    VS8(f1)
-    VS3(f2)
-    virtual B* s19();
-};
-extern "C" B* fn_802C96DC(A* o, int u, int a, int b, int c)
-{
-    B* bb = o->s19();
-    if (bb) bb->s27(a, b, c);
-    return bb;
+extern "C" {
+typedef struct {
+    char pad[0xA0];
+    S16 adjust;
+    S16 unused;
+    GP(void) fn;
+} MenuVT;
+typedef struct {
+    char pad[0xE0];
+    S16 adjust;
+    S16 unused;
+    GP(void) fn;
+} ItemVT2;
+}
+extern "C" void *fn_802C96DC(void *arg0, void *arg1, void *a, void *b, void *c) {
+    MenuVT *vt = PORT_F(GP(MenuVT), arg0, 0x10);
+    void *item = ((void *(*)(void*, void*))vt->fn)((char*)arg0 + vt->adjust, arg1);
+    if (item != 0) {
+        ItemVT2 *vt2 = PORT_F(GP(ItemVT2), item, 0x10);
+        ((void (*)(void*, void*, void*, void*))vt2->fn)((char*)item + vt2->adjust, a, b, c);
+    }
+    return item;
 }

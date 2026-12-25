@@ -1,45 +1,51 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
 extern "C" {
-void fn_80191044(char*, char*, int);
+unsigned int fn_801BB95C(unsigned int);
+char *fn_80191044(char*, char*, unsigned int);
+typedef struct Row { GP(char) name; S32 f4; S32 f8; S32 fC; } Row;
+typedef struct ST { S32 count; GP(void) vt; S32 f8; GP(Row) rows; S32 maxlen; } ST;
+#define RP(s) ((Row*)(s->count * 16 + (int)s->rows))
 }
-extern "C" int fn_80257258(char* t, char* src, int len, int flag, int mode)
-{
-    F(char*, F(char*, t, 0xc), F(int, t, 0) * 16) = new char[len + 1];
-    if (F(char*, F(char*, t, 0xc), F(int, t, 0) * 16) == 0)
+extern "C" int fn_80257258(ST *s, char *name, unsigned int len, int flag, int mode) {
+    char *dst;
+    int off;
+    int base;
+    base = (int)s->rows;
+    off = s->count * 16;
+    *(GP(char)*)(off + base) = (char*)fn_801BB95C(len + 1);
+    dst = RP(s)->name;
+    if (dst == 0) {
         return 0;
-    fn_80191044(F(char*, F(char*, t, 0xc), F(int, t, 0) * 16), src, len);
-    F(char, F(char*, F(char*, t, 0xc), F(int, t, 0) * 16), len) = 0;
-    if (len > F(int, t, 0x10))
-        F(int, t, 0x10) = len;
-    {
-        int i, v;
-        if (flag) {
-            i = F(int, t, 0);
-            v = 0;
-        } else {
-            i = F(int, t, 0);
-            v = 1;
-        }
-        F(int, F(char*, t, 0xc), i * 16 + 4) = v;
+    }
+    fn_80191044(dst, name, len);
+    RP(s)->name[len] = 0;
+    if ((int)len > s->maxlen) {
+        s->maxlen = len;
+    }
+    if (flag != 0) {
+        RP(s)->f4 = 0;
+    } else {
+        RP(s)->f4 = 1;
     }
     switch (mode) {
     case 0:
-        F(int, F(char*, t, 0xc), F(int, t, 0) * 16 + 8) = mode;
-        F(int, F(char*, t, 0xc), F(int, t, 0) * 16 + 12) = 1;
+        RP(s)->f8 = mode;
+        RP(s)->fC = 1;
         break;
     case 1:
-        F(int, F(char*, t, 0xc), F(int, t, 0) * 16 + 8) = mode;
-        F(int, F(char*, t, 0xc), F(int, t, 0) * 16 + 12) = mode;
+        RP(s)->f8 = mode;
+        RP(s)->fC = mode;
         break;
     case 2:
-        F(int, F(char*, t, 0xc), F(int, t, 0) * 16 + 8) = flag ^ 1;
-        F(int, F(char*, t, 0xc), F(int, t, 0) * 16 + 12) = 0;
+        RP(s)->f8 = flag ^ 1;
+        RP(s)->fC = 0;
         break;
     }
-    if (F(int, F(char*, t, 0xc), F(int, t, 0) * 16 + 8))
-        F(int, t, 8)++;
-    F(int, t, 0)++;
+    if (RP(s)->f8 != 0) {
+        s->f8 = s->f8 + 1;
+    }
+    s->count = s->count + 1;
     return 1;
 }

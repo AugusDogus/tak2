@@ -1,8 +1,26 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct V { char pad[0xc]; VS5(a) virtual int F(int); };
-struct A { S32 v[8]; S32& operator[](int i) { return v[i]; } };
-struct P { V v; char pad[0x6c - sizeof(V)]; A a; };
-extern "C" int fn_80317774(int, S32*, S32*);
-extern "C" int fn_801AE11C(P*, int);
-extern "C" void fn_801AE010(P* p, int i, S32* o1, S32* o2) { S32 x, y; int r = fn_80317774(i, &x, &y); *o1 = y; V* pv = &p->v; *o2 = pv->F(x); p->a[i] = fn_801AE11C(p, r); }
+extern "C" {
+typedef struct {
+    char pad[0xC];
+    GP(char) owner;
+    char pad2[0x64 - 0x10];
+    S32 cardId;
+    S32 pad3;
+    S32 results[2];
+} MemoryCard;
+int fn_80317774(int, S32*, S32*);
+int fn_801AE11C(MemoryCard*, int);
+}
+extern "C" int fn_801AE010(MemoryCard* self, int slot, S32* outA, S32* outB)
+{
+    S32 b;
+    S32 a;
+    int r = fn_80317774(slot, &a, &b);
+    *outA = b;
+    char* vt = self->owner;
+    *outB = PORT_FNAT(int, (void*, int), vt, 0x34)((char*)self + PORT_F(S16, vt, 0x30), a);
+    int res = fn_801AE11C(self, r);
+    self->results[slot] = res;
+    return res;
+}

@@ -1,6 +1,11 @@
-extern "C" { extern int lbl_80405668; void fn_801BCCA8(int, const char*, int); }
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+extern "C" {
+int fn_801BCCA8(int, const char*, int);
+extern S32 lbl_80405668;
+}
 // Register the profiler categories.
-extern "C" void fn_801BC8D4() {
+extern "C" void fn_801BC8D4(void) {
     lbl_80405668 = 0;
     fn_801BCCA8(0, "Entire loop", 1);
     fn_801BCCA8(1, "Render Async", 0);
@@ -12,12 +17,12 @@ extern "C" void fn_801BC8D4() {
     fn_801BCCA8(7, "Walk scene tree", 0);
     fn_801BCCA8(8, "Render buckets", 0);
     fn_801BCCA8(9, "Render shadows", 0);
-    fn_801BCCA8(10, "Create shadows", 0);
-    fn_801BCCA8(11, "Master list", 0);
-    fn_801BCCA8(12, "Copy bones", 0);
-    fn_801BCCA8(13, "Motion Processing", 0);
-    fn_801BCCA8(14, "Script Processing", 0);
-    fn_801BCCA8(15, "Animated height fields", 0);
-    fn_801BCCA8(16, "File load", 0);
-    fn_801BCCA8(17, "DBL parse", 0);
+    fn_801BCCA8(0xA, "Create shadows", 0);
+    fn_801BCCA8(0xB, "Master list", 0);
+    fn_801BCCA8(0xC, "Copy bones", 0);
+    fn_801BCCA8(0xD, "Motion Processing", 0);
+    fn_801BCCA8(0xE, "Script Processing", 0);
+    fn_801BCCA8(0xF, "Animated height fields", 0);
+    fn_801BCCA8(0x10, "File load", 0);
+    fn_801BCCA8(0x11, "DBL parse", 0);
 }

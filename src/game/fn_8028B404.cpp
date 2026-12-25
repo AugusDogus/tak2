@@ -1,28 +1,48 @@
+// Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-#include "game/vtab.h"
-struct V { F32 x, y, z; };
-struct W { S32 x, y, z; };
-struct G { char a[0x54]; GP(char) cur; S32 st; W pos; char b[0x8]; V tgt; char c[0x10]; S32 flag; };
 extern "C" {
-extern G lbl_803D6224;
-void fn_8029DBD0(void* p);
-void fn_8029DC20(void* p);
+void fn_8029DBD0(void *light);
+void fn_8029DC20(void *light);
+extern S32 lbl_803D6280[];
+typedef struct { S32 f0; S32 f4; S32 f8; } InArgs;
+typedef struct {
+    char pad_0[84];
+    GP(void) light;
+    S32 mode;
+    char pad_5C[20];
+    F32 dx;
+    F32 dy;
+    F32 dz;
+    char pad_7C[16];
+    S32 flag;
+} LightD;
 }
 // Sets the target pose (position a, direction b) and switches the current pointer to the pose block.
-extern "C" void fn_8028B404(W* a, V* b)
-{
-    G* g = &lbl_803D6224;
-    g->pos = *a;
-    char* old = g->cur;
-    char* nw = (char*)&g->pos - 4;
-    g->tgt.x = b->x;
-    g->tgt.y = b->y;
-    g->st = 5;
-    g->tgt.z = b->z;
-    g->flag = 1;
-    g->cur = nw;
-    if (old != nw) {
-        if (old) fn_8029DBD0(old);
-        if (g->cur) fn_8029DC20(g->cur);
+extern "C" void fn_8028B404(void *a0, F32 *dir) {
+    InArgs *a = (InArgs*)a0;
+    S32 *base = lbl_803D6280;
+    LightD *L = (LightD*)((char*)base - 92);
+    void *old = L->light;
+    void *newL = (void*)&base[-1];
+    int f0 = a->f0;
+    int f4 = a->f4;
+    int f8 = a->f8;
+    base[0] = f0;
+    base[2] = f8;
+    base[1] = f4;
+    L->dx = dir[0];
+    L->dy = dir[1];
+    L->dz = dir[2];
+    L->mode = 5;
+    L->flag = 1;
+    L->light = newL;
+    if (old == newL)
+        return;
+    if (old != 0)
+        fn_8029DBD0(old);
+    {
+        void *new2 = L->light;
+        if (new2 != 0)
+            fn_8029DC20(new2);
     }
 }

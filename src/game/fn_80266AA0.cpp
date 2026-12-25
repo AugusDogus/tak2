@@ -1,53 +1,59 @@
-#include "port/types.h"
-#include "game/vtab.h"
-struct OB { char pad[4]; VS4(a) virtual int S4(); };
-struct Ob : OB { char pad2[0x60 - 8]; F32 f60; GP(Ob) p64; char pad3[0x78 - 0x68]; char sub78[4]; };
-struct O {
-    char pad[0xb0];
-    GP(void) pb0;
-    char pad1[4];
-    GP(GP(Ob)) pb8;
-    S32 ibc;
-    S32 ic0;
-    F32 fc4;
-    char pad2[0xd0 - 0xc8];
-    char subd0[4];
-};
-extern "C" {
-void* fn_802C4FC8(void*);
-void fn_80266BC4(O*, void*);
-int fn_802C502C(void*, int, int, int, int);
-float fn_80265804(Ob*, int);              // returns the weight passed on to fn_80266C28
-void fn_80266C28(O*, void*, float);
-void fn_80264DF0(char*, char*);
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=3 PPC_RET=fn_802C4FC8=0x92600000,fn_802C502C=2 PPC_RETSEQ=V@93000028=1/1 PPC_POKE=0x920000b0=0x92100000,0x920000b8=0x92200000,0x920000bc=5,0x920000c0=0x77,0x920000c4=0x3f000000,0x92200000=0x92300000,0x92300004=0x92400000,0x92300060=0x40000000,0x92300064=0x92500000,0x9230003c=0xff800000,0x92200004=0x92301000,0x92301004=0x92400000,0x92301060=0x3f800000,0x92301064=0x92500100,0x9230103c=0x00000000,0x92400028=0,0x9240002c=0x93000028
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=3 PPC_RET=fn_802C4FC8=0x92600000,fn_802C502C=2 PPC_RETSEQ=V@93000028=1/1 PPC_POKE=0x920000b0=0x92100000,0x920000b8=0x92200000,0x920000bc=5,0x920000c0=0x77,0x920000c4=0x3f000000,0x92200000=0x92300000,0x92300004=0x92400000,0x92300060=0x3f800000,0x92300064=0x92500000,0x9230003c=0x00000000,0x92200004=0x92301000,0x92301004=0x92400000,0x92301060=0x40000000,0x92301064=0x92500100,0x9230103c=0xff800000,0x92400028=0,0x9240002c=0x93000028
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=3 PPC_RET=fn_802C4FC8=0x92600000,fn_802C502C=3 PPC_RETSEQ=V@93000028=1/0/1 PPC_POKE=0x920000b0=0x92100000,0x920000b8=0x92200000,0x920000bc=5,0x920000c0=0x77,0x920000c4=0x3f000000,0x92200000=0x92300000,0x92300004=0x92400000,0x92300060=0x40400000,0x92300064=0x92500000,0x9230003c=0xff400000,0x92200004=0x92301000,0x92301004=0x92400000,0x92301060=0x3f000000,0x92301064=0x92500100,0x9230103c=0x00800000,0x92200008=0x92302000,0x92302004=0x92400000,0x92302060=0x40000000,0x92302064=0x92500200,0x9230203c=0xff800000,0x92400028=0,0x9240002c=0x93000028
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=3 PPC_RET=fn_802C4FC8=0x92600000,fn_802C502C=2 PPC_RETSEQ=V@93000028=0/0 PPC_POKE=0x920000b0=0x92100000,0x920000b8=0x92200000,0x920000bc=5,0x920000c0=0x77,0x920000c4=0x3f000000,0x92200000=0x92300000,0x92300004=0x92400000,0x92300060=0x3f800000,0x92300064=0x92500000,0x9230003c=0x00000000,0x92200004=0x92301000,0x92301004=0x92400000,0x92301060=0x40000000,0x92301064=0x92500100,0x9230103c=0xff800000,0x92400028=0,0x9240002c=0x93000028
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=3 PPC_RET=fn_802C4FC8=0x92600000,fn_802C502C=0 PPC_RETSEQ=V@93000028= PPC_POKE=0x920000b0=0x92100000,0x920000b8=0x92200000,0x920000bc=5,0x920000c0=0x77,0x920000c4=0x3f000000,0x92400028=0,0x9240002c=0x93000028
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=3 PPC_RET=fn_802C4FC8=0x92600000,fn_802C502C=2 PPC_RETSEQ=V@93000028=1/1 PPC_POKE=0x920000b0=0x0,0x920000b8=0x92200000,0x920000bc=5,0x920000c0=0x77,0x920000c4=0x3f000000,0x92200000=0x92300000,0x92300004=0x92400000,0x92300060=0x3f800000,0x92300064=0x92500000,0x9230003c=0x00000000,0x92200004=0x92301000,0x92301004=0x92400000,0x92301060=0x3f800000,0x92301064=0x92500100,0x9230103c=0x00000000,0x92400028=0,0x9240002c=0x93000028
-// ppcdiff-plain: off random candidate counts never finish (step limit); the steered runs build the candidate array
-extern "C" void fn_80266AA0(O* o, int a) {
-    Ob* best = 0;
-    if (o->pb0 && fn_802C4FC8(o->pb0)) {
-        fn_80266BC4(o, fn_802C4FC8(o->pb0));
-        if (o->pb8) {
-            int n = fn_802C502C(o->pb0, a, (int)o->pb8, o->ibc, 0);
-            for (int i = 0; i < n; i++) {
-                Ob* c = o->pb8[i];
-                if (c->S4()) {
-                    if (!best || c->f60 < best->f60) best = c;
-                }
-            }
-        }
+// Source adapted from dbzsagas-decomp (CC0)
+#include "port/types.h"
+extern "C" {
+struct EnvZone { char pad[0x60]; F32 priority; S32 env; char pad2[0x10]; char sound[4]; };
+struct Zone { S32 f0; GP(char) vt; };
+struct EnvPlayer {
+    char pad[0xb0];
+    S32 tree, b4;
+    GP(GP(EnvZone)) zones;
+    S32 maxZones, env;
+    F32 volume;
+    char pad2[8];
+    char emitter[4];
+};
+void fn_80266BC4(EnvPlayer*, int);
+void fn_80266C28(EnvPlayer*, int, float);
+void fn_80264DF0(void*, void*);
+int fn_802C4FC8(int);
+int fn_802C502C(int, int, GP(EnvZone)*, int, int);
+float fn_80265804(EnvZone*, int);
+}
+static inline int IsActive(EnvZone* z)
+{
+    char* vt = PORT_F(GP(char), z, 4);
+    return PORT_FNAT(int, (void*), vt, 0x2c)((char*)z + PORT_F(S16, vt, 0x28));
+}
+static inline void UseDefault(EnvPlayer* p) { fn_80266C28(p, p->env, p->volume); }
+// Plays the active zone with the lowest priority value at the position, or the default environment when there is none.
+extern "C" void fn_80266AA0(EnvPlayer* p, int pos)
+{
+    if (p->tree == 0 || fn_802C4FC8(p->tree) == 0) {
+        UseDefault(p);
+        return;
     }
-    if (!best) {
-        fn_80266C28(o, (void*)o->ic0, o->fc4);
-    } else {
-        Ob* r = best->p64;
-        float w = fn_80265804(best, a);
-        fn_80266C28(o, r, w);
-        fn_80264DF0(o->subd0, best->sub78);
+    fn_80266BC4(p, fn_802C4FC8(p->tree));
+    if (p->zones == 0) {
+        UseDefault(p);
+        return;
     }
+    EnvZone* best = 0;
+    int n = fn_802C502C(p->tree, pos, p->zones, p->maxZones, 0);
+    for (int i = 0; i < n; i++) {
+        EnvZone* z = p->zones[i];
+        if (IsActive(z) && (best == 0 || !(z->priority >= best->priority)))
+            best = z;
+    }
+    if (best == 0) {
+        UseDefault(p);
+        return;
+    }
+    fn_80266C28(p, best->env, fn_80265804(best, pos));
+    fn_80264DF0(p->emitter, best->sound);
 }
