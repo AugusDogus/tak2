@@ -1,47 +1,61 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern const F32 lbl_8038A7DC[];
-extern const F32 lbl_8038A7E0[];
-extern const F32 lbl_8038A7E4[];
 int fn_80237A84(float);
 int fn_80237AB8(int, int, int);
 }
-extern "C" void fn_802FAD08(char* ray, Vec3f* B, Vec3f* A, Vec3f* C, Vec3f* outP, F32* outT)
+struct Segment { Vec3f a, b; };
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline float Dot(const Vec3f& u, const Vec3f& w) { return (u * w).Ref().Sum(); }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
 {
-    Vec3f e1(B->x - A->x, B->y - A->y, B->z - A->z);
-    Vec3f e2(C->x - A->x, C->y - A->y, C->z - A->z);
-    Vec3f N(e2.y * e1.z - e1.y * e2.z, e1.x * e2.z - e2.x * e1.z, e2.x * e1.y - e1.x * e2.y);
-    float len = N.Length();
-    if (!IsZero(len, lbl_8038A7DC[0])) {
-        float inv = lbl_8038A7DC[0] / len;
-        N = N * inv;
-    }
-    Vec3f S = F(Vec3f, ray, 0);
-    Vec3f d(F(float, ray, 0xc) - S.x, F(float, ray, 0x10) - S.y, F(float, ray, 0x14) - S.z);
-    Vec3f dn(d.x * N.x, d.y * N.y, d.z * N.z);
-    float denom = dn.x + dn.y + dn.z;
-    int hit = 0;
-    float t = 0;
-    Vec3f P;
-    if (!(__builtin_fabs(denom) < lbl_8038A7E0[0])) {
-        Vec3f w(B->x - S.x, B->y - S.y, B->z - S.z);
-        Vec3f wn(w.x * N.x, w.y * N.y, w.z * N.z);
-        t = (wn.x + wn.y + wn.z) / denom;
-        if (!(t < lbl_8038A7E4[0]) && (t < lbl_8038A7DC[0] || t == lbl_8038A7DC[0])) {
-            Vec3f ds(d.x * t, d.y * t, d.z * t);
-            P = Vec3f(S.x + ds.x, S.y + ds.y, S.z + ds.z);
-            hit = 1;
-        }
-    }
-    if (hit && t < *outT) {
-        int s1 = fn_80237A84((A->x - B->x) * (P.z - A->z) - (A->z - B->z) * (P.x - A->x));
-        int s2 = fn_80237A84((C->x - A->x) * (P.z - C->z) - (C->z - A->z) * (P.x - C->x));
-        int s3 = fn_80237A84((B->x - C->x) * (P.z - B->z) - (B->z - C->z) * (P.x - B->x));
-        if (fn_80237AB8(s1, s2, s3)) {
-            *outT = t;
-            *outP = P;
-        }
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f r;
+    SetCross(r, a, b);
+    return r;
+}
+static inline Vec3f Normal(const Vec3f& a, const Vec3f& b, const Vec3f& c)
+{
+    Vec3f n = Cross(c - b, a - b);
+    Self(n).Normalize();
+    return n;
+}
+static inline bool HitPlane(const Segment* s, const Vec3f& a, const Vec3f& n, float* t, Vec3f* p)
+{
+    Vec3f d = s->b - s->a;
+    float k = Dot(d.Ref(), n);
+    if (__builtin_fabsf(k) < 1e-7f) return false;
+    *t = Dot(a - s->a, n) / k;
+    if (*t < 0.0f || *t > 1.0f) return false;
+    *p = s->a + d.Ref() * *t;
+    return true;
+}
+static inline int Side(float bx, float by, float x, float y, float ax, float ay)
+{
+    float ex = bx - ax, ey = by - ay, dx = x - bx, dy = y - by;
+    return fn_80237A84(ex * dy - ey * dx);
+}
+static inline int InXZ(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec3f& p)
+{
+    int s0 = Side(b.x, b.z, p.x, p.z, a.x, a.z);
+    int s1 = Side(c.x, c.z, p.x, p.z, b.x, b.z);
+    int s2 = Side(a.x, a.z, p.x, p.z, c.x, c.z);
+    return fn_80237AB8(s0, s1, s2);
+}
+// Segment against the triangle a, b, c (tested from above); keeps the hit if it is nearer than *best.
+extern "C" void fn_802FAD08(const Segment* s, const Vec3f* a, const Vec3f* b, const Vec3f* c, Vec3f* out, F32* best)
+{
+    Vec3f n = Normal(*a, *b, *c);
+    float t;
+    Vec3f p;
+    if (HitPlane(s, *a, n, &t, &p) && t < *best && InXZ(*a, *b, *c, p)) {
+        *best = t;
+        *out = p;
     }
 }

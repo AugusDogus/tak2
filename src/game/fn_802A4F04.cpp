@@ -1,39 +1,38 @@
 #include "port/types.h"
-struct Key { F32 p0, s1, p1, s2, p2, p3, hi, lo; unsigned char type; char pad[3]; };
-extern "C" {
-extern const F32 lbl_80384140[];
-extern const F32 lbl_80384144[];
-}
-extern "C" float fn_802A4F04(char* o, int idx, float t)
+struct Pt { F32 t, v; };
+// A four-point curve over 0..1: cubic (type 0), linear pieces (1), straight line (2) or constant (3), then clamped.
+struct Curve { F32 v0; Pt mid[2]; F32 v1; F32 hi, lo; U8 type; char pad[3]; };
+struct O { char a[0x10]; Curve c[1]; };
+extern "C" float fn_802A4F04(O* o, int idx, float t)
 {
-    Key* k = (Key*)(o + idx * 0x24 + 0x10);
+    Curve& c = o->c[idx];
     float r;
-    switch (k->type) {
+    switch (c.type) {
     case 0: {
-        float u = lbl_80384140[0] - t;
-        float c3 = lbl_80384144[0];
-        r = u * u * u * k->p0 + (u * c3 * u * t) * k->p1 + (u * (t * c3) * t) * k->p2 + t * t * t * k->p3;
+        float s = 1.0f - t;
+        r = s * s * s * c.v0 + 3.0f * s * s * t * c.mid[0].v + 3.0f * s * t * t * c.mid[1].v + t * t * t * c.v1;
         break;
     }
-    case 1:
-        if (t < k->s1)
-            r = k->p0 + (k->p1 - k->p0) * t / k->s1;
-        else if (t < k->s2)
-            r = k->p1 + (k->p2 - k->p1) * (t - k->s1) / (k->s2 - k->s1);
-        else
-            r = k->p2 + (k->p3 - k->p2) * (t - k->s2) / (lbl_80384140[0] - k->s2);
+    case 1: {
+        Pt* m = c.mid;
+        if (!(t >= m->t)) {
+            r = c.v0 + (m->v - c.v0) * t / m->t;
+        } else {
+            Pt* n = &c.mid[1];
+            if (!(t >= n->t)) r = m->v + (n->v - m->v) * (t - m->t) / (n->t - m->t);
+            else r = n->v + (c.v1 - n->v) * (t - n->t) / (1.0f - n->t);
+        }
         break;
+    }
     case 2:
-        r = k->p0 + (k->p3 - k->p0) * t;
+        r = c.v0 + (c.v1 - c.v0) * t;
         break;
     case 3:
-        return k->p0;
+        return c.v0;
     default:
-        return lbl_80384140[0];
+        return 1.0f;
     }
-    if (r > k->hi)
-        return k->hi;
-    if (r < k->lo)
-        return k->lo;
+    if (r > c.hi) return c.hi;
+    if (r < c.lo) return c.lo;
     return r;
 }

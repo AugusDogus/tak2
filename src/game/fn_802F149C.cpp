@@ -1,195 +1,343 @@
 #include "port/types.h"
-#include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct L { GP(char) base; char pad[8]; S32 head; S32 tail; };
-struct Own { char pad[0x30]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS6(g) virtual int Q54(); };
-struct NB { char pad[0x10]; virtual void D(int); };
-struct N : NB { };
-extern "C" {
-extern GP(char) lbl_80405750;
-extern S32 lbl_803C5CAC[];
-extern const F32 lbl_8038A328[];
-extern const F32 lbl_8038A330[];
-extern F32 lbl_80405900;
-extern Vec3f lbl_803D6148;
-extern S32 lbl_803C5C6C[];
-extern const F32 lbl_8037CBA8[];
-extern const F32 lbl_8037CBAC[];
-extern const F32 lbl_8037CBB0[];
-extern const F32 lbl_8037CBB4[];
-extern F32 lbl_80405908;
-extern void fn_80204874(void*);
-extern const F32 lbl_8037CBB8[];
-extern void fn_80004020(void*, int);
-extern int lbl_80405BC0, lbl_80406FC8, lbl_80405BBC, lbl_80405BC8, lbl_80405BF4, lbl_80406FC4;
-extern int lbl_80406FD4, lbl_80406FBC, lbl_80406FD0, lbl_80406FAC, lbl_80406FD8, lbl_80406FC0, lbl_80406FCC;
-extern char lbl_80344E68[], lbl_80384B20[], lbl_80344E50[];
-void fn_8021D378(void*, void*, void*, void*);  // in a4=36
-
-}
-static inline void Release(char* n)
-{
-    if (n) {
-        if (F(L*, n, 0)) {
-            ((N*)n)->D(2);
-            L* l = F(L*, n, 0);
-            if (F(int, n, 0xc) == l->head) {
-                l->tail = F(int, n, 4);
-                int p = F(int, n, 4);
-                if (p == -1)
-                    l->head = 0;
-                else {
-                    char* t = l->base + p;
-                    int h = F(int, t, 0xc);
-                    l->head = h;
-                    F(int, t, 8) = h;
-                }
+struct Pool;
+struct Mark;
+// Header of a block of the stack-like pool.
+struct Chunk {
+    GP(Pool) pool;
+    S32 prev, self, end;
+};
+struct Pool {
+    GP(char) base;
+    S32 f4;
+    S32 size;
+    S32 top;
+    S32 last;
+    S32 limit;
+    char pad[0x30 - 0x18];
+    GP(Mark) marks;
+    void* Alloc(unsigned n)
+    {
+        if ((unsigned)(top + n) >= (unsigned)limit) return 0;
+        Chunk* p = (Chunk*)(base + top);
+        p->prev = last;
+        last = top;
+        top = last + n;
+        p->self = top;
+        p->end = top;
+        return p;
+    }
+    void Free(Chunk* n)
+    {
+        if (n->end == top) {
+            last = n->prev;
+            if (last == -1) {
+                top = 0;
             } else {
-                char* t = l->base + F(int, n, 8);
-                F(int, t, 4) = F(int, n, 4);
-                if (F(int, n, 4) != -1)
-                    F(int, l->base + F(int, n, 4), 8) = F(int, n, 8);
+                Chunk* p = (Chunk*)(base + last);
+                top = p->end;
+                p->self = top;
             }
-        } else
-            ((N*)n)->D(3);
+        } else {
+            ((Chunk*)(base + n->self))->prev = n->prev;
+            if (n->prev != -1) ((Chunk*)(base + n->prev))->self = n->self;
+        }
     }
-}
-extern "C" float fn_802F149C(Vec3f* outv, U16* outid, float x, float z, float y0, float dy)
+    void Rewind();
+};
+struct Mark {
+    GP(Chunk) node;
+    GP(Mark) prev;
+    GP(Mark) next;
+    S32 top;
+    S32 last;
+    void Clear()
+    {
+        node = 0;
+        prev = 0;
+        next = 0;
+        top = 0;
+        last = -1;
+    }
+    Mark() { Clear(); }
+};
+inline void Pool::Rewind()
 {
-    int R[48];
-    float zero = lbl_8038A328[0];
-    R[0] = lbl_803C5CAC[0]; R[1] = lbl_803C5CAC[1]; R[2] = lbl_803C5CAC[2]; R[3] = lbl_803C5CAC[3];
-    R[4] = lbl_80405BBC | lbl_80405BC8;
-    R[5] = lbl_80405BC0;
-    R[6] = lbl_80405BBC; R[7] = lbl_80405BBC; R[8] = lbl_80405BBC;
-    R[9] = 0; R[10] = 0;
-    R[11] = (int)((char*)R + 0x5c);
-    R[12] = (int)lbl_80384B20;
-    R[13] = 1;
-    R[14] = (int)lbl_80344E68;
-    R[15] = (int)((char*)R + 0x5c);
-    R[16] = 0; R[17] = 0; R[18] = 0; R[19] = 0; R[20] = 0; R[21] = 0;
-    R[22] = -1;
-    R[23] = 1;
-    F(float, R, 0x60) = x;
-    F(float, R, 0x64) = y0 + dy;
-    F(float, R, 0x68) = z;
-    F(float, R, 0x6c) = zero;
-    F(float, R, 0x70) = lbl_8038A330[0];
-    F(float, R, 0x74) = zero;
-    int m = ((lbl_80406FBC & lbl_80406FD4) & ~lbl_80406FD0) | (lbl_80406FAC & lbl_80406FD0);
-    m = m & ~lbl_80406FD8;
-    m = m | (lbl_80406FC0 & lbl_80406FD8);
-    m = (m & ~lbl_80406FD4) | (lbl_80405BBC & lbl_80406FD4);
-    m = (m & ~lbl_80406FD0) | (lbl_80406FAC & lbl_80406FD0);
-    m = (m & ~lbl_80406FD8) | (lbl_80406FC4 & lbl_80406FD8);
-    F(int, R, 0x78) = m;
-    F(float, R, 0x7c) = zero;
-    F(float, R, 0x80) = lbl_80405908;
-    F(int, R, 0x8c) = 0;
-    char* G = lbl_80405750;
-    char* S = G + 4;
-    char* t = F(char*, S, 0x30);
-    int s8 = F(int, S, 8);
-    F(int, S, 0xc) = F(int, t, 0xc);
-    int t10 = F(int, t, 0x10);
-    F(int, S, 0x14) = s8;
-    F(int, S, 0x10) = t10;
-    char* p;
-    if (S) {
-        int pos = F(int, S, 0xc);
-        if ((unsigned)(pos + 0x18) < F(unsigned, S, 0x14)) {
-            p = F(char*, G, 4) + pos;
-            F(int, p, 4) = F(int, S, 0x10);
-            F(int, S, 0x10) = F(int, S, 0xc);
-            F(int, S, 0xc) = pos + 0x18;
-            F(int, p, 8) = pos + 0x18;
-            F(int, p, 0xc) = F(int, S, 0xc);
-        } else
-            p = 0;
-        if (p) {
-            F(int, p, 0x14) = 0;
-            F(char*, p, 0x10) = lbl_80344E50;
-            F(char*, p, 0) = S;
-        }
-    } else {
-        p = (char*)operator new(0x18);
-        F(char*, p, 0) = S;
-        F(char*, p, 0x14) = S;
-        F(char*, p, 0x10) = lbl_80344E50;
-    }
-    int r = 0;
-    if (p) {
-        fn_8021D378(G, p, S, R);
-        if (F(int, p, 0x14) == 0) {
-            Release(p);
-            p = 0;
-        }
-        r = p != 0;
-    }
-    if (!r) {
-        *outv = lbl_803D6148;
-        *outid = (unsigned short)-1;
-        fn_80004020(R, 2);
-        return y0;
-    }
-    int k = F(int, R, 0x78) & lbl_80406FD8;
-    if (k == lbl_80406FC4 || k == lbl_80406FC8) {
-        char* h = F(char*, R, 0x88);
-        switch (F(int, h, 0x14)) {
-        case 0: {
-            char* pp = h + 0x34;
-            if (F(int, h, 0x34) == 0)
-                pp = 0;
-            *outv = F(Vec3f, F(char*, pp, 0), 8);
-            break;
-        }
-        case 1:
-            *outv = F(Vec3f, h, 0x88);
-            break;
-        case 4:
-            *outv = F(Vec3f, h, 0x70);
-            break;
-        }
-    }
-    unsigned short id;
-    int k2 = F(int, R, 0x78) & lbl_80406FD8;
-    if (k2 == lbl_80406FC4 || k2 == lbl_80406FC8) {
-        char* h2 = F(char*, R, 0x88);
-        switch (F(int, h2, 0x14)) {
-        case 0: {
-            char* pp = h2 + 0x34;
-            if (F(int, h2, 0x34) == 0)
-                pp = 0;
-            id = F(unsigned short, F(char*, pp, 0), 4);
-            break;
-        }
-        case 1: {
-            char* found = 0;
-            for (char* o3 = F(char*, p, 0x14); o3; o3 = F(char*, o3, 0x28)) {
-                for (char* mm = F(char*, o3, 0x1c); mm; mm = F(char*, mm, 0x28)) {
-                    if (F(char*, mm, 0x1c) == h2) {
-                        found = o3;
-                        goto done;
-                    }
-                }
-            }
-        done:
-            char* ow = F(char*, found, 0x18);
-            if ((F(int, ow, 0) & lbl_803C5C6C[1]) == lbl_803C5C6C[0])
-                id = F(unsigned short, F(char*, h2, 0x1c), 0x58);
-            else
-                id = 0xffff;
-            break;
-        }
-        default:
-            id = 0xffff;
-            break;
-        }
+    top = marks->top;
+    last = marks->last;
+    limit = size;
+}
+extern "C" {
+extern char lbl_80344E50[], lbl_80344E68[], lbl_80381640[], lbl_8037FC10[], lbl_80384B20[];
+}
+#ifdef TAK2_HOST
+typedef __SIZE_TYPE__ SizeT;
+#else
+typedef unsigned SizeT;
+#endif
+struct Result : Chunk {
+    GP(void) vt;
+    GP(char) hits;
+    void* operator new(SizeT n) { return ::operator new(n); }
+    void* operator new(SizeT n, Pool* p) throw() { return p->Alloc(n); }
+    Result(Pool* p) { vt = lbl_80344E50; pool = p; hits = 0; }
+    };
+static inline Result* NewResult(Pool* p) { if (p) return new (p) Result(p); return new Result(p); }
+static inline void Dtor(Result* n, int f) { PORT_FNAT(void, (void*, int), n->vt, 0xc)((char*)n + PORT_F(S16, n->vt, 8), f); }
+static inline void Delete(Result* n)
+{
+    if (n->pool) {
+        Dtor(n, 2);
+        n->pool->Free(n);
     } else
-        id = 0xffff;
-    *outid = id;
-    fn_80004020(R, 2);
-    return F(float, R, 0x94);
+        Dtor(n, 3);
+}
+// Set of layer bits.
+struct Flags {
+    U32 v;
+    Flags() {}
+    Flags(const Flags& o) { v = o.v; }
+    Flags& operator=(const Flags& o) { v = o.v; return *this; }
+    void operator|=(const Flags& o) { v |= o.v; }
+};
+struct EntityId { S32 w[4]; };
+struct World;
+struct Entity;
+struct Ray;
+struct Part;
+extern "C" {
+extern EntityId lbl_803C5CAC;
+extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BC0;
+extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FC8;
+extern const U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+extern F32 lbl_80405900, lbl_80405908;
+extern GP(World) lbl_80405750;
+void fn_8021D378(World*, Result*, Pool*, Entity*);
+void fn_80004020(void*, int);
+}
+struct ShapeList { char pad[0x18]; S32 count; S32 f1c; GP(S32) ids; };
+struct Entity {
+    EntityId id;
+    Flags f10, f14, f18, f1c, f20;
+    S32 f24;
+    S32 f28;
+    GP(Ray) f2c;
+    GP(char) vt;
+    Entity(const EntityId& i)
+    {
+        vt = lbl_80381640;
+        id = i;
+        f10 = lbl_80405BBC;
+        f14 = lbl_80405BEC;
+        f18 = lbl_80405BBC;
+        f1c = lbl_80405BBC;
+        f20 = lbl_80405BBC;
+        f24 = 1;
+        f28 = 0;
+        f2c = 0;
+    }
+};
+struct Filter {
+    GP(char) vt;
+    GP(Ray) ray;
+    Filter() { vt = lbl_80344E68; ray = 0; }
+    void Set(Ray* r) { ray = r; }
+};
+struct QueryVt : Entity {
+    QueryVt(const EntityId& i) : Entity(i) { vt = lbl_8037FC10; }
+};
+struct Query : QueryVt {
+    S32 f34;
+    Filter filter;
+    GP(ShapeList) list;
+    S32 owned;
+    Mark mark;
+    Query(const EntityId& i) : QueryVt(i)
+    {
+        f10 |= lbl_80405BC8;
+        list = 0;
+        owned = 0;
+        f24 = 1;
+        f28 = 0;
+        f34 = 0;
+    }
+    void Update()
+    {
+        if (!list) {
+            f24 = 0;
+            f28 = 0;
+        } else {
+            int n = list->count;
+            if (n > 1) {
+                f24 = 1;
+            } else {
+                f24 = 0;
+                if (n == 1) f28 = list->ids[0];
+                else f28 = 0;
+            }
+        }
+    }
+};
+static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+struct Bits {
+    U32 v;
+    Bits() {}
+    static U32 Mix(U32 f, U32 x, U32 mask) { return (f & ~mask) | (x & mask); }
+};
+struct Tri { char p0[0x58]; U16 material; };
+struct Face { char p0[4]; U16 material; Vec3f normal; Vec3f Normal() const { return normal; } };
+struct FaceHit { GP(Face) face; Vec3f pos; };
+struct Part {
+    char p0[0x14];
+    S32 kind;
+    char p18[4];
+    GP(Tri) mesh;
+    char p20[0x34 - 0x20];
+    FaceHit tri;
+    char p44[0x70 - 0x44];
+    Vec3f nrm4;             // 0x70
+    char p7c[0x88 - 0x7c];
+    Vec3f nrm1;             // 0x88
+    const FaceHit* Tri() const { const FaceHit* r = &tri; if (!tri.face) r = 0; return r; }
+};
+struct Ray {
+    S32 kind;
+    Vec3f start, dir;
+    Bits flags;
+    F32 t0, t1, t;
+    GP(Part) prim;
+    S32 f30;
+    Vec3f hit;
+    Ray() {
+        kind = 1;
+        ZeroVec(start);
+        dir.Set(1.0f, 0.0f, 0.0f);
+        t0 = 0.0f;
+        t1 = 1.0f;
+        U32 f = 0;
+        f = Bits::Mix(f, lbl_80406FBC, lbl_80406FD4);
+        f = Bits::Mix(f, lbl_80406FAC, lbl_80406FD0);
+        f = Bits::Mix(f, lbl_80406FC0, lbl_80406FD8);
+        flags.v = f;
+        f30 = 0;
+    }
+    void Init(U32 c, float a, float b) {
+        U32 f = flags.v;
+        f = Bits::Mix(f, lbl_80406FBC, lbl_80406FD4);
+        f = Bits::Mix(f, lbl_80406FAC, lbl_80406FD0);
+        f = Bits::Mix(f, c, lbl_80406FD8);
+        flags.v = f;
+        t1 = b;
+        t0 = a;
+    }
+    int IsSolid() const
+    {
+        U32 k = flags.v & lbl_80406FD8;
+        return k == lbl_80406FC4 || k == lbl_80406FC8;
+    }
+    int GetNormal(Vec3f& out) const
+    {
+        if (!IsSolid()) return 0;
+        const Part* p = prim;
+        switch (p->kind) {
+        case 0: out = p->Tri()->face->Normal(); break;
+        case 1: out = p->nrm1; break;
+        case 4: out = p->nrm4; break;
+        default: return 0;
+        }
+        return 1;
+    }
+    Vec3f& Start() { return start; }
+    Vec3f& Dir() { return dir; }
+};
+struct QueryXZVt : Query {
+    QueryXZVt(const EntityId& i) : Query(i) { vt = lbl_80384B20; }
+};
+struct QueryXZ : QueryXZVt {
+    Ray ray;
+    void SetTop(float y) { ray.Start().y = y; ray.Dir().Set(0.0f, -1.0f, 0.0f); }
+    void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
+    void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
+    void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
+    void Destroy(int) asm("fn_80004020");
+    QueryXZ* Self() { return this; }
+    Ray& GetRay() { return ray; }
+    QueryXZ(const EntityId& i = lbl_803C5CAC) : QueryXZVt(i) {
+        f24 = 0;
+        f34 = 1;
+        f2c = &ray;
+        filter.Set(&ray);
+        Update();
+        ray.Init(lbl_80406FC4, 0.0f, lbl_80405908);
+        SetTop(lbl_80405900);
+        SetXZ(0.0f, 0.0f);
+    }
+};
+struct World {
+    S32 f0;
+    Pool pool;
+    Result* Find(Entity* q)
+    {
+        Pool* p = &pool;
+        Result* n = NewResult(p);
+        if (!n) return 0;
+        fn_8021D378(this, n, p, q);
+        if (!n->hits) {
+            Delete(n);
+            n = 0;
+        }
+        return n;
+    }
+};
+static inline Result* Cast(Entity* q) { lbl_80405750->pool.Rewind(); return lbl_80405750->Find(q); }
+struct Link { char p0[0x1c]; GP(Part) part; char p20[8]; GP(Link) next; };
+struct Hit { char p0[0x18]; GP(U32) owner; GP(Link) parts; char p20[8]; GP(Hit) next; };
+struct TypeId { U32 value, mask; };
+extern "C" TypeId lbl_803C5C6C[];
+extern "C" Vec3f lbl_803D6148;           // up
+static inline int IsType(const U32* o, const TypeId* t) { return (*o & t->mask) == t->value; }
+static inline const Hit* FindHit(const Hit* h, const Ray* s)
+{
+    for (; h; h = h->next)
+        for (const Link* x = h->parts; x; x = x->next)
+            if (x->part == s->prim) return h;
+    return 0;
+}
+// Surface material of the primitive that was hit, 0xffff if it has none.
+static inline U16 Material(const Ray* s, const Result* r)
+{
+    if (r && s->IsSolid()) {
+        const Part* p = s->prim;
+        switch (p->kind) {
+        case 0:
+            return p->Tri()->face->material;
+        case 1:
+            if (IsType(FindHit((const Hit*)(const void*)r->hits, s)->owner, lbl_803C5C6C)) return p->mesh->material;
+            break;
+        }
+    }
+    return 0xffff;
+}
+// Height of the ground below (x, y + up, z), its normal and its material; y itself when there is none.
+extern "C" float fn_802F149C(float x, float z, float y, float up, Vec3f* normal, U16* material)
+{
+    lbl_80405750->pool.Rewind();
+    PORT_TEMP0(QueryXZ, q);         // handed to guest code by address
+    q.f14 = lbl_80405BC0;
+    q.Set(x, y + up, z);
+    const Ray* ray = &q.ray;
+    // Two variables on purpose: with one, both null tests share a compare in cr7.
+    const Result* found = lbl_80405750->Find(&q);
+    const Result* r = found;
+    if (!found) {
+        *normal = lbl_803D6148;
+        *material = 0xffff;
+        q.Destroy(2);
+        return y;
+    }
+    ray->GetNormal(*normal);
+    *material = Material(ray, r);
+    float h = q.ray.hit.Ref().y;
+    q.Self()->Destroy(2);
+    return h;
 }

@@ -1,174 +1,279 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M4;
 extern "C" {
-extern const F32 lbl_8038A878[];
-extern const F32 lbl_8038A888[];
-extern const F32 lbl_8038A88C[];
-extern const F32 lbl_8038A890[];
-float fn_8018D424(float);
-float fn_8018D25C(float);
-void fn_8000FBA0(F32*, F32*);  // out a1=16 in a2=16
-int fn_8020E6CC(F32*, F32*);  // in a1=16 out a2=16
-int fn_802FD2C8(void*, int, void*, void*, int, int);
-unsigned fn_80190E70(const char*);
-char* fn_80190DEC(char*, const char*);
+int fn_8000FBA0(M4*, M4*);                 // copy (out, in)
+float fn_8018D424(float);                  // sinf
+float fn_8018D25C(float);                  // cosf
 }
-static inline void Mul4(F32* C, const F32* X, const F32* Y, float zero, float one)
+struct M33 {
+    F32 m[9];
+    M33() {}
+    inline void Set(const M4& a);
+    M33& operator=(const M33& o)
+    {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+};
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetPos(const Vec3f& p) { m[3][0] = p.x; m[3][1] = p.y; m[3][2] = p.z; }
+    M4& Ref() { return *this; }
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetScale(float x, float y, float z)
+    {
+        m[0][0] = x; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = y; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = z; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void PostScale(float x, float y, float z)
+    {
+        PORT_TEMP0(M4, s);
+        s.SetScale(x, y, z);
+        Mul(*this, s);
+    }
+    Vec3f Rotate(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2]);
+    }
+    void SetRotY(float s, float c)
+    {
+        m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        SetRotY(s, c);
+    }
+    // *this = *this * rotation about Y
+    void RotateY(float a)
+    {
+        PORT_TEMP0(M4, r);
+        r.Ref().SetRotY(a);
+        Mul(*this, r);
+    }
+};
+inline void M33::Set(const M4& a)
 {
-    for (int r = 0; r < 3; r++) {
-        for (int c = 0; c < 3; c++) {
-            float t = X[r * 4 + 1] * Y[4 + c];
-            t = X[r * 4] * Y[c] + t;
-            C[r * 4 + c] = X[r * 4 + 2] * Y[8 + c] + t;
-        }
-        C[r * 4 + 3] = zero;
-    }
-    for (int c = 0; c < 3; c++) {
-        float t = X[13] * Y[4 + c];
-        t = X[12] * Y[c] + t;
-        t = X[14] * Y[8 + c] + t;
-        C[12 + c] = t + Y[12 + c];
-    }
-    C[15] = one;
+    m[0] = a.m[0][0]; m[1] = a.m[0][1]; m[2] = a.m[0][2];
+    m[3] = a.m[1][0]; m[4] = a.m[1][1]; m[5] = a.m[1][2];
+    m[6] = a.m[2][0]; m[7] = a.m[2][1]; m[8] = a.m[2][2];
 }
-static inline void Id4(F32* M, float zero, float one)
-{
-    for (int i = 0; i < 16; i++)
-        M[i] = zero;
-    M[0] = one;
-    M[5] = one;
-    M[10] = one;
-    M[15] = one;
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+struct Layer {
+    S32 textureIndex;
+    U8 pointsample;
+    char method[0x20], blend[0x20], mapType[0x20];
+    F32 uWrap, vWrap, uFlowRate, vFlowRate;
+    S32 fadeEdges, fadeCenter, fadeHeight;
+    F32 opacityOverTime, opacity;
+    Vec3f vertexAdj, normalAdj, light;
+};
+struct Cell { U8 inUse, receiveShadows, runPhysics, collides, clampN, clampS, clampE, clampW, scaleWaveOnDepth, slowWavesOnDepth; };
+struct WaterDef {
+    S32 disableVisRegion;
+    F32 cellSizeX, cellSizeZ;
+    U8 subDivNodes, maxSubDivDepth, minSubDivDepth, dampenSubDivisions, shadowSubDivisions, physicsSubDivisions;
+    F32 physicsWaveSpeed, physicsElasticity, physicsForce, physicsTrailAffector;
+    S32 useAniHF, usePhysics, isVisible;
+    F32 spriteFlowX, spriteFlowZ;
+    char textureFile[0x64];
+    Layer layers[5];          // +0x9c
+    U8 cellsX, cellsZ;        // +0x40c
+    Vec3f position;
+    F32 angle;
+    Cell cells[10][10];       // +0x420
+    S32 wakePointCount;       // +0x808
+    F32 wakeRadius, wakeHeight, wakeLifetime, wakeForwardContribution, wakePerpendicularContribution, f820;
+    F32 wakeTrailAffector, wakeDelay;
+    F32 ringAttack, ringSustain, ringRelease, ringGrowRate, ringWaveLength, ringWaveStartPosition, ringWaveHeight, ringWavePhaseShift;
+    F32 f84c;
+    Vec3f noiseScale;         // +0x850
+    F32 noiseFrequency;
+};
+struct MinMax { Vec3f lo, hi; };
+struct Rect { F32 x0, z0, x1, z1; };
+struct Box {
+    S32 type;
+    Vec3f lo, hi;
+    F32 radius;
+    void Set(const Vec3f& a, const Vec3f& b) { lo = a; hi = b; radius = hi.Length(); }
+    void Copy(const Box& o) { lo = o.lo; hi = o.hi; radius = o.radius; }
+};
+struct Frame {
+    Box box;
+    GP(M33) prot;
+    GP(Vec3f) ppos;
+    M33 rot;
+    Vec3f pos;
+};
+struct Hit { F32 x, z, t; };
+struct Wave { F32 x, z, f8, fc, life, amp; };
+struct Water {
+    char p0[0x18];
+    Frame cur, prev;        // +0x18, +0x70
+    char pc8[0xf0 - 0xc8];
+    Hit hits[3];            // +0xf0
+    F32 ringAttack, ringSustain, ringRelease, ringGrowRate, ringWaveLength, ringWaveStartPosition, ringWaveHeight, f130, ringWavePhaseShift;
+    char p138[0x14c - 0x138];
+    F32 flowX, flowZ;       // +0x14c
+    char p154[0x15c - 0x154];
+    F32 sizeX, sizeZ, invSizeX, invSizeZ;
+    Vec3f pos;              // +0x16c
+    F32 angle;
+    M4 invFrame, frame, invWorld, world;    // +0x17c, world has the unit square scaled to the size
+    Vec3f noiseScale;       // +0x27c
+    F32 noiseFrequency;
+    F32 force, trailAffector;
+    GP(Wave) ripples;       // +0x294
+    char p298[0x29c - 0x298];
+    S32 rippleCount;        // +0x29c
+    char p2a0[0x2cc - 0x2a0];
+    GP(char) name;
+};
+extern "C" {
+int fn_8020E6CC(M4*, M4*);                 // inverse (in, out)
+int fn_802FD2C8(Water*, int, const WaterDef*, const char*, int, int);
+unsigned fn_80190E70(const char*);         // strlen
+char* fn_80190DEC(char*, const char*);     // strcpy
 }
-extern "C" int fn_802FD370(char* o, char* src, const char* name)
+// Sets a water surface up from its description: bounds, frames, ring waves, cells and name.
+extern "C" int fn_802FD370(Water* o, const WaterDef* d, const char* name)
 {
-    float one = lbl_8038A878[0];
-    float zero = lbl_8038A890[0];
-    float a = F(float, src, 4);
-    F(float, o, 0x15c) = a;
-    float b = F(float, src, 8);
-    F(float, o, 0x160) = b;
-    F(float, o, 0x164) = one / a;
-    F(float, o, 0x168) = one / b;
-    F(Vec3f, o, 0x16c) = F(Vec3f, src, 0x410);
-    float ang = F(float, src, 0x41c);
-    F(float, o, 0x178) = ang;
-    float ha = a * lbl_8038A888[0];
-    float hb = b * lbl_8038A888[0];
-    F(float, o, 0x14c) = (-F(float, src, 0x30)) * a;
-    F(float, o, 0x150) = (-F(float, src, 0x34)) * b;
-    F(float, o, 0x28c) = F(float, src, 0x1c);
-    F(float, o, 0x290) = F(float, src, 0x20);
-    float fb0 = (float)F(unsigned char, src, 0x40c) * ha;
-    float fb1 = (float)F(unsigned char, src, 0x40d) * hb;
-    Vec3f V14(fb0, lbl_8038A88C[0], fb1);
-    Vec3f V8(-V14.x, -V14.y, -V14.z);
-    float sa = fn_8018D424(ang);
-    float ca = fn_8018D25C(ang);
-    F32* R = (F32*)(o + 0x40);
-    R[0] = ca;
-    R[8] = ca;
-    R[7] = zero;
-    R[1] = zero;
-    R[2] = -sa;
-    R[3] = zero;
-    R[5] = zero;
-    R[4] = one;
-    R[6] = sa;
-    float rz = V14.z * ca;
-    rz = V14.x * -sa + rz;
-    float rx = V14.z * sa;
-    rx = V14.x * ca + rx;
-    Vec3f pos = F(Vec3f, o, 0x16c);
-    Vec3f P64(pos.x + rx, pos.y, pos.z + rz);
-    F(Vec3f, o, 0x64) = P64;
-    F(Vec3f, o, 0x1c) = V8;
-    F(Vec3f, o, 0x28) = V14;
-    F(float, o, 0x34) = F(Vec3f, o, 0x28).Length();
-    F(Vec3f, o, 0x74) = F(Vec3f, o, 0x1c);
-    F(Vec3f, o, 0x80) = F(Vec3f, o, 0x28);
-    F(float, o, 0x8c) = F(float, o, 0x34);
-    for (int i = 0; i < 9; i++)
-        F(float, o, 0x98 + i * 4) = R[i];
-    F(Vec3f, o, 0xbc) = F(Vec3f, o, 0x64);
-    F(int, o, 0x29c) = 0;
-    F(float, o, 0x114) = F(float, src, 0x82c);
-    F(float, o, 0x118) = F(float, src, 0x830);
-    F(float, o, 0x11c) = F(float, src, 0x834);
-    F(float, o, 0x120) = F(float, src, 0x838);
-    F(float, o, 0x124) = F(float, src, 0x83c);
-    F(float, o, 0x128) = F(float, src, 0x840);
-    F(float, o, 0x12c) = F(float, src, 0x844);
-    F(float, o, 0x130) = F(float, src, 0x84c);
-    F(float, o, 0x134) = F(float, src, 0x848);
-    for (int i = 0; i < 3; i++) {
-        float s = F(float, o, 0x114) + F(float, o, 0x118);
-        s = s + F(float, o, 0x11c);
-        s = s + one;
-        F(float, o, 0xf8 + i * 12) = -s;
-    }
-    F32* A = (F32*)(o + 0x23c);
-    F32* B = (F32*)(o + 0x1bc);
-    Id4(A, zero, one);
-    float D[16];
-    for (int i = 0; i < 16; i++)
-        D[i] = zero;
-    D[0] = a;
-    D[5] = one;
-    D[10] = b;
-    D[15] = one;
-    float E[16];
-    Mul4(E, A, D, zero, one);
-    fn_8000FBA0(A, E);
-    float s1 = fn_8018D424(F(float, o, 0x178));
-    float c1 = fn_8018D25C(F(float, o, 0x178));
-    float Ry[16];
-    Id4(Ry, zero, one);
-    Ry[0] = c1;
-    Ry[2] = -s1;
-    Ry[8] = s1;
-    Ry[10] = c1;
-    float P1[16];
-    Mul4(P1, A, Ry, zero, one);
-    fn_8000FBA0(A, P1);
-    F(Vec3f, A, 0x30) = F(Vec3f, o, 0x16c);
-    Id4(B, zero, one);
-    float s2 = fn_8018D424(F(float, o, 0x178));
-    float c2 = fn_8018D25C(F(float, o, 0x178));
-    Id4(Ry, zero, one);
-    Ry[0] = c2;
-    Ry[2] = -s2;
-    Ry[8] = s2;
-    Ry[10] = c2;
-    Mul4(P1, B, Ry, zero, one);
-    fn_8000FBA0(B, P1);
-    F(Vec3f, B, 0x30) = F(Vec3f, o, 0x16c);
-    fn_8020E6CC(A, (F32*)(o + 0x1fc));
-    fn_8020E6CC(B, (F32*)(o + 0x17c));
     int ok = 1;
-    for (int i = 0; i < F(unsigned char, src, 0x40c); i++) {
-        int m = F(unsigned char, src, 0x40d);
-        unsigned char* p = (unsigned char*)(src + 0x420 + i * 0x64);
-        for (int j = 0; j < m; j++) {
-            unsigned char c = *p;
-            p += 10;
-            if (c != 0) {
-                int r = 0;
-                if (ok) {
-                    if (fn_802FD2C8(o, 1, src, (void*)name, i, j) != 0)
-                        r = 1;
-                }
-                m = F(unsigned char, src, 0x40d);
-                ok = r;
-            }
+    int i, j;
+    o->sizeX = d->cellSizeX;
+    o->sizeZ = d->cellSizeZ;
+    o->invSizeX = 1.0f / o->sizeX;
+    o->invSizeZ = 1.0f / o->sizeZ;
+    o->pos = d->position;
+    o->angle = d->angle;
+    float hx = o->sizeX * 0.5f;
+    float hz = o->sizeZ * 0.5f;
+    o->flowX = -d->spriteFlowX * o->sizeX;
+    o->flowZ = -d->spriteFlowZ * o->sizeZ;
+    o->force = d->physicsForce;
+    o->trailAffector = d->physicsTrailAffector;
+    int nx = d->cellsX, nz = d->cellsZ;
+    MinMax b;
+    Vec3f& h = b.hi;
+    b.hi.x = (float)nx * hx;
+    h.y = 0.1f;
+    b.hi.z = (float)nz * hz;
+    b.lo = -b.hi;
+    M4 r;
+    r.SetRotY(o->angle);
+    M33* rot = &o->cur.rot;
+    rot->Set(r);
+
+    {
+        Vec3f ofs = r.Rotate(b.hi);
+        Vec3f* p = &o->cur.pos;
+        Vec3f* q = &o->pos;
+        p->Set(q->x + ofs.x, q->y, q->z + ofs.z);
+    }
+    o->cur.box.Set(b.lo, h);
+    o->prev.box.Copy(o->cur.box);
+    o->prev.rot = o->cur.rot;
+    o->prev.pos = o->cur.pos;
+    o->rippleCount = 0;
+    for (i = 0; i < o->rippleCount; i++)     // never runs: retail has a loop here that the compiler removed (body inferred)
+        o->ripples[i].life = 0.0f;
+    o->ringAttack = d->ringAttack;
+    o->ringSustain = d->ringSustain;
+    o->ringRelease = d->ringRelease;
+    o->ringGrowRate = d->ringGrowRate;
+    o->ringWaveLength = d->ringWaveLength;
+    o->ringWaveStartPosition = d->ringWaveStartPosition;
+    o->ringWaveHeight = d->ringWaveHeight;
+    o->f130 = d->f84c;
+    o->ringWavePhaseShift = d->ringWavePhaseShift;
+    for (i = 0; i < 3; i++)
+        o->hits[i].t = -(o->ringAttack + o->ringSustain + o->ringRelease + 1.0f);
+    M4* w = &o->world;
+    w->SetIdentity();
+    w->PostScale(o->sizeX, 1.0f, o->sizeZ);
+    w->RotateY(o->angle);
+    w->SetPos(o->pos);
+    M4* f = &o->frame;
+    f->SetIdentity();
+    f->RotateY(o->angle);
+    f->SetPos(o->pos);
+    fn_8020E6CC(w, &o->invWorld);
+    fn_8020E6CC(f, &o->invFrame);
+    for (i = 0; i < d->cellsX; i++) {
+        for (j = 0; j < d->cellsZ; j++) {
+            if (d->cells[i][j].inUse)
+                ok = ok && fn_802FD2C8(o, 1, d, name, i, j);
         }
     }
-    F(Vec3f, o, 0x27c) = F(Vec3f, src, 0x850);
-    F(float, o, 0x288) = F(float, src, 0x85c);
-    unsigned len = fn_80190E70(name);
-    char* buf = new char[len + 1];
-    F(char*, o, 0x2cc) = buf;
-    fn_80190DEC(buf, name);
+    o->noiseScale = d->noiseScale;
+    o->noiseFrequency = d->noiseFrequency;
+    o->name = new char[fn_80190E70(name) + 1];
+    fn_80190DEC(o->name, name);
     return 1;
 }

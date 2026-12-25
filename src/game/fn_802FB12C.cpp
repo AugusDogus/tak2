@@ -1,115 +1,120 @@
 #include "port/types.h"
-#include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Ent {
-    S16 delta;
-    S16 valid;
-    GFN(int, fn, (void*, void*, void*, void*, void*));
+struct V3 {
+    F32 x, y, z;
+    V3() {}
+    V3(float a, float b, float c) { x = a; y = b; z = c; }
+    V3 Set(float a, float b, float c) { x = a; y = b; z = c; return *this; }   // by value, like the other setters
+    void Put(float a, float b, float c) { x = a; y = b; z = c; }
+};
+struct Mtx44 {
+    F32 m[16];
+    void Transform(V3& d, const V3& v) const {
+        d.Set(v.x * m[0] + v.y * m[4] + v.z * m[8] + m[12],
+              v.x * m[1] + v.y * m[5] + v.z * m[9] + m[13],
+              v.x * m[2] + v.y * m[6] + v.z * m[10] + m[14]);
+    }
+};
+struct Seg { V3 a, b; };
+struct Rect {
+#ifndef TAK2_HOST
+    typedef int (Rect::*Cut)(const V3*, const V3*, V3*, V3*);
+#define CUT_CALL(r, m, a, b, c, d) ((r)->*m)(a, b, c, d)
+#else
+    struct Cut {    // the same pointer to member as it lies in guest memory
+        S16 delta, index;
+        GFN(int, fn, (char*, const V3*, const V3*, V3*, V3*));
+        bool operator!() const { return index == 0; }
+    };
+#define CUT_CALL(r, m, a, b, c, d) (m).fn((char*)(r) + (m).delta, a, b, c, d)
+#endif
+    F32 x0, z0, x1, z1;
+    // Region of the point: 0 inside, +1 left, +2 right, +3 above, +6 below
+    int Region(const V3& p) const
+    {
+        int r = 0;
+        if (!(p.x <= x1)) r = 2;
+        else if (!(p.x <= x0)) r = 1;
+        if (!(p.z <= z1)) r += 6;
+        else if (!(p.z <= z0)) r += 3;
+        return r;
+    }
+    int Clip(const V3* a, const V3* b, V3* ca, V3* cb);
+};
+extern "C" Rect::Cut lbl_803A6C10[9][9];     // by the regions of the two end points
+inline int Rect::Clip(const V3* a, const V3* b, V3* ca, V3* cb)
+{
+    int ra = Region(*a);
+    int rb = Region(*b);
+    Cut f = lbl_803A6C10[ra][rb];
+    if (!f) return 0;
+    if (ra < rb) return CUT_CALL(this, f, a, b, ca, cb);
+    return CUT_CALL(this, f, b, a, cb, ca);
+}
+struct Def { char pad[0x10]; Mtx44 toWorld; };
+struct Water {
+    char pad[0x44];
+    GP(Def) def;
+    char pad48[0x135 - 0x48];
+    U8 depth;
+    char pad136[0x14c - 0x136];
+    Rect rect;
 };
 extern "C" {
-extern Ent lbl_803A6C10[];
-extern const F32 lbl_8038A7F0[];
-extern const F32 lbl_8038A7F4[];
-float fn_802FA9B4(void*, float, float);
-void fn_802FAD08(void*, Vec3f*, Vec3f*, Vec3f*, Vec3f*, F32*);  // in a1=6 a2=3 a3=3 a4=3 out a5=3 a6=1
+float fn_802FA9B4(Water*, float, float);                                          // height at (x, z)
+void fn_802FAD08(const Seg*, const V3*, const V3*, const V3*, V3*, F32*);         // segment against triangle
 }
-static inline int Code(F32* B, float x, float z)
+static inline void Clamp(int& v, float n)
 {
-    int c = 0;
-    if (!(x <= B[2])) {
-        c = 2;
-    } else if (!(x <= B[0])) {
-        c = 1;
-    }
-    if (!(z <= B[3]))
-        c += 6;
-    else if (!(z <= B[1]))
-        c += 3;
-    return c;
+    if (v < 0) v = 0;
+    else if ((float)v >= n) v = (int)(n - 1.0f);
 }
-static inline int Clamp(int v, float s)
+// Puts p on the water surface at (x, z)
+static inline void Sample(Water* o, V3& p, float x, float z) { p.Put(x, fn_802FA9B4(o, x, z), z); }
+static inline void Swap(int& a, int& b) { int t = a; a = b; b = t; }
+// Nearest hit of a segment (in the water's unit square) with the wave surface, sampled on the finest grid.
+extern "C" int fn_802FB12C(Water* o, const Seg* seg, const V3* dir, V3* out)
 {
-    if (v < 0)
-        return 0;
-    if ((float)v >= s)
-        return (int)(s - lbl_8038A7F0[0]);
-    return v;
-}
-extern "C" int fn_802FB12C(char* o, F32* seg, int unused, Vec3f* out)
-{
-    F32* B = (F32*)(o + 0x14c);
-    int c1 = Code(B, seg[0], seg[2]);
-    int c2 = Code(B, seg[3], seg[5]);
-    Vec3f t8;
-    Vec3f t14;
-    Ent* e = &lbl_803A6C10[c1 * 9 + c2];
-    int ok;
-    if (e->valid == 0)
-        return 0;
-    if (c1 < c2)
-        ok = e->fn((char*)B + e->delta, seg, seg + 3, &t8, &t14);
-    else
-        ok = e->fn((char*)B + e->delta, seg + 3, seg, &t14, &t8);
-    if (!ok)
-        return 0;
-    float s = (float)(1 << (F(unsigned char, o, 0x135) + 1));
-    int x0 = (int)(seg[0] * s);
-    int z0 = (int)(seg[2] * s);
-    int x1 = (int)(seg[3] * s);
-    int z1 = (int)(seg[5] * s);
-    float t = lbl_8038A7F0[0];
-    float cell = t / s;
-    x0 = Clamp(x0, s);
-    z0 = Clamp(z0, s);
-    x1 = Clamp(x1, s);
-    z1 = Clamp(z1, s);
-    if (x0 > x1) {
-        int tmp = x0;
-        x0 = x1;
-        x1 = tmp;
-    }
-    if (z0 > z1) {
-        int tmp = z0;
-        z0 = z1;
-        z1 = tmp;
-    }
-    float half = cell * lbl_8038A7F4[0];
-    float zf = (float)z0 * cell;
-    for (int zi = z0; zi <= z1; zi++) {
-        float zn = zf + cell;
-        float xf = (float)x0 * cell;
-        Vec3f A(xf, fn_802FA9B4(o, xf, zf), zf);
-        Vec3f Bv(xf, fn_802FA9B4(o, xf, zn), zn);
-        for (int xi = x0; xi <= x1; xi++) {
-            float cx = xf + half;
-            Vec3f C(cx, fn_802FA9B4(o, cx, zf + half), zf + half);
-            float xn = xf + cell;
-            xf = xn;
-            Vec3f A0 = A;
-            A = Vec3f(xn, fn_802FA9B4(o, xn, zf), zf);
-            Vec3f B0 = Bv;
-            Bv = Vec3f(xn, fn_802FA9B4(o, xn, zn), zn);
-            fn_802FAD08(seg, &C, &A0, &A, out, &t);
-            fn_802FAD08(seg, &C, &A0, &B0, out, &t);
-            fn_802FAD08(seg, &C, &Bv, &B0, out, &t);
-            fn_802FAD08(seg, &C, &Bv, &A, out, &t);
+    Seg in;
+    if (!o->rect.Clip(&seg->a, &seg->b, &in.a, &in.b)) return 0;
+    F32 best = 1.0f;
+    float n = (float)(1 << (o->depth + 1));
+    float cell = 1.0f / n;
+    int x0 = (int)(seg->a.x * n);
+    int z0 = (int)(seg->a.z * n);
+    int x1 = (int)(seg->b.x * n);
+    int z1 = (int)(seg->b.z * n);
+    Clamp(x0, n);
+    Clamp(z0, n);
+    Clamp(x1, n);
+    Clamp(z1, n);
+    if (x0 > x1) Swap(x0, x1);
+    if (z0 > z1) Swap(z0, z1);
+    float half = cell * 0.5f;
+    float z = (float)z0 * cell;
+    for (int j = z0; j <= z1; j++) {
+        V3 v[5];       // centre, near left, near right, far right, far left
+        float zn = z + cell;
+        float x = (float)x0 * cell;
+        Sample(o, v[2], x, z);
+        Sample(o, v[3], x, zn);
+        for (int i = x0; i <= x1; i++) {
+            Sample(o, v[0], x + half, z + half);
+            float xn = x + cell;
+            v[1] = v[2];
+            Sample(o, v[2], xn, z);
+            v[4] = v[3];
+            Sample(o, v[3], xn, z + cell);
+            x = xn;
+            fn_802FAD08(seg, &v[0], &v[1], &v[2], out, &best);
+            fn_802FAD08(seg, &v[0], &v[1], &v[4], out, &best);
+            fn_802FAD08(seg, &v[0], &v[3], &v[4], out, &best);
+            fn_802FAD08(seg, &v[0], &v[3], &v[2], out, &best);
         }
-        zf = zn;
+        z = zn;
     }
-    if (!(t < lbl_8038A7F0[0]))
-        return 0;
-    F32* M = (F32*)(F(char*, o, 0x44) + 0x10);
-    Vec3f v = *out;
-    float x = v.y * M[4];
-    x = v.x * M[0] + x;
-    x = v.z * M[8] + x;
-    float y = v.y * M[5];
-    y = v.x * M[1] + y;
-    y = v.z * M[9] + y;
-    float z = v.y * M[6];
-    z = v.x * M[2] + z;
-    z = v.z * M[10] + z;
-    Vec3f w(x + M[12], y + M[13], z + M[14]);
-    *out = w;
-    return 1;
+    if (best < 1.0f) {
+        o->def->toWorld.Transform(*out, *out);
+        return 1;
+    }
+    return 0;
 }

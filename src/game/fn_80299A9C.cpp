@@ -4,122 +4,96 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+#include "math/vec.h"
+struct Col { U32 v; };
+struct Fade {
+    S32 id;
+    U32 flags;
+    F32 speed;
+    F32 t;
+    Col from;
+    Col to;
+    S32 sprite;
+    GP(Col) colors;
+    S32 start;
+    S32 f24;
+};
+struct Fades { char pad[0x70]; S32 n; Fade e[5]; };
+struct Ctl {
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    S32 f0, f4, f8, fc, f10;
+    Ctl(int kind, float a, float b);
+};
+struct Rect { F32 x, y, w, h; };
+struct View { char pad[0x78]; Rect rect; };
 extern "C" {
-extern char lbl_803D6BE0[];
-extern char lbl_803D6C54[];
-extern F32 lbl_803D5B94[];
-extern F32 lbl_803D5BC4[];
-extern S32 lbl_80406030, lbl_80406034;
-extern const F32 lbl_80383D44[];
-extern const F32 lbl_80383D48[];
-extern const F32 lbl_80383D4C[];
-extern const F32 lbl_80383D50[];
-extern const F32 lbl_80383D54[];
-extern const F32 lbl_80383D58[];
-extern char lbl_803A8EE4[];
+extern Fades lbl_803D6BE0;
+extern Fade lbl_803D6C54[];
+extern U32 lbl_803A8EE4[];
 int fn_8020CB54(int, int);
-char* fn_8029ABE0(int);
-int fn_8029F2E4(int, int, int, int, F32*, int, char*, int);
-void fn_8029F760(int, int, int, int, void*);
+View* fn_8029ABE0(int);
+int fn_8029F2E4(int, int, int, int, Vec3f*, void*, U32*, int);
+int fn_8029F760(int, S32*, S32*, S32*, GP(Col)*);
 void fn_802F8128(int, int, int, float);
-void fn_8002E950(void*, int, float, float);
-void fn_802F8F3C(int, int, int, int, void*, float, float, float, float, float, float, float);
+void fn_8002E950(Ctl*, int, float, float);
+int fn_802F8F3C(int, float, float, float, float, float, int, float, float, int, int, Ctl*);
 int fn_801BC6C4(void);
 }
-extern "C" void fn_80299A9C(unsigned flags, S32* pa, S32* pb, int a6, int a7, int id, float f28, float f31, float f27)
+inline Ctl::Ctl(int kind, float a, float b) { fc = 0; fn_8002E950(this, kind, a, b); }
+extern "C" void fn_80299A9C(unsigned flags, float speed, Col from, Col to, int additive, float f31, float f27, int a7, int id)
 {
-    int a = *pa;
-    int b = *pb;
-    int idx = 0;
+    int i = 0;
     if (id) {
-        idx = 1;
-        int cnt = F(int, lbl_803D6BE0, 0x70);
-        if (idx < cnt && id != F(int, lbl_803D6BE0, 0x9c)) {
-            char* q = lbl_803D6BE0 + 0x9c;
-            do {
-                idx++;
-                if (idx >= cnt)
-                    break;
-                q += 0x28;
-            } while (id != F(int, q, 0));
-        }
-        if (idx == F(int, lbl_803D6BE0, 0x70)) {
-            if (idx == 5)
-                return;
-            F(int, lbl_803D6BE0 + 0x74, idx * 0x28) = id;
-            F(int, lbl_803D6BE0, 0x70) = F(int, lbl_803D6BE0, 0x70) + 1;
+        for (i = 1; i < lbl_803D6BE0.n; i++)
+            if (id == lbl_803D6BE0.e[i].id) break;
+        if (i == lbl_803D6BE0.n) {
+            if (i == 5) return;
+            lbl_803D6BE0.e[i].id = id;
+            lbl_803D6BE0.n++;
         }
     }
-    char* e = lbl_803D6C54 + idx * 0x28;
-    F(unsigned, e, 4) = flags;
+    Fade* f = &lbl_803D6C54[i];
+    f->flags = flags;
     if ((flags & 7) == 5) {
-        F(unsigned, e, 4) = flags & ~7u;
-        int r = fn_8020CB54(0, 4);
-        F(unsigned, e, 4) = F(unsigned, e, 4) | r;
+        f->flags = flags & ~7;
+        f->flags |= fn_8020CB54(0, 4);
     }
-    if (F(int, e, 0x18) == 0) {
-        if (lbl_80406030 == 0) {
-            float z = lbl_80383D44[0];
-            float one = lbl_80383D48[0];
-            F32* c = lbl_803D5B94;
-            c[0] = z; c[1] = z; c[2] = z;
-            c[3] = one;
-            lbl_80406030 = 1;
-            c[4] = z; c[5] = z;
-            c[6] = one; c[7] = one; c[8] = z;
-            c[9] = z; c[11] = z; c[10] = one;
-        }
-        F32* corners;
-        char* dst = e + 0x1c;
+    if (!f->sprite) {
+        static Vec3f full[4] = { Vec3f(0.0f, 0.0f, 0.0f), Vec3f(1.0f, 0.0f, 0.0f), Vec3f(1.0f, 1.0f, 0.0f), Vec3f(0.0f, 1.0f, 0.0f) };
+        Vec3f* v;
         if (!id) {
-            corners = lbl_803D5B94;
+            v = full;
         } else {
-            if (lbl_80406034 == 0)
-                lbl_80406034 = 1;
-            char* obj = fn_8029ABE0(id);
-            F32* v = (F32*)(obj + 0x78);
-            float z = lbl_80383D44[0];
-            F32* c = lbl_803D5BC4;
-            c[0] = v[0]; c[1] = v[1]; c[2] = z;
-            c[3] = v[0] + v[2]; c[4] = v[1]; c[5] = z;
-            c[6] = v[0] + v[2]; c[7] = v[1] + v[3]; c[8] = z;
-            c[9] = v[0]; c[10] = v[1] + v[3]; c[11] = z;
-            corners = c;
+            static Vec3f part[4];
+            Rect& r = fn_8029ABE0(id)->rect;
+            part[0].Set(r.x, r.y, 0.0f);
+            part[1].Set(r.x + r.w, r.y, 0.0f);
+            part[2].Set(r.x + r.w, r.y + r.h, 0.0f);
+            part[3].Set(r.x, r.y + r.h, 0.0f);
+            v = part;
         }
-        int h = fn_8029F2E4(0x12345678, 0, (unsigned short)(-0x201 - idx), a6 ? 0x800 : 0, corners, 0, lbl_803A8EE4, -1);
-        F(int, e, 0x18) = h;
-        fn_8029F760(h, 0, 0, 0, dst);
-        if (F(int, e, 0x18) == 0)
-            return;
+        int layer = 0xfdff - i;
+        f->sprite = fn_8029F2E4(0x12345678, 0, (U16)layer, additive ? 0x800 : 0, v, 0, lbl_803A8EE4, -1);
+        fn_8029F760(f->sprite, 0, 0, 0, &f->colors);
+        if (!f->sprite) return;
     }
     if (flags & 0x10) {
-        float f30 = lbl_80383D44[0];
-        float f29 = f30;
-        if (flags & 0x40)
-            f30 = f28;
-        else
-            f29 = f28;
+        float a = 0.0f, b = 0.0f;
+        if (flags & 0x40) b = speed;
+        else a = speed;
         fn_802F8128(0x14, 0xf, 0, f31);
-        char* p = (char*)operator new(0x14);
-        F(int, p, 0xc) = 0;
-        fn_8002E950(p, 1, lbl_80383D4C[0], f27);
-        fn_802F8F3C(0, 0, 1, 0, p, lbl_80383D50[0], lbl_80383D50[0], lbl_80383D44[0], lbl_80383D50[0], f29, lbl_80383D44[0], f30);
-        p = (char*)operator new(0x14);
-        F(int, p, 0xc) = 0;
-        fn_8002E950(p, 1, lbl_80383D4C[0], f27);
-        fn_802F8F3C(1, 0, 1, 0, p, lbl_80383D50[0], lbl_80383D50[0], lbl_80383D44[0], lbl_80383D50[0], f29, lbl_80383D44[0], f30);
+        fn_802F8F3C(0, 0.5f, 0.5f, 0.0f, 0.5f, a, 0, 0.0f, b, 1, 0, new Ctl(1, 0.8f, f27));
+        fn_802F8F3C(1, 0.5f, 0.5f, 0.0f, 0.5f, a, 0, 0.0f, b, 1, 0, new Ctl(1, 0.8f, f27));
     }
-    if (f28 == lbl_80383D44[0])
-        f28 = lbl_80383D54[0];
-    F(float, e, 8) = f28;
-    F(float, e, 0xc) = lbl_80383D44[0];
-    if (F(unsigned, e, 4) & 0x40)
-        F(float, e, 0xc) = lbl_80383D58[0];
-    F(int, e, 0x10) = a;
-    F(int, e, 0x14) = b;
-    int t = fn_801BC6C4();
-    F(int, e, 0x20) = t;
-    F(unsigned, e, 4) = F(unsigned, e, 4) | 0x100;
-    F(int, e, 0x24) = a7;
+    if (speed == 0.0f) speed = 0.001f;
+    f->speed = speed;
+    f->t = 0.0f;
+    if (f->flags & 0x40) f->t = -0.1f;
+    f->from = from;
+    f->to = to;
+    f->start = fn_801BC6C4();
+    f->f24 = a7;
+    f->flags |= 0x100;
 }

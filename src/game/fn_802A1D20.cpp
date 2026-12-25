@@ -1,72 +1,76 @@
+#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Trail {
+    GP(Trail) prev;
+    GP(Trail) next;
+    U32 flags;
+    S32 fc;
+    S32 kind;
+    S32 serial;
+    GP(Vec3f) base;
+    char pad1c[0x28 - 0x1c];
+    F32 delay;
+    F32 range;
+    char pad30[0x3c - 0x30];
+    GP(U32) h;
+    GP(Vec3f) a;
+    GP(Vec3f) b;
+};
+struct Cam { char pad[0x2c4]; Vec3f pos; };
+struct List { GP(Trail) head; };
 extern "C" {
-extern const float lbl_80384058[];
-extern const float lbl_8038405C[];
-extern char** lbl_803D70A0;
-char* fn_8029AC10(int);
-char* fn_8029AC60(char*, int);
-void fn_802A2784(void*);
-int fn_802A1F68(void*, float);
-int fn_802A2520(void*, float);
+extern GP(List) lbl_803D70A0[];
+Cam* fn_8029AC10(int);
+Cam* fn_8029AC60(Cam*, int);
+void fn_802A2784(Trail*);
+int fn_802A1F68(Trail*, float);
+int fn_802A2520(Trail*, float);
 }
-extern "C" int fn_802A1D20(char* o, float dt)
+extern "C" int fn_802A1D20(Trail* o, float dt)
 {
-    if (F(unsigned, o, 8) & 8) {
-        float t = F(float, o, 0x28);
-        if (t > lbl_80384058[0]) {
-            t = t - dt;
-            F(float, o, 0x28) = t;
-            if (!(t >= lbl_80384058[0]))
-                return 0;
-        }
-        float mn = lbl_8038405C[0];
-        for (char* p = fn_8029AC10(0); p; p = fn_8029AC60(p, 0)) {
-            Vec3f d = F(Vec3f, p, 0x2c4) - *F(Vec3f*, o, 0x18);
-            Vec3f sq(d.x * d.x, d.y * d.y, d.z * d.z);
-            float s = sq.x + sq.y + sq.z;
-            if (!(s >= mn))
-                mn = s;
-        }
-        if (!(mn <= F(float, o, 0x2c))) {
-            fn_802A2784(o);
-            return 1;
-        }
-        if (F(int, o, 0x3c) == 0) {
-            char* best = 0;
-            int id = F(int, o, 0x10);
-            for (char* n = *lbl_803D70A0; n; n = F(char*, n, 4)) {
-                if (F(int, n, 0x10) != id)
-                    continue;
-                if (F(int, n, 0x3c) == 0)
-                    continue;
-                if (F(unsigned, n, 8) & 8) {
-                    if (F(unsigned, n, 8) & 0x10) {
-                        if (!best || F(int, n, 0x14) < F(int, best, 0x14))
-                            best = n;
-                    }
-                } else {
-                    best = n;
+    if (!(o->flags & 8)) return 1;
+    if (o->delay > 0.0f) {
+        o->delay -= dt;
+        if (!(o->delay >= 0.0f)) return 0;
+    }
+    float best = 3.39e38f;
+    for (Cam* p = fn_8029AC10(0); p; p = fn_8029AC60(p, 0)) {
+        Vec3f d = p->pos - *o->base;
+        float s = (d * d).Ref().Sum();
+        if (!(s >= best)) best = s;
+    }
+    if (!(best <= o->range)) {
+        fn_802A2784(o);
+        return 1;
+    }
+    if (!o->h) {
+        Trail* old = 0;
+        for (Trail* n = lbl_803D70A0[0]->head; n; n = n->next) {
+            if (n->kind == o->kind && n->h) {
+                Trail* t = n;
+                if (!(t->flags & 8)) {
+                    old = t;
                     break;
                 }
+                if (t->flags & 0x10) {
+                    if (!old || t->serial < old->serial) old = t;
+                }
             }
-            if (!best)
-                return 1;
-            F(int, o, 0x3c) = F(int, best, 0x3c);
-            F(int, o, 0x40) = F(int, best, 0x40);
-            F(int, o, 0x44) = F(int, best, 0x44);
-            F(int, best, 0x44) = 0;
-            F(int, best, 0x3c) = 0;
-            F(int, best, 0x40) = 0;
         }
-        unsigned fl = F(unsigned, o, 8);
-        unsigned m = fl & 7;
-        F(unsigned, o, 8) = fl & ~0x10u;
-        if (m == 0)
-            return fn_802A1F68(o, dt);
-        if (m == 1)
-            return fn_802A2520(o, dt);
+        if (!old) return 1;
+        o->h = old->h;
+        o->a = old->a;
+        o->b = old->b;
+        old->h = 0;
+        old->a = 0;
+        old->b = 0;
+    }
+    int mode = o->flags & 7;
+    o->flags &= ~0x10;
+    switch (mode) {
+    case 0: return fn_802A1F68(o, dt);
+    case 1: return fn_802A2520(o, dt);
     }
     return 1;
 }

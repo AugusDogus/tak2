@@ -1,93 +1,85 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
+#include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const F32 lbl_8038AC7C[];
-extern const F32 lbl_8038AC80[];
-int fn_802FAB84(void*, void*, void*);  // in a2=6 out a3=3
-}
-struct PL { GP(GP(char)) data; S32 count; };
-static inline char* At(PL* pl, int k)
+extern "C" int fn_802FAB84(void* o, const void* seg, Vec3f* out);
+struct Seg { Vec3f a, b;  const Vec3f& B() const { return b; } };
+struct Item;
+template <class T> struct Ring {
+    GP(GP(T)) data;
+    S32 count, cap, grow, clearOnFree;
+    int Count() const { return count; }
+    GP(T)& operator[](int k) { return data[k]; }
+    int Wrap(int k) const { int c = count; while (k < 0) k += c; while (k >= c) k -= c; return k; }
+    GP(T)& At(int k) { k = Wrap(k); return (*this)[k]; }
+};
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline Vec3f Rows(const Vec3f& v, const Mtx33& M)
 {
-    int n = pl->count;
-    if (k < 0) {
-        do {
-            k += n;
-        } while (k < 0);
-    }
-    if (k >= n) {
-        do {
-            k -= n;
-        } while (k >= n);
-    }
-    return pl->data[k];
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
 }
-static inline bool Slab(float p, float d, float h, int i0, int i1, S32* ni, F32* tn, S32* fi, F32* tf)
+// Clips [t0, t1] against one pair of box faces; f0 and f1 get the face numbers (axis * 2, + 1 for the positive side).
+static inline void Put(S32& f, F32& t, int a, float v) { f = a; t = v; }
+static inline int Slab(float d, float s, float h, int axis, S32& f0, F32& t0, S32& f1, F32& t1)
 {
-    if (!IsZero(d, __builtin_fabsf(p) + h)) {
-        float t0 = (p + h) / d;
-        float t1 = (p - h) / d;
-        if (!(t1 > t0)) {   // plain bgt to the t1 > t0 side: equal or NaN take this side, as in the original
-            if (t1 > *tf || t0 < *tn)
-                return false;
-            if (t1 > *tn) {
-                *ni = i0;
-                *tn = t1;
-            }
-            if (t0 < *tf) {
-                *fi = i1;
-                *tf = t0;
-            }
+    if (!IsZero(d, __builtin_fabsf(s) + h)) {
+        float lo = (s - h) / d;
+        float hi = (s + h) / d;
+        if (!(lo > hi)) {
+            if (lo > t1 || hi < t0) return 0;
+            if (!(lo <= t0)) Put(f0, t0, axis * 2, lo);
+            if (!(hi >= t1)) Put(f1, t1, axis * 2 + 1, hi);
         } else {
-            if (t0 > *tf || *tn > t1)
-                return false;
-            if (t0 > *tn) {
-                *ni = i1;
-                *tn = t0;
-            }
-            if (t1 < *tf) {
-                *fi = i0;
-                *tf = t1;
-            }
+            if (hi > t1 || lo < t0) return 0;
+            if (!(hi <= t0)) Put(f0, t0, axis * 2 + 1, hi);
+            if (!(lo >= t1)) Put(f1, t1, axis * 2, lo);
         }
-    } else if (__builtin_fabsf(p) > h)
-        return false;
-    return true;   // shared by both sides, as in the original (one li r0, 1)
+    } else {
+        if (__builtin_fabsf(s) > h) return 0;
+    }
+    return 1;
 }
-extern "C" int fn_802FEFA4(char* o, F32* ray, Vec3f* out)
+struct Bounds {
+    Vec3f lo, hi;
+    const Vec3f& Hi() const { return hi; }
+    int Clip(const Vec3f& d, S32& f0, F32& t0, S32& f1, F32& t1, const Vec3f& o) const
+    {
+
+        if (Slab(d.x, -o.x, Hi().x, 0, f0, t0, f1, t1) &&
+            Slab(d.y, -o.y, Hi().y, 1, f0, t0, f1, t1) &&
+            Slab(d.z, -o.z, Hi().z, 2, f0, t0, f1, t1)) return 1;
+
+        return 0;
+    }
+};
+struct Obb {
+    S32 type;
+    Bounds box;
+    F32 radius;
+    GP(Mtx33) rot;
+    GP(Vec3f) pos;
+    int Hits(const Vec3f& start, const Vec3f& dir) const
+    {
+        Vec3f o = Rows(start - *pos, *rot);
+        Vec3f d = Rows(dir, *rot);
+        S32 f0, f1; F32 t0 = -3.39e38f, t1 = 3.39e38f;
+
+        return box.Clip(d, f0, t0, f1, t1, o);
+    }
+};
+struct Host { GP(Ring<Item>) parts; char pad4[0x70 - 4]; Obb obb; };
+extern "C" int fn_802FEFA4(Host* h, const Seg* seg, Vec3f* out)
 {
-    Vec3f d(ray[3] - ray[0], ray[4] - ray[1], ray[5] - ray[2]);
-    F32* c = F(F32*, o, 0x94);
-    Vec3f rel(ray[0] - c[0], ray[1] - c[1], ray[2] - c[2]);
-    F32* M = F(F32*, o, 0x90);
-    float L[3];
-    L[0] = rel.x * M[0] + rel.y * M[1] + rel.z * M[2];
-    L[1] = rel.x * M[3] + rel.y * M[4] + rel.z * M[5];
-    L[2] = rel.x * M[6] + rel.y * M[7] + rel.z * M[8];
-    float dl[3];
-    dl[0] = d.x * M[0] + d.y * M[1] + d.z * M[2];
-    dl[1] = d.x * M[3] + d.y * M[4] + d.z * M[5];
-    dl[2] = d.x * M[6] + d.y * M[7] + d.z * M[8];
-    float h0 = F(float, o, 0x80);
-    float h1 = F(float, o, 0x84);
-    float h2 = F(float, o, 0x88);
-    int ni;
-    int fi;
-    float tn = lbl_8038AC7C[0];
-    float tf = lbl_8038AC80[0];
-    bool hit = false;
-    if (Slab(-L[0], dl[0], h0, 0, 1, &ni, &tn, &fi, &tf) && Slab(-L[1], dl[1], h1, 2, 3, &ni, &tn, &fi, &tf)
-        && Slab(-L[2], dl[2], h2, 4, 5, &ni, &tn, &fi, &tf))
-        hit = true;
-    if (hit) {
-        PL* pl = F(PL*, o, 0);
-        int n = pl->count;
+    Vec3f d = seg->b - seg->a;
+    if (h->obb.Hits(seg->a, d)) {
+        int n = h->parts->count;
         for (int i = 0; i < n; i++) {
-            if (fn_802FAB84(At(F(PL*, o, 0), i), ray, &d)) {
-                if (out)
-                    *out = d;
+            if (fn_802FAB84(h->parts->At(i), seg, &d)) {
+                if (out) *out = d;
                 return 1;
             }
         }

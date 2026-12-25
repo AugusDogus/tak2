@@ -1,87 +1,112 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-extern const float lbl_8038A894[], lbl_8038A898[], lbl_8038A89C[], lbl_8038A8A0[], lbl_8038A8A4[], lbl_8038A8A8[], lbl_8038A8AC[];
-extern const float lbl_8038A8B0[], lbl_8038A8B4[], lbl_8038A8B8[], lbl_8038A8BC[], lbl_8038A8C0[], lbl_8038A8C4[];
-void* memset(void*, int, unsigned);
-}
-extern "C" void fn_802FDC60(char* o)
+#include "port/types.h"
+#include "math/vec.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#else
+extern "C" void* memset(void*, int, unsigned);
+#endif
+struct Layer {
+    S32 textureIndex;
+    U8 pointsample;
+    char method[0x20], blend[0x20], mapType[0x20];
+    F32 uWrap, vWrap, uFlowRate, vFlowRate;
+    S32 fadeEdges, fadeCenter, fadeHeight;
+    F32 opacityOverTime, opacity;
+    Vec3f vertexAdj, normalAdj, light;
+};
+struct Cell { U8 inUse, receiveShadows, runPhysics, collides, clampN, clampS, clampE, clampW, scaleWaveOnDepth, slowWavesOnDepth; };
+struct WaterDef {
+    S32 disableVisRegion;
+    F32 cellSizeX, cellSizeZ;
+    U8 subDivNodes, maxSubDivDepth, minSubDivDepth, dampenSubDivisions, shadowSubDivisions, physicsSubDivisions;
+    F32 physicsWaveSpeed, physicsElasticity, physicsForce, physicsTrailAffector;
+    S32 useAniHF, usePhysics, isVisible;
+    F32 spriteFlowX, spriteFlowZ;
+    char textureFile[0x64];
+    Layer layers[5];          // +0x9c
+    U8 cellsX, cellsZ;        // +0x40c
+    Vec3f position;
+    F32 angle;
+    Cell cells[10][10];       // +0x420
+    S32 wakePointCount;       // +0x808
+    F32 wakeRadius, wakeHeight, wakeLifetime, wakeForwardContribution, wakePerpendicularContribution, f820;
+    F32 wakeTrailAffector, wakeDelay;
+    F32 ringAttack, ringSustain, ringRelease, ringGrowRate, ringWaveLength, ringWaveStartPosition, ringWaveHeight, ringWavePhaseShift;
+    F32 f84c;
+    Vec3f noiseScale;         // +0x850
+    F32 noiseFrequency;
+};
+// Default water surface: one cell, no layers fading, small wakes and rings.
+extern "C" void fn_802FDC60(WaterDef* p)
 {
-    memset(o, 0, 0x860);
-    float a = lbl_8038A894[0], b = lbl_8038A898[0], c = lbl_8038A89C[0], d = lbl_8038A8A0[0];
-    float e = lbl_8038A8A4[0], f = lbl_8038A8A8[0], g = lbl_8038A8AC[0];
-    F(unsigned char, o, 0xc) = 0x7f;
-    F(unsigned char, o, 0xd) = 4;
-    F(float, o, 0x14) = b;
-    F(float, o, 0x18) = c;
-    F(int, o, 0x2c) = 1;
-    F(float, o, 0x80c) = e;
-    F(float, o, 0x810) = f;
-    F(float, o, 0x818) = g;
-    F(unsigned char, o, 0x40d) = 1;
-    F(int, o, 0x808) = 0;
-    F(int, o, 0) = 0;
-    F(unsigned char, o, 0x40c) = 1;
-    F(float, o, 4) = a;
-    F(float, o, 8) = a;
-    F(unsigned char, o, 0xe) = 0;
-    F(unsigned char, o, 0xf) = 0;
-    F(unsigned char, o, 0x10) = 0;
-    F(unsigned char, o, 0x11) = 0;
-    F(float, o, 0x1c) = a;
-    F(float, o, 0x20) = d;
-    F(float, o, 0x30) = d;
-    F(float, o, 0x34) = d;
-    F(float, o, 0x854) = d;
-    F(int, o, 0x24) = 0;
-    F(float, o, 0x814) = g;
-    F(int, o, 0x28) = 0;
-    F(float, o, 0x81c) = a;
-    float h = lbl_8038A8B8[0], i0 = lbl_8038A8B0[0], j0 = lbl_8038A8B4[0], k0 = lbl_8038A8BC[0], l0 = lbl_8038A8C0[0], m0 = lbl_8038A8C4[0];
-    F(float, o, 0x824) = j0;
-    F(float, o, 0x828) = d;
-    F(float, o, 0x834) = a;
-    F(float, o, 0x838) = i0;
-    F(float, o, 0x83c) = k0;
-    F(float, o, 0x844) = h;
-    F(float, o, 0x84c) = l0;
-    F(float, o, 0x848) = m0;
-    F(float, o, 0x820) = i0;
-    F(float, o, 0x82c) = h;
-    F(float, o, 0x830) = a;
-    F(float, o, 0x840) = h;
-    for (int i = 0; i <= 9; i++) {
-        int idx = i * 100;
-        for (int j = 0; j < 10; j++) {
-            F(unsigned char, o, 0x420 + idx) = 1;
-            F(unsigned char, o, 0x421 + idx) = 0;
-            F(unsigned char, o, 0x422 + idx) = 1;
-            F(unsigned char, o, 0x423 + idx) = 1;
-            F(unsigned char, o, 0x424 + idx) = 0;
-            F(unsigned char, o, 0x425 + idx) = 0;
-            F(unsigned char, o, 0x426 + idx) = 0;
-            F(unsigned char, o, 0x427 + idx) = 0;
-            F(unsigned char, o, 0x428 + idx) = 0;
-            F(unsigned char, o, 0x429 + idx) = 0;
-            idx += 10;
+    int i, j, next;
+    memset(p, 0, sizeof(WaterDef));
+    p->disableVisRegion = 0;
+    p->cellsX = 1;
+    p->cellsZ = 1;
+    p->cellSizeX = 1.0f;
+    p->cellSizeZ = 1.0f;
+    p->subDivNodes = 0x7f;
+    p->maxSubDivDepth = 4;
+    p->minSubDivDepth = 0;
+    p->dampenSubDivisions = 0;
+    p->shadowSubDivisions = 0;
+    p->physicsSubDivisions = 0;
+    p->physicsWaveSpeed = 0.5f;
+    p->physicsElasticity = 0.9f;
+    p->physicsForce = 1.0f;
+    p->physicsTrailAffector = 0.0f;
+    p->spriteFlowX = 0.0f;
+    p->spriteFlowZ = 0.0f;
+    p->noiseScale.y = 0.0f;
+    p->useAniHF = 0;
+    p->usePhysics = 0;
+    p->isVisible = 1;
+    p->wakePointCount = 0;
+    p->wakeRadius = 0.0125f;
+    p->wakeHeight = 0.125f;
+    p->wakeLifetime = 0.25f;
+    p->wakeForwardContribution = 0.25f;
+    p->wakePerpendicularContribution = 1.0f;
+    p->f820 = 0.2f;
+    p->wakeTrailAffector = 0.325f;
+    p->wakeDelay = 0.0f;
+    p->ringAttack = 0.1f;
+    p->ringSustain = 1.0f;
+    p->ringRelease = 1.0f;
+    p->ringGrowRate = 0.2f;
+    p->ringWaveLength = 0.02f;
+    p->ringWaveStartPosition = 0.1f;
+    p->ringWaveHeight = 0.1f;
+    p->f84c = 10.0f;
+    p->ringWavePhaseShift = 3.14f;
+    for (i = 0; i < 10; i = next) {
+        next = i + 1;
+        for (j = 0; j < 10; j++) {
+            p->cells[i][j].inUse = 1;
+            p->cells[i][j].receiveShadows = 0;
+            p->cells[i][j].runPhysics = 1;
+            p->cells[i][j].collides = 1;
+            p->cells[i][j].clampN = 0;
+            p->cells[i][j].clampS = 0;
+            p->cells[i][j].clampE = 0;
+            p->cells[i][j].clampW = 0;
+            p->cells[i][j].scaleWaveOnDepth = 0;
+            p->cells[i][j].slowWavesOnDepth = 0;
         }
     }
     for (int k = 0; k < 5; k++) {
-        int s = k * 0xb0;
-        F(int, o, 0x9c + s) = k;
-        F(float, o, 0x104 + s) = a;
-        F(float, o, 0x108 + s) = a;
-        F(float, o, 0x10c + s) = d;
-        F(float, o, 0x110 + s) = d;
-        F(float, o, 0x128 + s) = a;
-        F(float, o, 0x12c + s) = a;
-        F(float, o, 0x130 + s) = a;
-        F(float, o, 0x134 + s) = d;
-        F(float, o, 0x138 + s) = a;
-        F(float, o, 0x13c + s) = d;
-        F(float, o, 0x120 + s) = d;
-        F(float, o, 0x124 + s) = a;
-        F(int, o, 0x114 + s) = 0;
-        F(int, o, 0x118 + s) = 0;
-        F(int, o, 0x11c + s) = 0;
+        p->layers[k].textureIndex = k;
+        p->layers[k].uWrap = 1.0f;
+        p->layers[k].vWrap = 1.0f;
+        p->layers[k].uFlowRate = 0.0f;
+        p->layers[k].vFlowRate = 0.0f;
+        p->layers[k].vertexAdj.Set(1.0f, 1.0f, 1.0f);
+        p->layers[k].normalAdj.Set(0.0f, 1.0f, 0.0f);
+        p->layers[k].opacityOverTime = 0.0f;
+        p->layers[k].opacity = 1.0f;
+        p->layers[k].fadeEdges = 0;
+        p->layers[k].fadeCenter = 0;
+        p->layers[k].fadeHeight = 0;
     }
 }

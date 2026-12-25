@@ -1,36 +1,42 @@
 #include "port/types.h"
-extern "C" {
-extern const F32 lbl_8038A428[];
-extern const F32 lbl_8038A438[];
-extern const F32 lbl_8038A43C[];
-}
-extern "C" float fn_802F4288(char* tbl, float x, float y)
+struct Vec2f { F32 x, y; };
+struct Vec3f { F32 x, y, z; };
+struct Perlin {
+    S32 p[514];
+    Vec3f g3[514];
+    Vec2f g2[514];
+    F32 g1[514];
+};
+static inline float At2(const Vec2f& q, float rx, float ry) { return rx * q.x + ry * q.y; }
+// 2-D Perlin noise.
+extern "C" float fn_802F4288(Perlin* n, float x, float y)
 {
-    S32* P = (S32*)tbl;
-    float xx = x + lbl_8038A428[0];
-    float yy = y + lbl_8038A428[0];
-    int i = (int)xx;
-    float fx = xx - (float)i;
-    int j = (int)yy;
-    int ix = i & 255;
-    int ix1 = (ix + 1) & 255;
-    int jx = j & 255;
-    int jx1 = (jx + 1) & 255;
-    float fy = yy - (float)j;
-    F32* g00 = (F32*)(tbl + 0x2020 + P[P[ix] + jx] * 8);
-    F32* g10 = (F32*)(tbl + 0x2020 + P[P[ix1] + jx] * 8);
-    F32* g01 = (F32*)(tbl + 0x2020 + P[P[ix] + jx1] * 8);
-    F32* g11 = (F32*)(tbl + 0x2020 + P[P[ix1] + jx1] * 8);
-    float one = lbl_8038A438[0];
-    float fy1 = fy - one;
-    float fx1 = fx - one;
-    float n01 = fx * g01[0] + fy1 * g01[1];
-    float n11 = fx1 * g11[0] + fy1 * g11[1];
-    float n00 = fx * g00[0] + fy * g00[1];
-    float n10 = fx1 * g10[0] + fy * g10[1];
-    float sx = fx * fx * (lbl_8038A43C[0] - (fx + fx));
-    float sy = fy * fy * (lbl_8038A43C[0] - (fy + fy));
-    float top = sx * (n11 - n01) + n01;
-    float bot = sx * (n10 - n00) + n00;
-    return sy * (top - bot) + bot;
+    int bx0, bx1, by0, by1, b00, b10, b01, b11;
+    float rx0, rx1, ry0, ry1, sx, sy, a, b, u, v;
+    int i, j;
+    x += 4096.0f;
+    bx0 = ((int)x) & 0xff;
+    bx1 = (bx0 + 1) & 0xff;
+    rx0 = x - (int)x;
+    rx1 = rx0 - 1.0f;
+    y += 4096.0f;
+    by0 = ((int)y) & 0xff;
+    by1 = (by0 + 1) & 0xff;
+    ry0 = y - (int)y;
+    ry1 = ry0 - 1.0f;
+    i = n->p[bx0];
+    j = n->p[bx1];
+    b00 = n->p[i + by0];
+    b10 = n->p[j + by0];
+    b01 = n->p[i + by1];
+    b11 = n->p[j + by1];
+    sx = rx0 * rx0 * (3.0f - 2.0f * rx0);
+    sy = ry0 * ry0 * (3.0f - 2.0f * ry0);
+    u = At2(n->g2[b00], rx0, ry0);
+    v = At2(n->g2[b10], rx1, ry0);
+    a = u + sx * (v - u);
+    u = At2(n->g2[b01], rx0, ry1);
+    v = At2(n->g2[b11], rx1, ry1);
+    b = u + sx * (v - u);
+    return a + sy * (b - a);
 }

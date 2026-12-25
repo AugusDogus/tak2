@@ -1,93 +1,141 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+};
+struct Mesh;
+struct Lods { GP(Mesh) mesh[4]; };
+struct Pose;
+struct Draw {
+    U8 b0, state;
+    U16 flags;
+    GP(void) mats[2];                    // +0x04
+    GP(Pose) pose;                       // +0x0c
+    M4 mtx;                              // +0x10
+    Vec3f center;                        // +0x50
+    char pad5c[0x78 - 0x5c];
+    GP(Mesh) mesh;                       // +0x78 mesh, or a list of meshes with flag 4
+};
+struct Light { U32 flags; Vec3f dir; };
+struct View { S32 x0; char frustum[1]; };
+struct Mtx { char pad[0xc]; M4 mtx; };
+struct Shadow {
+    GP(Shadow) next;
+    GP(Draw) draw;
+    GP(Light) light[4];                  // +0x08
+    S32 count;                           // +0x18
+    GP(View) view[4];                    // +0x1c
+    Vec3f dir[4];                        // +0x2c
+    GP(Mtx) proj[4];                     // +0x5c
+    GP(Mtx) mtx[4];                      // +0x6c
+    S32 tex[4];                          // +0x7c
+    S32 on;                              // +0x8c
+};
+struct Shadows { char pad[0x2c]; S32 drawing; S32 drawn; };
+struct RenderMode { S32 x0; U16 fbWidth, efbHeight; };
+struct Gfx { char pad[0x50]; GP(RenderMode) mode; };
 extern "C" {
-extern S32 lbl_803D6D48;
-extern GP(char) lbl_804057E4;
-extern char lbl_803D6148[];
-extern F32 lbl_803D5FB8[];
-extern F32 lbl_803D6038[];
-extern char lbl_803A9380[];
-extern char lbl_80405834[];
-extern char lbl_803D6D1C[];
-extern const F32 lbl_80383F4C[];
-extern const F32 lbl_80383F50[];
-void fn_8020C6D4(Vec3f*, void*, void*, void*);  // out a1=3
-void fn_8000FBA0(F32*, F32*);
+extern GP(Draw) lbl_804057E4;            // object being drawn
+extern Vec3f lbl_803D6148;               // up vector
+extern M4 lbl_803D5FB8;                  // view matrix of the light
+extern M4 lbl_803D6038;                  // object to light
+extern Gfx lbl_803A9380;
+extern char lbl_80405834[8];             // clear colour
+extern Shadows lbl_803D6D1C;
+void fn_8020C6D4(const Vec3f*, const Vec3f*, const Vec3f*, M4*);  // out a1=3
 void fn_802BA2C4(int);
-void fn_802B973C(void*);
+void fn_802B973C(M4*);
 void fn_802B8B64(int, int, int);
-void fn_802B8BAC(int, int, int, U16*, U16*, int);  // out a4=1 a5=1
+void fn_802B8BAC(int, int, U16*, U16*, U16*, U16*);  // out a4=1 a5=1
 void fn_802B39F8(int, void*, F32*);  // in a3=4
 void fn_802BA0AC(int, int, int, int);
 void fn_802B1920(int, int);
-void fn_802B410C(void*, void*, int, int);
-void fn_802C03B8(void);
+int fn_802B410C(Mesh*, M4*, void*, Pose*);
+void fn_802C03B8(int);
 }
-static inline void Mul4(F32* C, const F32* X, const F32* Y, float zero, float one)
+// Renders the object into the shadow texture of each of its lights.
+extern "C" void fn_8029DED4(Shadow* s)
 {
-    for (int r = 0; r < 3; r++) {
-        for (int c = 0; c < 3; c++) {
-            float t = X[r * 4 + 1] * Y[4 + c];
-            t = X[r * 4] * Y[c] + t;
-            C[r * 4 + c] = X[r * 4 + 2] * Y[8 + c] + t;
-        }
-        C[r * 4 + 3] = zero;
-    }
-    for (int c = 0; c < 3; c++) {
-        float t = X[13] * Y[4 + c];
-        t = X[12] * Y[c] + t;
-        t = X[14] * Y[8 + c] + t;
-        C[12 + c] = t + Y[12 + c];
-    }
-    C[15] = one;
-}
-extern "C" void fn_8029DED4(char* o)
-{
-    if (!F(int, o, 0x18) || !F(int, o, 0x8c) || (F(unsigned short, F(char*, o, 4), 2) & 1))
-        return;
-    lbl_803D6D48 = 1;
-    lbl_804057E4 = F(char*, o, 4);
-    char* lod;
-    if (F(unsigned short, F(char*, o, 4), 2) & 4)
-        lod = F(char*, F(char*, F(char*, o, 4), 0x78), 0);
-    else
-        lod = F(char*, F(char*, o, 4), 0x78);
-    float zero = lbl_80383F4C[0];
-    for (int k = 0; k < F(int, o, 0x18);) {
-        char* P = F(char*, o, 4);
-        Vec3f a = F(Vec3f, P, 0x50);
-        Vec3f b = F(Vec3f, o + k * 12, 0x2c);
-        Vec3f s(a.x + b.x, a.y + b.y, a.z + b.z);
-        Vec3f tmp = s;
-        int k4 = k * 4;
-        k++;
-        fn_8020C6D4(&tmp, P + 0x50, lbl_803D6148, lbl_803D5FB8);
-        F32* dst = (F32*)(F(char*, o + 0x6c, k4) + 0xc);
-        for (int i = 0; i < 16; i++)
-            dst[i] = lbl_803D5FB8[i];
-        float E[16];
-        P = F(char*, o, 4);
-        Mul4(E, (const F32*)(P + 0x10), lbl_803D5FB8, zero, lbl_80383F50[0]);
-        fn_8000FBA0(lbl_803D6038, E);
+    if (!s->count || !s->on || (s->draw->flags & 1)) return;
+    lbl_804057E4 = s->draw;
+    lbl_803D6D1C.drawing = 1;
+    int lod = 0;
+    Mesh* mesh;
+    if (s->draw->flags & 4) mesh = ((Lods*)(Mesh*)s->draw->mesh)->mesh[lod];
+    else mesh = s->draw->mesh;
+    for (int i = 0; i < s->count; i++) {
+        Light* light = s->light[i];
+        Vec3f eye;
+        eye = s->draw->center + s->dir[i];
+        fn_8020C6D4(&eye, &s->draw->center, &lbl_803D6148, &lbl_803D5FB8);
+        s->mtx[i]->mtx = lbl_803D5FB8;
+        lbl_803D6038.Mul(s->draw->mtx, lbl_803D5FB8);
         fn_802BA2C4(0);
-        fn_802B973C(F(char*, o + 0x5c, k4) + 0xc);
-        fn_802B8B64(0, F(int, o + 0x7c, k4), 1);
-        unsigned short w;
-        unsigned short h;
-        fn_802B8BAC(0, F(int, o + 0x7c, k4), 0, &w, &h, 0);
-        float rect[4];
-        rect[0] = zero;
-        rect[1] = zero;
-        char* T = F(char*, lbl_803A9380, 0x50);
-        rect[2] = (float)w / (float)F(unsigned short, T, 4);
-        rect[3] = (float)h / (float)F(unsigned short, T, 6);
+        fn_802B973C(&s->proj[i]->mtx);
+        fn_802B8B64(0, s->tex[i], 1);
+        U16 w, h;
+        fn_802B8BAC(0, s->tex[i], 0, &w, &h, 0);
+        F32 rect[4];
+        rect[0] = 0.0f;
+        rect[1] = 0.0f;
+        rect[2] = (float)w / (float)lbl_803A9380.mode->fbWidth;
+        rect[3] = (float)h / (float)lbl_803A9380.mode->efbHeight;
         fn_802B39F8(1, lbl_80405834, rect);
         fn_802BA0AC(1, 1, w - 2, h - 2);
-        fn_802B1920(1, ((F(unsigned short, lbl_804057E4, 2) ^ 2) >> 1) & 1);
-        fn_802B410C(lod, F(char*, o, 4) + 0x10, F(int, F(char*, o, 4), 4), F(int, F(char*, o, 4), 0xc));
-        fn_802C03B8();
+        fn_802B1920(1, (lbl_804057E4->flags & 2) == 0);
+        // 802B410C sets no result and 802C03B8 reads no argument; the nesting is only inferred from register allocation.
+        fn_802C03B8(fn_802B410C(mesh, &s->draw->mtx, s->draw->mats[lod], s->draw->pose));
     }
-    F(int, lbl_803D6D1C, 0x2c) = 0;
-    F(int, lbl_803D6D1C, 0x30) = 1;
+    lbl_803D6D1C.drawn = 1;
+    lbl_803D6D1C.drawing = 0;
 }

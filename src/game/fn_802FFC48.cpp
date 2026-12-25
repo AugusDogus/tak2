@@ -1,33 +1,35 @@
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct V3 {
-    float x, y, z;
-    V3() {}
-    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+#include "port/types.h"
+#include "math/vec.h"
+struct Mtx44 {
+    F32 m[16];
 };
-extern "C" const float lbl_8038AC90[];
-static inline V3 Tx(const V3& v, const float* m)
+inline Vec3f operator*(const Vec3f& v, const Mtx44& M) { return Vec3f(v.x * M.m[0] + v.y * M.m[4] + v.z * M.m[8] + M.m[12], v.x * M.m[1] + v.y * M.m[5] + v.z * M.m[9] + M.m[13], v.x * M.m[2] + v.y * M.m[6] + v.z * M.m[10] + M.m[14]); }
+inline Vec3f Rotate(const Vec3f& v, const Mtx44& M) { return Vec3f(v.x * M.m[0] + v.y * M.m[4] + v.z * M.m[8], v.x * M.m[1] + v.y * M.m[5] + v.z * M.m[9], v.x * M.m[2] + v.y * M.m[6] + v.z * M.m[10]); }
+inline void Set(Vec2f& v, float x, float y) { v.x = x; v.y = y; }
+inline void Set(Vec2f& v, const Vec3f& r) { float x = r.x, y = r.z; v.x = x; v.y = y; }
+struct Wave { Vec2f pos, vel; F32 life, amp;
+};
+struct Waves {
+    char p0[0x164]; Vec2f size; char p16c[0x1fc - 0x16c];
+    Mtx44 inv;
+    char p23c[0x294 - 0x23c];
+    GP(Wave) arr;
+    S32 cur;
+    S32 n;
+    F32 radiusSq;
+    char p2a4[4]; F32 ampScale; char p2ac[0x2c4 - 0x2ac];
+    F32 speed;
+    S32 active;
+    const Mtx44& Inv() const { return inv; }
+};
+extern "C" void fn_802FFC48(Waves* o, const Vec3f& p, const Vec3f& v, float amp)
 {
-    return V3(v.y * m[4] + v.x * m[0] + v.z * m[8] + m[12], v.y * m[5] + v.x * m[1] + v.z * m[9] + m[13], v.y * m[6] + v.x * m[2] + v.z * m[10] + m[14]);
-}
-static inline char* RecP(char* o) { return F(char* volatile, o, 0x294) + F(volatile int, o, 0x298) * 0x18; }
-static inline V3 Dx(const V3& v, const float* m)
-{
-    return V3(v.y * m[4] + v.x * m[0] + v.z * m[8], v.y * m[5] + v.x * m[1] + v.z * m[9], v.y * m[6] + v.x * m[2] + v.z * m[10]);
-}
-extern "C" void fn_802FFC48(char* o, V3* a, V3* b, float t)
-{
-    float* m = (float*)(o + 0x1fc);
-    V3 pa = Tx(*a, m);
-    V3 pb = Dx(*b, m);
-    F(float, RecP(o), 0) = pa.x;
-    F(float, RecP(o), 4) = pa.z;
-    F(float, RecP(o), 8) = pb.x * F(float, o, 0x164);
-    F(float, RecP(o), 0xc) = pb.z * F(float, o, 0x168);
-    F(float, RecP(o), 0x10) = lbl_8038AC90[0];
-    F(float, RecP(o), 0x14) = t * F(float, o, 0x2a8);
-    int n = F(int, o, 0x298) + 1;
-    F(int, o, 0x298) = n;
-    if (n == F(int, o, 0x29c))
-        F(int, o, 0x298) = 0;
-    F(int, o, 0x2c8) = 1;
+    Vec3f a = p * o->Inv();
+    Vec3f b = Rotate(v, o->Inv());
+    Set(o->arr[o->cur].pos, a);
+    Set(o->arr[o->cur].vel, b.x * o->size.x, b.z * o->size.y);
+    o->arr[o->cur].life = 1.0f;
+    o->arr[o->cur].amp = amp * o->ampScale;
+    if (++o->cur == o->n) o->cur = 0;
+    o->active = 1;
 }

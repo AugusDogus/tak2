@@ -1,25 +1,29 @@
 #include "port/types.h"
-struct V3 {
-    F32 x, y, z;
-    V3() {}
-    V3(float a, float b, float c) : x(a), y(b), z(c) {}
+#include "math/vec.h"
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f r;
+    Self(r).Set(a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, a.x * b.y - b.x * a.y);
+    return r;
+}
+static inline void Normalize(Vec3f& v) { float inv = 1.0f / v.Length(); v *= inv; }
+struct Frame {
+    Vec3f right; F32 pad0;
+    Vec3f up; F32 pad1;
+    Vec3f at; F32 pad2;
+    void Set(const Vec3f& r, const Vec3f& u, const Vec3f& a)
+    {
+        right.x = r.x; right.y = r.y; right.z = r.z;
+        up.x = u.x; up.y = u.y; up.z = u.z;
+        at.x = a.x; at.y = a.y; at.z = a.z;
+    }
 };
-extern "C" {
-extern const F32 lbl_8038A324[];
-float fn_8018CF54(float);
-}
-static inline V3 Cross(const V3& a, const V3& b)
+// Orthonormal frame from an up vector and a direction.
+extern "C" void fn_802F12E4(const Vec3f* up, const Vec3f* dir, Frame* o)
 {
-    return V3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
-}
-extern "C" void fn_802F12E4(V3* a, V3* b, char* o)
-{
-    V3 c = Cross(*a, *b);
-    V3 sq(c.x * c.x, c.y * c.y, c.z * c.z);
-    float k = lbl_8038A324[0] / fn_8018CF54(sq.x + sq.y + sq.z);
-    V3 n(c.x * k, c.y * k, c.z * k);
-    V3 d = Cross(n, *a);
-    *(V3*)o = n;
-    *(V3*)(o + 0x10) = *a;
-    *(V3*)(o + 0x20) = d;
+    Vec3f right = Cross(*up, *dir);
+    Normalize(right);
+    Vec3f at = Cross(right, *up);
+    o->Set(right, *up, at);
 }

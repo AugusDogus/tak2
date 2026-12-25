@@ -2,30 +2,36 @@
 // ppcdiff-run: --sane PPC_FEWVALS=3
 // ppcdiff-run: --sane PPC_ARGS=a2=1,a3=2
 // ppcdiff-run: PPC_ARGS=a2=0,a3=1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-// Specular-style highlight of water vertex `vi` in layer `layer` of the surface (o): the layer's light direction
-// (+0x1d8, 0x60 bytes per layer, vector at +0x40) is mirrored about the normal n, dotted with the view vector v,
-// and 2 * (dot^2 - 0.75) clamped to 0..1 is written to both texture coordinates of the vertex (layer mesh +0x1f0:
-// stride +0x24, offset +0x44, data +0x2c). The fourth argument is unused.
-extern "C" void fn_80300CCC(char* o, int layer, int vi, void* unused, Vec3f* n, Vec3f* v)
+// Vertex buffer of one water layer.
+struct Mesh {
+    char pad[0x24];
+    S32 stride;         // +0x24
+    char pad28[0x2c - 0x28];
+    GP(char) verts;     // +0x2c
+    char pad30[0x44 - 0x30];
+    S32 uvOffset;       // +0x44
+    void SetUV(int i, float u, float v) {
+        F32* d = (F32*)(verts + (i * stride + uvOffset));
+        d[0] = u;
+        d[1] = v;
+    }
+};
+struct Layer { char pad[0x40]; Vec3f dir; char pad4c[0x60 - 0x4c]; };
+struct Water { char pad[0x1d8]; GP(Layer) layers; char pad1dc[0x1f0 - 0x1dc]; GP(Mesh) mesh[1]; Mesh* MeshAt(int i) { return PORT_F(GP(Mesh), (char*)this + i * 4, 0x1f0); } };
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; Self(r).Set(a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, a.x * b.y - b.x * a.y); return r; }
+static inline float Clamp(float v, float lo, float hi) { if (v < lo) return lo; if (v > hi) return hi; return v; }
+// Highlight of vertex `vi` in layer `layer`: the light direction mirrored about the normal n against the view vector v.
+extern "C" void fn_80300CCC(Water* o, int layer, int vi, Vec3f* w, Vec3f* n, Vec3f* v)
 {
-    F32* l = (F32*)(F(GP(char), o, 0x1d8) + layer * 0x60 + 0x40);
-    float nx = n->x, ny = n->y, nz = n->z;
-    float d = nx * l[0] + ny * l[1] + nz * l[2];
-    d = d + d;
-    float tx = nx * d - l[0], ty = ny * d - l[1], tz = nz * d - l[2];
-    float e = tx * v->x + ty * v->y + tz * v->z;
-    float h = e * e - 0.75f;
-    h = h + h;
-    float r;
-    if (!OGe(h, 0.0f)) r = 0.0f;
-    else if (!OLe(h, 1.0f)) r = 1.0f;
-    else r = h;
-    char* m = F(GP(char), o + layer * 4, 0x1f0);
-    F32* uv = (F32*)(F(GP(char), m, 0x2c) + vi * F(S32, m, 0x24) + F(S32, m, 0x44));
-    uv[0] = r;
-    uv[1] = r;
+    Vec3f r = *n * (2.0f * Dot(*n, o->layers[layer].dir)) - o->layers[layer].dir;
+    float d = Dot(r, *v);
+    Vec3f c = Cross(r, *v);
+    float s = Dot(c, *n);   // not used, but its products are stored in the original
+    float k = 2.0f * (d * d - 0.75f);
+    float k1 = Clamp(k, 0.0f, 1.0f);
+    o->MeshAt(layer)->SetUV(vi, k1, k1);
 }

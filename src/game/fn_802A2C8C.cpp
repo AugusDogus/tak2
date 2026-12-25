@@ -1,4 +1,5 @@
 #include "port/types.h"
+#include "math/vec.h"
 // ppcdiff-run: PPC_RET=fn_8029AC10=0x91500000,fn_8029AC60=0,fn_802A4F04=0,fn_8023BD8C=1 PPC_POKE=a1+0x84=0x3f800000,a1+0x34=0x91520000,0x91520028=0x3f000000,0x91520058=0x3f000000,a1+0x38=2,a1+0x3c=0,a1+0x40=0x3f800000,a1+0x48=0x91530000,0x91530000=0x91540000,0x91540024=0x20,0x9154002c=0x91550000,0x91540038=0x1c,a1+0x68=0x80402010,a1+0x6c=0x3f800000,a1+0x70=0x3f800000,a1+0x74=0x3f800000,a1+0x78=0,a1+0x80=0,0x91520024=0x3f800000,0x9152002c=0x3f800000,0x91520054=0x3f800000,0x9152005c=0x3f800000,a1+8=0x02040000,a1+0x64=0,0x9156000c=0,a1+0x10=0x91570000,a1+0x20=0x91571000,a1+0x28=0x91572000,a1+0x78=0x91573000,0x91573000=0x3f800000,a1+0x7c=0x3f000000   // moderate floats (no FEWVALS): rounding of the squared distances (old fused source differed in 2/20 --sane trials)
 // ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_8029AC10=0x91500000,fn_8029AC60=0,fn_802A4F04=0,fn_8023BD8C=1 PPC_POKE=a1+0x84=0x3f800000,a1+0x34=0x91520000,0x91520028=0x3f000000,0x91520058=0x3f000000,a1+0x38=2,a1+0x3c=0,a1+0x40=0x3f800000,a1+0x48=0x91530000,0x91530000=0x91540000,0x91540024=0x20,0x9154002c=0x91550000,0x91540038=0x1c,a1+0x68=0x80402010,a1+0x6c=0x3f800000,a1+0x70=0x3f800000,a1+0x74=0x3f800000,a1+0x78=0,a1+0x80=0,0x91520024=0x3f800000,0x9152002c=0x3f800000,0x91520054=0x3f800000,0x9152005c=0x3f800000,a1+8=0x02040000,a1+0x64=0,0x9156000c=0,a1+0x10=0x91570000,a1+0x20=0x91571000,a1+0x28=0x91572000,a1+0x78=0x91573000,0x91573000=0x3f800000,a1+0x7c=0x3f000000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_8029AC10=0,fn_8029AC60=0,fn_8023BD8C=0 PPC_POKE=a1+0x84=0x3f800000,a1+0x34=0x91520000,0x91520028=0x3f000000,0x91520058=0x3f000000,a1+0x38=2,a1+0x3c=0,a1+0x40=0x3f800000,a1+0x48=0x91530000,0x91530000=0x91540000,0x91540024=0x20,0x9154002c=0x91550000,0x91540038=0x1c,a1+0x68=0x80402010,a1+0x6c=0x3f800000,a1+0x70=0x3f800000,a1+0x74=0x3f800000,a1+0x78=0,a1+0x80=0,0x91520024=0x3f800000,0x9152002c=0x3f800000,0x91520054=0x3f800000,0x9152005c=0x3f800000,a1+8=0x02040000,a1+0x64=0,0x9156000c=0,a1+0x10=0x91570000,a1+0x20=0x91571000,a1+0x28=0x91572000,a1+0x78=0x91573000,0x91573000=0x3f800000,a1+0x7c=0x3f000000
@@ -64,273 +65,184 @@
 // ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_8029AC10=0,fn_8029AC60=0,fn_8023BD8C=0 PPC_POKE=a1+0x84=0x3f800000,a1+0x34=0x91520000,0x91520028=0x3f000000,0x91520058=0x3f000000,a1+0x38=2,a1+0x3c=0,a1+0x40=0x3f800000,a1+0x48=0x91530000,0x91530000=0x91540000,0x91540024=0x20,0x9154002c=0x91550000,0x91540038=0x1c,a1+0x68=0x80402010,a1+0x6c=0x3f800000,a1+0x70=0x3f800000,a1+0x74=0x3f800000,a1+0x78=0,a1+0x80=0,0x91520024=0x3f800000,0x9152002c=0x3f800000,0x91520054=0x3f800000,0x9152005c=0x3f800000,a1+8=0x00940000,a1+0x64=0x91560000,0x9156000c=0,a1+0x10=0x91570000,a1+0x20=0x91571000,a1+0x28=0x91572000,a1+0x78=0x91573000,0x91573000=0x3f800000,a1+0x7c=0x3f000000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_8029AC10=0x91500000,fn_8029AC60=0,fn_802A4F04=0,fn_8023BD8C=1 PPC_POKE=a1+0x84=0x3f800000,a1+0x34=0x91520000,0x91520028=0x3f000000,0x91520058=0x3f000000,a1+0x38=2,a1+0x3c=0,a1+0x40=0x3f800000,a1+0x48=0x91530000,0x91530000=0x91540000,0x91540024=0x20,0x9154002c=0x91550000,0x91540038=0x1c,a1+0x68=0x80402010,a1+0x6c=0x3f800000,a1+0x70=0x3f800000,a1+0x74=0x3f800000,a1+0x78=0,a1+0x80=0,0x91520024=0x3f800000,0x9152002c=0x3f800000,0x91520054=0x3f800000,0x9152005c=0x3f800000,a1+8=0x00940000,a1+0x64=0x91560000,0x9156000c=0xffffffff,a1+0x10=0x91570000,a1+0x20=0x91571000,a1+0x28=0x91572000,a1+0x78=0x91573000,0x91573000=0x3f800000,a1+0x7c=0x3f000000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_8029AC10=0,fn_8029AC60=0,fn_8023BD8C=0 PPC_POKE=a1+0x84=0x3f800000,a1+0x34=0x91520000,0x91520028=0x3f000000,0x91520058=0x3f000000,a1+0x38=2,a1+0x3c=0,a1+0x40=0x3f800000,a1+0x48=0x91530000,0x91530000=0x91540000,0x91540024=0x20,0x9154002c=0x91550000,0x91540038=0x1c,a1+0x68=0x80402010,a1+0x6c=0x3f800000,a1+0x70=0x3f800000,a1+0x74=0x3f800000,a1+0x78=0,a1+0x80=0,0x91520024=0x3f800000,0x9152002c=0x3f800000,0x91520054=0x3f800000,0x9152005c=0x3f800000,a1+8=0x00940000,a1+0x64=0x91560000,0x9156000c=0xffffffff,a1+0x10=0x91570000,a1+0x20=0x91571000,a1+0x28=0x91572000,a1+0x78=0x91573000,0x91573000=0x3f800000,a1+0x7c=0x3f000000
-#include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct Color { U8 r, g, b, a; };
+// Vertex buffer with a run-time layout: fields of vertex i live at data + stride * i + offset.
+struct VbDesc { char pad[0x24]; S32 stride; S32 v28; GP(char) data; S32 size; S32 v34; S32 colorOff; };
+struct VertBuf {
+    GP(VbDesc) d;
+    Vec3f& Pos(int i) { return *(Vec3f*)(d->data + i * d->stride); }
+    U32& Col(int i) { return *(U32*)(d->data + (i * d->stride + d->colorOff)); }
+};
+struct Player { char pad[0x2c4]; Vec3f pos; const Vec3f& Pos() const { return pos; } };
+struct Model { char a[0x34]; Vec3f pos; };
+struct Arc { S32 ok, i4, i8; Vec3f from; };
+struct Box { Vec3f hi, lo; };
+struct Rec { Vec3f p; Vec3f d; Vec3f n; F32 u; F32 t; F32 fade; };
+struct Tmpl { char a[0xc]; S32 vc; };
+struct Strip {
+    U32 id; S32 v4; U16 fl; S32 vc; GP(Model) model; char pad14[3]; U8 bone; F32 insetA, insetB;
+    GP(Vec3f) from; GP(Vec3f) to; GP(Arc) arc; F32 radius, step; GP(Rec) recs; S32 n; S32 cur; F32 life;
+    S32 mesh; GP(VertBuf) vb; Vec3f lo; Vec3f hi; GP(Tmpl) tmpl; Color color; F32 alpha; F32 colScale, alphaScale;
+    GP(F32) bright; F32 minBright; GP(F32) fade; F32 range; F32 dist;
+};
 extern "C" {
-extern const F32 lbl_803840B4[];
-extern const F32 lbl_803840B8[];
-extern const F32 lbl_803840BC[];
-extern const F32 lbl_803840C0[];
-extern const F32 lbl_803840C4[];
-extern const F32 lbl_803840C8[];
-extern const F32 lbl_803840CC[];
-extern const F32 lbl_803840D0[];
-extern const F32 lbl_803840D4[];
-extern const F32 lbl_803840E0[];
-extern const F32 lbl_803840E4[];
-Vec3f fn_8026FCB8(void* box);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)
-char* fn_8029AC10(int);
-char* fn_8029AC60(char*, int);
-float fn_802A4F04(void* n, int sel, float t);
-void fn_802A507C(void* n, unsigned char* cb, float t);  // out a2=1   // f1 = the previous call's float result (protoscan LEFTOVER, 2026-10-07)
+Vec3f fn_8026FCB8(void* box);
 void fn_8026F9E0(void* box);
-void fn_8026FA30(void* box, Vec3f* p);
-void fn_802C0C7C(void*);
-void fn_802C0E3C(void*);
-void fn_802A4D0C(void*, int);
-void fn_802A4C90(void*);
+void fn_8026FA30(void* box, Vec3f*);
+Player* fn_8029AC10(int);
+Player* fn_8029AC60(Player*, int);
+void fn_802A4D0C(unsigned, int);
+void fn_802A4C90(unsigned);
 int fn_8023BD8C(void*, int);
-void fn_802A3A04(void*, float);
-void fn_802A470C(void*, float);
+void fn_802A3A04(Strip*, float);
+void fn_802A470C(Strip*, float);
+float fn_802A4F04(Tmpl*, int, float);
+void fn_802A507C(Tmpl*, Color*, float);
+void fn_802C0C7C(VertBuf*);
+void fn_802C0E3C(VertBuf*);
 }
-// Two clamp spellings: the first treats NaN like "inside", the second like "below".
-static inline float ClampA(float v)
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline float Clamp(float v, float lo, float hi) { if (v < lo) return lo; if (!(v <= hi)) return hi; return v; }
+static inline float Abs(float v) { return __builtin_fabsf(v); }
+static inline float Max(float a, float b) { if (!(a <= b)) return a; return b; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float k) { v.y = k; }
+static inline void SetZ(Vec3f& v, float k) { v.z = k; }
+static inline float F(U8 v) { return (float)(unsigned)v; }
+static inline void Scale(Color& c, float k) { c.r = (int)(k * F(c.r)); c.g = (int)(k * F(c.g)); c.b = (int)(k * F(c.b)); }
+static inline float Ch(Tmpl* t, int n, float s) { float v = fn_802A4F04(t, n, s) * 255.0f; return v; }
+// Ages the ribbon's points, adds the new ones and writes both edges to the vertex buffer.
+extern "C" void fn_802A2C8C(Strip* o, float dt)
 {
-    if (v < lbl_803840B8[0])
-        return lbl_803840B8[0];
-    if (v <= lbl_803840BC[0])
-        return v;
-    return lbl_803840BC[0];
-}
-static inline float ClampB(float v)
-{
-    if (!(v >= lbl_803840B8[0]))
-        return lbl_803840B8[0];
-    if (v <= lbl_803840BC[0])
-        return v;
-    return lbl_803840BC[0];
-}
-static inline float MinDist2(const Vec3f& c)
-{
-    float best = lbl_803840B4[0];
-    for (char* p = fn_8029AC10(0); p; p = fn_8029AC60(p, 0)) {
-        Vec3f q = F(Vec3f, p, 0x2c4);
-        Vec3f d(q.x - c.x, q.y - c.y, q.z - c.z);
-        float s = (d * d).Ref().Sum();   // squares through a temporary: the original never fuses them
-        if (!(s >= best))
-            best = s;
+    if (!(o->fl & 4)) return;
+    if (o->fl & 0x200) {
+        Vec3f c;
+        c = fn_8026FCB8(&o->lo);
+        float best = 3.39e38f;
+        for (Player* p = fn_8029AC10(0); p; p = fn_8029AC60(p, 0)) {
+            float d = LenSq(p->Pos() - c);
+            if (!(d >= best)) best = d;
+        }
+        o->dist = fn_8018CF54(best);
+        o->hi.x = Clamp(o->hi.x, -100000.0f, 100000.0f);
+        SetY(o->hi, Clamp(Y(o->hi), -100000.0f, 100000.0f));
+        SetZ(o->hi, Clamp(Z(o->hi), -100000.0f, 100000.0f));
+        o->lo.x = Clamp(o->lo.x, -100000.0f, 100000.0f);
+        SetY(o->lo, Clamp(Y(o->lo), -100000.0f, 100000.0f));
+        SetZ(o->lo, Clamp(Z(o->lo), -100000.0f, 100000.0f));
+        if (Abs(o->hi.x) < 0.0000001f || Abs(Y(o->hi)) < 0.0000001f || Abs(Z(o->hi)) < 0.0000001f) o->hi.Set(0.1f, 0.1f, 0.1f);
+        if (Abs(o->lo.x) < 0.0000001f || Abs(Y(o->lo)) < 0.0000001f || Abs(Z(o->lo)) < 0.0000001f) o->lo.Set(-0.1f, -0.1f, -0.1f);
+        o->dist -= (o->hi - o->lo).Length() * 0.5f;
+        if (!(o->dist >= 0.0f)) o->dist = 0.0f;
+        o->fl &= ~0x200;
+    } else if (o->fl & 0x10) {
+        Vec3f c;
+        switch (o->fl & 3) {
+        case 0: c = o->model->pos; break;
+        case 1: c = *o->from; break;
+        case 2: c = o->arc->from; break;
+        case 3: c = o->recs->p; break;
+        }
+        float best = 3.39e38f;
+        for (Player* p = fn_8029AC10(0); p; p = fn_8029AC60(p, 0)) {
+            float d = LenSq(p->Pos() - c);
+            if (!(d >= best)) best = d;
+        }
+        o->dist = fn_8018CF54(best);
+    } else {
+        o->dist = 3.39e38f;
     }
-    return best;
-}
-static inline unsigned char ToByte(float v) { return (unsigned char)(int)v; }
-extern "C" void fn_802A2C8C(char* o, float dt)
-{
-    unsigned flags = F(unsigned short, o, 8);
-    if (!(flags & 4))
+    if (o->dist >= o->range) {
+        if (o->fl & 0x10) {
+            o->fl |= 0x80;
+            o->fl &= ~8;
+        } else {
+            fn_802A4D0C(o->id, 1);
+        }
         return;
-    if (flags & 0x200) {
-        Vec3f c;
-        c = fn_8026FCB8(o + 0x4c);
-        F32* a = (F32*)(o + 0x58);
-        F32* b = (F32*)(o + 0x4c);
-        float m = MinDist2(c);
-        F(float, o, 0x88) = fn_8018CF54(m);
-        a[0] = ClampA(a[0]);
-        a[1] = ClampA(a[1]);
-        a[2] = ClampB(a[2]);
-        b[0] = ClampA(b[0]);
-        b[1] = ClampA(b[1]);
-        b[2] = ClampB(b[2]);
-        float k = lbl_803840C0[0];
-        if (__builtin_fabsf(a[0]) < k || __builtin_fabsf(a[1]) < k || !(__builtin_fabsf(a[2]) >= k)) {
-            float v = lbl_803840C4[0];
-            a[0] = v;
-            a[2] = v;
-            a[1] = v;
-        }
-        if (__builtin_fabsf(b[0]) < k || __builtin_fabsf(b[1]) < k || !(__builtin_fabsf(b[2]) >= k)) {
-            float v = lbl_803840C8[0];
-            b[0] = v;
-            b[2] = v;
-            b[1] = v;
-        }
-        Vec3f d(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-        float len = fn_8018CF54((d * d).Ref().Sum());   // not fused, as in the original
-        F(float, o, 0x88) = F(float, o, 0x88) - len * lbl_803840CC[0];
-        if (!(F(float, o, 0x88) >= lbl_803840D0[0]))
-            F(float, o, 0x88) = lbl_803840D0[0];
-        F(unsigned short, o, 8) = F(unsigned short, o, 8) & 0xfdff;
-    } else if (flags & 0x10) {
-        Vec3f c;
-        char* p;
-        switch (flags & 3) {
+    }
+    if ((o->fl & 0x90) == 0x90) fn_802A4C90(o->id);
+    int add = (o->fl >> 4) & 1;
+    if (!(o->fl & 3) && !fn_8023BD8C(o->model, o->bone)) add = 0;
+    if (add) {
+        switch (o->fl & 3) {
         case 0:
-            c = F(Vec3f, F(char*, o, 0x10), 0x34);
-            break;
-        case 1:
-            p = F(char*, o, 0x20);
-            c = *(Vec3f*)p;
-            break;
-        case 2:
-            c = F(Vec3f, F(char*, o, 0x28), 0xc);
-            break;
-        case 3:
-            p = F(char*, o, 0x34);
-            c = *(Vec3f*)p;
-            break;
+        case 1: fn_802A3A04(o, dt); break;
+        case 2: fn_802A470C(o, dt); break;
+        case 3: break;
         }
-        F(float, o, 0x88) = fn_8018CF54(MinDist2(c));
-    } else
-        F(float, o, 0x88) = lbl_803840B4[0];
-    if (!(F(float, o, 0x88) < F(float, o, 0x84))) {
-        unsigned fl = F(unsigned short, o, 8);
-        if (fl & 0x10) {
-            fl |= 0x80;
-            F(unsigned short, o, 8) = fl & 0xfff7;
-        } else
-            fn_802A4D0C(F(void*, o, 0), 1);
-        return;
     }
-    if ((F(unsigned short, o, 8) & 0x90) == 0x90)
-        fn_802A4C90(F(void*, o, 0));
-    unsigned fl = F(unsigned short, o, 8);
-    int bit = (fl >> 4) & 1;
-    if ((fl & 3) == 0) {
-        if (fn_8023BD8C(F(void*, o, 0x10), F(unsigned char, o, 0x17)) == 0)
-            bit = 0;
+    for (int j = 0; j < o->n; j++) o->recs[j].t -= dt;
+    float bright = 1.0f;
+    if (o->bright) bright = Max(*o->bright, o->minBright);
+    Color col;
+    if (!o->tmpl) {
+        col = o->color;
+        col.r = (int)(F(col.r) * bright);
+        col.g = (int)(F(col.g) * bright);
+        col.b = (int)(F(col.b) * bright);
     }
-    if (bit) {
-        unsigned m = F(unsigned short, o, 8) & 3;
-        if (m == 2)
-            fn_802A470C(o, dt);
-        else if (m <= 2)
-            fn_802A3A04(o, dt);
-    }
-    for (int i = 0; i < F(int, o, 0x38); i++)
-        F(float, F(char*, o, 0x34), i * 0x30 + 0x28) = F(float, F(char*, o, 0x34), i * 0x30 + 0x28) - dt;
-    float f27 = lbl_803840D4[0];
-    F32* lim = F(F32*, o, 0x78);
-    if (lim) {
-        f27 = F(float, o, 0x7c);
-        if (!(lim[0] <= f27))
-            f27 = lim[0];
-    }
-    unsigned char cb[4];
-    if (F(int, o, 0x64) == 0) {
-        unsigned col = F(unsigned, o, 0x68);
-        cb[0] = col >> 24;
-        cb[1] = col >> 16;
-        cb[2] = col >> 8;
-        cb[3] = col;
-        cb[0] = ToByte((float)cb[0] * f27);
-        cb[1] = ToByte((float)cb[1] * f27);
-        cb[2] = ToByte((float)cb[2] * f27);
-    }
-    float f25 = lbl_803840D4[0];
-    if (!(F(float, o, 0x88) <= lbl_803840E0[0])) {
-        float t = (F(float, o, 0x88) - lbl_803840E0[0]) / (F(float, o, 0x84) - lbl_803840E0[0]);
-        f25 = f25 - t;
-    }
-    if (F(char*, o, 0x80))
-        f25 = f25 * F(float, F(char*, o, 0x80), 0);
-    fn_8026F9E0(o + 0x4c);
-    F(unsigned short, o, 8) = F(unsigned short, o, 8) | 0x200;
-    fn_802C0C7C(F(void*, o, 0x48));
-    int r20 = F(int, o, 0x3c);
+    float fade = 1.0f;
+    if (!(o->dist <= 5.0f)) fade -= (o->dist - 5.0f) / (o->range - 5.0f);
+    if (o->fade) fade *= *o->fade;
     int n = 0;
-    char* e = F(char*, o, 0x34) + r20 * 0x30;
-    float age = F(float, e, 0x28);
-    float zero = lbl_803840D0[0];
-    float k255 = lbl_803840E4[0];
-    if (!(age <= zero)) {
-        do {
-            float f31 = age / F(float, o, 0x40);
-            float f30 = lbl_803840D4[0] - f31;
-            float f29 = F(float, e, 0x24);
-            if (F(int, o, 0x64) != 0) {
-                float s = fn_802A4F04(F(void*, o, 0x64), 0, f30);
-                f29 = f29 * s;
-            } else
-                f29 = f29 * f31;
-            char* r30 = F(char*, o, 0x64);
-            unsigned char* cp = cb;
-            if (r30) {
-                if (F(int, r30, 0xc) < 0) {
-                    float a2 = fn_802A4F04(r30, 2, f30) * k255;
-                    cb[0] = ToByte(f27 * a2);
-                    float a3 = fn_802A4F04(F(void*, o, 0x64), 3, f30) * k255;
-                    cb[1] = ToByte(f27 * a3);
-                    float a4 = fn_802A4F04(F(void*, o, 0x64), 4, f30) * k255;
-                    cb[2] = ToByte(f27 * a4);
-                } else {
-                    float t2 = fn_802A4F04(r30, 2, f30);
-                    fn_802A507C(r30, cb, t2);
-                    cb[0] = ToByte(f27 * (float)cb[0]);
-                    cb[1] = ToByte(f27 * (float)cb[1]);
-                    cb[2] = ToByte(f27 * (float)cb[2]);
-                }
-                float a5 = fn_802A4F04(F(void*, o, 0x64), 5, f30) * k255;
-                a5 = f25 * a5;
-                a5 = a5 * F(float, F(char*, o, 0x34) + r20 * 0x30, 0x2c);
-                cb[3] = ToByte(a5);
+    fn_8026F9E0(&o->lo);
+    o->fl |= 0x200;
+    fn_802C0C7C(o->vb);
+    int i = o->cur;
+    Rec* r = &o->recs[i];
+    while (r->t > 0.0f) {
+        float age = r->t / o->life;
+        float s = 1.0f - age;
+        float w = r->u;
+        if (o->tmpl) w *= fn_802A4F04(o->tmpl, 0, s);
+        else w *= age;
+        if (o->tmpl) {
+            if (o->tmpl->vc < 0) {
+                col.r = (int)(bright * Ch(o->tmpl, 2, s));
+                col.g = (int)(bright * Ch(o->tmpl, 3, s));
+                col.b = (int)(bright * Ch(o->tmpl, 4, s));
             } else {
-                float v = f25 * F(float, o, 0x6c);
-                v = v * f31;
-                v = v * F(float, F(char*, o, 0x34) + r20 * 0x30, 0x2c);
-                cb[3] = ToByte(v);
+                fn_802A507C(o->tmpl, &col, fn_802A4F04(o->tmpl, 2, s));
+                Scale(col, bright);
             }
-            Vec3f off = F(Vec3f, e, 0xc);
-            Vec3f d(off.x * f29, off.y * f29, off.z * f29);
-            Vec3f P1(F(float, e, 0) + d.x, F(float, e, 4) + d.y, F(float, e, 8) + d.z);
-            fn_8026FA30(o + 0x4c, &P1);
-            char* desc = F(char*, F(char*, o, 0x48), 0);
-            F(Vec3f, F(char*, desc, 0x2c) + n * F(int, desc, 0x24), 0) = P1;
-            desc = F(char*, F(char*, o, 0x48), 0);
-            F(unsigned, F(char*, desc, 0x2c) + n * F(int, desc, 0x24) + F(int, desc, 0x38), 0) = *(U32*)cb;
-            n++;
-            float s70 = F(float, o, 0x70);
-            cb[0] = ToByte((float)cb[0] * s70);
-            cb[1] = ToByte((float)cb[1] * F(float, o, 0x70));
-            cb[2] = ToByte((float)cb[2] * F(float, o, 0x70));
-            cb[3] = ToByte((float)cb[3] * F(float, o, 0x74));
-            Vec3f off2 = F(Vec3f, e, 0xc);
-            Vec3f d2(off2.x * f29, off2.y * f29, off2.z * f29);
-            Vec3f P2(F(float, e, 0) - d2.x, F(float, e, 4) - d2.y, F(float, e, 8) - d2.z);
-            fn_8026FA30(o + 0x4c, &P2);
-            desc = F(char*, F(char*, o, 0x48), 0);
-            F(Vec3f, F(char*, desc, 0x2c) + n * F(int, desc, 0x24), 0) = P2;
-            desc = F(char*, F(char*, o, 0x48), 0);
-            F(unsigned, F(char*, desc, 0x2c) + n * F(int, desc, 0x24) + F(int, desc, 0x38), 0) = *(U32*)cb;
-            n++;
-            r20--;
-            if (r20 < 0)
-                r20 = F(int, o, 0x38) - 1;
-            e = F(char*, o, 0x34) + r20 * 0x30;
-            if (r20 == F(int, o, 0x3c))
-                break;
-            age = F(float, e, 0x28);
-        } while (age > zero);
+            col.a = (int)(fade * Ch(o->tmpl, 5, s) * o->recs[i].fade);
+        } else {
+            col.a = (int)(fade * o->alpha * age * o->recs[i].fade);
+        }
+        Vec3f p = r->p + r->d * w;
+        fn_8026FA30(&o->lo, &p);
+        o->vb->Pos(n) = p;
+        o->vb->Col(n) = *(U32*)&col;
+        n++;
+        col.r = (int)(F(col.r) * o->colScale);
+        col.g = (int)(F(col.g) * o->colScale);
+        col.b = (int)(F(col.b) * o->colScale);
+        col.a = (int)(F(col.a) * o->alphaScale);
+        p = r->p - r->d * w;
+        fn_8026FA30(&o->lo, &p);
+        o->vb->Pos(n) = p;
+        o->vb->Col(n) = *(U32*)&col;
+        n++;
+        i--;
+        if (i < 0) i = o->n - 1;
+        r = &o->recs[i];
+        if (i == o->cur) break;
     }
     if (n <= 2) {
-        unsigned fl2 = F(unsigned short, o, 8);
-        F(unsigned short, o, 8) = fl2 & 0xfff7;
-        if (!(fl2 & 0x10))
-            F(unsigned short, o, 8) = fl2 & 0xfff3;
+        o->fl &= ~8;
+        if (!(o->fl & 0x10)) o->fl &= ~4;
     } else {
-        F(unsigned short, o, 8) = F(unsigned short, o, 8) | 8;
-        if (!(F(unsigned short, o, 8) & 0x400))
-            n--;
-        if (n < F(int, o, 0x38) * 2) {
-            char* desc = F(char*, F(char*, o, 0x48), 0);
-            Vec3f v = F(Vec3f, F(char*, desc, 0x2c) + (n - 1) * F(int, desc, 0x24), 0);
-            do {
-                desc = F(char*, F(char*, o, 0x48), 0);
-                F(Vec3f, F(char*, desc, 0x2c) + n * F(int, desc, 0x24), 0) = v;
-                desc = F(char*, F(char*, o, 0x48), 0);
-                F(unsigned, F(char*, desc, 0x2c) + n * F(int, desc, 0x24) + F(int, desc, 0x38), 0) = 0;
-                n++;
-            } while (n < F(int, o, 0x38) * 2);
+        o->fl |= 8;
+        if (!(o->fl & 0x400)) n--;
+        if (n < o->n * 2) {
+            Vec3f p = o->vb->Pos(n - 1);
+            for (; n < o->n * 2; n++) {
+                o->vb->Pos(n) = p;
+                o->vb->Col(n) = 0;
+            }
         }
     }
-    fn_802C0E3C(F(void*, o, 0x48));
+    fn_802C0E3C(o->vb);
 }
