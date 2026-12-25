@@ -8,7 +8,6 @@
 #include "game/menu.h"
 #include "game/save.h"
 #include "game/sound.h"
-#include "game/vtab.h"
 #include "game/world.h"
 
 // Ids of the entries of the pause menu and of the answers to its questions.
@@ -54,13 +53,6 @@ enum MessageBoxId {
 // Bit in the value of a "warp" record: the destination can be chosen.
 const int kWarpUnlocked = 2;
 
-// InputDevice with the argument that slot 10 gets here; the function does nothing.
-struct RumbleSwitch {
-    char data[0xE8];
-    VS8(slot0) VS2(slot8)
-    virtual void AllowRumble(int on);
-};
-
 extern "C" {
 extern S32 gDiscError;            // error of the disc drive, 0 for none
 S32 gTimeModeBeforeDiscError;                   // mode of gTime when the device error box was opened
@@ -74,13 +66,13 @@ static inline int IsMixing(AlchemyCardMenu* menu) { return menu->mixing; }
 
 static inline InputDevice* GetConnectedDevice(int player) { return gInput->HasDevice(player) ? gInput->GetPlayerDevice(player) : 0; }
 
-// Adds a set of buttons to the ring; when the last eight match the cheat, unk_0104 of the game is toggled.
+// Adds a set of buttons to the ring; when the last eight match the cheat, pauseCheatFlag of the game is toggled.
 static inline void RecordCheat(int buttons) {
     gCheatInput[gCheatInputCount % 8] = buttons;
     gCheatInputCount++;
     for (int k = 0; k <= 7; k++) {
         if (!(kCheatButtons[k] & gCheatInput[(k + gCheatInputCount) % 8])) break;
-        if (k == 7) gGame->unk_0104 ^= 1;
+        if (k == 7) gGame->pauseCheatFlag ^= 1;
     }
 }
 
@@ -108,7 +100,7 @@ void PauseMenu::PollInput() {
     int musicError = StreamQueue__GetStreamError(&gSound->music);
     int dialogError = StreamQueue__GetStreamError(&gSound->dialog);
     int discError = gDiscError;
-    RumbleSwitch* rumble = (RumbleSwitch*)gInput->GetPlayerDevice(0);
+    InputDevice* device = gInput->GetPlayerDevice(0);
     if (musicError || dialogError || discError) {
         if (!messageBox.IsOpen()) {
             messageBox.Init(textures, kGadgetPanel, 0, 1, 1);
@@ -127,14 +119,14 @@ void PauseMenu::PollInput() {
             messageBox.Draw();
             gTimeModeBeforeDiscError = gTime.mode;
             if (gTimeModeBeforeDiscError) CWorld__SetPaused(gWorld, 1, 0, 0);
-            rumble->AllowRumble(0);
+            device->AllowRumble(0);
         }
         if (musicError) messageBox.SetMessage(GetDiscErrorText(musicError));
         else if (dialogError) messageBox.SetMessage(GetDiscErrorText(dialogError));
         else if (discError) messageBox.SetMessage(GetDiscErrorText(discError));
     } else if (messageBox.IsOpen() && GetBoxId(messageBox) == kDeviceErrorBox) {
         messageBox.Transition(0.0f, 0);
-        rumble->AllowRumble(1);
+        device->AllowRumble(1);
         if (gTimeModeBeforeDiscError) CWorld__SetPaused(gWorld, 0, 0, 0);
     }
     if (messageBox.IsOpen() && GetBoxId(messageBox) == kInputOffBox) MenuInput__SetEnabled(0);
@@ -196,7 +188,7 @@ void PauseMenu::PollInput() {
         }
         if (start && gWorld->setup->state == SETUP_LEVEL && !messageOpen && !gDinkyModalShown && gWorld->setup->level != LEVEL_D_TMPL &&
             !Fade__IsActive(0) && !Fade__IsFadedOut(0)) {
-            fn_8003CD24(0);
+            Menus__SetUnusedFlag(0);
             if (pauseList.IsOpen()) {
                 messageOpen = 0;
                 CWorld__SetPaused(gWorld, 0, 0, 1);
@@ -359,13 +351,13 @@ void PauseMenu::OnResult(int id) {
     switch (id) {
     case kStartWithoutSave:
         optionsList.Transition(0.2f, 0);
-        gGame->setup.unk_24 = 2;
+        gGame->setup.cardState = 2;
         CWorld__ChangeLevel(gWorld, -1, 0);
         break;
     case kStartCardFull:
         gContinuedWithFullCard = 1;
         optionsList.Transition(0.2f, 0);
-        gGame->setup.unk_24 = 2;
+        gGame->setup.cardState = 2;
         CWorld__ChangeLevel(gWorld, -1, 0);
         break;
     case kShowLoadMenu:
@@ -585,9 +577,9 @@ void PauseMenu::OnResult(int id) {
     }
 }
 
-void PauseMenu::PauseMenu_v108() {}
+void PauseMenu::OnSetup() {}
 
-void PauseMenu::PauseMenu_v109() {}
+void PauseMenu::OnShutdown() {}
 
 void PauseMenu::LoadTextures() {
     ReleaseTextures();
@@ -830,14 +822,14 @@ extern "C" void PauseMenu__OpenHintBox(PauseMenu* menu, const char* text) {
     menu->hintBox.SetMessageStyle(30.0f, -4.0f, 0.5f);
     menu->hintBox.SetMessageColor(1.0f, 1.0f, 1.0f, 1.0f);
     // A dark bar behind the text.
-    menu->hintBox.message.AddChild(&menu->hintBox.unk_A8C4);
-    menu->hintBox.unk_A8C4.Init(menu->textures, kNoImage, 0, 1, 1);
-    menu->hintBox.unk_A8C4.SetPivot(0.5f, 0.35f);
+    menu->hintBox.message.AddChild(&menu->hintBox.messageBack);
+    menu->hintBox.messageBack.Init(menu->textures, kNoImage, 0, 1, 1);
+    menu->hintBox.messageBack.SetPivot(0.5f, 0.35f);
     w = GetScreenWidthF();
-    menu->hintBox.unk_A8C4.SetSize(w, GetScreenHeightF() * 0.2f);
-    menu->hintBox.unk_A8C4.SetPos(0.0f, 0.0f);
-    menu->hintBox.unk_A8C4.SetLayer(-150);
-    menu->hintBox.unk_A8C4.SetColor(0.0f, 0.0f, 0.0f, 0.6f);
+    menu->hintBox.messageBack.SetSize(w, GetScreenHeightF() * 0.2f);
+    menu->hintBox.messageBack.SetPos(0.0f, 0.0f);
+    menu->hintBox.messageBack.SetLayer(-150);
+    menu->hintBox.messageBack.SetColor(0.0f, 0.0f, 0.0f, 0.6f);
     for (i = 0; i < kMaxIcons; i++) {
         entries[i] = menu->hintBox.FindItem(i);
         if (!entries[i]) {

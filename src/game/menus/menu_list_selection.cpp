@@ -117,9 +117,9 @@ int MenuList::GetSelectedId()
     return selected->id;
 }
 
-void MenuList::MenuList_v145(int v) { unk_AA60 = v; }
+void MenuList::SetUnusedValue(int v) { unusedValue = v; }
 
-int MenuList::MenuList_v146() { return unk_AA60; }
+int MenuList::GetUnusedValue() { return unusedValue; }
 
 int MenuList::TakeChoice()
 {
@@ -430,6 +430,6 @@ void MenuList::OnItemDeselected()
     }
 }
 
-void MenuList::AfterItemDeselected() { MenuList_v163(); }
+void MenuList::AfterItemDeselected() { OnDeselectionDone(); }
 
-void MenuList::MenuList_v163() {}
+void MenuList::OnDeselectionDone() {}

@@ -158,7 +158,7 @@ void MemoryCardMenu::ReleaseTextures() { textures = 0; }
 
 void* MemoryCardMenu::GetTextures() { return textures; }
 
-void MemoryCardMenu::MemoryCardMenu_v109() {}
+void MemoryCardMenu::UnusedHandlerA() {}
 
 // Opens the message about the state of the card in place of the two panels.
 void MemoryCardMenu::ShowCardStatus(int status) {

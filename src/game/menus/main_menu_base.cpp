@@ -22,14 +22,14 @@ static S32 kCheatDinkyGames[kCheatLength] = { kCheatL, kCheatR, kCheatX, kCheatY
 static S32 kCheatCharacters[kCheatLength] = { kCheatB, kCheatX, kCheatY, kCheatL, kCheatL, kCheatX, kCheatR, kCheatB };
 static S32 gCheatInputs[kCheatLength] = { 0 };       // the last inputs, a ring
 static S32 gNumCheatInputs = 0;
-static S32 lbl_80404E90 = 0;                    // no code uses it
+static S32 sUnusedCheatValue = 0;               // no code uses it
 
 extern "C" {
-S32 lbl_80405C30;
+S32 gUnusedMainMenuValue;
 F32 gMainMenuChoiceDelay;
 S32 gMainMenuChoicePending;
 }
-static S32 lbl_80405C3C, lbl_80405C40, lbl_80405C44, lbl_80405C48, lbl_80405C4C;     // no code uses them
+static S32 sUnusedMainMenu1, sUnusedMainMenu2, sUnusedMainMenu3, sUnusedMainMenu4, sUnusedMainMenu5;  // no code uses them
 
 // Selects the entry below, the first if none is selected. The last one stays selected.
 void MainMenuList::SelectNext() {

@@ -10,13 +10,13 @@
 static MenuItem* gUnusedHudSprite = 0;      // never made
 static S32 gUnusedHudQuad = 0;              // id of a screen quad, never made
 // No code uses these
-static S32 lbl_80404EC0 = 0;
-static F32 lbl_80404EC4 = 0.75f;
-static S32 lbl_80404EC8 = 0;
+static S32 sUnusedHudValue1 = 0;
+static F32 sUnusedHudFactor = 0.75f;
+static S32 sUnusedHudValue2 = 0;
 static S32 kJujuGaugeImages[2] = { 11, 12 };    // frame, fill
 
 static MenuItem* gUnusedHudSprites[7];      // never made
-static S32 lbl_803C6704[259];           // no code uses it
+static S32 sUnusedHudData[259];         // no code uses it
 HudSpriteSet gBoardMeters[2];
 HudBar gCatapultBars[2];
 static HudGauge gJujuGauges[2];
@@ -516,7 +516,7 @@ extern "C" void JujuGauge__Update(int player, int warn, float amount) {
 }
 
 // Does nothing. The debug overlay calls it when it is switched on (0, 1) and off (0, 0).
-extern "C" void fn_80052418(int, int) {}
+extern "C" void JujuGauge__SetDebugShown(int, int) {}
 
 // Hides or shows the juju gauge of a player.
 extern "C" void JujuGauge__SetHidden(int player, int hide) {
@@ -591,7 +591,7 @@ extern "C" void GuiseIcon__Update(float juju) {
     if (gGame->guise) GuiseIcon__SetHidden(0);
     if ((gGame->cutscenePlayer->bits.running) || gLoadingScreenOn) {
         if (gGame->guise) {
-            gauge->unk_0C = 0;
+            gauge->hiddenForLoading = 0;
             GuiseIcon__SetHidden(1);
         }
         return;

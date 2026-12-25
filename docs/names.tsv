@@ -802,6 +802,8 @@ address	name	origin	evidence
 8003CB88	CardCheckState__Init	descriptive	slot 1
 8003CC08	CardCheckState__Update	descriptive	slot 2
 8003CCE8	CardCheckState__Exit	descriptive	slot 3
+8003CD24	Menus__SetUnusedFlag	descriptive	sets gUnusedMenuFlag; the pause menu passes 0 in Setup and when START is pressed
+8003CD2C	Menus__AfterDraw	descriptive	empty; called after the menus of a level and the menu of the card check are drawn
 8003CD30	MenuInput__SetEnabled	descriptive	outside the range (just before it): stores lbl_80404E98, set to 0 by the pause menu update while message -5678 is open, else 1
 8003CD38	MenuInput__IsEnabled	descriptive	returns lbl_80404E98; every query of this group returns 0 while it is 0
 8003CD40	MenuInput__UpPressed	descriptive	key PADKEY_UP went down in this frame
@@ -870,6 +872,8 @@ address	name	origin	evidence
 8004159C	MainMenu__OnDown	descriptive	slot 22 of MainMenu, plays menu_down and moves the selection
 800416B8	MainMenu__OnUp	descriptive	slot 21, plays menu_up and moves the selection
 800417CC	MainMenu__ChooseItem	descriptive	slot 37
+80041800	MainMenu__HasEarlyStoryValue	descriptive	slot 39: whether one of five story values is in the persistent data; the group of slot 40 ends with Final, so these look like the earlier ones
+800418C4	MainMenu__HasLateStoryValue	descriptive	slot 40: the same for six other story values, the last of which is Final
 800419A8	MainMenu__PlayMovie	descriptive	slot 38, plays the named movie to its end, then restarts the menu music
 80041AE8	MainMenu__Choose	descriptive	slot 41, carries out the entry with the given id
 8004246C	MainMenu__OnSelect	descriptive	slot 25, plays menu_select, waits for the delay, then calls Choose
@@ -888,6 +892,7 @@ address	name	origin	evidence
 8004436C	MemoryCardMenu__LoadTextures	descriptive	slot 106, releases the old database and loads the named one
 800443C8	MemoryCardMenu__ReleaseTextures	descriptive	slot 107, clears the texture database pointer
 800443D8	MemoryCardMenu__GetTextures	descriptive	slot 108, returns the texture database
+800443E4	MemoryCardMenu__UnusedHandlerA	descriptive	slot 109, empty; nothing calls it
 800443E8	MemoryCardMenu__ShowCardStatus	descriptive	slot 110, opens the message about the state of the card
 80044738	MemoryCardMenu__ShowFormatError	descriptive	slot 111
 80044770	MemoryCardMenu__OnCardError	descriptive	slot 112, passes the status on to ShowCardStatus; DeleteGameFile calls it when the delete cannot start
@@ -918,6 +923,7 @@ address	name	origin	evidence
 800455E0	MemoryCardMenu__StartGameAction	descriptive	starts slot 144, the action for the picked game
 80045630	MemoryCardMenu__PickNewGame	descriptive	result 0x213 (New Game): closes the game list, clears SaveGame::anyValid, starts a new game
 80045680	MemoryCardMenu__DescribeGame	descriptive	slot 140
+80045684	MemoryCardMenu__UnusedHandlerB	descriptive	slot 141, empty; nothing calls it
 80045688	MemoryCardMenu__StartAction	descriptive	stops the running task, stores the action and starts the task that runs it
 8004573C	MemoryCardMenu__StopTask	descriptive	kills and forgets the task
 8004577C	MemoryCardMenu__Update	descriptive	slot 99, hands pad buttons to the open list
@@ -950,6 +956,7 @@ address	name	origin	evidence
 8004948C	MemoryCardBootCheck__ContinueWithoutSave	descriptive	slot 124, handler of result 0x100, the entry 'Continue Without Save'; starts Finish
 800494DC	MemoryCardBootCheck__Leave	descriptive	slot 123 override, starts Finish
 8004952C	MemoryCardBootCheck__SetupCardStatus	descriptive	slot 113 override, size, text and entries of errorList per card status
+80049B60	MemoryCardBootCheck__ReturnsArgument	descriptive	slot 151: returns its argument; nothing calls it
 80049B68	MemoryCardMenu__SetupCardStatus	descriptive	slot 113, text and entries of errorList per card status
 8004A0D8	AudioOptionsMenu__ctor	descriptive	constructor, stores vtable 0x803727C0
 8004A2DC	AudioOptionsMenu__dtor	descriptive	destructor, slot 0 of vtable 0x803727C0
@@ -1008,6 +1015,8 @@ address	name	origin	evidence
 8004F8BC	ItemDisplay__Draw	descriptive	Draws counters and messages every frame and hides messages whose time is over
 8004FA08	ItemDisplay__Destroy	descriptive	Deletes the picture, the counters and the messages
 8004FADC	ItemDisplay__ShowIcon	descriptive	Replaces the icon of a player with that of an item, with its counter
+8004FD80	ItemDisplay__HideEndlessJuju	descriptive	empty; AvatarInventory__Update calls it in every frame while endlessJuju is off
+8004FD84	ItemDisplay__ShowEndlessJuju	descriptive	empty; the same while endlessJuju is on
 8004FD88	ItemDisplay__ShowPicture	descriptive	Shows the picture of an item with a counter and a message
 8004FFCC	BoardMeter__Update	descriptive	called every frame by AvatarBoardState::Think with adrenaline plus boost time; places and fills the six sprites of a player
 80050A04	BoardMeter__Create	descriptive	makes the six sprites that do not exist yet; called by AvatarBoardState::Place
@@ -1020,6 +1029,7 @@ address	name	origin	evidence
 80052074	JujuGauge__Destroy	descriptive	deletes the two sprites and marks the gauge unused
 80052118	JujuGauge__SetEnabled	descriptive	called by the avatar for events 0x159 (off) and 0x15A (on)
 80052178	JujuGauge__Update	descriptive	clips the fill to the juju of the avatar and blinks with a sound below 0.25
+80052418	JujuGauge__SetDebugShown	descriptive	empty, between functions of the juju gauge; DebugOverlay::ToggleAll passes 0 and whether it was switched on
 8005241C	JujuGauge__SetHidden	descriptive	argument 1 hides both sprites, 0 shows them
 80052554	GuiseIcon__Create	descriptive	makes the icon of CGameMgr::guise and stores the juju its attack costs
 80052810	GuiseIcon__Destroy	descriptive	deletes the icon
@@ -1155,6 +1165,8 @@ address	name	origin	evidence
 8005CB90	PauseMenu__CloseMessage	descriptive	slot 113: closes optionsList, sets messageAnswered, clears messageOpen
 8005CBE4	PauseMenu__ResultCallback	descriptive	callback (id, menu) of the lists, calls slot 127 OnResult when menu is not null
 8005CC24	PauseMenu__OnResult	descriptive	slot 127: switch over all entry and answer ids
+8005DB08	PauseMenu__OnSetup	descriptive	slot 108, empty; first call of PauseMenu::Setup
+8005DB0C	PauseMenu__OnShutdown	descriptive	slot 109, empty; called by PauseMenu::Shutdown after ReleaseTextures
 8005DB10	PauseMenu__LoadTextures	descriptive	slot 106: calls slot 107, then loads shell\gadgets.dbl and fluff\inventoryicons_gcn.dbl
 8005DB80	PauseMenu__ReleaseTextures	descriptive	slot 107
 8005DB84	PauseMenu__BuildPauseMenu	descriptive	slot 110: sets up pauseList and optionsList with their entries and hints
@@ -1226,11 +1238,16 @@ address	name	origin	evidence
 800631E0	AlchemyCardMenu__NextCard	descriptive	selection up by one
 800632B4	AlchemyCardMenu__PrevIngredient	descriptive	cycles ingredient back
 80063320	AlchemyCardMenu__NextIngredient	descriptive	cycles ingredient forward
+8006338C	AlchemyCardMenu__UnusedHandlerA	descriptive	slot 119, empty; nothing calls it
+80063390	AlchemyCardMenu__UnusedHandlerB	descriptive	slot 120, empty; nothing calls it
+80063394	AlchemyCardMenu__UnusedHandlerC	descriptive	slot 121, empty; nothing calls it
+80063398	AlchemyCardMenu__UnusedHandlerD	descriptive	slot 122, empty; nothing calls it
 8006339C	AlchemyCardMenu__GetOwnedCount	descriptive	amount of an ingredient in the inventory
 8006340C	AlchemyCardMenu__OnUp	descriptive	raises the chosen amount
 80063500	AlchemyCardMenu__OnDown	descriptive	lowers the chosen amount
 800635DC	AlchemyCardMenu__OnLeft	descriptive	previous ingredient or card
 80063650	AlchemyCardMenu__OnRight	descriptive	next ingredient or card
+800636C4	AlchemyCardMenu__OnButtonB	descriptive	slot 113, empty, between OnRight and OnBack (Y), OnSelect (A) and OnHelp (X): B is the button that is left; nothing calls it
 800636C8	AlchemyCardMenu__OnBack	descriptive	closes message or leaves mixing by hand
 800637C0	AlchemyCardMenu__OnHelp	descriptive	toggles the help text
 80063924	AlchemyCardMenu__OnSelect	descriptive	mixes, or starts mixing by hand
@@ -3848,6 +3865,8 @@ address	name	origin	evidence
 80181DB4	SaveGame__MarkSlotInvalid	descriptive	sets slotErrors[slot] to 1
 80181DD8	SaveGame__SetAnyValid	descriptive	stores SaveGame::anyValid
 80181DE0	SaveGame__SetSlotError	descriptive	stores SaveGame::slotErrors[slot]
+80181DF0	CGameMgr__GetAppValue	descriptive	slot 2 of GameApp: returns gGameAppValue; nothing calls it
+80181DF8	CGameMgr__SetAppValue	descriptive	slot 3 of GameApp: sets gGameAppValue; nothing calls it
 80181E00	MainMenuItem__dtor	descriptive	slot 0 of the vtable 0x803730F8, destroys the five child items
 80181E74	MainMenuItem__GetId	descriptive	returns MainMenuItem::id
 80181E7C	MainMenuBase__dtor	descriptive	slot 0 of the vtable 0x80372148
@@ -4534,6 +4553,8 @@ address	name	origin	evidence
 801AEAC0	InputDevice__StartRumbleFor	descriptive	slot 6 of InputDevice, returns 0
 801AEAC8	InputDevice__StopRumble	descriptive	slot 7 of InputDevice, returns 0
 801AEAD0	InputDevice__EndFrame	descriptive	slot 9 of InputDevice, empty
+801AEAD4	InputDevice__AllowRumble	descriptive	slot 10, empty; PauseMenu::PollInput calls it with 0 when the message about a disc error opens and with 1 when it closes
+801AEAD8	InputDevice__ReturnsZero	descriptive	slot 11: returns 0; nothing calls it
 801AEAE0	EngineBase__dtor	descriptive	slot 0 of the EngineBase vtable lbl_803791E8
 801AEB14	EngineBase__Init	descriptive	slot 1 of EngineBase, returns 1
 801AEB1C	EngineBase__Shutdown	descriptive	slot 2 of EngineBase, empty
@@ -4543,10 +4564,14 @@ address	name	origin	evidence
 801AEB5C	InputMgrBase__EndFrame	descriptive	slot 2 of InputMgrBase, empty
 801AEB60	InputMgrBase__ResetPlayers	descriptive	slot 3 of InputMgrBase, empty, also called by the constructor
 801AEB64	InputMgrBase__AssignDevice	descriptive	slot 4 of InputMgrBase, empty
+801AEB68	InputMgrBase__UnusedHandler	descriptive	slot 5: empty; nothing calls it
 801AEB6C	InputMgrBase__HasDevice	descriptive	slot 6 of InputMgrBase, always 1
 801AEB74	InputMgrBase__IsDeviceAssigned	descriptive	slot 7 of InputMgrBase, always 1
+801AEB7C	InputMgrBase__ReturnsIndex	descriptive	slot 8: returns its first argument; nothing calls it
 801AEB84	InputMgrBase__GetDevice	descriptive	slot 11, forwards to GetPlayerDevice
 801AEBB8	InputMgrBase__GetFirstDevice	descriptive	slot 12, GetPlayerDevice(0)
+801AEBF0	InputMgrBase__ReturnsZero	descriptive	slot 13: returns 0; nothing calls it
+801AEBF8	InputMgrBase__CountDevices	descriptive	slot 14: calls GetNumDevices; nothing calls it
 801AEC2C	CInputMgr__GetNumDevices	descriptive	slot 9 of CInputMgr, returns numDevices
 801AEC34	CInputMgr__GetPlayerDevice	descriptive	slot 10, GetPlayerDevice in engine.h
 801AEC54	ConsoleLink__dtor	descriptive	slot 0 of the ConsoleLink vtable lbl_80379048
@@ -8401,6 +8426,8 @@ address	name	origin	evidence
 802C6C68	UiAnimator__SetIntTarget	descriptive	slot 4, stores the S32* that Apply writes
 802C6C70	UiAnimator__SetLayer	descriptive	slot 5, stores the layer compared in UpdateAll
 802C6C78	UiAnimator__GetLayer	descriptive	slot 6, returns the layer
+802C6C84	UiAnimator__SetUnusedByte	descriptive	slot 7: sets UiAnimator::unusedByte; nothing calls it
+802C6C8C	UiAnimator__GetUnusedByte	descriptive	slot 8: returns UiAnimator::unusedByte; nothing calls it
 802C6C98	UiAnimator__FindOrInsertKey	descriptive, from dbzsagas-decomp (same engine)	
 802C6DA8	UiAnimator__SetKey	descriptive	slot 10, finds or inserts the key at a time, sets its value, remembers the time for AppendKey
 802C6E10	UiAnimator__SetHoldRange	descriptive, from dbzsagas-decomp (same engine)	
@@ -8433,8 +8460,8 @@ address	name	origin	evidence
 802C76F8	UiUIntAnimator__SetUIntTarget	descriptive	stores the pointer that Apply writes to, slot 34
 802C7700	UiUIntAnimator__Apply	descriptive	UiAnimator::Apply, then writes the value as unsigned int, slot 33
 802C777C	TestMenuTarget__Execute	descriptive	empty; only virtual function of a class with vtable 0x80385590, and a pointer to it lies at 0x80384FC8
-802C7780	CallMethodWithArg_802C7780	descriptive	calls a method pointer with an int if object and method are set; text_menu.cpp already uses this alias
-802C77CC	CallMethod_802C77CC	descriptive	calls a method pointer without argument if object and method are set; text_menu.cpp already uses this alias
+802C7780	CallMethodWithArg	descriptive	calls a method pointer with an int if object and method are set
+802C77CC	CallMethod	descriptive	calls a method pointer without argument if object and method are set
 802C7814	CallFunctionWithArg	descriptive	calls a function pointer with an int if it is set
 802C7844	CallFunction	descriptive	calls a function pointer if it is set
 802C7870	Font__Construct	descriptive	constructor of Font
@@ -8525,6 +8552,7 @@ address	name	origin	evidence
 802CA110	BaseMenu__FocusChild	descriptive, from dbzsagas-decomp (same engine)	
 802CA160	BaseMenu__Confirm	descriptive, from dbzsagas-decomp (same engine)	
 802CA1D8	BaseMenu__Cancel	descriptive	slot 47 after Confirm: only calls FocusParent (closes the submenu); the DebugMenu override 802CBC38 also ends editing
+802CA20C	BaseMenu__Start	descriptive	slot 48, empty, after FocusPrev, FocusNext, FocusParent, FocusChild, Confirm and Cancel: MenuList has OnStart at this place of the same row; nothing calls it
 802CA210	BaseMenu__FocusRoot	descriptive, from dbzsagas-decomp (same engine)	
 802CA270	BaseMenu__SetFocus	descriptive	sets focus, previousFocus and the open menu
 802CA290	BaseMenu__GetCurrentMenu	descriptive	returns the open menu at 0x8C
@@ -8672,6 +8700,8 @@ address	name	origin	evidence
 802CF0D8	MenuList__SetCallback	descriptive	stores the callback and its argument
 802CF0E8	MenuList__SelectItem	descriptive	selects the entry with the id
 802CF198	MenuList__GetSelectedId	descriptive	id of the selected entry, 0 if none
+802CF1B4	MenuList__SetUnusedValue	descriptive	slot 145: sets MenuList::unusedValue; nothing calls it
+802CF1C0	MenuList__GetUnusedValue	descriptive	slot 146: returns MenuList::unusedValue; nothing calls it
 802CF1CC	MenuList__TakeChoice	descriptive	returns choice and resets it to kNoMenuId
 802CF1E4	MenuList__Choose	descriptive	stores the choice and calls the callback
 802CF224	MenuList__FindItem	descriptive	returns the entry with the id
@@ -8689,6 +8719,7 @@ address	name	origin	evidence
 802D02E0	MenuList__OnItemSelected	descriptive	gives the selected entry selectedScale and selectedColor
 802D03C4	MenuList__OnItemDeselected	descriptive	gives the previous entry scale 1 and entryColor
 802D04A8	MenuList__AfterItemDeselected	descriptive	slot 162
+802D04DC	MenuList__OnDeselectionDone	descriptive	slot 163, empty; all that AfterItemDeselected calls
 802D04E0	MessagePanel__ctor	descriptive	constructor, stores vtable 80385E90 and adds message and button to the frame
 802D0550	MessagePanel__Reset	descriptive	slot 5, calls MenuPanel::Reset and sets the defaults
 802D0730	MessagePanel__SetMessage	descriptive	sets the text of the message
@@ -8742,6 +8773,7 @@ address	name	origin	evidence
 802D2C3C	CMenuItem__UnqueueDraw	descriptive	slot 85, unlinks the item from the draw queue
 802D2CB8	CMenuItem__ReleaseSprites	descriptive	slot 9, deletes the quads and the shadow quads
 802D2D10	CMenuItem__ReleaseTreeSprites	descriptive	slot 8, the same for the subtree, sets treeReleased
+802D2D94	CMenuItem__UnusedHookA	descriptive	slot 13, empty; nothing calls it
 802D2D98	CMenuItem__ClearTexture	descriptive	slot 10, SetTexture with nothing
 802D2DE0	CMenuItem__SetTexture	descriptive	wrong class: member of MenuItem
 802D2FB0	CMenuItem__SetImage	descriptive	slot 12, SetTexture with the current database
@@ -8776,6 +8808,8 @@ address	name	origin	evidence
 802D3818	CMenuItem__SetCornerOffset	descriptive	stores x and y of corner i
 802D3830	CMenuItem__SetCornerUV	descriptive	stores u and v of corner i
 802D3848	CMenuItem__SetUVRect	descriptive	wrong class: member of MenuItem
+802D386C	CMenuItem__SetMainColor	descriptive	slot 44: calls SetColor; a second name for it
+802D38A0	CMenuItem__SetMainColorRGBA8	descriptive	slot 45: calls SetColorRGBA8; a second name for it
 802D38D4	CMenuItem__FadeColorTo	descriptive	starts the four color animators from the current value to the target
 802D3AB4	CMenuItem__FadeTreeColorTo	descriptive	same for treeColor
 802D3C94	CMenuItem__FadeAlphaTo	descriptive	same for color.a only
@@ -8815,6 +8849,9 @@ address	name	origin	evidence
 802D5CAC	CMenuItem__CreateShadowSprites	descriptive	slot 92: makes a transparent black copy of every quad
 802D5E18	CMenuItem__DeleteShadowSprites	descriptive	slot 93: releases the shadow quads and frees the array
 802D5EA8	CMenuItem__OnInit	descriptive	slot 94 of MenuItem
+802D5EDC	CMenuItem__UnusedHookB	descriptive	slot 95, empty; nothing calls it
+802D5EE0	CMenuItem__UnusedHookD	descriptive	slot 97, empty; nothing calls it
+802D5EE4	CMenuItem__UnusedHookC	descriptive	slot 96, empty; nothing calls it
 802D5EE8	CMenuItem__OnDrawSelf	descriptive	slot 98 of MenuItem
 802D5EEC	CMenuItem__Update	descriptive	MenuItem::Update, slot 99
 802D5EF0	TextRow__ctor	descriptive	constructs EzNode, root and eight TextItems, adds them to root
@@ -8976,6 +9013,8 @@ address	name	origin	evidence
 802DC078	MenuItem__GetGreen	descriptive	Slot 79, returns props.color.g
 802DC080	MenuItem__GetBlue	descriptive	Slot 80, returns props.color.b
 802DC088	MenuItem__GetRotation	descriptive	Slot 81, returns props.rotation
+802DC090	CTextItem__SetLetterSpacing	descriptive	slot 130: calls SetSpacing; a second name for it
+802DC0C4	CTextItem__SetLineWidth	descriptive	slot 131: calls SetWrapWidth; a second name for it
 802DC0F8	TwirlTextEffect__dtor	descriptive	Slot 0 of vtable 80388CF8, destroys the UiAnimator at 0x04
 802DC14C	ArcTextEffect__dtor	descriptive	Slot 0 of vtable 80388CD8
 802DC180	ButtonHint__dtor	descriptive	Slot 0 of vtable 80388288, destroys label and icon
@@ -10992,7 +11031,9 @@ address	name	origin	evidence
 803C649C	gLandingBoardUp	descriptive	up vector of the board, written there
 803C64A8	gLandingBoardRight	descriptive	right vector of the board, written there
 803C64B4	gLevelRequest	descriptive	the next level and the choices of the menus
+803C64E0	sUnusedBootData	descriptive	no code uses it
 803C66E8	gUnusedHudSprites	descriptive	only deleted, never created
+803C6704	sUnusedHudData	descriptive	no code uses it
 803C6B10	gJujuGauges	descriptive	JujuGauge__*, per player
 803C6B58	gGuiseIcon	descriptive	GuiseIcon__*
 803C6B70	gDiscErrorThread	descriptive	OSThread of the disc error thread
@@ -11193,17 +11234,24 @@ address	name	origin	evidence
 80404E74	gCutsceneFile	descriptive	file of the running cutscene when it has animations
 80404E78	kCinemaBarColor	descriptive	colour of the bars, black
 80404E7C	kCutsceneFadeColor	descriptive	white, colour of CutscenePlayer__FadeOut with fadeKind 1
+80404E80	gUnusedMenuFlag	descriptive	set by Menus__SetUnusedFlag, nothing reads it
 80404E84	gContinuedWithFullCard	descriptive	the player went on without a save because the card is full
+80404E88	sUnusedBootValue	descriptive	0, no code uses it
 80404E8C	gNumCheatInputs	descriptive	number of recorded inputs of gCheatInputs
+80404E90	sUnusedCheatValue	descriptive	0, behind the variables of the cheats of the main menu; no code uses it
 80404E94	gCardJustFormatted	descriptive	while set the card menus cannot be left
 80404E98	gMenuInputEnabled	descriptive	set by MenuInput__SetEnabled
 80404E9C	gMemoryCardMenus	descriptive	list of the memory card menus
 80404EA0	gItemIconTextures	descriptive	inventoryicons_gcn.dbl
 80404EA4	gMeterTextures	descriptive	textures of the board meter or the catapult bar
+80404EA8	sUnusedItemValue	descriptive	0, before the variables of the item display; no code uses it
 80404EAC	gItemIcons	descriptive	icon of each player in the item display
 80404EB4	gItemPicture	descriptive	picture of the item display
 80404EB8	gUnusedHudSprite	descriptive	only deleted, never created
 80404EBC	gUnusedHudQuad	descriptive	only released, never created
+80404EC0	sUnusedHudValue1	descriptive	0, no code uses it
+80404EC4	sUnusedHudFactor	descriptive	0.75, no code uses it
+80404EC8	sUnusedHudValue2	descriptive	0, no code uses it
 80404ECC	kJujuGaugeImages	descriptive	images of the juju gauge: frame, fill
 80404ED4	gDiscErrorShown	descriptive	the disc error thread has drawn a message
 80404ED8	gGameStatic	descriptive	
@@ -11601,8 +11649,14 @@ address	name	origin	evidence
 80405C24	kLayer00001000	descriptive	define in entity.h
 80405C28	kLayer0A000000	descriptive	define in entity.h
 80405C2C	gTrickResultMask	descriptive	all six result flags of AvatarTrickTracker__UpdateTricks
+80405C30	gUnusedMainMenuValue	descriptive	before gMainMenuChoiceDelay; no code uses it
 80405C34	gMainMenuChoiceDelay	descriptive	seconds until the chosen entry acts
 80405C38	gMainMenuChoicePending	descriptive	an entry was chosen and waits for the delay
+80405C3C	sUnusedMainMenu1	descriptive	no code uses it
+80405C40	sUnusedMainMenu2	descriptive	no code uses it
+80405C44	sUnusedMainMenu3	descriptive	no code uses it
+80405C48	sUnusedMainMenu4	descriptive	no code uses it
+80405C4C	sUnusedMainMenu5	descriptive	no code uses it
 80405C50	gTimeModeBeforeDiscError	descriptive	gTime.mode when the device error box was opened
 80405C54	gSquirrelGlideAcceleration	descriptive	forward acceleration of the last step of AvatarUpdraftSquirrel
 80405C5C	gTrickTextTooLong	descriptive	The combo text does not fit on the screen

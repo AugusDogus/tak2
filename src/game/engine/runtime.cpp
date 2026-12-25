@@ -119,8 +119,8 @@ int App__HasMemoryHeaps() {
 }
 
 // Statistics of the main heap. The number of used blocks is always 0.
-int MainHeap__GetStats(S32* outFreeBytes, S32* outFreeBlocks, S32* outUsedBytes, S32* outUsedBlocks) {
-    return MemHeap__GetStats(gHeapInfo.mainHeap, outFreeBytes, outFreeBlocks, outUsedBytes, outUsedBlocks);
+void MainHeap__GetStats(S32* outFreeBytes, S32* outFreeBlocks, S32* outUsedBytes, S32* outUsedBlocks) {
+    MemHeap__GetStats(gHeapInfo.mainHeap, outFreeBytes, outFreeBlocks, outUsedBytes, outUsedBlocks);
 }
 
 // Whether the main heap keeps track of its low-water mark.

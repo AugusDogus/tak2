@@ -25,7 +25,7 @@ void MemoryCardMenu::PickNewGame() {
 
 void MemoryCardMenu::DescribeGame() {}
 
-void MemoryCardMenu::MemoryCardMenu_v141() {}
+void MemoryCardMenu::UnusedHandlerB() {}
 
 // Starts a task that runs the action, or the first action of the screen if it is null.
 void MemoryCardMenu::StartAction(Action a) {
@@ -214,13 +214,13 @@ extern "C" void MemoryCardMenu__OnResult(int result, void* arg) {
     switch (result) {
     case kStartWithoutSave:
         gWorld->hud->CloseMessage();
-        gGame->setup.unk_24 = 2;
+        gGame->setup.cardState = 2;
         CWorld__ChangeLevel(gWorld, -1, 0);
         break;
     case kStartCardFull:
         gContinuedWithFullCard = 1;
         gWorld->hud->CloseMessage();
-        gGame->setup.unk_24 = 2;
+        gGame->setup.cardState = 2;
         CWorld__ChangeLevel(gWorld, -1, 0);
         break;
     case kConfirmOverwrite: menu->ConfirmOverwrite(); break;

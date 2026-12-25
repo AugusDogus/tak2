@@ -292,7 +292,7 @@ int CWorld::Init() {
     for (int i = 0; i < 2; i++) numResults[i] = 0;
     LoadIdleCallback();
     MotionBlur__Reset(&gDisplayShake);
-    Gfx__SetClearColorEnabled(gLevels[setup->level].unk_14);
+    Gfx__SetClearColorEnabled(gLevels[setup->level].clearColorEnabled);
     ControllerMap__ResetAll();
     CEventDispatcher__Init(&gEvents, 0xFFFF0000, (EventHandler* (*)(CActor*))CAvatar__AsEventHandler);
     CEventDispatcher__Register(&gEvents, (EventHandler*)((char*)this + 4), EVENT_TO_GAME);
@@ -430,20 +430,20 @@ int CWorld::Init() {
     CPersistentData__SetInt(&gGame->persistentData, "savegameDisabled", 0);
     if (setup->state == SETUP_LEVEL) {
         // Shows the title of the level for two seconds, then fades it out in three.
-        CTextItem__Reset(&hud->unk_6CF38);
-        CTextItem__SetText(&hud->unk_6CF38, gLevels[setup->level].title);
-        TextItem* title = &hud->unk_6CF38;
+        CTextItem__Reset(&hud->levelTitle);
+        CTextItem__SetText(&hud->levelTitle, gLevels[setup->level].title);
+        TextItem* title = &hud->levelTitle;
         float x = GetScreenWidthF() * 0.5f;
         CMenuItem__SetPos(title, x, GetScreenHeightF() * 0.85f);
-        CTextItem__SetTextStyle(&hud->unk_6CF38, 40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
-        CMenuItem__SetPivot(&hud->unk_6CF38, 0.5f, 0.5f);
-        CMenuItem__EnableShadow(&hud->unk_6CF38);
-        CMenuItem__EnsureAnimSet(&hud->unk_6CF38, 0);
-        UiAnimator__SetSmooth(&hud->unk_6CF38.anims->treeColor.a, 1);
-        UiAnimator__SetKey(&hud->unk_6CF38.anims->treeColor.a, 0.0f, 1.0f);
-        UiAnimator__SetKey(&hud->unk_6CF38.anims->treeColor.a, 2.0f, 1.0f);
-        UiAnimator__SetKey(&hud->unk_6CF38.anims->treeColor.a, 5.0f, 0.0f);
-        UiAnimator__Restart(&hud->unk_6CF38.anims->treeColor.a, 0);
+        CTextItem__SetTextStyle(&hud->levelTitle, 40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+        CMenuItem__SetPivot(&hud->levelTitle, 0.5f, 0.5f);
+        CMenuItem__EnableShadow(&hud->levelTitle);
+        CMenuItem__EnsureAnimSet(&hud->levelTitle, 0);
+        UiAnimator__SetSmooth(&hud->levelTitle.anims->treeColor.a, 1);
+        UiAnimator__SetKey(&hud->levelTitle.anims->treeColor.a, 0.0f, 1.0f);
+        UiAnimator__SetKey(&hud->levelTitle.anims->treeColor.a, 2.0f, 1.0f);
+        UiAnimator__SetKey(&hud->levelTitle.anims->treeColor.a, 5.0f, 0.0f);
+        UiAnimator__Restart(&hud->levelTitle.anims->treeColor.a, 0);
     }
     for (i = 0; i < 2; i++) updating[i] = 1;
     gLightMgr.enabled = 1;
@@ -532,7 +532,7 @@ void CWorld__DrawMenus(CWorld* self) {
     self->saveMenu->Draw();
     if (self->mainMenu) self->mainMenu->RefreshTexture();
     self->hud->alchemy.CountMessageDown(gTime.delta * 0.001f);
-    fn_8003CD2C();
+    Menus__AfterDraw();
 }
 
 // Updates the Dinky Temple, with the same choice of animators as CWorld__DrawMenus.

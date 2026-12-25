@@ -111,7 +111,7 @@ struct LevelInfo {
     GP(const char) title;         // 0x08, shown to the player
     GP(const char) music;         // 0x0C, stream that starts with the level
     S32 next;                     // 0x10, level id
-    S32 unk_14;                   // passed to Gfx__SetClearColorEnabled
+    S32 clearColorEnabled;        // 0x14, for Gfx__SetClearColorEnabled
     S32 unk_18;
     S32 screenEffect;             // 0x1C, passed to CWorld__SetScreenEffect: 0 none, 2 dream, 5
     U32 flags;                    // 0x20, LevelFlag
@@ -148,7 +148,7 @@ struct GameSetup {
     U32 numViews;                 // 0x18
     S32 unk_1C;
     S32 state;                    // 0x20, GameSetupState
-    S32 unk_24;                   // 1 or 2 when the player goes on without a save, never read
+    S32 cardState;                // 0x24, 1 while the card is checked at the start, 2 when the player goes on without a save; never read
     F32 sfxVolume;                // 0x28
     F32 musicVolume;              // 0x2C
     S32 stereo;                   // 0x30

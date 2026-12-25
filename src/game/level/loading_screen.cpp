@@ -1,6 +1,7 @@
 // The loading screen: Tak moves along a path while a level loads, and the first pad plays with him. A thread of its own draws the
 // frames and shows the messages of the disc drive. Also loads the level archives and the models of the player.
 #include "game/functions.h"
+#include "game/inline/clock.h"
 #include "game/animation.h"
 #include "game/camera.h"
 #include "game/engine.h"

@@ -209,8 +209,8 @@ struct MenuList : MenuPanel {
     ButtonHintBar hints;                    // 0x5E6C
     ScrollBar scrollBar;                    // 0x9F0C
     MenuItem highlight;                     // 0xA728, bar behind the selected entry
-    MenuItem unk_A8C4;
-    S32 unk_AA60;
+    MenuItem messageBack;                   // 0xA8C4, dark bar behind the message, only the hint box has it
+    S32 unusedValue;                        // 0xAA60, only SetUnusedValue and GetUnusedValue touch it
     S32 choice;                             // 0xAA64, kNoMenuId: none
     S32 firstVisible, lastVisible;          // 0xAA68
     EzNode entries;                         // 0xAA70, parent of the entries
@@ -282,8 +282,8 @@ struct MenuList : MenuPanel {
     virtual void SetCallback(void (*f)(int id, void* arg), int arg);    // slot 142, 0x802CF0D8, arg is passed on to f
     virtual void SelectItem(int id);                    // slot 143, 0x802CF0E8
     virtual int GetSelectedId();                        // slot 144, 0x802CF198, 0: none
-    virtual void MenuList_v145(int v);                  // slot 145, 0x802CF1B4, sets unk_AA60
-    virtual int MenuList_v146();                        // slot 146, 0x802CF1C0, returns unk_AA60
+    virtual void SetUnusedValue(int v);                 // slot 145, 0x802CF1B4, sets unusedValue
+    virtual int GetUnusedValue();                       // slot 146, 0x802CF1C0, returns unusedValue
     virtual int TakeChoice();                           // slot 147, 0x802CF1CC, returns and forgets choice
     virtual void Choose(int id);                        // slot 148, 0x802CF1E4, calls the callback
     virtual MenuListEntry* FindItem(int id);            // slot 149, 0x802CF224
@@ -300,7 +300,7 @@ struct MenuList : MenuPanel {
     virtual void OnItemSelected();                      // slot 160, 0x802D02E0
     virtual void OnItemDeselected();                    // slot 161, 0x802D03C4
     virtual void AfterItemDeselected();                       // slot 162, 0x802D04A8, after a selection was left, calls slot 163
-    virtual void MenuList_v163();                       // slot 163, 0x802D04DC, empty
+    virtual void OnDeselectionDone();                   // slot 163, 0x802D04DC, empty
 };
 SIZE_CHECK(MenuList, 0xAB0C);
 OFFSET_CHECK(MenuList, hints, 0x5E6C);

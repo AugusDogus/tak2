@@ -32,11 +32,11 @@ void TestMenuTarget::Execute() {}
 
 extern "C" {
 
-void CallMethodWithArg_802C7780(MenuTarget* target, MenuArgMethod method, int arg) {
+void CallMethodWithArg(MenuTarget* target, MenuArgMethod method, int arg) {
     if (target && method) (target->*method)(arg);
 }
 
-void CallMethod_802C77CC(MenuTarget* target, MenuMethod method) {
+void CallMethod(MenuTarget* target, MenuMethod method) {
     if (target && method) (target->*method)();
 }
 
@@ -51,7 +51,7 @@ void CallFunction(MenuFunction function) {
 // Not in the game: SN's linker dropped it and kept its constant, the pointer to Execute. The code is a guess.
 void TestMenuTarget__Dropped(TestMenuTarget* target)
 {
-    CallMethod_802C77CC((MenuTarget*)target, (MenuMethod)&TestMenuTarget::Execute);
+    CallMethod((MenuTarget*)target, (MenuMethod)&TestMenuTarget::Execute);
 }
 
 }

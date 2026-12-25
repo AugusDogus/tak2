@@ -1,6 +1,8 @@
 #include "game/inline/matrix_copy.h"
 #include "game/camera.h"                 // before game/gx.h, for the order of the inline functions at the end of the unit
-#include "game/lodbounds.h"              // not used, but its two constants count: they decide the order of two loads in DebugDraw__Capsule
+// These two are not used, but their constants count: they decide the order of two loads in DebugDraw__Capsule
+#include "game/lodbounds.h"
+#include "game/inline/clock.h"
 #include "game/inline/sound_driver.h"
 #include "game/inline/new.h"
 #include "game/inline/frame.h"

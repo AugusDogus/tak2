@@ -87,7 +87,7 @@ extern "C" {
 void* gItemIconTextures = 0;
 void* gMeterTextures = 0;
 }
-static S32 lbl_80404EA8 = 0;    // no code uses it
+static S32 sUnusedItemValue = 0;  // no code uses it
 static S32 gItemIcons[2] = { 0, 0 };        // icon of each player, id of an EffectHandle
 static MenuItem* gItemPicture = 0;          // the picture
 
@@ -305,9 +305,10 @@ void ItemDisplay__ShowIcon(CAvatar* avatar, int player, int icon, int count, int
     if (*expired) *expired = 0;
 }
 
-void fn_8004FD80(CAvatar* avatar, int player) {}
+// These two do nothing. The inventory calls one of them in every frame, by its endlessJuju.
+void ItemDisplay__HideEndlessJuju(CAvatar* avatar, int player) {}
 
-void fn_8004FD84(CAvatar* avatar, int player) {}
+void ItemDisplay__ShowEndlessJuju(CAvatar* avatar, int player) {}
 
 // Shows the picture of an item with a counter and a message for three seconds.
 void ItemDisplay__ShowPicture(CAvatar* avatar, int player, int image, int count, const char* message, int rotated) {

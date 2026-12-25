@@ -127,8 +127,8 @@ void BaseMenu::ResetState() {
 void BaseMenu::Execute() {
     gExecutingMenuItem = this;
     if (target) {
-        if (method) CallMethod_802C77CC(target, method);
-        if (argMethod) CallMethodWithArg_802C7780(target, argMethod, arg);
+        if (method) CallMethod(target, method);
+        if (argMethod) CallMethodWithArg(target, argMethod, arg);
     } else {
         if (function) CallFunction(function);
         if (argFunction) CallFunctionWithArg(argFunction, arg);
@@ -230,7 +230,7 @@ void BaseMenu::Confirm() {
 
 void BaseMenu::Cancel() { FocusParent(); }
 
-void BaseMenu::BaseMenu_v48() {}
+void BaseMenu::Start() {}
 
 void BaseMenu::FocusRoot() {
     while (current && current->parent) SetFocus(current);

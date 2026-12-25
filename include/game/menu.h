@@ -70,7 +70,7 @@ struct AlchemyCardMenu : MenuItem {
     MenuItem cardPicture;                   // 0x2FB0, behind the name, needed ingredients and description
     MenuItem prevArrow;                     // 0x314C
     MenuItem nextArrow;                     // 0x32E8
-    MenuItem unk_3484;                      // shown with a card, but it never gets an image
+    MenuItem blankItem;                     // 0x3484, shown with a card, but it never gets an image
     MenuItem upArrow, downArrow;            // 0x3620, at the chosen ingredient
     MenuItem leftArrow, rightArrow;         // 0x3958
     TextItem mixedText;                     // 0x3C90, shown for a card that has been mixed
@@ -114,16 +114,16 @@ struct AlchemyCardMenu : MenuItem {
     virtual void OnDown();                              // slot 110, 0x80063500
     virtual void OnLeft();                              // slot 111, 0x800635DC
     virtual void OnRight();                             // slot 112, 0x80063650
-    virtual void AlchemyCardMenu_v113();                // slot 113, 0x800636C4, empty
+    virtual void OnButtonB();                           // slot 113, 0x800636C4, empty; the other three buttons follow
     virtual void OnBack();                              // slot 114, 0x800636C8
     virtual void OnSelect();                            // slot 115, 0x80063924
     virtual void OnHelp();                              // slot 116, 0x800637C0
     virtual void PrevCard();                            // slot 117, 0x8006310C
     virtual void NextCard();                            // slot 118, 0x800631E0
-    virtual void AlchemyCardMenu_v119();                // slot 119, 0x8006338C, empty
-    virtual void AlchemyCardMenu_v120();                // slot 120, 0x80063390, empty
-    virtual void AlchemyCardMenu_v121();                // slot 121, 0x80063394, empty
-    virtual void AlchemyCardMenu_v122();                // slot 122, 0x80063398, empty
+    virtual void UnusedHandlerA();                      // slot 119, 0x8006338C, empty
+    virtual void UnusedHandlerB();                      // slot 120, 0x80063390, empty
+    virtual void UnusedHandlerC();                      // slot 121, 0x80063394, empty
+    virtual void UnusedHandlerD();                      // slot 122, 0x80063398, empty
 };
 SIZE_CHECK(AlchemyCardMenu, 0x4218);
 OFFSET_CHECK(AlchemyCardMenu, ownedIcon0, 0x1C8);
@@ -222,17 +222,17 @@ struct PauseMenu : MenuScreen {
     MenuItem errorBackdrop;                 // 0x6CD6C, black screen behind the message about a disc error
     TitleScreen* titleScreen;               // 0x6CF08, only in LEVEL_INTRO
     S32 unk_6CF0C;
-    S32 unk_6CF10;
+    S32 pausedWithMenu;                     // 0x6CF10, the game is paused and the pause menu is open; never read
     S32 statusShown;                        // 0x6CF14, health and item are shown until holdTime is over
     S32 statusExpired;                      // 0x6CF18, holdTime is over: the next item icon is not shown
     S32 levelEnded;                         // 0x6CF1C, the pause menu is the menu at the end of the level
-    S32 unk_6CF20;
+    S32 notSetUp;                           // 0x6CF20, 1 until Setup; never read
     S32 warpHeld;                           // 0x6CF24
     S32 messageOpen;                        // 0x6CF28, the game does not take input
     S32 messageAnswered;                    // 0x6CF2C
     S32 templeMessageOpen;                  // 0x6CF30, messageBox shows a message of the Dinky Temple, which Y closes
     S32 ignoreSelect;                       // 0x6CF34, the next press of the select button is ignored
-    TextItem unk_6CF38;
+    TextItem levelTitle;                    // 0x6CF38, shown when the level starts
     TextItem objectiveText;                 // 0x6D124, "Objective Completed"
     TextItem bonusText;                     // 0x6D310, "Bonus Feature Unlocked"
     TextItem unk_6D4FC;
@@ -262,8 +262,8 @@ struct PauseMenu : MenuScreen {
     virtual void CloseTitleScreen();                    // slot 105, 0x80058790
     virtual void LoadTextures();                        // slot 106, 0x8005DB10
     virtual void ReleaseTextures();                      // slot 107, 0x8005DB80, empty
-    virtual void PauseMenu_v108();                      // slot 108, 0x8005DB08, empty
-    virtual void PauseMenu_v109();                      // slot 109, 0x8005DB0C, empty
+    virtual void OnSetup();                             // slot 108, 0x8005DB08, empty, start of Setup
+    virtual void OnShutdown();                          // slot 109, 0x8005DB0C, empty, called by Shutdown
     virtual void BuildPauseMenu();                      // slot 110, 0x8005DB84
     virtual void OpenChoice(const char* title, const char* item1, const char* item2, int id1, int id2, ResultFunction f, void* arg);        // slot 111, 0x8005C8B0, null arg: this screen
     virtual void OpenMessage(const char* title, const char* text, const char* item1, const char* item2, int id1, int id2, ResultFunction f, void* arg, int selectFirst);    // slot 112, 0x8005C738
@@ -436,7 +436,7 @@ struct HudExtraGauge {
     MenuItem* sprite;                       // 0x00
     F32 height;                             // 0x04
     S32 used;                               // 0x08, the sprite exists
-    S32 unk_0C;
+    S32 hiddenForLoading;                   // 0x0C, by its place in HudGauge; only cleared
     S32 visible;                            // 0x10
     F32 cost;                               // 0x14, juju that the attack of the guise needs
 };
@@ -451,7 +451,7 @@ extern MemoryCardMenu* gMemoryCardMenus;        // list of the memory card menus
 extern S32 gCardJustFormatted;                    // the card was just formatted: the menus cannot be left
 extern S32 gContinuedWithFullCard;                    // the player went on without a save because the card is full
 extern S32 gMenuInputEnabled;                    // the menus take input
-extern S32 lbl_80405C30;                         // no code uses it
+extern S32 gUnusedMainMenuValue;                 // no code uses it
 extern F32 gMainMenuChoiceDelay;                    // seconds until the chosen entry acts
 extern S32 gMainMenuChoicePending;                    // an entry of the main menu was chosen and waits for the delay
 extern void* gItemIconTextures;                  // texture database fluff\inventoryicons_gcn.dbl

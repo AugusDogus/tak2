@@ -91,8 +91,8 @@ static inline int IsSet(const char* name) {
     return CPersistentData__GetInt(&gGame->persistentData, name);
 }
 
-// Whether one of the first group of story values is in the persistent data.
-int MainMenu::MainMenu_v39() {
+// Whether one of these story values is in the persistent data. By their names they are the earlier ones.
+int MainMenu::HasEarlyStoryValue() {
     if (IsSet("srbf_beg")) return 1;
     if (IsSet("hubdink")) return 1;
     if (IsSet("UndDoor")) return 1;
@@ -101,8 +101,8 @@ int MainMenu::MainMenu_v39() {
     return 0;
 }
 
-// Whether one of the second group is.
-int MainMenu::MainMenu_v40() {
+// The same for the later ones, up to "Final".
+int MainMenu::HasLateStoryValue() {
     if (IsSet("deadburi")) return 1;
     if (IsSet("sprtwrld")) return 1;
     if (IsSet("coconut")) return 1;

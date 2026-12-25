@@ -22,11 +22,11 @@ extern "C" {
 extern S32 gSkipTitleOnce, gSkipTitle;  // if one of them is set, the title and the card check are skipped
 
 LevelRequest gLevelRequest;
-S32 lbl_80404E80 = 0;                   // set to 0 by the pause menu, nothing reads it
+S32 gUnusedMenuFlag = 0;                // set to 0 by the pause menu, nothing reads it
 S32 gContinuedWithFullCard = 0;
 }
-static S32 lbl_80404E88 = 0;        // no code uses it
-static S32 lbl_803C64E0[130];       // nor this
+static S32 sUnusedBootValue = 0;    // no code uses it
+static S32 sUnusedBootData[130];    // nor this
 
 static inline void DrawScreen(float dt)
 {
@@ -185,7 +185,7 @@ int TitleState::Exit()
         return CGameMgr::kTitle;
     }
     if (request->level == kLevelTitleShown) {
-        gGame->setup.unk_24 = 1;
+        gGame->setup.cardState = 1;
         return CGameMgr::kCardCheck;
     }
     return CGameMgr::kLevel;
@@ -215,7 +215,7 @@ int CardCheckState::Update()
     if (!gSkipTitleOnce && !gSkipTitle) {
         Task__UpdateAll(clock->mode == Clock::kPaused, (float)clock->delta * 0.001f, dt);
         menu.Draw();
-        fn_8003CD2C();
+        Menus__AfterDraw();
         DrawScreen(dt);
         return menu.done == 0;
     }
@@ -231,9 +231,9 @@ int CardCheckState::Exit()
     return CGameMgr::kIntroMovies;
 }
 
-extern "C" void fn_8003CD24(int value) { lbl_80404E80 = value; }
+extern "C" void Menus__SetUnusedFlag(int value) { gUnusedMenuFlag = value; }
 
-// Called every frame while menus are shown, does nothing.
-extern "C" void fn_8003CD2C() {}
+// Does nothing. Called after the menus have been drawn.
+extern "C" void Menus__AfterDraw() {}
 
 extern "C" void MenuInput__SetEnabled(int value) { gMenuInputEnabled = value; }

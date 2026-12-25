@@ -26,6 +26,7 @@
 #include "game/inline/camera.h"
 #include "game/world.h"
 #include "game/inline/game.h"
+#include "game/inline/clock.h"
 #include "game/avatar.h"
 #include "game/missile.h"
 #include "game/level_script.h"

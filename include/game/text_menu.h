@@ -100,7 +100,7 @@ struct BaseMenu : EzNode {
     virtual void FocusChild();                          // slot 45
     virtual void Confirm();                             // slot 46
     virtual void Cancel();                        // slot 47, 0x802CA1D8, calls FocusParent
-    virtual void BaseMenu_v48();                        // slot 48, 0x802CA20C, empty
+    virtual void Start();                               // slot 48, 0x802CA20C, empty; by its place the START button
     virtual void FocusRoot();                           // slot 49
     virtual void Activate();                            // slot 50
     virtual int ConsumeActivation();                    // slot 51

@@ -6,7 +6,7 @@
 #include "game/world.h"
 
 PauseMenu::PauseMenu() {
-    unk_6CF20 = 1;
+    notSetUp = 1;
     titleScreen = 0;
     warps = 0;
     repeatUp = 0.0f;
@@ -24,7 +24,7 @@ PauseMenu::~PauseMenu() {
 void PauseMenu::Shutdown() {
     CloseTitleScreen();
     ReleaseTextures();
-    PauseMenu_v109();
+    OnShutdown();
     pauseList.ClearItems();
 }
 

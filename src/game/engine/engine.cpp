@@ -48,7 +48,7 @@ CEngine::CEngine() {
     console = new CConsole;
     gConsole = console;
     consoleLink = 0;
-    unk_818 = 0;
+    unusedObject = 0;
 }
 
 CEngine::~CEngine() {
@@ -119,9 +119,9 @@ void CEngine::Shutdown() {
         delete consoleLink;
         consoleLink = 0;
     }
-    if (unk_818) {
-        delete unk_818;
-        unk_818 = 0;
+    if (unusedObject) {
+        delete unusedObject;
+        unusedObject = 0;
     }
     RenderSystem__Shutdown();
 }

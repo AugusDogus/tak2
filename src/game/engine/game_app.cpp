@@ -1,5 +1,6 @@
 // The application: runs one AppState at a time, ticks the frame clock and plays back recorded input.
 #include "game/functions.h"
+#include "game/inline/clock.h"
 
 extern "C" {
 // Copies the recorded state of the input device and returns its size. The copy starts one word into the device and is

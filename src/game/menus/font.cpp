@@ -3,14 +3,6 @@
 #include "game/files.h"
 #include "game/text.h"
 
-extern "C" {
-// With the types of functions.h the compiler converts the texture number and Load changes.
-int File_OpenNamed(File* file, const char* name, int mode, int) asm("File__Open_801BF63C");
-char* TextureSet_GetTexture(char* set, int i) asm("TextureSet__GetTexture");
-unsigned Texture_GetWidth(char* texture) asm("TexBind__GetWidth");
-unsigned Texture_GetHeight(char* texture) asm("TexBind__GetHeight");
-}
-
 Font gDefaultFont;
 
 const float kFixedToFloat = 1.0f / 65536.0f;    // the metrics of a .fnt file are 16.16 fixed point
@@ -62,7 +54,7 @@ int Font::Load(const char* name) {
     Release();
     File stream;
     File__Construct(&stream);
-    if (!File_OpenNamed(&stream, CMenuItem__Printf("%s.fnt", name), File::kRead, 0)) {
+    if (!File__Open_801BF63C(&stream, CMenuItem__Printf("%s.fnt", name), File::kRead, 0)) {
         File__Close(&stream, 2);
         return 0;
     }
@@ -79,23 +71,23 @@ int Font::Load(const char* name) {
         SwapBytes(file.glyphs[i].left);
         SwapBytes(file.glyphs[i].top);
         SwapBytes(file.glyphs[i].right);
-        SwapBytes(file.glyphs[i].unk_14);
+        SwapBytes(file.glyphs[i].bottom);
         SwapBytes(file.glyphs[i].advance);
     }
     SwapBytes(table->ascent);
-    SwapBytes(table->unk_1C04[0]);
-    SwapBytes(table->unk_1C04[1]);
-    SwapBytes(table->unk_1C04[2]);
+    SwapBytes(table->unusedMetrics[0]);
+    SwapBytes(table->unusedMetrics[1]);
+    SwapBytes(table->unusedMetrics[2]);
     SwapBytes(table->descent);
     textures = (void*)dblLoad(CMenuItem__Printf("%s.dbl", name), 0, 0);
     if (textures) {
         char* set = dblFindSection(0x82, "1000", (DatabaseFile*)textures, 0);
         if (!set) set = dblFindSection(0x86, "1000", (DatabaseFile*)textures, 0);
         if (set) {
-            char* texture = TextureSet_GetTexture(set, 0);
+            int texture = TextureSet__GetTexture((TextureSet*)set, 0);
             loaded = 1;
-            textureWidth = Texture_GetWidth(texture);
-            textureHeight = Texture_GetHeight(texture);
+            textureWidth = (unsigned)TexBind__GetWidth(texture);
+            textureHeight = (unsigned)TexBind__GetHeight(texture);
         }
     }
     // Centres the digits in the space of the zero.
@@ -112,14 +104,14 @@ int Font::Load(const char* name) {
         glyphs[i].left = file.glyphs[i].left * kFixedToFloat;
         glyphs[i].top = file.glyphs[i].top * kFixedToFloat;
         glyphs[i].right = file.glyphs[i].right * kFixedToFloat;
-        glyphs[i].unk_1C = file.glyphs[i].unk_14 * kFixedToFloat;
+        glyphs[i].bottom = file.glyphs[i].bottom * kFixedToFloat;
         glyphs[i].advance = file.glyphs[i].advance * kFixedToFloat;
     }
     image = 0;
     ascent = file.ascent * kFixedToFloat;
-    unk_4028[0] = file.unk_1C04[0] * kFixedToFloat;
-    unk_4028[1] = file.unk_1C04[1] * kFixedToFloat;
-    unk_4028[2] = file.unk_1C04[2] * kFixedToFloat;
+    unusedMetrics[0] = file.unusedMetrics[0] * kFixedToFloat;
+    unusedMetrics[1] = file.unusedMetrics[1] * kFixedToFloat;
+    unusedMetrics[2] = file.unusedMetrics[2] * kFixedToFloat;
     descent = file.descent * kFixedToFloat;
     File__Close(&stream, 2);
     return loaded;

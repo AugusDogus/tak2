@@ -53,7 +53,7 @@ struct UiAnimator {
     F32 lastKeyTime;            // 0x0C, time of the key set last, base of AppendKey
     U8 flags;                   // 0x10, UiAnimatorFlags
     char unk_11;
-    S8 unk_12;
+    S8 unusedByte;              // 0x12, only SetUnusedByte and GetUnusedByte touch it
     S8 layer;                   // 0x13, animators below the global layer do not run
     UiKeyframe* from;           // 0x14, keys around the current time
     UiKeyframe* to;
@@ -71,8 +71,8 @@ struct UiAnimator {
     virtual void SetIntTarget(S32* p);                          // slot 4, 0x802C6C68
     virtual void SetLayer(int n);                               // slot 5, 0x802C6C70
     virtual int GetLayer();                                     // slot 6, 0x802C6C78
-    virtual void UiAnimator_v07(int n);                         // slot 7, 0x802C6C84, sets unk_12
-    virtual int UiAnimator_v08();                               // slot 8, 0x802C6C8C, returns unk_12
+    virtual void SetUnusedByte(int n);                          // slot 7, 0x802C6C84, sets unusedByte
+    virtual int GetUnusedByte();                                // slot 8, 0x802C6C8C, returns unusedByte
     virtual UiKeyframe* FindOrInsertKey(float t);               // slot 9
     virtual void SetKey(float t, float v);                      // slot 10, 0x802C6DA8
     virtual void SetHoldRange(float t0, float t1, float v);     // slot 11
@@ -126,7 +126,7 @@ SIZE_CHECK(UiUIntAnimator, 0x34);
 // Glyph record of a .fnt file: rectangle in the texture, metrics in 16.16 fixed point.
 struct FontFileGlyph {
     S16 u0, v0, u1, v1;
-    S32 left, top, right, unk_14, advance;
+    S32 left, top, right, bottom, advance;      // nothing reads bottom, its name follows from its place
 };
 SIZE_CHECK(FontFileGlyph, 0x1C);
 
@@ -134,7 +134,7 @@ SIZE_CHECK(FontFileGlyph, 0x1C);
 struct FontFile {
     FontFileGlyph glyphs[256];
     S32 ascent;                             // 0x1C00
-    S32 unk_1C04[3];
+    S32 unusedMetrics[3];                   // 0x1C04, converted like the others, nothing reads them
     S32 descent;                            // 0x1C10
 };
 SIZE_CHECK(FontFile, 0x1C14);
@@ -142,7 +142,7 @@ SIZE_CHECK(FontFile, 0x1C14);
 // Glyph in texture coordinates and pixels.
 struct FontGlyph {
     F32 u0, v0, u1, v1;
-    F32 left, top, right, unk_1C, advance;
+    F32 left, top, right, bottom, advance;
 };
 SIZE_CHECK(FontGlyph, 0x24);
 
@@ -154,7 +154,7 @@ struct Font {
     FontFile file;                          // 0x0010
     FontGlyph glyphs[256];                  // 0x1C24
     F32 ascent;                             // 0x4024
-    F32 unk_4028[3];
+    F32 unusedMetrics[3];                   // 0x4028
     F32 descent;                            // 0x4034
     // vtable pointer at 0x4038, vtable 0x80389588
 
@@ -332,7 +332,7 @@ struct MenuItem {
     virtual void ClearTexture();                                // slot 10, 0x802D2D98
     virtual void SetTexture(void* textures, U32 image, int, int, int);  // slot 11, the last three are not used
     virtual void SetImage(U32 image, int, int, int);            // slot 12, 0x802D2FB0
-    virtual void MenuItem_v13();                                // slot 13, 0x802D2D94, empty
+    virtual void UnusedHookA();                                 // slot 13, 0x802D2D94, empty
     virtual void UseImageSize();                                // slot 14, 0x802D30D4
     virtual void SetSize(float w, float h);                     // slot 15, 0x802D3130
     virtual void SetWidth(float w);                             // slot 16, 0x802D3198
@@ -363,8 +363,8 @@ struct MenuItem {
     virtual void SetCornerOffset(int i, float x, float y);      // slot 41, 0x802D3818
     virtual void SetCornerUV(int i, float u, float v);          // slot 42, 0x802D3830
     virtual void SetUVRect(float u0, float v0, float u1, float v1);     // slot 43
-    virtual void MenuItem_v44(float r, float g, float b, float a);      // slot 44, 0x802D386C, calls SetColor
-    virtual void MenuItem_v45(int r, int g, int b, int a);      // slot 45, 0x802D38A0, calls SetColorRGBA8
+    virtual void SetMainColor(float r, float g, float b, float a);      // slot 44, 0x802D386C, calls SetColor
+    virtual void SetMainColorRGBA8(int r, int g, int b, int a);  // slot 45, 0x802D38A0, calls SetColorRGBA8
     virtual void FadeColorTo(float time, float r, float g, float b, float a);           // slot 46, 0x802D38D4
     virtual void FadeTreeColorTo(float time, float r, float g, float b, float a);       // slot 47, 0x802D3AB4
     virtual void FadeAlphaTo(float time, float a);              // slot 48, 0x802D3C94
@@ -414,9 +414,9 @@ struct MenuItem {
     virtual int CreateShadowSprites();                          // slot 92, 0x802D5CAC
     virtual void DeleteShadowSprites();                         // slot 93, 0x802D5E18
     virtual void OnInit();                                // slot 94, 0x802D5EA8, end of Init, calls Reset
-    virtual void MenuItem_v95();                                // slot 95, 0x802D5EDC, empty
-    virtual void MenuItem_v96();                                // slot 96, 0x802D5EE4, empty
-    virtual void MenuItem_v97();                                // slot 97, 0x802D5EE0, empty
+    virtual void UnusedHookB();                                 // slot 95, 0x802D5EDC, empty
+    virtual void UnusedHookC();                                 // slot 96, 0x802D5EE4, empty
+    virtual void UnusedHookD();                                 // slot 97, 0x802D5EE0, empty
     virtual void OnDrawSelf();                                // slot 98, 0x802D5EE8, start of DrawSelf, empty
     virtual void Update();                                      // slot 99, 0x802D5EEC, start of Draw, empty
     virtual int HasNoSprites();                                 // slot 100, 0x802D21D4
@@ -539,8 +539,8 @@ struct TextItem : MenuItem {
     virtual float GetWrapWidth();                               // slot 127, 0x802D8B18
     virtual void SetMaxSize(float w, float h);                  // slot 128, 0x802D8B30
     virtual void SetSubdivision(int n);                         // slot 129, 0x802D8B3C, 1 to 8
-    virtual void TextItem_v130(float s) { SetSpacing(s); }                        // slot 130, 0x802DC090, calls SetSpacing
-    virtual void TextItem_v131(float w) { SetWrapWidth(w); }                        // slot 131, 0x802DC0C4, calls SetWrapWidth
+    virtual void SetLetterSpacing(float s) { SetSpacing(s); }                     // slot 130, 0x802DC090, calls SetSpacing
+    virtual void SetLineWidth(float w) { SetWrapWidth(w); }                         // slot 131, 0x802DC0C4, calls SetWrapWidth
     virtual void SetCellWidth(float w);                         // slot 132, 0x802D8AF0
     virtual void SetIndent(float x);                            // slot 133, 0x802D8A80
     virtual void Layout(int measure, TextBounds* bounds);       // slot 134, 0x802D7140, measure: only fills bounds

@@ -240,7 +240,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
     }
 }
 
-int MemoryCardBootCheck::MemoryCardBootCheck_v151(int v) { return v; }
+int MemoryCardBootCheck::ReturnsArgument(int v) { return v; }
 
 // Fills errorList with the text and the entries for a state of the card.
 void MemoryCardMenu::SetupCardStatus(int status) {

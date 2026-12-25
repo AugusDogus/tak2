@@ -468,7 +468,7 @@ void CWorld__ApplyPause(CWorld* self) {
                 self->controlWasOff = CWorld__IsAnyPlayerControlled(self) ^ 1;
                 self->paused = 1;
             }
-            self->hud->unk_6CF10 = showMenu;
+            self->hud->pausedWithMenu = showMenu;
             gTime.SetMode(Clock::kPaused);
             self->currentGameSpeed = 0.0f;
             self->gameSpeed = 0.0f;
@@ -482,7 +482,7 @@ void CWorld__ApplyPause(CWorld* self) {
             if (showMenu) {
                 self->hud->messageOpen = 1;
                 self->hud->OpenPauseList();
-                self->hud->unk_6CF38.anims->StopAll();
+                self->hud->levelTitle.anims->StopAll();
             } else
                 self->hud->ClosePauseList();
             self->hud->messageOpen = showMenu;
@@ -490,7 +490,7 @@ void CWorld__ApplyPause(CWorld* self) {
             self->hud->ClosePauseList();
     } else {
         self->paused = 0;
-        self->hud->unk_6CF10 = 0;
+        self->hud->pausedWithMenu = 0;
         gTime.SetMode(Clock::kNormal);
         self->currentGameSpeed = 1.0f;
         self->gameSpeed = 1.0f;
@@ -501,7 +501,7 @@ void CWorld__ApplyPause(CWorld* self) {
         }
         if (!self->controlWasOff) CWorld__SetPlayerControl(self, 1);
         self->hud->ClosePauseList();
-        MenuItemAnimSet* anims = self->hud->unk_6CF38.anims;
+        MenuItemAnimSet* anims = self->hud->levelTitle.anims;
         if (anims) anims->StartAll(0);
     }
 }
@@ -517,7 +517,7 @@ void CWorld__ShowAlchemyCards(CWorld* self, int open) {
         self->hud->messageOpen = 1;
         while (i < self->setup->numPlayers) gInput->GetPlayerDevice(i++)->StopRumble(1);
         CWorld__SetPlayerControl(self, 0);
-        self->hud->unk_6CF38.anims->StopAll();
+        self->hud->levelTitle.anims->StopAll();
         self->hud->alchemy.Setup();
         self->hud->alchemy.Open();
     } else

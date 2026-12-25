@@ -302,7 +302,7 @@ void MenuItem::ReleaseTreeSprites()
     }
 }
 
-void MenuItem::MenuItem_v13()
+void MenuItem::UnusedHookA()
 {
 }
 

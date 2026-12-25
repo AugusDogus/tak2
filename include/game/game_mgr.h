@@ -61,7 +61,7 @@ public:
     S32 characters[2];                // 0x00F4, PlayerCharacter of each player
     S32 nextIdleMovie;                // 0x00FC, 0 to 3
     S32 unk_0100;
-    S32 unk_0104;                     // 1 at the start, switched by a combination of buttons in the pause menu; never read
+    S32 pauseCheatFlag;               // 1 at the start, switched by a combination of buttons in the pause menu; never read
     S32 unk_0108;
     S32 unk_010C;
     GP(AppState) currentState;        // 0x0110
@@ -83,8 +83,8 @@ public:
     CGameMgr();                                       // 0x80052B88
     virtual ~CGameMgr();                              // slot 0, 0x80052D04
     virtual void Configure(EngineConfig* config);     // slot 1, 0x80052DA4
-    virtual int GameApp_v02();                        // slot 2, 0x80181DF0
-    virtual void GameApp_v03(int value);              // slot 3, 0x80181DF8
+    virtual int GetAppValue();                        // slot 2, 0x80181DF0
+    virtual void SetAppValue(int value);              // slot 3, 0x80181DF8
     virtual int Init();                               // slot 4, 0x80052EAC
     virtual int Shutdown();                           // slot 6, 0x80053344
     virtual void SetMode(int mode);                   // slot 7, 0x80053388
@@ -107,7 +107,7 @@ OFFSET_CHECK(CGameMgr, cutscenePlayer, 0x54A0);
 OFFSET_CHECK(CGameMgr, guise, 0x54B8);
 
 extern "C" {
-extern S32 gGameAppValue;                 // value of GameApp_v03, 1 at the start
+extern S32 gGameAppValue;                 // value of SetAppValue, 1 at the start
 extern CGameMgr gGameMgrStatic;
 extern GP(CGameMgr) gGame;
 extern S32 gSkipTitleOnce;              // either of these two skips the title screen
@@ -116,7 +116,7 @@ extern S32 gLoadingScreenOn;              // the loading screen is up
 extern const char* gPlayerModelNames[];    // names of the player models, by PlayerCharacter
 }
 
-inline int CGameMgr::GameApp_v02() { return gGameAppValue; }
-inline void CGameMgr::GameApp_v03(int value) { gGameAppValue = value; }
+inline int CGameMgr::GetAppValue() { return gGameAppValue; }
+inline void CGameMgr::SetAppValue(int value) { gGameAppValue = value; }
 
 #endif

@@ -180,8 +180,8 @@ struct MainMenu : MainMenuBase {
     virtual void AfterItemDeselected();                    // slot 36, 0x80042E40, empty
     virtual void ChooseItem(int id);                  // slot 37, 0x800417CC, calls Choose
     virtual void PlayMovie(const char* name);           // slot 38, 0x800419A8
-    virtual int MainMenu_v39();                         // slot 39, 0x80041800
-    virtual int MainMenu_v40();                         // slot 40, 0x800418C4
+    virtual int HasEarlyStoryValue();                   // slot 39, 0x80041800, nothing calls it
+    virtual int HasLateStoryValue();                    // slot 40, 0x800418C4, nor this
     virtual void Choose(int id);                        // slot 41, 0x80041AE8
     virtual void LayoutItems();                         // slot 42, 0x80042E44
 };
@@ -260,7 +260,7 @@ struct MemoryCardMenu : MenuItem {
     virtual void LoadTextures(const char* name);        // slot 106, 0x8004436C
     virtual void ReleaseTextures();                     // slot 107, 0x800443C8
     virtual void* GetTextures();                        // slot 108, 0x800443D8
-    virtual void MemoryCardMenu_v109();                 // slot 109, 0x800443E4, empty
+    virtual void UnusedHandlerA();                      // slot 109, 0x800443E4, empty
     virtual void ShowCardStatus(int status);            // slot 110, 0x800443E8
     virtual void ShowFormatError();                 // slot 111, 0x80044738, shows CARD_IO_ERROR; its callers pass the error of MemoryCard::Format
     virtual void OnCardError(int status);       // slot 112, 0x80044770, calls ShowCardStatus
@@ -292,7 +292,7 @@ struct MemoryCardMenu : MenuItem {
     virtual void StartGameAction();                     // slot 138, 0x800455E0, a game was picked, slot 144
     virtual void PickNewGame();                         // slot 139, 0x80045630, kNewGame
     virtual void DescribeGame();                 // slot 140, 0x80045680, empty, another game has the focus
-    virtual void MemoryCardMenu_v141();                 // slot 141, 0x80045684, empty
+    virtual void UnusedHandlerB();                      // slot 141, 0x80045684, empty
     virtual void CheckCard();                 // slot 142, 0x80045DC4, empty, first action of the task
     virtual void FormatCard();                          // slot 143, 0x80045DC8, task action
     virtual void UsePickedGame();                 // slot 144, 0x80045F98, empty, task action for the picked game
@@ -352,7 +352,7 @@ struct MemoryCardBootCheck : MemoryCardMenu {
     virtual void CheckCard();                 // slot 142, 0x80048F9C, checks the card
     virtual void FormatCard();                          // slot 143, 0x800492E8
     virtual void Finish();                              // slot 150, 0x80049440, task action
-    virtual int MemoryCardBootCheck_v151(int v);        // slot 151, 0x80049B60, returns v
+    virtual int ReturnsArgument(int v);                 // slot 151, 0x80049B60, returns v
 };
 OFFSET_CHECK(MemoryCardBootCheck, done, 0x469F0);
 

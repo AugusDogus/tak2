@@ -294,11 +294,11 @@ void MenuItem::DeleteShadowSprites()
 
 void MenuItem::OnInit() { Reset(); }
 
-void MenuItem::MenuItem_v95() {}
+void MenuItem::UnusedHookB() {}
 
-void MenuItem::MenuItem_v97() {}
+void MenuItem::UnusedHookD() {}
 
-void MenuItem::MenuItem_v96() {}
+void MenuItem::UnusedHookC() {}
 
 void MenuItem::OnDrawSelf() {}
 

@@ -34,7 +34,7 @@ UiAnimator::UiAnimator()
     loopStart = 0.0f;
     lastKeyTime = 0.0f;
     flags = kUiAnimInterpolate;
-    unk_12 = 0;
+    unusedByte = 0;
     layer = 0;
     from = 0;
     to = 0;
@@ -65,7 +65,7 @@ void UiAnimator::Reset()
 {
     ClearKeys();
     flags = kUiAnimInterpolate;
-    unk_12 = 0;
+    unusedByte = 0;
     layer = 0;
     from = 0;
     to = 0;
@@ -105,8 +105,8 @@ void UiAnimator::SetTarget(F32* p) { target = p; }
 void UiAnimator::SetIntTarget(S32* p) { intTarget = p; }
 void UiAnimator::SetLayer(int n) { layer = n; }
 int UiAnimator::GetLayer() { return layer; }
-void UiAnimator::UiAnimator_v07(int n) { unk_12 = n; }
-int UiAnimator::UiAnimator_v08() { return unk_12; }
+void UiAnimator::SetUnusedByte(int n) { unusedByte = n; }
+int UiAnimator::GetUnusedByte() { return unusedByte; }
 
 // The key at exactly t; a new one gets the value 0.
 UiKeyframe* UiAnimator::FindOrInsertKey(float t)

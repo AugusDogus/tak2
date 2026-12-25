@@ -2,6 +2,7 @@
 // loaded all the time, and the thread that shows disc errors while that data loads.
 #include "math/plain_calls.h"
 #include "game/functions.h"
+#include "game/inline/clock.h"
 #include "game/engine.h"
 #include "game/files.h"
 #include "game/gfx.h"
@@ -28,7 +29,7 @@ CGameMgr gGameMgrStatic;
 S32 gDiscErrorShown = 0;                   // the disc error thread has drawn a message
 GameApp* gGameStatic = &gGameMgrStatic;
 CGameMgr* gGame = 0;
-S32 gGameAppValue = 1;                      // value of CGameMgr::GameApp_v03
+S32 gGameAppValue = 1;                      // value of CGameMgr::SetAppValue
 S32 gSkipTitleOnce = 0;                    // either of these two skips the title screen
 S32 gSkipTitle = 0;
 }
@@ -49,7 +50,7 @@ static inline void DrawMenus()
     DrawFrame();
 }
 
-static inline void ClearUnk24(GameSetup* setup) { setup->unk_24 = 0; }
+static inline void ClearCardState(GameSetup* setup) { setup->cardState = 0; }
 static inline void ShowTitle(GameSetup* setup) { setup->state = SETUP_TITLE; }
 
 static inline void ApplyVolume(GameSetup* setup)
@@ -184,7 +185,7 @@ void CGameMgr::SetMode(int mode)
         if (movies) FmvQueue__Destroy(movies, 3);
         DefaultFont__Release();
         currentState = new CWorld(this, &setup);
-        ClearUnk24(&setup);
+        ClearCardState(&setup);
         break;
     }
     case kLevel: {
@@ -243,7 +244,7 @@ void CGameMgr__NewGame(CGameMgr* self)
     gLevelRequest.characters[1] = self->setup.characters[1] = game->characters[1];
     self->setup.numPlayers = 1;
     self->setup.unk_00 = 0;
-    self->setup.unk_24 = 0;
+    self->setup.cardState = 0;
     self->setup.numExtraActors = 0;
     CPersistentData__SetInt(&self->persistentData, "phase", self->startPhase);
 }

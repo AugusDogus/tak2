@@ -4,7 +4,6 @@
 #include "port/types.h"
 #include "game/app_state.h"
 #include "game/check.h"
-#include "game/offset.h"
 #include "game/sound.h"
 
 class CConsole;
@@ -87,34 +86,7 @@ struct Clock {
         mode = kNormal;
     }
 
-    void Tick() {
-        now = Timer__GetMilliseconds();
-        if (now < last) last = now;
-        delta = now - last;
-        last = now;
-        if (delta > maxDelta) delta = maxDelta;
-        switch (mode) {
-        case kPaused:
-            stepMs = 0;
-            if (singleStep) {
-                stepMs = (U32)(OFF(U8, &gRenderSettings, 0x60) * 16.666668f);     // frameRetraces, retraces per frame
-                singleStep = 0;
-            }
-            break;
-        case kSlow: stepMs = delta >> steps; break;
-        case kFast: stepMs = delta << steps; break;
-        default: stepMs = delta; break;
-        }
-        prevMs = ms;
-        ms += stepMs;
-        dt = stepMs * 0.001f;
-        prevTime = time;
-        time += dt;
-        smoothDt = smoothNew * dt + smoothOld * smoothDt;
-        prevSmoothTime = smoothTime;
-        smoothTime += smoothDt;
-        frame++;
-    }
+    void Tick();          // game/inline/clock.h
 
     // Undoes what the current mode did to smoothDt.
     void LeaveMode() {
@@ -229,8 +201,8 @@ public:
     GameApp();                                        // 0x801AB7C4
     virtual ~GameApp() {}                             // slot 0, 0x801AEA50
     virtual void Configure(EngineConfig* config) = 0; // slot 1
-    virtual int GameApp_v02() = 0;                    // slot 2
-    virtual void GameApp_v03(int value) = 0;          // slot 3
+    virtual int GetAppValue() = 0;                    // slot 2, nothing calls it
+    virtual void SetAppValue(int value) = 0;          // slot 3, nor this
     virtual int Init();                               // slot 4, 0x801AB81C
     virtual int Update();                             // slot 5, 0x801AB854, 0 when no state is left
     virtual int Shutdown();                           // slot 6, 0x801ABDE0
@@ -266,8 +238,8 @@ public:
     virtual int StopRumble(int cancelTimer) { return 0; }                                   // slot 7, 0x801AEAC8
     virtual void BeginFrame();                                                              // slot 8, 0x801AB1F4
     virtual void EndFrame() {}                                                              // slot 9, 0x801AEAD0
-    virtual void InputDevice_v10() {}                                                       // slot 10, 0x801AEAD4
-    virtual int InputDevice_v11() { return 0; }                                             // slot 11, 0x801AEAD8
+    virtual void AllowRumble(int on) {}                                                     // slot 10, 0x801AEAD4
+    virtual int ReturnsZero() { return 0; }                                                 // slot 11, 0x801AEAD8
 
     int WasDown(int key) { return keys[key].was; }
     int IsDown(int key) { return keys[key].now; }
@@ -332,16 +304,16 @@ public:
     virtual void EndFrame() {}                                          // slot 2, 0x801AEB5C
     virtual void ResetPlayers() {}                                      // slot 3, 0x801AEB60, for the title screen
     virtual void AssignDevice(int player, unsigned int index) {}        // slot 4, 0x801AEB64
-    virtual void InputMgr_v05() {}                                      // slot 5, 0x801AEB68
+    virtual void UnusedHandler() {}                                     // slot 5, 0x801AEB68
     virtual int HasDevice(unsigned int player) { return 1; }            // slot 6, 0x801AEB6C
     virtual int IsDeviceAssigned(unsigned int index) { return 1; }      // slot 7, 0x801AEB74
-    virtual int InputMgr_v08(int index, int) { return index; }          // slot 8, 0x801AEB7C
+    virtual int ReturnsIndex(int index, int) { return index; }          // slot 8, 0x801AEB7C
     virtual unsigned int GetNumDevices() = 0;                           // slot 9
     virtual InputDevice* GetPlayerDevice(unsigned int player) = 0;      // slot 10
     virtual InputDevice* GetDevice(unsigned int index) { return GetPlayerDevice(index); }   // slot 11, 0x801AEB84
     virtual InputDevice* GetFirstDevice() { return GetPlayerDevice(0); }                    // slot 12, 0x801AEBB8
-    virtual int InputMgr_v13() { return 0; }                            // slot 13, 0x801AEBF0
-    virtual unsigned int InputMgr_v14() { return GetNumDevices(); }     // slot 14, 0x801AEBF8
+    virtual int ReturnsZero() { return 0; }                             // slot 13, 0x801AEBF0
+    virtual unsigned int CountDevices() { return GetNumDevices(); }     // slot 14, 0x801AEBF8
 };
 SIZE_CHECK(InputMgrBase, 0x4);
 
@@ -500,13 +472,13 @@ SIZE_CHECK(ConsoleLink, 0x8);
 #include "game/memory_card.h"
 
 // Object that the engine would delete at the end; nothing creates one (descriptive name).
-struct EngineObject818 {
+struct UnusedEngineObject {
     S32 unk_00[2];
     // vtable pointer at 0x08
 
-    virtual ~EngineObject818();
+    virtual ~UnusedEngineObject();
 };
-SIZE_CHECK(EngineObject818, 0xC);
+SIZE_CHECK(UnusedEngineObject, 0xC);
 
 // The engine (name from the recovered functions), the static object gEngineStatic. gEngine points to it.
 class CEngine : public EngineBase {
@@ -518,7 +490,7 @@ public:
     GP(CConsole) console;             // 0x6F8
     GP(ConsoleLink) consoleLink;      // 0x6FC
     MemoryCard card;                  // 0x700
-    GP(EngineObject818) unk_818;      // deleted by Shutdown
+    GP(UnusedEngineObject) unusedObject;  // 0x818, deleted by Shutdown
     S32 unk_81C;
 
     CEngine();                                        // 0x801ABEE0

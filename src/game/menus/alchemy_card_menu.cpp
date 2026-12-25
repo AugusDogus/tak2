@@ -189,7 +189,7 @@ AlchemyCardMenu::AlchemyCardMenu()
     AddChild(&cardPicture);
     AddChild(&prevArrow);
     AddChild(&nextArrow);
-    AddChild(&unk_3484);
+    AddChild(&blankItem);
     AddChild(&upArrow);
     AddChild(&downArrow);
     AddChild(&leftArrow);
@@ -233,7 +233,7 @@ void AlchemyCardMenu::RemoveChildren()
     cardPicture.RemoveFromParent();
     prevArrow.RemoveFromParent();
     nextArrow.RemoveFromParent();
-    unk_3484.RemoveFromParent();
+    blankItem.RemoveFromParent();
     upArrow.RemoveFromParent();
     downArrow.RemoveFromParent();
     leftArrow.RemoveFromParent();
@@ -631,7 +631,7 @@ void AlchemyCardMenu::Refresh()
         backLabel.SetLineHeight(28.0f);
         cardName.HideSelf();
         cardDescription.HideSelf();
-        unk_3484.HideSelf();
+        blankItem.HideSelf();
         selectLabel.SetText("Mix");
         neededCount2.SetText(CMenuItem__Printf("%d", amounts[0]));
         neededCount1.SetText(CMenuItem__Printf("%d", amounts[1]));
@@ -657,7 +657,7 @@ void AlchemyCardMenu::Refresh()
     backLabel.SetLineHeight(40.0f);
     cardName.ShowSelf();
     cardDescription.ShowSelf();
-    unk_3484.ShowSelf();
+    blankItem.ShowSelf();
     upArrow.HideSelf();
     downArrow.HideSelf();
     leftArrow.HideSelf();
@@ -761,13 +761,13 @@ void AlchemyCardMenu::NextIngredient()
     Refresh();
 }
 
-void AlchemyCardMenu::AlchemyCardMenu_v119() {}
+void AlchemyCardMenu::UnusedHandlerA() {}
 
-void AlchemyCardMenu::AlchemyCardMenu_v120() {}
+void AlchemyCardMenu::UnusedHandlerB() {}
 
-void AlchemyCardMenu::AlchemyCardMenu_v121() {}
+void AlchemyCardMenu::UnusedHandlerC() {}
 
-void AlchemyCardMenu::AlchemyCardMenu_v122() {}
+void AlchemyCardMenu::UnusedHandlerD() {}
 
 int AlchemyCardMenu::GetOwnedCount(int ingredient)
 {
@@ -839,7 +839,7 @@ void AlchemyCardMenu::OnRight()
     else NextCard();
 }
 
-void AlchemyCardMenu::AlchemyCardMenu_v113() {}
+void AlchemyCardMenu::OnButtonB() {}
 
 // Closes the message or the help text, or else stops mixing by hand.
 void AlchemyCardMenu::OnBack()

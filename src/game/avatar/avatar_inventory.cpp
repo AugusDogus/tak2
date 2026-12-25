@@ -491,8 +491,8 @@ int AvatarInventory__Update(AvatarInventory* self)
         self->shown = self->pending;
         self->shownAmount = Amount(self, self->pending);
     }
-    if (self->endlessJuju) fn_8004FD84(self->avatar, self->avatar->playerIndex);
-    else fn_8004FD80(self->avatar, self->avatar->playerIndex);
+    if (self->endlessJuju) ItemDisplay__ShowEndlessJuju(self->avatar, self->avatar->playerIndex);
+    else ItemDisplay__HideEndlessJuju(self->avatar, self->avatar->playerIndex);
     if (self->nextB != self->selectedB) {
         self->nextTimeB -= dt;
         if (self->nextTimeB < 0.0f) AvatarInventory__ShowItemB(self, self->selectedB);

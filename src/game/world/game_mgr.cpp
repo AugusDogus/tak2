@@ -172,7 +172,7 @@ CGameMgr::CGameMgr() {
     unlockCharacters = 0;
     unk_0100 = 0;
     permanentDataLoaded = 0;
-    unk_0104 = 1;
+    pauseCheatFlag = 1;
     gMoviesInSubdirs = 1;
 }
 

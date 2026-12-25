@@ -6,7 +6,7 @@
 #include "game/world.h"
 
 void PauseMenu::Setup() {
-    PauseMenu_v108();
+    OnSetup();
     LoadTextures();
     levelEnded = 0;
     BuildPauseMenu();
@@ -48,7 +48,7 @@ void PauseMenu::Setup() {
     healthFrame.SetAlpha(0.0f);
     AddChild(&healthFill);
     AddChild(&healthIcon);
-    AddChild(&unk_6CF38);
+    AddChild(&levelTitle);
     AddChild(&objectiveText);
     AddChild(&bonusText);
     AddChild(&unk_6D4FC);
@@ -59,10 +59,10 @@ void PauseMenu::Setup() {
     unk_6CA34.EnsureAnimSet(0);
     unk_6CBD0.EnsureAnimSet(0);
     helpIconShown = 0;
-    fn_8003CD24(0);
+    Menus__SetUnusedFlag(0);
     statusShown = 0;
     levelEnded = 0;
-    unk_6CF20 = 0;
+    notSetUp = 0;
     warpHeld = 0;
     messageOpen = 0;
     ignoreSelect = 0;

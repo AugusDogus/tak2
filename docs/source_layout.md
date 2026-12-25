@@ -66,7 +66,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/cutscene.h`, `cutscene_tables.h` | the commands of a cutscene script; its words |
 
 `game/inline/script_args.h` pops and pushes the arguments of script functions; `mover.h`, `simple.h` and `texture_anim.h` beside it are the small helpers of `CMover`, `CSimple`
-and `TextureAnim`. Members that a unit calls although they are inline (`CMover::GetIgnoreGroundCol`, `CSimple::HasTarget`) are called by their C names from `functions.h`.
+and `TextureAnim`; `clock.h` has `Clock::Tick`, which reads the render settings. Members that a unit calls although they are inline (`CMover::GetIgnoreGroundCol`, `CSimple::HasTarget`) are called by their C names from `functions.h`.
 
 `game/data/*.h` are the files that are part of the program: the font of the first messages and the pictures of the save file.
 

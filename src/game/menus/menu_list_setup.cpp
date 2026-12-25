@@ -27,7 +27,7 @@ MenuList::MenuList() {
     ShowHighlight(1);
     SetCenterSelected(0);
     frame.AddChild(&message);
-    frame.AddChild(&unk_A8C4);
+    frame.AddChild(&messageBack);
     frame.AddChild(&scrollBar);
     frame.AddChild(&hints);
     Open(0.0f, 0);
@@ -101,7 +101,7 @@ void MenuList::RemoveItem(int id) {
 void MenuList::ClearItems() {
     SetTitle("");
     highlight.RemoveFromParent();
-    unk_A8C4.RemoveFromParent();
+    messageBack.RemoveFromParent();
     while (entries.GetFirstChild()) delete entries.GetFirstChild();
     selected = 0;
     previous = 0;

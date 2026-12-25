@@ -181,9 +181,9 @@ void MenuItem::SetUVRect(float u0, float v0, float u1, float v1)
     props.corners[3].v = v1;
 }
 
-void MenuItem::MenuItem_v44(float r, float g, float b, float a) { SetColor(r, g, b, a); }
+void MenuItem::SetMainColor(float r, float g, float b, float a) { SetColor(r, g, b, a); }
 
-void MenuItem::MenuItem_v45(int r, int g, int b, int a) { SetColorRGBA8(r, g, b, a); }
+void MenuItem::SetMainColorRGBA8(int r, int g, int b, int a) { SetColorRGBA8(r, g, b, a); }
 
 // Runs one animator from the current value to another within time seconds. A macro: an inline function
 // would keep the address of the animator in a register.

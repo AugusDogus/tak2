@@ -15,7 +15,6 @@ extern F32 gSecPerTick;             // average length of a frame in seconds, at 
 U32 gPolygonCount = 0;                // polygons since the last full second
 U32 gPolygonsPerSecond = 0;           // polygons of the second before
 U32 gPolygonCountTime = 0;            // time of the last full second, in milliseconds
-void GetHeapUse(S32* freeBytes, S32* freeHandles, S32* usedBytes, S32* usedHandles) asm("MainHeap__GetStats");
 }
 
 DebugOverlay::~DebugOverlay() {}
@@ -126,7 +125,7 @@ void DebugOverlay::Draw() {
                 statLines[2].SetText("Not using Avalanche memory manager");
             } else {
                 S32 freeBytes, freeHandles, usedBytes, usedHandles, highWater;
-                GetHeapUse(&freeBytes, &freeHandles, &usedBytes, &usedHandles);
+                MainHeap__GetStats(&freeBytes, &freeHandles, &usedBytes, &usedHandles);
                 MainHeap__GetLowWaterMark(0, &highWater);
                 statLines[0].SetText(CMenuItem__Printf("Heap:  0x%08x, %d, %d handles", gHeapInfo.heapBase, MainHeap__GetSize(),
                                                       gHeapInfo.heapHandles));
@@ -145,7 +144,7 @@ void DebugOverlay::Draw() {
             AddChild(&logLines[line]);
             logLines[line].SetPivot(1.0f, 0.0f);
             logLines[line].SetPos(608.0f, i * 20.0f + 60.0f);
-            logLines[line].MenuItem_v45(255, 255, 255, 255);
+            logLines[line].SetMainColorRGBA8(255, 255, 255, 255);
             logLines[line].SetLineHeight(24.0f);
         }
     }
@@ -158,10 +157,10 @@ void DebugOverlay::SetLogLine(int i, const char* text) { logLines[i].SetText(tex
 void DebugOverlay::ToggleAll() {
     if (!showAll) {
         ShowAll(1);
-        fn_80052418(0, 1);
+        JujuGauge__SetDebugShown(0, 1);
     } else {
         ShowAll(0);
-        fn_80052418(0, 0);
+        JujuGauge__SetDebugShown(0, 0);
     }
 }
 
