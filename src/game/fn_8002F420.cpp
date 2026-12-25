@@ -1,18 +1,13 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
 extern "C" {
 extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2 pi
 extern F32 lbl_80406F88;   // degrees -> radians
 extern F32 lbl_80406F8C;   // radians -> degrees
-extern F32 lbl_803478D4[], lbl_803478D8[], lbl_803478DC[], lbl_803478E0[], lbl_803478E4[];
-extern F32 lbl_803478E8[], lbl_803478EC[];
-void fn_800F647C(void*, float, float, float*);   // (from, x, z, out heading): the original passes the object position x/z in f1/f2; out a2=1
+void fn_800F647C(void*, float, float, F32*);   // (from, x, z, out heading in degrees)
 float fn_8018BDD4(float);     // acosf
 }
-#undef VEC_ONE
-#define VEC_ONE lbl_803478E8[0]
 
 // View cone: position, range, horizontal arc (degrees), facing yaw, vertical limit, best angle so far.
 struct ViewCone {
@@ -26,53 +21,54 @@ struct ViewCone {
     F32 best;
     F32 pitch;
 };
+struct Object {
+    char p0[0x34];
+    Vec3f pos;
+    const Vec3f& Pos() const { return pos; }
+};
 
-static inline float Sane(float a) {
-    if (a > lbl_803478D8[0] || a < lbl_803478DC[0]) a = lbl_803478D4[0];
-    return a;
-}
 static inline float WrapPi(float a) {
-    float pi = lbl_80406F68;
-    while (a < -pi) a += lbl_80406F6C;
-    while (a > pi) a -= lbl_80406F6C;
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
     return a;
 }
-static inline const Vec3f& Pos(char* o) { return F(Vec3f, o, 0x34); }
 static inline float Clamp1(float v) {
-    if (v < lbl_803478EC[0]) v = lbl_803478EC[0];
-    if (v > lbl_803478E8[0]) v = lbl_803478E8[0];
+    if (v < -1.0f) v = -1.0f;
+    if (v > 1.0f) v = 1.0f;
     return v;
 }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 
-// Is the object inside the cone? On success *best is updated with the (absolute) angle.
-extern "C" int fn_8002F420(ViewCone* c, char* o) {
-    Vec3f d;
-    d = Pos(o) - c->pos;
-    if ((d * d).Ref().Sum() > c->range * c->range) return 0;
+// Is the object inside the cone? On success c->best is updated with the (absolute) angle.
+extern "C" int fn_8002F420(ViewCone* c, Object* o) {
+    Vec3f d, u, w;
+    d = o->Pos() - c->pos;
+    if (LenSq(d) > c->range * c->range) return 0;
     PORT_TEMP0(F32, ang);
-    fn_800F647C(c, Pos(o).x, Pos(o).z, &ang);
+    fn_800F647C(c, o->Pos().x, o->Pos().z, &ang);
     float y;
-    if (c->arc >= lbl_803478D4[0]) {
-        y = WrapPi(Sane(c->yaw));
-    } else {
-        y = WrapPi(Sane(lbl_80406F88 * lbl_803478E0[0] + c->yaw));
-    }
-    float a = WrapPi(Sane(ang * lbl_80406F88 - y)) * lbl_80406F8C;
-    ang = a;
-    if (__builtin_fabsf(a) > __builtin_fabsf(c->arc * lbl_803478E4[0])) return 0;
-    if (c->pitch != lbl_803478D4[0]) {
-        Vec3f u, w;
-        u = Pos(o) - c->pos;
+    if (!(c->arc < 0.0f)) y = WrapPi(c->yaw);
+    else y = WrapPi(lbl_80406F88 * 180.0f + c->yaw);
+    ang = WrapPi(ang * lbl_80406F88 - y) * lbl_80406F8C;
+    if (__builtin_fabsf(ang) > __builtin_fabsf(c->arc * 0.5f)) return 0;
+    if (c->pitch != 0.0f) {
+        u = o->Pos() - c->pos;
         w = u;
         u.Normalize();
-        w.y = lbl_803478D4[0];
+        SetY(w, 0.0f);
         w.Normalize();
-        float dot = Clamp1((u * w).Ref().Sum());
+        float dot = (u * w).Ref().Sum();
+        dot = Clamp1(dot);
         if (__builtin_fabsf(fn_8018BDD4(dot)) > c->pitch * lbl_80406F88) return 0;
     }
-    float r = __builtin_fabsf(ang);
-    if (c->track != 0 && !(r < c->best)) return 0;
-    c->best = r;
+    if (c->track == 0) {
+        c->best = __builtin_fabsf(ang);
+    } else {
+        if (!(__builtin_fabsf(ang) < c->best)) return 0;
+        c->best = __builtin_fabsf(ang);
+    }
     return 1;
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_AFTER=fn_800F647C:a2+0=0x41b0da94 PPC_POKE=0x92000000=0x3f9d506d,0x92100034=0x40788ed9,0x92000004=0x401abe61,0x92100038=0x4076dd5f,0x92000008=0x403cec84,0x9210003c=0x40af8c60,0x92000010=0x40bd3896,0x92000014=0xc2b40000,0x92000018=0x400d4a71,0x92000020=0x0,0x92000024=0x00000000,0x92000028=0x00000000

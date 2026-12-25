@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=V@00002222=1 PPC_AFTER=V@00002222#1:a2+0=1;V@00002222#1:a2+4=0x424b4740;V@00002222#1:a2+8=0x42172a9e;V@00002222#1:a2+12=0x42574740;V@00002222#1:a2+16=0x421f2a9e;V@00002222#1:a2+0x14=0x424b4740;V@00002222#1:a2+0x1c=0x42172a9e;V@00002222#1:a2+0x20=0xc0400000;V@00002222#1:a2+0x28=0x40000000;V@00002222#2:a2+0=1;V@00002222#2:a2+4=0x42700532;V@00002222#2:a2+8=0x3f534a33;V@00002222#2:a2+12=0x42780532;V@00002222#2:a2+16=0x4074d28d;V@00002222#2:a2+0x14=0x42700532;V@00002222#2:a2+0x1c=0x3f534a33;V@00002222#2:a2+0x20=0x40000000;V@00002222#2:a2+0x28=0xc0400000;V@00002222#3:a2+0=0;V@00002222#3:a2+4=0x4098d9e6;V@00002222#3:a2+8=0x427f7b71;V@00002222#3:a2+12=0x40a8d9e6;V@00002222#3:a2+16=0x4285bdb8;V@00002222#3:a2+0x14=0x4098d9e6;V@00002222#3:a2+0x1c=0x427f7b71;V@00002222#3:a2+0x20=0x3f000000;V@00002222#3:a2+0x28=0xc0400000;V@00002222#4:a2+0=1;V@00002222#4:a2+4=0x42768fd0;V@00002222#4:a2+8=0x42549b56;V@00002222#4:a2+12=0x427e8fd0;V@00002222#4:a2+16=0x427c9b56;V@00002222#4:a2+0x14=0x42768fd0;V@00002222#4:a2+0x1c=0x42549b56;V@00002222#4:a2+0x20=0x40000000;V@00002222#4:a2+0x28=0x41200000 PPC_POKE=0x920000ac=0x92050000,0x920000b8=0x92050000,0x92050018=0x0,0x9205001c=0x1118,0x92050028=0x0,0x9205002c=0x1128,0x920000bc=0x0,0x80405750=0x92100000,0x921010e4=0x92200000,0x92200000=0x00000000,0x92200004=0x00000000,0x92200008=0x42800000,0x9220000c=0x42800000,0x92200058=0x41800000,0x92200030=0x0,0x92200034=0x1,0x92200038=0x92700000,0x92700000=0x0,0x92700004=0x4,0x92700008=0x4,0x9270000c=0x4,0x92700010=0x0,0x92200020=0x92800000,0x92800000=0x42000000,0x92800004=0x42000000,0x92800008=0x42800000,0x9280000c=0x42800000,0x92800020=0x0,0x92800024=0x92900000,0x92800028=0x0,0x9280002c=0x92900000,0x92800010=0x92910000,0x92200024=0x0,0x92200028=0x92800200,0x92800200=0x00000000,0x92800204=0x00000000,0x92800208=0x42000000,0x9280020c=0x42000000,0x92800220=0x0,0x92800224=0x0,0x92800228=0x0,0x9280022c=0x0,0x92800210=0x92910000,0x9220002c=0x92800300,0x92800300=0x42000000,0x92800304=0x00000000,0x92800308=0x42800000,0x9280030c=0x42000000,0x92800320=0x92900000,0x92800324=0x0,0x92800328=0x0,0x9280032c=0x92900000,0x92800310=0x92910000,0x92200050=0x92300000,0x92300000=0x92310000,0x92300004=0x4,0x80405bc8=0xf,0x92310000=0x92400000,0x92400014=0x92500000,0x92400010=0x92800000,0x92500030=0x92060000,0x92500014=0x10,0x92500018=0x0,0x9250001c=0x0,0x92500020=0x0,0x92310004=0x92400040,0x92400054=0x92500100,0x92400050=0x0,0x92500130=0x92060000,0x92500114=0x1,0x92500118=0x10,0x9250011c=0x0,0x92500120=0x20,0x92310008=0x92400080,0x92400094=0x92500200,0x92400090=0x92800000,0x92500230=0x92060000,0x92500214=0x0,0x92500218=0x10,0x9250021c=0x2,0x92500220=0x0,0x9231000c=0x924000c0,0x924000d4=0x92500300,0x924000d0=0x92800000,0x92500330=0x92060000,0x92500314=0x1,0x92500318=0x10,0x9250031c=0x0,0x92500320=0x0,0x92060008=0x0,0x9206000c=0x2222,0x92200010=0x92a00000,0x9220001c=0x3,0x92a00000=0x410513d9,0x92a00004=0x42606e11,0x92a00008=0x410d13d9,0x92a0000c=0x42626e11,0x92a00010=0x92200000,0x92a00018=0x0,0x92a0001c=0x92a00040,0x92a00040=0x42101f0e,0x92a00044=0x41f84351,0x92a00048=0x42121f0e,0x92a0004c=0x41fc4351,0x92a00050=0x92200000,0x92a00058=0x92a00000,0x92a0005c=0x92a00080,0x92a00080=0x4257a8a7,0x92a00084=0x42100943,0x92a00088=0x4259a8a7,0x92a0008c=0x42120943,0x92a00090=0x92200000,0x92a00098=0x92a00040,0x92a0009c=0x0,0x92200014=0x92a00080
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=V@00002222=1 PPC_AFTER=V@00002222#1:a2+0=0;V@00002222#1:a2+4=0x421a08f6;V@00002222#1:a2+8=0x427922c5;V@00002222#1:a2+12=0x424208f6;V@00002222#1:a2+16=0x42909163;V@00002222#1:a2+0x14=0x421a08f6;V@00002222#1:a2+0x1c=0x427922c5;V@00002222#1:a2+0x20=0x41200000;V@00002222#1:a2+0x28=0x41200000;V@00002222#2:a2+0=1;V@00002222#2:a2+4=0x4224cc67;V@00002222#2:a2+8=0x4249f210;V@00002222#2:a2+12=0x4230cc67;V@00002222#2:a2+16=0x424bf210;V@00002222#2:a2+0x14=0x4224cc67;V@00002222#2:a2+0x1c=0x4249f210;V@00002222#2:a2+0x20=0xc0400000;V@00002222#2:a2+0x28=0x3f000000;V@00002222#3:a2+0=1;V@00002222#3:a2+4=0x4240e582;V@00002222#3:a2+8=0x41815a92;V@00002222#3:a2+12=0x4268e582;V@00002222#3:a2+16=0x41855a92;V@00002222#3:a2+0x14=0x4240e582;V@00002222#3:a2+0x1c=0x41815a92;V@00002222#3:a2+0x20=0x41200000;V@00002222#3:a2+0x28=0x3f000000;V@00002222#4:a2+0=1;V@00002222#4:a2+4=0x42072c39;V@00002222#4:a2+8=0x425f5f47;V@00002222#4:a2+12=0x42092c39;V@00002222#4:a2+16=0x426b5f47;V@00002222#4:a2+0x14=0x42072c39;V@00002222#4:a2+0x1c=0x425f5f47;V@00002222#4:a2+0x20=0x3f000000;V@00002222#4:a2+0x28=0xc0400000 PPC_POKE=0x920000ac=0x92050000,0x920000b8=0x92050000,0x92050018=0x0,0x9205001c=0x1118,0x92050028=0x0,0x9205002c=0x1128,0x920000bc=0x92010000,0x92010008=0x92050000,0x92010010=0x92010100,0x92010108=0x92050000,0x92010110=0x0,0x80405750=0x92100000,0x921010e4=0x92200000,0x92200000=0x00000000,0x92200004=0x00000000,0x92200008=0x42800000,0x9220000c=0x42800000,0x92200058=0x44fa0000,0x92200030=0x0,0x92200034=0x1,0x92200038=0x0,0x92700000=0x92710000,0x92700004=0x1,0x92700008=0x1,0x9270000c=0x4,0x92700010=0x0,0x92200020=0x0,0x92200024=0x92800100,0x92800100=0x00000000,0x92800104=0x42000000,0x92800108=0x42000000,0x9280010c=0x42800000,0x92800120=0x0,0x92800124=0x0,0x92800128=0x92900000,0x9280012c=0x0,0x92800110=0x0,0x92200028=0x0,0x9220002c=0x0,0x92200050=0x92300000,0x92300000=0x92310000,0x92300004=0x4,0x80405bc8=0xf,0x92310000=0x92400000,0x92400014=0x92500000,0x92400010=0x0,0x92500030=0x92060000,0x92500014=0x0,0x92500018=0x10,0x9250001c=0x0,0x92500020=0x20,0x92310004=0x92400040,0x92400054=0x92500100,0x92400050=0x0,0x92500130=0x92060000,0x92500114=0x10,0x92500118=0x10,0x9250011c=0x0,0x92500120=0x0,0x92310008=0x92400080,0x92400094=0x92500200,0x92400090=0x0,0x92500230=0x92060000,0x92500214=0x10,0x92500218=0x10,0x9250021c=0x0,0x92500220=0x20,0x9231000c=0x924000c0,0x924000d4=0x92500300,0x924000d0=0x92800000,0x92500330=0x92060000,0x92500314=0x10,0x92500318=0x10,0x9250031c=0x0,0x92500320=0x0,0x92060008=0x0,0x9206000c=0x2222,0x92200010=0x92a00000,0x9220001c=0x3,0x92a00000=0x423f103b,0x92a00004=0x4200412e,0x92a00008=0x42df881e,0x92a0000c=0x42c02097,0x92a00010=0x92200000,0x92a00018=0x0,0x92a0001c=0x92a00040,0x92a00040=0x41b634ee,0x92a00044=0x421a2f53,0x92a00048=0x41ba34ee,0x92a0004c=0x421c2f53,0x92a00050=0x92200000,0x92a00058=0x92a00000,0x92a0005c=0x92a00080,0x92a00080=0x41c1288d,0x92a00084=0x40a0762c,0x92a00088=0x42b04a23,0x92a0008c=0x428a0763,0x92a00090=0x92200000,0x92a00098=0x92a00040,0x92a0009c=0x0,0x92200014=0x92a00080
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=V@00002222=1 PPC_AFTER=V@00002222#1:a2+0=2;V@00002222#1:a2+4=0x4215097c;V@00002222#1:a2+8=0x4220d22b;V@00002222#1:a2+12=0x421d097c;V@00002222#1:a2+16=0x4222d22b;V@00002222#1:a2+0x14=0x4215097c;V@00002222#1:a2+0x1c=0x4220d22b;V@00002222#1:a2+0x20=0x40000000;V@00002222#1:a2+0x28=0x3f000000;V@00002222#2:a2+0=0;V@00002222#2:a2+4=0x41a64eeb;V@00002222#2:a2+8=0x42569ced;V@00002222#2:a2+12=0x41aa4eeb;V@00002222#2:a2+16=0x425e9ced;V@00002222#2:a2+0x14=0x41a64eeb;V@00002222#2:a2+0x1c=0x42569ced;V@00002222#2:a2+0x20=0x3f000000;V@00002222#2:a2+0x28=0x40000000 PPC_POKE=0x920000ac=0x92050000,0x920000b8=0x92050000,0x92050018=0x0,0x9205001c=0x1118,0x92050028=0x0,0x9205002c=0x1128,0x920000bc=0x92010000,0x92010008=0x92050000,0x92010010=0x92010100,0x92010108=0x92050000,0x92010110=0x0,0x80405750=0x92100000,0x921010e4=0x92200000,0x92200000=0x00000000,0x92200004=0x00000000,0x92200008=0x42800000,0x9220000c=0x42800000,0x92200058=0x41800000,0x92200030=0x0,0x92200034=0x3,0x92200038=0x92700000,0x92700000=0x0,0x92700004=0x4,0x92700008=0x4,0x9270000c=0x4,0x92700010=0x0,0x92200020=0x0,0x92200024=0x92800100,0x92800100=0x00000000,0x92800104=0x42000000,0x92800108=0x42000000,0x9280010c=0x42800000,0x92800120=0x92900000,0x92800124=0x0,0x92800128=0x92900000,0x9280012c=0x0,0x92800110=0x92910000,0x92200028=0x0,0x9220002c=0x92800300,0x92800300=0x42000000,0x92800304=0x00000000,0x92800308=0x42800000,0x9280030c=0x42000000,0x92800320=0x0,0x92800324=0x92900000,0x92800328=0x0,0x9280032c=0x0,0x92800310=0x92910000,0x92200050=0x92300000,0x92300000=0x92310000,0x92300004=0x2,0x80405bc8=0xf,0x92310000=0x92400000,0x92400014=0x92500000,0x92400010=0x92800000,0x92500030=0x92060000,0x92500014=0x0,0x92500018=0x0,0x9250001c=0x0,0x92500020=0x0,0x92310004=0x92400040,0x92400054=0x92500100,0x92400050=0x0,0x92500130=0x92060000,0x92500114=0x0,0x92500118=0x0,0x9250011c=0x0,0x92500120=0x20,0x92060008=0x0,0x9206000c=0x2222,0x92200010=0x92a00000,0x9220001c=0x1,0x92a00000=0x422c0029,0x92a00004=0x4220855d,0x92a00008=0x42d60014,0x92a0000c=0x42d042af,0x92a00010=0x92200000,0x92a00018=0x0,0x92a0001c=0x0,0x92200014=0x92a00000
@@ -259,306 +258,527 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=V@00002222=1 PPC_AFTER=V@00002222#1:a2+0=0;V@00002222#1:a2+4=0x41ec107b;V@00002222#1:a2+8=0x415141f5;V@00002222#1:a2+12=0x421e083d;V@00002222#1:a2+16=0x415941f5;V@00002222#1:a2+0x14=0x41ec107b;V@00002222#1:a2+0x1c=0x415141f5;V@00002222#1:a2+0x20=0x41200000;V@00002222#1:a2+0x28=0x3f000000;V@00002222#2:a2+0=0;V@00002222#2:a2+4=0x41e07c4d;V@00002222#2:a2+8=0x418a557e;V@00002222#2:a2+12=0x41f07c4d;V@00002222#2:a2+16=0x41da557e;V@00002222#2:a2+0x14=0x41e07c4d;V@00002222#2:a2+0x1c=0x418a557e;V@00002222#2:a2+0x20=0x40000000;V@00002222#2:a2+0x28=0x41200000;V@00002222#3:a2+0=0;V@00002222#3:a2+4=0x41880987;V@00002222#3:a2+8=0x41d5dd4c;V@00002222#3:a2+12=0x41a00987;V@00002222#3:a2+16=0x41e5dd4c;V@00002222#3:a2+0x14=0x41880987;V@00002222#3:a2+0x1c=0x41d5dd4c;V@00002222#3:a2+0x20=0xc0400000;V@00002222#3:a2+0x28=0x40000000;V@00002222#4:a2+0=1;V@00002222#4:a2+4=0x41d6f1e1;V@00002222#4:a2+8=0x41f198bf;V@00002222#4:a2+12=0x41daf1e1;V@00002222#4:a2+16=0x41f598bf;V@00002222#4:a2+0x14=0x41d6f1e1;V@00002222#4:a2+0x1c=0x41f198bf;V@00002222#4:a2+0x20=0x3f000000;V@00002222#4:a2+0x28=0x3f000000 PPC_POKE=0x920000ac=0x92050000,0x920000b8=0x92050000,0x92050018=0x0,0x9205001c=0x1118,0x92050028=0x0,0x9205002c=0x1128,0x920000bc=0x92010000,0x92010008=0x92050000,0x92010010=0x92010100,0x92010108=0x92050000,0x92010110=0x0,0x80405750=0x92100000,0x921010e4=0x92200000,0x92200000=0x00000000,0x92200004=0x00000000,0x92200008=0x42000000,0x9220000c=0x42000000,0x92200058=0x43c80000,0x92200030=0x0,0x92200034=0x1,0x92200038=0x0,0x92700000=0x92710000,0x92700004=0x2,0x92700008=0x4,0x9270000c=0x4,0x92700010=0x0,0x92200020=0x0,0x92200024=0x0,0x92200028=0x92800200,0x92800200=0x00000000,0x92800204=0x00000000,0x92800208=0x41800000,0x9280020c=0x41800000,0x92800220=0x0,0x92800224=0x92900000,0x92800228=0x0,0x9280022c=0x92900000,0x92800210=0x92910000,0x9220002c=0x92800300,0x92800300=0x41800000,0x92800304=0x00000000,0x92800308=0x42000000,0x9280030c=0x41800000,0x92800320=0x92900000,0x92800324=0x0,0x92800328=0x0,0x9280032c=0x0,0x92800310=0x0,0x92200050=0x92300000,0x92300000=0x92310000,0x92300004=0x4,0x80405bc8=0xf,0x92310000=0x92400000,0x92400014=0x92500000,0x92400010=0x0,0x92500030=0x92060000,0x92500014=0x0,0x92500018=0x10,0x9250001c=0x0,0x92500020=0x0,0x92310004=0x92400040,0x92400054=0x92500100,0x92400050=0x0,0x92500130=0x92060000,0x92500114=0x10,0x92500118=0x0,0x9250011c=0x0,0x92500120=0x20,0x92310008=0x92400080,0x92400094=0x92500200,0x92400090=0x92800000,0x92500230=0x92060000,0x92500214=0x1,0x92500218=0x10,0x9250021c=0x0,0x92500220=0x0,0x9231000c=0x924000c0,0x924000d4=0x92500300,0x924000d0=0x0,0x92500330=0x92060000,0x92500314=0x1,0x92500318=0x10,0x9250031c=0x0,0x92500320=0x0,0x92060008=0x0,0x9206000c=0x2222,0x92200010=0x0,0x9220001c=0x0,0x92200014=0x0
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=V@00002222=1,fn_801BB95C=0 PPC_AFTER=V@00002222#1:a2+0=0;V@00002222#1:a2+4=0x41dfa974;V@00002222#1:a2+8=0x41dd758b;V@00002222#1:a2+12=0x41efa974;V@00002222#1:a2+16=0x41ed758b;V@00002222#1:a2+0x14=0x41dfa974;V@00002222#1:a2+0x1c=0x41dd758b;V@00002222#1:a2+0x20=0x40000000;V@00002222#1:a2+0x28=0x40000000 PPC_POKE=0x920000ac=0x92050000,0x920000b8=0x92050000,0x92050018=0x0,0x9205001c=0x1118,0x92050028=0x0,0x9205002c=0x1128,0x920000bc=0x92010000,0x92010008=0x92050000,0x92010010=0x0,0x80405750=0x92100000,0x921010e4=0x92200000,0x92200000=0x00000000,0x92200004=0x00000000,0x92200008=0x42800000,0x9220000c=0x42800000,0x92200058=0x41800000,0x92200030=0x0,0x92200034=0x1,0x92200038=0x0,0x92700000=0x0,0x92700004=0x1,0x92700008=0x1,0x9270000c=0x4,0x92700010=0x0,0x92200020=0x0,0x92200024=0x0,0x92200028=0x92800200,0x92800200=0x00000000,0x92800204=0x00000000,0x92800208=0x42000000,0x9280020c=0x42000000,0x92800220=0x0,0x92800224=0x0,0x92800228=0x92900000,0x9280022c=0x0,0x92800210=0x0,0x9220002c=0x0,0x92200050=0x92300000,0x92300000=0x92310000,0x92300004=0x1,0x80405bc8=0xf,0x92310000=0x92400000,0x92400014=0x92500000,0x92400010=0x0,0x92500030=0x92060000,0x92500014=0x1,0x92500018=0x10,0x9250001c=0x0,0x92500020=0x20,0x92060008=0x0,0x9206000c=0x2222,0x92200010=0x92a00000,0x9220001c=0x3,0x92a00000=0x3f70a016,0x92a00004=0x424fc1db,0x92a00008=0x3fb8500b,0x92a0000c=0x4251c1db,0x92a00010=0x92200000,0x92a00018=0x0,0x92a0001c=0x92a00040,0x92a00040=0x41964fb4,0x92a00044=0x41722971,0x92a00048=0x41a64fb4,0x92a0004c=0x418914b9,0x92a00050=0x92200000,0x92a00058=0x92a00000,0x92a0005c=0x92a00080,0x92a00080=0x410d0fae,0x92a00084=0x42595032,0x92a00088=0x41150fae,0x92a0008c=0x425b5032,0x92a00090=0x92200000,0x92a00098=0x92a00040,0x92a0009c=0x0,0x92200014=0x92a00080
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000 PPC_RET=V@00002222=1 PPC_AFTER=V@00002222#1:a2+0=1;V@00002222#1:a2+4=0x401e8d0b;V@00002222#1:a2+8=0x419b5269;V@00002222#1:a2+12=0x40af4686;V@00002222#1:a2+16=0x41ab5269;V@00002222#1:a2+0x14=0x401e8d0b;V@00002222#1:a2+0x1c=0x419b5269;V@00002222#1:a2+0x20=0xc0400000;V@00002222#1:a2+0x28=0x40000000;V@00002222#2:a2+0=1;V@00002222#2:a2+4=0x419e137c;V@00002222#2:a2+8=0x41aced92;V@00002222#2:a2+12=0x41a2137c;V@00002222#2:a2+16=0x41b0ed92;V@00002222#2:a2+0x14=0x419e137c;V@00002222#2:a2+0x1c=0x41aced92;V@00002222#2:a2+0x20=0x3f000000;V@00002222#2:a2+0x28=0x3f000000;V@00002222#3:a2+0=1;V@00002222#3:a2+4=0x40eb17e7;V@00002222#3:a2+8=0x427ddaa9;V@00002222#3:a2+12=0x41158bf3;V@00002222#3:a2+16=0x4284ed55;V@00002222#3:a2+0x14=0x40eb17e7;V@00002222#3:a2+0x1c=0x427ddaa9;V@00002222#3:a2+0x20=0x40000000;V@00002222#3:a2+0x28=0xc0400000;V@00002222#4:a2+0=1;V@00002222#4:a2+4=0x411d42ed;V@00002222#4:a2+8=0x418604df;V@00002222#4:a2+12=0x413d42ed;V@00002222#4:a2+16=0x41d604df;V@00002222#4:a2+0x14=0x411d42ed;V@00002222#4:a2+0x1c=0x418604df;V@00002222#4:a2+0x20=0x40000000;V@00002222#4:a2+0x28=0x41200000 PPC_POKE=0x920000ac=0x92050000,0x920000b8=0x92050000,0x92050018=0x0,0x9205001c=0x1118,0x92050028=0x0,0x9205002c=0x1128,0x920000bc=0x92010000,0x92010008=0x92050000,0x92010010=0x0,0x80405750=0x92100000,0x921010e4=0x92200000,0x92200000=0x00000000,0x92200004=0x00000000,0x92200008=0x42800000,0x9220000c=0x42800000,0x92200058=0x44fa0000,0x92200030=0x0,0x92200034=0x3,0x92200038=0x0,0x92700000=0x0,0x92700004=0x1,0x92700008=0x1,0x9270000c=0x4,0x92700010=0x0,0x92200020=0x92800000,0x92800000=0x42000000,0x92800004=0x42000000,0x92800008=0x42800000,0x9280000c=0x42800000,0x92800020=0x92900000,0x92800024=0x92900000,0x92800028=0x0,0x9280002c=0x0,0x92800010=0x0,0x92200024=0x92800100,0x92800100=0x00000000,0x92800104=0x42000000,0x92800108=0x42000000,0x9280010c=0x42800000,0x92800120=0x92900000,0x92800124=0x92900000,0x92800128=0x0,0x9280012c=0x92900000,0x92800110=0x92910000,0x92200028=0x92800200,0x92800200=0x00000000,0x92800204=0x00000000,0x92800208=0x42000000,0x9280020c=0x42000000,0x92800220=0x0,0x92800224=0x0,0x92800228=0x92900000,0x9280022c=0x0,0x92800210=0x0,0x9220002c=0x0,0x92200050=0x92300000,0x92300000=0x92310000,0x92300004=0x4,0x80405bc8=0xf,0x92310000=0x92400000,0x92400014=0x92500000,0x92400010=0x92800000,0x92500030=0x92060000,0x92500014=0x1,0x92500018=0x0,0x9250001c=0x2,0x92500020=0x20,0x92310004=0x92400040,0x92400054=0x92500100,0x92400050=0x92200000,0x92500130=0x92060000,0x92500114=0x0,0x92500118=0x10,0x9250011c=0x0,0x92500120=0x0,0x92310008=0x92400080,0x92400094=0x92500200,0x92400090=0x92800000,0x92500230=0x92060000,0x92500214=0x1,0x92500218=0x0,0x9250021c=0x0,0x92500220=0x0,0x9231000c=0x924000c0,0x924000d4=0x92500300,0x924000d0=0x92800000,0x92500330=0x92060000,0x92500314=0x0,0x92500318=0x10,0x9250031c=0x0,0x92500320=0x0,0x92060008=0x0,0x9206000c=0x2222,0x92200010=0x0,0x9220001c=0x0,0x92200014=0x0
-// fn_80254DB4: world update step. Profiler-bracketed (fn_801BCD70 / fn_801BCE44 with section ids) sub-updates of the world's
-// members, then the collision quadtree (root Q = *(lbl_80405750 + 0x10e4)): every object of Q's ring gets its XZ region from
-// its shape (vcall slot 0 of obj->x14 at vptr +0x30) and is inserted at the root (one level inlined, deeper levels through
-// fn_80257860) when its masks pass the world mask lbl_80405BC8, or removed from its node otherwise; then the four children are
-// rebalanced (fn_802585E4), the root's own items are pushed down one level (deeper through fn_80257F24) and empty children
-// are returned to the node pool (Q+0x30).
-#include "game/fcmp.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(char*, o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(char*, o, vo), (d) + 4)
+#include "port/types.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#include <new>
+#else
 extern "C" {
-extern GP(char) lbl_80405750;
+void* memset(void*, int, unsigned);
+void* memcpy(void*, const void*, ...);
+void* memmove(void*, const void*, unsigned);
+}
+inline void* operator new(unsigned, void* p) { return p; }
+#endif
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    Array(int c, int g)
+    {
+        data = PORT_NEW_ARR(T, c);
+        count = 0;
+        cap = c;
+        grow = g;
+        clearOnFree = 0;
+        f14 = 0;
+    }
+    T& Get(int i)
+    {
+        int n = count;
+        while (i < 0)
+            i += n;
+        while (i >= n)
+            i -= n;
+        return data[i];
+    }
+    int Insert(int i, const T& v)
+    {
+        if (count == cap) {
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
+            if (data) {
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
+            }
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
+        }
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
+        count++;
+        return 1;
+    }
+    int Add(const T& v) { return Insert(count, v); }
+};
+// Free-list pool: blocks of n nodes; the first word of a free node points to the next one.
+template <class T> struct Pool {
+    GP(T) head;
+    S32 n;
+    GP(Array<GP(T)>) blocks;
+    S32 used;
+    void Init(int c)
+    {
+        if (n == 0) blocks = new Array<GP(T)>(1, 0);
+        else blocks = new Array<GP(T)>(8, 4);
+        Grow(c);
+    }
+    int Grow(int c)
+    {
+        GP(T) blk = PORT_NEW_ARR(T, c);
+        if (!blk || !blocks->Add(blk)) return 0;
+        T* first;
+        T* last;
+        T* p = blk;
+        for (unsigned i = 0; i < (unsigned)c; i++) {
+            if (i == 0) first = p;
+            if ((int)i == c - 1) last = p;
+            T* nx = p + 1;
+            p->next = nx;
+            p = nx;
+        }
+        last->next = head;
+        head = first;
+        return 1;
+    }
+    T* Alloc()
+    {
+        if (!blocks) Init(n);
+        if (!head) {
+            if (!n || !Grow(n)) return 0;
+        }
+        T* p = head;
+        head = p->next;
+        return p;
+    }
+    void Free(T* p)
+    {
+        p->next = head;
+        head = p;
+    }
+};
+struct Shape;
+struct Item;
+struct Node;
+// XZ rectangle.
+struct Rect {
+    F32 x0, z0, x1, z1;
+    Rect() {}
+    Rect(float a, float b, float c, float d) { x0 = a; z0 = b; x1 = c; z1 = d; }
+    void Set(float a, float b, float c, float d) { x0 = a; z0 = b; x1 = c; z1 = d; }
+    float MidX() const { return (x0 + x1) * 0.5f; }
+    float MidZ() const { return (z0 + z1) * 0.5f; }
+    float W() const { return x1 - x0; }
+    float H() const { return z1 - z0; }
+    float Area() const { return W() * H(); }
+    bool Contains(const Rect& o) const { return o.x0 >= x0 && o.x1 <= x1 && o.z0 >= z0 && o.z1 <= z1; }
+};
+struct ItemList {
+    GP(Item) head;
+    GP(Item) tail;
+    S32 f8;
+    S32 count;
+    ItemList() { tail = 0; head = 0; f8 = 0; count = 0; }
+    void AddTail(Item* n);
+    void Remove(Item* n);
+};
+// Ties a shape to the node that holds it.
+struct Item {
+    Rect box;
+    GP(Node) owner;
+    GP(Shape) obj;
+    GP(Item) prev;
+    GP(Item) next;
+    void SetBox(const Rect& r) { box.Set(r.x0, r.z0, r.x1, r.z1); }
+};
+inline void ItemList::AddTail(Item* n)
+{
+    if (!head) {
+        tail = n;
+        head = n;
+        n->next = 0;
+        n->prev = 0;
+    } else {
+        n->next = 0;
+        n->prev = tail;
+        tail->next = n;
+        tail = n;
+    }
+    count++;
+}
+inline void ItemList::Remove(Item* n)
+{
+    if (head == n) head = n->next;
+    else n->prev->next = n->next;
+    if (tail == n) tail = n->prev;
+    else n->next->prev = n->prev;
+    n->prev = 0;
+    n->next = 0;
+    count--;
+}
+struct FreeNode {
+    GP(FreeNode) next;
+    char pad4[0x2c];
+};
+struct FreeItem {
+    GP(FreeItem) next;
+    char pad4[0x1c];
+};
+typedef Pool<FreeNode> NodePool;
+extern "C" {
+int fn_80257860(Node* n, NodePool* pool, float minArea, Item* it);
+void fn_80257F24(Node* n, NodePool* pool, float minArea, Item* it);
+void fn_802585E4(Node* n, NodePool* pool, float minArea, Node* parent);
+}
+struct Node {
+    Rect box;
+    ItemList items;
+    GP(Node) kids[4];
+    Node* Kid(int q) const { return kids[q]; }
+    // Quadrant of the middle of a rectangle.
+    int Quadrant(const Rect& r) const
+    {
+        float cx = box.MidX();
+        float x = r.MidX();
+        float cz = box.MidZ();
+        float z = r.MidZ();
+        if (!(x <= cx)) {
+            if (!(z <= cz)) return 0;
+            return 3;
+        }
+        if (!(z <= cz)) return 1;
+        return 2;
+    }
+    Rect Quarter(int quad) const
+    {
+        float half = (box.x1 - box.x0) * 0.5f;
+        float x, z;
+        switch (quad) {
+        case 0:
+            x = box.MidX() + half * 0.25f;
+            z = box.MidZ() + half * 0.25f;
+            break;
+        case 1:
+            x = box.MidX() - half * 0.25f;
+            z = box.MidZ() + half * 0.25f;
+            break;
+        case 2:
+            x = box.MidX() - half * 0.25f;
+            z = box.MidZ() - half * 0.25f;
+            break;
+        case 3:
+            x = box.MidX() + half * 0.25f;
+            z = box.MidZ() - half * 0.25f;
+            break;
+        }
+        float h = half * 0.5f;
+        Rect t(x - h, z - h, x + h, z + h);
+        return t;
+    }
+    static Node* New(NodePool* pool)
+    {
+        void* mem = pool->Alloc();
+        if (!mem) return 0;
+        return new (mem) Node;
+    }
+    static Node* Create(NodePool* pool, const Rect& r, float minArea)
+    {
+        if (r.Area() < minArea) return 0;
+        Node* n = New(pool);
+        if (!n) return 0;
+        n->box.Set(r.x0, r.z0, r.x1, r.z1);
+        n->kids[3] = 0;
+        n->kids[2] = 0;
+        n->kids[1] = 0;
+        n->kids[0] = 0;
+        return n;
+    }
+    // Puts an item into the smallest node that holds it, making nodes down to minArea (one level of fn_80257860).
+    int Insert(NodePool* pool, float minArea, Item* it)
+    {
+        int quad = Quadrant(it->box);
+        Rect r = Quarter(quad);
+        if (r.Contains(it->box)) {
+            if (!Kid(quad)) kids[quad] = Create(pool, r, minArea);
+            if (Kid(quad)) {
+                return fn_80257860(Kid(quad), pool, minArea, it);
+            }
+        }
+        it->owner = this;
+        items.AddTail(it);
+        return 1;
+    }
+    // One level of fn_80257F24.
+    void Sink(NodePool* pool, float minArea, Item* it)
+    {
+        int quad = Quadrant(it->box);
+        Rect r = Quarter(quad);
+        if (r.Contains(it->box)) {
+            if (!Kid(quad)) kids[quad] = Create(pool, r, minArea);
+            if (Kid(quad)) {
+                fn_80257F24(Kid(quad), pool, minArea, it);
+                return;
+            }
+        }
+        it->owner = this;
+        items.AddTail(it);
+    }
+    // Hands an item that has left the box to the parent.
+    int Leave(Node* parent, Item* it)
+    {
+        if (!box.Contains(it->box) && parent) {
+            items.Remove(it);
+            it->owner = parent;
+            parent->items.AddTail(it);
+            return 1;
+        }
+        return 0;
+    }
+    // One level of fn_802585E4 for the root.
+    void Rebalance(NodePool* pool, float minArea, Node* parent)
+    {
+        if (kids[0]) fn_802585E4(kids[0], pool, minArea, this);
+        if (kids[1]) fn_802585E4(kids[1], pool, minArea, this);
+        if (kids[2]) fn_802585E4(kids[2], pool, minArea, this);
+        if (kids[3]) fn_802585E4(kids[3], pool, minArea, this);
+        Item* next;
+        for (Item* it = items.head; it; it = next) {
+            next = it->next;
+            if (Leave(parent, it)) continue;
+            int quad = Quadrant(it->box);
+            Rect r = Quarter(quad);
+            if (r.Contains(it->box)) {
+                if (!Kid(quad)) kids[quad] = Create(pool, r, minArea);
+                if (Kid(quad)) {
+                    items.Remove(it);
+                    Kid(quad)->Sink(pool, minArea, it);
+                }
+            }
+        }
+        // Empty children go back to the pool.
+        Node* k = kids[0];
+        if (k && !k->kids[0] && !k->kids[1] && !k->kids[2] && !k->kids[3] && !k->items.head) {
+            pool->Free((FreeNode*)(void*)k);
+            kids[0] = 0;
+        }
+        k = kids[1];
+        if (k && !k->kids[0] && !k->kids[1] && !k->kids[2] && !k->kids[3] && !k->items.head) {
+            pool->Free((FreeNode*)(void*)k);
+            kids[1] = 0;
+        }
+        k = kids[2];
+        if (k && !k->kids[0] && !k->kids[1] && !k->kids[2] && !k->kids[3] && !k->items.head) {
+            pool->Free((FreeNode*)(void*)k);
+            kids[2] = 0;
+        }
+        k = kids[3];
+        if (k && !k->kids[0] && !k->kids[1] && !k->kids[2] && !k->kids[3] && !k->items.head) {
+            pool->Free((FreeNode*)(void*)k);
+            kids[3] = 0;
+        }
+    }
+};
+extern "C" void fn_802378E0(F32* rect, F32* poly);
+// 2D (XZ) region: rectangle, origin + size, or a polygon converted by fn_802378E0.
+struct V3 { F32 x, y, z; };
+struct Region2 {
+    S32 type;
+    Rect box;
+    V3 o;
+    V3 size;
+    F32 poly[7];
+    void Update()
+    {
+        F32* corners = poly;
+        switch (type) {
+        case 1: {
+            Rect& b = box;
+            const V3& p = o;
+            const V3& s = size;
+            if (s.x >= 0.0f) { b.x0 = p.x; b.x1 = p.x + s.x; }
+            else { b.x0 = p.x + s.x; b.x1 = p.x; }
+            if (s.z >= 0.0f) { b.z0 = p.z; b.z1 = p.z + s.z; }
+            else { b.z0 = p.z + s.z; b.z1 = p.z; }
+            break;
+        }
+        case 2:
+            fn_802378E0(&box.x0, corners);
+            break;
+        }
+    }
+    const Rect& Bounds() { Update(); return box; }
+};
+extern "C" {
 extern U32 lbl_80405BC8;
-extern F32 lbl_803D5284;
-extern F32 lbl_80380C4C[], lbl_80380C50[], lbl_80380C54[];
+extern F32 lbl_803D5284[];
+}
+static inline int Test(U32 a, U32 b) { int f = 1; if (!(a & b)) f = 0; return f; }
+#ifdef TAK2_HOST
+struct Shape {
+    char p0[0x14];
+    U32 is, isNot, no, noNot;
+    char p24[0xc];
+    GP(char) vt;
+    int GetRegion(Region2* r) { return PORT_FNAT(int, (char*, Region2*), vt, 0xc)((char*)this + PORT_F(S16, vt, 8), r); }
+#else
+struct Shape {
+    char p0[0x14];
+    U32 is, isNot, no, noNot;
+    char p24[0xc];
+    virtual int GetRegion(Region2* r);
+#endif
+    int Passes() const
+    {
+        return (Test(is, lbl_80405BC8) || Test(isNot, ~lbl_80405BC8)) && !Test(no, lbl_80405BC8) && !Test(noNot, ~lbl_80405BC8);
+    }
+};
+struct ItemRef {
+    GP(Array<GP(Item)>) a;
+    S32 owns;
+    int Count() const { return a->count; }
+    Item* Get(int i) const { return a->Get(i); }
+};
+// Quadtree root with its pools and the items of all shapes.
+struct Tree {
+    Node root;
+    NodePool nodes;
+    Pool<FreeItem> itemPool;
+    ItemRef items;
+    F32 minArea;
+    // Puts an item into the tree or takes it out.
+    void Place(Item* it, int in)
+    {
+        if (in) {
+            if (!it->owner) root.Insert(&nodes, minArea, it);
+        } else if (it->owner) {
+            it->owner->items.Remove(it);
+            it->owner = 0;
+        }
+    }
+};
+struct TreeRef {
+    GP(Tree) t;
+    void Update()
+    {
+        const ItemRef& items = t->items;
+        int n = items.Count();
+        for (int i = 0; i < n; i++) {
+            Item* it = items.Get(i);
+            PORT_TEMP0(Region2, region);
+            Region2* r = &region;
+            int has = it->obj->GetRegion(r);
+            it->SetBox(r->Bounds());
+            int in = 0;
+            if (has && it->obj->Passes()) in = 1;
+            t->Place(it, in);
+        }
+        t->root.Rebalance(&t->nodes, t->minArea, 0);
+    }
+};
+struct World {
+    char pad0[0x10e4];
+    TreeRef tree;
+};
+extern "C" {
+extern GP(World) lbl_80405750;
 void fn_801BCD70(int id);
 void fn_801BCE44(int id);
-void fn_8023E1D0(char* p);
-void fn_80253F28(char* w);
-void fn_80246FB4(char* p, float f);
-void fn_8023E234(char* p);
-void fn_8023E2E8(char* p);
-void fn_8023E34C(char* p);
-void fn_8023E3A4(char* p);
-void fn_802378E0(F32* rect, char* poly);
-int fn_80257860(char* n, char* pl, char* item, float thr);
-void fn_80257F24(char* n, char* pl, char* item, float thr);
-void fn_802585E4(char* n, char* pl, char* root, float thr);
-void* memcpy(void* d, const void* s, unsigned n);
-void* memset(void* d, int c, unsigned n);
-void* memmove(void* d, const void* s, unsigned n);
+void fn_8023E1D0(void* list);
+void fn_8023E234(void* list);
+void fn_8023E2E8(void* list);
+void fn_8023E34C(void* list);
+void fn_8023E3A4(void* list);
+void fn_80246FB4(void* groups, float dt);
 }
-
-// growable pointer array {data, count, cap, grow, clear} : append v (Array::Insert at the end)
-static inline int AddBlock(char* a, char* v) {
-    int n = F(S32, a, 4);
-    if (n == F(S32, a, 8)) {
-        int oldSize = n * 4;
-        int newSize = (n + F(S32, a, 0xc)) * 4;
-        char* nd = (char*)operator new[](newSize);
-        if (!nd) return 0;
-        if (F(char*, a, 0)) {
-            memcpy(nd, F(char*, a, 0), oldSize);
-            if (F(char*, a, 0)) operator delete(F(char*, a, 0));
-        }
-        F(char*, a, 0) = nd;
-        F(S32, a, 8) = F(S32, a, 8) + F(S32, a, 0xc);
-        if (F(S32, a, 0x10)) memset(nd + oldSize, 0, newSize - oldSize);
-    }
-    char* d = F(char*, a, 0);
-    char* at = d + n * 4;
-    int tail = F(S32, a, 4) - n;
-    if (tail) memmove(at + 4, at, tail * 4);
-    F(char*, d, n * 4) = v;
-    F(S32, a, 4) = F(S32, a, 4) + 1;
-    return 1;
-}
-// node pool {head, nodes per block, block array}: one more block of 0x30-byte nodes threaded onto the free list
-static inline int Grow(char* pl) {
-    int cnt = F(S32, pl, 4);
-    char* blk = (char*)operator new[](cnt * 0x30);
-    if (!blk) return 0;
-    if (!AddBlock(F(char*, pl, 8), blk)) return 0;
-    char* first = 0;
-    char* last = 0;
-    char* n = blk;
-    for (unsigned i = 0; i < (unsigned)cnt; i++) {
-        if (i == 0) first = n;
-        if ((int)i == cnt - 1) last = n;
-        F(char*, n, 0) = n + 0x30;
-        n += 0x30;
-    }
-    F(char*, last, 0) = F(char*, pl, 0);
-    F(char*, pl, 0) = first;
-    return 1;
-}
-static inline char* Alloc(char* pl) {
-    if (F(char*, pl, 8) == 0) {
-        int cnt = F(S32, pl, 4);
-        char* a = (char*)operator new(0x18);
-        if (cnt == 0) {
-            F(char*, a, 0) = (char*)operator new[](4);
-            F(S32, a, 8) = 1;
-            F(S32, a, 4) = 0; F(S32, a, 0xc) = 0; F(S32, a, 0x10) = 0; F(S32, a, 0x14) = 0;
-        } else {
-            F(char*, a, 0) = (char*)operator new[](0x20);
-            F(S32, a, 0xc) = 4; F(S32, a, 0x14) = 0; F(S32, a, 4) = 0; F(S32, a, 8) = 8; F(S32, a, 0x10) = 0;
-        }
-        F(char*, pl, 8) = a;
-        Grow(pl);
-    }
-    if (F(char*, pl, 0) == 0) {
-        if (F(S32, pl, 4) == 0 || !Grow(pl)) return 0;
-    }
-    char* node = F(char*, pl, 0);
-    F(char*, pl, 0) = F(char*, node, 0);
-    return node;
-}
-// quadrant of item it inside node n and the (half size) child box b; returns the quadrant, b = {x0, z0, x1, z1}
-static inline int Quad(char* n, char* it, F32* b) {
-    float h = lbl_80380C50[0], q4 = lbl_80380C54[0];
-    float cx = (F(F32, n, 0) + F(F32, n, 8)) * h;
-    float ix = (F(F32, it, 0) + F(F32, it, 8)) * h;
-    float iz = (F(F32, it, 4) + F(F32, it, 0xc)) * h;
-    float cz = (F(F32, n, 4) + F(F32, n, 0xc)) * h;
-    int quad;
-    if (OLe(ix, cx)) quad = OLe(iz, cz) ? 2 : 1;
-    else quad = OLe(iz, cz) ? 3 : 0;
-    float half = (F(F32, n, 8) - F(F32, n, 0)) * h;
-    float off = half * q4;
-    float sx = F(F32, n, 0) + F(F32, n, 8), sz = F(F32, n, 4) + F(F32, n, 0xc);
-    float cz2 = 0, cx2 = 0;
-    switch (quad) {
-    case 0: cz2 = sz * h + off; cx2 = sx * h + off; break;
-    case 1: cz2 = sz * h + off; cx2 = sx * h - off; break;
-    case 2: cz2 = sz * h - off; cx2 = sx * h - off; break;
-    case 3: cz2 = sz * h - off; cx2 = sx * h + off; break;
-    }
-    float hh = half * h;
-    b[0] = cx2 - hh; b[1] = cz2 - hh; b[2] = cx2 + hh; b[3] = cz2 + hh;
-    return quad;
-}
-static inline int Fits(char* it, const F32* b) {
-    return !OLt(F(F32, it, 0), b[0]) && !OGt(F(F32, it, 8), b[2]) && !OLt(F(F32, it, 4), b[1]) && OLe(F(F32, it, 0xc), b[3]);
-}
-// a new child node for box b (0 if it would be smaller than thr or the pool is exhausted)
-static inline char* NewKid(char* pl, const F32* b, float thr) {
-    if (OLt((b[2] - b[0]) * (b[3] - b[1]), thr)) return 0;
-    char* nn = Alloc(pl);
-    if (!nn) return 0;
-    F(S32, nn, 0x14) = 0; F(S32, nn, 0x10) = 0; F(S32, nn, 0x1c) = 0; F(S32, nn, 0x18) = 0;
-    F(F32, nn, 0) = b[0]; F(F32, nn, 4) = b[1]; F(F32, nn, 8) = b[2]; F(F32, nn, 0xc) = b[3];
-    F(S32, nn, 0x2c) = 0; F(S32, nn, 0x28) = 0; F(S32, nn, 0x24) = 0; F(S32, nn, 0x20) = 0;
-    return nn;
-}
-// item list of node n: {head +0x10, tail +0x14, count +0x1c}; item: owner +0x10, prev +0x18, next +0x1c
-static inline void Link(char* n, char* it) {
-    F(char*, it, 0x10) = n;
-    if (F(char*, n, 0x10) == 0) {
-        F(char*, n, 0x14) = it;
-        F(char*, n, 0x10) = it;
-        F(S32, it, 0x18) = 0;
-        F(S32, it, 0x1c) = 0;
-    } else {
-        F(S32, it, 0x1c) = 0;
-        F(char*, it, 0x18) = F(char*, n, 0x14);
-        F(char*, F(char*, n, 0x14), 0x1c) = it;
-        F(char*, n, 0x14) = it;
-    }
-    F(S32, n, 0x1c) = F(S32, n, 0x1c) + 1;
-}
-static inline void Unlink(char* n, char* it) {
-    if (F(char*, n, 0x10) == it) F(char*, n, 0x10) = F(char*, it, 0x1c);
-    else F(char*, F(char*, it, 0x18), 0x1c) = F(char*, it, 0x1c);
-    if (F(char*, n, 0x14) == it) F(char*, n, 0x14) = F(char*, it, 0x18);
-    else F(char*, F(char*, it, 0x1c), 0x18) = F(char*, it, 0x18);
-    F(S32, it, 0x18) = 0;
-    F(S32, it, 0x1c) = 0;
-    F(S32, n, 0x1c) = F(S32, n, 0x1c) - 1;
-}
-// XZ region of a shape (type 1: origin + size, type 2: polygon bounds)
-struct Region {
-    S32 type;
-    F32 x0, z0, x1, z1;
-    F32 o[3];
-    F32 size[3];
-    char poly[0x3c];
+struct Entry;
+struct ObjList {
+    GP(Entry) head;
+    S32 f4, f8;
 };
-static inline int Pass(char* o) {
-    U32 m = lbl_80405BC8;
-    int a = (F(U32, o, 0x14) & m) != 0;
-    if (!a) a = (F(U32, o, 0x18) & ~m) != 0;
-    if (!a) return 0;
-    if (F(U32, o, 0x1c) & m) return 0;
-    if (F(U32, o, 0x20) & ~m) return 0;
-    return 1;
-}
-
-extern "C" void fn_80254DB4(char* w) {
+#ifdef TAK2_HOST
+struct Part {
+    S32 f0, f4;
+    GP(char) vt;
+    void Move() { PORT_FNAT(void, (char*), vt, 0x1c)((char*)this + PORT_F(S16, vt, 0x18)); }
+    void Finish() { PORT_FNAT(void, (char*), vt, 0x2c)((char*)this + PORT_F(S16, vt, 0x28)); }
+};
+#else
+struct Part {
+    S32 f0, f4;
+    virtual void v0();
+    virtual void v1();
+    virtual void Move();
+    virtual void v3();
+    virtual void Finish();
+};
+#endif
+struct Actor : Part {
+    S32 fc;
+    GP(Actor) next;
+};
+struct Stage {
+    char pad0[0x14];
+    ObjList l14, l20, l2c, l38, l44, l50, l5c, l68, l74;
+    char groups[0x24];
+    Part a4;
+    Part b0;
+    GP(Actor) actors;
+    Part* A() { return &a4; }
+    Part* B() { return &b0; }
+};
+extern "C" void fn_80253F28(Stage* o);
+// One step of the stage: the object lists, the physics groups, then the collision quadtree. The numbers are profiler sections.
+extern "C" void fn_80254DB4(Stage* o)
+{
     fn_801BCD70(0x12);
     fn_801BCD70(0x13);
-    fn_8023E1D0(w + 0x14);
-    fn_80253F28(w);
+    fn_8023E1D0(&o->l14);
+    fn_80253F28(o);
     fn_801BCE44(0x13);
     fn_801BCD70(0x14);
-    fn_80246FB4(w + 0x80, lbl_803D5284);
+    fn_80246FB4(o->groups, lbl_803D5284[0]);
     fn_801BCE44(0x14);
     fn_801BCD70(0x15);
     fn_801BCD70(0x16);
-    VFN(void, (char*), w + 0xa4, 8, 0x18)(VTHIS(w + 0xa4, 8, 0x18));
+    o->A()->Move();
     fn_801BCE44(0x16);
     fn_801BCD70(0x17);
-    for (char* o = F(char*, w, 0xbc); o; o = F(char*, o, 0x10)) VFN(void, (char*), o, 8, 0x18)(VTHIS(o, 8, 0x18));
+    Actor* a;
+    for (a = o->actors; a; a = a->next) a->Move();
     fn_801BCE44(0x17);
     fn_801BCD70(0x18);
-    VFN(void, (char*), w + 0xb0, 8, 0x18)(VTHIS(w + 0xb0, 8, 0x18));
+    o->B()->Move();
     fn_801BCE44(0x18);
     fn_801BCE44(0x15);
     fn_801BCD70(0x19);
-    fn_8023E234(w + 0x38);
+    fn_8023E234(&o->l38);
     fn_801BCE44(0x19);
     fn_801BCD70(0x21);
-    fn_8023E2E8(w + 0x14);
+    fn_8023E2E8(&o->l14);
     fn_801BCE44(0x21);
     fn_801BCD70(0x1a);
-    VFN(void, (char*), w + 0xa4, 8, 0x28)(VTHIS(w + 0xa4, 8, 0x28));
-    for (char* o = F(char*, w, 0xbc); o; o = F(char*, o, 0x10)) VFN(void, (char*), o, 8, 0x28)(VTHIS(o, 8, 0x28));
-    VFN(void, (char*), w + 0xb0, 8, 0x28)(VTHIS(w + 0xb0, 8, 0x28));
-    fn_8023E34C(w + 0x5c);
-    fn_8023E34C(w + 0x20);
+    o->A()->Finish();
+    for (a = o->actors; a; a = a->next) a->Finish();
+    o->B()->Finish();
+    fn_8023E34C(&o->l5c);
+    fn_8023E34C(&o->l20);
     fn_801BCE44(0x1a);
     fn_801BCD70(0x1f);
-    fn_80253F28(w);
-    fn_8023E3A4(w + 0x14);
+    fn_80253F28(o);
+    fn_8023E3A4(&o->l14);
     fn_801BCE44(0x1f);
-
-    char* qref = lbl_80405750 + 0x10e4;
-    int n = F(S32, F(char*, F(char*, qref, 0), 0x50), 4);
-    for (int i = 0; i < n; i++) {
-        char* ring = F(char*, F(char*, qref, 0), 0x50);
-        int cnt = F(S32, ring, 4);
-        int k = i;
-        while (k < 0) k += cnt;
-        while (k >= cnt) k -= cnt;
-        char* it = F(char*, F(char*, ring, 0), k * 4);
-        char* obj = F(char*, it, 0x14);
-        PORT_TEMP0(Region, rg);
-        int has = VFN(int, (char*, Region*), obj, 0x30, 8)(VTHIS(obj, 0x30, 8), &rg);
-        switch (rg.type) {
-        case 1:
-            if (!OLt(rg.size[0], lbl_80380C4C[0])) { rg.x0 = rg.o[0]; rg.x1 = rg.o[0] + rg.size[0]; }
-            else { float t = rg.o[0]; rg.x0 = t + rg.size[0]; rg.x1 = t; }
-            if (!OLt(rg.size[2], lbl_80380C4C[0])) { rg.z0 = rg.o[2]; rg.z1 = rg.o[2] + rg.size[2]; }
-            else { rg.z0 = rg.o[2] + rg.size[2]; rg.z1 = rg.o[2]; }
-            break;
-        case 2:
-            fn_802378E0(&rg.x0, rg.poly);
-            break;
-        }
-        F(F32, it, 0) = rg.x0; F(F32, it, 4) = rg.z0; F(F32, it, 8) = rg.x1; F(F32, it, 0xc) = rg.z1;
-        int ok = 0;
-        if (has && Pass(F(char*, it, 0x14))) ok = 1;
-        char* Q = F(char*, qref, 0);
-        if (ok) {
-            if (F(char*, it, 0x10)) continue;
-            char* pl = Q + 0x30;
-            float thr = F(F32, Q, 0x58);
-            float b[4];
-            int q = Quad(Q, it, b);
-            if (Fits(it, b)) {
-                GP(char)* slot = &F(char*, Q, 0x20 + q * 4);
-                if (*slot == 0) *slot = NewKid(pl, b, thr);
-                if (*slot) { fn_80257860(*slot, pl, it, thr); continue; }
-            }
-            Link(Q, it);
-        } else {
-            char* nd = F(char*, it, 0x10);
-            if (nd) {
-                Unlink(nd, it);
-                F(S32, it, 0x10) = 0;
-            }
-        }
-    }
-
-    char* Q = F(char*, qref, 0);
-    char* pl = Q + 0x30;
-    float thr = F(F32, Q, 0x58);
-    for (int c = 0; c < 4; c++)
-        if (F(char*, Q, 0x20 + c * 4)) fn_802585E4(F(char*, Q, 0x20 + c * 4), pl, Q, thr);
-    char* it = F(char*, Q, 0x10);
-    while (it) {
-        char* next = F(char*, it, 0x1c);
-        float b[4];
-        int q = Quad(Q, it, b);
-        if (Fits(it, b)) {
-            GP(char)* slot = &F(char*, Q, 0x20 + q * 4);
-            if (*slot == 0) *slot = NewKid(pl, b, thr);
-            if (*slot) {
-                Unlink(Q, it);
-                char* c = *slot;
-                float b2[4];
-                int q2 = Quad(c, it, b2);
-                int done = 0;
-                if (Fits(it, b2)) {
-                    GP(char)* slot2 = &F(char*, c, 0x20 + q2 * 4);
-                    if (*slot2 == 0) *slot2 = NewKid(pl, b2, thr);
-                    if (*slot2) { fn_80257F24(*slot2, pl, it, thr); done = 1; }
-                }
-                if (!done) Link(c, it);
-            }
-        }
-        it = next;
-    }
-    for (int c = 0; c < 4; c++) {
-        char* k = F(char*, Q, 0x20 + c * 4);
-        if (k && !F(char*, k, 0x20) && !F(char*, k, 0x24) && !F(char*, k, 0x28) && !F(char*, k, 0x2c) && !F(char*, k, 0x10)) {
-            F(char*, k, 0) = F(char*, pl, 0);
-            F(char*, pl, 0) = k;
-            F(S32, Q, 0x20 + c * 4) = 0;
-        }
-    }
+    lbl_80405750->tree.Update();
     fn_801BCE44(0x12);
 }

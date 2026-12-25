@@ -517,134 +517,237 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_ARGS=a1=0x92000000,a2=0xffff0023,a3=0x92002000,a4=0x92004000 PPC_POKE=a1+0x894=1,a1+0x89c=0x92004000
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(char*, o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(char*, o, vo), (d) + 4)
-#define I(off) F(S32, p, off)
-#define V3(q, off) F(Vec3f, q, off)
+#include "game/vtab.h"
+struct TypeId { S32 value; S32 mask; };
+struct Anim { char pad0[2]; U16 locked; char pad4[0x104 - 4]; U32 event; char track[4]; };   // model block at +0x80
+struct Body { char p0[0x10c]; S32 f10c; };
+struct Actor { VS5(a) virtual Body* Obj(); };   // targetable part of an object, at +0x190
+struct Hit { S32 m0; S32 type; S32 m8, mc, m10; S32 strength; S32 kind; Vec3f pos, from, dir; };
+struct Creature;
+struct Rot33 : Mtx33 {
+    Rot33& operator=(const Rot33& o)
+    {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+};
+struct Object {                            // sender of a message
+    S32 type; char p4[0x30]; Vec3f pos; char p40[0x24]; Vec3f vel;
+    char p70[0x1fc - 0x70]; S32 kind;
+    const Vec3f& Pos() const { return pos; }
+};
+struct Creature {
+    char p0[0x28]; GP(Body) f28;
+    char p2c[8]; Vec3f pos;                // +0x34
+    Rot33 rot; Vec3f vel;                  // +0x40, +0x64
+    char p70[0x10]; GP(Anim) model;        // +0x80
+    char p84[0x15c - 0x84]; GP(Vec3f) center;
+    char p160[0x24c - 0x160]; S32 f24c, f250;
+    char p254[0x374 - 0x254]; GP(Actor) f374; GP(Body) f378;
+    char p37c[0x7c0 - 0x37c]; S32 max7c0, cur7c4;
+    char p7c8[0x824 - 0x7c8]; S32 stance;  // +0x824
+    char p828[8]; F32 health;              // +0x830
+    char p834[0x85c - 0x834]; S32 f85c;
+    char p860[8]; S32 f868;
+    char p86c[0xc]; S32 f878;
+    char p87c[0x894 - 0x87c]; S32 helpers; S32 carry; GP(Creature) helper[5];
+    char p8b0[0x8dc - 0x8b0]; GP(void) effect; GP(void) effect2;
+    char p8e4[4]; S32 sound1, sound2;
+    GP(Creature) grabber;                  // +0x8f0
+    char p8f4[0x904 - 0x8f4]; S32 f904; GP(char) target;
+    char p90c[0x928 - 0x90c]; S32 state;   // +0x928
+    char p92c[0x944 - 0x92c]; S32 event;
+    char p948[0xc]; Vec3f effectPos; S32 running;   // +0x954, +0x960
+    char p964[0x984 - 0x964]; F32 goalYaw;
+    char p988[8]; GP(char) trail[5];       // +0x990
+    char p9a4[0xa20 - 0x9a4]; S32 moveOn, aimOn, turnOn; F32 speed, aimYaw, aimPitch;
+    Hit hit;                               // +0xa38
+    char pa78[4]; GP(char) group; char pa80[4]; Vec3f home;   // +0xa7c, +0xa84
+    char pa90[0xac4 - 0xa90]; S32 fac4, fac8;
+    const Vec3f& Pos() const { return pos; }
+    const Mtx33& Rot() const { return rot; }
+    void SetVel(const Vec3f& a) { vel = a; }
+    int State() { return state; }
+    int Stance() { return stance; }
+    int Carry() { return carry; }
+    void SetTarget(Actor* a);
+    void RemoveHelper(int j)
+    {
+        for (; j < helpers; j++) {
+            if (j == helpers - 1) helper[j] = 0;
+            else helper[j] = helper[j + 1];
+        }
+        helpers--;
+    }
+};
+// Character body (vptr at +0x30): entries 11, 17, 20, 67.
+struct Ch {
+    char pad[0x30];
+    VS8(a) VS3(b) virtual void V60(int);
+    VS5(c) virtual void V90();
+    VS2(d) virtual void Va8();
+    VS8(e) VS8(f) VS8(g) VS8(h) VS8(i) VS6(j) virtual void V220();
+};
+struct Blast { Vec3f pos; char padc[0xc]; F32 range; char p1c[4]; GP(Creature) found; };   // area messages
+struct Gather { Vec3f pos; F32 radius; GP(Creature) owner; GP(Creature) slot[5]; };
+struct Level { S32 f0; S32 id; };
+struct World { char p0[0x3a0]; GP(Level) level; };
 extern "C" {
-extern S32 lbl_803C5D5C[], lbl_803C5D8C[];
-extern F32 lbl_803D5278[], lbl_803D6148[], lbl_803D613C[];
-extern char* lbl_80404F64;
-extern U32 lbl_80405708;
-extern S32 lbl_80405F88;
-extern char lbl_8035BB9C[], lbl_8035BBAC[], lbl_8035BBBC[], lbl_8035BBD4[], lbl_8034B96C[], lbl_8035BBE4[], lbl_80354240[], lbl_80354678[];
-extern char lbl_8035BBF4[], lbl_8035BC08[], lbl_8035BC14[], lbl_8035BC28[];
-int fn_8002F420(char* req, char* obj);
-void fn_8007E458(char* seek, char* obj);
-void fn_800939F8(char*, int);
-void fn_800B5820(char*, Vec3f*);                 // in a2=3
-void fn_800B59C8(char*, Vec3f*);                 // out a2=3
-void fn_800B5F04(char*);
-void fn_800B5F44(char*);
-void fn_800B5FAC(char*);
-void fn_800B64D0(char*);
-void fn_800B65C8(char*, int);
-void fn_800B6A34(char*, int);
-void fn_800B7A94(char*, char*);
-void fn_800B7C04(char*, char*);
-void fn_800D0D1C(char*);
-void fn_800D0D74(char*, int);
-void fn_800D7200(char*);
-int fn_800D8010(char*, int);
-void fn_800DA1F0(char*, char*);
-int fn_800DA568(char*, int, int);
-void fn_801C0BA4(char* name, char* obj, int);
-void fn_801C0BFC(char* name, Vec3f* pos, int);   // in a2=3
-void fn_801C0E70(char*);
+extern GP(World) lbl_80404F64;
+extern TypeId lbl_803C5D5C[], lbl_803C5D8C[];
+extern F32 lbl_803D5278[];                              // frame time
+extern Vec3f lbl_803D6148, lbl_803D613C;                // forward, zero
+extern S32 lbl_80405708;
+extern S32 lbl_80405F88;                                // RNG
+int fn_8002F420(void*, Creature*);
+void fn_8007E458(void*, Creature*);
+void fn_800939F8(Creature*, int);
+void fn_800B5820(Creature*, const Vec3f&);                    // move to
+void fn_800B59C8(Creature*, Vec3f*);
+void fn_800B5F04(Creature*);
+void fn_800B5F44(Creature*);
+void fn_800B5FAC(Creature*);
+void fn_800B64D0(Creature*);
+void fn_800B65C8(Creature*, int);                       // set state
+void fn_800B6A34(Creature*, int);
+int fn_800B7A94(Creature*, void*);
+int fn_800B7C04(Creature*, void*);
+void fn_800D0D1C(Creature*);
+int fn_800D0D74(Creature*, int);
+void fn_800D7200(Creature*);
+int fn_800D8010(void*, int);
+void fn_800DA1F0(void*, Creature*);
+int fn_800DA568(void*, int, int);
+int fn_801C0BA4(const char*, Creature*, S32*);
+int fn_801C0BFC(const char*, const Vec3f*, int);
+int fn_801C0E70(S32*);
 float fn_801CDFCC(S32* seed, float lo, float hi);
-void fn_801E8AE8(char*, float);
-void fn_802062BC(char*, float, float, float);
-void fn_8020B34C(char*);
-void fn_8020B464(char*, int, char*, char*);
-void fn_8020B538(char*, float, float);
-void fn_8020B644(char*);
-void fn_8023AF58(char*, float);
-void fn_8023B864(char*, int, int);
-void fn_8023B8C8(char*, int, int, int, int);
-int fn_8023B99C(char*, char* name);
-void fn_8023BE98(Vec3f* ret, char* actor, int node);   // out a1=3
-void fn_802523D0(char*);
-void fn_80252418(char*);
-void fn_8026F95C(char*, int, int);
-void fn_80287308(char*);
-void fn_8028D774(char* name, Vec3f* pos, Vec3f* dir, F32* scale, int, int, float, float, float, float, int, int, int, int);   // in a2=3 a3=3 a4=1
-char* fn_80293088(char* name, Vec3f* pos, int, Vec3f* vel, int, int, int, int, int);   // in a2=3 a4=3
-void fn_80294BF0(char*);
-void fn_802AB940(char*, int, char* name, char* value);
+void fn_801E8AE8(Creature*, float);
+void fn_802062BC(Creature*, float, float, float);
+void fn_8020B34C(Creature*);
+void fn_8020B464(Creature*, int, void*, Object*);
+int fn_8020B538(Creature*, float, float);
+void fn_8020B644(Creature*);
+void fn_8023AF58(Creature*, float);
+void fn_8023B864(Creature*, int, int);
+int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int fn_8023B99C(Creature*, const char*);                // node index by name
+Vec3f fn_8023BE98(Creature*, int);                      // node position
+void fn_802523D0(Creature*);
+void fn_80252418(Creature*);
+void fn_8026F95C(Anim*, int, int);
+void fn_80287308(void*);
+int fn_8028D774(const char* name, Vec3f* pos, Vec3f* dir, F32* scale, int, float, float, int, float, float, int, int, int, int);
+void* fn_80293088(const char* name, Vec3f* pos, int, Vec3f* vel, int, int, int, int, int);
+int fn_80294BF0(void*);
+int fn_802AB940(Anim*, int, const char*, void*);
 void fn_802B01AC(char*, float);
 }
-static inline bool IsType(char* o, S32* t) { return (F(S32, o, 0) & t[1]) == t[0]; }
-
-// Message handler of an animal-form actor. p: the actor (+0x824 form, +0x928 state, +0x34 position, +0x40 frame, +0x64 velocity, +0x830 health,
-// +0x894/+0x89c carried objects, +0x8dc/+0x8e0 effect handles, +0x8f0 grabbing eagle), msg: message id (low 16 bits), d: message data, o: sender.
-extern "C" void fn_800B3318(char* p, int msg, char* d, char* o) {
-    switch ((unsigned short)msg) {
+static inline bool IsType(Object* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+inline void Creature::SetTarget(Actor* a)
+{
+    f374 = a;
+    if (f374 != 0) {
+        f28 = f374->Obj();
+        f378 = f374->Obj();
+        if (lbl_80405708 != 0) f378->f10c |= lbl_80405708;
+    } else {
+        f28 = 0;
+        f378 = 0;
+    }
+}
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline bool Normalize(Vec3f& v)
+{
+    float l = v.Length();
+    if (IsZero(l, 1.0f)) return false;
+    v *= 1.0f / l;
+    return true;
+}
+// Message handler of an animal-form creature. p: the creature, msg: message id (low 16 bits), d: message data, o: sender.
+// State() / Stance() / Carry() stand in the second test of a pair so that g++ does not fold the equalities into a range check.
+extern "C" void fn_800B3318(Creature* p, U32 msg, void* d, Object* o)
+{
+    Vec3f v, w;
+    F32 f;
+    int i;
+    switch (msg & 0xffff) {
     case 0x101:
-        if (I(0x878) != 0 && I(0x898) != 0 && I(0x824) == 9 && F(S32, d, 0) == 0xc) fn_800B6A34(p, 0);
+        if (p->f878 != 0 && p->carry != 0 && p->stance == 9 && *(S32*)d == 0xc) fn_800B6A34(p, 0);
         break;
     case 0x37:
-        switch (I(0x824)) {
+        switch (p->stance) {
         case 1: case 7: case 8:
-            if (o != 0 && IsType(o, lbl_803C5D5C)) I(0x944) = 1;
+            if (o && IsType(o, lbl_803C5D5C)) p->event = 1;
             break;
-        case 4: fn_801C0BA4(lbl_8035BB9C, p, 0); break;
-        case 9: if (I(0x928) == 3) fn_801C0BA4(lbl_8035BBAC, p, 0); break;
-        case 0xa: if (I(0x928) == 3) fn_801C0BA4(lbl_8035BBBC, p, 0); break;
-        case 3: fn_801C0BA4(lbl_8035BBD4, p, 0); break;
+        case 4:
+            fn_801C0BA4("angler_hit_tak", p, 0);
+            break;
+        case 9:
+            if (p->state == 3) fn_801C0BA4("spider_hit_tak", p, 0);
+            break;
+        case 10:
+            if (p->state == 3) fn_801C0BA4("spiderAngler_hit_tak", p, 0);
+            break;
+        case 3:
+            fn_801C0BA4("stalker_hit_tak", p, 0);
+            break;
         }
         break;
     case 0x27: {
-        if (I(0x928) == 0x14) break;
-        if (F(S32, F(char*, lbl_80404F64, 0x3a0), 4) == 7) break;
-        if (o == 0 || !IsType(o, lbl_803C5D8C)) break;
-        I(0xac4) = 1;
-        I(0x250) = 1;
-        I(0x24c) = 1;
+        Vec3f ov, dir;
+        if (p->state == 0x14) break;
+        if (lbl_80404F64->level->id == 7) break;
+        if (!o || !IsType(o, lbl_803C5D8C)) break;
+        p->fac4 = 1;
+        p->f250 = 1;
+        p->f24c = 1;
         fn_8020B34C(p);
-        Vec3f at = V3(o, 0x34);
-        fn_800B5820(p, &at);
-        Vec3f ov = V3(o, 0x64);
-        F(F32, p, 0xa34) = 0.0f;
-        F(F32, p, 0xa30) = F(F32, p, 0x984);
-        F(F32, p, 0xa2c) = -10.0f;
-        I(0xa20) = 0;
-        I(0xa28) = 1;
-        I(0xa24) = 1;
-        Vec3f dir = V3(p, 0x34) - V3(o, 0x34);
+        fn_800B5820(p, Vec3f(o->pos));
+        ov = o->vel;
+        p->aimYaw = p->goalYaw;
+        p->aimPitch = 0.0f;
+        p->speed = -10.0f;
+        p->moveOn = 0;
+        p->aimOn = 1;
+        p->turnOn = 1;
+        dir = p->Pos() - o->Pos();
         dir.Normalize();
-        float sp = fn_8018CF54((ov * ov).Ref().Sum()) * 1.5f;
-        dir *= sp;
-        dir.y = 10.0f;
-        V3(p, 0x34) = V3(p, 0x34) + dir * lbl_803D5278[0];
-        V3(p, 0x64) = dir;
-        F(F32, p, 0x830) = F(F32, p, 0x830) - 0.5f;
-        if (F(F32, p, 0x830) > 0.0f) fn_800B65C8(p, 0x14);
+        dir *= ov.Length() * 1.5f;
+        SetY(dir, 10.0f);
+        p->pos = p->pos + dir * lbl_803D5278[0];
+        p->SetVel(dir);
+        p->health -= 0.5f;
+        if (!(p->health <= 0.0f)) fn_800B65C8(p, 0x14);
         else fn_800B65C8(p, 5);
         break;
     }
     case 0xc:
-        if (I(0x85c) != 0) {
-            I(0x85c) = 0;
-            VFN(void, (char*, int), p, 0x30, 0x60)(VTHIS(p, 0x30, 0x60), 0);
+        if (p->f85c != 0) {
+            p->f85c = 0;
+            ((Ch*)(void*)p)->V60(0);
             fn_802523D0(p);
             fn_800D0D74(p, 0);
             fn_8020B538(p, 0.5f, 0.8f);
         }
-        if (I(0x868) != 0 && I(0x824) == 1) fn_800B65C8(p, 0x15);
+        if (p->f868 != 0 && p->stance == 1) fn_800B65C8(p, 0x15);
         break;
     case 0x15:
-        if (F(S32, d, 0) == 4 && F(S32, o, 0x1fc) == 0xba) F(S32, d, 0) = 1;
+        if (*(S32*)d == 4 && o->kind == 0xba) *(S32*)d = 1;
         fn_800B7C04(p, d);
         break;
-    case 0x21: {
-        int st = I(0x824);
-        if (st == 6 || st == 0xb) break;
-        if (F(char*, p, 0xa7c) != 0) {
-            int a = fn_800D8010(F(char*, p, 0xa7c), 2);
-            int b = fn_800DA568(F(char*, p, 0xa7c), 5, 2);
-            if (a - b > 0) {
-                V3(p, 0x34) = V3(p, 0xa84);
+    case 0x21:
+        if (p->stance == 6 || p->stance == 0xb) break;
+        if (p->group) {
+            int n = fn_800D8010(p->group, 2);
+            int left = n - fn_800DA568(p->group, 5, 2);
+            if (left > 0) {
+                p->pos = p->home;
                 fn_800B65C8(p, 5);
                 break;
             }
@@ -652,268 +755,257 @@ extern "C" void fn_800B3318(char* p, int msg, char* d, char* o) {
         fn_8023AF58(p, 5.0f);
         fn_800B65C8(p, 5);
         break;
-    }
-    case 0x23: {
-        // drop the sender from the carried list
-        GP(char)* arr = &F(GP(char), p, 0x89c);
-        for (int i = 0; i < I(0x894); i++) {
-            if (arr[i] == o) {
-                for (int j = i; j < I(0x894); j++) {
-                    if (j == I(0x894) - 1) arr[j] = 0;
-                    else arr[j] = arr[j + 1];
+    case 0x23:
+        for (i = 0; i < p->helpers; i++) {
+            if (p->helper[i] == (Creature*)o) p->RemoveHelper(i);
+        }
+        break;
+    case 0x12f:
+        if (p->state == 6 || p->State() == 5) break;
+        if (p->model->locked & 1) break;
+        if (p->stance == 0 && (p->state == 0x10 || p->State() == 0x11)) break;
+        w = p->Pos() - ((Blast*)d)->pos;
+        f = LenSq(w);
+        p->hit.dir = ((Blast*)d)->pos;
+        w.Normalize();
+        p->hit.from = w;
+        if (!(f >= ((Blast*)d)->range + 0.5f)) {
+            if (p->stance == 0xb) {
+                if (!(f >= 1.0f)) ((Ch*)(void*)p)->V220();
+            } else ((Ch*)(void*)p)->V220();
+        }
+        break;
+    case 0x12e:
+        if (p->state == 5) break;
+        if (p->model->locked & 1) break;
+        if (p->carry == 4 || p->Carry() == 3) break;
+        if (p->state == 6) break;
+        if (p->stance == 0 && (p->state == 0x11 || p->State() == 0x10)) break;
+        if (p->cur7c4 >= p->max7c0) break;
+        fn_8007E458(d, p);
+        break;
+    case 0xe2:
+        switch (p->state) {
+        case 5: case 6: case 0xe: case 0x18: case 0x19: case 0x1d: case 0x1e:
+            break;
+        default:
+            if (p->carry == 0) fn_8007E458(d, p);
+            break;
+        }
+        break;
+    case 0xd1:
+        switch (p->state) {
+        case 5: case 6: case 0x1d:
+            break;
+        default:
+            if (p->carry != 0) break;
+            if (((Gather*)d)->owner == p) break;
+            w = p->Pos() - ((Gather*)d)->pos;
+            f = w.x * w.x + w.z * w.z;
+            if (!(f >= ((Gather*)d)->radius * ((Gather*)d)->radius)) {
+                for (int i = 0; i <= 4; i++) {
+                    if (((Gather*)d)->slot[i] == 0) {
+                        ((Gather*)d)->slot[i] = p;
+                        break;
+                    }
                 }
-                I(0x894) = I(0x894) - 1;
             }
+            break;
         }
         break;
-    }
-    case 0x12f: {
-        int st = I(0x928);
-        if (st == 6 || st == 5) break;
-        if (F(U16, F(char*, p, 0x80), 2) & 1) break;
-        if (I(0x824) == 0 && (st == 0x10 || st == 0x11)) break;
-        Vec3f dir = V3(p, 0x34) - V3(d, 0);
-        float d2 = (dir * dir).Ref().Sum();
-        V3(p, 0xa6c) = V3(d, 0);
-        dir.Normalize();
-        V3(p, 0xa60) = dir;
-        if (d2 < F(F32, d, 0x18) + 0.5f) {
-            if (I(0x824) == 0xb) {
-                if (d2 < 1.0f) VFN(void, (char*), p, 0x30, 0x220)(VTHIS(p, 0x30, 0x220));
-            } else VFN(void, (char*), p, 0x30, 0x220)(VTHIS(p, 0x30, 0x220));
-        }
-        break;
-    }
-    case 0x12e: {
-        int st = I(0x928);
-        if (st == 5) break;
-        if (F(U16, F(char*, p, 0x80), 2) & 1) break;
-        if (I(0x898) == 4 || I(0x898) == 3) break;
-        if (st == 6) break;
-        if (I(0x824) == 0 && (st == 0x11 || st == 0x10)) break;
-        if (I(0x7c4) >= I(0x7c0)) break;
-        fn_8007E458(d, p);
-        break;
-    }
-    case 0xe2: {
-        int st = I(0x928);
-        if (st == 5 || st == 6 || st == 0xe || st == 0x18 || st == 0x19 || st == 0x1d || st == 0x1e) break;
-        if (I(0x898) != 0) break;
-        fn_8007E458(d, p);
-        break;
-    }
-    case 0xd1: {
-        int st = I(0x928);
-        if (st == 5 || st == 6 || st == 0x1d) break;
-        if (I(0x898) != 0) break;
-        if (F(char*, d, 0x10) == p) break;
-        Vec3f dir = V3(p, 0x34) - V3(d, 0);
-        float d2 = dir.x * dir.x + dir.z * dir.z;
-        float r = F(F32, d, 0xc);
-        if (d2 < r * r) {
-            GP(char)* slots = &F(GP(char), d, 0x14);
-            for (int i = 0; i <= 4; i++) {
-                if (slots[i] == 0) { slots[i] = p; break; }
-            }
-        }
-        break;
-    }
     case 0x71:
-        if (I(0x824) == 0xb && I(0x928) == 0x15) I(0x960) = 0;
+        if (p->stance == 0xb && p->state == 0x15) p->running = 0;
         break;
-    case 0xc6: {
-        int st = I(0x928);
-        if (st == 5 || st == 6 || st == 0 || st == 4) break;
+    case 0xc6:
+        if (p->state == 5 || p->State() == 6 || p->state == 0 || p->State() == 4) break;
         fn_800B7A94(p, d);
         break;
-    }
     case 0xdc:
-        if (I(0x928) == 5) break;
-        if ((F(U16, F(char*, p, 0x80), 2) & 1) && I(0x824) == 2) break;
-        if (fn_8002F420(d, p)) F(char*, d, 0x20) = p;
+        if (p->state == 5) break;
+        if ((p->model->locked & 1) && p->stance == 2) break;
+        if (fn_8002F420(d, p)) ((Blast*)d)->found = p;
         break;
-    case 0x59:
-        // animation events
-        switch (F(U32, F(char*, p, 0x80), 0x104) & 0xffffff) {
-        case 2: I(0xa20) = 1; break;
-        case 4:
-            if (I(0xac4) == 0) {
-                Vec3f z(0.0f, 0.0f, 0.0f);
-                fn_801E8AE8(p, 0.0f);
-                V3(p, 0x64) = z;
-            }
-            I(0xa20) = 0;
+    case 0x59:                             // animation events
+        switch (p->model->event & 0xffffff) {
+        case 2:
+            p->moveOn = 1;
             break;
-        case 8: I(0xa24) = 1; break;
+        case 4:
+            if (p->fac4 == 0) {
+                v.Set(0.0f, 0.0f, 0.0f);
+                fn_801E8AE8(p, 0.0f);
+                p->vel = v;
+            }
+            p->moveOn = 0;
+            break;
+        case 8:
+            p->aimOn = 1;
+            break;
         case 0x10:
             fn_802062BC(p, 0.0f, 0.0f, 0.0f);
-            I(0xa24) = 0;
+            p->aimOn = 0;
             break;
-        case 0x20: fn_800B5F44(p); break;
-        case 0x40: fn_800B5FAC(p); break;
-        case 0x100: I(0x960) = 0; break;
+        case 0x20:
+            fn_800B5F44(p);
+            break;
+        case 0x40:
+            fn_800B5FAC(p);
+            break;
+        case 0x100:
+            p->running = 0;
+            break;
         case 0x200: {
-            int bone = fn_8023B99C(p, lbl_8034B96C);
-            Vec3f at(0.0f, 0.6f, 0.2f);
-            at = at * F(Mtx33, p, 0x40);
-            Vec3f bp;
-            fn_8023BE98(&bp, p, bone);
-            at = at + bp;
-            fn_801C0BFC(lbl_8035BBE4, &at, 0);
-            Vec3f vel(0.0f, 3.0f, 0.0f);
-            F(char*, p, 0x8dc) = fn_80293088(lbl_80354240, &at, 0, &vel, 0, 0, 1, 0, -1);
-            fn_8028D774(lbl_80354678, &at, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+            int id = fn_8023B99C(p, "head");
+            Vec3f at;
+            Zero(at);
+            SetY(at, 0.6f);
+            SetZ(at, 0.2f);
+            at = at * p->Rot();
+            at += fn_8023BE98(p, id);
+            fn_801C0BFC("spider_reload", &at, 0);
+            Vec3f vel;
+            Zero(vel);
+            SetY(vel, 3.0f);
+            p->effect = fn_80293088("SpiderShot", &at, 0, &vel, 0, 0, 1, 0, -1);
+            fn_8028D774("BarrelExp", &at, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             break;
         }
         case 0x400:
-            if (F(char*, p, 0x8dc) != 0) {
-                fn_80294BF0(F(char*, p, 0x8dc));
-                F(char*, p, 0x8dc) = 0;
+            if (p->effect) {
+                fn_80294BF0(p->effect);
+                p->effect = 0;
             }
             break;
         }
         break;
     case 0xd9: {
-        Vec3f dir = V3(o, 0x34) - *F(Vec3f*, p, 0x15c);
-        float len = fn_8018CF54((dir * dir).Ref().Sum());
-        if (IsZero(len, 1.0f)) dir = *(Vec3f*)lbl_803D6148;
-        else dir *= 1.0f / len;
-        F(F32, p, 0x830) = F(F32, p, 0x830) - F(F32, d, 0);
-        V3(p, 0x954) = Vec3f(0.0f, 0.0f, 0.0f);
+        Vec3f dir = o->Pos() - *p->center;
+        if (!Normalize(dir)) dir = lbl_803D6148;
+        p->health -= *(F32*)d;
+        Zero(p->effectPos);
         fn_800B65C8(p, 4);
         break;
     }
-    case 0xc8: {
-        char* sub = 0;
-        if (o != 0) sub = o + 0x190;
-        F(char*, p, 0x374) = sub;
-        if (sub != 0) {
-            F(char*, p, 0x28) = VFN(char*, (char*), sub, 0, 0x30)(VTHIS(sub, 0, 0x30));
-            char* s2 = F(char*, p, 0x374);
-            char* r = VFN(char*, (char*), s2, 0, 0x30)(VTHIS(s2, 0, 0x30));
-            U32 bits = lbl_80405708;
-            F(char*, p, 0x378) = r;
-            if (bits != 0) F(U32, r, 0x10c) = F(U32, r, 0x10c) | bits;
-        } else {
-            F(char*, p, 0x378) = 0;
-            F(char*, p, 0x28) = 0;
-        }
-        fn_801C0BFC(lbl_8035BBF4, &V3(p, 0x34), 0);
-        fn_8028D774(lbl_80354678, F(Vec3f*, p, 0x15c), 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-        int st = I(0x824);
-        I(0xa38) = 0;
-        if (st == 2) fn_800B65C8(p, 0x11);
+    case 0xc8:
+        p->SetTarget(o ? (Actor*)((char*)o + 0x190) : 0);
+        fn_801C0BFC("bamboo_gate_smash", &p->pos, 0);
+        fn_8028D774("BarrelExp", p->center, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        p->hit.m0 = 0;
+        if (p->stance == 2) fn_800B65C8(p, 0x11);
         else fn_800B65C8(p, 5);
         break;
-    }
-    case 0x13e: {
-        if (F(char*, p, 0x8f0) != 0) break;
-        int st = I(0x928);
-        if (st == 0 || st == 5 || st == 6 || st == 0xe || st == 0x12 || st == 0x13 || st == 0x16 || st == 0x18 || st == 0x19 || st == 0x1c) break;
-        if (st == 0x10 || st == 0x11) {
-            int g = I(0x824);
-            if (g == 0 || g == 4 || g == 6) break;
+    case 0x13e:
+        if (p->grabber) break;
+        switch (p->state) {
+        case 0: case 5: case 6: case 0xe: case 0x12: case 0x13: case 0x16: case 0x18: case 0x19: case 0x1c:
+            return;
+        case 0x10: case 0x11:
+            switch (p->stance) {
+            case 0: case 4: case 6:
+                return;
+            }
+            break;
         }
         fn_8007E458(d, p);
         break;
-    }
-    case 0x140: {
-        // grabbed by the eagle: drop everything and hand over to state 0x1d
+    case 0x140:                            // grabbed by the eagle: drop everything
         fn_8023B864(p, -1, 0);
-        fn_8026F95C(F(char*, p, 0x80), 1, -1);
-        Vec3f ev(0.0f, 0.0f, 0.0f);
-        V3(p, 0x64) = ev;
-        I(0xa20) = 0;
-        I(0xa24) = 0;
-        I(0xa28) = 0;
-        if (I(0x878) != 0) fn_800B6A34(p, 0);
-        if (F(char*, p, 0x8dc) != 0) fn_80294BF0(F(char*, p, 0x8dc));
-        if (F(char*, p, 0x8e0) != 0) fn_80294BF0(F(char*, p, 0x8e0));
-        F(char*, p, 0x8dc) = 0;
-        F(char*, p, 0x8e0) = 0;
+        fn_8026F95C(p->model, 1, -1);
+        Zero(v);
+        p->vel = v;
+        p->moveOn = 0;
+        p->aimOn = 0;
+        p->turnOn = 0;
+        if (p->f878) fn_800B6A34(p, 0);
+        if (p->effect) fn_80294BF0(p->effect);
+        if (p->effect2) fn_80294BF0(p->effect2);
+        p->effect = 0;
+        p->effect2 = 0;
         fn_800B5F04(p);
-        if (F(char*, p, 0xa7c) != 0) {
-            fn_800DA1F0(F(char*, p, 0xa7c), p);
+        if (p->group) {
+            fn_800DA1F0(p->group, p);
             fn_800B64D0(p);
         }
-        if (I(0x8e8) != 0) fn_801C0E70(p + 0x8e8);
+        if (p->sound1) fn_801C0E70(&p->sound1);
         fn_80252418(p);
         fn_8020B644(p);
         fn_800B65C8(p, 0x1d);
-        switch (I(0x824)) {
-        case 0: case 2:
-            fn_800D0D1C(p);
-            break;
+        switch (p->stance) {
         case 1:
-            if (I(0x894) > 0) {
-                for (int i = 0; i < 5; i++) {
-                    if (F(char*, p, 0x990 + i * 4) != 0) {
-                        fn_80287308(F(char*, p, 0x990 + i * 4));
-                        F(char*, p, 0x990 + i * 4) = 0;
+            if (p->helpers > 0) {
+                for (i = 0; i < 5; i++) {
+                    if (p->trail[i]) {
+                        fn_80287308(p->trail[i]);
+                        p->trail[i] = 0;
                     }
                 }
                 do {
-                    int n = I(0x894) - 1;
-                    I(0x894) = n;
-                    char* m = F(char*, p, 0x89c + n * 4);
+                    p->helpers--;
+                    Creature* m = p->helper[p->helpers];
                     fn_8023B8C8(m, 0x1600, 1, 0, 0);
-                    fn_802B01AC(F(char*, m, 0x80) + 0x108, 1.0f);
-                    for (int k = 0; k < 9; k++) F(F32, m, 0x40 + k * 4) = F(F32, p, 0x40 + k * 4);
-                    Vec3f v(0.0f, 3.0f, -3.0f);
-                    v.x = fn_801CDFCC(&lbl_80405F88, -3.0f, 3.0f);
-                    v = v * F(Mtx33, m, 0x40);
-                    V3(m, 0x64) = v;
-                } while (I(0x894) > 0);
+                    fn_802B01AC(m->model->track, 1.0f);
+                    m->rot = p->rot;
+                    Vec3f t;
+                    Zero(t);
+                    SetY(t, 3.0f);
+                    SetZ(t, -3.0f);
+                    t.x = fn_801CDFCC(&lbl_80405F88, -3.0f, 3.0f);
+                    t = t * m->Rot();
+                    m->SetVel(t);
+                } while (p->helpers > 0);
             }
+            break;
+        case 0:
+            fn_800D0D1C(p);
+            break;
+        case 2:
+            fn_800D0D1C(p);
             break;
         case 6:
-            if (I(0x904) != 0) {
-                F(F32, F(char*, p, 0x908), 0x6534) = 1.0f;
-                F(F32, F(char*, p, 0x908), 0x6538) = 1.0f;
-                F(S32, F(char*, p, 0x908), 0x6364) = 0;
-                I(0x904) = 0;
-                if (F(char*, p, 0x990) != 0) fn_80287308(F(char*, p, 0x990));
+            if (p->f904) {
+                *(F32*)(p->target + 0x6534) = 1.0f;
+                *(F32*)(p->target + 0x6538) = 1.0f;
+                *(S32*)(p->target + 0x6364) = 0;
+                p->f904 = 0;
+                if (p->trail[0]) fn_80287308(p->trail[0]);
             }
             break;
+        case 3: case 4: case 5: case 7: case 8: case 9: case 10: case 11:
+            break;
         }
-        Vec3f gp;
-        fn_800B59C8(p, &gp);
-        ev = V3(F(char*, p, 0x8f0), 0x64);
-        ev.Normalize();
-        F32 sc = 7.0f;
-        fn_8028D774(lbl_8035BC08, &gp, &ev, &sc, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-        char* h = fn_80293088(lbl_8035BC14, &V3(p, 0x34), 0, 0, 0, 0, 0, 0, -1);
-        F(char*, p, 0x8dc) = h;
-        fn_802AB940(F(char*, F(char*, p, 0x8f0), 0x80), 3, lbl_8035BC28, h);
-        F(char*, p, 0x8dc) = 0;
+        fn_800B59C8(p, &w);
+        v = p->grabber->vel;
+        v.Normalize();
+        f = 7.0f;
+        fn_8028D774("saEagleGrab", &w, &v, &f, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        p->effect = fn_80293088("saEagleGrabTrail", &p->pos, 0, 0, 0, 0, 0, 0, -1);
+        fn_802AB940(p->grabber->model, 3, "hEmitterTarget", p->effect);
+        p->effect = 0;
         break;
-    }
     case 0x13d:
-        F(char*, p, 0x8f0) = o;
+        p->grabber = (Creature*)o;
         break;
     case 0x141:
-        F(char*, p, 0x8f0) = 0;
+        p->grabber = 0;
         break;
-    case 0x39: {
-        int st = I(0x824);
-        if (st == 7 || st == 8 || st == 6) {
-            if (F(S32, F(char*, lbl_80404F64, 0x3a0), 4) == 0x13) {
-                I(0xa20) = 0;
-                V3(p, 0x64) = *(Vec3f*)lbl_803D613C;
-                V3(p, 0x34) = V3(p, 0xa84);
+    case 0x39:
+        if (p->stance == 7 || p->Stance() == 8 || p->stance == 6) {
+            if (lbl_80404F64->level->id == 0x13) {
+                p->moveOn = 0;
+                p->vel = lbl_803D613C;
+                p->pos = p->home;
                 fn_800B65C8(p, 1);
-                VFN(void, (char*), p, 0x30, 0xa8)(VTHIS(p, 0x30, 0xa8));
-                VFN(void, (char*), p, 0x30, 0x90)(VTHIS(p, 0x30, 0x90));
-                if (I(0x24c) != 0) I(0x24c) = 0;
+                ((Ch*)(void*)p)->Va8();
+                ((Ch*)(void*)p)->V90();
+                if (p->f24c) p->f24c = 0;
             }
-            if (I(0x824) == 6 && (I(0x904) != 0 || I(0xac8) != 0)) {
+            if (p->stance == 6 && (p->f904 || p->fac8)) {
                 fn_800939F8(p, 0);
                 fn_800B65C8(p, 5);
             }
         }
-        if (I(0x824) == 7) fn_800D7200(p);
+        if (p->stance == 7) fn_800D7200(p);
         break;
-    }
     default:
         fn_8020B464(p, msg, d, o);
         break;
