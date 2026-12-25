@@ -7,6 +7,8 @@
 #include "game/query.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/helpers.h"
+#include "game/inline/avatar_helpers.h"
 
 // AvatarRoamFrog::tonguePhase
 enum {
@@ -28,7 +30,6 @@ enum {
 
 // Animations of the avatar.
 enum {
-    ANIM_STAND = 0x100,
     ANIM_JUMP = 0x300,
     ANIM_TONGUE_THROW = 0x4300,
     ANIM_TONGUE_PULL = 0x4304
@@ -115,8 +116,6 @@ void AvatarRoamFrog__OnJumpPressed(AvatarRoamFrog* self)
 
 // B released: lets go with the tongue.
 void AvatarRoamFrog__OnTongueReleased(AvatarRoamFrog* self) { self->tonguePhase = TONGUE_RELEASE; }
-
-static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // Throws the tongue: at the best point of the level or, if none is near, 15 units ahead, up to the first thing in the way.
 void AvatarRoamFrog__OnTonguePressed(AvatarRoamFrog* self)

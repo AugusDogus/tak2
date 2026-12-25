@@ -7,6 +7,7 @@
 #include "game/engine.h"
 #include "game/script.h"
 #include "game/sound.h"
+#include "game/inline/helpers.h"
 
 struct GameTimer;
 extern "C" {
@@ -18,8 +19,6 @@ extern GP(GameTimer) gTimer;            // 0 while no timer is shown
 #define PIXEL_HEIGHT (1.0f / 448.0f)
 
 enum { kTimerQuadFlags = kQuadWhite | kQuadTint };
-
-static inline Vec3f& At(Vec3f* v, int i) { return v[i]; }
 
 // Picture that swings in the lower right corner of the screen. The second image covers it from a line downwards, and the line
 // sinks as the value grows.
@@ -185,3 +184,6 @@ void CActor__ChainsActive(ts_Actor* ts, int thread) {
     }
 }
 }
+
+#undef PIXEL_WIDTH
+#undef PIXEL_HEIGHT

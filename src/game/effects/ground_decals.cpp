@@ -7,8 +7,7 @@
 #include "game/lodbounds.h"
 #include "game/pool.h"
 #include "game/query.h"
-
-inline void* operator new(unsigned, void* place) { return place; }
+#include "game/inline/placement_new.h"
 
 __asm__(".set _._14GroundDecalSet,GroundDecalSet__Destroy");
 

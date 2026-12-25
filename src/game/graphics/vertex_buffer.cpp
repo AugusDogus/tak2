@@ -5,8 +5,7 @@
 #include "game/camera.h"
 #include "game/gfx.h"
 #include "game/gx.h"
-
-inline void* operator new(unsigned, void* p) { return p; }
+#include "game/inline/placement_new.h"
 
 // The arrays of a Frustum that have constructors. A Frustum of its own would make a second constructor in this file.
 struct FrustumArrays {

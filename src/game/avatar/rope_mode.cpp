@@ -13,18 +13,20 @@
 #include "game/script.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 extern const S32 kChainMaskWind;                          // kChainWind
 extern char AvatarModeRope__vtable[], AvatarRopeState__vtable[];             // vtables of AvatarModeRope and AvatarRopeState
 
-void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
+void RegisterFloat_RopeMode(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
 void RegisterVector(AvatarTuning* tuning, Vec3f* value, const char* name, int, float x, float y, float z, float minX, float minY,
     float minZ, float maxX, float maxY, float maxZ) asm("TunableVec3");
 Vec3f HandWeaponPosition(AvatarWeapons* weapons) asm("AvatarWeapons__GetWeaponPos");
-int PlaySound(const char* name, Vec3f* pos, Vec3f* vel, S32* handle) asm("Sound__Play3D");
-int PlaySoundAt(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
+int PlaySound_RopeMode(const char* name, Vec3f* pos, Vec3f* vel, S32* handle) asm("Sound__Play3D");
+int PlaySoundAt_RopeMode(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
 // As built-in functions they give other code in RopeLaunch.
 float call_sinf(float) asm("sinf");
 float call_cosf(float) asm("cosf");
@@ -44,13 +46,6 @@ enum RopeSwing {
     ROPE_NO_SWING = 6
 };
 
-// AvatarRopeState::gear
-enum RopeGear {
-    ROPE_GEAR_UP = 0,
-    ROPE_GEAR_IDLE = 1,
-    ROPE_GEAR_DOWN = 2
-};
-
 // Animations of the avatar on a rope.
 enum {
     ANIM_ROPE_GRAB = 0xC00,
@@ -64,13 +59,8 @@ enum {
 };
 
 // Rows, by the keys of the default mapping, and columns of AvatarInputMap::handlers.
-enum { INPUT_B = 0, INPUT_A = 4, INPUT_X = 5 };
-enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 
-// CAvatar::nearbyKinds
-enum { NEARBY_ROPE = 2 };
-
-enum { HINT_NONE = 0, HINT_SWING_ROPE = 10, HINT_CLIMB_ROPE = 11 };
+enum { HINT_SWING_ROPE = 10, HINT_CLIMB_ROPE = 11 };
 
 // Event numbers without a name in game/events.h.
 enum { EVENT_ROPE_TAKEN = 0x10A, EVENT_ROPE_LEFT = 0x10B };
@@ -106,7 +96,6 @@ struct RopeModeRecord {
 };
 SIZE_CHECK(RopeModeRecord, 0x70);
 
-static inline int Level() { return gWorld->setup->level; }
 static inline Vec3f NodeVelocity(CRope* rope, int i) { return rope->chain.Vel(i); }
 
 AvatarModeRope::AvatarModeRope(CAvatar* avatar) : AvatarMode(avatar), state(avatar, this)
@@ -135,18 +124,18 @@ void AvatarModeRope::Init()
 {
     RegisterVector(&avatar->tuning, &RopeRetrievePos, "RopeRetrievePos", 0, 0.0f, 0.35f, 0.3f, -1.5f, 0.0f, -0.5f, 1.5f, 2.0f,
         1.5f);
-    RegisterFloat(&avatar->tuning, &RopeRetrieveRadius, "RopeRetrieveRadius", 0.5f, 0.0f, 2.0f, 0);
-    RegisterFloat(&avatar->tuning, &RopeRetrieveRate, "RopeRetrieveRate", 3.0f, 0.0f, 5.0f, 0);
+    RegisterFloat_RopeMode(&avatar->tuning, &RopeRetrieveRadius, "RopeRetrieveRadius", 0.5f, 0.0f, 2.0f, 0);
+    RegisterFloat_RopeMode(&avatar->tuning, &RopeRetrieveRate, "RopeRetrieveRate", 3.0f, 0.0f, 5.0f, 0);
     RegisterVector(&avatar->tuning, &RopeGrabPos, "RopeGrabPos", 0, 0.0f, 0.7f, 0.0f, -1.5f, 0.0f, -0.5f, 1.5f, 2.0f, 1.5f);
-    RegisterFloat(&avatar->tuning, &RopeGrabRadius, "RopeGrabRadius", 0.2f, 0.0f, 1.0f, 0);
+    RegisterFloat_RopeMode(&avatar->tuning, &RopeGrabRadius, "RopeGrabRadius", 0.2f, 0.0f, 1.0f, 0);
     RegisterVector(&avatar->tuning, &RopeFootPos, "RopeFootPos", 0, 0.0f, 0.0f, 0.0f, -1.5f, 0.0f, -0.5f, 1.5f, 2.0f, 1.5f);
-    RegisterFloat(&avatar->tuning, &RopeMaxHeadingRate, "RopeMaxHeadingRate", 3.0f, 0.0f, 5.0f, 0);
-    RegisterFloat(&avatar->tuning, &RopeMaxAscentRate, "RopeMaxAscentRate", 1.0f, 0.0f, 5.0f, 0);
-    RegisterFloat(&avatar->tuning, &RopeMaxDescentRate, "RopeMaxDescentRate", 2.5f, 0.0f, 5.0f, 0);
-    RegisterFloat(&avatar->tuning, &RopeSlipperyMaxAscentRate, "RopeSlipperyMaxAscentRate", -0.2f, -5.0f, 5.0f, 0);
-    RegisterFloat(&avatar->tuning, &RopeSlipperySlipRate, "RopeSlipperySlipRate", 1.0f, 0.0f, 5.0f, 0);
-    RegisterFloat(&avatar->tuning, &RopeSlipperyMaxDescentRate, "RopeSlipperyMaxDescentRate", 2.5f, 0.0f, 5.0f, 0);
-    RegisterFloat(&avatar->tuning, &RopeTargetSnapAngle, "RopeTargetSnapAngle", 0.2f, 0.0f, kHalfPI, 0);
+    RegisterFloat_RopeMode(&avatar->tuning, &RopeMaxHeadingRate, "RopeMaxHeadingRate", 3.0f, 0.0f, 5.0f, 0);
+    RegisterFloat_RopeMode(&avatar->tuning, &RopeMaxAscentRate, "RopeMaxAscentRate", 1.0f, 0.0f, 5.0f, 0);
+    RegisterFloat_RopeMode(&avatar->tuning, &RopeMaxDescentRate, "RopeMaxDescentRate", 2.5f, 0.0f, 5.0f, 0);
+    RegisterFloat_RopeMode(&avatar->tuning, &RopeSlipperyMaxAscentRate, "RopeSlipperyMaxAscentRate", -0.2f, -5.0f, 5.0f, 0);
+    RegisterFloat_RopeMode(&avatar->tuning, &RopeSlipperySlipRate, "RopeSlipperySlipRate", 1.0f, 0.0f, 5.0f, 0);
+    RegisterFloat_RopeMode(&avatar->tuning, &RopeSlipperyMaxDescentRate, "RopeSlipperyMaxDescentRate", 2.5f, 0.0f, 5.0f, 0);
+    RegisterFloat_RopeMode(&avatar->tuning, &RopeTargetSnapAngle, "RopeTargetSnapAngle", 0.2f, 0.0f, kHalfPI, 0);
     sound = 0;
     state.AvatarRopeState::Init();
 }
@@ -307,7 +296,7 @@ void AvatarModeRope__AfterSteps(AvatarModeRope* self)
         S32* sound = &self->sound;
         SfxLoop__Stop(sound);
         CAvatar* avatar = self->avatar;
-        PlaySound("rope_creaks", &avatar->CActor::pos, &avatar->vel, sound);
+        PlaySound_RopeMode("rope_creaks", &avatar->CActor::pos, &avatar->vel, sound);
     }
     self->swingState = swing;
 }
@@ -434,17 +423,10 @@ int AvatarModeRope__ResolveContact(AvatarModeRope* self, CActor* other, Contact*
     return kContactResolved;
 }
 
-static inline bool WearsGuise(AvatarInventory* inventory)
-{
-    bool wears = true;
-    if (!inventory->guise) wears = false;
-    return wears;
-}
-
 // Pulls in a rope, unless the avatar wears a guise or has just let go of this rope.
 int AvatarModeRope__TryRetrieve(AvatarModeRope* self, CRope* rope)
 {
-    if (WearsGuise(self->avatar->inventory)) return 0;
+    if (WearsAnyGuise(self->avatar->inventory)) return 0;
     if (rope == self->lastRope && self->regrabDelay != 0.0f) return 0;
     return AvatarModeRope__Retrieve(self, rope);
 }
@@ -454,7 +436,7 @@ static inline void Creak(AvatarModeRope* self)
     if (!Sound__IsHandlePlaying(self->sound)) {
         S32* sound = &self->sound;
         SfxLoop__Stop(sound);
-        PlaySound("rope_creaks", &self->avatar->CActor::pos, &self->avatar->vel, sound);
+        PlaySound_RopeMode("rope_creaks", &self->avatar->CActor::pos, &self->avatar->vel, sound);
     }
 }
 
@@ -823,7 +805,7 @@ void AvatarRopeState::Begin()
     jumpingOff = 0;
     gear = ROPE_GEAR_IDLE;
     avatar->tripFlags &= ~4;
-    PlaySoundAt("grab_object", avatar, 0);
+    PlaySoundAt_RopeMode("grab_object", avatar, 0);
 }
 
 void AvatarRopeState::Think() { AvatarRopeState__Swing(this); }

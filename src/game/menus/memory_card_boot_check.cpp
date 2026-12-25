@@ -4,23 +4,9 @@
 #include "game/menu.h"
 #include "game/save.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 typedef MemoryCardMenu::Action CardAction;
-
-// MemoryCardMenu with the argument of slot 111, which the implementation ignores.
-struct CardErrorMenu : MenuItem {
-    virtual void v101();
-    virtual void v102();
-    virtual void v103();
-    virtual void v104();
-    virtual void v105();
-    virtual void v106();
-    virtual void v107();
-    virtual void v108();
-    virtual void v109();
-    virtual void v110();
-    virtual void ShowFormatError(int error);    // slot 111
-};
 
 // Blocks on the card that a save into the slot needs.
 static inline int BlocksOfSlot(int slot) { return SaveGame__GetSlotBlocks(gGame->saveGame, slot); }

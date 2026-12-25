@@ -5,9 +5,11 @@
 #include "game/functor.h"
 #include "game/query.h"
 
+#ifndef WHOLE_UNIT      // there they are in game/inline/functor.h
 template <class T> void FunctorA<T>::Call() { (owner->*fn)(); }
 
 template <class T> void FunctorB<T>::Call() { (owner->*fn)(); }
+#endif
 
 template <class T> void EventFunctor<T>::Call()
 {

@@ -6,6 +6,7 @@
 #include "game/avatar_modes.h"
 #include "game/query.h"
 #include "game/simple.h"
+#include "game/inline/helpers.h"
 
 // Volumes of the sounds on one surface type.
 struct SurfaceVolumes {
@@ -63,15 +64,15 @@ struct RayResult {
     RayResult(MarkPool* p) { pool = p; vtable = PooledListChunk__vtable; items = 0; }
 };
 SIZE_CHECK(RayResult, 0x18);
-static inline PooledListChunk* NewResult(MarkPool* p)
+static inline PooledListChunk* NewResult_RoamGround(MarkPool* p)
 {
     if (p) return (PooledListChunk*)new (p) RayResult(p);
     return (PooledListChunk*)new RayResult(p);
 }
-static inline PooledListChunk* Find(CCollisionMgr* world, CStageEntity* query)
+static inline PooledListChunk* Find_RoamGround(CCollisionMgr* world, CStageEntity* query)
 {
     MarkPool* p = &world->pool;
-    PooledListChunk* list = NewResult(p);
+    PooledListChunk* list = NewResult_RoamGround(p);
     if (!list) return 0;
     world->Cast(list, p, query);
     if (!list->items) {
@@ -82,10 +83,10 @@ static inline PooledListChunk* Find(CCollisionMgr* world, CStageEntity* query)
 }
 
 static inline U32 ClassOf(const CStageEntity* entity) { return entity->type.value; }
-static inline bool IsKind(const CStageEntity* entity, const TypeId* id) { return (ClassOf(entity) & id->mask) == id->value; }
+static inline bool IsKind_RoamGround(const CStageEntity* entity, const TypeId* id) { return (ClassOf(entity) & id->mask) == id->value; }
 // Two forms of the test for a protagonist, one for each search.
 struct TestByMask {
-    static bool Is(const CStageEntity* entity, const TypeId* id) { return IsKind(entity, id); }
+    static bool Is(const CStageEntity* entity, const TypeId* id) { return IsKind_RoamGround(entity, id); }
 };
 struct TestById {
     static bool Is(const CStageEntity* entity, const TypeId* id) { return id->Is(entity->type.value); }
@@ -95,7 +96,6 @@ static inline TriangleHit* BestTriangle(RayMeshPair* pair)
     if (!pair->best.triangle) return 0;
     return &pair->best;
 }
-static inline Vec3f Opposite(const Vec3f& v) { return -v; }
 
 // 0 if nothing was hit.
 template <class Test> static inline int Fill(RayHit& hit, RayShape& ray, PooledListChunk* list, Test)
@@ -146,7 +146,7 @@ template <class Test> static inline int Fill(RayHit& hit, RayShape& ray, PooledL
     case kPairRayObb:
         hit.pos = ((RayObbPair*)pair)->pos;
         hit.normal = ((RayObbPair*)pair)->normal;
-        if (IsKind(hit.entity, kClass_Static)) {
+        if (IsKind_RoamGround(hit.entity, kClass_Static)) {
             StaticBox* box = (StaticBox*)(ObbShape*)((RayObbPair*)pair)->box;
             hit.actor = 0;
             hit.material = box->material;
@@ -173,8 +173,8 @@ template <class Test> static inline int Fill(RayHit& hit, RayShape& ray, PooledL
     }
     return 1;
 }
-static inline int Cast(CQueryLine& query, RayHit& hit) { return Fill(hit, query.GetRay(), Find(gCollision, &query), TestById()); }
-static inline int Cast(CQueryXZ& query, RayHit& hit) { return Fill(hit, query.GetRay(), Find(gCollision, &query), TestByMask()); }
+static inline int Cast_RoamGround(CQueryLine& query, RayHit& hit) { return Fill(hit, query.GetRay(), Find_RoamGround(gCollision, &query), TestById()); }
+static inline int Cast_RoamGround(CQueryXZ& query, RayHit& hit) { return Fill(hit, query.GetRay(), Find_RoamGround(gCollision, &query), TestByMask()); }
 
 extern "C" {
 // Searches the ground around a point with one downward segment for each sample direction, from `above` over the point to `below`
@@ -197,7 +197,7 @@ int AvatarModeRoam__FindGround(AvatarModeRoam* self, Vec3f* pos, float above, fl
     for (int i = 0; i < NumSamples(self->tuning); i++) {
         query.GetRay().Start().x = self->tuning.form->SurfaceSampleRadius * self->sampleDirections[i].y + pos->x;
         query.GetRay().Start().z = self->tuning.form->SurfaceSampleRadius * self->sampleDirections[i].x + pos->z;
-        if (Cast(query, hit) && !(hit.t >= out->t)) *out = hit;
+        if (Cast_RoamGround(query, hit) && !(hit.t >= out->t)) *out = hit;
     }
     int found = out->t <= 1.0f;
     return found;
@@ -222,7 +222,7 @@ void AvatarModeRoam__ComputeGroundHit(AvatarModeRoam* self)
         query.SetXZ(self->tuning.form->SurfaceSampleRadius * self->sampleDirections[i].y + self->avatar->CActor::pos.x,
             self->tuning.form->SurfaceSampleRadius * self->sampleDirections[i].x + self->avatar->CActor::pos.z);
         gCollision->pool.Rewind();
-        if (Cast(query, hit) && !(hit.pos.y <= best.pos.y)) best = hit;
+        if (Cast_RoamGround(query, hit) && !(hit.pos.y <= best.pos.y)) best = hit;
     }
     SetGroundHit(self->avatar, &best);
 }

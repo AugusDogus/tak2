@@ -9,6 +9,8 @@
 #include "game/query.h"
 #include "game/water.h"
 #include "game/world.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 // AvatarModeSwim::buoyancy, how the avatar is held at its depth.
 enum SwimBuoyancy {
@@ -29,9 +31,6 @@ enum {
     WATER_EFFECT_SOFT = 1,
     WATER_EFFECT_SPLASH = 2
 };
-
-// Sent when a setting has changed; the modes and states then get TuningChanged.
-enum { kEventSettingsChanged = EVENT_TO_AVATARS | 0x10 };
 
 enum { ITEM_NOT_IN_WATER = 0x80 };  // AvatarItemDef::flags: put away when the avatar starts to swim
 
@@ -70,11 +69,9 @@ extern "C" {
 int WaterMgr_CastSegment(CWaterMgr* water, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegment");
 // Returns the number of the pool, or WATER_NONE.
 int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, WaterHit* hit, Vec3f* flow) asm("Water__CastSegmentPools");
-void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
+void RegisterFloat_SwimMode(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
 }
-
-static inline int Cast(CQueryXZ& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // Is the water at pos deep enough? The ground is searched from pos down, or from the height 20 down if nothing is below pos, and the
 // ceiling from pos up.
@@ -109,7 +106,7 @@ int AvatarModeSwim::AcceptsStart(Vec3f* pos, float heading)
 }
 
 // Puts the avatar where its feet are.
-static inline void PlaceAtFeet(CAvatar* avatar)
+static inline void PlaceAtFeet_SwimMode(CAvatar* avatar)
 {
     avatar->CActor::pos = avatar->feet - avatar->feetOffset * avatar->rot;
 }
@@ -124,7 +121,7 @@ void AvatarModeSwim::Place(Vec3f* pos, float heading)
     F32 height;
     avatar->waterHeight->Get(&height);
     avatar->feet.Set(pos->x, height - tuning.depths->NeutralSurfaceDepth, pos->z);
-    PlaceAtFeet(avatar);
+    PlaceAtFeet_SwimMode(avatar);
     ZeroVec(avatar->vel);
     ZeroVec(avatar->angVel);
     Vec3f& a = anchor;
@@ -374,7 +371,7 @@ void AvatarModeSwim__Step(AvatarModeSwim* self, float dt)
     }
     self->avatar->feet = self->oldFeet + step;
     AddY(self->avatar->feet, self->levelChange);
-    PlaceAtFeet(self->avatar);
+    PlaceAtFeet_SwimMode(self->avatar);
 }
 
 // End of a time step: finds the surface again. Out of the water it is taken to be as far above the feet as before (at least
@@ -431,13 +428,7 @@ void AvatarModeSwim__ComputeWater(AvatarModeSwim* self)
     self->avatar->waterFlow->Set(&flow);
 }
 
-static inline RayShape& Self(RayShape& ray) { return ray; }
-static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(Self(query.GetRay()), gCollision->Find(&query)); }
-static inline void SetSegment(RayShape& ray, const Vec3f& a, const Vec3f& b)
-{
-    ray.Start() = a;
-    ray.Dir() = b - a;
-}
+static inline int Cast_SwimMode(CQueryLine& query, RayHit& hit) { return hit.Fill(Self(query.GetRay()), gCollision->Find(&query)); }
 
 // Finds the water surface above or below pos, whichever is nearer: from pos down to the floor, then from pos up to the ceiling.
 // Returns 0 if there is none. With flow it also reads the current, which is painted into the colors of the ground: the color of the
@@ -478,7 +469,7 @@ int Water__FindSurfaceNear(Vec3f* pos, F32* height, S32* pool, Vec3f* flow, floa
             query.includeMask = kLayerTerrain;
             query.GetRay().SetMode(RayShape::kNearest);
             RayHit ground;
-            if (Cast(query, ground) && ground.hasColor) *flow = ground.color * -0.2f;
+            if (Cast_SwimMode(query, ground) && ground.hasColor) *flow = ground.color * -0.2f;
         }
     }
     return found;
@@ -624,45 +615,45 @@ extern "C" {
 // Registers the settings with their defaults and ranges, and selects the sets of the avatar without a power.
 void AvatarSwimTuning__Register(AvatarSwimTuning* self, AvatarTuning* tuning)
 {
-    RegisterFloat(tuning, &self->swim.WadeEnterDepth, "WadeEnterDepth", 0.7f, -2.0f, 2.0f, 0);
-    RegisterFloat(tuning, &self->swim.WadeExitDepth, "WadeExitDepth", 0.6f, -2.0f, 2.0f, 0);
-    RegisterFloat(tuning, &self->swim.NeutralSurfaceDepth, "NeutralSurfaceDepth", 0.5f, -2.0f, 2.0f, 1);
-    RegisterFloat(tuning, &self->swim.BobThreshold, "BobThreshold", 0.7f, 0.0f, 2.0f, 1);
-    RegisterFloat(tuning, &self->swim.SurfaceThreshold, "SurfaceThreshold", 1.0f, 0.0f, 5.0f, 1);
-    RegisterFloat(tuning, &self->swim.NaturalFrequency, "SwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
-    RegisterFloat(tuning, &self->swim.DampingFactor, "SwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
-    RegisterFloat(tuning, &self->swim.TimeConstant, "SwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
-    RegisterFloat(tuning, &self->swim.SubmergedLateralDrag, "SwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
-    RegisterFloat(tuning, &self->swim.CurrentViscosity, "SwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
-    RegisterFloat(tuning, &self->juju.WadeEnterDepth, "JujuWadeEnterDepth", 0.7f, 0.0f, 2.0f, 0);
-    RegisterFloat(tuning, &self->juju.WadeExitDepth, "JujuWadeExitDepth", 0.6f, 0.0f, 2.0f, 0);
-    RegisterFloat(tuning, &self->juju.NeutralSurfaceDepth, "JujuNeutralSurfaceDepth", 0.5f, 0.0f, 2.0f, 1);
-    RegisterFloat(tuning, &self->juju.BobThreshold, "JujuBobThreshold", 0.7f, 0.0f, 2.0f, 1);
-    RegisterFloat(tuning, &self->juju.SurfaceThreshold, "JujuSurfaceThreshold", 1.0f, 0.0f, 5.0f, 1);
-    RegisterFloat(tuning, &self->juju.NaturalFrequency, "JujuSwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
-    RegisterFloat(tuning, &self->juju.DampingFactor, "JujuSwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
-    RegisterFloat(tuning, &self->juju.TimeConstant, "JujuSwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
-    RegisterFloat(tuning, &self->juju.SubmergedLateralDrag, "JujuSwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
-    RegisterFloat(tuning, &self->juju.CurrentViscosity, "JujuSwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
-    RegisterFloat(tuning, &self->swimLimits.MaxTurnRate, "SwimMaxTurnRate", 3.5f, 0.0f, 10.0f, 0);
-    RegisterFloat(tuning, &self->swimLimits.MaxPitchRate, "SwimMaxPitchRate", 1.0f, 0.0f, 10.0f, 0);
-    RegisterFloat(tuning, &self->swimLimits.MaxPitch, "SwimMaxPitch", 0.7f, 0.0f, 1.57f, 0);
-    RegisterFloat(tuning, &self->swimLimits.MinDragVelocity, "SwimMinDragVelocity", 10.0f, 0.0f, 30.0f, 1);
-    RegisterFloat(tuning, &self->fishLimits.MaxTurnRate, "SwimFishMaxTurnRate", 2.5f, 0.0f, 10.0f, 0);
-    RegisterFloat(tuning, &self->fishLimits.MaxPitchRate, "SwimFishMaxPitchRate", 1.9f, 0.0f, 10.0f, 0);
-    RegisterFloat(tuning, &self->fishLimits.MaxPitch, "SwimFishMaxPitch", 1.57f, 0.0f, 1.57f, 0);
-    RegisterFloat(tuning, &self->fishLimits.MinDragVelocity, "SwimFishMinDragVelocity", 1000.0f, 0.0f, 3000.0f, 1);
-    RegisterFloat(tuning, &self->frog.WadeEnterDepth, "FrogWadeEnterDepth", 0.7f, -2.0f, 2.0f, 0);
-    RegisterFloat(tuning, &self->frog.WadeExitDepth, "FrogWadeExitDepth", 0.6f, -2.0f, 2.0f, 0);
-    RegisterFloat(tuning, &self->frog.NeutralSurfaceDepth, "FrogNeutralSurfaceDepth", 0.5f, -2.0f, 2.0f, 1);
-    RegisterFloat(tuning, &self->frog.BobThreshold, "FrogBobThreshold", 0.7f, -2.0f, 2.0f, 1);
-    RegisterFloat(tuning, &self->frog.SurfaceThreshold, "FrogSurfaceThreshold", 1.0f, -5.0f, 5.0f, 1);
-    RegisterFloat(tuning, &self->frog.NaturalFrequency, "FrogSwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
-    RegisterFloat(tuning, &self->frog.DampingFactor, "FrogSwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
-    RegisterFloat(tuning, &self->frog.TimeConstant, "FrogSwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
-    RegisterFloat(tuning, &self->frog.SubmergedLateralDrag, "FrogSwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
-    RegisterFloat(tuning, &self->frog.CurrentViscosity, "FrogSwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
-    RegisterFloat(tuning, &self->SwimSubmergeThresholdVelociy, "SwimSubmergeThresholdVelociy", 6.0f, 0.0f, 20.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->swim.WadeEnterDepth, "WadeEnterDepth", 0.7f, -2.0f, 2.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->swim.WadeExitDepth, "WadeExitDepth", 0.6f, -2.0f, 2.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->swim.NeutralSurfaceDepth, "NeutralSurfaceDepth", 0.5f, -2.0f, 2.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->swim.BobThreshold, "BobThreshold", 0.7f, 0.0f, 2.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->swim.SurfaceThreshold, "SurfaceThreshold", 1.0f, 0.0f, 5.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->swim.NaturalFrequency, "SwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->swim.DampingFactor, "SwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->swim.TimeConstant, "SwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->swim.SubmergedLateralDrag, "SwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->swim.CurrentViscosity, "SwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->juju.WadeEnterDepth, "JujuWadeEnterDepth", 0.7f, 0.0f, 2.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->juju.WadeExitDepth, "JujuWadeExitDepth", 0.6f, 0.0f, 2.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->juju.NeutralSurfaceDepth, "JujuNeutralSurfaceDepth", 0.5f, 0.0f, 2.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->juju.BobThreshold, "JujuBobThreshold", 0.7f, 0.0f, 2.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->juju.SurfaceThreshold, "JujuSurfaceThreshold", 1.0f, 0.0f, 5.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->juju.NaturalFrequency, "JujuSwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->juju.DampingFactor, "JujuSwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->juju.TimeConstant, "JujuSwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->juju.SubmergedLateralDrag, "JujuSwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->juju.CurrentViscosity, "JujuSwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->swimLimits.MaxTurnRate, "SwimMaxTurnRate", 3.5f, 0.0f, 10.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->swimLimits.MaxPitchRate, "SwimMaxPitchRate", 1.0f, 0.0f, 10.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->swimLimits.MaxPitch, "SwimMaxPitch", 0.7f, 0.0f, 1.57f, 0);
+    RegisterFloat_SwimMode(tuning, &self->swimLimits.MinDragVelocity, "SwimMinDragVelocity", 10.0f, 0.0f, 30.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->fishLimits.MaxTurnRate, "SwimFishMaxTurnRate", 2.5f, 0.0f, 10.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->fishLimits.MaxPitchRate, "SwimFishMaxPitchRate", 1.9f, 0.0f, 10.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->fishLimits.MaxPitch, "SwimFishMaxPitch", 1.57f, 0.0f, 1.57f, 0);
+    RegisterFloat_SwimMode(tuning, &self->fishLimits.MinDragVelocity, "SwimFishMinDragVelocity", 1000.0f, 0.0f, 3000.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->frog.WadeEnterDepth, "FrogWadeEnterDepth", 0.7f, -2.0f, 2.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->frog.WadeExitDepth, "FrogWadeExitDepth", 0.6f, -2.0f, 2.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->frog.NeutralSurfaceDepth, "FrogNeutralSurfaceDepth", 0.5f, -2.0f, 2.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->frog.BobThreshold, "FrogBobThreshold", 0.7f, -2.0f, 2.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->frog.SurfaceThreshold, "FrogSurfaceThreshold", 1.0f, -5.0f, 5.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->frog.NaturalFrequency, "FrogSwimNaturalFrequency", 3.0f, 0.0f, 20.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->frog.DampingFactor, "FrogSwimDampingFactor", 0.7f, 0.0f, 3.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->frog.TimeConstant, "FrogSwimTimeConstant", 0.5f, 0.0f, 3.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->frog.SubmergedLateralDrag, "FrogSwimSubmergedLateralDrag", 4.0f, 0.0f, 10.0f, 1);
+    RegisterFloat_SwimMode(tuning, &self->frog.CurrentViscosity, "FrogSwimCurrentViscosity", 0.2f, 0.0f, 1.0f, 0);
+    RegisterFloat_SwimMode(tuning, &self->SwimSubmergeThresholdVelociy, "SwimSubmergeThresholdVelociy", 6.0f, 0.0f, 20.0f, 0);
     self->depths = &self->swim;
     self->limits = &self->swimLimits;
 }

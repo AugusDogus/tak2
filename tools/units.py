@@ -11,7 +11,7 @@ from typing import Dict, List, Tuple
 
 UNIT_DIR = "game/units"
 # -fno-weak puts vtables and inline functions in the middle of .rodata and .text, where the original has them.
-UNIT_CFLAGS = ["-O2", "-ffast-math", "-fno-weak", "-I include", "-I src"]
+UNIT_CFLAGS = ["-O2", "-ffast-math", "-fno-weak", "-DWHOLE_UNIT", "-I include", "-I src"]
 
 
 def game_sources(splits: Path) -> List[str]:

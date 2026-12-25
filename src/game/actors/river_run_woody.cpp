@@ -9,6 +9,7 @@
 #include "game/query.h"
 #include "game/script.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 // Animations of a Woody.
 enum {
@@ -77,9 +78,7 @@ void CRiverRunWoody::Move(F32 dt)
     body.Step(dt);
 }
 
-static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
-
-static inline void SetSegment(RayShape& ray, const Vec3f& from, const Vec3f& to)
+static inline void SetSegment_RiverRunWoody(RayShape& ray, const Vec3f& from, const Vec3f& to)
 {
     ray.Start() = from;
     ray.Dir() = to - from;
@@ -100,7 +99,7 @@ void CRiverRunWoody::EndStep(F32)
     dir.Normalize();
     Vec3f from = body.position - dir;
     Vec3f to = CActor::pos;
-    SetSegment(query.ray, from, to);
+    SetSegment_RiverRunWoody(query.ray, from, to);
     query.includeMask = kLayerTerrain;
     query.GetRay().SetMode(RayShape::kNearest);
     SetY(hit.pos, -10000.0f);

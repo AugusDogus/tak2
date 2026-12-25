@@ -10,11 +10,13 @@
 #include "game/variables.h"
 #include "game/vtab.h"
 #include "game/world.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 extern const U32 kObbObbSpheres;                  // ObbObbPair::done: the spheres were compared
 
-void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
+void SendEvent_AvatarUpdate(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 void* FindEmitter(U32 id) asm("Attacher__GetEmitter");
 void ShowEmitter(U32 id, int show) asm("Attacher__SetEnabled");
 int SetSoundVolume(int sound, float volume) asm("Sound__SetHandleVolume");
@@ -32,7 +34,6 @@ struct AvatarModeTable {
     AvatarMode* Get(int i) { return all[i]; }
 };
 
-static inline int Level() { return gWorld->setup->level; }
 static inline bool IsNonZero(float f) { return __builtin_fabsf(f) >= 1e-7f; }
 static inline FollowCamera* GetFollowCamera(CCameraMgr* mgr) { return (FollowCamera*)CameraStack__Find(&mgr->stack, kFollowCam); }
 
@@ -332,7 +333,7 @@ void CAvatar__SetSafePlaceHere(CAvatar* self)
     self->safeYaw[0] = self->yaw;
     switch (Level()) {
     case LEVEL_ST2RAA: case LEVEL_ST2RWA: case LEVEL_ST2RAB: case LEVEL_ST2RWB: case LEVEL_ST2RWC: case LEVEL_ST2RR3: case LEVEL_HOLOJON:
-        SendEvent(&gEvents, EVENT_TO_ACTORS | 0x5D, &self->pos, self, 0);
+        SendEvent_AvatarUpdate(&gEvents, EVENT_TO_ACTORS | 0x5D, &self->pos, self, 0);
     }
 }
 
@@ -344,7 +345,7 @@ void CAvatar__SetSafePlace(CAvatar* self, Vec3f pos, float heading)
     self->safeYaw[0] = heading;
     switch (Level()) {
     case LEVEL_ST2RAA: case LEVEL_ST2RWA: case LEVEL_ST2RAB: case LEVEL_ST2RWB: case LEVEL_ST2RWC: case LEVEL_ST2RR3: case LEVEL_HOLOJON:
-        SendEvent(&gEvents, EVENT_TO_ACTORS | 0x5D, &pos, self, 0);
+        SendEvent_AvatarUpdate(&gEvents, EVENT_TO_ACTORS | 0x5D, &pos, self, 0);
     }
 }
 
@@ -430,7 +431,7 @@ void CAvatar__FadePowerSound(CAvatar* self, int on)
 }
 }
 
-static inline int HasGuise(const AvatarInventory* inventory)
+static inline int HasGuise_AvatarUpdate(const AvatarInventory* inventory)
 {
     int has = 1;
     if (inventory->guise == 0) has = 0;
@@ -445,7 +446,6 @@ static inline bool IsNotZero(float f)
 static inline AvatarMode* ModeOf(CAvatar* self, int i) { return ((AvatarModeTable*)self->modes)->Get(i); }
 static inline float MoveCost(const AvatarTuning& tuning) { return tuning.jujuMoveCostPerSecond; }
 static inline float ReplenishAmount(const AvatarTuning& tuning) { return tuning.jujuReplenishAmountPerSecond; }
-static inline void SwitchCamera(CCameraMgr* mgr, int type) { if (mgr->stack.SetCurrent(type)) mgr->BlendFromHere(); }
 
 // Updates the juju power and its displays, chooses the mode, changes the camera if the mode or a script asked for it,
 // collects the pickups near the avatar and lets the state read the pad.
@@ -470,7 +470,7 @@ void CAvatar::PreUpdate()
             CAvatar__FadePowerSound(this, 0);
         }
     } else {
-        if (!HasGuise(inventory) || inventory->guise == AVATAR_ITEM_LOK || inventory->guise == AVATAR_ITEM_JIBOLBA
+        if (!HasGuise_AvatarUpdate(inventory) || inventory->guise == AVATAR_ITEM_LOK || inventory->guise == AVATAR_ITEM_JIBOLBA
             || inventory->guise == AVATAR_ITEM_DEAD_JUJU)
             AvatarInventory__AddJuju(inventory, 0, ReplenishAmount(tuning) * gTime.dt);
         if (powerEffect) Emitter__Deactivate((U32)FindEmitter((U32)powerEffect));
@@ -519,7 +519,7 @@ void CAvatar::PreUpdate()
             } else {
                 // The receivers may change it, 0 for nothing to look at.
                 CActor* other = ((LinkCamera*)CameraStack__Find(&gCameraMgr->stack, kLinkCam))->other;
-                SendEvent(&gEvents, EVENT_TO_ACTORS | 0x3, &other, this, 0);
+                SendEvent_AvatarUpdate(&gEvents, EVENT_TO_ACTORS | 0x3, &other, this, 0);
                 if (other) next = kLinkCam;
             }
             break;
@@ -531,7 +531,7 @@ void CAvatar::PreUpdate()
             FindNearestEvent event;
             event.pos = pos;
             event.found = 0;
-            SendEvent(&gEvents, EVENT_TO_ACTORS | 0x4, &event, this, 0);
+            SendEvent_AvatarUpdate(&gEvents, EVENT_TO_ACTORS | 0x4, &event, this, 0);
             LinkCamera__SetTargets((LinkCamera*)CameraStack__Find(&gCameraMgr->stack, kLinkCam), this, event.found, 0);
         }
         if (next != -1) SwitchCamera(gCameraMgr, next);
@@ -604,8 +604,6 @@ static inline void UpdateHeadScale(CAvatar* self)
         self->headScaleSpeed = 0.0f;
     }
 }
-
-static inline int Cast(CQueryXZ& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // After the steps: size of the head, health shown by the texture of the feathers, end of the time without collision
 // with an actor, the place of the carried actor, light from the ground, and the point before the camera.

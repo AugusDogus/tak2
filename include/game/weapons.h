@@ -24,6 +24,47 @@ enum {
     kWeaponNone = 0x6A              // the empty slot of an inventory, also the number of slots
 };
 
+// WeaponDef::type of the weapons that code treats in a special way; more in game/enemy.h and game/devices.h.
+enum {
+    kWeaponAcorn = 0x06,            // thrown by a squirrel, hurts no enemy but the shaman
+    kWeaponShamanFire = 0x1A,       // its model is null.dbl
+    kWeaponMagicSphere = 0x35,
+    kWeaponEgg = 0x36,              // the enemies' code also uses it for every blast
+    kWeaponCannonSmall = 0x3B       // of a power cannon
+};
+
+// Where the holder has the weapon: the bone that Weapon__GetBone looks up.
+enum WeaponPart {
+    kPartHandLeft = 0,
+    kPartHandRight = 1,
+    kPartMouth = 2,
+    kPartEyeball = 3,
+    kPartMain = 4,
+    kPartCannon = 5,
+    kPartNamed = 6,             // the bone named in the weapon
+    kPartRattle = 7,
+    kPartHead = 8,
+    kPartBarrel = 9,
+    kPartPelvis = 10,
+    kPartStaff = 11,
+    kPartClub = 12,
+    kPartJaw = 13,
+    kPartBlowgun = 14,
+    kPartThwark = 15,
+    kPartHandRight2 = 16,
+    kPartBicepLeft = 17,
+    kPartClub1 = 18,
+    kPartFootRight = 19,
+    kPartFootLeft = 20,
+    kPartNeck3 = 21,
+    kPartNeck6 = 22,
+    kPartTail1 = 23,
+    kPartTentacle = 25,
+    kPartWeapon = 26,
+    kPartTongue = 27,
+    kPartDreamshaker = 28
+};
+
 // What WeaponDef::GetKind returns, and WeaponRecord::kind.
 enum WeaponKind {
     kWeaponMelee = 0,

@@ -3,10 +3,9 @@
 #include "game/light.h"
 #include "game/variables.h"
 #include "math/color.h"
+#include "game/inline/placement_new.h"
 
 enum { kWorldLights = 5 };
-
-inline void* operator new(unsigned, void* p) { return p; }
 
 // The arrays of WorldLighting whose elements have constructors.
 struct LightArrays {

@@ -8,19 +8,10 @@
 #include "game/simple.h"
 #include "game/world.h"
 #include "math/geom.h"
-
-// AvatarRoamTrampoline::step at the start.
-enum {
-    STEP_NONE = 0,
-    STEP_BOUNCE = 1,
-    STEP_LAUNCH = 2,                    // gets ready to be thrown by a catapult
-    STEP_LEAVE_A = 3,                   // leaves the pad turned by -45 degrees
-    STEP_LEAVE_B = 4                    // by 45 degrees
-};
+#include "game/inline/avatar_helpers.h"
 
 // Animations of the avatar.
 enum {
-    ANIM_STAND = 0x100,
     ANIM_LAUNCH = 0x4600,
     ANIM_LEAVE_A = 0x4700,
     ANIM_LEAVE_B = 0x4701
@@ -33,12 +24,6 @@ AvatarRoamTrampoline::AvatarRoamTrampoline(CAvatar* avatar, AvatarModeRoam* mode
     savedCameraHeight = 0.5f;
 }
 
-static inline int WearsGuise(AvatarInventory* inventory)
-{
-    int wears = 1;
-    if (inventory->guise == 0) wears = 0;
-    return wears;
-}
 static inline CSimple* Pad(AvatarRoamTrampoline* self) { return (CSimple*)(CActor*)self->pad; }
 
 // Any guise ends. In a catapult the follow camera is reset to look the way it did, but at least 30 degrees off the heading of the

@@ -8,6 +8,7 @@
 #include "game/level.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 extern template struct FunctorA<AvatarArenaUpdraft>;
 extern template struct FunctorB<AvatarArenaUpdraft>;
@@ -41,8 +42,6 @@ void AvatarArenaUpdraft__ThrustOn(AvatarArenaUpdraft* self) { self->thrust = sel
 // Input 4 released.
 void AvatarArenaUpdraft__ThrustOff(AvatarArenaUpdraft* self) { self->thrust = 0.0f; }
 }
-
-static inline void Bind(AvatarInputMap& map, int input, int event, Functor* handler) { map.handlers[input][event] = handler; }
 
 // Registers a setting of the avatar with its default and its range.
 #define SETTING(name, value, lo, hi, flag) \
@@ -155,14 +154,6 @@ void AvatarArenaUpdraft::TuningChanged()
     cushionSlope = -FanUpdraftBottomSpeed / FanUpdraftCushionHeight;
 }
 
-static inline void SetPitch(AvatarModeUpdraft* mode, float pitch, float timeConstant)
-{
-    mode->pitchTo.byAngle = 1;
-    if (pitch < -kHalfPI) mode->pitchTo.want = -kHalfPI;
-    else if (pitch > kHalfPI) mode->pitchTo.want = kHalfPI;
-    else mode->pitchTo.want = pitch;
-    mode->pitchTo.timeConstant = timeConstant;
-}
 static inline void SetBank(AvatarModeUpdraft* mode, float bank, float timeConstant)
 {
     mode->bankTo.byAngle = 1;
@@ -180,24 +171,14 @@ static inline void SetVelocity(AvatarModeUpdraft* mode, const Vec3f& velocity)
     mode->fixedVelocity = 1;
     mode->velocity = velocity;
 }
-static inline void SetSpeed(AvatarModeUpdraft* mode, float speed, float timeConstant)
-{
-    mode->speed = speed;
-    mode->speedTimeConstant = timeConstant;
-}
-static inline void SetClimb(AvatarModeUpdraft* mode, float climb, float timeConstant)
-{
-    mode->climb = climb;
-    mode->climbTimeConstant = timeConstant;
-}
-static inline CCameraMgr* PlayerCamera(int player)
+static inline CCameraMgr* PlayerCamera_ArenaUpdraftState(int player)
 {
     // A sum of integers: with an index the compiler makes other code.
     int address = player * sizeof(CCameraMgr);
     address += (int)(CCameraMgr*)gCameraMgr;
     return (CCameraMgr*)address;
 }
-static inline int CanPay(AvatarInventory* inventory, float cost) { return AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU) >= cost; }
+static inline int CanPay_ArenaUpdraftState(AvatarInventory* inventory, float cost) { return AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU) >= cost; }
 
 // The stick: the avatar flies forward and to the side with 2 units per second, 4 while it pays with juju, and leans that way.
 // Outside the Wanderlands it stays at a height of 60 over a rectangle of 7.5 by 5.5 units.
@@ -205,7 +186,7 @@ extern "C" void AvatarArenaUpdraft__OnStick(AvatarArenaUpdraft* self, float x, f
 {
     float speed = 2.0f;
     if (AvatarInventory__WantsPower(self->avatar->inventory)) {
-        if (CanPay(self->avatar->inventory, self->avatar->tuning.jujuMoveCostPerSecond)) {
+        if (CanPay_ArenaUpdraftState(self->avatar->inventory, self->avatar->tuning.jujuMoveCostPerSecond)) {
             speed = 4.0f;
             AvatarInventory__PayJuju(self->avatar->inventory, 0, self->avatar->tuning.jujuMoveCostPerSecond * gTime.dt);
         }
@@ -237,7 +218,7 @@ void AvatarArenaUpdraft::Begin()
     }
     thrust = ControllerMap__IsHeld((ControllerMap*)CAvatar__GetControllerMap(avatar), 0, 0) ? FanUpdraftForwardThrust : 0.0f;
     if (inWanderlands) {
-        PlayerCamera(avatar->playerIndex)->SetMode(kFlexibleCam);
+        PlayerCamera_ArenaUpdraftState(avatar->playerIndex)->SetMode(kFlexibleCam);
         SetYaw(mode, Rad(-90.0f), 0.001f);
     } else {
         avatar->tuning.Gravity = 0.0f;
@@ -270,7 +251,7 @@ void AvatarArenaUpdraft::BeginStep(F32 dt)
     if (inWanderlands) {
         SetClimb(mode, -18.0f, FanUpdraftTimeConstant);
         if (gCameraMgr[avatar->playerIndex].stack.CurrentId() != kFlexibleCam)
-            PlayerCamera(avatar->playerIndex)->SetMode(kFlexibleCam);
+            PlayerCamera_ArenaUpdraftState(avatar->playerIndex)->SetMode(kFlexibleCam);
     } else {
         SetClimb(mode, 0.0f, FanUpdraftTimeConstant);
     }

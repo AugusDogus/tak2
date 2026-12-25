@@ -2,8 +2,7 @@
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/engine.h"
-
-static inline ControllerMap* Pad(const AvatarInput* input) { return input->pad; }
+#include "game/inline/avatar_helpers.h"
 
 extern "C" {
 // Is the button of an input held?

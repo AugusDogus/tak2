@@ -22,12 +22,6 @@ struct BreakSound {
     F32 volume;
 };
 
-// WeaponDef::type of the missiles that are treated in a special way.
-enum {
-    kWeaponEgg = 0x36,
-    kWeaponCannonSmall = 0x3B           // of a power cannon; kWeaponCatapultStone is in game/devices.h
-};
-
 // CExploder::specialAttackType, what breaks it. The types without a name go by the animation of the avatar.
 enum {
     kSpecial3 = 3,              // an animation, or an area attack of kind 0x2D
@@ -45,7 +39,7 @@ int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, f
     asm("ParticleEffect__Spawn");
 int PlaySoundAt(const char* name, const Vec3f* pos, int, int) asm("Sound__Play3D");
 void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
-CSimple* CreateActor(const char* type, const char* model, const char*, const char*, const Vec3f& pos, int visibilitySet, float yaw)
+CSimple* CreateActor_ExploderBreak(const char* type, const char* model, const char*, const char*, const Vec3f& pos, int visibilitySet, float yaw)
     asm("Simple__CreateFromType");
 
 }
@@ -686,7 +680,7 @@ void CExploder__SpawnContents(CExploder* self)
             JITTER(at.x, at.x, -0.5f, 0.5f)
             JITTER(at.z, at.z, -0.5f, 0.5f)
             float yaw = Random__FloatRange(-3.0f, 3.0f);
-            CSimple* animal = CreateActor("ALCMY_Animal", "ALCMY_Animal", "", "", at, self->visibilitySet, yaw);
+            CSimple* animal = CreateActor_ExploderBreak("ALCMY_Animal", "ALCMY_Animal", "", "", at, self->visibilitySet, yaw);
             if (!animal) return;
             Vec3f scale;
             scale.x = Random__FloatRange(0.75f, 1.25f);
@@ -839,7 +833,7 @@ void CExploder__ScatterFeathers(CExploder* self, int count)
 // Creates a floater, or returns from the function.
 #define SPAWN_MODEL(model, pos, yaw)                                                                                     \
     {                                                                                                                    \
-        floater = CreateActor("River Floater", model, "", "", pos, -1, yaw);                                             \
+        floater = CreateActor_ExploderBreak("River Floater", model, "", "", pos, -1, yaw);                                             \
         if (!floater) return;                                                                                            \
         CRiverFloater__SetLifeTime((CRiverFloater*)floater, self->riverFloaterLifespan);                                                                \
         CRiverFloater__SetCollides((CRiverFloater*)floater, self->riverFloatersCollide);                                                                        \
@@ -986,3 +980,5 @@ int CExploder::SaveRestore(void* record, int save)
     CMover::SaveRestore((char*)record + CExploder__GetOwnSaveSize(this), save);
     return CExploder::GetSaveSize();
 }
+
+#undef RANDOM

@@ -1112,3 +1112,5 @@ int CutsceneCommand__ReadPath(CutsceneCommand* self)
 }
 
 }
+
+#undef READ_SWITCH

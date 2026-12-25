@@ -9,21 +9,21 @@
 #include "game/query.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 extern template struct LazyValue<AvatarModeFloat, RayHit>;
 extern template struct LazyValue<AvatarModeFloat, F32>;
 
 enum {
-    kNoSurface = 0xFF,          // RayHit::surface when nothing was hit
     kHitByWoody = 0x3F,         // kind of a hit: the spear of a woody on the river
-    ANIM_FLOAT = 0x4900,
     ANIM_CRASH = 0x5000,
     ANIM_WOODY_HIT = 0x5300
 };
 
 extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
-Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
+Path* FindPath_FloatMode(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 }
 
 __asm__(".set _vt.10FCB_Offset,FCB_Offset__vtable");     // the vtable is in another file
@@ -83,8 +83,6 @@ int AvatarModeFloat::WantsControl()
     if (surface.surface != kNoSurface && surface.hasColor && surface.shade < 1.0f) return 1;
     return 0;
 }
-
-static inline int Cast(CQueryXZ& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // Is there a river below the point? RayHit::hasColor is only set for a hit on a mesh, but it is read after every hit.
 int AvatarModeFloat::AcceptsStart(Vec3f* pos, float heading)
@@ -182,7 +180,7 @@ void AvatarModeFloat__ComputeRiverDistance(AvatarModeFloat* self)
     F32 distance = 0.0f;
     PathManager* paths = GetPathManager();
     if (paths) {
-        Path* river = FindPath(paths, "ATiki", PathManager::kAllGroups);
+        Path* river = FindPath_FloatMode(paths, "ATiki", PathManager::kAllGroups);
         if (river) {
             Path__SetMeasureHeight(river, 1);
             distance = river->GetNearestDistance(self->avatar->CActor::pos);
@@ -209,7 +207,7 @@ void AvatarModeFloat::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, i
 }
 
 static inline const Vec3f& Velocity(const AvatarModeFloat* mode) { return mode->body.velocity; }
-static inline int IsHard(const AvatarFloatTuning* tuning) { return tuning->HardSurface ? 1 : 0; }
+static inline int IsHard_FloatMode(const AvatarFloatTuning* tuning) { return tuning->HardSurface ? 1 : 0; }
 
 extern "C" {
 // What the mode itself does before a step of the body: nothing.
@@ -223,7 +221,7 @@ void AvatarModeFloat__Crash(AvatarModeFloat* self, int surface, const Vec3f* pos
     if (surface == CSurfaceTable__FindType(gSurfaces, "Feather", -1) || surface == CSurfaceTable__FindType(gSurfaces, "pickup", -1)) return;
     float strength = Min(Abs(Dot(normal, Velocity(self))) / self->tuning->MaxCrashDamageSpeed, 1.0f);
     int kick = 1;
-    if (!IsHard(self->tuning)) {
+    if (!IsHard_FloatMode(self->tuning)) {
         if (ts_GetCurrentScript((ts_Actor*)self->avatar->ts, TS_THREAD_ANIM) == ANIM_CRASH) return;
         const char* name = "Float_Crash";
         float damage = self->tuning->CrashDamage;

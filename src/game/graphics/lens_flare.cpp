@@ -10,6 +10,7 @@
 #include "game/inline/query_line.h"
 #include "game/variables.h"
 #include "math/geom.h"
+#include "game/inline/placement_new.h"
 
 enum {
     kFlareGroup = 0x44,                 // sprite groups
@@ -112,8 +113,6 @@ void LensFlareElement__HideEffect(LensFlareElement* self)
     self->colors[0].a = self->colors[1].a = self->colors[2].a = self->colors[3].a = 0;
     EffectHandle__Update(self->sprite, kFlareGroup, kFlarePriority, kFlareQuad, 0, 0, self->colors);
 }
-
-inline void* operator new(unsigned, void* p) { return p; }
 
 // Constructor.
 LensFlare* LensFlare__Construct(LensFlare* self)

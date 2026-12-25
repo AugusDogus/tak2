@@ -7,16 +7,13 @@
 #include "game/query.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 // Animations of the avatar.
 enum {
-    ANIM_GLIDE_START = 0x1D00,
-    ANIM_GLIDE = 0x5400
+    ANIM_GLIDE_START = 0x1D00
 };
-
-// A row and the columns of AvatarInputMap::handlers.
-enum { INPUT_A = 4 };
-enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 
 extern template struct FunctorA<AvatarUpdraftSquirrel>;
 extern template struct FunctorB<AvatarUpdraftSquirrel>;
@@ -25,7 +22,6 @@ extern "C" {
 extern F32 gSquirrelGlideAcceleration;                // forward acceleration of the last step
 
 }
-
 
 AvatarUpdraftSquirrel::AvatarUpdraftSquirrel(CAvatar* avatar, AvatarModeUpdraft* mode)
     : AvatarUpdraftState(avatar, mode),
@@ -89,22 +85,6 @@ void AvatarUpdraftSquirrel__FlapReleased(AvatarUpdraftSquirrel* self)
 }
 }
 
-// Lets the pitch approach an angle, at most a quarter turn.
-static inline void SetPitch(AvatarModeUpdraft* mode, float angle, float timeConstant)
-{
-    mode->pitchTo.byAngle = 1;
-    if (angle < -kHalfPI) mode->pitchTo.want = -kHalfPI;
-    else if (angle > kHalfPI) mode->pitchTo.want = kHalfPI;
-    else mode->pitchTo.want = angle;
-    mode->pitchTo.timeConstant = timeConstant;
-}
-static inline void FreeVelocity(AvatarModeUpdraft* mode)
-{
-    mode->fixedVelocity = 0;
-    ZeroVec(mode->velocity);
-}
-static inline int Level() { return gWorld->setup->level; }
-
 // The dinky game Glide Ride has a flight model of its own.
 void AvatarUpdraftSquirrel::Begin()
 {
@@ -163,16 +143,6 @@ static inline float Gravity(AvatarUpdraftSquirrel* self, float velY)
     float scale = 1.0f;
     if (velY > 0.0f) scale = self->SquirrelUpdraftfixAscent;
     return gravity * scale;
-}
-static inline void SetClimb(AvatarModeUpdraft* mode, float climb, float timeConstant)
-{
-    mode->climb = climb;
-    mode->climbTimeConstant = timeConstant;
-}
-static inline void SetSpeed(AvatarModeUpdraft* mode, float speed, float timeConstant)
-{
-    mode->speed = speed;
-    mode->speedTimeConstant = timeConstant;
 }
 
 // The angle between the pitch and the flight path gives lift and drag, both by the square of the speed. The three values named
@@ -238,13 +208,6 @@ void AvatarUpdraftSquirrel::End()
     AvatarUpdraftSquirrel__EndUpdraft(this);
 }
 
-static inline void SetYawRate(AvatarModeUpdraft* mode, float rate, float timeConstant)
-{
-    mode->yawTo.byAngle = 0;
-    mode->yawTo.want = rate;
-    mode->yawTo.timeConstant = timeConstant;
-}
-
 // The stick. Beyond the largest angle of attack the nose goes down by itself.
 extern "C" void AvatarUpdraftSquirrel__Stick(AvatarUpdraftSquirrel* self, float x, float y)
 {
@@ -253,3 +216,5 @@ extern "C" void AvatarUpdraftSquirrel__Stick(AvatarUpdraftSquirrel* self, float 
     SetPitch(self->mode, pitch, self->SquirrelUpdraftPitchTimeConstant);
     SetYawRate(self->mode, -x * self->SquirrelUpdraftMaxTurnRate, self->SquirrelUpdraftTurnTimeConstant);
 }
+
+#undef SETTING

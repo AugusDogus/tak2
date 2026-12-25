@@ -6,6 +6,7 @@
 #include "game/snowboard.h"
 #include "game/text.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 extern char gTrickText[0x400];        // text of the combo
@@ -72,8 +73,6 @@ float TrickScore__GetFactor(float tricks)
     return tricks;
 }
 }
-
-static inline int IAbs(int x) { return (int)__builtin_fabs(x); }
 
 // Computes the score of the combo in self->holds and shows it with the names of its tricks; returns the score. A grind ends
 // a group, and the rotation is counted for each group: about x and y in half turns, about z (the flips) in whole turns.

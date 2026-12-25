@@ -31,7 +31,7 @@ enum {
 };
 
 static inline int SurfaceType(AvatarModeRoam* self) { return AvatarRoamTuning__GetFootEffect(&self->tuning, self->surface); }
-static inline void PushResult(CAvatar* avatar, int value, int thread) { AvatarPushInt(avatar, value, thread); }
+static inline void PushScriptResult(CAvatar* avatar, int value, int thread) { AvatarPushInt(avatar, value, thread); }
 static inline int PopInt(CAvatar* avatar, int thread) { return AvatarPopInt(avatar, thread); }
 static inline void SpawnEffect(const char* name, Vec3f* pos, float scale)
 {
@@ -58,10 +58,10 @@ void MidAirDashLaunch(AvatarModeRoam* self)
         self->heightAboveGround = 0.0f;
         self->jumpStarted = 1;
         self->jumpTurnDue = 1;
-        PushResult(self->avatar, 1, 0);
+        PushScriptResult(self->avatar, 1, 0);
         Sfx__Play3D("Tak_glide", self->avatar, 1.0f, 0.0f, 0);
     } else {
-        PushResult(self->avatar, 0, 0);
+        PushScriptResult(self->avatar, 0, 0);
     }
 }
 
@@ -235,7 +235,7 @@ void GetProneOrientation(AvatarModeRoam* self, int thread)
         int forward = self->thrownForward;
         self->thrown = 0;
         if (forward) goto forward;
-        PushResult(self->avatar, 0, thread);
+        PushScriptResult(self->avatar, 0, thread);
         return;
     }
     {
@@ -245,10 +245,10 @@ void GetProneOrientation(AvatarModeRoam* self, int thread)
         if (z <= start.z) goto backward;
     }
 forward:
-    PushResult(self->avatar, 1, thread);
+    PushScriptResult(self->avatar, 1, thread);
     return;
 backward:
-    PushResult(self->avatar, 0, thread);
+    PushScriptResult(self->avatar, 0, thread);
 }
 
 // Pushes 1 if the spine of the avatar points up, else 0.
@@ -257,8 +257,8 @@ void GetWallOrientation(AvatarModeRoam* self, int thread)
     Vec3f end = CActor__GetBoneEndModelPos(self->avatar, self->avatar->spineBone);
     float y = end.y;
     Vec3f start = CActor__GetBoneStartModelPos(self->avatar, self->avatar->spineBone);
-    if (y > start.y) PushResult(self->avatar, 1, thread);
-    else PushResult(self->avatar, 0, thread);
+    if (y > start.y) PushScriptResult(self->avatar, 1, thread);
+    else PushScriptResult(self->avatar, 0, thread);
 }
 
 // Pops the speed that replaces the one from the stick, in the state that runs.

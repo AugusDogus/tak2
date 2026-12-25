@@ -7,13 +7,14 @@
 #include "game/query.h"
 #include "game/script.h"
 #include "game/snowboard.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 extern Vec3f normalSum asm("gGroundNormalSum");             // a static local of AvatarBoardState__ProbeGroundPoints, with its flag
 extern S32 normalSumIsSet asm("gGroundNormalSumIsSet");
 
 PathManager* GetPathManager() asm("GetPathMgr");
-Path* FindNearestPath(void* manager, Vec3f pos, int groups) asm("PathManager__FindNearestPath");
+Path* FindNearestPath_BoardMovement(void* manager, Vec3f pos, int groups) asm("PathManager__FindNearestPath");
 }
 
 enum { kGroundProbes = 7, kMiddleProbe = 3 };
@@ -21,11 +22,10 @@ enum { kGroundProbes = 7, kMiddleProbe = 3 };
 #define kBoardOnGround 0x10000000           // ts_Actor::scriptFlags
 
 static inline int State(const AvatarTrickTracker& t) { return t.state; }
-static inline float Deg(float rad) { return rad * kRadToDeg; }
 static inline void SetRad(Vec3f& to, const Vec3f& deg) { to.Set(deg.x * kDegToRad, deg.y * kDegToRad, deg.z * kDegToRad); }
 static inline Path* GetRail(const AvatarTrickTracker& t) { return (Path*)t.rail; }
 static inline void SetRail(AvatarTrickTracker& t, Path* rail) { t.rail = rail; }
-static inline int SameSign(float a, float b)
+static inline int SameSign_BoardMovement(float a, float b)
 {
     if (a == 0.0f || b == 0.0f || (a < 0.0f && b < 0.0f)) return 1;
     return a > 0.0f && b > 0.0f;
@@ -96,7 +96,6 @@ Vec3f AvatarBoardState__GetWorldVelocity(AvatarBoardState* s, int noDrift)
 
 static inline void SetLimits(RayShape& ray, float t0, float t1) { ray.t0 = t0; ray.t1 = t1; }
 static inline void SetDir(RayShape& ray, const Vec3f& dir) { ray.dir = dir; }
-static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // Finds the ground near a point: casts a segment along dir (0.5 to 3.5 times its length), then one against it (-0.5 to 25).
 // Only surfaces that face up count. If both hit, the nearer one is taken, or the second one with preferBelow.
@@ -253,7 +252,7 @@ void AvatarBoardState__ApproachRail(AvatarBoardState* s, float dt)
 void AvatarBoardState__FindRail(AvatarBoardState* s, float dt)
 {
     Vec3f at, d;
-    Path* rail = FindNearestPath(GetPathManager(), s->avatar->CActor::pos, PathManager__GetGroupMask(GetPathManager(), "rail"));
+    Path* rail = FindNearestPath_BoardMovement(GetPathManager(), s->avatar->CActor::pos, PathManager__GetGroupMask(GetPathManager(), "rail"));
     if (rail) {
         float t = rail->GetNearestDistance(s->avatar->CActor::pos);
         at = Rail__EvaluateAtDistance(rail, t);
@@ -305,7 +304,7 @@ void AvatarBoardState__GrindRail(AvatarBoardState* s, float dt)
     AvatarBoardState__SetOrientation(s, dir, up);
     if (useSlope) {
         float a = s->gravity * Dot(dir, up);
-        if (SameSign(a, s->velocity.x)) s->velocity.x += dt * a;
+        if (SameSign_BoardMovement(a, s->velocity.x)) s->velocity.x += dt * a;
     }
     if (s->railPosition < 0.0f || s->railPosition > CPath__GetLength(rail) || offGround || stop) {
         s->avatar->CActor::pos += s->avatar->vel * dt;

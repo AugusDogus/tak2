@@ -7,9 +7,7 @@
 #include "game/events.h"
 #include "game/floater.h"
 #include "game/script.h"
-
-// Another creature that can be ridden. No name of the type table has this number.
-enum { ACTOR_TYPE_15 = 15 };
+#include "game/inline/avatar_helpers.h"
 
 // The states of AvatarModeMount as they are numbered in a saved game.
 enum MountStateId {
@@ -33,13 +31,6 @@ static inline int IsRemoved(CAvatar* avatar)
     int removed = 0;
     if (avatar->dying && avatar->holdCount <= 0) removed = 1;
     return removed;
-}
-
-static inline int WearsGuise(AvatarInventory* inventory)
-{
-    int wears = 1;
-    if (inventory->guise == 0) wears = 0;
-    return wears;
 }
 
 static inline void SetMountShape(CAvatar* avatar, int x)

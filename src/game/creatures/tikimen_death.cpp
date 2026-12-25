@@ -53,13 +53,13 @@ extern "C" void CEnemy__WarriorDeath(CEnemy* self)
     case kPhaseRun:
         self->Hide(1);
         v = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "spine1"));
-        SpawnEffect("BeavChew", &v);
+        SpawnEnemyEffect("BeavChew", &v);
         v = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "head"));
-        SpawnEffect("BeavChew", &v);
+        SpawnEnemyEffect("BeavChew", &v);
         v = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "handright"));
-        SpawnEffect("BeavChew", &v);
+        SpawnEnemyEffect("BeavChew", &v);
         v = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "handleft"));
-        SpawnEffect("BeavChew", &v);
+        SpawnEnemyEffect("BeavChew", &v);
         Sfx__Play3DAtPos("warrior_explode", &self->CActor::pos, 0);
         CEnemy__DropPickup(self);
         CEnemy__BreakApart(self, 1.0f);
@@ -93,7 +93,7 @@ extern "C" void CEnemy__ShamanDeath(CEnemy* self)
         CEnemy__HideEffects(self);
         CSimple__DestroyShadow(self);
         v = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, "head"));
-        SpawnEffect("GotSpirit", &v);
+        SpawnEnemyEffect("GotSpirit", &v);
         ZeroVec(v);
         v = self->Pos() - self->hit.from;
         NormFast(v);
@@ -148,7 +148,7 @@ extern "C" void CEnemy__GruntDeath(CEnemy* self)
             Vec3f center;
             center = self->CActor::pos;
             AddY(center, 1.0f);
-            SpawnEffect("wGruntDie", &center);
+            SpawnEnemyEffect("wGruntDie", &center);
             self->stateValue = force;
             CEnemy__SetPhase(self, kPhaseRun);
         } else {

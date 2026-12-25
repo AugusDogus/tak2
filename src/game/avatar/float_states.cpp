@@ -9,17 +9,18 @@
 #include "game/level.h"
 #include "game/query.h"
 #include "game/world.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 // AvatarFloatKayakState::emitters
 enum { EMITTER_JUJU_HOVER = 0, EMITTER_JUJU_HOVER2 = 1, EMITTER_WAKE = 2 };
 
-enum { kNoSurface = 0xFF };             // RayHit::surface when nothing was hit
+             // RayHit::surface when nothing was hit
 
 // Animations of the ride. Left is a stick position below 0.
 enum FloatAnimation {
     ANIM_WAKE_UP = 0x3700,
-    ANIM_FLOAT = 0x4900,
-    ANIM_JUMP = 0x4A00,
+    ANIM_JUMP_FloatStates = 0x4A00,
     ANIM_LAND = 0x4B00,
     ANIM_DUCK = 0x4C00,
     ANIM_DUCK_END = 0x4D00,
@@ -40,7 +41,7 @@ extern U8 gLastTouchedSurface; // surface type of the last accepted contact
 
 int StartAnimation(CAvatar* avatar, U16 animation, int, int, int, int) asm("CAvatar__StartAnimation");
 void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");
-int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int CreateEmitter_FloatStates(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int ActivateEmitter(int emitter) asm("Emitter__Activate");
 int DeactivateEmitter(int emitter) asm("Emitter__Deactivate");
 int TestContact(CAvatar* avatar, CActor* other, Contact** contact, int test, F32* distance) asm("CAvatar__NeedsPushOut");
@@ -48,14 +49,12 @@ int TestContact(CAvatar* avatar, CActor* other, Contact** contact, int test, F32
 
 static inline int HasHardSurface(AvatarModeFloat* mode) { int r = 1; if (mode->tuning->HardSurface == 0) r = 0; return r; }
 static inline FloatEmitter* Emitter(AvatarFloatKayakState* s, int i) { return &s->emitters[i]; }
-static inline int CurrentAnimation(CAvatar* avatar) { return ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
+static inline int CurrentAnimation_FloatStates(CAvatar* avatar) { return ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
 static inline void SetJump(AvatarFloatKayakState* s, int jumping, float time) { s->jumping = jumping; s->jumpTime = time; }
 static inline void SetDuck(AvatarFloatKayakState* s, int ducking, float time) { s->ducking = ducking; s->duckTime = time; }
 // Force for one frame that changes the speed like v would in a thirtieth of a second.
 static inline void AddImpulse(AvatarModeFloat* mode, const Vec3f& v, float dt) { mode->body.force += v * 0.03333f * (1.0f / dt); }
 static inline void AddForce(AvatarModeFloat* mode, const Vec3f& v) { mode->body.force += v; }
-static inline void SetSegment(RayShape& ray, const Vec3f& a, const Vec3f& b) { ray.Start() = a; ray.Dir() = b - a; }
-static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 extern "C" {
 // Contact of the float with a surface. Without HardSurface, feathers and pickups are ignored, and so is everything but
@@ -354,14 +353,14 @@ void AvatarFloatKayakState__JumpPressed(AvatarFloatKayakState* self)
         body->riding = 1;
         AddImpulse(self->mode, self->mode->body.surface.ToLocal(Vec3f(0.0f, up, 0.0f)), gTime.dt);
         CActor__SetAnimScriptVarInt(self->avatar, "jumpType", 1, 0);
-        AvatarModeFloat__PlayEvent(self->mode, "Float_JumpTrigger", ANIM_JUMP, 0.0f);
+        AvatarModeFloat__PlayEvent(self->mode, "Float_JumpTrigger", ANIM_JUMP_FloatStates, 0.0f);
         self->jumpTime = 0.0f;
     } else {
-        CurrentAnimation(self->avatar);
+        CurrentAnimation_FloatStates(self->avatar);
         self->jumpTime = 0.0f;
         self->jumping = 1;
         CActor__SetAnimScriptVarInt(self->avatar, "jumpType", 0, 0);
-        AvatarModeFloat__PlayEvent(self->mode, "Float_JumpCharge", ANIM_JUMP, 0.0f);
+        AvatarModeFloat__PlayEvent(self->mode, "Float_JumpCharge", ANIM_JUMP_FloatStates, 0.0f);
     }
 }
 
@@ -374,7 +373,7 @@ void AvatarFloatKayakState__JumpReleased(AvatarFloatKayakState* self)
     self->mode->body.riding = 1;
     AddImpulse(self->mode, Vec3f(0.0f, up, 0.0f), gTime.dt);
     CActor__SetAnimScriptVarInt(self->avatar, "jumpType", 1, 0);
-    AvatarModeFloat__PlayEvent(self->mode, "Float_JumpTrigger", ANIM_JUMP, 0.0f);
+    AvatarModeFloat__PlayEvent(self->mode, "Float_JumpTrigger", ANIM_JUMP_FloatStates, 0.0f);
     self->jumpTime = 0.0f;
     self->jumping = 0;
 }
@@ -386,7 +385,7 @@ void AvatarFloatKayakState__DuckPressed(AvatarFloatKayakState* self)
     if (self->duckTime < mode->tuning->MinTimeBetweenDucks) return;
     if (self->ducking || self->jumping) return;
     if (!(mode->body.submersion > 0.0f)) return;
-    CurrentAnimation(self->avatar);
+    CurrentAnimation_FloatStates(self->avatar);
     self->duckTime = 0.0f;
     self->ducking = 1;
     AvatarModeFloat__PlayEvent(self->mode, "Float_DuckStart", ANIM_DUCK, 0.0f);
@@ -480,7 +479,7 @@ void AvatarFloatKayakState__Steer(AvatarFloatKayakState* self, float x, float y)
 void AvatarFloatKayakState__SetPaddleRate(AvatarFloatKayakState* self, float rate)
 {
     AvatarSetScriptVarFloat(self->avatar, "paddleRate", rate, 0);
-    S16 animation = CurrentAnimation(self->avatar);
+    S16 animation = CurrentAnimation_FloatStates(self->avatar);
     if (animation == ANIM_LEAN_LEFT || animation == ANIM_LEAN_RIGHT) AnimPlayer__SetRate(&self->avatar->ts->players[0], rate);
 }
 
@@ -643,9 +642,11 @@ void FloatEmitter__Deactivate(FloatEmitter* self)
 void FloatEmitter__Create(FloatEmitter* self, const char* name, CAvatar* avatar)
 {
     if (!self->emitter) {
-        int emitter = CreateEmitter(name, &avatar->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
+        int emitter = CreateEmitter_FloatStates(name, &avatar->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
         self->emitter = emitter;
         if (emitter) DeactivateEmitter(emitter);
     }
 }
 }
+
+#undef SETTING

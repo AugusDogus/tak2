@@ -11,12 +11,11 @@
 #include "game/simple.h"
 #include "game/variables.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 Vec3f GetGripPosition(CAvatar* avatar) asm("CAvatar__GetSpinePosition");
 }
-
-static inline float Deg(float rad) { return rad * kRadToDeg; }
 
 // The heading in radians.
 extern "C" float FollowCamera__GetHeadingRadians(FollowCamera* self) { return Rad(self->heading); }
@@ -86,7 +85,6 @@ extern "C" void FollowCamera__ComputeFocus(FollowCamera* self, Vec3f* out, float
     }
 }
 
-static inline int IAbs(int x) { return (int)__builtin_fabs(x); }
 static inline float GetAxis(InputDevice* pad, int axis) { if (pad->axesOn) return pad->axes[axis]; return 0.0f; }
 static inline int HasBars(CutscenePlayer* cutscene) { int on = 1; if (!cutscene->bottomBar) on = 0; return on; }
 static inline void SinCos(float a, float& s, float& c) { s = sinf(a); c = cosf(a); }
@@ -388,7 +386,7 @@ extern "C" void FollowCamera__MoveToGoal(FollowCamera* self, Vec3f* goal, Vec3f*
     if (dist > (dir * speed).Length()) *goal = self->eye + dir * speed;
 }
 
-static inline int Cast(CQueryLine& q, RayHit& hit) { return hit.Fill(q.GetRay(), gCollision->Find(&q)); }
+static inline int Cast_FollowCameraMotion(CQueryLine& q, RayHit& hit) { return hit.Fill(q.GetRay(), gCollision->Find(&q)); }
 
 // The view is free: clears the bits. With kFollowEyeHidden a detour ends as well.
 static inline void ClearBlocked(FollowCamera* self, int bits)
@@ -423,7 +421,7 @@ extern "C" void FollowCamera__TestView(FollowCamera* self, Vec3f* focus, Vec3f* 
     Self(feet).y = focus->y - self->FocalHeight + 0.25f;
     q.GetRay().SetSegment(*goal, feet);
     gCollision->pool.Rewind();
-    if (!Cast(q, hit)) {
+    if (!Cast_FollowCameraMotion(q, hit)) {
         ClearBlocked(self, bits);
         return;
     }
@@ -437,7 +435,7 @@ extern "C" void FollowCamera__TestView(FollowCamera* self, Vec3f* focus, Vec3f* 
     left.y = Self(feet).y + 0.85f;
     q.GetRay().SetSegment(*goal, left);
     gCollision->pool.Rewind();
-    if (!Cast(q, hit)) {
+    if (!Cast_FollowCameraMotion(q, hit)) {
         ClearBlocked(self, bits);
         return;
     }
@@ -445,7 +443,7 @@ extern "C" void FollowCamera__TestView(FollowCamera* self, Vec3f* focus, Vec3f* 
     right.y = Self(feet).y + 0.85f;
     q.GetRay().SetSegment(*goal, right);
     gCollision->pool.Rewind();
-    if (!Cast(q, hit)) {
+    if (!Cast_FollowCameraMotion(q, hit)) {
         ClearBlocked(self, bits);
         return;
     }

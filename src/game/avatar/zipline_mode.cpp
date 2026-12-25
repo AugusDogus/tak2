@@ -8,6 +8,7 @@
 #include "game/events.h"
 #include "game/script.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 // AvatarModeZipline::flags
 enum {
@@ -16,15 +17,10 @@ enum {
 };
 
 enum {
-    ANIM_WALL_SPLAT = 0x1C00,
     ANIM_ZIPLINE_SLIDE = 0x2500,
     ANIM_ZIPLINE_LEVEL = 0x2501,            // on a level rope, where the player moves the avatar
     ANIM_ZIPLINE_LET_GO = 0x2502
 };
-
-// A row and a column of AvatarInputMap::handlers.
-enum { INPUT_A = 4 };
-enum { INPUT_PRESSED = 0 };
 
 // What AvatarModeZipline::Save writes.
 struct ZiplineSaveRecord {
@@ -51,14 +47,13 @@ FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__F
 
 static inline Vec3f Direction(const Vec3f& from, const Vec3f& to) { return to - from; }
 // The part of v along d.
-static inline Vec3f Project(const Vec3f& v, const Vec3f& d) { return (d * Dot(d, v)).Ref() * (1.0f / LenSq(d)); }
+static inline Vec3f Project_ZiplineMode(const Vec3f& v, const Vec3f& d) { return (d * Dot(d, v)).Ref() * (1.0f / LenSq(d)); }
 // The avatar does not collide with the rope and hears when the rope is removed.
 static inline void HoldZipline(CAvatar* avatar, CZipline* zipline)
 {
     avatar->ignoreActor = zipline;
     if (zipline) zipline->deathEvents |= EVENT_TO_AVATARS;
 }
-static inline int AnimationLabel(CAvatar* avatar) { return avatar->ts->threads[TS_THREAD_ANIM]->label; }
 
 AvatarModeZipline::AvatarModeZipline(CAvatar* avatar) : AvatarMode(avatar), state(avatar, this)
 {
@@ -94,7 +89,7 @@ AvatarState* AvatarModeZipline::Begin()
     acceleration.Normalize();
     acceleration *= 5.0f;
     flags &= ~ZIPLINE_FULL_SPEED;
-    avatar->vel = Project(avatar->vel, acceleration);
+    avatar->vel = Project_ZiplineMode(avatar->vel, acceleration);
     if (zipline->level) {
         ZeroVec(acceleration);
         speed = 0.0f;

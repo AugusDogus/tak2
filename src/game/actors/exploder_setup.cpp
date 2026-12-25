@@ -573,3 +573,7 @@ void BreakPiece__HideAll(const char* name, BreakPiece** pieces)
 }
 
 int CExploder::TryGrab(CActor* other, Contact* contact) { return 0; }
+
+#undef READ_STRING
+#undef READ_INT
+#undef READ_FLOAT

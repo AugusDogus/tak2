@@ -7,10 +7,10 @@
 #include "game/offset.h"
 #include "game/pool.h"
 #include "game/rigid_body.h"
+#include "game/inline/placement_new.h"
 
 extern "C" char ProtagonistGroup__vtable[], ProtagonistNode__vtable[];     // vtables of ProtagonistGroup and ProtagonistNode
 
-inline void* operator new(unsigned, void* p) { return p; }
 inline ProtagonistList::~ProtagonistList() {}
 
 static inline CProtagonist* ActorOf(ActorListNode* node) { return (CProtagonist*)(CActor*)node->actor; }

@@ -3,6 +3,7 @@
 #include "game/avatar.h"
 #include "game/menu.h"
 #include "game/world.h"
+#include "game/inline/avatar_helpers.h"
 
 // The handler of the stick takes its position.
 struct StickHandler {
@@ -10,8 +11,6 @@ struct StickHandler {
 };
 
 enum { PRESSED = 0, RELEASED = 1, HELD = 2 };
-
-static inline ControllerMap* Pad(const AvatarInput* input) { return input->pad; }
 
 extern "C" {
 // Constructor.

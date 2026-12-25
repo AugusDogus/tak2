@@ -11,8 +11,7 @@
 #include "game/path.h"
 #include "game/query.h"
 #include "game/water.h"
-
-inline void* operator new(unsigned, void* at) { return at; }
+#include "game/inline/placement_new.h"
 
 enum { kNoGroundColor = 0xFFFF };
 

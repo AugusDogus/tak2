@@ -3,14 +3,9 @@
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/devices.h"
+#include "game/inline/avatar_helpers.h"
 
 extern template struct FunctorA<AvatarRoamWeb>;
-
-// A row and the columns of AvatarInputMap::handlers.
-enum { INPUT_A = 4 };
-enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
-
-enum { ANIM_STAND = 0x100 };
 
 // AvatarRoamWeb::flags, also the first word of the saved state.
 struct WebFlags {
@@ -20,7 +15,7 @@ struct WebFlags {
 enum { WEB_JUMP_HELD = 0x80000000 };
 
 extern "C" {
-int PlaySoundOn(const char* name, CActor* actor, int) asm("Sfx__Play3DDefault");
+int PlaySoundOn_RoamWeb(const char* name, CActor* actor, int) asm("Sfx__Play3DDefault");
 }
 
 // on_110 and on_120 set and clear the flag of the button.
@@ -58,7 +53,7 @@ void AvatarRoamWeb::Begin()
     FindWeb(this);
 }
 
-void AvatarRoamWeb::End() { PlaySoundOn("web_jump", avatar, 0); }
+void AvatarRoamWeb::End() { PlaySoundOn_RoamWeb("web_jump", avatar, 0); }
 
 void AvatarRoamWeb::Think()
 {

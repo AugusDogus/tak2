@@ -10,7 +10,7 @@ static inline void PopVector(ts_Actor* ts, int thread, Vec3f& v) {
     v.y = ts_PopFloat(ts, thread);
     v.z = ts_PopFloat(ts, thread);
 }
-static inline void Assign(Vec3f& to, const Vec3f& v) { to = v; }
+static inline void Assign_LightScripts(Vec3f& to, const Vec3f& v) { to = v; }
 
 extern "C" {
 // Arguments: position, red, green, blue, quadratic attenuation. Pushes the new light.
@@ -125,8 +125,8 @@ void Light__AttachToActor(ts_Actor* ts, int thread) {
     Bone* bone = 0;
     if (boneName != 0 && boneName[0] != 0) Skeleton__FindBoneByName(actor->ts->skeleton, &bone, boneName);
     light->bone = bone;
-    Assign(light->local, local);
-    Assign(light->offset, Vec3f(0.0f, 0.0f, 0.0f));
+    Assign_LightScripts(light->local, local);
+    Assign_LightScripts(light->offset, Vec3f(0.0f, 0.0f, 0.0f));
     light->actor = actor;
     if (owned && boneName) delete[] boneName;
 }

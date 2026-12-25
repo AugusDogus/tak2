@@ -9,6 +9,7 @@
 #include "game/floater.h"
 #include "game/script.h"
 #include "math/mtx.h"
+#include "game/inline/placement_new.h"
 
 // Variables of the scene code; the frame number is gDrawnFrame.
 struct SceneState {
@@ -32,9 +33,6 @@ float SinOf(float) asm("sinf");
 }
 
 extern template struct FunctorB<AvatarRoamState>;
-
-inline void* operator new(unsigned size, void* at) { return at; }
-
 
 // Pins the first node of a rope to a point.
 static inline void Hang(CRope* rope, const Vec3f& pos) { rope->chain.SetControlPos(0, pos); }

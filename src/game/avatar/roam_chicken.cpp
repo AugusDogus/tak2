@@ -6,6 +6,8 @@
 #include "game/engine.h"
 #include "game/query.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/weapons.h"
 
 extern "C" {
 int PlayFollowingSound(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
@@ -15,8 +17,7 @@ extern template struct FunctorA<AvatarRoamChicken>;
 extern template struct FunctorB<AvatarRoamChicken>;
 extern template struct LazyValue<AvatarRoamChicken, F32>;
 
-enum { kWeaponEgg = 0x36 };             // WeaponDef::type
-enum { kPartEgg = 10, kPartHandRight = 1 }; // AvatarWeapons::hand
+enum { kPartEgg = 10 }; // AvatarWeapons::hand
 
 // AvatarRoamChicken::flags
 const U32 kGliding = 0x80000000;        // has stopped flapping
@@ -149,12 +150,6 @@ void AvatarRoamChicken__Jump(AvatarRoamChicken* self)
         CActor__SetAnimScriptVarInt(self->avatar, "chickenFlap", 1, 0);
     }
 }
-}
-
-static inline void SetToes(AvatarModeRoam* mode, U8 left, U8 right)
-{
-    mode->toesLeftBone = left;
-    mode->toesRightBone = right;
 }
 
 // The bones of the feet have other names in the chicken suit; End puts the old numbers back.

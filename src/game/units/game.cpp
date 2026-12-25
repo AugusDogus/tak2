@@ -1,3 +1,5 @@
+#include "game/inline/game.h"
+
 #include "game/level/cutscene_commands.cpp"
 #include "game/level/cutscene_commands_2.cpp"
 #include "game/level/cutscene_player.cpp"

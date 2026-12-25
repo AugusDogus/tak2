@@ -119,10 +119,10 @@ struct LineQueryBase : LineQueryHead {
 struct LineQueryTyped : LineQueryBase {
     LineQueryTyped(const TypeId& id) : LineQueryBase(id) { vtable = CQueryLine__vtable; }
 };
-struct LineQuery : LineQueryTyped {
+struct EnemyLineQuery : LineQueryTyped {
     LineRay ray;
 
-    LineQuery(const TypeId& id = kClass_QueryLine[0]) : LineQueryTyped(id)
+    EnemyLineQuery(const TypeId& id = kClass_QueryLine[0]) : LineQueryTyped(id)
     {
         selectShape = 0;
         ownShape = 1;
@@ -131,9 +131,9 @@ struct LineQuery : LineQueryTyped {
         ApplyIgnored();
     }
     LineRay& GetRay() { return ray; }
-    ~LineQuery();       // CQueryLine__dtor
+    ~EnemyLineQuery();       // CQueryLine__dtor
 };
-SIZE_CHECK(LineQuery, 0x90);
+SIZE_CHECK(EnemyLineQuery, 0x90);
 struct LineQueryResult {
     MarkPool* pool;
     S32 prev, self, end;
@@ -151,7 +151,7 @@ static inline LineQueryResult* NewResult(MarkPool* p)
     if (p) return new (p) LineQueryResult(p);
     return new LineQueryResult(p);
 }
-static inline LineQueryResult* Find(CCollisionMgr* world, LineQuery* query)
+static inline LineQueryResult* Find(CCollisionMgr* world, EnemyLineQuery* query)
 {
     MarkPool* p = &world->pool;
     LineQueryResult* n = NewResult(p);
@@ -265,7 +265,7 @@ struct LineHit {
     }
 };
 SIZE_CHECK(LineHit, 0x44);
-static inline int Cast(LineQuery& query, LineHit& hit)
+static inline int Cast(EnemyLineQuery& query, LineHit& hit)
 {
     return hit.Fill(query.GetRay().Ref(), Find(gCollision, &query));
 }
@@ -328,7 +328,7 @@ int EnemyGroup__ReserveAttackPoint(EnemyGroup* self, CEnemy* enemy, int check)
         if (self->attackers[i] == enemy) {
             if (!check) return 1;
             Segment line;
-            LineQuery query;
+            EnemyLineQuery query;
             LineHit hit;
             line.a = enemy->CActor::pos;
             line.b = self->attackPoints[i];
@@ -353,7 +353,7 @@ int EnemyGroup__ReserveAttackPoint(EnemyGroup* self, CEnemy* enemy, int check)
                 point = i;
             } else if (LenSq(enemy->CActor::pos - self->attackPoints[i]) < best) {
                 Segment line;
-                LineQuery query;
+                EnemyLineQuery query;
                 LineHit hit;
                 line.a = enemy->CActor::pos;
                 line.b = self->attackPoints[i];

@@ -10,6 +10,7 @@
 #include "game/simple.h"
 #include "game/variables.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 enum { SAVE_GAME_ANY = SAVE_GAME_RESPAWN | SAVE_GAME_STATE | SAVE_GAME_NO_STATE };
 
@@ -27,14 +28,6 @@ static inline ActorListNode* NextActor(ActorListNode* node)
 
 static inline void SetPos(SavedActor* saved, const Vec3f& pos) { saved->pos = pos; }
 static inline void SetPos(CActor* actor, const Vec3f& pos) { actor->pos.Set(pos.x, pos.y, pos.z); }
-
-// Whether the manager is about to delete the actor.
-static inline int IsDead(CActor* actor)
-{
-    int dead = 0;
-    if (actor->dying && actor->holdCount <= 0) dead = 1;
-    return dead;
-}
 
 // Size of the text from the level file that an actor was created from, rounded up to 16.
 static inline int LevelDataSize(SaveGame* self, CActor* actor)

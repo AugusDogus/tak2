@@ -196,3 +196,5 @@ void VortexWind__InitializeFromProperties()
     VortexWind__Spawn(&pos, startRadius, range, radiusVelocity, radiusAcceleration, amplitude, damping, lifetime, 0, 0, 0);
 }
 }
+
+#undef READ_FLOAT

@@ -20,8 +20,8 @@ SIZE_CHECK(DinkyMenuPlace, 0x10);
 
 extern "C" {
 // Texture databases. The first two are both worlds\d_phnx\meters.dbl.
-extern S32 gProgressMeterTextures;                    // for DinkyProgressMeters
-extern S32 gSplitScreenBorderTextures;                    // for DinkySplitScreenBorder
+extern GP(void) gProgressMeterTextures;                    // for DinkyProgressMeters
+extern GP(void) gSplitScreenBorderTextures;                    // for DinkySplitScreenBorder
 extern void* gControllerTextures;                  // fluff\gcCtrl_*.dbl, a picture of the controller for the game of the level
 extern void* gDinkyMenuTextures;                  // fluff\dinkymenus_GCN.dbl, the background and the two power ups
 extern DinkyMenuPlace gDinkyMenuPlaces[13];
@@ -56,7 +56,7 @@ DinkyProgressMeters::DinkyProgressMeters() {
     caps[1].quad = 0;
     Vec3f corners[4];
     Vec2f uvs[4];
-    EffectHandle__SelectTextureSet(gProgressMeterTextures);
+    EffectHandle__SelectTextureSet((int)gProgressMeterTextures);
     uvs[0].Set(0.0f, 0.0f);
     uvs[1].Set(1.0f, 0.0f);
     uvs[2].Set(1.0f, 1.0f);
@@ -360,7 +360,7 @@ DinkySplitScreenBorder::DinkySplitScreenBorder() {
         bar.width = 1.0f;
         bar.height = height;
     }
-    EffectHandle__SelectTextureSet(gSplitScreenBorderTextures);
+    EffectHandle__SelectTextureSet((int)gSplitScreenBorderTextures);
     uvs[0].Set(0.0f, 0.0f);
     uvs[1].Set(1.0f, 0.0f);
     uvs[2].Set(1.0f, 1.0f);

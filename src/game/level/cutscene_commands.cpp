@@ -17,7 +17,7 @@
 
 extern "C" {
 
-int KillEmitter(int id) asm("ParticleEmitter__Kill");
+int KillEmitter_CutsceneCommands(int id) asm("ParticleEmitter__Kill");
 int DeactivateEmitter(int id) asm("Emitter__Deactivate");
 int SpawnParticles(const char* name, const Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 }
@@ -92,7 +92,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
 {
     switch (self->type) {
     case kCommand_ParticleEmitter:
-        if (self->handle) KillEmitter(self->handle);
+        if (self->handle) KillEmitter_CutsceneCommands(self->handle);
         break;
     case kCommand_Distortion:
         ScreenRipples__Stop();

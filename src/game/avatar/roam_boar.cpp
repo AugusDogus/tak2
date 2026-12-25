@@ -6,7 +6,7 @@
 
 // Animations of the avatar.
 enum {
-    ANIM_ATTACK = 0x6B00,
+    ANIM_ATTACK_RoamBoar = 0x6B00,
     ANIM_ATTACK_2 = 0x6C00
 };
 
@@ -56,7 +56,7 @@ void AvatarRoamBoar__Jump(AvatarRoamBoar* self)
 // B: attacks.
 void AvatarRoamBoar__Attack(AvatarRoamBoar* self)
 {
-    if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, ANIM_ATTACK, 0, 0, 0, 1);
+    if (self->mode->onGround) CAvatar__StartAnimation(self->avatar, ANIM_ATTACK_RoamBoar, 0, 0, 0, 1);
 }
 
 // The next three are handlers without a button: the end of the attack, and another attack with its end.

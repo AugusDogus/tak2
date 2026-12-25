@@ -2,10 +2,10 @@
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
+#include "game/inline/avatar_helpers.h"
 
 // Animations of the avatar, see roam_guardian_state.cpp.
 enum {
-    ANIM_CATCH = 0x5B00,
     ANIM_THROW = 0x6A00
 };
 

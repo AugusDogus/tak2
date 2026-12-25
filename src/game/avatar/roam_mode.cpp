@@ -11,12 +11,13 @@
 #include "game/query.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 extern "C" {
 int StartInteraction(AvatarInteractState* state, int step) asm("AvatarInteractState__Start");
 int PutAwayHandItem(AvatarInventory* inventory, int) asm("AvatarInventory__EmptyHand");
 void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");
-int PlaySound(const char* name, float volume, void** handle, float) asm("Sfx__Play2D");
+int PlaySound_RoamMode(const char* name, float volume, void** handle, float) asm("Sfx__Play2D");
 }
 
 extern template struct FunctorA<AvatarModeRoam>;
@@ -97,8 +98,6 @@ AvatarModeRoam::~AvatarModeRoam()
     delete[] sampleDirections;
     if (slideSound) SfxLoop__Stop(&slideSound);
 }
-
-static inline void SetControl(CAvatar* avatar, int on) { S32 v = on; avatar->control->Set(&v); }
 
 // Gives the avatar the values that this mode computes, and prepares the states. The toes are only looked up in levels
 // where the avatar walks.
@@ -192,16 +191,9 @@ void AvatarModeRoam__StartCarry(AvatarModeRoam* self)
     SetNextState(self, &self->carry);
 }
 
-static inline bool WearsGuise(AvatarInventory* inventory)
-{
-    bool wears = true;
-    if (!inventory->guise) wears = false;
-    return wears;
-}
-
 void AvatarModeRoam__StartFlea(AvatarModeRoam* self)
 {
-    if (!WearsGuise(self->avatar->inventory)) SetNextState(self, &self->flea);
+    if (!WearsAnyGuise(self->avatar->inventory)) SetNextState(self, &self->flea);
 }
 
 // The next functions start an interaction, which takes over from the roam mode.
@@ -294,7 +286,6 @@ void AvatarModeRoam__StartLook(AvatarModeRoam* self) { SetNextState(self, &self-
 
 int AvatarModeRoam::AcceptsStart(Vec3f* pos, float heading) { return 1; }
 
-static inline int Bool(int v) { int r = 0; if (v) r = 1; return r; }
 static inline void SetGoal(LazyValueBase* value, const AvatarGoal& goal) { value->Set(&goal); }
 static inline void SetHeight(LazyValueBase* value, const F32& y) { value->Set(&y); }
 
@@ -362,10 +353,10 @@ void AvatarModeRoam::Appear()
         ParticleEffect__Spawn("TakAppear", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         void* sound;
         if (AvatarModeRoam__GetStateId(this) == AVATAR_ROAM_GUARDIAN) {
-            PlaySound("guardian_respawn", 1.0f, &sound, 0.0f);
+            PlaySound_RoamMode("guardian_respawn", 1.0f, &sound, 0.0f);
             CAvatar__SetHealth(avatar, avatar->maxHealth);
         } else {
-            PlaySound("tak_respawn", 1.0f, &sound, 0.0f);
+            PlaySound_RoamMode("tak_respawn", 1.0f, &sound, 0.0f);
         }
         Sound__SetHandleEffectSend((S32)sound, 1.0f, 1.0f);
         if (sound) VoiceHandle__Destroy((VoiceHandle*)sound, 3);

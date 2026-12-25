@@ -6,8 +6,7 @@
 #include "game/offset.h"
 #include "game/query.h"
 #include "game/sound.h"
-
-inline void* operator new(unsigned, void* at) { return at; }
+#include "game/inline/placement_new.h"
 
 // Node of lbl_803D4A40, never created.
 struct UnusedNode {

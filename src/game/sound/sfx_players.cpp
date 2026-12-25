@@ -3,6 +3,7 @@
 #include "game/offset.h"
 #include "game/sound.h"
 #include "math/mtx.h"
+#include "game/inline/placement_new.h"
 
 extern "C" {
 extern const char actorSfxPlayerVtable[] asm("_vt.14ActorSfxPlayer");
@@ -10,8 +11,6 @@ extern const char sfx3DPlayerVtable[] asm("_vt.11Sfx3DPlayer");
 extern const char sfx2DPlayerVtable[] asm("_vt.11Sfx2DPlayer");
 extern const char sfxPlayerVtable[] asm("_vt.9SfxPlayer");
 }
-
-inline void* operator new(unsigned, void* at) { return at; }
 
 static inline Voice* FirstVoice(SfxPlayer* player) { return SoundGroup__FirstVoiceForPlayer(player->group, player); }
 static inline Voice* NextVoice(SfxPlayer* player, Voice* voice)

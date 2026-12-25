@@ -7,18 +7,12 @@
 #include "game/sound.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 extern "C" {
 // Constants here: as the variables of math/geom.h they are loaded again after each call.
 extern Mtx33 kQuarterTurnY;     // rotation by 90 degrees about y
 }
-
-// AvatarRopeState::gear
-enum RopeGear {
-    ROPE_GEAR_UP = 0,
-    ROPE_GEAR_IDLE = 1,
-    ROPE_GEAR_DOWN = 2
-};
 
 // What the B button starts.
 enum { ANIM_ROPE_B = 0xC08 };

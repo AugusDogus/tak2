@@ -11,6 +11,8 @@
 #include "game/sound.h"
 #include "game/water.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
+#include "game/inline/avatar_helpers.h"
 
 // AvatarRoamFlea::step
 enum FleaStep {
@@ -62,7 +64,6 @@ enum {
 
 // Hint numbers
 enum {
-    HINT_NONE = 0,
     HINT_FLEA_THROW = 0x15,
     HINT_FLEA_PUT_AWAY = 0x16,
     HINT_FLEA_STEER = 0x17,
@@ -73,8 +74,8 @@ enum {
 const float kFleaSpeed = 5.0f;
 
 extern "C" {
-extern const Vec3f kFleaAimEye;        // (-0.35, 0.7, 0): the eye while aiming, in the space of the avatar
-extern const Vec3f kFleaStart;        // (-0.35, 0.7, 0.25): where the flea starts, in the space of the avatar
+extern Vec3f kFleaAimEye;        // (-0.35, 0.7, 0): the eye while aiming, in the space of the avatar
+extern Vec3f kFleaStart;        // (-0.35, 0.7, 0.25): where the flea starts, in the space of the avatar
 extern Vec3f kFleaScale;              // (0.2, 0.2, 0.2): scale of the flea
 extern Vec3f kZeroVector;              // (0, 0, 0)
 extern Vec3f kUpVector;              // (0, 1, 0)
@@ -86,7 +87,7 @@ const Vec3f* GeneralCamera_GetUp(GeneralCamera* camera) asm("GeneralCamera__GetU
 void GeneralCamera_SetEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
 void GeneralCamera_SetUp(GeneralCamera* camera, const Vec3f& up) asm("GeneralCamera__SetUp");
 void CSimple_TurnTo(CSimple* self, const Vec3f& point, float seconds, float delay) asm("CSimple__RotateToFaceTarget");
-char* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+char* CreateEmitter_FleaState2(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 // The same function with other argument types, which AvatarRoamFlea__ThrowOrBite needs.
 void HintTable_Show(HintTable* hints, int hint, int lock, float seconds) asm("HintTable__Show");
 }
@@ -104,7 +105,6 @@ static inline void Uncount(HintTable& table, int hint)
 {
     if (table.hints[hint].count) table.hints[hint].count--;
 }
-static inline int Level() { return gWorld->setup->level; }
 static inline GeneralCamera* AimCamera(CAvatar* avatar) { return (GeneralCamera*)CameraStack__Find(&avatar->camera->stack, kGeneralCam); }
 static inline int InGuise(AvatarInventory* inventory)
 {
@@ -177,7 +177,7 @@ extern "C" void AvatarRoamFlea__Begin(AvatarRoamFlea* self)
     GeneralCamera_SetEye(view, eye - self->startDirection * 0.625f);
     GeneralCamera__SetDir(view, self->startDirection);
     GeneralCamera_SetUp(view, kUpVector);
-    self->reticle = CreateEmitter("Reticle", &self->aimPoint, 0, 0, 0, 0, 0, 0, -1);
+    self->reticle = CreateEmitter_FleaState2("Reticle", &self->aimPoint, 0, 0, 0, 0, 0, 0, -1);
     self->aimPoint = *GeneralCamera_GetEye(view) + *GeneralCamera_GetDir(view) * 4.0f;
     self->startYaw = yaw;
     self->startPitch = 0.0f;
@@ -582,7 +582,7 @@ extern "C" void AvatarRoamFlea__UpdateIgnite(AvatarRoamFlea* self)
     AvatarInventory__PayJuju(self->avatar->inventory, 0, cost);
     self->anchor = CActor__GetBoneStartPos(self->flea, self->bone);
     ParticleEffect__Spawn("JujuFleaIgnite", &self->anchor, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-    self->effect = CreateEmitter("JujuFleaTrail", &self->anchor, &self->flea->vel, 0, 0, 0, 0, 0, -1);
+    self->effect = CreateEmitter_FleaState2("JujuFleaTrail", &self->anchor, &self->flea->vel, 0, 0, 0, 0, 0, -1);
     Sfx__Play3D("thwark_xpld", self->flea, 0.5f, 20.0f, 0);
 }
 

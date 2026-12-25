@@ -5,8 +5,7 @@
 #include "game/files.h"
 #include "game/variables.h"
 #include "game/water.h"
-
-inline void* operator new(unsigned, void* p) { return p; }
+#include "game/inline/placement_new.h"
 
 enum {
     kMaxWaterPools = 16,             // files waterp%d.var of a level

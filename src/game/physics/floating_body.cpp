@@ -10,8 +10,9 @@
 #include "game/world.h"
 #include "math/geom.h"
 #include "math/quat.h"
+#include "game/inline/helpers.h"
 
-enum { kNoSurface = 0xFF };     // RayHit::surface: nothing was hit
+     // RayHit::surface: nothing was hit
 
 // Results of FloatingBody::Touch, the flags of CProtagonist::ResolveContact.
 extern "C" {
@@ -55,8 +56,7 @@ void FloatingBody__RestoreLayers(FloatingBody* self)
 }
 }
 
-static inline RayShape& Self(RayShape& ray) { return ray; }
-static inline int Cast(CQueryLine& line, RayHit& hit) { return hit.Fill(line.GetRay(), gCollision->Find(&line)); }
+static inline int Cast_FloatingBody(CQueryLine& line, RayHit& hit) { return hit.Fill(line.GetRay(), gCollision->Find(&line)); }
 static inline int CastSelf(CQueryLine& line, RayHit& hit) { return hit.Fill(Self(line.GetRay()), gCollision->Find(&line)); }
 
 // Casts a line against the layers of the river; 0 if it hits nothing.
@@ -78,7 +78,7 @@ void FloatingBody::Start()
     lastSubmersion = submersion;
 }
 
-static inline int IsLevel(const GameSetup* setup, int level) { return setup->level == level; }
+static inline int IsLevel_FloatingBody(const GameSetup* setup, int level) { return setup->level == level; }
 static inline int IsHard(const AvatarFloatTuning* tuning)
 {
     int hard = 1;
@@ -94,7 +94,7 @@ static inline void SetRotation(Mtx33& rot, Mtx44 m) { rot.Set(m); }
 void FloatingBody::Step(float dt)
 {
     if (gCameraMgr->stack.CurrentId() == kPathCam) return;
-    if (IsLevel(gWorld->setup, LEVEL_D_KRASHKOURSE) || IsLevel(gWorld->setup, LEVEL_D_KUALIFIER)) {
+    if (IsLevel_FloatingBody(gWorld->setup, LEVEL_D_KRASHKOURSE) || IsLevel_FloatingBody(gWorld->setup, LEVEL_D_KUALIFIER)) {
         if (!CWorld__IsAnyPlayerControlled(gWorld)) return;
     }
     if (Abs(dt) < 1e-7f) return;
@@ -230,8 +230,8 @@ extern "C" RayHit* FloatingBody__FindSurface(FloatingBody* self)
     int foundAbove = 0, foundBelow = 0;     // never read
     if (!self->noSurface) {
         FloatingBody__EnableRiverLayers(self);
-        foundAbove = Cast(up, above);
-        foundBelow = Cast(down, below);
+        foundAbove = Cast_FloatingBody(up, above);
+        foundBelow = Cast_FloatingBody(down, below);
         FloatingBody__RestoreLayers(self);
     }
     if (above.actor) above.surface = kNoSurface;

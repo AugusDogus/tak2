@@ -7,6 +7,7 @@
 #include "game/path.h"
 #include "game/query.h"
 #include "math/geom.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
@@ -387,8 +388,6 @@ extern "C" void FCB_CollisionSphere__AddPoint(FCB_CollisionSphere* self, Vec3f* 
     if (pass != kPassNearest) FCB_CollisionSphere__AddSecondPoint(self, point);
     else FCB_CollisionSphere__AddNearestPoint(self, point);
 }
-
-static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
 // Second pass: of the points on the other side of the centre keeps the one closest to the nearest point.
 extern "C" void FCB_CollisionSphere__AddSecondPoint(FCB_CollisionSphere* self, Vec3f* point)

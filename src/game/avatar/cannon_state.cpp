@@ -51,7 +51,7 @@ void AvatarCannonState::FollowSupport()
     }
 }
 
-static inline void SetHandler(AvatarInputMap* map, int input, Functor* pressed) { map->handlers[input][AVATAR_INPUT_PRESSED] = pressed; }
+static inline void SetHandler_CannonState(AvatarInputMap* map, int input, Functor* pressed) { map->handlers[input][AVATAR_INPUT_PRESSED] = pressed; }
 // The two do not collide with each other; the avatar hears when the cannon is removed.
 static inline void SetMount(CActor* actor, CActor* mount)
 {
@@ -76,7 +76,7 @@ void AvatarCannonState::Begin()
 {
     AvatarInputMap* map = &inputs;
     CAvatar__SetInputMap(avatar, map);
-    if (gWorld->setup->level != LEVEL_D_SKEE) SetHandler(map, AVATAR_INPUT_X, &on_114);
+    if (gWorld->setup->level != LEVEL_D_SKEE) SetHandler_CannonState(map, AVATAR_INPUT_X, &on_114);
     CAvatar__StartAnimation(avatar, ANIM_ENTER_CANNON, 1, 0, 0, 1);
     CProtagonist__AttachTo(avatar, GetCannon(mode));
     CPowerCannon__Enter(GetCannon(mode), (ControllerMap*)CAvatar__GetControllerMap(avatar));

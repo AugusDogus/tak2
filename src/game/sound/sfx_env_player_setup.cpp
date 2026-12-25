@@ -4,8 +4,7 @@
 #include "game/query.h"
 #include "game/sound.h"
 #include "math/geom.h"
-
-inline void* operator new(unsigned, void* p) { return p; }
+#include "game/inline/placement_new.h"
 
 extern "C" {
 extern const char sfxEnvPlayerVtable[] asm("_vt.12SfxEnvPlayer");

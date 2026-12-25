@@ -101,7 +101,7 @@ extern "C" void CEnemy__IdleSpiderAngler(CEnemy* self)
                     p = self->CActor::pos;
                     at.y += 0.8f;
                     CEnemy__StartPhasing(self, ENEMY_OPAQUE);
-                    SpawnEffect("NMAnglerFadeIn", &p);
+                    SpawnEnemyEffect("NMAnglerFadeIn", &p);
                     CEnemy__SetState(self, ENEMY_STATE_SPECIAL);
                 } else {
                     CEnemy__SetState(self, ENEMY_STATE_APPROACH);

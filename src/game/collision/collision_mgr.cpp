@@ -8,6 +8,7 @@
 #include "game/pool.h"
 #include "game/query.h"
 #include "game/ring.h"
+#include "game/inline/placement_new.h"
 
 // ---- The pool ----
 
@@ -84,8 +85,6 @@ inline void SpatialTreeRef::Create(const RectXZ& area) { if (!tree) tree = new S
 __asm__(".set _vt.13CStageTerrain,CStageTerrain__vtable");
 __asm__(".set _vt.12CStageStatic,CStageStatic__vtable");
 __asm__(".set _vt.12CStageStatic.18CollisionInterface,CStageStatic__shape_vtable");
-
-inline void* operator new(unsigned, void* at) { return at; }
 
 inline CCollisionMgr::CCollisionMgr(U32 layersOn) : terrain(&layers), statics(&layers)
 {

@@ -7,6 +7,7 @@
 #include "game/floater.h"
 #include "game/offset.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 extern "C" {
 CMover* GetMountedMover(AvatarModeMount* mode) asm("CAvatar__GetMount");
@@ -18,14 +19,12 @@ enum { kEventReset = EVENT_TO_AVATARS | 0x2C };
 
 // Animations of the avatar.
 enum {
-    ANIM_JUMP = 0x300,
-    ANIM_THROWN_OFF = 0x2D00,
+    ANIM_JUMP_ThroneState = 0x300,
+    ANIM_THROWN_OFF_ThroneState = 0x2D00,
     ANIM_RIDE_THRONE = 0x2E00
 };
 
 // A row and a column of AvatarInputMap::handlers.
-enum { INPUT_B = 0 };
-enum { INPUT_PRESSED = 0 };
 
 extern template struct FunctorA<AvatarThroneState>;
 extern template struct LazyValue<AvatarThroneState, S32>;

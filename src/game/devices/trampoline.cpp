@@ -8,6 +8,7 @@
 #include "game/script.h"
 #include "game/variables.h"
 #include "math/color.h"
+#include "game/inline/helpers.h"
 
 enum { kEventTrampolineSpeed = EVENT_TO_ACTORS | 0x13A };   // data: vertical speed as an integer
 
@@ -215,8 +216,6 @@ int CTrampoline::Setup()
 }
 
 void CTrampoline::ProtagonistOn(CActor* who) { ProtagonistOnWithMass(who, tuning->DefaultRiderMass); }
-
-static inline const Vec3f& Velocity(const CActor* actor) { return actor->vel; }
 
 // Somebody lands: the platform and the lander get a common speed along the axis. While the group of actors looks for the
 // time of a contact (stepping), the new mass has to wait for the end of the step.
@@ -501,3 +500,5 @@ void CTrampoline::DebugDraw(Contact* contact)
 const char* CTrampoline::GetTypeName() { return "Trampoline"; }
 
 void CTrampoline::AppendInstanceName(char* text) {}
+
+#undef READ_SETTING

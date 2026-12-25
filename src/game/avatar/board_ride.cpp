@@ -56,11 +56,11 @@ int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
 void GetStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
 void GetCStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetCStick");
-void SetScriptVarInt(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
+void SetScriptVarInt_BoardRide(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 void ReturnInt(CAvatar* avatar, int value, int thread) asm("AvatarPushInt");
 void StartLoop(const char* name, S32* sound) asm("Sfx__Play2DDefault");
-int PlaySound(const char* name, CAvatar* source, S32* sound) asm("Sfx__Play3DDefault");
-BoardCamera* FindCamera(CameraStack* stack, int type) asm("CameraStack__Find");
+int PlaySound_BoardRide(const char* name, CAvatar* source, S32* sound) asm("Sfx__Play3DDefault");
+BoardCamera* FindCamera_BoardRide(CameraStack* stack, int type) asm("CameraStack__Find");
 CWorld* GetWorld() asm("CWorld__GetInstance");
 }
 
@@ -179,7 +179,7 @@ void AvatarBoardState::Begin()
     surfaceType = CSurfaceTable__FindType(gAvatarSurfaceTypes, "DaveSnow", -1);
     if (!Sound__IsHandlePlaying(sounds[BOARD_LOOP_WIND])) StartLoop("icywind_l", &sounds[BOARD_LOOP_WIND]);
     if (!Sound__IsHandlePlaying(sounds[BOARD_LOOP_WIND2])) StartLoop("icywind2_l", &sounds[BOARD_LOOP_WIND2]);
-    SetScriptVarInt(avatar, "onGround", 0, 0);
+    SetScriptVarInt_BoardRide(avatar, "onGround", 0, 0);
     CAvatar__SetInputMap(avatar, &inputs);
     AvatarBoardState_v31();
     CAvatar__StartAnimation(avatar, BOARD_ANIM_STAND, 1, 1, 0, 1);
@@ -221,8 +221,8 @@ void AvatarBoardState__LeaveGround(AvatarBoardState* self)
     SfxLoop__Stop(&self->sounds[BOARD_LOOP_POWDER]);
     SfxLoop__Stop(&self->sounds[BOARD_LOOP_ROCK]);
     SfxLoop__Stop(&self->sounds[BOARD_LOOP_GLIDE]);
-    PlaySound("jump", self->avatar, 0);
-    BoardCamera__StartRise(FindCamera(&self->avatar->camera->stack, kBoardCam));
+    PlaySound_BoardRide("jump", self->avatar, 0);
+    BoardCamera__StartRise(FindCamera_BoardRide(&self->avatar->camera->stack, kBoardCam));
 }
 
 // The board comes down: a part of the falling speed becomes speed along and across the board, by how far these point down the slope.
@@ -283,14 +283,14 @@ void AvatarBoardState__Land(AvatarBoardState* self)
         }
     }
     self->driftInput = 0.0f;
-    PlaySound("landing", self->avatar, 0);
+    PlaySound_BoardRide("landing", self->avatar, 0);
     if (!Sound__IsHandlePlaying(self->sounds[BOARD_LOOP_POWDER]))
         Sfx__Play3D("powder_L", self->avatar, 0.25f, 0.0f, &self->sounds[BOARD_LOOP_POWDER]);
     if (!Sound__IsHandlePlaying(self->sounds[BOARD_LOOP_ROCK]))
         Sfx__Play3D("Rock_grind", self->avatar, 0.25f, 0.0f, &self->sounds[BOARD_LOOP_ROCK]);
     if (!Sound__IsHandlePlaying(self->sounds[BOARD_LOOP_GLIDE]))
         Sfx__Play3D("glide_L", self->avatar, 0.0f, 0.0f, &self->sounds[BOARD_LOOP_GLIDE]);
-    BoardCamera__EndRise(FindCamera(&self->avatar->camera->stack, kBoardCam));
+    BoardCamera__EndRise(FindCamera_BoardRide(&self->avatar->camera->stack, kBoardCam));
 }
 
 // Crash: ends the turbo, plays the effects, drops the running trick and shows the air time in red. The power is not used.
@@ -358,7 +358,7 @@ void AvatarBoardState__OnJumpButton(AvatarBoardState* self)
                     avatarVel->y += speed;
                     vel->y += speed;
                     self->canFlip = 1;
-                    BoardCamera__StartRise(FindCamera(&self->avatar->camera->stack, kBoardCam));
+                    BoardCamera__StartRise(FindCamera_BoardRide(&self->avatar->camera->stack, kBoardCam));
                 }
                 self->grounded = 0;
             }

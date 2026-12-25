@@ -10,7 +10,7 @@ enum { kMaxElements = 10 };
 enum { kMsgDinkyMenuClosed = 0x80126, kMsgTimeLimitOver = 0x800CE };
 
 extern "C" {
-extern S32 gDinkyHudTextures;                // texture database of the display
+extern GP(void) gDinkyHudTextures;                // texture database of the display
 // vtables
 extern void* const DinkyHudElement__vtable[];      // DinkyHudElement
 extern void* const DinkyCountDown__vtable[];      // DinkyCountDown
@@ -107,9 +107,9 @@ DinkyCountDown::DinkyCountDown(int seconds, int isModal)
     running = 1;
     time = (float)seconds;
     time += 0.99f;
-    SelectTextures(gDinkyHudTextures);
+    SelectTextures((int)gDinkyHudTextures);
     digit = new MenuItem;
-    digit->Init((void*)gDinkyHudTextures, 0x19, 0, 1, 1);
+    digit->Init(gDinkyHudTextures, 0x19, 0, 1, 1);
     digit->SetPivot(0.5f, 0.5f);
     digit->SetScreenPos(0.5f, 0.5f);
     digit->SetLayer(0x2002);

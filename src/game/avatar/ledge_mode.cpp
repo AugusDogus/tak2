@@ -9,8 +9,8 @@
 #include "game/script.h"
 #include "game/simple.h"
 #include "math/geom.h"
-
-enum { LEDGE_ATTACHED = 0x1 };                          // AvatarLedgeState::flags
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 // Animations of the ledge mode, labels of the animation script.
 enum LedgeAnimation {
@@ -23,8 +23,6 @@ extern "C" {
 void GetStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
 CActor* NoCollideActor(CAvatar* avatar) asm("CAvatar__GetNoCollideActor");
 }
-
-static inline int AnimationLabel(CAvatar* avatar) { return avatar->ts->threads[TS_THREAD_ANIM]->label; }
 
 extern "C" {
 // Called by the animation script: from here on the avatar counts as standing on the ground.
@@ -140,8 +138,6 @@ int AvatarModeLedge::AcceptsStart(Vec3f* pos, float heading) { return 0; }
 
 // AvatarModeLedge::Init
 extern "C" void AvatarModeLedge__Init(AvatarModeLedge* self) { self->hang.Init(); }
-
-static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 extern "C" {
 // Finds the top of a ledge in front of pos. The first ray falls from the height lift + height at the full distance to the

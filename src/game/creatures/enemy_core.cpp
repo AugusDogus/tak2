@@ -10,6 +10,7 @@
 #include "game/missile.h"
 #include "game/weapons.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 // ts_Actor::scriptFlags of event 0x20059, which the animations of an enemy send to it.
 enum EnemyAnimEvent {
@@ -24,13 +25,6 @@ enum EnemyAnimEvent {
     kAnimSpiderReloadEnd = 0x400
 };
 
-// Data of event 0x200D1: up to five enemies closer than range to position put themselves into found.
-struct GatherTargets {
-    Vec3f position;
-    F32 range;
-    GP(CActor) ignore;          // 0x10
-    GP(CActor) found[5];        // 0x14
-};
 SIZE_CHECK(GatherTargets, 0x28);
 
 extern "C" {
@@ -340,7 +334,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
             ZeroVec(up);
             SetY(up, 3.0f);
             effects[0] = CreateEmitter("SpiderShot", &mouth, 0, &up, 0, 0, 1, 0, -1);
-            SpawnEffect("BarrelExp", &mouth);
+            SpawnEnemyEffect("BarrelExp", &mouth);
             break;
         }
         case kAnimSpiderReloadEnd:
@@ -362,7 +356,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
     case 0xC8:          // smashed by a gate
         IgnoreActor(this, sender);
         Sfx__Play3DAtPos("bamboo_gate_smash", &this->CActor::pos, 0);
-        SpawnEffect("BarrelExp", box.pos);
+        SpawnEnemyEffect("BarrelExp", box.pos);
         hit.by = 0;
         if (kind == ENEMY_SHAMAN) CEnemy__SetState(this, 0x11);
         else CEnemy__SetState(this, ENEMY_STATE_DEAD);
@@ -732,7 +726,7 @@ void CEnemy__TakeWeapon(CEnemy* self)
         TAKE_WEAPON(kWeaponClaws);
         break;
     case ENEMY_HAPPY:
-        self->weaponPart = kPartTail;
+        self->weaponPart = kPartTail1;
         if (self->teleportPoints) {     // bHappyAttacks
             TAKE_WEAPON(kWeaponHappyShot);
         } else {
@@ -811,7 +805,7 @@ void CEnemy__DropShield(CEnemy* self)
     vel = vel * self->rot;
     CEnemy__SpawnBodyPart(self, "TikimenGrunt_Shield", &hand, &vel);
     self->pieces->pullTime = 3.39e38f;
-    SpawnEffect("rhino_hit", &self->CActor::pos);
+    SpawnEnemyEffect("rhino_hit", &self->CActor::pos);
     if (self->shieldModel) Attacher__FreeById((U32)self->shieldModel);
     self->shield = 0;
 }

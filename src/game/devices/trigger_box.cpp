@@ -12,6 +12,7 @@
 #include "game/path.h"
 #include "game/script.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 // Flags of a box that keeps a list of the actors inside.
 enum { kTriggerKeepsList = kTriggerVolumetric | kTriggerWatchesActors };
@@ -57,13 +58,12 @@ Vec3f* FindPoint(LoadContext* files, const char* name, int) asm("NamedPoint__Fin
 Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
 void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
 void SetCameraLook(GeneralCamera* camera, const Vec3f& look) asm("GeneralCamera__SetLook");
-void RegisterHandler(CEventDispatcher* events, EventHandler& handler, int groups) asm("CEventDispatcher__Register");
-void SendToHandler(CEventDispatcher* events, int id, const void* data, CActor* sender, EventHandler& to) asm("CEventDispatcher__Send");
-void SendToActor(CEventDispatcher* events, int id, const void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
+void RegisterHandler_TriggerBox(CEventDispatcher* events, EventHandler& handler, int groups) asm("CEventDispatcher__Register");
+void SendToHandler_TriggerBox(CEventDispatcher* events, int id, const void* data, CActor* sender, EventHandler& to) asm("CEventDispatcher__Send");
+void SendToActor_TriggerBox(CEventDispatcher* events, int id, const void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
 void SendToEveryone(CEventDispatcher* events, int id, const void* data, CActor* sender) asm("CEventDispatcher__SendToAll");
 }
 
-template <class T> static inline ObbShape* BoxOf(T* actor) { return (ObbShape*)actor->GetBox(); }
 static inline bool IsInBox(const ObbShape* box, const Vec3f& point)
 {
     Vec3f p = ObbShape::Rows(point - *box->pos, *box->rot);
@@ -75,7 +75,6 @@ static inline int HasFlags(CTriggerBox* self, U32 flags) { return (self->flags &
 static inline Vec3f CenterOf(const CSimple* actor) { return actor->obbCenter; }
 static inline int NumPlayers(CWorld* world) { return world->setup->numPlayers; }
 static inline int KindOf(CTriggerBox* self) { return gTriggerTypes[self->typeIndex].kind; }
-static inline void SwitchCamera(CCameraMgr* mgr, int type) { if (mgr->stack.SetCurrent(type)) mgr->BlendFromHere(); }
 static inline char* Setting(const char* key) { return Attr__ReadString(gAttrReader, key, key); }
 
 // Takes an actor off the list of those inside. Always 0.
@@ -159,7 +158,7 @@ CTriggerBox::~CTriggerBox()
     }
 
 static inline Flags Not(const Flags& layers) { Flags r(~layers.v); return r; }
-static inline void SetCollisionLayers(CSimple* self, Flags layers)
+static inline void SetCollisionLayers_TriggerBox(CSimple* self, Flags layers)
 {
     self->collisionLayers = layers.Only(kLayer1FBFFFFF.Plus(kLayer00400000));
 }
@@ -227,7 +226,7 @@ int CTriggerBox::Setup()
         hasCamera = 0;
     }
     if (flags & kTriggerRemove) category |= kLayer02000000;
-    if (flags & kTriggerListens) RegisterHandler(&gEvents, *this, EVENT_TO_ACTORS);
+    if (flags & kTriggerListens) RegisterHandler_TriggerBox(&gEvents, *this, EVENT_TO_ACTORS);
     if (flags & kTriggerVolumetric) {
         CProtagonist__DisableCollision(this);
         if (flags & kTriggerWatchesActors) {
@@ -242,7 +241,7 @@ int CTriggerBox::Setup()
         if (flags & kTriggerEnvActor) layers |= kLayer01000000;
         if (flags & kTriggerMissile) layers |= kLayer00000001;
     }
-    SetCollisionLayers(this, layers);
+    SetCollisionLayers_TriggerBox(this, layers);
     int none = 0;       // set before the call
     CSimple__UpdateCollisionMask(this);
     protagonistsOn = none;
@@ -464,7 +463,7 @@ void CTriggerBox__Touch(CTriggerBox* self, CActor* other, const Vec3f& normal, i
         self->delay = 1.0f;
         if (self->flags & kTriggerSendToToucher) {
             int id = CTriggerBox__GetEnterEvent(self);
-            SendToActor(&gEvents, id, CTriggerBox__GetEventData(self), self, other);
+            SendToActor_TriggerBox(&gEvents, id, CTriggerBox__GetEventData(self), self, other);
         }
     } else {
         CTriggerBox__Fire(self);
@@ -490,8 +489,8 @@ void CTriggerBox__SendEvent(CTriggerBox* self, int which)
     default: id = 0; break;
     }
     if (!id) return;
-    if (self->flags & kTriggerSend) SendToHandler(&gEvents, id, CTriggerBox__GetEventData(self), self->toucher, *self);
-    else if (self->flags & kTriggerSendToToucher) SendToActor(&gEvents, id, CTriggerBox__GetEventData(self), self, self->toucher);
+    if (self->flags & kTriggerSend) SendToHandler_TriggerBox(&gEvents, id, CTriggerBox__GetEventData(self), self->toucher, *self);
+    else if (self->flags & kTriggerSendToToucher) SendToActor_TriggerBox(&gEvents, id, CTriggerBox__GetEventData(self), self, self->toucher);
     if (self->flags & kTriggerSendToAll) SendToEveryone(&gEvents, id, CTriggerBox__GetEventData(self), self);
 }
 }
@@ -532,7 +531,7 @@ void CTriggerBox::ProtagonistOff(CActor* who)
         if (!CanPress(this, flags, who)) return;
     }
     if (--protagonistsOn <= 0) {
-        if ((flags & kTriggerSteppedOn) && CTriggerBox__GetLeaveEvent(this)) SendToHandler(&gEvents, CTriggerBox__GetLeaveEvent(this), 0, who, *this);
+        if ((flags & kTriggerSteppedOn) && CTriggerBox__GetLeaveEvent(this)) SendToHandler_TriggerBox(&gEvents, CTriggerBox__GetLeaveEvent(this), 0, who, *this);
         protagonistsOn = 0;
     }
     CSimple::ProtagonistOff(who);
@@ -554,17 +553,6 @@ void CTriggerBox::UpdateEnvActive()
     else if (flags & kTriggerAlwaysAwake) SetAwake(this, 1);
     else CSimple::UpdateEnvActive();
 }
-
-// Bounds of an instance on the ground plane.
-struct InstanceRect : RectXZ {
-    InstanceRect(const Instance* instance)
-    {
-        minX = instance->box.lo.x;
-        minZ = instance->box.lo.z;
-        maxX = instance->box.hi.x;
-        maxZ = instance->box.hi.z;
-    }
-};
 
 // Draws the box.
 void CTriggerBox::DebugDrawInRect(const F32* rect)
@@ -634,7 +622,7 @@ void CTriggerBox::OnTouched(CActor* other, Contact* contact)
     }
 }
 
-static inline bool IsCarried(CSimple* self)
+static inline bool IsCarried_TriggerBox(CSimple* self)
 {
     bool carried = true;
     if (!self->carrier) carried = false;
@@ -646,7 +634,7 @@ int CTriggerBox::GetCollisionUse()
     if (collisionParticipating != -1) return collisionParticipating;
     if (!envActive) return 0;
     if (!enabled) return 0;
-    if (IsCarried(this)) return 0;
+    if (IsCarried_TriggerBox(this)) return 0;
     return 5;
 }
 

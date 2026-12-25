@@ -170,7 +170,7 @@ static inline int IsSplitScreen(int level) {
     return split;
 }
 // &gCameraMgr[i], summed as integers with the offset first: the code needs this order.
-static inline CCameraMgr* PlayerCamera(int i) {
+static inline CCameraMgr* PlayerCamera_DebugProbesAndRespawn(int i) {
     char* offset = (char*)(i * sizeof(CCameraMgr));
     offset += (int)(CCameraMgr*)gCameraMgr;
     return (CCameraMgr*)offset;
@@ -188,7 +188,7 @@ extern "C" void CWorld__RespawnPlayer(CWorld* self, int player) {
         self->banjoCameras[player].Start(0);
         FollowCamera__Reset(&self->followCameras[player]);
         BoardCamera__Reset(&self->boardCameras[player]);
-        PlayerCamera(player)->SetMode(kFollowCam);
+        PlayerCamera_DebugProbesAndRespawn(player)->SetMode(kFollowCam);
     } else {
         if (!CAvatar__ReturnToSafePlace(self->players[player])) CAvatar__PlaceAt(self->players[player], &self->startPos[player], self->startRot[player]);
         int dead = self->players[player]->health == 0.0f;
@@ -204,41 +204,41 @@ extern "C" void CWorld__RespawnPlayer(CWorld* self, int player) {
         case LEVEL_ST2RR3:
         case LEVEL_D_KUALIFIER:
         case LEVEL_D_KRASHKOURSE:
-            PlayerCamera(player)->SetMode(kFlexibleCam);
+            PlayerCamera_DebugProbesAndRespawn(player)->SetMode(kFlexibleCam);
             break;
         case LEVEL_D_SNOW:
         case LEVEL_D_SANDAIR:
         case LEVEL_D_SNOWTRICK:
-            PlayerCamera(player)->SetMode(kBoardCam);
+            PlayerCamera_DebugProbesAndRespawn(player)->SetMode(kBoardCam);
             break;
         case LEVEL_D_FROGGER:
             AvatarInventory__AddItem(self->players[player]->inventory, AVATAR_ITEM_FROG, 0, 1.0f);
             self->players[player]->inventory->levelGuise = AVATAR_ITEM_FROG;
-            PlayerCamera(player)->SetMode(kFollowCam);
+            PlayerCamera_DebugProbesAndRespawn(player)->SetMode(kFollowCam);
             break;
         case LEVEL_D_VINE:
-            PlayerCamera(player)->SetMode(kStickCam);
+            PlayerCamera_DebugProbesAndRespawn(player)->SetMode(kStickCam);
             break;
         case LEVEL_DRMTWR:
         case LEVEL_DRMFORT:
         case LEVEL_D_MUMMY:
         case LEVEL_D_HEAD:
         case LEVEL_D_FRENZY:
-            PlayerCamera(player)->SetMode(kSpectatorCam);
+            PlayerCamera_DebugProbesAndRespawn(player)->SetMode(kSpectatorCam);
             break;
         // These have the same camera as the other levels.
         case LEVEL_ST2RWA:
         case LEVEL_ST2RWB:
         case LEVEL_ST2RWC:
-            PlayerCamera(player)->SetMode(kFollowCam);
+            PlayerCamera_DebugProbesAndRespawn(player)->SetMode(kFollowCam);
             break;
         case LEVEL_ST2RAA:
         case LEVEL_ST2RAB:
         case LEVEL_D_DART:
-            PlayerCamera(player)->SetMode(kFollowCam);
+            PlayerCamera_DebugProbesAndRespawn(player)->SetMode(kFollowCam);
             break;
         default:
-            PlayerCamera(player)->SetMode(kFollowCam);
+            PlayerCamera_DebugProbesAndRespawn(player)->SetMode(kFollowCam);
             break;
         }
         if (gLoadingScreenOn) return;

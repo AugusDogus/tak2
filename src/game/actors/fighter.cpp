@@ -10,28 +10,12 @@
 #include "game/weapons.h"
 #include "game/world.h"
 #include "math/geom.h"
-
-// CFighter::weaponPart: the part of the model that holds the weapon, with the bone that Weapon__GetBone looks up.
-enum WeaponPart {
-    kPartHandLeft = 0,          // "handleft"
-    kPartHandRight = 1,         // "handright"
-    kPartMouth = 2,             // "mouth"
-    kPartCannon = 5,            // "cannon"
-    kPartHead = 8,              // "head"
-    kPartBarrel = 9,            // "Barrel"
-    kPartJaw = 13,              // "jaw"
-    kPartThwark = 15,           // "thwark"
-    kPartTenticle = 25,         // "tenticle6a"
-    kPartWeapon = 26,           // "weapon"
-    kPartTongue = 27            // "tongue3"
-};
+#include "game/inline/helpers.h"
 
 // Weapon types with a special treatment here (WeaponDef::type).
 enum {
     kWeaponGremlinSwim = 0x08,
-    kWeaponMagicSphere = 0x35,
-    kWeaponSideways = 0x37,     // its hits have a normal 225 degrees from the fighter's heading
-    kWeaponCannonSmall = 0x3B
+    kWeaponSideways = 0x37     // its hits have a normal 225 degrees from the fighter's heading
 };
 
 // What a fighter saves in front of the data of CMover.
@@ -58,20 +42,6 @@ extern "C" {
 static inline Weapon* SelectedWeapon(CFighter* self) { return (Weapon*)WeaponInventory__GetCurrent(&self->weapons, 1); }
 static inline U32 NumSlots() { return kWeaponNone; }
 static inline Weapon* WeaponInSlot(CFighter* self, U32 i) { return i >= kWeaponNone ? (Weapon*)0 : (Weapon*)self->weapons.slots[i]; }
-
-static inline int FindActor(const RingRef<CActor>& actors, CActor* actor)
-{
-    if (!actors.r) return -1;
-    unsigned n = actors.r->count;
-    for (unsigned i = 0; i < n; i++)
-        if (actors.r->At(i) == actor) return i;
-    return -1;
-}
-static inline void FreeActors(RingRef<CActor>& actors)
-{
-    actors.Clear();
-    actors.r->Free();
-}
 
 CFighter::CFighter() : CMover(kClass_Fighter[0]), weapons(0), hitActors(8, 8)
 {
@@ -283,7 +253,7 @@ void CFighter__SetWeaponJaw(CFighter* self) { self->weaponPart = kPartJaw; }
 
 void CFighter__SetWeaponHead(CFighter* self) { self->weaponPart = kPartHead; }
 
-void CFighter__SetWeaponSrlacTenticle(CFighter* self) { self->weaponPart = kPartTenticle; }
+void CFighter__SetWeaponSrlacTenticle(CFighter* self) { self->weaponPart = kPartTentacle; }
 
 int CFighter__OwnSaveSize(CFighter* self) { return sizeof(FighterRecord); }
 }

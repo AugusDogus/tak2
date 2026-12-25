@@ -10,7 +10,7 @@
 #include "game/query.h"
 
 extern "C" {
-CEnemy* CreateActor(const char* type, const char* model, const char*, const char*, const Vec3f* pos, int visibilitySet, float yaw)
+CEnemy* CreateActor_EnemyActions(const char* type, const char* model, const char*, const char*, const Vec3f* pos, int visibilitySet, float yaw)
     asm("Simple__CreateFromType");
 }
 
@@ -152,7 +152,7 @@ float CActor__GetGroundHeight(CActor* self)
 
 // The detour through Same only adds an inline level, which CActor__IsWayAheadBlocked needs.
 static inline RayShape& Same(RayShape& ray) { return ray; }
-static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(Same(query.GetRay()), gCollision->Find(&query)); }
+static inline int Cast_EnemyActions(CQueryLine& query, RayHit& hit) { return hit.Fill(Same(query.GetRay()), gCollision->Find(&query)); }
 
 extern "C" {
 // Whether an actor cannot go straight to a point: something is in the way 0.2 above its feet, or there is no ground within 1.5 at the
@@ -170,13 +170,13 @@ int CActor__IsWayBlocked(CActor* self, const Vec3f to)
     query.GetRay().SetSegment(line.a, line.b);
     query.excludeMask = kLayer02000000.Plus(kLayer00000800);
     RayHit hit;
-    if (Cast(query, hit)) {
+    if (Cast_EnemyActions(query, hit)) {
         return 1;
     }
     line.a = end;
     line.b.y -= 1.5f;
     query.GetRay().SetSegment(line.a, line.b);
-    if (Cast(query, hit)) {
+    if (Cast_EnemyActions(query, hit)) {
         return 0;
     }
     return 1;
@@ -200,13 +200,13 @@ int CActor__IsWayAheadBlocked(CActor* self, float distance)
     line.b = end;
     query.GetRay().SetSegment(line.a, line.b);
     query.excludeMask = kLayer02000000.Plus(kLayer00000800).Plus(kLayer04000000);
-    int found = Cast(query, hit);
+    int found = Cast_EnemyActions(query, hit);
     if (found) return 1;
     line.a = end;
     line.b.y -= 1.5f;
     query.GetRay().SetSegment(line.a, line.b);
     query.excludeMask = kLayer00000800.Plus(kLayer04000000);
-    found = Cast(query, hit);
+    found = Cast_EnemyActions(query, hit);
     return found ^ 1;
 }
 
@@ -304,7 +304,7 @@ void CEnemy__SpawnHelper(CEnemy* self)
 {
     CActor__StartAnimation(self, 0x700, 1, 0, 0);
     self->respawnTime = gTime.prevTime + 4.0f;
-    CEnemy* helper = CreateActor("nightmarepuffer", "nightmarepuffer", "", "", &self->CActor::pos, -1, self->angles.y);
+    CEnemy* helper = CreateActor_EnemyActions("nightmarepuffer", "nightmarepuffer", "", "", &self->CActor::pos, -1, self->angles.y);
     if (helper) {
         IgnoreActor(self, helper);
         ActorInterface& interface = *self;

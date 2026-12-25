@@ -11,15 +11,12 @@
 #include "game/text.h"
 #include "game/water.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 extern char PooledObject__vtable[];         // vtable of PooledObject
 extern S32 lbl_80404EE0;            // value of CGameMgr::GameApp_v03, 1 at the start
 }
-
-// Destroys a member without a virtual call.
-static inline void Destroy(MenuItem& item) { item.MenuItem::~MenuItem(); }
-static inline void Destroy(TextItem& item) { item.TextItem::~TextItem(); }
 
 // ---- UnusedStatusScreen ----
 
@@ -156,8 +153,8 @@ extern "C" void CSplashMgr__dtor(CSplashMgr* self, int flags)
 CQueryObb::~CQueryObb() {}
 
 // Matrix that scales by a vector.
-struct ScaleMatrix : Mtx33 {
-    ScaleMatrix(const Vec3f& s) { SetDiag(s.x, s.y, s.z); }
+struct ScaleMatrix_InlineMembers : Mtx33 {
+    ScaleMatrix_InlineMembers(const Vec3f& s) { SetDiag(s.x, s.y, s.z); }
 };
 
 // The rectangle around a box; it reaches as far along an axis as the lengths of its three half axes along it.
@@ -165,10 +162,10 @@ static inline int SetRect(StageVolume* out, const ObbShape& box)
 {
     out->kind = 0;
     RectXZ& rect = out->rect;
-    float reach = (Abs(box.rot->Col(0)) * ScaleMatrix(Vec3f(box.Half()))).Ref().Sum();
+    float reach = (Abs(box.rot->Col(0)) * ScaleMatrix_InlineMembers(Vec3f(box.Half()))).Ref().Sum();
     rect.minX = box.pos->x - reach;
     rect.maxX = box.pos->x + reach;
-    reach = (Abs(box.rot->Col(2)) * ScaleMatrix(Vec3f(box.Half()))).Ref().Sum();
+    reach = (Abs(box.rot->Col(2)) * ScaleMatrix_InlineMembers(Vec3f(box.Half()))).Ref().Sum();
     rect.minZ = box.pos->z - reach;
     rect.maxZ = box.pos->z + reach;
     return 1;
@@ -177,7 +174,7 @@ static inline int SetRect(StageVolume* out, const ObbShape& box)
 // CQueryObb::GetStageVolume.
 extern "C" int CQueryObb__GetBounds(CQueryObb* self, StageVolume* out) { return SetRect(out, self->box); }
 
-const char* CQueryObb::GetTypeName() { return "Obb"; }
+extern "C" const char* CQueryObb__GetTypeName(CQueryObb* self) { return "Obb"; }
 
 CQuerySphere::~CQuerySphere() {}
 
@@ -195,7 +192,7 @@ extern "C" int CQuerySphere__GetBounds(CQuerySphere* self, StageVolume* out)
     return 1;
 }
 
-const char* CQuerySphere::GetTypeName() { return "Sphere"; }
+extern "C" const char* CQuerySphere__GetTypeName(CQuerySphere* self) { return "Sphere"; }
 
 // ---- Save game ----
 

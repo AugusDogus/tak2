@@ -2,10 +2,7 @@
 #include "game/functions.h"
 #include "game/menu.h"
 #include "game/text.h"
-
-// Destroys a member without a virtual call.
-static inline void Destroy(MenuItem& item) { item.MenuItem::~MenuItem(); }
-static inline void Destroy(TextItem& item) { item.TextItem::~TextItem(); }
+#include "game/inline/helpers.h"
 
 // ---- Main menu ----
 

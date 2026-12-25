@@ -10,6 +10,7 @@
 #include "game/simple.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 // Script variable thwarkState (Avatar__GetThwarkState), what is done with the thwark while a button is held (descriptive names).
 enum ThwarkState {
@@ -24,10 +25,7 @@ enum ThwarkState {
 };
 
 // More items of the avatar (AvatarItem).
-enum { ITEM_THWARK = 5, ITEM_BOLAS = 6, ITEM_MAGIC_SPHERE = 13 };
-
-// CAvatar::heldWeapon, the weapon in use.
-enum { WEAPON_MELEE = 0, WEAPON_BOLAS = 1 };
+enum { ITEM_BOLAS = 6 };
 
 // Pictures of ItemDisplay__ShowPicture.
 enum { PICTURE_DREAMSHAKER = 1, PICTURE_THWARK = 2, PICTURE_BOLAS = 3 };
@@ -56,19 +54,13 @@ extern Vec3f kZeroVector;              // zero
 
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 int GetScriptVar(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarInt");
-void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
+void SendEvent_RoamStandardAttacks(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 Task* StartTask(void (*run)(), int, int id, int priority, int stackSize, int argSize, int) asm("Task__Create");
 }
 
-static inline int Animation(CAvatar* avatar, int thread) { return (S16)ts_GetCurrentScript(avatar->ts, thread); }
-static inline int HasControl(CAvatar* avatar) { return CAvatar__IsControlEnabled(avatar); }
+static inline int CurrentAnimationOf(CAvatar* avatar, int thread) { return (S16)ts_GetCurrentScript(avatar->ts, thread); }
+static inline int IsControlled(CAvatar* avatar) { return CAvatar__IsControlEnabled(avatar); }
 static inline int GetThwarkState(CAvatar* avatar) { return Avatar__GetThwarkState(avatar); }
-
-static inline bool HasJuju(CAvatar* avatar, float cost)
-{
-    return AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) >= cost;
-}
-static inline void SpendJuju(CAvatar* avatar, float cost) { AvatarInventory__PayJuju(avatar->inventory, 0, cost); }
 
 // Does the avatar carry a nightmare puffer? A macro, since an inline function gives other code.
 #define HOLDS_PUFFER(avatar) \
@@ -82,19 +74,17 @@ static inline void TakeThwark(AvatarRoamStandard* self)
     AvatarInventory__TakeInHand(self->avatar->inventory, ITEM_THWARK, 0);
 }
 
-static inline int OnGround(const AvatarModeRoam* mode) { return mode->onGround; }
-
 extern "C" {
 // B, on the ground: swings the thwark. After a long press it is the charged swing. If the avatar turned by more than 150 degrees
 // within the last three frames during a swing, it hits backwards, at the target that answers the event.
 void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar, TS_THREAD_ANIM);
+    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
     int state = GetThwarkState(self->avatar);
     ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM2);
     if (state > THWARK_CHARGE_SWING_B) return;
     if (self->avatar->healthState > 2) return;
-    if (!HasControl(self->avatar)) return;
+    if (!IsControlled(self->avatar)) return;
     TakeThwark(self);
     if (self->mode->onGround) {
         AvatarRoamStandard__PushComboButton(self, COMBO_SWING);
@@ -148,7 +138,7 @@ void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
             find.unk_C = 0.0f;
             find.bestAngle = 0.0f;
             find.maxPitch = 0.0f;
-            SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, &find, self, 0);
+            SendEvent_RoamStandardAttacks(&gEvents, EVENT_TO_ACTORS | EVENT_FIND_TARGET, &find, self, 0);
             ZeroVec(self->avatar->angVel);
             if (find.found) {
                 Vec3f direction;
@@ -194,10 +184,10 @@ void AvatarRoamStandard__Swing(AvatarRoamStandard* self)
 // Y pressed: after a swing it is the ground pound.
 void AvatarRoamStandard__PressThrow(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar, TS_THREAD_ANIM);
+    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
     if (CAvatar__HasFlags(self->avatar, 1)) return;
     if (self->avatar->healthState > 2) return;
-    if (!HasControl(self->avatar)) return;
+    if (!IsControlled(self->avatar)) return;
     if (HOLDS_PUFFER(self->avatar)) return;
     AvatarRoamStandard__PushComboButton(self, COMBO_THROW);
     if (!AvatarRoamStandard__MatchCombo(self, kComboSwingThrow, 2)) return;
@@ -221,9 +211,9 @@ void AvatarRoamStandard__PressThrow(AvatarRoamStandard* self)
 // X pressed: after a swing it is the lightning.
 void AvatarRoamStandard__PressAction(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar, TS_THREAD_ANIM);
+    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
     if (self->avatar->healthState > 2) return;
-    if (!HasControl(self->avatar)) return;
+    if (!IsControlled(self->avatar)) return;
     AvatarRoamStandard__PushComboButton(self, COMBO_ACTION);
     if (!AvatarRoamStandard__MatchCombo(self, kComboSwingAction, 2)) return;
     if (self->avatar->powerLevel > 6 && AvatarInventory__WantsPower(self->avatar->inventory) &&
@@ -246,10 +236,10 @@ void AvatarRoamStandard__PressAction(AvatarRoamStandard* self)
 // B in the air: the jump roll, after a double jump the Kung Lao.
 void AvatarRoamStandard__AirAttack(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar, TS_THREAD_ANIM);
+    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
     ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM2);
     if (self->avatar->healthState > 2) return;
-    if (!HasControl(self->avatar)) return;
+    if (!IsControlled(self->avatar)) return;
     if (GetThwarkState(self->avatar)) return;
     if (animation == AVATAR_ANIM_CHARGED_SWING_B || animation == AVATAR_ANIM_CHARGED_SWING_A ||
         animation == AVATAR_ANIM_CHARGED_SWING_JUJU_A || animation == AVATAR_ANIM_CHARGED_SWING_JUJU_B ||
@@ -290,12 +280,12 @@ void AvatarRoamStandard__ReleaseAirAttack(AvatarRoamStandard* self) {}
 // B held: swings after 0.25 seconds, and goes on to charge the next swing.
 void AvatarRoamStandard__HoldSwing(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar, TS_THREAD_ANIM);
+    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
     ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM2);
     int state = GetThwarkState(self->avatar);
     self->avatar->charge += gTime.dt;
     if (state != THWARK_IDLE) return;
-    if (!HasControl(self->avatar)) return;
+    if (!IsControlled(self->avatar)) return;
     if (self->avatar->healthState > 2 || self->avatar->powerLevel <= 0) {
         self->avatar->charge = 0.0f;
         return;
@@ -355,7 +345,7 @@ void AvatarRoamStandard__SetThwarkState(AvatarRoamStandard* self, int state)
         return;
     }
     if (self->avatar->healthState > 2) return;
-    if (!HasControl(self->avatar)) return;
+    if (!IsControlled(self->avatar)) return;
     switch (GetThwarkState(self->avatar)) {
     case THWARK_IDLE:
         TakeThwark(self);
@@ -395,8 +385,8 @@ void AvatarRoamStandard__SetThwarkState(AvatarRoamStandard* self, int state)
 // Y released: throws the thwark, charged after a long press. Short throws are 0.5 seconds apart.
 void AvatarRoamStandard__ReleaseThrow(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar, TS_THREAD_ANIM);
-    int upper = Animation(self->avatar, TS_THREAD_ANIM2);
+    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
+    int upper = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM2);
     int state = GetThwarkState(self->avatar);
     if (CAvatar__HasFlags(self->avatar, 1)) {
         CAvatar__ClearFlags(self->avatar, 1);
@@ -409,7 +399,7 @@ void AvatarRoamStandard__ReleaseThrow(AvatarRoamStandard* self)
     if (animation == AVATAR_ANIM_SWING_BACK) return;
     if (animation == AVATAR_ANIM_JUMP_ROLL) return;
     if (HOLDS_PUFFER(self->avatar)) return;
-    if (!HasControl(self->avatar) || (upper == AVATAR_UPPER_IDLE && state != THWARK_IDLE)) {
+    if (!IsControlled(self->avatar) || (upper == AVATAR_UPPER_IDLE && state != THWARK_IDLE)) {
         AvatarRoamStandard__SetThwarkState(self, THWARK_IDLE);
         return;
     }
@@ -436,8 +426,8 @@ void AvatarRoamStandard__ReleaseThrow(AvatarRoamStandard* self)
 // Y held, with or without L: starts to charge the throw after 0.25 seconds; when it is charged, its effect is replaced.
 void AvatarRoamStandard__HoldThrow(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar, TS_THREAD_ANIM);
-    int upper = Animation(self->avatar, TS_THREAD_ANIM2);
+    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
+    int upper = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM2);
     int state = GetThwarkState(self->avatar);
     self->avatar->charge += gTime.dt;
     if (CAvatar__HasFlags(self->avatar, 1)) return;
@@ -449,7 +439,7 @@ void AvatarRoamStandard__HoldThrow(AvatarRoamStandard* self)
     if (animation == AVATAR_ANIM_CHARGED_SWING_B || animation == AVATAR_ANIM_CHARGED_SWING_A ||
         animation == AVATAR_ANIM_SWING_BACK || animation == AVATAR_ANIM_3F00 || animation == AVATAR_ANIM_3F01 ||
         animation == AVATAR_ANIM_SWING_UP || animation == AVATAR_ANIM_LIGHTNING || animation == AVATAR_ANIM_LIGHTNING_2 ||
-        animation == AVATAR_ANIM_CHARGED_THROW || animation == AVATAR_ANIM_THROW || !HasControl(self->avatar) ||
+        animation == AVATAR_ANIM_CHARGED_THROW || animation == AVATAR_ANIM_THROW || !IsControlled(self->avatar) ||
         (upper == AVATAR_UPPER_IDLE && state != THWARK_IDLE)) {
         AvatarRoamStandard__SetThwarkState(self, THWARK_IDLE);
         return;
@@ -473,11 +463,11 @@ void AvatarRoamStandard__HoldThrow(AvatarRoamStandard* self)
 // L + Y released, the same as AvatarRoamStandard__ReleaseThrow except that the short throw also uses juju, from power level 2 on.
 void AvatarRoamStandard__ReleaseJujuThrow(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar, TS_THREAD_ANIM);
+    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
     int state = GetThwarkState(self->avatar);
     if (animation == AVATAR_ANIM_CHARGED_THROW || animation == AVATAR_ANIM_SWING_UP || animation == AVATAR_ANIM_JUMP_ROLL_JUJU)
         return;
-    if (!HasControl(self->avatar)) return;
+    if (!IsControlled(self->avatar)) return;
     if (CAvatar__HasFlags(self->avatar, 1)) {
         CAvatar__ClearFlags(self->avatar, 1);
         return;
@@ -513,7 +503,7 @@ void AvatarRoamStandard__ReleaseJujuThrow(AvatarRoamStandard* self)
 // Uses the blowgun, on the ground only when the avatar stands or stops. No button has this handler.
 void AvatarRoamStandard__UseBlowgun(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar, TS_THREAD_ANIM);
+    int animation = CurrentAnimationOf(self->avatar, TS_THREAD_ANIM);
     if (OnGround(self->mode) && Abs(LenSq(self->avatar->GetVel())) < 0.001f) {
         CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_BLOWGUN, 0, 1, TS_THREAD_ANIM, 1);
     } else if (OnGround(self->mode)) {
@@ -588,7 +578,7 @@ void AvatarRoamStandard__SendGo(AvatarRoamStandard* self)
     CSimple* target = (CSimple*)(CActor*)self->avatar->goReceiver;
     if (target) {
         EventHandler& handler = *target;
-        SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, 0, &handler);
+        SendEvent_RoamStandardAttacks(&gEvents, EVENT_TO_ACTORS | EVENT_GO, 0, 0, &handler);
         self->avatar->goReceiver = 0;
     }
 }

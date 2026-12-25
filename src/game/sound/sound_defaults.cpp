@@ -3,6 +3,7 @@
 #include "game/collision.h"
 #include "game/offset.h"
 #include "game/sound.h"
+#include "game/inline/placement_new.h"
 
 extern "C" {
 extern const char fadeCurveVtable[] asm("_vt.9FadeCurve");
@@ -18,8 +19,6 @@ extern VoiceReclaimRandom gVoiceReclaimRandom;
 extern VoiceReclaimQuietest gVoiceReclaimQuietest;
 extern VoiceReclaimFarthest gVoiceReclaimFarthest;
 }
-
-inline void* operator new(unsigned, void* at) { return at; }
 
 // Static initialisation of the original file.
 extern "C" void VoiceReclaim__ConstructStatics(int construct, int priority)

@@ -39,7 +39,7 @@ int LoadCollision(CCollisionMgr* collision, DatabaseFile* database) asm("CCollis
 void SetDefaultSurface(SurfaceMap* map, const char* name) asm("SurfaceMap__SetDefaultSurfaceByName");
 }
 
-static inline void MoveToZero(F32& v, float d) {
+static inline void ApproachZero(F32& v, float d) {
     if (v > 0.0f) {
         v -= d;
         if (v < 0.0f) v = 0.0f;
@@ -59,7 +59,7 @@ int CWorld::Update() {
     if (showProfiler) Profiler__Print();
     Profiler__Start(PROFILE_GAME_LOGIC);
     CWorld__UpdateGameSpeed(this);
-    MoveToZero(gPlantFeatherDelay, gTime.dt);
+    ApproachZero(gPlantFeatherDelay, gTime.dt);
     ControllerMap__UpdateAll();
     if (!CWorld__SkipsMenuUpdate(this)) CWorld__UpdateMenus(this);
     DinkyHud__Update();

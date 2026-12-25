@@ -8,6 +8,7 @@
 #include "game/script.h"
 #include "game/sound.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 static inline int IsActor(const CActor* actor) {
     for (ActorListNode* node = gActorMgr->all.head; node; node = node->next)
@@ -30,7 +31,6 @@ static inline float DistanceSq(const Vec3f& a, const Vec3f& b) {
     Vec3f d = a - b;
     return LenSq(d);
 }
-static inline float Heading(const Vec3f& from, const Vec3f& to) { return Atan2(to.x - from.x, to.z - from.z); }
 
 extern "C" {
 // Pushes 1 if the popped pointer is an actor that still exists and is no pickup that has been taken.

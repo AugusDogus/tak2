@@ -85,9 +85,7 @@ enum EnemyPhasing {
 
 // WeaponDef::type, the rows of the weapon table that enemies have or react to. EnemyHit::kind is one of them.
 enum EnemyWeapon {
-    kWeaponAcorn = 0x06,                // thrown by a squirrel, hurts no enemy but the shaman
     kWeaponClaws = 0x19,
-    kWeaponShamanFire = 0x1A,
     kWeaponSpawner = 0x1B,
     kWeaponClub = 0x1C,
     kWeaponGunkShot = 0x1D,
@@ -101,26 +99,12 @@ enum EnemyWeapon {
     kWeaponThwarkCharged = 0x2B,
     kWeaponThwarkThrow2 = 0x2C,
     kWeaponGroundBlow = 0x32,           // only as AreaAttackEvent::kind
-    kWeaponEgg = 0x36,                  // also stands for every blast
     kWeaponOctopus = 0x4A,
     kWeaponSpiderShot = 0x4B,
     kWeaponSpiderAnglerShot = 0x4C,
     kWeaponJaguar = 0x54,               // of the avatar, kills at once
     kWeaponPiranha = 0x55,
     kWeaponSkull = 0x62                 // kills at once
-};
-
-// CFighter::weaponPart: the part of the body that hits or shoots, the ones of enemies. Weapon__GetBone finds the bone.
-enum EnemyWeaponPart {
-    kPartHandLeft = 0,
-    kPartHandRight = 1,
-    kPartClub = 12,
-    kPartJaw = 13,
-    kPartBicepLeft = 17,
-    kPartFootLeft = 20,
-    kPartNeck3 = 21,
-    kPartNeck6 = 22,
-    kPartTail = 23
 };
 
 // Animations of an avatar that hits something, CEnemy::targetAnim. What comes off the victim flies to the side that fits the blow.
@@ -208,7 +192,7 @@ Path* FindPath(PathManager* paths, const char* name, int groups) asm("PathManage
 }
 
 // Spawns the particles of an effect. A macro, since a function would load the constants in another order.
-#define SpawnEffect(name, pos) ParticleEffect__Spawn(name, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
+#define SpawnEnemyEffect(name, pos) ParticleEffect__Spawn(name, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
 
 #define RANDOM(lo, hi) RandRange(&gRandomSeed, lo, hi)
 

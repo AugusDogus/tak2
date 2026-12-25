@@ -7,14 +7,15 @@
 #include "game/level.h"
 #include "game/query.h"
 #include "game/world.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 // The name that the compiler gives the copy constructor.
 __asm__(".set __20AvatarRoamTrampolineRC20AvatarRoamTrampoline,AvatarRoamTrampoline__CopyConstruct");
 
-static inline int Bool(int v) { int r = 0; if (v) r = 1; return r; }
 static inline void Read(CAvatar* a, AvatarGoal& goal) { a->goal->Get(&goal); }
 static inline void Store(CAvatar* a, AvatarGoal& goal) { a->goal->Set(&goal); }
-static inline void SetControl(CAvatar* a, int on) { S32 v = on; a->control->Set(&v); }
+static inline void SetControl_RoamMovement(CAvatar* a, int on) { S32 v = on; a->control->Set(&v); }
 // The avatar does not collide with this actor, and is told when it is removed.
 static inline void IgnoreActor(CAvatar* a, CActor* other)
 {
@@ -121,7 +122,7 @@ void AvatarModeRoam::End()
     avatar->tripFlags &= ~AVATAR_TRIP_ROPE;
     state->End();
     AvatarModeRoam__SetGround(this, 0);
-    SetControl(avatar, 1);
+    SetControl_RoamMovement(avatar, 1);
     CAvatar__SetNoCollideActor(avatar, 0);
     avatar->ignoreActor = 0;
     Avatar__SetThwarkState(avatar, 0);
@@ -143,7 +144,7 @@ AvatarState* AvatarModeRoam::Continue()
     Read(avatar, target);
     if (target.kind) {
         if (AvatarRoamGoTo__Launch(&goTo, &target)) {
-            SetControl(avatar, 0);
+            SetControl_RoamMovement(avatar, 0);
             onGround = 0;
             AvatarModeRoam__SetGround(this, 0);
             heightAboveGround = 0.0f;
@@ -499,8 +500,6 @@ static inline U32 Type(const CStageEntity* e) { return e->type.value; }
 static inline bool IsStatic(const CStageEntity* e, const TypeId* id) { return (Type(e) & id->mask) == id->value; }
 static inline bool IsKind(const CStageEntity* e, const TypeId* id) { return (e->type.value & Mask(id)) == id->value; }
 
-static inline TriangleHit* BestHit(RayMeshPair* p) { if (!p->best.triangle) return 0; return &p->best; }
-
 // A ray hit that is copied without the entity and the contact. Fill is RayHit::Fill in the form that the loop below needs.
 struct GroundHit : RayHit {
     int Fill(RayShape& ray, PooledListChunk* list)
@@ -632,7 +631,7 @@ static inline void Release(PoolMark& m)
         m.Clear();
     }
 }
-static inline PooledListChunk* Find(CCollisionMgr* world, CStageEntity* query)
+static inline PooledListChunk* Find_RoamMovement(CCollisionMgr* world, CStageEntity* query)
 {
     MarkPool* p = &world->pool;
     PooledListChunk* list = CCollisionMgr::NewResult(p);
@@ -644,7 +643,7 @@ static inline PooledListChunk* Find(CCollisionMgr* world, CStageEntity* query)
     }
     return list;
 }
-static inline int Cast(CQueryLine& q, GroundHit& h) { return h.Fill(q.GetRay(), Find(gCollision, &q)); }
+static inline int Cast(CQueryLine& q, GroundHit& h) { return h.Fill(q.GetRay(), Find_RoamMovement(gCollision, &q)); }
 
 static inline void FreeIgnored(CQuery& q)
 {

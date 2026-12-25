@@ -121,7 +121,7 @@ void SpiderAngler__UpdateSpecial(CEnemy* self)
         AddY(pos, 0.8f);
         NextNamedPoint(self);
         CEnemy__StartPhasing(self, ENEMY_INVISIBLE);
-        SpawnEffect("NMAnglerFadeIn", &pos);
+        SpawnEnemyEffect("NMAnglerFadeIn", &pos);
         CEnemy__SetState(self, ENEMY_STATE_IDLE);
         break;
     }
@@ -400,7 +400,7 @@ void Angler__UpdateSwallow(CEnemy* self)
         if (ControllerMap__IsPressed(controls, 1, 1)) {
             Vec3f pos = self->CActor::pos;
             pos.y += 0.7f;
-            SpawnEffect("NMAnglerInsideHit", &pos);
+            SpawnEnemyEffect("NMAnglerInsideHit", &pos);
             CActor__StartAnimation(self, 0xE00, 1, 0, 0);
             self->respawnTime = now + 1.0f;
             self->gunkHits++;
@@ -453,14 +453,14 @@ void Angler__UpdateSwallow(CEnemy* self)
             TargetAvatar(self)->Hide(0);
             CAvatar__EnableControl(TargetAvatar(self), 1);
             Sfx__Play3DAtPos("angler_explode", &self->CActor::pos, 0);
-            SpawnEffect("BarrelExp", &pos);
+            SpawnEnemyEffect("BarrelExp", &pos);
             CActor__MarkForDeath(self, 0.0f);
         } else if (self->event == kAnglerLeaves) {
             Vec3f pos = self->CActor::pos;
             pos.y += 0.8f;
             NextNamedPoint(self);
             CEnemy__StartPhasing(self, ENEMY_INVISIBLE);
-            SpawnEffect("NMAnglerFadeIn", &pos);
+            SpawnEnemyEffect("NMAnglerFadeIn", &pos);
             CEnemy__SetState(self, ENEMY_STATE_IDLE);
         }
         break;

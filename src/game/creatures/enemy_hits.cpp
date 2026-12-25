@@ -213,7 +213,7 @@ int CEnemy__ReactByState(CEnemy* self)
         if (self->kind == ENEMY_PUFFER && (self->statePhase == kPhaseEnd || self->statePhase == kPhaseRun)) {
             CEnemy__DropPickup(self);
             Sfx__Play3DAtPos("puffer_explode", &self->CActor::pos, 0);
-            SpawnEffect("NMOctoDie", &self->CActor::pos);
+            SpawnEnemyEffect("NMOctoDie", &self->CActor::pos);
             CActor__MarkForDeath(self, 0.0f);
         }
         return 1;

@@ -9,14 +9,10 @@
 #include "game/script.h"
 #include "game/simple.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 // AvatarRoamTrampoline::step
 enum {
-    STEP_NONE = 0,
-    STEP_BOUNCE = 1,                    // stands on the pad while it goes down and up again
-    STEP_LAUNCH = 2,                    // gets ready to be thrown to the target of the pad
-    STEP_LEAVE_A = 3,                   // gets off backwards, turned by -45 degrees
-    STEP_LEAVE_B = 4,                   // the same, by 45 degrees
     STEP_SLIDE = 5                      // slides to a stop next to the pad
 };
 
@@ -45,7 +41,7 @@ void JumpWithHeight(CAvatar* avatar, const Vec3f& to, float height) asm("CAvatar
 static inline CSimple* Simple(CActor* actor) { return (CSimple*)actor; }
 static inline bool HasProp(CActor* actor, const char* name) { return ts_GetVarInt(actor->ts, TS_THREAD_AI, name) ? 1 : 0; }
 
-static inline void GetGoal(CAvatar* avatar, AvatarGoal* goal) { avatar->goal->Get(goal); }
+static inline void GetGoal_RoamTrampolineSteps(CAvatar* avatar, AvatarGoal* goal) { avatar->goal->Get(goal); }
 static inline void SetGoal(CAvatar* avatar, AvatarGoal* goal) { avatar->goal->Set(goal); }
 static inline void SetFacing(AvatarModeRoam* mode, float yaw, float rate, float scale)
 {
@@ -148,7 +144,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
                 JumpWithHeight(avatar, to, 2.0f);
             }
             AvatarGoal goal;
-            GetGoal(avatar, &goal);
+            GetGoal_RoamTrampolineSteps(avatar, &goal);
             goal.steerable = 1;
             SetGoal(avatar, &goal);
             step = STEP_NONE;

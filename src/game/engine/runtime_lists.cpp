@@ -3,8 +3,7 @@
 #include "game/files.h"
 #include "game/heap.h"
 #include "game/list.h"
-
-inline void* operator new(unsigned, void* at) { return at; }
+#include "game/inline/placement_new.h"
 
 extern "C" {
 // Constructs the lists if `construct` is set, else destroys them: what g++ makes of the definitions of the lists, like

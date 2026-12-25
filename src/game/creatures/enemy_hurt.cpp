@@ -697,7 +697,7 @@ void CEnemy__HurtShaman(CEnemy* self) {
         if (self->hit.kind == kWeaponAcorn && self->hit.by && IsType(self->hit.by, kClass_Fighter) &&
             ((CFighter*)self->hit.by)->actorType == ACTOR_SQUIRREL && (self->hit.by->ts->scriptFlags & 0x2000)) {
             Sfx__Play3DAtPos("bamboo_gate_smash", &self->CActor::pos, 0);
-            SpawnEffect("BarrelExp", self->box.pos);
+            SpawnEnemyEffect("BarrelExp", self->box.pos);
             CEnemy__SetState(self, ENEMY_STATE_DEAD);
             break;
         }

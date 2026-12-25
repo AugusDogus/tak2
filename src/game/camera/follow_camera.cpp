@@ -9,6 +9,7 @@
 #include "game/offset.h"
 #include "game/query.h"
 #include "game/simple.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 extern char PooledListChunk__vtable[];             // vtable of PooledListChunk
@@ -16,14 +17,10 @@ extern char FollowCamera__vtable[];
 ObbShape* ObbShape_Construct(ObbShape* self, Mtx33* rotation, Vec3f* position, const Vec3f* half) asm("OrientedBox__Construct");
 }
 
-static inline float Deg(float rad) { return rad * kRadToDeg; }
-static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 static inline float Len(const Vec3f& v) { return sqrtf((v * v).Ref().Ref().Sum()); }
 
 static inline AvatarMode*& ModeAt(GP(AvatarMode)* modes, int mode) { return modes[mode]; }
 
-static inline TriangleHit* BestHit(RayMeshPair* p) { if (!p->best.triangle) return 0; return &p->best; }
-static inline Vec3f Opposite(const Vec3f& v) { return -v; }
 static inline U32 ClassOf(CStageEntity* e) { return e->type.value; }
 static inline bool IsKind(CStageEntity* e, TypeId* id) { return (ClassOf(e) & id->mask) == id->value; }
 static inline bool IsOf(CStageEntity* e, TypeId* id) { return id->Is(e->type.value); }
@@ -113,7 +110,7 @@ struct CastResult {
     void* operator new(unsigned n, MarkPool* p) throw() { return p->Alloc(n); }
     CastResult(MarkPool* p) { vtable = PooledListChunk__vtable; pool = p; contacts = 0; }
 };
-static inline PooledListChunk* NewResult(MarkPool* p)
+static inline PooledListChunk* NewResult_FollowCamera(MarkPool* p)
 {
     if (p) return (PooledListChunk*)new (p) CastResult(p);
     return (PooledListChunk*)new CastResult(p);
@@ -122,7 +119,7 @@ static inline PooledListChunk* NewResult(MarkPool* p)
 static inline PooledListChunk* Find(CCollisionMgr* world, CStageEntity* query)
 {
     MarkPool* p = &world->pool;
-    PooledListChunk* n = NewResult(p);
+    PooledListChunk* n = NewResult_FollowCamera(p);
     if (!n) return 0;
     world->Cast(n, p, query);
     if (!n->items) {

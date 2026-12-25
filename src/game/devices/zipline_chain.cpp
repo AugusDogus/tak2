@@ -3,6 +3,7 @@
 #include "game/chain.h"
 #include "game/devices.h"
 #include "game/offset.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 extern char ZiplineChain__vtable[];             // vtable of ZiplineChain
@@ -18,16 +19,14 @@ extern F32 gZiplineSwingDamping;                // -0.5, damping across the swin
 extern Vec3f gZiplineSwingVelocity, gZiplineClosestPoint, gZiplinePoint;
 extern S32 gZiplineSwingVelocityUsed, gZiplineClosestPointUsed, gZiplinePointUsed;
 
-U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
+U32 CreateEmitter_ZiplineChain(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int KillEmitter_ZiplineChain(U32 emitter) asm("ParticleEmitter__Kill");
 // Ordinary calls: the compiler reorders those to the functions it knows.
 float CallCos(float) asm("cosf");
 float CallSin(float) asm("sinf");
 }
 
 static inline float Fabs(float x) { return __builtin_fabs(x); }
-static inline void SubY(Vec3f& v, float d) { v.y -= d; }
-static inline float Heading(const Vec3f& from, const Vec3f& to) { return Atan2(to.x - from.x, to.z - from.z); }
 static inline ChainLink* Link(ZiplineChain* self, int i) { return &self->links[i]; }
 // Box around the links.
 static inline void BoundLinks(ZiplineChain* self)
@@ -37,7 +36,7 @@ static inline void BoundLinks(ZiplineChain* self)
     for (int i = 1; i < self->count; i++) self->Grow(self->links[i].pos);
 }
 // The point of the straight line through a and b that is nearest to p.
-static inline Vec3f ClosestOnLine(const Vec3f& a, const Vec3f& b, const Vec3f& p)
+static inline Vec3f ClosestOnLine_ZiplineChain(const Vec3f& a, const Vec3f& b, const Vec3f& p)
 {
     Vec3f d = b - a;
     Vec3f r = a + d.Ref() * (Dot(p - a, d.Ref()) / Dot(d.Ref(), d.Ref()));
@@ -64,7 +63,7 @@ ZiplineChain* ZiplineChain__ctor(ZiplineChain* self)
 ZiplineChain::~ZiplineChain()
 {
     if (rest) delete[] (Vec3f*)rest;
-    if (indicator) KillEmitter(indicator);
+    if (indicator) KillEmitter_ZiplineChain(indicator);
     ZiplineChain__OnDestroyed();
 }
 
@@ -172,14 +171,14 @@ void ZiplineChain__Hang(ZiplineChain* self, const Vec3f* from, const Vec3f* to)
     if (self->transferPoint < 0.0f || self->transferPoint > 1.0f) self->transferPoint = 0.0f;
     if (self->transferPoint != 0.0f) {
         self->transferPos = self->line.a + (self->line.b - self->line.a) * self->transferPoint;
-        self->indicator = CreateEmitter("ZipLineIndicator", &self->transferPos, 0, 0, 0, 0, 0, 0, -1);
+        self->indicator = CreateEmitter_ZiplineChain("ZipLineIndicator", &self->transferPos, 0, 0, 0, 0, 0, 0, -1);
     }
 }
 
 // Hangs a load on the rope, at the place nearest to a point.
 void ZiplineChain__AttachLoad(ZiplineChain* self, const Vec3f* point, float mass)
 {
-    Vec3f nearest = ClosestOnLine(self->line.a, self->line.b, *point);
+    Vec3f nearest = ClosestOnLine_ZiplineChain(self->line.a, self->line.b, *point);
     self->loadPos = (nearest - self->line.a).Length() / self->length;
     self->loadPos = Max(self->loadPos, 0.0f);
     self->loadPos = Min(self->loadPos, 1.0f);
@@ -265,7 +264,7 @@ Vec3f* ZiplineChain__GetLoadPoint(ZiplineChain* self) { return ZiplineChain__Get
 Vec3f* ZiplineChain__ClosestPoint(ZiplineChain* self, const Vec3f* point)
 {
     if (!gZiplineClosestPointUsed) gZiplineClosestPointUsed = 1;
-    gZiplineClosestPoint = ClosestOnLine(self->line.a, self->line.b, *point);
+    gZiplineClosestPoint = ClosestOnLine_ZiplineChain(self->line.a, self->line.b, *point);
     return &gZiplineClosestPoint;
 }
 

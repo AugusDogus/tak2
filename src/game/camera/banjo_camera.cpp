@@ -5,14 +5,13 @@
 #include "game/engine.h"
 #include "game/query.h"
 #include "game/variables.h"
+#include "game/inline/placement_new.h"
 
 extern "C" {
 // The query of BanjoCamera__IsLevelBetween is a static local there.
 extern CQueryLine sBetweenQuery asm("gBetweenQuery");
 extern S32 sBetweenQueryReady asm("gBetweenQueryReady");
 }
-
-inline void* operator new(unsigned, void* p) { return p; }
 
 static inline int IsInfOrNan(float f) { return (*(unsigned*)&f & 0x7f800000) == 0x7f800000; }
 

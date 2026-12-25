@@ -6,15 +6,14 @@
 #include "game/rigid_body.h"
 #include "game/vehicle.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
-int SpawnParticles(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int SpawnParticles_Wheel(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int StartEmitter(U32 emitter) asm("Emitter__Activate");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 }
-
-static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 extern "C" {
 // Destructor.
@@ -45,12 +44,12 @@ void Wheel__ForgetActor(Wheel* self, CActor* actor)
 // passes 0 to the first, "CatWheelDust" to the second (used on dirt) and "EMITTER_WHEEL_ON_GRASS" to the third (grass, snow, ice).
 void Wheel__CreateGroundEmitter(Wheel* self, const char* name)
 {
-    self->groundEmitter = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
+    self->groundEmitter = name ? SpawnParticles_Wheel(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
 void Wheel__CreateDustEmitter(Wheel* self, const char* name)
 {
-    self->dirtDust = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
+    self->dirtDust = name ? SpawnParticles_Wheel(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
 void Wheel__StartDust(Wheel* self)
@@ -65,7 +64,7 @@ void Wheel__StopDust(Wheel* self)
 
 void Wheel__CreateGrassEmitter(Wheel* self, const char* name)
 {
-    self->grassSpray = name ? SpawnParticles(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
+    self->grassSpray = name ? SpawnParticles_Wheel(name, &self->hitPos, &self->body->vel, 0, 0, 0, 0, 0, -1) : 0;
 }
 
 void Wheel__StartGrass(Wheel* self)

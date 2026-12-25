@@ -3,15 +3,16 @@
 #include "game/missile.h"
 #include "game/offset.h"
 #include "game/weapons.h"
+#include "game/inline/rigid_body.h"
 
 extern "C" {
 extern void* const WeaponDef__vtable[];      // vtable of WeaponDef
 extern void* const ProjectileWeaponDef__vtable[];      // vtable of ProjectileWeaponDef
 }
 
-inline CRigidBody::~CRigidBody() {}
-
+#ifndef WHOLE_UNIT      // there it is the inline one of game/inline/missile.h
 CWeapon::~CWeapon() {}
+#endif
 
 void CWeapon::UpdateModel() { CProtagonist::Animate(0); }
 

@@ -15,9 +15,10 @@
 #include "game/script.h"
 #include "game/weapons.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 // Rows of the weapon table with a special case here (WeaponDef::type). The names are descriptive.
-enum MissileType {
+enum MissileType_MissileBehaviors {
     kMissileAcorn = 6,
     kMissileBolas = 0x24,
     kMissileMervShot = 0x25,
@@ -28,13 +29,6 @@ enum MissileType {
     kMissileDreamManaGift = 0x43
 };
 
-// Data of event 0xD1: up to five enemies closer than range to position put themselves into found.
-struct GatherTargets {
-    Vec3f position;
-    F32 range;
-    GP(CActor) ignore;          // 0x10
-    GP(CActor) found[5];        // 0x14
-};
 SIZE_CHECK(GatherTargets, 0x28);
 
 extern "C" {
@@ -49,14 +43,7 @@ CEnemy* CreateActor(const char* type, const char* model, const char*, const char
 
 }
 
-static inline int IsDead(CActor* actor)
-{
-    int dead = 0;
-    if (actor->dying && actor->holdCount <= 0) dead = 1;
-    return dead;
-}
 static inline float HalfAngle(float degrees) { return kDegToRad * degrees * 0.5f; }
-static inline Vec3f Center(const CSimple* actor) { return actor->obbCenter; }
 // Heading and pitch of the flight.
 static inline float FlightYaw(const CActor* self)
 {
@@ -68,7 +55,7 @@ static inline float FlightPitch(const CActor* self)
     const Vec3f* v = &self->vel;
     return Atan2(-v->y, sqrtf(v->x * v->x + v->z * v->z));
 }
-static inline float Pitch(const Vec3f& v) { return Atan2(-v.y, sqrtf(v.x * v.x + v.z * v.z)); }
+static inline float Pitch_MissileBehaviors(const Vec3f& v) { return Atan2(-v.y, sqrtf(v.x * v.x + v.z * v.z)); }
 // Adds a force in the space of the missile.
 static inline void PushLocal(CMissile* self, const Vec3f& f) { self->force += MulRows(f, self->axes); }
 
@@ -518,7 +505,7 @@ extern "C" void TargetSearch__Consider(TargetSearch* search, CActor* actor)
     if (!(distanceSq < best)) return;
     float yaw = WrapPi(search->heading - Yaw(d));
     if (!(__builtin_fabsf(yaw) < search->headingCone)) return;
-    float pitch = WrapPi(search->pitch - Pitch(d));
+    float pitch = WrapPi(search->pitch - Pitch_MissileBehaviors(d));
     if (!(__builtin_fabsf(pitch) < search->pitchCone)) return;
     search->target = actor;
     search->bestDistanceSq = distanceSq;

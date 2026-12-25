@@ -362,7 +362,7 @@ void CEnemy__GroundBlow(CEnemy* self, Vec3f* at, float radius, float innerRadius
     Vec3f d;
     d = self->goal - *at;
     ShakeCamera(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, *at);
-    SpawnEffect("AxeSwing", at);
+    SpawnEnemyEffect("AxeSwing", at);
     Sfx__Play3DAtPos("g_egg_xpld", &self->CActor::pos, 0);
     if (LenXZ(d) < radius && Y(self->goal) - at->y < 0.5f) {
         BlastEvent blast;

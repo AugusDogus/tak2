@@ -40,7 +40,7 @@ int LoadLightGlowTextures(LightGlowSet* glows, const char* database) asm("LightG
 int LoadLensFlareTextures(LensFlare* flare, const char* database) asm("LensFlare__LoadTextures");
 S32 LoadProjectedTexture(void* shadows, LoadContext* context, const char* name) asm("GroundShadowMgr__LoadModel");
 void SetParticleRayCast(int (*cast)(const Vec3f*, const Vec3f*, Vec3f*, Vec3f*, int*, int, int)) asm("ParticleMgr__SetCollideCallback");
-int CreateEmitter(const char* effect, Vec3f* pos, Vec3f* vel, int, int, int, int active, int group, int) asm("ParticleEmitter__Create");
+int CreateEmitter_WorldInit(const char* effect, Vec3f* pos, Vec3f* vel, int, int, int, int active, int group, int) asm("ParticleEmitter__Create");
 void SetupAvatarInput(AvatarInput* input, ControllerMap* map, int enabled, int owned) asm("AvatarInput__Init");
 int SetupAvatar(CAvatar* avatar, const char* model, const char* directory, ModelRef* ref, int isPlayer, AvatarInput* input, int index,
                 WeaponRegistry* weapons, CCameraMgr* camera) asm("CAvatar__Init");
@@ -343,7 +343,7 @@ void CWorld__CreateEmitters(CWorld*) {
             LevelEmitter* def = (LevelEmitter*)dblGetItem(table, i);
             if (!def->disabled) {
                 char* effect = def->effect;
-                int emitter = CreateEmitter(effect, &def->pos, 0, 0, 0, 0, 1, group, -1);
+                int emitter = CreateEmitter_WorldInit(effect, &def->pos, 0, 0, 0, 0, 1, group, -1);
                 char* pathName = (char*)def + (strlen(effect) + 0x25);      // behind the end of effect
                 if (*pathName) {
                     Path* path = PathManager__FindPath(GetPathMgr(), pathName, PathManager::kAllGroups);

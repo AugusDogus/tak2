@@ -5,6 +5,7 @@
 #include "game/avatar_modes.h"
 #include "game/engine.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 enum { ANIM_CHICKEN_FLY = 0x100 };
 
@@ -12,7 +13,7 @@ extern template struct FunctorA<AvatarUpdraftChicken>;
 extern template struct FunctorB<AvatarUpdraftChicken>;
 
 extern "C" {
-char* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+char* CreateEmitter_ChickenUpdraftState(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 void SetScriptVarInt(CActor* actor, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 }
 
@@ -75,20 +76,10 @@ void AvatarUpdraftChicken__FlapPressed(AvatarUpdraftChicken* self)
 void AvatarUpdraftChicken__FlapReleased(AvatarUpdraftChicken* self) { self->flapPressed = 0; }
 }
 
-// Lets the pitch approach an angle, at most a quarter turn.
-static inline void SetPitch(AvatarModeUpdraft* mode, float angle, float timeConstant)
-{
-    mode->pitchTo.byAngle = 1;
-    if (angle < -kHalfPI) mode->pitchTo.want = -kHalfPI;
-    else if (angle > kHalfPI) mode->pitchTo.want = kHalfPI;
-    else mode->pitchTo.want = angle;
-    mode->pitchTo.timeConstant = timeConstant;
-}
-
 // The first speed follows from the glide of the chicken form, a share between the released and the maximum speed.
 void AvatarUpdraftChicken::Begin()
 {
-    effect = CreateEmitter("Suit_Displacement", &avatar->CActor::pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
+    effect = CreateEmitter_ChickenUpdraftState("Suit_Displacement", &avatar->CActor::pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
     SetScriptVarInt(avatar, "chickenFlap", 0, 0);
     flapTimeLeft = 0.0f;
     flapPressed = ControllerMap__IsHeld((ControllerMap*)CAvatar__GetControllerMap(avatar), 0, 0);
@@ -159,26 +150,10 @@ void AvatarUpdraftChicken::End()
     meter->Set(&value);
 }
 
-static inline void SetYawRate(AvatarModeUpdraft* mode, float rate, float timeConstant)
-{
-    mode->yawTo.byAngle = 0;
-    mode->yawTo.want = rate;
-    mode->yawTo.timeConstant = timeConstant;
-}
-static inline void SetSpeed(AvatarModeUpdraft* mode, float speed, float timeConstant)
-{
-    mode->speed = speed;
-    mode->speedTimeConstant = timeConstant;
-}
 static inline void FixVelocity(AvatarModeUpdraft* mode, const Vec3f& velocity)
 {
     mode->fixedVelocity = 1;
     mode->velocity = velocity;
-}
-static inline void FreeVelocity(AvatarModeUpdraft* mode)
-{
-    mode->fixedVelocity = 0;
-    ZeroVec(mode->velocity);
 }
 
 // The stick. First the avatar is pulled with 2 units per second to the axis of the updraft, until it is within 0.2 of it. From
@@ -236,3 +211,5 @@ int AvatarUpdraftChicken::Save(void* data, int save)
     }
     return AvatarUpdraftChicken::GetSaveSize();
 }
+
+#undef SETTING

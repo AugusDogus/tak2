@@ -26,11 +26,11 @@ enum {
 enum { kRightFootFrame = 7, kLeftFootFrame = 15 };      // of the animations: a foot touches the ground
 
 // The message about the disc drive, over the darkened screen.
-struct DiscMessage {
+struct DiscMessage_LoadingScreen {
     MenuItem background;
     TextItem text;
 
-    DiscMessage() {
+    DiscMessage_LoadingScreen() {
         background.Reset();
         background.AddChild(&text);
     }
@@ -64,7 +64,7 @@ extern char gLoadingStopQueue[];             // stop drawing
 extern char gLoadingStoppedQueue[];             // drawing has stopped
 extern S32 gLoadingStartMessages[2];             // buffers of the queues
 extern S32 gLoadingStopMessages[2];
-extern GP(DiscMessage) gDiscMessage;
+extern GP(DiscMessage_LoadingScreen) gDiscMessage;
 extern S32 gDiscMessageDelay;                // frames until a disc message may appear
 extern S32 gDiscMessageShown;                // a disc message is shown, the scene stands still
 extern S32 gLoadingSceneReady;                // the scene is complete
@@ -133,7 +133,7 @@ int OSSuspendThread(void*);
 int OSResumeThread(void*);
 void VIWaitForRetrace();
 TextureAnim* CreateTextureAnim(TextureAnim*, TextureSet*, TextureAnimFile*, int, int) asm("TextureAnim__Init");
-int AnimationFrame(AnimPlayer*) asm("AnimPlayer__GetFrame");
+int AnimationFrame_LoadingScreen(AnimPlayer*) asm("AnimPlayer__GetFrame");
 }
 
 LoadingScreen::LoadingScreen() {
@@ -157,7 +157,7 @@ extern "C" void LoadingScreen__StartThread(LoadingScreen*) {
     OSResumeThread(gLoadingThread);
 }
 
-static inline void SetTranslation(Mtx44& mtx, const Vec3f& pos) {
+static inline void SetTranslation_LoadingScreen(Mtx44& mtx, const Vec3f& pos) {
     mtx.m[0][0] = 1.0f; mtx.m[0][1] = 0.0f; mtx.m[0][2] = 0.0f; mtx.m[0][3] = 0.0f;
     mtx.m[1][0] = 0.0f; mtx.m[1][1] = 1.0f; mtx.m[1][2] = 0.0f; mtx.m[1][3] = 0.0f;
     mtx.m[2][0] = 0.0f; mtx.m[2][1] = 0.0f; mtx.m[2][2] = 1.0f; mtx.m[2][3] = 0.0f;
@@ -187,7 +187,7 @@ void LoadingScreen__CreateTak(LoadingScreen*, void* database) {
     gLoadingTakPos.y = 0.0f;
     gLoadingTakPos.z = 0.0f;
     gLoadingTakFromRight = Rand__IntInclusive(&gRandomSeed, 100) <= 49;
-    SetTranslation(tak->mtx, gLoadingTakPos);
+    SetTranslation_LoadingScreen(tak->mtx, gLoadingTakPos);
 }
 
 // Frees what LoadingScreen__CreateTak created.
@@ -220,7 +220,7 @@ void* LoadingScreen__ThreadMain(void*) {
     for (;;) {
         void* message;
         OSReceiveMessage(gLoadingStartQueue, &message, 1);
-        DiscMessage* box = new DiscMessage;
+        DiscMessage_LoadingScreen* box = new DiscMessage_LoadingScreen;
         box->background.SetTexture(((Font*)DefaultFont__Get())->textures, kNoImage, 0, 1, 1);
         box->background.SetCornerColor(0, 0.0f, 0.0f, 0.0f, 0.35f);
         box->background.SetCornerColor(1, 0.0f, 0.0f, 0.0f, 0.35f);
@@ -536,7 +536,7 @@ void LoadingScreen__DrawFrame() {
         gLoadingTakPos.z *= 0.3f;
 
         // Grass flies up where a foot touches the ground.
-        int frame = AnimationFrame(&gLoadingTak.players[0]);
+        int frame = AnimationFrame_LoadingScreen(&gLoadingTak.players[0]);
         Vec3f center;
         if (gStepsDone) {
             if (frame < gLastAnimationFrame) gStepsDone = 0;

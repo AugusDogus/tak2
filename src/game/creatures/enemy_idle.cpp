@@ -692,7 +692,7 @@ void CEnemy__IdleAngler(CEnemy* self)
                     AddY(point, 0.8f);
                     SfxLoop__Stop(&self->loopSounds[0]);
                     CEnemy__StartPhasing(self, ENEMY_OPAQUE);
-                    SpawnEffect("NMAnglerFadeIn", &point);
+                    SpawnEnemyEffect("NMAnglerFadeIn", &point);
                     CEnemy__SetState(self, ENEMY_STATE_SPECIAL);
                 } else {
                     CEnemy__SetState(self, ENEMY_STATE_APPROACH);

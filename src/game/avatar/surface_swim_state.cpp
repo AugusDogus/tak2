@@ -9,18 +9,13 @@
 #include "game/pickups.h"
 #include "game/script.h"
 #include "game/water.h"
+#include "game/inline/avatar_helpers.h"
 
 extern template struct FunctorA<AvatarSwimSurface>;
 extern template struct FunctorB<AvatarSwimSurface>;
 extern template struct EventFunctor<AvatarSwimSurface>;
 
-// Values of the animation variable "swimCommand".
-enum SwimCommand {
-    SWIM_GLIDE = 0,
-    SWIM_KICK = 1,
-    SWIM_STROKE = 2,
-    SWIM_JUMP = 3
-};
+enum { SWIM_JUMP = 3 };                                 // SwimCommand at the surface, where a dive is not possible
 
 // Flags in AvatarSwimSurface::propulsion, 0 for a glide. Both are set for a kick that speeds the swimmer up.
 enum {
@@ -28,11 +23,6 @@ enum {
     PROPEL_KICK = 0x2
 };
 
-// Rows, by the keys of the default mapping, and a column of AvatarInputMap::handlers.
-enum { INPUT_B = 0, INPUT_A = 4 };
-enum { INPUT_PRESSED = 0 };
-
-enum { INTERACT_PICK_UP = 9 };                              // AvatarInteractState::step
 enum {
     ANIM_SWIM_SURFACE = 0x600,
     ANIM_ID_SURFACE_STROKE = 0x3E80013
@@ -42,7 +32,7 @@ enum { MAX_RIPPLES = 10 };                                  // no splash in a po
 extern "C" {
 extern S32 gRandomSeed;                // random seed
 
-void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
+void RegisterFloat_SurfaceSwimState(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
 }
 
@@ -69,7 +59,7 @@ void AvatarSwimSurface::Init()
     map->stick = &on_10C;
     map->handlers[INPUT_A][INPUT_PRESSED] = &on_11C;
     map->handlers[INPUT_B][INPUT_PRESSED] = &on_13C;
-#define SETTING(member, name, notify, def, min, max) RegisterFloat(&avatar->tuning, &member, name, def, min, max, notify)
+#define SETTING(member, name, notify, def, min, max) RegisterFloat_SurfaceSwimState(&avatar->tuning, &member, name, def, min, max, notify)
     SETTING(swim.NoThrustThreshold, "SwimSurfaceNoThrustThreshold", 0, 0.1f, 0.0f, 1.0f);
     SETTING(swim.StrokeSpeed, "SwimSurfaceStrokeSpeed", 1, 3.0f, 0.0f, 10.0f);
     SETTING(swim.KickSpeed, "SwimSurfaceKickSpeed", 1, 2.0f, 0.0f, 10.0f);
@@ -127,14 +117,14 @@ void AvatarSwimSurface::TuningChanged()
     strokeDecay = expf(-strokeTime * mode->forwardDrag);
 }
 
-static inline bool HasJuju(AvatarInventory* inventory, float amount) { return AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU) >= amount; }
+static inline bool HasJuju_SurfaceSwimState(AvatarInventory* inventory, float amount) { return AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU) >= amount; }
 
 // Selects the settings of the form: with juju power, as a frog, or the normal ones. The set is copied over `swim`, where
 // `tuning` always points, so the normal values are lost after the first change of the form.
 void AvatarSwimSurface::Think()
 {
     AvatarModeSwim__TrackWaterLevel(mode);
-    if (AvatarInventory__WantsPower(avatar->inventory) != 0 && HasJuju(avatar->inventory, avatar->tuning.jujuMoveCostPerSecond)) {
+    if (AvatarInventory__WantsPower(avatar->inventory) != 0 && HasJuju_SurfaceSwimState(avatar->inventory, avatar->tuning.jujuMoveCostPerSecond)) {
         AvatarModeSwim* m = mode;
         AvatarSwimTuning__SetDepths(&m->tuning, &m->tuning.juju);
         *tuning = juju;

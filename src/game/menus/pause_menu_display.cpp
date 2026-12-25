@@ -7,6 +7,7 @@
 #include "game/menu.h"
 #include "game/save.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 const int kRiftPieceIcon = 0x14;            // item of ItemDisplay__ShowIcon
 const int kAutosaveMessage = -5677;         // MenuList::userData tells which message is open
@@ -15,8 +16,6 @@ const int kContinue = 0x127;                // entry of the message box
 extern "C" {
 extern S32 gFinalFightRunning;                    // set by Tlaloc__FinalFightParams
 }
-
-static inline int Level() { return gWorld->setup->level; }
 
 static inline void ShowRiftPieces(CAvatar* avatar) {
     int player = avatar->playerIndex;

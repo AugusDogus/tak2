@@ -3,8 +3,7 @@
 #include "game/camera.h"
 #include "game/variables.h"
 #include "game/water.h"
-
-inline void* operator new(unsigned, void* p) { return p; }
+#include "game/inline/placement_new.h"
 
 // The headers give WaterRipple no destructor; deleting one calls it.
 struct OwnedRipple : WaterRipple {

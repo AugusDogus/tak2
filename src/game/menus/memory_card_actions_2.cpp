@@ -5,27 +5,13 @@
 #include "game/menu.h"
 #include "game/save.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 
 Task* Task_Start(void (*run)(), void (*onExit)(Task* task), int id, int priority, int stackSize, int extraSize, U32 flags) asm("Task__Create");
 void SaveGame_SetSlotError(SaveGame* save, int slot, int error) asm("SaveGame__SetSlotError");
 }
-
-// MemoryCardMenu with the argument of slot 111, which the implementation ignores.
-struct CardErrorMenu : MenuItem {
-    virtual void v101();
-    virtual void v102();
-    virtual void v103();
-    virtual void v104();
-    virtual void v105();
-    virtual void v106();
-    virtual void v107();
-    virtual void v108();
-    virtual void v109();
-    virtual void v110();
-    virtual void ShowFormatError(int error);      // slot 111
-};
 
 static inline InputDevice* GetPlayerPad(int player) {
     if (gInput->HasDevice(player)) return gInput->GetPlayerDevice(player);

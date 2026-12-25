@@ -7,6 +7,7 @@
 #include "game/script.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 enum { ITEM_CLAWS = 28 };               // more items of the avatar (AvatarItem)
 
@@ -31,13 +32,7 @@ void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm(
 void StartDragonBreath(CAvatar* avatar, Vec3f* pos, Vec3f* velocity) asm("CAvatar__StartDragonAttack");
 }
 
-static inline int Animation(CAvatar* avatar) { return (S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
-static inline bool HasJuju(CAvatar* avatar, float cost)
-{
-    return AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) >= cost;
-}
-static inline void SpendJuju(CAvatar* avatar, float cost) { AvatarInventory__PayJuju(avatar->inventory, 0, cost); }
-static inline void SetControl(CAvatar* avatar, int on) { S32 v = on; avatar->control->Set(&v); }
+static inline int CurrentAnimationOf(CAvatar* avatar) { return (S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
 static inline void SetForm(AvatarRoamTuning& tuning, AvatarRoamForm& form)
 {
     AvatarRoamTuning__SetForm(&tuning, &form);
@@ -219,7 +214,7 @@ void AvatarRoamStandard__ReleaseSpiritAttack(AvatarRoamStandard* self)
 // Jaguar, pressed: attacks with the claws.
 void AvatarRoamStandard__PressJaguar(AvatarRoamStandard* self)
 {
-    if (Animation(self->avatar) == AVATAR_ANIM_JAGUAR_ATTACK) return;
+    if (CurrentAnimationOf(self->avatar) == AVATAR_ANIM_JAGUAR_ATTACK) return;
     if (!AvatarInventory__WantsPower(self->avatar->inventory)) return;
     if (!HasJuju(self->avatar, self->avatar->tuning.SpiritJaguarAttackCost)) return;
     AvatarInventory__AddItem(self->avatar->inventory, ITEM_CLAWS, 0, 1.0f);
@@ -232,7 +227,7 @@ void AvatarRoamStandard__PressJaguar(AvatarRoamStandard* self)
 // Dragon, pressed: starts to breathe fire. It needs 600 juju and costs 500.
 void AvatarRoamStandard__PressDragon(AvatarRoamStandard* self)
 {
-    if (Animation(self->avatar) == AVATAR_ANIM_DRAGON_START) return;
+    if (CurrentAnimationOf(self->avatar) == AVATAR_ANIM_DRAGON_START) return;
     self->nextShotTime = gTime.prevTime + 0.1f;
     if (!self->mode->onGround) return;
     if (!AvatarInventory__WantsPower(self->avatar->inventory)) return;
@@ -267,8 +262,8 @@ void AvatarRoamStandard__PressPiranha(AvatarRoamStandard* self)
 // Eagle, pressed.
 void AvatarRoamStandard__PressEagle(AvatarRoamStandard* self)
 {
-    if (Animation(self->avatar) == AVATAR_ANIM_EAGLE_ATTACK) return;
-    if (Animation(self->avatar) == AVATAR_ANIM_EAGLE_ATTACK_2) return;
+    if (CurrentAnimationOf(self->avatar) == AVATAR_ANIM_EAGLE_ATTACK) return;
+    if (CurrentAnimationOf(self->avatar) == AVATAR_ANIM_EAGLE_ATTACK_2) return;
     if (!self->mode->onGround) return;
     if (!AvatarInventory__WantsPower(self->avatar->inventory)) return;
     if (!HasJuju(self->avatar, self->avatar->tuning.SpiritEagleAttackCost)) return;
@@ -283,7 +278,7 @@ void AvatarRoamStandard__HoldJaguar(AvatarRoamStandard* self) {}
 // Dragon, held: keeps the fire in front of the head and pays for it every 0.1 seconds, until the juju is used up.
 void AvatarRoamStandard__HoldDragon(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar);
+    int animation = CurrentAnimationOf(self->avatar);
     if (animation == AVATAR_ANIM_DRAGON_ATTACK) {
         ZeroVec(self->shotDirection);
         SetZ(self->shotDirection, 4.0f);
@@ -311,7 +306,7 @@ void AvatarRoamStandard__HoldDragon(AvatarRoamStandard* self)
 // Piranha, held: pays every 0.35 seconds, until the juju is used up.
 void AvatarRoamStandard__HoldPiranha(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar);
+    int animation = CurrentAnimationOf(self->avatar);
     if (animation == AVATAR_ANIM_PIRANHA_ATTACK) {
         if (self->nextShotTime < gTime.prevTime) {
             if (self->mode->onGround && AvatarInventory__WantsPower(self->avatar->inventory) &&
@@ -333,7 +328,7 @@ void AvatarRoamStandard__HoldPiranha(AvatarRoamStandard* self)
 // Eagle, held: attacks again.
 void AvatarRoamStandard__HoldEagle(AvatarRoamStandard* self)
 {
-    int animation = Animation(self->avatar);
+    int animation = CurrentAnimationOf(self->avatar);
     if (animation == AVATAR_ANIM_STANDING || animation == AVATAR_ANIM_EAGLE_ATTACK_END) AvatarRoamStandard__PressEagle(self);
 }
 

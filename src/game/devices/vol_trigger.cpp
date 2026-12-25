@@ -7,6 +7,7 @@
 #include "game/files.h"
 #include "game/script.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 // Event numbers for an avatar that enters or leaves a volume.
 enum {
@@ -16,38 +17,25 @@ enum {
 
 extern "C" {
 
-U32 CreateEmitter(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
+U32 CreateEmitter_VolTrigger(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int KillEmitter_VolTrigger(U32 emitter) asm("ParticleEmitter__Kill");
 int StartEmitter(U32 emitter) asm("Emitter__Activate");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 }
 
-// The box of an actor.
-template <class T> static inline ObbShape* BoxOf(T* actor) { return (ObbShape*)actor->GetBox(); }
 static inline float BoxTop(CVolTrigger* self) { float y = BoxOf(self)->pos->y; return y + BoxOf(self)->box.hi.y; }
 static inline float BoxBottom(CVolTrigger* self) { float y = BoxOf(self)->pos->y; return y + BoxOf(self)->box.lo.y; }
 
 static inline void EmitterOn(U32& emitter) { if (emitter && !Emitter__IsActive(emitter)) StartEmitter(emitter); }
 static inline void EmitterOff(U32& emitter) { if (emitter && Emitter__IsActive(emitter)) StopEmitter(emitter); }
 
-// Bounds of an instance on the ground plane.
-struct InstanceRect : RectXZ {
-    InstanceRect(const Instance* instance)
-    {
-        minX = instance->box.lo.x;
-        minZ = instance->box.lo.z;
-        maxX = instance->box.hi.x;
-        maxZ = instance->box.hi.z;
-    }
-};
-
 CVolTrigger::CVolTrigger() : CSimple(*kClass_VolTrigger) {}
 
 CVolTrigger::~CVolTrigger()
 {
     SfxLoop__Stop(&sound);
-    if (topEmitter) KillEmitter(topEmitter);
-    if (bottomEmitter) KillEmitter(bottomEmitter);
+    if (topEmitter) KillEmitter_VolTrigger(topEmitter);
+    if (bottomEmitter) KillEmitter_VolTrigger(bottomEmitter);
     if (swooshes) SwooshGenerator__Remove(swooshes);
 }
 
@@ -67,12 +55,12 @@ int CVolTrigger::Setup()
         char* effect = Attr__ReadString(gAttrReader, "topemitter", "topemitter");
         if (effect && effect[0]) {
             topPosition.Set(0.0f, 0.0f, 0.0f);
-            topEmitter = CreateEmitter(effect, &topPosition, 0, 0, 0, 0, 0, 0, -1);
+            topEmitter = CreateEmitter_VolTrigger(effect, &topPosition, 0, 0, 0, 0, 0, 0, -1);
         }
         effect = Attr__ReadString(gAttrReader, "bottomemitter", "bottomemitter");
         if (effect && effect[0]) {
             bottomPosition = pos;
-            bottomEmitter = CreateEmitter(effect, &bottomPosition, 0, 0, 0, 0, 0, 0, -1);
+            bottomEmitter = CreateEmitter_VolTrigger(effect, &bottomPosition, 0, 0, 0, 0, 0, 0, -1);
         }
         char* typeName = Attr__ReadString(gAttrReader, "triggertype", "triggertype");
         triggerType = -1;

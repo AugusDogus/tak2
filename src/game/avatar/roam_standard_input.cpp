@@ -10,16 +10,13 @@
 #include "game/menu.h"
 #include "game/script.h"
 #include "game/world.h"
-
-// CAvatar::heldWeapon, the weapon in use
-enum { WEAPON_MELEE = 0, WEAPON_BOLAS = 1 };
+#include "game/inline/avatar_helpers.h"
 
 // More items of the avatar (AvatarItem).
-enum { ITEM_TIKI = 4, ITEM_THWARK = 5, ITEM_MAGIC_SPHERE = 13 };
+enum { ITEM_TIKI = 4 };
 
 // Hints by number, with their texts.
 enum {
-    HINT_NONE = 0,
     HINT_PLACE_TIKI = 4,
     HINT_CARRY_SHEEP = 5,
     HINT_CARRY_BARREL = 6,
@@ -55,7 +52,6 @@ int WasPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
 int TestFlags(CAvatar* avatar, int flags) asm("CAvatar__HasFlags");       // CAvatar::unk_218
 }
 
-static inline void Bind(AvatarInputMap& map, int input, int event, Functor* handler) { map.handlers[input][event] = handler; }
 static inline void Bind(AvatarInputMap& map, int input, Functor* pressed, Functor* held, Functor* released)
 {
     Bind(map, input, AVATAR_INPUT_PRESSED, pressed);
@@ -64,7 +60,7 @@ static inline void Bind(AvatarInputMap& map, int input, Functor* pressed, Functo
 }
 static inline int HandsFree(const AvatarInventory* inventory) { return inventory->handItem == 0 ||
     inventory->handItem == ITEM_THWARK; }
-static inline int HasGuise(const AvatarInventory* inventory) { return inventory->guise != 0; }
+static inline int HasGuise_RoamStandardInput(const AvatarInventory* inventory) { return inventory->guise != 0; }
 static inline int NoAttack() { return (gLevels[gWorld->setup->level].flags >> 8) & 1; }     // LEVEL_NO_ATTACK
 static inline int WasShownEnough(CGameMgr* game, int hint)
 {
@@ -82,7 +78,6 @@ static inline int FleaIsReady(const AvatarRoamFlea& state)
     if (!state.hasFlea) return 0;
     return state.flea->ts->scriptFlags & 1;
 }
-static inline int OnGround(const AvatarModeRoam* mode) { return mode->onGround; }
 static inline bool HasJuju(AvatarInventory* inventory, float cost)
 {
     return AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU) >= cost;
@@ -255,7 +250,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
     if (self->mode->onGround && LenSq(self->avatar->vel) < 0.0001f && !self->jumping
         && self->avatar->camera->stack.CurrentId() == kFollowCam && FleaIsReady(self->mode->flea) &&
             !AvatarRoamStandard__IsWeaponShown(self)
-        && !HasGuise(self->avatar->inventory) && self->mode->surface != (int)gWorld->surfaceHot && upper != AVATAR_UPPER_BOLA_SWING)
+        && !HasGuise_RoamStandardInput(self->avatar->inventory) && self->mode->surface != (int)gWorld->surfaceHot && upper != AVATAR_UPPER_BOLA_SWING)
         Bind(self->inputs, AVATAR_INPUT_Z, AVATAR_INPUT_PRESSED, &self->mode->onStartFlea);
     else
         Bind(self->inputs, AVATAR_INPUT_Z, AVATAR_INPUT_PRESSED, 0);

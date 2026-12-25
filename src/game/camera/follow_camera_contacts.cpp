@@ -7,9 +7,9 @@
 #include "game/query.h"
 #include "game/script.h"
 #include "game/water.h"
+#include "game/inline/helpers.h"
 
 static inline int IsHidden(CStageEntity* entity) { return ((CActor*)entity)->ts->flags & kInstanceHidden; }
-static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
 // Tests a sphere of radius r around p. Returns 1 if the camera has to move, with the way out of the obstacles in `out`; when it only
 // touches water, that is the way up to the surface. The fourth argument is not used.

@@ -2,8 +2,7 @@
 #include "game/functions.h"
 #include "game/light.h"
 #include "game/list.h"
-
-inline void* operator new(unsigned, void* p) { return p; }
+#include "game/inline/placement_new.h"
 
 // The list does not own its objects.
 extern "C" List<LevelObject>* LevelObjectList__Construct(List<LevelObject>* self) { return new (self) List<LevelObject>(0); }

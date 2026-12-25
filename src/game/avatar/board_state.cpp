@@ -15,7 +15,7 @@
 extern "C" {
 extern U32 kPlayerColors[3];             // colours of the two players and of a tie, RGBA
 
-int PlaySound(const char* name, float volume, void** sound, float pitch) asm("Sfx__Play2D");
+int PlaySound_BoardState(const char* name, float volume, void** sound, float pitch) asm("Sfx__Play2D");
 }
 
 enum { ITEM_FEATHERS = 3 };             // index in AvatarInventory::slots
@@ -247,7 +247,7 @@ void AvatarBoardState::Appear()
         CAvatar__EnableControl(avatar, 0);
         ParticleEffect__Spawn("TakAppear", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         void* sound;
-        PlaySound("tak_respawn", 1.0f, &sound, 0.0f);
+        PlaySound_BoardState("tak_respawn", 1.0f, &sound, 0.0f);
         Sound__SetHandleEffectSend((S32)sound, 1.0f, 1.0f);
         if (sound) VoiceHandle__Destroy((VoiceHandle*)sound, 3);
         PlayRespawnVoiceOver(avatar);

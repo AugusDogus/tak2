@@ -572,6 +572,9 @@ def check(retail: Retail, name: str, args: argparse.Namespace) -> Tuple[bool, Li
         data = path.read_bytes()
         if b".text\0" not in data:
             return False, [f"{name}: the compiler crashed without a message and left an empty object (see the traps in docs/source_layout.md)"]
+    broken = [name for name, size in functions_of(data) if not size]
+    if broken:
+        return False, [f"{name}: the compiler crashed without a message in {broken[-1]} or in what follows it, see the traps in docs/source_layout.md"]
     everywhere = {section: ranges[section] for section in ranges}
     unit = Unit(retail, data, everywhere, name)
     for section, _, address in (place.partition("=") for place in args.at or []):

@@ -10,6 +10,8 @@
 #include "game/script.h"
 #include "game/simple.h"
 #include "game/world.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/weapons.h"
 
 // The name that the compiler gives the copy constructor.
 __asm__(".set __20AvatarRoamTrampolineRC20AvatarRoamTrampoline,AvatarRoamTrampoline__CopyConstruct");
@@ -19,10 +21,10 @@ extern "C" {
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 int GetScriptVar(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarInt");
 void PushResult(CAvatar* avatar, int value, int thread) asm("AvatarPushInt");
-void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
+void SendEvent_RoamContact(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 int NeedsPushOut(CAvatar* avatar, CActor* other, Contact** contact, int test, F32* share) asm("CAvatar__NeedsPushOut");
 int StopEffect(U32 handle) asm("Attacher__FreeById");
-int AnimationFrame(AnimPlayer* player) asm("AnimPlayer__GetFrame");
+int AnimationFrame_RoamContact(AnimPlayer* player) asm("AnimPlayer__GetFrame");
 int AttachEmitter(const char* emitter, CAvatar* avatar, Bone* bone, float a, float b) asm("Attacher__AttachEmitterToBone");
 int SayLine(CAvatar* avatar, const char* line, float volume) asm("CAvatar__Say");
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
@@ -31,18 +33,13 @@ int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 // Weapons with a hit of their own.
 enum {
     kWeapon_1C = 0x1C,
-    kWeaponMagicSphere = 0x35,
     kWeapon_37 = 0x37,
     kWeapon_66 = 0x66
 };
 
-static inline int IsSet(int x) { int r = 0; if (x) r = 1; return r; }
+static inline int IsSet_RoamContact(int x) { int r = 0; if (x) r = 1; return r; }
 static inline int IsTrue(int x) { int r = 1; if (!x) r = 0; return r; }
 static inline int Both(int a, int b) { return IsTrue(a) & IsTrue(b); }
-static inline bool HasJuju(CAvatar* avatar, float cost)
-{
-    return AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) >= cost;
-}
 static inline int HasGuise(AvatarInventory* inventory) { int r = 1; if (inventory->guise == AVATAR_ITEM_NONE) r = 0; return r; }
 static inline void SetFloorHeight(CAvatar* avatar, float y) { F32 v = y; avatar->floorHeight->Set(&v); }
 static inline void SetMount(CAvatar* avatar, CActor* actor) { GP(CActor) v = actor; avatar->mount->Set(&v); }
@@ -54,7 +51,7 @@ static inline bool HasLayer(CStageEntity* entity, const Flags& layer)
 }
 static inline bool IsDying(CActor* actor) { return actor->dying != 0 && actor->holdCount <= 0; }
 static inline const char* ModelName(CActor* actor) { return actor->ts->info->name; }
-static inline void Limit(float& v, float lo, float hi)
+static inline void Limit_RoamContact(float& v, float lo, float hi)
 {
     if (!(v >= lo)) v = lo;
     else if (!(v <= hi)) v = hi;
@@ -86,8 +83,8 @@ void AvatarModeRoam__EndStep(AvatarModeRoam* self, float dt)
     if (self->onGround) SetFloorHeight(self->avatar, self->groundPos.y);
     S32 control;
     self->avatar->control->Get(&control);
-    SetScriptVar(self->avatar, "onGround", IsSet(self->onGround), 0);
-    SetScriptVar(self->avatar, "underControl", IsSet(control), 0);
+    SetScriptVar(self->avatar, "onGround", IsSet_RoamContact(self->onGround), 0);
+    SetScriptVar(self->avatar, "underControl", IsSet_RoamContact(control), 0);
     AvatarSetScriptVarFloat(self->avatar, "turnRate", self->avatar->angVel.y, 0);
     AvatarSetScriptVarFloat(self->avatar, "longitudinalSpeed", self->forwardSpeed, 0);
     AvatarSetScriptVarFloat(self->avatar, "verticalSpeed", self->avatar->vel.y, 0);
@@ -150,7 +147,7 @@ void AvatarModeRoam__AfterSteps(AvatarModeRoam* self)
         float volume = -self->avatar->stepVel.y;
         if (!(volume <= 2.0f)) {
             volume = volume * 0.1f + 0.2f;
-            Limit(volume, 0.0f, 1.0f);
+            Limit_RoamContact(volume, 0.0f, 1.0f);
             AvatarModeRoam__PlayLandSound(self, AvatarRoamTuning__GetFootEffect(&self->tuning, self->surface), volume);
         }
     }
@@ -366,10 +363,10 @@ void AvatarModeRoam__Touch(AvatarModeRoam* self, CActor* other, Contact* contact
         return;
     }
     if (IsType(other, kClass_Simple)) {
-        SendEvent(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, self, (CSimple*)other);
+        SendEvent_RoamContact(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, self, (CSimple*)other);
         if (IsType(other, kClass_Mover)) SetMount(self->avatar, other);
     } else if (IsType(other, kClass_Catapult)) {
-        SendEvent(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, self, (CCatapult*)other);
+        SendEvent_RoamContact(&gEvents, EVENT_TO_ACTORS | 0x14, self->avatar, self, (CCatapult*)other);
         SetMount(self->avatar, other);
     }
     char text[0x100];
@@ -520,7 +517,7 @@ void AvatarModeRoam__UpdateHarmfulSurface(AvatarModeRoam* self)
                         float seconds;
                         if (self->avatar->inventory->guise == AVATAR_ITEM_BOAR) {
                             seconds = 20.0f;
-                            if (AnimationFrame(&self->avatar->ts->players[0]) == 8) SayLine(self->avatar, "hit_grunt", 1.0f);
+                            if (AnimationFrame_RoamContact(&self->avatar->ts->players[0]) == 8) SayLine(self->avatar, "hit_grunt", 1.0f);
                         } else {
                             CAvatar__StartAnimation(self->avatar, AVATAR_ANIM_HOT_FOOT, 0, 1, 0, 1);
                             seconds = 1.0f;

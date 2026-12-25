@@ -9,6 +9,7 @@
 #include "game/pool.h"
 #include "game/query.h"
 #include "game/sound.h"
+#include "game/inline/helpers.h"
 
 enum { kMaxStuckBlobs = 90 };
 enum { kBlastToAll = EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST };
@@ -38,7 +39,7 @@ static inline void NormalizeXyz(Vec3f& v)
     float length = sqrtf(Total((v * v).Ref()));
     if (!IsZero(length, 1.0f)) v *= 1.0f / length;
 }
-static inline int Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static inline int Same_Napalm(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
 // Destructor of NapalmBlob.
 extern "C" void NapalmBlob__dtor(NapalmBlob* self, int flags)
@@ -51,8 +52,6 @@ extern "C" void NapalmBlob__dtor(NapalmBlob* self, int flags)
     RenderInstance__ReleaseRuntimeData(&self->instance);
     if (flags & 1) delete (char*)self;
 }
-
-static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // One frame of a blob, 0 when it is used up. A flying blob falls and sticks to the first surface on its way.
 extern "C" int NapalmBlob__Update(NapalmBlob* self, float dt)
@@ -313,7 +312,7 @@ extern "C" void NapalmManager__MergeBlobs(NapalmManager* self)
             NapalmBlob* b = nextB;
             nextB = nextB->next;
             if (a != b && (a->flags & kNapalmStuck) && (b->flags & kNapalmStuck) && !(a->flags & kNapalmTouched) &&
-                !(b->flags & kNapalmTouched) && a->kind == b->kind && Same(a->normal, b->normal)) {
+                !(b->flags & kNapalmTouched) && a->kind == b->kind && Same_Napalm(a->normal, b->normal)) {
                 Vec3f sideA = a->pos;
                 Vec3f sideB = b->pos;
                 Vec3f d = sideB - sideA;

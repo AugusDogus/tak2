@@ -7,10 +7,9 @@
 #include "game/pool.h"
 #include "game/query.h"
 #include "game/weapons.h"
+#include "game/inline/aligned_new.h"
 
 extern "C" ObbShape* ObbShape_Construct(ObbShape* self, Mtx33* rotation, Vec3f* position, const Vec3f* half) asm("OrientedBox__Construct");
-
-inline void* operator new(unsigned, void* place) throw() { return place; }
 
 static inline MeleeWeaponDef* Def(MeleeWeapon* self) { return (MeleeWeaponDef*)(WeaponDef*)self->def; }
 
@@ -30,7 +29,7 @@ MeleeWeaponDef::~MeleeWeaponDef() {}
 
 Weapon* MeleeWeaponDef::Create()
 {
-    return new (MemAlloc(sizeof(MeleeWeapon), 8)) MeleeWeapon(this);
+    return new (8) MeleeWeapon(this);
 }
 
 // Copies the vector and returns it by value.

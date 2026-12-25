@@ -9,8 +9,7 @@
 #include "game/model.h"
 #include "game/script.h"
 #include "game/variables.h"
-
-inline void* operator new(unsigned, void* at) { return at; }
+#include "game/inline/placement_new.h"
 
 enum { kNoScript = 0xFFFF };         // load the script file, but start nothing
 

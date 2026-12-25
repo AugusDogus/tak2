@@ -4,14 +4,12 @@
 #include "game/avatar_modes.h"
 #include "game/collision.h"
 #include "game/events.h"
-
-// Sent when a setting has changed; the modes and states then get TuningChanged.
-enum { kEventSettingsChanged = EVENT_TO_AVATARS | 0x10 };
+#include "game/inline/avatar_helpers.h"
 
 extern "C" {
 // These bind a member to a name in the variable file of the avatar and set the default. If notify is set, a change of the
 // value sends kEventSettingsChanged. If the avatar has no such file, only the default is set.
-void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
+void RegisterFloat_RoamTuning(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
 void RegisterInt(AvatarTuning* tuning, S32* value, const char* name, int def, int min, int max, int notify)
     asm("AvatarConfig__RegisterIntSetting");
@@ -19,9 +17,9 @@ void RegisterString(AvatarTuning* tuning, char* value, const char* name, const c
     asm("AvatarConfig__RegisterStringSetting");
 
 // The names of the settings are those of the members, with the name of the set in front.
-#define REGISTER_FLOAT(member, def, min, max, notify) RegisterFloat(tuning, &self->member, #member, def, min, max, notify)
+#define REGISTER_FLOAT(member, def, min, max, notify) RegisterFloat_RoamTuning(tuning, &self->member, #member, def, min, max, notify)
 #define REGISTER_FLOAT_OF(set, member, def, min, max, notify) \
-    RegisterFloat(tuning, &self->set.member, #set #member, def, min, max, notify)
+    RegisterFloat_RoamTuning(tuning, &self->set.member, #set #member, def, min, max, notify)
 #define REGISTER_SURFACE(form) \
     RegisterString(tuning, self->form.Surface, #form "Surface", "", 20, 1); \
     self->form.surfaceId = -1

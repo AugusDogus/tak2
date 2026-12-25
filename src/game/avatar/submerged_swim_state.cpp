@@ -1,30 +1,19 @@
 // Swimming under water: constructor, tuning and start of the state, and its handlers for the stick and the A button.
 #include "game/functions.h"
 #include "game/avatar.h"
+#include "game/inline/avatar_helpers.h"
 
 extern template struct FunctorA<AvatarSwimSubmerged>;
 extern template struct FunctorB<AvatarSwimSubmerged>;
 extern template struct EventFunctor<AvatarSwimSubmerged>;
-
-// What the swimmer does, AvatarSwimSubmerged::command. The animation script gets it as "swimCommand", with SWIM_STROKE for a dive.
-enum SwimCommand {
-    SWIM_GLIDE = 0,         // the A button is up
-    SWIM_KICK = 1,          // the A button is held
-    SWIM_STROKE = 2,
-    SWIM_DIVE = 3           // from the surface
-};
 
 enum {
     ANIM_SWIM_DIVE = 0x1E00,
     ANIM_SWIM_SUBMERGED = 0x1F00
 };
 
-// Rows, by the keys of the default mapping, and columns of AvatarInputMap::handlers.
-enum { INPUT_B = 0, INPUT_A = 4 };
-enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
-
 extern "C" {
-void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
+void RegisterFloat_SubmergedSwimState(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
 }
 
@@ -50,11 +39,11 @@ void AvatarSwimSubmerged::Init()
 {
     inputs.stick = &on_F4;
     inputs.handlers[INPUT_B][INPUT_PRESSED] = &on_164;
-    RegisterFloat(&avatar->tuning, &SwimSubmergedStrokeSpeed, "SwimSubmergedStrokeSpeed", 2.0f, 0.0f, 10.0f, 1);
-    RegisterFloat(&avatar->tuning, &SwimSubmergedKickSpeed, "SwimSubmergedKickSpeed", 1.0f, 0.0f, 10.0f, 1);
-    RegisterFloat(&avatar->tuning, &SwimStrokeWindow, "SwimStrokeWindow", 0.25f, 0.0f, 2.0f, 0);
-    RegisterFloat(&avatar->tuning, &SwimDiveSpeed, "SwimDiveSpeed", 2.0f, 0.0f, 10.0f, 1);
-    RegisterFloat(&avatar->tuning, &SwimDivePitch, "SwimDivePitch", 1.2f, 0.0f, 1.57f, 1);
+    RegisterFloat_SubmergedSwimState(&avatar->tuning, &SwimSubmergedStrokeSpeed, "SwimSubmergedStrokeSpeed", 2.0f, 0.0f, 10.0f, 1);
+    RegisterFloat_SubmergedSwimState(&avatar->tuning, &SwimSubmergedKickSpeed, "SwimSubmergedKickSpeed", 1.0f, 0.0f, 10.0f, 1);
+    RegisterFloat_SubmergedSwimState(&avatar->tuning, &SwimStrokeWindow, "SwimStrokeWindow", 0.25f, 0.0f, 2.0f, 0);
+    RegisterFloat_SubmergedSwimState(&avatar->tuning, &SwimDiveSpeed, "SwimDiveSpeed", 2.0f, 0.0f, 10.0f, 1);
+    RegisterFloat_SubmergedSwimState(&avatar->tuning, &SwimDivePitch, "SwimDivePitch", 1.2f, 0.0f, 1.57f, 1);
     divePush = 1.0f;
 }
 

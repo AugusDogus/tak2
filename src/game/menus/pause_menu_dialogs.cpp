@@ -12,7 +12,7 @@
 
 // Ids of the entries of the pause menu and of the answers to its questions.
 enum PauseMenuCommand {
-    kContinue = 0x100,
+    kContinue_PauseMenuDialogs = 0x100,
     kAskEndGame = 0x101,            // "Quit" of a story level
     kEndGame = 0x102,
     kRefuseEndGame = 0x103,
@@ -21,9 +21,9 @@ enum PauseMenuCommand {
     kRefuseQuit = 0x106,
     kHidePauseList = 0x107,
     kSaveGame = 0x108,
-    kOptions = 0x10D,
+    kOptions_PauseMenuDialogs = 0x10D,
     kAskQuit = 0x110,
-    kQuit = 0x111,
+    kQuit_PauseMenuDialogs = 0x111,
     kAskRestartLevel = 0x112,
     kRestartLevel = 0x113,
     kRefuseRestart = 0x114,
@@ -433,7 +433,7 @@ void PauseMenu::OnResult(int id) {
         messageOpen = 0;
         CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x15C, 0, 0, 0);
         break;
-    case kContinue:
+    case kContinue_PauseMenuDialogs:
         pauseList.Transition(0.2f, 0);
         messageOpen = 0;
         gGame->menuDevice = -1;
@@ -447,7 +447,7 @@ void PauseMenu::OnResult(int id) {
     case kAskQuit:
         messageOpen = 1;
         pauseList.Transition(0.2f, 0);
-        OpenChoice("Quit?", "Yes", "No", kQuit, kRefuseQuit, PauseMenu__ResultCallback, this);
+        OpenChoice("Quit?", "Yes", "No", kQuit_PauseMenuDialogs, kRefuseQuit, PauseMenu__ResultCallback, this);
         optionsList.SelectItem(kRefuseQuit);
         Sfx__Play2D("menu_entry", 1.0f, 0, 0.0f);
         break;
@@ -506,7 +506,7 @@ void PauseMenu::OnResult(int id) {
         StreamQueue__Kill(&gSound->dialog);
         CloseMessage();
         break;
-    case kQuit:
+    case kQuit_PauseMenuDialogs:
         levelEnded = 0;
         if (messageOpen) messageOpen = 0;
         CWorld__QuitLevel(gWorld);
@@ -528,7 +528,7 @@ void PauseMenu::OnResult(int id) {
         messageOpen = 1;
         pauseList.Transition(0.2f, 0);
         break;
-    case kOptions:
+    case kOptions_PauseMenuDialogs:
         messageOpen = 1;
         pauseList.Transition(0.2f, 0);
         gGame->optionsFromMainMenu = 0;
@@ -639,14 +639,14 @@ void PauseMenu::BuildPauseMenu() {
     pauseList.SetSelectedColor(0.91f, 0.79f, 0.55f, 1.0f);
     if (gWorld->setup->level <= LEVEL_PNRIFT3) {
         pauseList.SetSize(pauseList.props.width, pauseList.props.height + 32.0f);
-        if (!levelEnded) pauseList.AddItem("Continue", kContinue);
+        if (!levelEnded) pauseList.AddItem("Continue", kContinue_PauseMenuDialogs);
         pauseList.AddItem("Quit", kAskEndGame);
         if (SaveGame__CanSaveNow(gGame->saveGame)) {
             GameSetup* setup = gWorld->setup;
             if (!(gLevels[setup->level].flags & LEVEL_DINKY_GAME) && setup->level != LEVEL_FINAL) pauseList.AddItem("Save Game", kSaveGame);
         }
         pauseList.AddItem("Control Information", kControlInfo);
-        pauseList.AddItem("Options", kOptions);
+        pauseList.AddItem("Options", kOptions_PauseMenuDialogs);
         pauseList.AddItem("Juju Potions", kJujuPotions);
     }
     pauseList.ShowHighlight(1);

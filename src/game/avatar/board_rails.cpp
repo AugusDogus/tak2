@@ -2,18 +2,12 @@
 #include "game/functions.h"
 #include "game/path.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groups) asm("PathManager__FindPath");
 int GetGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
-}
-
-static inline bool SameSign(float a, float b)
-{
-    if (a == 0.0f || b == 0.0f) return true;
-    if (a < 0.0f && b < 0.0f) return true;
-    return a > 0.0f && b > 0.0f;
 }
 
 extern "C" {

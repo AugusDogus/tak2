@@ -1,8 +1,7 @@
 // Constructor of GroundDecalSet, the decals of one kind.
 #include "game/functions.h"
 #include "game/effect.h"
-
-inline void* operator new(unsigned, void* p) { return p; }
+#include "game/inline/placement_new.h"
 
 extern "C" GroundDecalSet* GroundDecalSet__Construct(GroundDecalSet* self, GroundDecalMgr* mgr)
 {

@@ -6,6 +6,7 @@
 #include "game/level.h"
 #include "game/script.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 // Weapon types of the things that a script shows and hides with ShowBoneWeapon.
 enum {
@@ -13,7 +14,6 @@ enum {
     kShowBolas = 0x24,
     kShowClaws = 0x54
 };
-enum { kNoBone = 0xFF };
 enum { kSpiritCat = 1 };                // CGameMgr::guise
 
 extern "C" {

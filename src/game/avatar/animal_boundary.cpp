@@ -12,6 +12,7 @@
 #include "game/script.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/helpers.h"
 
 enum {
     kInputUse = 5,                  // AvatarInputMap::handlers
@@ -20,7 +21,7 @@ enum {
 
 extern "C" {
 PathManager* Paths() asm("GetPathMgr");
-BezierPath* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
+BezierPath* FindPath_AnimalBoundary(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* dir, int, int, float, float, int, float, float, int, int, int, int)
     asm("ParticleEffect__Spawn");
 }
@@ -44,7 +45,7 @@ extern "C" {
 int AvatarItemUse__SetBoundary(AvatarItemUse* self, const char* name)
 {
     self->boundary = 0;
-    BezierPath* path = FindPath(Paths(), name, -1);
+    BezierPath* path = FindPath_AnimalBoundary(Paths(), name, -1);
     self->boundary = path;
     if (path) {
         if (AvatarItemUse__IsInsideBoundary(self)) return 1;
@@ -98,9 +99,8 @@ int CAvatar__CanChangeForm(CAvatar* avatar)
     return can;
 }
 
-static inline int Level() { return gWorld->setup->level; }
-static inline bool HasJuju(CAvatar* avatar, float amount) { return AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) >= amount; }
-static inline int WearsGuise(AvatarInventory* inventory) { return inventory->guise != 0; }
+static inline bool HasJuju_AnimalBoundary(CAvatar* avatar, float amount) { return AvatarInventory__GetAmount(avatar->inventory, AVATAR_ITEM_JUJU) >= amount; }
+static inline int WearsGuise_AnimalBoundary(AvatarInventory* inventory) { return inventory->guise != 0; }
 static inline void EndGuise(CAvatar* avatar, int guise) { AvatarInventory__UseItem(avatar->inventory, guise, 0, 1.0f); }
 
 // Every frame. The button changes the avatar into the animal of the totem that it stands at, or changes it back, which is not
@@ -120,7 +120,7 @@ void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale)
         AvatarInventory__AddItem(self->avatar->inventory, ((CDevice*)(CActor*)self->avatar->usedDevice)->id, 0, 1.0f);
     }
     int guise = self->avatar->inventory->guise;
-    if (WearsGuise(self->avatar->inventory)) {
+    if (WearsGuise_AnimalBoundary(self->avatar->inventory)) {
         if (!wasUsed && !used && AvatarInput__IsPressed(self->avatar->input, kInputUse)
             && !(gLevels[Level()].flags & LEVEL_DINKY_GAME)) {
             EndGuise(self->avatar, guise);
@@ -133,7 +133,7 @@ void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale)
             && ((AvatarModeRoam*)(AvatarMode*)self->avatar->modes[AVATAR_MODE_ROAM])->surface == (int)(char*)gWorld->surfaceIceSlide)
             EndGuise(self->avatar, guise);
         if (self->avatar->inventory->levelGuise != guise) {
-            if (HasJuju(self->avatar, self->avatar->tuning.jujuAnimalGuiseCost * costScale))
+            if (HasJuju_AnimalBoundary(self->avatar, self->avatar->tuning.jujuAnimalGuiseCost * costScale))
                 AvatarInventory__PayJuju(self->avatar->inventory, 1, self->avatar->tuning.jujuAnimalGuiseCost * gTime.dt * costScale);
             else
                 EndGuise(self->avatar, guise);

@@ -12,11 +12,12 @@
 #include "game/simple.h"
 #include "game/weapons.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 // Actions of the ControllerMap that the driver uses. The second one of a pair works with the shift key held.
 enum CatapultAction {
     kActionForward = 0,
-    kActionFire = 1,
+    kActionFire_CatapultUpdate = 1,
     kActionReverse = 3,
     kActionForwardShift = 9,
     kActionFireShift = 10
@@ -51,7 +52,7 @@ static inline int TuningChanged(CatapultTuning& tuning)
     return 0;
 }
 // amount 0 to 1
-static inline void SetBrake(Wheel& wheel, float amount)
+static inline void SetBrake_CatapultUpdate(Wheel& wheel, float amount)
 {
     if (amount < 0.0f) amount = 0.0f;
     if (amount > 1.0f) amount = 1.0f;
@@ -86,7 +87,7 @@ void CCatapult::PreUpdate()
     if (TuningChanged(tuning)) CCatapult__ApplyTuning(this);
     float drive = 0.0f;
     if (!gTime.mode && hasPad) {
-        if (Released(this, kActionFire) || Released(this, kActionFireShift)) fireWanted = 1;
+        if (Released(this, kActionFire_CatapultUpdate) || Released(this, kActionFireShift)) fireWanted = 1;
     }
     if (hasPad && CWorld__IsAnyPlayerControlled(gWorld)) {
         steering = -pad->stickX;
@@ -98,7 +99,7 @@ void CCatapult::PreUpdate()
         unk_2B50 = 0.0f;
         if (gTime.mode && hasPad && !unk_2B54) {
             if (!IsAnimating(this)) {
-                if (Released(this, kActionFire) || Released(this, kActionFireShift) || fireWanted) {
+                if (Released(this, kActionFire_CatapultUpdate) || Released(this, kActionFireShift) || fireWanted) {
                     fireWanted = 0;
                     CAvatar* driver = Driver(this);
                     float cost = tuning.jujuFireCost * Charge(this);
@@ -120,7 +121,7 @@ void CCatapult::PreUpdate()
                         else LoadWeapon(this, kWeaponCatapultStone);
                         CActor__StartAnimation(this, kCatapultAnimFire, 0, 0, 0);
                     }
-                } else if (Held(this, kActionFire) || Held(this, kActionFireShift)) {
+                } else if (Held(this, kActionFire_CatapultUpdate) || Held(this, kActionFireShift)) {
                     fireWanted = 0;
                     CActor__StartAnimation(this, kCatapultAnimWind, 0, 0, 0);
                     CCatapult__WindUp(this);
@@ -144,7 +145,7 @@ void CCatapult::PreUpdate()
     if (drive == 0.0f && LenSq(vel) < 1.0f) {
         if (steering == 0.0f) {
             for (int i = 0; i <= 1; i++)
-                for (int j = 0; j <= 1; j++) SetBrake(axles[i].side[j].wheel, 1.0f);
+                for (int j = 0; j <= 1; j++) SetBrake_CatapultUpdate(axles[i].side[j].wheel, 1.0f);
         } else {
             // It turns on the spot.
             float k = dt * 300000.0f;
@@ -152,7 +153,7 @@ void CCatapult::PreUpdate()
         }
     } else {
         for (int i = 0; i <= 1; i++)
-            for (int j = 0; j <= 1; j++) SetBrake(axles[i].side[j].wheel, 0.0f);
+            for (int j = 0; j <= 1; j++) SetBrake_CatapultUpdate(axles[i].side[j].wheel, 0.0f);
     }
     tilt += dt * tiltSpeed;
     if (tilt > 0.0f) {
@@ -169,11 +170,11 @@ void CCatapult::PreUpdate()
 }
 
 // The sums of CRigidBody are kept in the frame of its principal axes, the arguments are in world axes relative to the body.
-static inline void AddTo(Vec3f& sum, const Vec3f& v) { sum += v.Ref(); }
+static inline void AddTo_CatapultUpdate(Vec3f& sum, const Vec3f& v) { sum += v.Ref(); }
 static inline void ApplyForce(CCatapult* self, const Vec3f& f, const Vec3f& at)
 {
     Vec3f bodyForce = self->axes * f;
-    AddTo(self->force, bodyForce);
+    AddTo_CatapultUpdate(self->force, bodyForce);
     self->torque += Cross(self->axes * (at - self->centerOffset), bodyForce);
 }
 static inline void ApplyForce(CCatapult* self, const Vec3f& f) { self->force += self->axes * f; }
@@ -473,12 +474,6 @@ void CCatapult::UpdateModel()
     CActor__SetFrameFraction1(this, frame);
 }
 
-static inline int IsDead(const CActor* actor)
-{
-    int dead = 0;
-    if (actor->dying && actor->holdCount <= 0) dead = 1;
-    return dead;
-}
 // Sound of an impact, louder with the speed; none within two seconds of the contact before.
 static inline void PlayBump(CCatapult* self, float speedSq)
 {

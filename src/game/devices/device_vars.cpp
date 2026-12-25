@@ -8,13 +8,15 @@
 #include "game/vehicle.h"
 #include "math/geom.h"
 #include "math/mtx.h"
+#include "game/inline/placement_new.h"
+#include "game/inline/helpers.h"
 
 // The layout uses pixels of a 512 x 448 screen, the quads parts of the screen.
 #define PIXEL_WIDTH (1.0f / 512.0f)
 #define PIXEL_HEIGHT (1.0f / 448.0f)
 
 // Picture of the timer that swings about a pivot (the class is in music_and_timer_scripts.cpp).
-struct GameTimer {
+struct DeviceTimer {
     char unk_00[0x20];
     Vec3f pivot;                        // 0x20, parts of the screen
 };
@@ -22,15 +24,11 @@ struct GameTimer {
 extern "C" {
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
     asm("TuningTable__AddFloat");
-void BindVector(TuningTable* table, Vec3f* value, const char* name, float x, float y, float z, float minX, float minY, float minZ,
+void BindVector_DeviceVars(TuningTable* table, Vec3f* value, const char* name, float x, float y, float z, float minX, float minY, float minZ,
                 float maxX, float maxY, float maxZ, int event) asm("TuningTable__AddVector");
 void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 
 }
-
-static inline Vec3f& At(Vec3f* v, int i) { return v[i]; }
-
-inline void* operator new(unsigned, void* at) { return at; }
 
 CTeeter::~CTeeter() {}
 
@@ -87,8 +85,9 @@ int CRiverRunWoody::SaveRestore(void* record, int save) {
 
 // Corners and texture coordinates of the part of the timer picture below `top` (a share of the height), turned about the pivot.
 // The rectangle is in pixels, the corners are parts of the screen.
-extern "C" void GameTimer__GetCorners(GameTimer* self, const Mtx33* swing, Vec3f* corners, F32* uv, float x, float y, float width, float height,
+extern "C" void GameTimer__GetCorners(GameTimer* timer, const Mtx33* swing, Vec3f* corners, F32* uv, float x, float y, float width, float height,
                             float top) {
+    DeviceTimer* self = (DeviceTimer*)timer;
     float x0 = x * PIXEL_WIDTH;
     float x1 = (x + width) * PIXEL_WIDTH;
     float y0 = (height * top + y) * PIXEL_HEIGHT;
@@ -129,7 +128,7 @@ void TrampolineVars::Register() {
 
 void TrampolineTargetVars::Register() {
     DataVarBool(this, &values.HasTarget, "HasTarget", 0, -1);
-    BindVector(this, &values.Target, "Target", 0.0f, 0.0f, 0.0f, -1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f, -1);
+    BindVector_DeviceVars(this, &values.Target, "Target", 0.0f, 0.0f, 0.0f, -1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f, -1);
     BindFloat(this, &values.MinHeight, "MinHeight", 2.0f, 0.0f, 20.0f, -1);
     BindFloat(this, &values.MaxSpeed, "MaxSpeed", 10.0f, 0.0f, 50.0f, -1);
     BindFloat(this, &values.MaxMiss, "MaxMiss", 0.5f, 0.0f, 10.0f, -1);

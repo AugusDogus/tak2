@@ -9,6 +9,7 @@
 #include "game/script.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 // Animations of the avatar.
 enum {
@@ -19,7 +20,6 @@ enum {
 
 // Hints by number, with their texts.
 enum {
-    HINT_NONE = 0,
     HINT_PUSH = 18,                     // "Press @ to push"
     HINT_PUSH_TREE_OVER = 43,           // "Press @ to push tree over"
     HINT_SHAKE_TREE = 44                // "Press @ to shake tree"
@@ -42,14 +42,12 @@ void EndForm(AvatarItemUse* form) asm("AvatarItemUse__End");
 PathManager* GetPathManager() asm("GetPathMgr");
 int FindPathGroup(PathManager* paths, const char* name) asm("PathManager__GetGroupMask");
 int HasPathGroup(PathManager* paths, const char* name) asm("PathManager__FindFirstPath");
-Path* FindNearestPath(PathManager* paths, Vec3f* pos, int group) asm("PathManager__FindNearestPath");
+Path* FindNearestPath_RoamBear(PathManager* paths, Vec3f* pos, int group) asm("PathManager__FindNearestPath");
 void Steer(AvatarRoamState* state, float x, float y, float speed) asm("AvatarRoamState__SteerFromStick");
 }
 
 extern template struct FunctorA<AvatarRoamBear>;
 extern template struct FunctorB<AvatarRoamBear>;
-
-static inline EventHandler* Handler(CActor* actor) { return (CSimple*)actor; }
 
 AvatarRoamBear::AvatarRoamBear(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),
@@ -257,7 +255,7 @@ void AvatarRoamBear__Stick(AvatarRoamBear* self, float x, float y)
             {
                 Vec3f pos = self->avatar->CActor::pos;
                 PathManager* paths = GetPathManager();
-                path = FindNearestPath(paths, &pos, FindPathGroup(GetPathManager(), "bear"));
+                path = FindNearestPath_RoamBear(paths, &pos, FindPathGroup(GetPathManager(), "bear"));
             }
             if (path) {
                 Path__SetMeasureHeight(path, 1);
@@ -420,3 +418,5 @@ int AvatarRoamBear::Save(void* data, int save)
     }
     return AvatarRoamBear::GetSaveSize();
 }
+
+#undef SETTING

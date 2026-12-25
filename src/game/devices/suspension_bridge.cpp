@@ -10,12 +10,13 @@
 #include "game/script.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/helpers.h"
 
 // The bridge lies along z in its own space. Cable 0 carries the edge at -x, cable 1 the one at +x.
 
-enum { kMaxBoards = 15, kMaxPosts = 16, kNoBone = 0xFF, kCurveSteps = 9 };
+enum { kMaxBoards = 15, kMaxPosts = 16, kCurveSteps = 9 };
 
-struct CurvePoints { Vec3f at[kMaxPosts]; };
+struct CurvePoints_SuspensionBridge { Vec3f at[kMaxPosts]; };
 struct EdgePoints { Vec3f at[2]; };     // one point on each cable
 struct RollAngles { F32 at[2][2]; };    // radians, by model and side
 
@@ -46,7 +47,7 @@ void EvaluateCurve(const HangingCurve* curve, Vec3f* point, Vec3f* direction, fl
 
 static inline void LowerY(Vec3f& v, float d) { v.y -= d; }
 // Heading of the way from a to b.
-static inline float Heading(const Vec3f& a, const Vec3f& b)
+static inline float Heading_SuspensionBridge(const Vec3f& a, const Vec3f& b)
 {
     float dx = b.x - a.x, dz = b.z - a.z;
     return Atan2(dx, dz);
@@ -133,7 +134,7 @@ int CSuspensionBridge::Setup()
     side = end - start;
     SetY(side, 0.0f);
     side = side * kQuarterTurnY;
-    heading = Heading(start, end);
+    heading = Heading_SuspensionBridge(start, end);
     for (int k = 0; k <= 1; k++) {
         BridgeCable& c = cables[k];
         c.curve.nearEnd.Set(0.0f, 0.0f, 0.0f);
@@ -262,7 +263,7 @@ static inline void SetRailAnchors(Vec3f* first, float x0, float y0, float z0, fl
 void CSuspensionBridge__ComputeRailOffsets(CSuspensionBridge* bridge)
 {
     CSuspensionBridge__BuildCurveTable(bridge, &bridge->cables[0].curve, 0, bridge->boardCount);
-    CurvePoints deckPoints;
+    CurvePoints_SuspensionBridge deckPoints;
     int i;
     for (i = 0; i < bridge->boardCount + 1; i++) EvaluateCurve(&bridge->cables[0].curve, &deckPoints.at[i], 0, gBridgeCurveTables[0][i]);
     if (!gBridgeRailAnchorsSet) {

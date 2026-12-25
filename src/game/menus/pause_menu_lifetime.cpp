@@ -5,13 +5,12 @@
 #include "game/menu.h"
 #include "game/offset.h"
 #include "game/world.h"
+#include "game/inline/placement_new.h"
 
 extern "C" {
 extern char PauseMenu__vtable[];                 // vtable of PauseMenu
 extern char PauseMenuList__vtable[];                 // vtable of PauseMenuList
 }
-
-inline void* operator new(unsigned, void* place) { return place; }
 
 static inline void ConstructPauseMenuList(PauseMenuList* list) {
     new (list) MenuList;

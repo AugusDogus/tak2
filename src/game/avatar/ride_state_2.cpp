@@ -10,15 +10,12 @@
 #include "game/floater.h"
 #include "game/query.h"
 #include "game/world.h"
+#include "game/inline/avatar_helpers.h"
 
 typedef AvatarRideState RideState;
 
-// Another creature that can be ridden. No name of the type table has this number.
-enum { ACTOR_TYPE_15 = 15 };
-
 // Animations of the avatar. The low byte is the variant.
 enum {
-    ANIM_CLASS_MASK = 0xFF00,
     ANIM_GET_OFF = 0x300,
     ANIM_CREATURE_BUSY = 0x1400,            // of the creature: it cannot be steered
     ANIM_THROWN_OFF = 0x1B00,
@@ -29,13 +26,9 @@ enum {
 
 // Hint numbers
 enum {
-    HINT_NONE = 0,
     HINT_MOUNT_RHINO = 1,
     HINT_LEAVE_CATAPULT = 0x2A
 };
-
-// FollowCamera::flags while the avatar rides.
-enum { kFollowSwingBehind = 0x5000000 };
 
 // What CMover__AvoidPit finds around a creature: a wall, a missing ground or water in five directions, and corners of the box
 // without ground below.
@@ -54,7 +47,7 @@ extern "C" {
 extern Vec3f kZeroVector;              // zero
 void SetNoCollide(CAvatar* avatar, CActor* other) asm("CAvatar__SetNoCollideActor");
 FollowCamera* FindCamera(CameraStack* stack, int type) asm("CameraStack__Find");
-void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
+void SendEvent_RideState2(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 }
 
 static inline int AnimClass(CActor* actor) { return ts_GetCurrentScript(actor->ts, TS_THREAD_ANIM) & ANIM_CLASS_MASK; }
@@ -128,7 +121,7 @@ void AvatarRideState__JumpOffCreature(RideState* self)
 void AvatarRideState__SendEvent18(RideState* self)
 {
     if (!self->mode->mount) return;
-    SendEvent(&gEvents, EVENT_TO_ACTORS | 0x18, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
+    SendEvent_RideState2(&gEvents, EVENT_TO_ACTORS | 0x18, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
     if (!CAvatar__GetMount(self->mode)) return;
     if (CAvatar__GetMount(self->mode)->actorType != ACTOR_BOAR) return;
     if (gTime.prevTime >= self->startTime + 0.5f) AvatarRideState__JumpOff(self);
@@ -144,10 +137,10 @@ void AvatarRideState__MountAction(RideState* self)
         self->lean = 0.4f;
         CAvatar__StartAnimation(self->avatar, ANIM_RIDE_ACTION, 1, 1, 0, 1);
         self->inAction = 1;
-        SendEvent(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
+        SendEvent_RideState2(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
         if (CAvatar__GetMount(self->mode) && CAvatar__GetMount(self->mode)->actorType == ACTOR_BOAR) self->inAction = 0;
     } else {
-        SendEvent(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
+        SendEvent_RideState2(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
     }
 }
 
@@ -231,7 +224,7 @@ void AvatarRideState::HandleEvent(int id, void* data, CActor* sender)
         break;
     case EVENT_FALL_DEATH:
         if (mode->mount)
-            SendEvent(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, 0, this, AvatarModeMount__GetMountEventHandler(mode));
+            SendEvent_RideState2(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, 0, this, AvatarModeMount__GetMountEventHandler(mode));
         break;
     case 0x77:                              // thrown off with 30 units per second
         if (mode->mount) {
@@ -274,7 +267,7 @@ extern "C" {
 // both forget each other.
 void AvatarRideState__Dismount(RideState* self)
 {
-    SendEvent(&gEvents, EVENT_TO_ACTORS | 0x13, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
+    SendEvent_RideState2(&gEvents, EVENT_TO_ACTORS | 0x13, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
     Vec3f vel;
     if (AvatarModeMount__IsMover(self->mode)) {
         vel = CAvatar__GetMount(self->mode)->vel;

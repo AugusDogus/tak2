@@ -4,6 +4,7 @@
 #include "game/avatar_modes.h"
 #include "game/engine.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 enum { ANIM_FAN_FLY = 0x1D00 };
 
@@ -148,31 +149,6 @@ void AvatarUpdraftFan::TuningChanged()
     cushionSlope = -FanUpdraftBottomSpeed / FanUpdraftCushionHeight;
 }
 
-static inline void SetPitch(AvatarModeUpdraft* mode, float pitch, float timeConstant)
-{
-    mode->pitchTo.byAngle = 1;
-    if (pitch < -kHalfPI) mode->pitchTo.want = -kHalfPI;
-    else if (pitch > kHalfPI) mode->pitchTo.want = kHalfPI;
-    else mode->pitchTo.want = pitch;
-    mode->pitchTo.timeConstant = timeConstant;
-}
-static inline void SetYawRate(AvatarModeUpdraft* mode, float rate, float timeConstant)
-{
-    mode->yawTo.byAngle = 0;
-    mode->yawTo.want = rate;
-    mode->yawTo.timeConstant = timeConstant;
-}
-static inline void SetSpeed(AvatarModeUpdraft* mode, float speed, float timeConstant)
-{
-    mode->speed = speed;
-    mode->speedTimeConstant = timeConstant;
-}
-static inline void SetClimb(AvatarModeUpdraft* mode, float climb, float timeConstant)
-{
-    mode->climb = climb;
-    mode->climbTimeConstant = timeConstant;
-}
-
 // The stick: y is the pitch, x the turn rate.
 extern "C" void AvatarUpdraftFan__OnStick(AvatarUpdraftFan* self, float x, float y)
 {
@@ -224,3 +200,5 @@ void AvatarUpdraftFan::BeginStep(F32 dt)
     }
     AvatarModeUpdraft__BeginStep(mode);
 }
+
+#undef SETTING

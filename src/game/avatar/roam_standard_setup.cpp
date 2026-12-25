@@ -1,10 +1,7 @@
 // AvatarRoamStandard, walking, jumping and fighting on foot: constructor, destructor and Init.
 #include "game/functions.h"
 #include "game/avatar_modes.h"
-
-// A row and a column of AvatarInputMap::handlers.
-enum { INPUT_A = 4 };
-enum { INPUT_PRESSED = 0 };
+#include "game/inline/avatar_helpers.h"
 
 extern template struct FunctorA<AvatarRoamStandard>;
 

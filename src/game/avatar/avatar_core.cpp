@@ -14,6 +14,8 @@
 #include "game/variables.h"
 #include "game/water.h"
 #include "game/world.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 // Collectible that feeds the alchemy, by the name of its model.
 struct AlchemyIngredient {
@@ -30,11 +32,11 @@ extern AlchemyIngredient gAlchemyIngredients[30];              // 10 animals, 10
 extern GP(const char) gPowerLevelVoiceOvers[8];                  // voice-over for each new power level
 extern Vec3f kUpVector;                              // up, the direction to an actor at the same place
 
-int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int CreateEmitter_AvatarCore(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int ScaleVolume(CAvatar* self, const char* bone, const Vec3f& scale) asm("CProtagonist__ScaleBoneVolume");
 int MoveVolume(CAvatar* self, const char* bone, const Vec3f& offset) asm("CProtagonist__MoveBoneVolume");
 void AddWaterFloater(CSplashMgr* splashes, AvatarInterface* floater) asm("Water__AddWakeActor");
-void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
+void SendEvent_AvatarCore(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 }
 
 // Flags of the pickup table (PickupFlags).
@@ -42,8 +44,7 @@ void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, Event
 // The end of the inline destructors: a base gets its own vtable back.
 static inline void DestroyFloater(AvatarInterface& floater) { OFF(char*, &floater, 0x18) = WaterPoolFloater__vtable; }
 
-static inline int Level() { return gWorld->setup->level; }
-static inline void SetFrame(ObbShape& box, Mtx33* rot, Vec3f* pos)
+static inline void SetFrame_AvatarCore(ObbShape& box, Mtx33* rot, Vec3f* pos)
 {
     box.rot = rot;
     box.pos = pos;
@@ -171,8 +172,8 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     self->turboTrailEmitter = 0;
     switch (Level()) {
     case LEVEL_D_SNOW: case LEVEL_D_SANDAIR: case LEVEL_D_SNOWTRICK:
-        self->snowSprayEmitter = CreateEmitter("SB_Snowboard_Spray", &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
-        self->turboTrailEmitter = CreateEmitter("TurboTrail", &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
+        self->snowSprayEmitter = CreateEmitter_AvatarCore("SB_Snowboard_Spray", &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
+        self->turboTrailEmitter = CreateEmitter_AvatarCore("TurboTrail", &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
         if (gTireTracks) {
             int set = TireTrackMgr__FindSet(gTireTracks, "miscobj\\snowtrak.dbl");
             if (set >= 0) {
@@ -217,7 +218,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     self->yaw = 0.0f;
     AvatarSetScriptVarFloat(self, "currentTime", gTime.time, 0);
     self->forceAnimation = 1;
-    SetFrame(self->box, &self->rot, &self->worldCenter);
+    SetFrame_AvatarCore(self->box, &self->rot, &self->worldCenter);
     CAvatar__ResetBounds(self);
     self->OnMoved();
     self->invulnerableTime = 0.0f;
@@ -353,7 +354,7 @@ static inline void Hold(CAvatar* self, CPickup* pickup)
     self->carried = pickup;
     if (pickup) self->carriedPos = pickup->CActor::pos;
 }
-static inline bool HasGuise(const AvatarInventory* inventory) { return inventory->guise != 0; }
+static inline bool HasGuise_AvatarCore(const AvatarInventory* inventory) { return inventory->guise != 0; }
 static inline bool HasFreeHand(const AvatarInventory* inventory) { return inventory->handItem == AVATAR_ITEM_NONE || inventory->handItem == AVATAR_ITEM_THWARK; }
 static inline void Start(AvatarModeInteract* interact, int step) { AvatarInteractState__Start(&interact->state, step); }
 static inline void SetPickupKind(AvatarModeInteract* interact, int kind)
@@ -387,7 +388,7 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
             Is(pickup, PICKUP_FEATHER) || Is(pickup, PICKUP_DREAM_MANA) || Is(pickup, PICKUP_BLUE_FEATHER) ||
             pickup->kind == PICKUP_PURPLE_FEATHER || Is(pickup, PICKUP_MINI_SPAWN_FEATHER) || Is(pickup, PICKUP_MINI_DREAM_MANA) ||
             Is(pickup, PICKUP_SPAWN_FEATHER))
-            SendEvent(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x6, (void*)pickup->kind, self, 0);
+            SendEvent_AvatarCore(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x6, (void*)pickup->kind, self, 0);
     }
     if (Is(pickup, PICKUP_DINKY_GOOD)) {
         *taken = 1;
@@ -506,13 +507,13 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
             return;
         case PICKUP_RIFT_PIECE:
             PersistentData__AddValue(&gGame->persistentData, "riftPieces", "", Level(), 1);
-            SendEvent(&gEvents, EVENT_TO_LEVEL | 0x11C, 0, 0, 0);
+            SendEvent_AvatarCore(&gEvents, EVENT_TO_LEVEL | 0x11C, 0, 0, 0);
             AvatarInventory__AddItem(self->inventory, AVATAR_ITEM_RIFT_PIECE, 0, 1.0f);
             break;
         case PICKUP_TIKI:
         case PICKUP_BOLA_HEAD:
             // Not while it holds a sheep or is transformed.
-            if ((self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)self->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) || HasGuise(self->inventory)) {
+            if ((self->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)self->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) || HasGuise_AvatarCore(self->inventory)) {
                 *taken = 0;
                 return;
             }
@@ -573,8 +574,6 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
 }
 }
 
-// The event handler of an actor that is a CSimple, 0 for no actor.
-static inline EventHandler* Handler(CActor* actor) { return (CSimple*)actor; }
 static inline void SetRay(Vec3f& start, Vec3f& dir, const Vec3f& p)
 {
     start.y = p.y;
@@ -647,11 +646,11 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             U8 bone;
             CActor__FindBoneId(sender, "nose", &bone);
             CSimple__SetCarrier((CSimple*)held, sender, bone, 0.5f);
-            SendEvent(&gEvents, EVENT_TO_ACTORS | 0x2A, 0, sender, Handler(held));
-            SendEvent(&gEvents, EVENT_TO_ACTORS | 0xF0, 0, held, Handler(sender));
+            SendEvent_AvatarCore(&gEvents, EVENT_TO_ACTORS | 0x2A, 0, sender, Handler(held));
+            SendEvent_AvatarCore(&gEvents, EVENT_TO_ACTORS | 0xF0, 0, held, Handler(sender));
         } else if (mode == AVATAR_MODE_ROAM) {
             AvatarModeRoam__StartOnNose((AvatarModeRoam*)modes[AVATAR_MODE_ROAM], sender);
-            SendEvent(&gEvents, EVENT_TO_ACTORS | 0xF0, 0, this, Handler(sender));
+            SendEvent_AvatarCore(&gEvents, EVENT_TO_ACTORS | 0xF0, 0, this, Handler(sender));
         }
         break;
     }
@@ -725,7 +724,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                 switch (Level()) {
                 case LEVEL_ST2RAA: case LEVEL_ST2RWA: case LEVEL_ST2RAB: case LEVEL_ST2RWB: case LEVEL_ST2RWC: case LEVEL_ST2RR3:
                 case LEVEL_HOLOJON:
-                    SendEvent(&gEvents, EVENT_TO_ACTORS | 0x5D, &goal, this, 0);
+                    SendEvent_AvatarCore(&gEvents, EVENT_TO_ACTORS | 0x5D, &goal, this, 0);
                     break;
                 }
             }
@@ -738,7 +737,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             switch (Level()) {
             case LEVEL_ST2RAA: case LEVEL_ST2RWA: case LEVEL_ST2RAB: case LEVEL_ST2RWB: case LEVEL_ST2RWC: case LEVEL_ST2RR3:
             case LEVEL_HOLOJON:
-                SendEvent(&gEvents, EVENT_TO_ACTORS | 0xEF, 0, 0, 0);
+                SendEvent_AvatarCore(&gEvents, EVENT_TO_ACTORS | 0xEF, 0, 0, 0);
                 break;
             }
             FollowCamera__Reset((FollowCamera*)CameraStack__Find(&camera->stack, kFollowCam));
@@ -765,7 +764,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
     case EVENT_GAIN_HEALTH: {
         CAvatar__SetHealth(this, maxHealth);
         AvatarInventory__AddJuju(inventory, 0, -10.0f);
-        char* effect = (char*)CreateEmitter("GainHealth", &pos, &vel, 0, 0, 0, 0, 0, -1);
+        char* effect = (char*)CreateEmitter_AvatarCore("GainHealth", &pos, &vel, 0, 0, 0, 0, 0, -1);
         if (effect) Emitter__SetLife((U32)effect, 2.0f);
         break;
     }
@@ -814,7 +813,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                     if (stop) {
                         ZeroVec(vel);
                         ZeroVec(angVel);
-                        SendEvent(&gEvents, EVENT_TO_ACTORS | 0xD6, 0, this, Handler(sender));
+                        SendEvent_AvatarCore(&gEvents, EVENT_TO_ACTORS | 0xD6, 0, this, Handler(sender));
                         AvatarModeRoam__StartInteraction15((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]);
                     }
                 }
@@ -884,7 +883,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                     Vec3f* point = &NamedPoint__FindByName(&gDataPath, name, 0)->pos;
                     if (point) {
                         CAvatar__JumpToAboveGoal(this, *point, 1.5f);
-                        SendEvent(&gEvents, EVENT_TO_ACTORS | 0x12C, 0, this, 0);
+                        SendEvent_AvatarCore(&gEvents, EVENT_TO_ACTORS | 0x12C, 0, this, 0);
                     }
                 }
                 if (owned && name) Heap_DeleteArray(name);
@@ -920,7 +919,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         CAvatar__CreatePowerEffect(this, 0, 1);
         break;
     case 0x152:
-        if (mode == AVATAR_MODE_SWIM) SendEvent(&gEvents, EVENT_TO_ACTORS | 0xC3, 0, this, Handler(sender));
+        if (mode == AVATAR_MODE_SWIM) SendEvent_AvatarCore(&gEvents, EVENT_TO_ACTORS | 0xC3, 0, this, Handler(sender));
         break;
     case 0x159:
         JujuGauge__SetEnabled(playerIndex, 0);

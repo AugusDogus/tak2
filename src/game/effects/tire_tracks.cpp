@@ -4,12 +4,11 @@
 #include "game/effect.h"
 #include "game/files.h"
 #include "game/offset.h"
+#include "game/inline/placement_new.h"
 
 enum { kPairsPerPiece = 16 };
 enum { kMaterialSize = 6 + sizeof(MaterialStage) };   // without padding at the end
 #define kPairStep (1.0f / 15.0f)        // a piece has 15 segments between its 16 pairs
-
-inline void* operator new(unsigned, void* p) { return p; }
 
 extern "C" {
 extern char RenderNode__vtable[];         // vtable of RenderNode

@@ -2,8 +2,8 @@
 #include "game/functions.h"
 #include "game/sound.h"
 #include "math/geom.h"
+#include "game/inline/placement_new.h"
 
-inline void* operator new(unsigned, void* p) { return p; }
 // The destructor of the manager contains this one.
 inline DialogStreamQueue::~DialogStreamQueue() {}
 

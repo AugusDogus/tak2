@@ -14,6 +14,8 @@
 #include "game/script.h"
 #include "game/snowboard.h"
 #include "game/world.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 enum { kEventRideOver = 0x68 };         // the race or the trick run has ended
 
@@ -21,9 +23,9 @@ extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groups) asm("PathManager__FindPath");
 int GetGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
-void SendEvent(CEventDispatcher*, int id, F32* data, void* sender, void* to) asm("CEventDispatcher__SendTo");
+void SendEvent_BoardUpdate(CEventDispatcher*, int id, F32* data, void* sender, void* to) asm("CEventDispatcher__SendTo");
 void DrawDebugLine(const Vec3f& a, const Vec3f& b, int color) asm("DebugDraw__Line_801BDA74");
-int SpawnEffect(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, int, float, float, int, float, float, int, int, int, int)
+int SpawnEffect_BoardUpdate(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, int, float, float, int, float, float, int, int, int, int)
     asm("ParticleEffect__Spawn");
 int SayLine(CAvatar*, const char* line, float chance) asm("CAvatar__Say");
 
@@ -42,15 +44,15 @@ extern F32 gTrickRollRate;
 extern F32 gTrickFlipRate;
 
 // Bits of TrickResult::flags. The first six turn the rider about an axis.
-extern const U32 kTrickRollLeft;
-extern const U32 kTrickSpinLeft;
-extern const U32 kTrickFlipLeft;
-extern const U32 kTrickRollRight;
-extern const U32 kTrickSpinRight;
-extern const U32 kTrickFlipRight;
-extern const U32 kTrickCrash;
-extern const U32 kTrickHalfTurn;
-extern const U32 kTrickLanded;
+extern U32 kTrickRollLeft;
+extern U32 kTrickSpinLeft;
+extern U32 kTrickFlipLeft;
+extern U32 kTrickRollRight;
+extern U32 kTrickSpinRight;
+extern U32 kTrickFlipRight;
+extern U32 kTrickCrash;
+extern U32 kTrickHalfTurn;
+extern U32 kTrickLanded;
 }
 
 static inline float AddDot(float c, float k, const Vec3f& a, const Vec3f& b) { return c + k * Dot(a, b); }
@@ -70,20 +72,11 @@ static inline int IsDead(const CAvatar* avatar)
     return dead;
 }
 
-static inline void SubY(Vec3f& v, float d) { v.y -= d; }
-
 static inline int Score(const AvatarTrickTracker* tricks) { return tricks->total; }
 static inline int HasNoRail(const AvatarTrickTracker* tricks) { return tricks->rail == 0; }
 static inline SplinePath* Rail(const AvatarTrickTracker* tricks) { return (SplinePath*)tricks->rail; }
 static inline const Vec3f& Angles(const AvatarTrickTracker* tricks) { return tricks->angles; }
 static inline void ClearStepValue(AvatarTrickTracker* tricks) { tricks->feathersCollected = 0; }
-
-static inline bool SameSign(float a, float b)
-{
-    if (a == 0.0f || b == 0.0f) return true;
-    if (a < 0.0f && b < 0.0f) return true;
-    return a > 0.0f && b > 0.0f;
-}
 
 // Called by the animation script of the wall splat: always answers 1.
 extern "C" void GetBoardWallOrientation(AvatarBoardState* self, int thread) { AvatarPushInt(self->avatar, 1, thread); }
@@ -254,7 +247,7 @@ void AvatarBoardState::Think()
         if (avatar->pos.y - Y(point) < -100.0f && avatar->deathDelay == 0.0f && !IsDead(avatar)) {
             F32 delay;
             delay = 0.5f;
-            SendEvent(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, &delay, 0, avatar);
+            SendEvent_BoardUpdate(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, &delay, 0, avatar);
         }
         SetY(way, 0.0f);
         SetY(v, 0.0f);
@@ -441,9 +434,9 @@ void AvatarBoardState::Step(F32 dt)
                 F32 speed = v.Length();
                 v.Normalize();
                 if (speed < 0.001f)
-                    SpawnEffect("Turbo", &avatar->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                    SpawnEffect_BoardUpdate("Turbo", &avatar->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 else
-                    SpawnEffect("Turbo", &avatar->pos, &v, &speed, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                    SpawnEffect_BoardUpdate("Turbo", &avatar->pos, &v, &speed, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 boosting = 1;
             }
         }

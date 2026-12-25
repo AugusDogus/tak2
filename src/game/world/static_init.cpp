@@ -8,6 +8,7 @@
 #include "game/flags.h"
 #include "game/menu.h"
 #include "game/world.h"
+#include "game/inline/placement_new.h"
 
 class CRiverRunWoody;
 struct EnemyGroup;
@@ -26,8 +27,6 @@ extern Vec3f kFleaScale;                              // scale of that actor
 extern U32 gTrickResultMask;                                // all of the next six
 extern U32 kTrickRollLeft, kTrickSpinLeft, kTrickFlipLeft, kTrickRollRight, kTrickSpinRight, kTrickFlipRight;     // result flags of AvatarTrickTracker__UpdateTricks
 }
-
-inline void* operator new(unsigned, void* p) { return p; }
 
 // The next two return the set, and the caller stores it once more: the code needs this form.
 static inline Flags& SetUnion(Flags& set, const Flags& a, const Flags& b)

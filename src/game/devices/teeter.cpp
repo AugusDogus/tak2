@@ -12,7 +12,7 @@ static const int kMaxTeeterRiders = 5;
 
 extern "C" {
 
-int PlaySoundAt(const char* name, const Vec3f& pos, int) asm("Sfx__Play3DAtPos");
+int PlaySoundAt_Teeter(const char* name, const Vec3f& pos, int) asm("Sfx__Play3DAtPos");
 }
 
 // Reads an angle in degrees; a missing setting leaves the default.
@@ -141,7 +141,7 @@ void CTeeter::ProtagonistOff(CActor* who)
     CSimple::ProtagonistOff(who);
 }
 
-static inline bool SameSign(float a, float b)
+static inline bool SameSign_Teeter(float a, float b)
 {
     if (a == 0.0f || b == 0.0f || (a < 0.0f && b < 0.0f)) return true;
     return a > 0.0f && b > 0.0f;
@@ -167,7 +167,7 @@ void CTeeter::Move(F32 dt)
         stopped = 1;
         if (swinging) {
             Vec3f end(0.0f, 0.0f, -((ObbShape*)GetBox())->radius);
-            PlaySoundAt("teeter_thump", Self(CActor::pos) + end * rot, 0);
+            PlaySoundAt_Teeter("teeter_thump", Self(CActor::pos) + end * rot, 0);
             swinging = 0;
         }
     } else if (angles.x > maxXAngle) {
@@ -176,7 +176,7 @@ void CTeeter::Move(F32 dt)
         stopped = 1;
         if (swinging) {
             Vec3f end(0.0f, 0.0f, ((ObbShape*)GetBox())->radius);
-            PlaySoundAt("teeter_thump", Self(CActor::pos) + end * rot, 0);
+            PlaySoundAt_Teeter("teeter_thump", Self(CActor::pos) + end * rot, 0);
             swinging = 0;
         }
     }
@@ -186,7 +186,7 @@ void CTeeter::Move(F32 dt)
         CEventDispatcher__Send(&gEvents, kEventTeeterTilted, 0, this, &self);
         tiltSent = 1;
     }
-    if (!SameSign(angles.x, lastAngles.x)) swinging = 1;
+    if (!SameSign_Teeter(angles.x, lastAngles.x)) swinging = 1;
     lastAngles = angles;
     if (!seesaw) {
         if (Self(angles).z < minZAngle) {
@@ -202,8 +202,8 @@ void CTeeter::Move(F32 dt)
     if (angVel.x > 0.3f || angVel.x < -0.3f) {
         if (Timer__GetMilliseconds() > creakTime + 1300) {
             creakTime = Timer__GetMilliseconds();
-            if (angVel.x > 0.0f) PlaySoundAt("g_ttr_tottr3", CActor::pos, 0);
-            else PlaySoundAt("g_ttr_tottr4", CActor::pos, 0);
+            if (angVel.x > 0.0f) PlaySoundAt_Teeter("g_ttr_tottr3", CActor::pos, 0);
+            else PlaySoundAt_Teeter("g_ttr_tottr4", CActor::pos, 0);
         }
     }
     if (stopped) {

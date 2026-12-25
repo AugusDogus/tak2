@@ -7,9 +7,7 @@
 #include "game/query.h"
 #include "game/rigid_body.h"
 #include "game/script.h"
-
-
-inline CRigidBody::~CRigidBody() {}
+#include "game/inline/rigid_body.h"
 
 CShatterPieces::~CShatterPieces()
 {

@@ -617,3 +617,5 @@ extern "C" void CWorld__PreloadLevel(CWorld* self) {
         LoadDatabase("environ\\spiriteagle\\spiriteagle.adb");
     }
 }
+
+#undef LoadModel

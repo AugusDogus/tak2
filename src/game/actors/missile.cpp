@@ -12,6 +12,8 @@
 #include "game/water.h"
 #include "game/weapons.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
+#include "game/inline/missile.h"
 
 // WeaponDef::type, the types that this file tests, named after their models where they have one.
 enum MissileType {
@@ -58,19 +60,11 @@ int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, f
 
 }
 
-inline CRigidBody::~CRigidBody() {}
-inline CWeapon::~CWeapon() {}
 
-static inline Flags operator~(const Flags& f) { Flags r; r.v = ~f.v; return r; }
+static inline Flags Inverted(const Flags& f) { Flags r; r.v = ~f.v; return r; }
 static inline ActorInterface* Interface(const CActor* actor) { return actor->collision; }
 static inline int WeaponType(const CMissile* missile) { return missile->weapon->def->type; }
 static inline bool HasType(const CActor* actor, int type) { return WeaponType((const CMissile*)actor) == type; }
-static inline int IsDead(const CActor* actor)
-{
-    int dead = 0;
-    if (actor->dying && actor->holdCount <= 0) dead = 1;
-    return dead;
-}
 
 CMissile::CMissile() : CWeapon(kClass_Missile[0])
 {
@@ -154,7 +148,7 @@ void CMissile__Init(CMissile* self, ModelRef* model, const MissileBodyDef* body,
     self->checkWater = 1;
     self->inWater = 0;
     if (self->chains) BoneChainSet__ResetAll(self->chains);
-    self->includeMask = ~kLayer00000020.Plus(kLayer00000001);
+    self->includeMask = Inverted(kLayer00000020.Plus(kLayer00000001));
     if (WeaponType(self) == -1 || WeaponType(self) == 0x4C) self->passLayers = kLayer00001000.Plus(kLayer00000020);
     else self->passLayers = kLayer00001000;
     self->excludeMask = self->passLayers;
@@ -180,7 +174,6 @@ void CMissile::OnTouched(CActor* other, Contact* contact)
     else CMissile__HitTarget(this, gSurfaceMap, &point, &normal, contact);
 }
 
-static inline const Vec3f& Velocity(const CActor* actor) { return actor->vel; }
 static inline void SetImpact(CMissile* self, Vec3f* point, Vec3f* normal, CActor* actor)
 {
     self->impactPending = 1;
@@ -275,8 +268,6 @@ void CMissile::BeginStep(F32 dt)
         Bone__MarkTransformDirty(bone);
     }
 }
-
-static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // End of a step: looks for something between the last position and this one, so that a fast missile does not pass through
 // it, then reports the impact.
@@ -537,3 +528,5 @@ void Missile__LaunchWithLight(CMissile* self)
         AddLight(self, light);
     }
 }
+
+#undef RANDOM

@@ -11,6 +11,7 @@
 #include "game/level.h"
 #include "game/simple.h"
 #include "game/world.h"
+#include "game/inline/avatar_helpers.h"
 
 // Animations of the avatar.
 enum {
@@ -18,9 +19,8 @@ enum {
     ANIM_ENTER_CATAPULT = 0x6800
 };
 
-enum { ITEM_THWARK = 5 };               // index in AvatarInventory::slots
 enum { HINT_BOAR = 52 };
-enum { kFollowSwingBehind = 0x5000000 };    // FollowCamera::flags while the avatar rides
+    // FollowCamera::flags while the avatar rides
 
 extern "C" {
 FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");

@@ -13,7 +13,7 @@ int AttachEffect(const char* name, CActor* actor, void* bone, float t, float unk
 // The burst of all enemies of this file except ENEMY_HAPPY.
 static inline void SpawnDeathCloud(CEnemy* self)
 {
-    SpawnEffect("NMOctoDie", &self->CActor::pos);
+    SpawnEnemyEffect("NMOctoDie", &self->CActor::pos);
 }
 
 extern "C" {
@@ -149,7 +149,7 @@ void CEnemy__DyingHappy(CEnemy* self)
             CActor__MarkForDeath(self, 0.0f);
         }
         Sfx__Play3DAtPos("happy_explode", (Vec3f*)&self->Pos(), 0);
-        SpawnEffect("GunkieDie", &v);
+        SpawnEnemyEffect("GunkieDie", &v);
         break;
     case 3:
         if (gTime.prevTime > self->busyUntil) CEnemy__SetState(self, 1);

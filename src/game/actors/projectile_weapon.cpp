@@ -9,12 +9,13 @@
 #include "game/script.h"
 #include "game/weapons.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
+#include "game/inline/aligned_new.h"
 
 // Weapon types with a rule of their own.
 enum {
     kWeaponFirstThwark = 0x29,      // 0x29 to 0x2C, shots of the Thwark
-    kWeaponLastThwark = 0x2C,
-    kWeaponMagicSphere = 0x35
+    kWeaponLastThwark = 0x2C
 };
 
 extern "C" {
@@ -23,13 +24,11 @@ extern GP(GroundShadowMgr) gShadows;
 int CreateShadow(GroundShadowMgr* shadows, int texture, Vec3f* pos, Mtx33* rot, float width, float length, void*, int, int, float, float,
                  float, float, float) asm("GroundShadowMgr__CreateTurningShadow");
 int SetShadowStrength(GroundShadowMgr* shadows, int shadow, float strength) asm("GroundShadowMgr__SetShadowFadeStart");
-int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int CreateEmitter_ProjectileWeapon(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 void SendEvent(CEventDispatcher* to, int id, void* data, CActor* sender, EventHandler* receiver) asm("CEventDispatcher__Send");
 void SendEventTo(CEventDispatcher* to, int id, void* data, CActor* sender, CActor* receiver) asm("CEventDispatcher__SendTo");
 }
-
-static inline void* operator new(unsigned size, int alignment) throw() { return MemAlloc(size, alignment); }
 
 // Save record of a missile, after the one of CWeapon.
 struct MissileRecord {
@@ -103,7 +102,7 @@ extern "C" int CMissile__SaveRestore(CMissile* self, MissileRecord* record, int 
                                               5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
             SetShadowStrength(gShadows, (int)self->shadow, 0.8f);
         }
-        if (self->def->trailEmitter) self->emitter = CreateEmitter(self->def->trailEmitter, &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
+        if (self->def->trailEmitter) self->emitter = CreateEmitter_ProjectileWeapon(self->def->trailEmitter, &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
     }
     return self->CMissile::GetSaveSize();
 }
@@ -117,7 +116,7 @@ ProjectileWeaponDef::~ProjectileWeaponDef() {}
 
 Weapon* ProjectileWeaponDef::Create() { return new (8) ProjectileWeapon(this); }
 
-static inline Vec3f Copy(Vec3f& to, const Vec3f& from)
+static inline Vec3f Copy_ProjectileWeapon(Vec3f& to, const Vec3f& from)
 {
     float x = from.x, y = from.y, z = from.z;
     to.x = x;
@@ -131,10 +130,10 @@ void ProjectileWeaponDef::InitRecord(void* data)
 {
     ProjectileRecord* record = (ProjectileRecord*)data;
     launchFrame = record->launchFrame;
-    Copy(launchOffset, record->launchOffset);
+    Copy_ProjectileWeapon(launchOffset, record->launchOffset);
     speed = record->speed;
     addOwnerVelocity = record->addOwnerVelocity;
-    Copy(unk_064, record->unk_18);
+    Copy_ProjectileWeapon(unk_064, record->unk_18);
     unk_0E0 = record->unk_98;
     body.density = record->density;
     body.surface = CSurfaceTable__FindType(gSurfaces, record->surface, -1);
@@ -217,7 +216,7 @@ extern "C" CMissile* ProjectileWeaponDef__FireMissile(ProjectileWeaponDef* def, 
     if (def->missile.muzzleEffect && *def->missile.muzzleEffect)
         ParticleEffect__Spawn(def->missile.muzzleEffect, start, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     if (def->missile.trailEmitter && *def->missile.trailEmitter && !missile->emitter)
-        missile->emitter = CreateEmitter(def->missile.trailEmitter, &missile->pos, &missile->vel, 0, 0, 0, 0, 0, -1);
+        missile->emitter = CreateEmitter_ProjectileWeapon(def->missile.trailEmitter, &missile->pos, &missile->vel, 0, 0, 0, 0, 0, -1);
     if (IsType(owner, kClass_Avatar)) SendEvent(&gEvents, EVENT_TO_ACTORS | 0x29, missile, owner, 0);
     if (missile->carried) SendEventTo(&gEvents, EVENT_TO_ACTORS | 0x73, missile, owner, missile->carried);
     return missile;
@@ -228,14 +227,12 @@ ProjectileWeapon::ProjectileWeapon(ProjectileWeaponDef* weaponDef) : Weapon(weap
 {
     ProjectileWeaponDef* d = (ProjectileWeaponDef*)(WeaponDef*)def;
     if (d->missile.trailEmitter && (d->flags & kWeaponHeldEmitter)) {
-        emitter = CreateEmitter(d->missile.trailEmitter, (Vec3f*)model->mtx.m[3], 0, 0, 0, 0, 0, 0, -1);
+        emitter = CreateEmitter_ProjectileWeapon(d->missile.trailEmitter, (Vec3f*)model->mtx.m[3], 0, 0, 0, 0, 0, 0, -1);
         if (emitter) StopEmitter(emitter);
     }
 }
 
 int ProjectileWeapon::TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore) { return 0; }
-
-static inline const Vec3f& Velocity(const CActor* actor) { return actor->vel; }
 
 // Moves the weapon with its holder and fires it. The missile leaves along dir, or along the barrel without one.
 // It leaves only when the holder's animation is past the frame def->launchFrame (in ticks), unless *fire is set. An avatar whose Thwark is hidden

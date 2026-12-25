@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/query.h"
+#include "game/inline/helpers.h"
 
 // a | b, cleared first: the operator of Flags gives other code here.
 static inline Flags Combine(const Flags& a, const Flags& b)
@@ -11,8 +12,6 @@ static inline Flags Combine(const Flags& a, const Flags& b)
     r.v = a.v | b.v;
     return r;
 }
-
-static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
 // Casts a segment and gives out the point, the normal and the surface type of the nearest hit; 0 if nothing was hit.
 // solid: test the entities in kLayerWorld, actors: test those in kLayerActors (every CActor). The particles use it

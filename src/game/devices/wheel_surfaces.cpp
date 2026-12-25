@@ -12,7 +12,7 @@ extern char WheelParticleRecord__RecordTable_vtable[];
 }
 
 // Frees the names and the cells that the editor side of a record holds.
-template <class T> static inline void FreeNames(RecordTable<T>& grid)
+template <class T> static inline void FreeRecordNames(RecordTable<T>& grid)
 {
     for (int i = 0; i < grid.rowCount; i++) delete grid.rowNames[i];
     delete[] grid.rowNames;
@@ -32,10 +32,10 @@ template <class T> static inline void FreeGridCells(RecordTable<T>& grid)
 }
 
 // Gives the editor side of a record the size and copies of the row and column names of its pair table.
-template <class Record> static inline void CopyNames(Record* self)
+template <class Record> static inline void CopyRecordNames(Record* self)
 {
     int i;
-    FreeNames(*self);
+    FreeRecordNames(*self);
     FreeGridCells(*self);
     self->rowCount = ((SurfaceTable*)self->table)->rowCount;
     self->columnCount = ((SurfaceTable*)self->table)->columnCount;
@@ -164,7 +164,7 @@ extern "C" void WheelSurfaceRecord__FreeCells(WheelSurfaceRecord* self)
 }
 
 // Takes the names from the pair table once it is read.
-extern "C" void WheelSurfaceRecord__CopyNames(WheelSurfaceRecord* self) { CopyNames(self); }
+extern "C" void WheelSurfaceRecord__CopyNames(WheelSurfaceRecord* self) { CopyRecordNames(self); }
 
 void WheelSurfaceRecord::OnFirstChange() {}
 
@@ -266,7 +266,7 @@ extern "C" void WheelParticleRecord__FreeCells(WheelParticleRecord* self)
 }
 
 // Takes the names from the pair table once it is read.
-extern "C" void WheelParticleRecord__CopyNames(WheelParticleRecord* self) { CopyNames(self); }
+extern "C" void WheelParticleRecord__CopyNames(WheelParticleRecord* self) { CopyRecordNames(self); }
 
 void WheelParticleRecord::OnFirstChange() {}
 

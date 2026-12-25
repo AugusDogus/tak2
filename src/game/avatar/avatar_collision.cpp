@@ -13,21 +13,17 @@
 #include "game/vtab.h"
 #include "game/weapons.h"
 #include "game/world.h"
-
-// Weapon types that the avatar can block.
-enum {
-    kWeaponAcorn = 6,
-    kWeaponShamanFire = 0x1A        // its model is null.dbl
-};
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 // Moves of AvatarInteractState.
 enum { kInteractRiftKill = 21 };
 
 // The shapes near the avatar, for its bone chains.
-struct NearbyShapes : Colliders {
+struct AvatarNearbyShapes : Colliders {
     GP(CollisionShape) buffer[50];
 
-    NearbyShapes() { count = 0; capacity = 50; items = buffer; }
+    AvatarNearbyShapes() { count = 0; capacity = 50; items = buffer; }
     void Collect(PooledListChunk* list)
     {
         if (!list) return;
@@ -51,16 +47,13 @@ extern "C" {
 // Results of CProtagonist::ResolveContact.
 }
 
-static inline EventHandler* Handler(CActor* actor) { return (CSimple*)actor; }
-static inline Vec3f Center(const CSimple* actor) { return actor->obbCenter; }
-
 // The model after all movement: bone chains with the shapes around them, animation, bounds, weapon, collision volumes.
 void CAvatar::UpdateModel()
 {
     Vec3f lo;
     Vec3f hi;
     state->FollowSupport();
-    NearbyShapes nearby;
+    AvatarNearbyShapes nearby;
     if (CActor__GetChainBounds(this, &lo, &hi)) {
         gCollision->pool.Rewind();
         CQueryAabb query;

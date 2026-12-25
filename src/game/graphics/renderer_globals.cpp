@@ -8,9 +8,7 @@
 #include "game/light.h"
 #include "game/model.h"
 #include "game/script.h"
-
-// Priority of the constructors of ordinary globals, given by the compiler.
-inline void* operator new(unsigned, void* at) { return at; }
+#include "game/inline/placement_new.h"
 
 // Arrays of vectors whose constructors do nothing: only the empty loops over them are left. Which globals they belong to
 // is not known.

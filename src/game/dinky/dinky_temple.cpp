@@ -257,3 +257,5 @@ void DinkyTemple::OnButtonA(int device) { SendToLevel(0x104, device); }
 void DinkyTemple::OnButtonY(int device) { SendToLevel(0x105, device); }
 
 void DinkyTemple::OnButtonX(int device) { SendToLevel(0x144, device); }
+
+#undef DELETE_ITEM

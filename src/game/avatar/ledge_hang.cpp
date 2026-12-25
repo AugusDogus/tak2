@@ -7,13 +7,13 @@
 #include "game/query.h"
 #include "game/simple.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 extern template struct FunctorA<AvatarLedgeState>;
 extern template struct FunctorB<AvatarLedgeState>;
 
 // AvatarLedgeState::flags
 enum LedgeFlags {
-    LEDGE_ATTACHED = 0x1,
     LEDGE_FALLING = 0x2                             // set by the event LedgeGravity
 };
 

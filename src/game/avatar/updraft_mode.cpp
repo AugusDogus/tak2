@@ -33,7 +33,7 @@ extern template struct LazyValue<AvatarModeUpdraft, AvatarUpdraft>;
 
 extern "C" {
 
-void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
+void SendEvent_UpdraftMode(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 }
 
 AvatarModeUpdraft::AvatarModeUpdraft(CAvatar* avatar)
@@ -318,7 +318,7 @@ void AvatarModeUpdraft::UpdateAppear() { next->UpdateAppear(); }
 void AvatarModeUpdraft::Touch(void* other)
 {
     if (IsType(other, kClass_Simple))
-        SendEvent(&gEvents, EVENT_TO_ACTORS | kEventTouchedInFlight, avatar, this, (CSimple*)other);
+        SendEvent_UpdraftMode(&gEvents, EVENT_TO_ACTORS | kEventTouchedInFlight, avatar, this, (CSimple*)other);
 }
 
 AvatarUpdraftState::AvatarUpdraftState(CAvatar* avatar, AvatarModeUpdraft* mode) : AvatarState(avatar) { this->mode = mode; }

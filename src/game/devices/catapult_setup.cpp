@@ -36,20 +36,20 @@ struct DriverList {
     GP(CEnemy)& operator[](int i) { return drivers[i]; }
 };
 
-static const float kNever = 3.39e38f;       // also health that no hit can use up
+static const float kNeverReached = 3.39e38f;       // also health that no hit can use up
 static const int kNumWheelHistory = 100;
 
 extern "C" {
 extern char CCatapult__RigidBodyInterface_vtable[], CCatapult__EventHandler_vtable[], CCatapult__PathFollower_vtable[], CCatapult__vtable[];     // CCatapult and its three other bases
 extern char CRigidBody__RigidBodyInterface_vtable[], CRigidBody__vtable[];   // CRigidBody and its RigidBodyInterface
 
-void* CreateShadow(void* shadows, void* texture, Vec3f* pos, Mtx33* rot, int, int, int, float radius, float, float, float, float, float)
+void* CreateShadow_CatapultSetup(void* shadows, void* texture, Vec3f* pos, Mtx33* rot, int, int, int, float radius, float, float, float, float, float)
     asm("GroundShadowMgr__CreateFixedShadow");
 int StopVoice(SfxPlayer* player, S32* voice) asm("SfxPlayer__StopVoice");
 Mtx44* BoneMatrix(Bone* bone) asm("Bone__GetDef");
 ControlSurface* ConstructCannon(void* cannon, const char* bone, Skeleton* skeleton) asm("ControlSurface__ctor");
 void SetEnemyState(CEnemy* enemy, const char* state, int, int, float) asm("Enemy_SetStateByName");
-void SendEvent(CEventDispatcher* events, int id, int data, CActor* sender, int to) asm("CEventDispatcher__Send");
+void SendEvent_CatapultSetup(CEventDispatcher* events, int id, int data, CActor* sender, int to) asm("CEventDispatcher__Send");
 void RegisterReceiver(CEventDispatcher* events, EventHandler* handler, int groups) asm("CEventDispatcher__Register");
 void HideTensionMeter(int player) asm("CatapultBar__Destroy");
 ControllerMap* PlayerPad(CAvatar* player) asm("CAvatar__GetControllerMap");
@@ -149,8 +149,8 @@ static inline bool HasAvatar(CCatapult* self, unsigned avatar) { return self->av
 static inline bool IsLevel(GameSetup& setup, int level) { return setup.level == level; }
 static inline bool IsLevel(CWorld* world, int level) { return IsLevel(*world->setup, level); }
 static inline bool HasPlayer(CWorld* world, unsigned i) { return i < world->numPlayers; }
-static inline CAvatar* Player(CWorld* world, unsigned i) { return HasPlayer(world, i) ? world->players[i] : 0; }
-static inline CAvatar* Driver(CCatapult* self) { return Player(gWorld, self->avatarIndex); }
+static inline CAvatar* Player_CatapultSetup(CWorld* world, unsigned i) { return HasPlayer(world, i) ? world->players[i] : 0; }
+static inline CAvatar* Driver(CCatapult* self) { return Player_CatapultSetup(gWorld, self->avatarIndex); }
 static inline void ClearControls(CCatapult* self)
 {
     self->speedSquared = 0.0f;
@@ -165,7 +165,7 @@ static inline void LoadTread(const char* texture)
     if (texture && texture[0]) TireTrackMgr__AddSet(gTireTracks, texture, 0.5f);
 }
 
-static inline void SetBox(ObbShape& shape, const Aabb& box)
+static inline void SetBox_CatapultSetup(ObbShape& shape, const Aabb& box)
 {
     shape.box.Set(box.lo, box.hi);
     shape.radius = shape.box.hi.Length();
@@ -215,7 +215,7 @@ CCatapult::CCatapult(int unused, const char* prefix, InputDevice* pad, void* sha
     for (int a = 0; a <= 1; a++)
         for (int s = 0; s < 2; s++) SetBody(axles[a].side[s].wheel, this);
     CCatapult__Setup(this, unused, prefix, pad, position, heading, registry);
-    shadow = CreateShadow(shadowMgr, shadowTexture, &this->CActor::pos, &rot, 0, 0, 0, tuning.shadowRadius, 1.0f, 10.0f, 25.0f, 0.5f, 0.05f);
+    shadow = CreateShadow_CatapultSetup(shadowMgr, shadowTexture, &this->CActor::pos, &rot, 0, 0, 0, tuning.shadowRadius, 1.0f, 10.0f, 25.0f, 0.5f, 0.05f);
     GroundShadowMgr__SetShadowFadeStart(gShadows, (GroundShadow*)shadow, 0.8f);
     RegisterReceiver(&gEvents, Events(*this), EVENT_TO_ACTORS);
     tension = 1.0f;
@@ -396,8 +396,8 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     if (HasNoPieces(self)) FindPieces(self, "catbreak");
     if (HasAvatar(self, 1)) {
         // The second catapult of a match: the camera looks at the middle between the players.
-        Vec3f first = CActor__GetBoneStartModelPos(Player(gWorld, 0), 0);
-        Vec3f second = CActor__GetBoneStartModelPos(Player(gWorld, 1), 0);
+        Vec3f first = CActor__GetBoneStartModelPos(Player_CatapultSetup(gWorld, 0), 0);
+        Vec3f second = CActor__GetBoneStartModelPos(Player_CatapultSetup(gWorld, 1), 0);
         Vec3f middle = first - second;
         middle *= 0.5f;
         middle += second;
@@ -464,7 +464,7 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
         CCatapult__ShowWeapon(this);
         break;
     case kEventMakeInvulnerable:
-        health = kNever;
+        health = kNeverReached;
         break;
     case kEventAssignDriver: {
         DriverList& list = *(DriverList*)data;
@@ -513,8 +513,8 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
                     if (shadow) GroundShadowMgr__HideShadow(gShadows, (GroundShadow*)shadow);
                     CCatapult__HideWeapon(this);
                     CProtagonist__DisableCollision(this);
-                    wakeTime = kNever;
-                    SendEvent(&gEvents, kEventDestroyed, 0, this, 0);
+                    wakeTime = kNeverReached;
+                    SendEvent_CatapultSetup(&gEvents, kEventDestroyed, 0, this, 0);
                     if (rider) ((CEnemy*)rider)->health = 0.0f;
                 }
             }
@@ -541,7 +541,7 @@ void CCatapult__ApplyTuning(CCatapult* self)
     Aabb box;
     box.hi = half;
     box.lo = -half;
-    SetBox(self->box, box);
+    SetBox_CatapultSetup(self->box, box);
     SetBoxFrame(self, center, identity);
     SetMassFrame(self, self->tuning.cg, identity);
     float mass = self->tuning.mass, xx = self->tuning.momentOfInertiaXX, yy = self->tuning.momentOfInertiaYY, zz = self->tuning.momentOfInertiaZZ;
@@ -583,16 +583,16 @@ void CCatapult__SetDriver(CCatapult* self, unsigned avatar)
 {
     unsigned driver = self->avatarIndex;
     if (driver <= 1) {
-        if (gWorld->GetLevel() != LEVEL_D_PULT) HideTensionMeter(Player(gWorld, driver)->playerIndex);
+        if (gWorld->GetLevel() != LEVEL_D_PULT) HideTensionMeter(Player_CatapultSetup(gWorld, driver)->playerIndex);
         CActor__StartAnimation(self, kCatapultAnimReleased, 0, 0, 0);
     }
     self->avatarIndex = avatar;
-    if (avatar <= 1) self->pad = PlayerPad(Player(gWorld, avatar));
+    if (avatar <= 1) self->pad = PlayerPad(Player_CatapultSetup(gWorld, avatar));
     else self->pad = 0;
     self->hasPad = self->pad != 0;
     driver = self->avatarIndex;
     if (driver <= 1) {
-        if (gWorld->GetLevel() != LEVEL_D_PULT) CatapultBar__Create(Player(gWorld, driver)->playerIndex);
+        if (gWorld->GetLevel() != LEVEL_D_PULT) CatapultBar__Create(Player_CatapultSetup(gWorld, driver)->playerIndex);
         CActor__StartAnimation(self, kCatapultAnimMounted, 0, 0, 0);
     }
 }

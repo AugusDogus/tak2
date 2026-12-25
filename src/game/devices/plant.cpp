@@ -24,7 +24,7 @@ extern S32 gDrawnFrame[];              // number of the frame
 int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
 int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("VarString__Create");
 int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
-int SetVoicePosition(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
+int SetVoicePosition_Plant(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
 }
 
 #define RANDOM(lo, hi) RandRange(&gRandomSeed, (lo), (hi))
@@ -335,7 +335,7 @@ void CPlant::UpdateModel()
                 if (player) {
                     VoiceHandle* voice = player->CreateVoiceForSound(params->touchedSound);
                     if (voice) {
-                        SetVoicePosition(player, voice, &pos);
+                        SetVoicePosition_Plant(player, voice, &pos);
                         SfxPlayer__SetVoiceVolume(player, voice, volume);
                         SfxPlayer__StartVoice(player, voice);
                         VoiceHandle__Destroy(voice, 3);
@@ -377,7 +377,7 @@ static inline float Scatter(float v, float sign) { return v + RANDOM(0.5f, 1.5f)
 // NormFast with one more inline call, which the code needs here.
 static inline float Sum(const Vec3f& v) { return v.Sum(); }
 static inline float Length(const Vec3f& v) { return sqrtf(Sum((v * v).Ref())); }
-static inline void ScaleToUnit(Vec3f& v)
+static inline void ScaleToUnit_Plant(Vec3f& v)
 {
     float length = Length(v);
     v *= 1.0f / length;
@@ -400,7 +400,7 @@ void CPlant__DropFeathers(CPlant* self, int count)
             vel = chain->Vel(chain->count - 1);
             at = chain->Pos(chain->count - 1);
             vel = at - self->pos;
-            ScaleToUnit(vel);
+            ScaleToUnit_Plant(vel);
             const Vec3f& dir = vel;
             float yaw = Atan2(dir.x, dir.z);
             yaw += RANDOM(2.0f, 4.0f);
@@ -743,3 +743,5 @@ void PlantParams__RemoveUser(PlantParams* params, CPlant* plant)
     }
 }
 }
+
+#undef RANDOM

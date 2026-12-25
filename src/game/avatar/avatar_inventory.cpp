@@ -9,6 +9,8 @@
 #include "game/script.h"
 #include "game/texture.h"
 #include "game/world.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/inline/helpers.h"
 
 // Weapon types of the items.
 enum {
@@ -16,7 +18,7 @@ enum {
     WEAPON_TIKI = 4,
     WEAPON_BOLA_HEAD = 5,
     WEAPON_SUN_SPRITE = 0x23,
-    WEAPON_BOLAS = 0x24,
+    WEAPON_BOLAS_AvatarInventory = 0x24,
     WEAPON_MAGIC_SPHERE = 0x35,
     WEAPON_CLAWS = 0x54
 };
@@ -59,7 +61,6 @@ int PlaySoundOn(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDe
 int PlaySoundAt(const char* name, const Vec3f* pos, int, int) asm("Sound__Play3D");
 }
 
-static inline int Level() { return gWorld->setup->level; }
 static inline float Amount(const AvatarInventory* self, int item) { return self->slots[item].amount; }
 static inline bool Holds(const AvatarInventory* self, int item) { return self->handItem == item; }
 // Is there one of the item, in one of the variants if any are given?
@@ -89,11 +90,6 @@ static inline void PlayUseEffects(AvatarInventory* self, int item)
         Vec3f* pos = &self->avatar->pos;
         ParticleEffect__Spawn(self->defs[item].useEffect, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
-}
-static inline void SelectWeapon(AvatarWeapons* weapons, int type, int hand)
-{
-    WeaponInventory__Select(&weapons->inventory, type);
-    weapons->hand = hand;
 }
 static inline void EquipWeapon(AvatarInventory* self, int type, int hand)
 {
@@ -571,7 +567,7 @@ void AvatarInventory__ClearHand(AvatarInventory* self, int remove)
         Avatar__ShowWeaponBone(self->avatar, WEAPON_THWARK, 0);
         break;
     case AVATAR_ITEM_BOLAS:
-        Avatar__ShowWeaponBone(self->avatar, WEAPON_BOLAS, 0);
+        Avatar__ShowWeaponBone(self->avatar, WEAPON_BOLAS_AvatarInventory, 0);
         break;
     case AVATAR_ITEM_CLAWS:
         Avatar__ShowWeaponBone(self->avatar, WEAPON_CLAWS, 0);
@@ -622,8 +618,8 @@ int AvatarInventory__SetHandItem(AvatarInventory* self, U32 item, int flags, int
         self->lastWeaponItem = AVATAR_ITEM_THWARK;
         break;
     case AVATAR_ITEM_BOLAS:
-        weapon = WEAPON_BOLAS;
-        EquipWeapon(self, WEAPON_BOLAS, 0x10);
+        weapon = WEAPON_BOLAS_AvatarInventory;
+        EquipWeapon(self, WEAPON_BOLAS_AvatarInventory, 0x10);
         self->lastWeaponItem = AVATAR_ITEM_BOLAS;
         break;
     case AVATAR_ITEM_CLAWS:

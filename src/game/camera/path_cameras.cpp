@@ -4,13 +4,12 @@
 #include "game/camera.h"
 #include "game/engine.h"
 #include "game/path.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
 }
-
-static inline bool Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
 PathCamera::PathCamera()
 {

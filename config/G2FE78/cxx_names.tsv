@@ -2534,6 +2534,7 @@ _._14AvatarRoamFlea	fn_80161F8C
 _._14CRiverRunWoody	CRiverRunWoody__dtor
 _._14CShatterPieces	CShatterPieces__dtor
 _._14ControlSurface	ControlSurface__dtor
+_._14EnemyLineQuery	CQueryLine__dtor
 _._14EnvSoundSource	EnvSoundSource__Destroy
 _._14FlexibleCamera	FlexibleCamera__dtor
 _._14FullScreenMenu	FullScreenMenu__dtor
@@ -3064,6 +3065,7 @@ _vt.14CShatterPieces	CShatterPieces__vtable
 _vt.14CShatterPieces.18RigidBodyInterface	lbl_803692A8
 _vt.14CardCheckState	CardCheckState__vtable
 _vt.14DinkyCountDown	DinkyCountDown__vtable
+_vt.14EnemyLineQuery	CQueryLine__vtable
 _vt.14EnvSoundSource	lbl_803823D0
 _vt.14FCB_LineOfSite	FCB_LineOfSite__vtable
 _vt.14FlexibleCamera	FlexibleCamera__vtable

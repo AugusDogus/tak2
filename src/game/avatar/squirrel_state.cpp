@@ -9,29 +9,25 @@
 #include "game/weapons.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 // Animations of the avatar.
 enum {
-    ANIM_STAND = 0x100,
-    ANIM_JUMP = 0x300,
+    ANIM_JUMP_SquirrelState = 0x300,
     ANIM_THROW_ACORN = 0x400,
-    ANIM_ATTACK = 0x1B00,
-    ANIM_GLIDE = 0x5400,
-    ANIM_CLIMB = 0x5800
+    ANIM_ATTACK_SquirrelState = 0x1B00,
+    ANIM_CLIMB_SquirrelState = 0x5800
 };
 
 enum { WEAPON_ATTACK = 0x34 };               // hit area of the attack, its model is null.dbl
 
 // Hints by number.
 enum {
-    HINT_NONE = 0,
     HINT_CLIMB = 19,                        // "Press @ to climb"
     HINT_ACORNS = 45                        // "Press @ to perform acorn frenzy"
 };
 
 // Rows, by the keys of the default mapping, and columns of AvatarInputMap::handlers.
-enum { INPUT_A = 4, INPUT_X = 5 };
-enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 
 enum { USES_ACORNS = 2 };                   // CAvatar::heldWeapon, the weapon in use
 
@@ -63,16 +59,11 @@ extern template struct FunctorB<AvatarRoamSquirrel>;
 extern template struct LazyValue<AvatarRoamSquirrel, F32>;
 
 // The avatar stands, and the ground is too steep.
-static inline int OnSteepGround(AvatarModeRoam* mode)
+static inline int OnSteepGround_SquirrelState(AvatarModeRoam* mode)
 {
     int steep = 0;
     if (mode->onGround && mode->steep) steep = 1;
     return steep;
-}
-static inline void SelectWeapon(AvatarWeapons* weapons, int type, int hand)
-{
-    WeaponInventory__Select(&weapons->inventory, type);
-    weapons->hand = hand;
 }
 
 AvatarRoamSquirrel::AvatarRoamSquirrel(CAvatar* avatar, AvatarModeRoam* mode)
@@ -119,7 +110,7 @@ extern "C" {
 // Starts the attack, with an invisible weapon.
 void AvatarRoamSquirrel__StartAttack(AvatarRoamSquirrel* self)
 {
-    CAvatar__StartAnimation(self->avatar, ANIM_ATTACK, 0, 0, 0, 1);
+    CAvatar__StartAnimation(self->avatar, ANIM_ATTACK_SquirrelState, 0, 0, 0, 1);
     self->gliding = 0;
     WeaponInventory__Add(&self->avatar->weapons.inventory, WEAPON_ATTACK);
     SelectWeapon(&self->avatar->weapons, WEAPON_ATTACK, 4);
@@ -166,11 +157,11 @@ void AvatarRoamSquirrel__OnJumpReleased(AvatarRoamSquirrel* self) { self->flapTi
 // which switches to the updraft mode.
 void AvatarRoamSquirrel__OnJumpPressed(AvatarRoamSquirrel* self)
 {
-    if (OnSteepGround(self->mode)) return;
+    if (OnSteepGround_SquirrelState(self->mode)) return;
     CAvatar* avatar = self->avatar;
     if (avatar->inventory->guise != AVATAR_ITEM_SQUIRREL) return;
     if (self->mode->onGround) {
-        CAvatar__StartAnimation(avatar, ANIM_JUMP, 0, 0, 0, 1);
+        CAvatar__StartAnimation(avatar, ANIM_JUMP_SquirrelState, 0, 0, 0, 1);
         AvatarRoamTuning* tuning = &self->mode->tuning;
         float lift = tuning->LiftTargetMax;
         self->liftGoal = lift;
@@ -194,7 +185,7 @@ void AvatarRoamSquirrel__StartClimb(AvatarRoamSquirrel* self)
 {
     self->onPath = 1;
     CAvatar__EnableControl(self->avatar, 0);
-    CAvatar__StartAnimation(self->avatar, ANIM_CLIMB, 0, 0, 0, 1);
+    CAvatar__StartAnimation(self->avatar, ANIM_CLIMB_SquirrelState, 0, 0, 0, 1);
 }
 
 // The X button at a pile of acorns: turns to the target that the AI script of the pile gives and throws.
@@ -326,7 +317,7 @@ void AvatarRoamSquirrel::AfterSteps()
             Matrix3__FromUnitDirection(&avatar->rot, &direction, 2, 1, 1);
             avatar->OnMoved();
         }
-    } else if ((S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM) != ANIM_ATTACK) {
+    } else if ((S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM) != ANIM_ATTACK_SquirrelState) {
         if (mode->onGround == 0) {
             if (wasOnGround) {
                 flapTimer = mode->tuning.FlapTime;
@@ -377,12 +368,6 @@ void AvatarRoamSquirrel::AfterSteps()
             effect = 0;
         }
     }
-}
-
-static inline void SetToes(AvatarModeRoam* mode, U8 left, U8 right)
-{
-    mode->toesLeftBone = left;
-    mode->toesRightBone = right;
 }
 
 // The lift is kept for the next state. The camera goes back to its normal distance if there is no updraft.

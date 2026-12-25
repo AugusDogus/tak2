@@ -8,11 +8,11 @@
 #include "game/menu.h"
 #include "game/world.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
+#include "game/weapons.h"
 
 // Animations of the avatar. The low byte is the variant.
 enum {
-    ANIM_CLASS_MASK = 0xFF00,
-    ANIM_CATCH = 0x5B00,
     ANIM_CATCH_READY = 0x5B01,              // the only part in which a fireball is caught
     ANIM_CATCH_END = 0x5B02,
     ANIM_CATCH_END_HOLDING = 0x5B03,
@@ -32,12 +32,6 @@ enum {
     kWeaponFireballD = 0x5D
 };
 
-// AvatarRoamGuardian::hand: the bone that holds the fireball.
-enum {
-    kPartHandRight = 1,
-    kPartJaw = 13
-};
-
 // CAvatar::heldWeapon in this state; Final__AvatarGetHeldWeapon reads it.
 enum {
     HOLDS_NOTHING = -1,
@@ -48,16 +42,16 @@ enum {
 
 extern "C" {
 void SetCameraOffset(AttachedCamera* camera, const Vec3f& offset) asm("AttachedCamera__SetOffset");
-char* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int PlayFollowingSound(const char* name, CActor* actor, void* handle) asm("Sfx__Play3DDefault");
+char* CreateEmitter_RoamGuardianState(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+int PlayFollowingSound_RoamGuardianState(const char* name, CActor* actor, void* handle) asm("Sfx__Play3DDefault");
 }
 
-static inline int CurrentAnimation(CAvatar* avatar) { return ts_GetCurrentScript((ts_Actor*)avatar->ts, 0); }
+static inline int CurrentAnimation_RoamGuardianState(CAvatar* avatar) { return ts_GetCurrentScript((ts_Actor*)avatar->ts, 0); }
 
 // B or X released, also called when the time of the catch is over: ends the catch.
 extern "C" void AvatarRoamGuardian__EndCatch(AvatarRoamGuardian* self)
 {
-    int animation = CurrentAnimation(self->avatar);
+    int animation = CurrentAnimation_RoamGuardianState(self->avatar);
     self->catching = 0;
     if ((animation & ANIM_CLASS_MASK) == ANIM_CATCH) {
         if (self->holding) CAvatar__StartAnimation(self->avatar, ANIM_CATCH_END_HOLDING, 1, 1, 0, 1);
@@ -122,17 +116,12 @@ void AvatarRoamGuardian::AfterSteps()
     if (fireEmitter) AvatarRoamGuardian__UpdateFireball(this);
 }
 
-static inline void SelectWeapon(AvatarWeapons* weapons, int type, int hand)
-{
-    WeaponInventory__Select(&weapons->inventory, type);
-    weapons->hand = hand;
-}
 static inline void SetShotDirection(AvatarWeapons* weapons, Vec3f direction) { weapons->shotDirection = direction; }
 
 // Throws the fireball straight ahead when the animation gets to that point, and ends a catch after its time.
 void AvatarRoamGuardian::EndStep(F32 dt)
 {
-    if (holding && throwing && (S16)CurrentAnimation(avatar) == ANIM_THROW_RELEASE) {
+    if (holding && throwing && (S16)CurrentAnimation_RoamGuardianState(avatar) == ANIM_THROW_RELEASE) {
         WeaponInventory__Add(&avatar->weapons.inventory, fireball);
         SelectWeapon(&avatar->weapons, fireball, hand);
         avatar->weapons.scale = 5.0f;
@@ -228,9 +217,9 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
     case kWeaponFireball5A:
         if (AvatarRoamGuardian__CanCatch(this) == 0) break;
         *flags = *flags | 1;
-        PlayFollowingSound("guardian_catch", avatar, 0);
+        PlayFollowingSound_RoamGuardianState("guardian_catch", avatar, 0);
         if (holding == 0) {
-            fireEmitter = CreateEmitter("FF_FireballB", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
+            fireEmitter = CreateEmitter_RoamGuardianState("FF_FireballB", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
             unk_188 = 4.0f;
             fireball = kWeaponFireballB;
             holding = 1;
@@ -239,7 +228,7 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
             AvatarRoamGuardian__CreateLight(this);
         } else if (fireball == kWeaponFireballB) {
             AvatarRoamGuardian__DropFireball(this);
-            fireEmitter = CreateEmitter("FF_FireballC", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
+            fireEmitter = CreateEmitter_RoamGuardianState("FF_FireballC", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
             fireball = kWeaponFireballC;
             holding = 1;
             hand = kPartHandRight;
@@ -247,12 +236,12 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
             AvatarRoamGuardian__CreateLight(this);
         } else if (fireball == kWeaponFireballC) {
             AvatarRoamGuardian__DropFireball(this);
-            fireEmitter = CreateEmitter("FF_FireballD", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
+            fireEmitter = CreateEmitter_RoamGuardianState("FF_FireballD", &firePos, &avatar->vel, 0, 0, 0, 0, 0, -1);
             fireball = kWeaponFireballD;
             holding = 1;
             hand = kPartHandRight;
             avatar->heldWeapon = HOLDS_FIREBALL_D;
-            PlayFollowingSound("guardian_orange_loop", avatar, &fireSound);
+            PlayFollowingSound_RoamGuardianState("guardian_orange_loop", avatar, &fireSound);
             AvatarRoamGuardian__CreateLight(this);
         }
         AvatarRoamGuardian__EndCatch(this);
@@ -268,7 +257,7 @@ extern "C" {
 // Can a fireball be caught now?
 int AvatarRoamGuardian__CanCatch(AvatarRoamGuardian* self)
 {
-    S16 animation = CurrentAnimation(self->avatar);
+    S16 animation = CurrentAnimation_RoamGuardianState(self->avatar);
     if (self->catching && (animation & ANIM_CLASS_MASK) == ANIM_CATCH)
         return (U8)animation == (ANIM_CATCH_READY & 0xFF);
     return 0;

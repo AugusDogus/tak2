@@ -10,12 +10,13 @@
 #include "game/list.h"
 #include "game/script.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 extern "C" {
 extern GP(Task) gCurrentTask;                           // the task that runs
 
 FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
-void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
+void SendEvent_SheepState(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 Task* StartTask(void (*run)(), int, int id, int, int, int, int) asm("Task__Create");
 }
 
@@ -31,9 +32,6 @@ enum {
 
 // ts_Actor::scriptFlags of a sheep: it does not fall.
 enum { SHEEP_SCRIPT_FLOATS = 0x20 };
-
-// CAvatar::nearbyKinds
-enum { NEARBY_SHEEP = 1 };
 
 // Event numbers without a name in game/events.h.
 enum {
@@ -58,8 +56,7 @@ struct SheepRecord {
 };
 
 // Rows, by the keys of the default mapping, and a column of AvatarInputMap::handlers.
-enum { INPUT_B = 0, INPUT_Y = 2, INPUT_A = 4, INPUT_X = 5, INPUT_11 = 11 };
-enum { INPUT_PRESSED = 0 };
+enum { INPUT_11 = 11 };
 
 // Animations of the avatar with a sheep.
 enum {
@@ -93,7 +90,7 @@ void AvatarRoamSheep::Begin()
     Sheep(avatar)->ignoreGroundCol = 1;
     CAvatar__SetInputMap(avatar, &inputs);
     CAvatar__StartAnimation(avatar, ANIM_SHEEP_PICK_UP, 0, 0, 0, 1);
-    SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PICKED_UP, 0, avatar, Sheep(avatar));
+    SendEvent_SheepState(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PICKED_UP, 0, avatar, Sheep(avatar));
     Vec3f pos = Sheep(avatar)->CActor::pos;
     MathUtil__OffsetPointXZByAngle(avatar->yaw * kRadToDeg, 0.75f, &avatar->CActor::pos, &pos);
     CFloater__SetPosition((CFloater*)avatar->held, &pos);
@@ -121,7 +118,7 @@ void AvatarRoamSheep::End()
     if (avatar->held) {
         Sheep(avatar)->pushHint = savedPushHint;
         if ((flags & (SHEEP_LET_GO | SHEEP_IS_ON)) != SHEEP_LET_GO)
-            SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_RELEASED, 0, avatar, Sheep(avatar));
+            SendEvent_SheepState(&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_RELEASED, 0, avatar, Sheep(avatar));
         if (!Sheep(avatar)->ballistic.active) {
             CSimple__ClearRotateToAngle((CSimple*)(void*)avatar->held);
             CSimple__SetRotVelY((CSimple*)(void*)avatar->held, 0.0f);
@@ -333,7 +330,7 @@ void SheepIsOn(AvatarRoamSheep* self)
     if (view->stack.CurrentId() == kFollowCam)
         FollowCamera__SetDistance(FindFollowCamera(&view->stack, kFollowCam), 0, self->savedCameraDistance, 3.39e+38f);
     CAvatar* avatar = self->avatar;
-    SendEvent(&gEvents, EVENT_TO_LEVEL | EVENT_SHEEP_IS_ON, avatar->held, avatar, 0);
+    SendEvent_SheepState(&gEvents, EVENT_TO_LEVEL | EVENT_SHEEP_IS_ON, avatar->held, avatar, 0);
 }
 
 // Goes back to the standard state.
@@ -367,7 +364,7 @@ void AvatarRoamSheep__OnPutDown(AvatarRoamSheep* self)
     self->flags |= SHEEP_LET_GO;
     Sheep(self->avatar)->allowDisplace = 1;
     CAvatar__StartAnimation(self->avatar, ANIM_SHEEP_PUT_DOWN, 1, 0, 0, 1);
-    SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PUT_DOWN, 0, self->avatar, Sheep(self->avatar));
+    SendEvent_SheepState(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PUT_DOWN, 0, self->avatar, Sheep(self->avatar));
 }
 
 // The other buttons: the sheep bleats, unless it still does.
@@ -380,7 +377,7 @@ void AvatarRoamSheep__OnBleat(AvatarRoamSheep* self)
     if (!sound || !Sound__IsHandlePlaying(sound)) Sfx__Play3D("bleet_button", self->avatar, 1.0f, 1.0f, (int*)&self->sound);
 }
 
-static inline bool IsRemoved(CActor* actor)
+static inline bool IsRemoved_SheepState(CActor* actor)
 {
     bool removed = false;
     if (actor->dying && !(actor->holdCount > 0)) removed = true;
@@ -399,8 +396,8 @@ void SheepThrow__Task()
     }
     Vec3f* vel = &sheep->vel;
     *vel = start;
-    while (sheep->onGround == 0 && !IsRemoved(sheep)) Task__SleepSteps(0);
-    if (!IsRemoved(sheep)) {
+    while (sheep->onGround == 0 && !IsRemoved_SheepState(sheep)) Task__SleepSteps(0);
+    if (!IsRemoved_SheepState(sheep)) {
         if (!(sheep->ts->scriptFlags & SHEEP_SCRIPT_FLOATS)) {
             sheep->gravity = -9.8f;
         } else {

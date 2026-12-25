@@ -11,6 +11,8 @@
 #include "game/query.h"
 #include "game/script.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
+#include "game/inline/avatar_helpers.h"
 
 // Data of event 0x60, which asks an actor for the point that the avatar goes for, if that is not its position.
 struct GripPointEvent {
@@ -78,9 +80,9 @@ struct AvatarRecord {
 SIZE_CHECK(AvatarRecord, 0x330);
 
 extern "C" {
-void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
+void SendEvent_AvatarActions(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 void SendEventTo(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
-int CreateEmitter(const char* name, Vec3f* pos, int, Vec3f* vel, int, int, int, int, int) asm("ParticleEmitter__Create");
+int CreateEmitter_AvatarActions(const char* name, Vec3f* pos, int, Vec3f* vel, int, int, int, int, int) asm("ParticleEmitter__Create");
 int PlaySfx(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");       // volume and pitch are not passed
 int SayStream(AvatarVoice* voice, const char* line, int priority, float volume) asm("AvatarVoice__SayStream");
 int NextRandom(S32* recent, int count, int min, int max) asm("Game__GetNewRandomIntListImpl");
@@ -152,8 +154,6 @@ static inline bool Is(const CStageEntity* entity, const TypeId* id) { return (Cl
 
 // CAvatar::nearbyKinds
 enum {
-    NEARBY_SHEEP = 1,
-    NEARBY_ROPE = 2,
     NEARBY_BARREL = 4
 };
 
@@ -257,7 +257,7 @@ int CAvatar__FindTarget(CAvatar* self, const TypeId* type, int kind, CActor** ou
 }
 
 // RayHit with a Fill of its own: that of the header does the same with other inlines, which gives other code here.
-struct LineHit : RayHit {
+struct AvatarLineHit : RayHit {
     static TriangleHit* BestHit(RayMeshPair* mesh)
     {
         if (!mesh->best.triangle) return 0;
@@ -332,7 +332,7 @@ struct LineHit : RayHit {
         return 1;
     }
 };
-static inline int Cast(CQueryLine& query, LineHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
+static inline int Cast(CQueryLine& query, AvatarLineHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 // The Ref() calls keep copies of the address of the sum, without them the compiler makes other code.
 static inline float LengthSq(const Vec3f& v) { return (v * v).Ref().Ref().Ref().Sum(); }
 static inline Vec3f& BoxCenter(CActor* actor)
@@ -352,7 +352,7 @@ int CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float ra
     Vec3f at;
     int found = 0;
     float rangeSq = range * range;
-    LineHit hit;
+    AvatarLineHit hit;
     CQueryLine query;
     query.GetRay().SetMode(kRayAny);
     query.includeMask = kLayerWorld;
@@ -593,7 +593,7 @@ CActor* FindNearestAvatar(Vec3f* pos)
     find.found = 0;
     find.range = 100000.0f;
     find.pos = *pos;
-    SendEvent(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &find, 0, 0);
+    SendEvent_AvatarActions(&gEvents, EVENT_TO_AVATARS | EVENT_FIND_NEAREST_AVATAR, &find, 0, 0);
     return find.found;
 }
 }
@@ -621,9 +621,8 @@ int CAvatar__StartAnimation(CAvatar* self, int animation, int restart, int advan
 }
 }
 
-static inline int Level() { return gWorld->setup->level; }
 static inline bool Draw(CAvatar* self, const TypeId* type, int kind, float range) { return DrawNearby(self, type, kind, range); }
-static inline bool HasFreeHand(const AvatarInventory* inventory)
+static inline bool HasFreeHand_AvatarActions(const AvatarInventory* inventory)
 {
     bool isFree = false;
     if (inventory->handItem == AVATAR_ITEM_NONE || inventory->handItem == AVATAR_ITEM_THWARK) isFree = true;
@@ -652,7 +651,7 @@ void CAvatar__AttractPickups(CAvatar* self, float range)
         drawn |= Draw(self, kClass_Pickup, PICKUP_ALCHEMY_LIVE_ANIMAL, range * 0.6666667f);
     else
         drawn |= Draw(self, kClass_Pickup, PICKUP_ALCHEMY_LIVE_ANIMAL, range);
-    if (HasFreeHand(self->inventory)) drawn |= Draw(self, kClass_Pickup, PICKUP_MAGIC_SPHERE, 1.0f);
+    if (HasFreeHand_AvatarActions(self->inventory)) drawn |= Draw(self, kClass_Pickup, PICKUP_MAGIC_SPHERE, 1.0f);
 }
 
 // Voice-over after a respawn, in 40 of 100 cases.
@@ -779,7 +778,7 @@ void CAvatar__StartDragonAttack(CAvatar* self, Vec3f* pos, Vec3f* vel)
 {
     if (self->spiritEmitter.id) ParticleEmitter__Kill(self->spiritEmitter.id);
     S32* sound = &self->spiritSound.id;
-    self->spiritEmitter.id = CreateEmitter("SADragon", pos, 0, vel, 1, 0, 0, 0, -1);
+    self->spiritEmitter.id = CreateEmitter_AvatarActions("SADragon", pos, 0, vel, 1, 0, 0, 0, -1);
     PlaySfx("fire_breath", self, 0);
     if (self->spiritSound.id) SfxLoop__Stop(sound);
     PlaySfx("fire_breath_loop", self, sound);

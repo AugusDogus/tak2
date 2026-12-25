@@ -3,13 +3,12 @@
 #include "game/gfx.h"
 #include "game/engine.h"
 #include "game/sound.h"
+#include "game/inline/placement_new.h"
 
 extern "C" {
 extern S32 gMoviesInSubdirs;                // movies lie in directories named by their first letter
 
 }
-
-inline void* operator new(unsigned, void* at) { return at; }
 
 static inline int IsAnyButtonPressed()
 {

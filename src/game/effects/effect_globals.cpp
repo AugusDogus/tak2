@@ -6,8 +6,7 @@
 #include "game/ring.h"
 #include "game/screen_ripples.h"
 #include "game/water.h"
-
-inline void* operator new(unsigned, void* p) { return p; }
+#include "game/inline/placement_new.h"
 
 typedef RingRef<ScreenRipple> ScreenRipples;
 

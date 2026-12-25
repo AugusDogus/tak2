@@ -2,8 +2,7 @@
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/sound.h"
-
-inline void* operator new(unsigned, void* p) { return p; }
+#include "game/inline/placement_new.h"
 
 extern "C" {
 extern const char musicStreamQueueVtable[] asm("_vt.16MusicStreamQueue");

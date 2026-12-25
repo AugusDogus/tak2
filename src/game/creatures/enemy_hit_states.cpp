@@ -37,17 +37,17 @@ extern "C" void CEnemy__StateRespawn(CEnemy* self)
         case ENEMY_GRUNT:
             self->respawnTime = gTime.prevTime + 2.0f;
             Sfx__Play3DAtPos("grunt_respawn", &self->CActor::pos, 0);
-            SpawnEffect("WoodyResSM", &self->CActor::pos);
+            SpawnEnemyEffect("WoodyResSM", &self->CActor::pos);
             CEnemy__SetPhase(self, kPhaseRun);
         case ENEMY_SHAMAN:
             self->respawnTime = gTime.prevTime + 2.0f;
             Sfx__Play3DAtPos("shaman_respawn", &self->CActor::pos, 0);
-            SpawnEffect("shaman_respawn", &self->CActor::pos);
+            SpawnEnemyEffect("shaman_respawn", &self->CActor::pos);
             CEnemy__SetPhase(self, kPhaseRun);
         case ENEMY_WARRIOR:
             self->respawnTime = gTime.prevTime + 2.0f;
             Sfx__Play3DAtPos("warrior_respawn", &self->CActor::pos, 0);
-            SpawnEffect("warrior_respawn", &self->CActor::pos);
+            SpawnEnemyEffect("warrior_respawn", &self->CActor::pos);
             CEnemy__SetPhase(self, kPhaseRun);
             break;
         }
@@ -130,8 +130,8 @@ extern "C" void CEnemy__StateShamanCast(CEnemy* self)
         if (partner->kind == ENEMY_SHAMAN && self->stateTime + 1.0f > gTime.prevTime) return;
         CActor__StartAnimation(self, 0x800, 1, 0, 0);
         switch (self->event) {
-        case ENEMY_CAST_REVIVE: SpawnEffect("WoodyResDR_Spell", &self->CActor::pos); break;
-        case ENEMY_CAST_SHIELD: SpawnEffect("WoodyResDR_Spell", &self->CActor::pos); break;
+        case ENEMY_CAST_REVIVE: SpawnEnemyEffect("WoodyResDR_Spell", &self->CActor::pos); break;
+        case ENEMY_CAST_SHIELD: SpawnEnemyEffect("WoodyResDR_Spell", &self->CActor::pos); break;
         }
         CEnemy__SetPhase(self, kPhaseRun);
         WaitForAnimation(self);
@@ -532,7 +532,7 @@ extern "C" void CEnemy__StateMerv(CEnemy* self)
         CEnemy__UpdateSwing(self, 0.2f, 0.2f);
         if (gTime.prevTime > self->busyUntil) {
             if (self->event) KillEmitter(self->event);
-            SpawnEffect("MERVExp", &self->CActor::pos);
+            SpawnEnemyEffect("MERVExp", &self->CActor::pos);
             if (IsType(self->partner, kClass_Avatar)) Merv__FireTripleShot((CAvatar*)self->partner, &self->CActor::pos, self);
             CEnemy__SetPhase(self, kPhaseEnd);
         }
@@ -573,12 +573,12 @@ extern "C" void CEnemy__StateBolaBound(CEnemy* self)
     case kPhaseRun: {
         Clock* clock = &gTime;
         if (clock->prevTime > self->stateValue) {
-            SpawnEffect("BindTimer", &self->CActor::pos);
+            SpawnEnemyEffect("BindTimer", &self->CActor::pos);
             self->stateValue = (self->busyUntil - clock->prevTime) * 0.33333334f + clock->prevTime;
         }
         if (clock->prevTime > self->busyUntil) {
             if (self->partner != 0) SwooshGenerator__Remove((SwooshGenerator*)(void*)self->partner);
-            SpawnEffect("BindExp", &self->CActor::pos);
+            SpawnEnemyEffect("BindExp", &self->CActor::pos);
             CEnemy__SetPhase(self, kPhaseEnd);
         }
         break;

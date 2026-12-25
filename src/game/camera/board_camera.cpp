@@ -53,7 +53,7 @@ static inline void SetCube(CQueryObb& query, const Mtx33& rot, const Vec3f& pos,
 }
 __asm__(".set _vt.9CQueryObb,CQueryObb__vtable");
 
-static inline int CastRay(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), CastQuery(&query)); }
+static inline int CastRay_BoardCamera(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), CastQuery(&query)); }
 
 BoardCamera::BoardCamera()
 {
@@ -140,7 +140,7 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
     ray.GetRay().SetSides(kRayHitFront);
     ray.GetRay().SetMode(kRayNearest);
     RayHit hit;
-    if (IsSet(CastRay(ray, hit))) {
+    if (IsSet(CastRay_BoardCamera(ray, hit))) {
         eye = hit.pos;
         eye += hit.normal * 0.2f;
     }
@@ -149,7 +149,7 @@ void BoardCamera::ComputeMatrix(Mtx44* out)
     ray.GetRay().SetSegment(centre, eye);
     ray.GetRay().SetSides(kRayHitFront);
     ray.GetRay().SetMode(kRayNearest);
-    if (IsSet(CastRay(ray, hit))) {
+    if (IsSet(CastRay_BoardCamera(ray, hit))) {
         eye = hit.pos;
         eye += hit.normal * 0.2f;
     }

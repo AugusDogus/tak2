@@ -13,9 +13,10 @@
 #include "game/script.h"
 #include "game/weapons.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 // ts_Actor::scriptFlags of a mover, set and cleared with CMover::onGround.
-enum { kScriptOnGround = 0x10000000 };
+enum { kScriptOnGround_Pickup = 0x10000000 };
 
 enum {
     kPickupTypes = 54,                  // rows of the table, with "none"
@@ -63,14 +64,14 @@ SIZE_CHECK(PickupRecord, 0x40);
 extern "C" {
 extern S32 gRandomSeed;                // random seed
 extern S32 gDrawnFrame[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
-extern Vec3f kZeroVector[];            // zero
+extern Vec3f kZeroVector;              // zero
 extern GP(const char) gPickupSurfaceNames[2];  // surface names: "pickup", "fish"
 extern UnlockableId kUnlockableIds[30];
 extern S32 gPickupTypeNamesReady;                // gPickupTypeNames is filled
 extern GP(const char) gPickupTypeNames[kPickupKinds];   // type name of each kind, 0 for none
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
-U32 CreateEmitter(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+U32 CreateEmitter_Pickup(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 void SendToHandler(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
 void SendToActor(CEventDispatcher* events, int id, void* data, CActor* sender, CActor* to) asm("CEventDispatcher__SendTo");
 void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
@@ -83,7 +84,6 @@ CSimple* CreateFromType(const char* type, const char* model, const char* modelPa
     ParticleEffect__Spawn(name, &(self)->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
 
 static inline Flags With(const Flags& f, U32 layer) { Flags r(0); r.v = f.v | layer; return r; }
-static inline int Level() { return gWorld->setup->level; }
 // About to be deleted, and nothing holds it back.
 static inline bool IsDying(const CActor* actor)
 {
@@ -355,7 +355,7 @@ void CPickup__SetStationary(CPickup* self, int stationary)
         float gravity = self->defaultGravity;
         self->onGround = stationary;
         self->gravity = gravity;
-        self->ts->scriptFlags &= ~kScriptOnGround;
+        self->ts->scriptFlags &= ~kScriptOnGround_Pickup;
     }
 }
 }
@@ -416,7 +416,7 @@ void CPickup::PreUpdate()
         }
     }
     if (landed || (onGround && LenSq(vel) == 0.0f)) {
-        vel = kZeroVector[0];
+        vel = kZeroVector;
         if (!(info->flags & kPickupStaysMovable)) CFloater__SetStationary(this, 1);
         if (!thrower) StopIgnoring(this);
     }
@@ -681,7 +681,7 @@ void CPickup__SetEmitter(CPickup* self, const char* name)
         ParticleEmitter__Kill(self->emitter);
         self->emitter = 0;
     }
-    self->emitter = CreateEmitter(name, &self->CActor::pos, &self->vel, 0, 0, 0, 0, 0, -1);
+    self->emitter = CreateEmitter_Pickup(name, &self->CActor::pos, &self->vel, 0, 0, 0, 0, 0, -1);
 }
 
 // Takes the pickup out of play. It is still drawn with this alpha, or hidden if that is 0.

@@ -131,3 +131,6 @@ void HudMeter::Update() {
         EffectHandle__SetAlpha((int)marker, 0x7F);
     }
 }
+
+#undef PIXEL_WIDTH
+#undef PIXEL_HEIGHT

@@ -10,38 +10,6 @@
 #include "game/weapons.h"
 #include "game/world.h"
 
-// Where the holder has the weapon: the bone that Weapon__GetBone looks up.
-enum WeaponPart {
-    kPartHandLeft = 0,
-    kPartHandRight = 1,
-    kPartMouth = 2,
-    kPartEyeball = 3,
-    kPartMain = 4,
-    kPartCannon = 5,
-    kPartNamed = 6,             // the bone named in the weapon
-    kPartRattle = 7,
-    kPartHead = 8,
-    kPartBarrel = 9,
-    kPartPelvis = 10,
-    kPartStaff = 11,
-    kPartClub = 12,
-    kPartJaw = 13,
-    kPartBlowgun = 14,
-    kPartThwark = 15,
-    kPartHandRight2 = 16,
-    kPartBicepLeft = 17,
-    kPartClub1 = 18,
-    kPartFootRight = 19,
-    kPartFootLeft = 20,
-    kPartNeck3 = 21,
-    kPartNeck6 = 22,
-    kPartTail1 = 23,
-    kPartTentacle = 25,
-    kPartWeapon = 26,
-    kPartTongue = 27,
-    kPartDreamshaker = 28
-};
-
 // Flag of Weapon__StartAnimation.
 enum { kWeaponAnimSecondPlayer = 0x100 };
 

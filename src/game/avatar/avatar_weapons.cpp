@@ -8,6 +8,7 @@
 #include "game/simple.h"
 #include "game/weapons.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 void RegisterMethod(CAvatar* avatar, Functor* handler, const char* name, int) asm("AvatarRegisterScriptMethod");
@@ -19,19 +20,6 @@ static inline Weapon* CurrentWeapon(AvatarWeapons* self) { return (Weapon*)Weapo
 static inline void Rumble(CAvatar* avatar, int strength)
 {
     (CAvatar__GetControllerMap(avatar))->device->StartRumbleFor(500, strength, 0);
-}
-static inline int FindActor(const RingRef<CActor>& actors, CActor* actor)
-{
-    if (!actors.r) return -1;
-    unsigned n = actors.r->count;
-    for (unsigned i = 0; i < n; i++)
-        if (actors.r->At(i) == actor) return i;
-    return -1;
-}
-static inline void FreeActors(RingRef<CActor>& actors)
-{
-    actors.Clear();
-    actors.r->Free();
 }
 static inline int HasSecondAnimation(const ts_Actor* ts)
 {

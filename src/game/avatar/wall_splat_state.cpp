@@ -6,6 +6,7 @@
 #include "game/entity.h"
 #include "game/events.h"
 #include "math/geom.h"
+#include "game/inline/avatar_helpers.h"
 
 extern "C" {
 void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
@@ -16,8 +17,7 @@ extern template struct EventFunctor<AvatarRoamWallSplat>;
 
 // Animations of the avatar.
 enum {
-    ANIM_IN_AIR = 0x200,
-    ANIM_WALL_SPLAT = 0x1C00
+    ANIM_IN_AIR = 0x200
 };
 
 AvatarRoamWallSplat::AvatarRoamWallSplat(CAvatar* avatar, AvatarModeRoam* mode) : AvatarRoamState(avatar, mode)

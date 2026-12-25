@@ -11,6 +11,7 @@
 #include "game/variables.h"
 #include "game/water.h"
 #include "game/world.h"
+#include "game/inline/placement_new.h"
 
 // Name of an event for the scripts.
 struct EventNameEntry {
@@ -35,8 +36,6 @@ extern S32 gTextureAnimsEnabled;                    // 0 while a level loads: ne
 int RegisterVec3(CConsole* console, char* context, char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 int RegisterFloat(CConsole* console, char* context, char* name, F32* value, int, int, int, int) asm("VarRealUnit__CreateWithUnit");
 }
-
-inline void* operator new(unsigned, void* p) { return p; }
 
 // CCameraMgr with its destructor, which only destroys the camera stack.
 struct CameraMgrRest {

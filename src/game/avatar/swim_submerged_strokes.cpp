@@ -4,20 +4,8 @@
 #include "game/avatar_modes.h"
 #include "game/events.h"
 #include "game/pickups.h"
+#include "game/inline/avatar_helpers.h"
 
-// What the swimmer does, AvatarSwimSubmerged::command. The animation script gets it as "swimCommand", with SWIM_STROKE for a dive.
-enum SwimCommand {
-    SWIM_GLIDE = 0,         // the A button is up
-    SWIM_KICK = 1,          // the A button is held
-    SWIM_STROKE = 2,
-    SWIM_DIVE = 3           // from the surface
-};
-
-// A row and the columns of AvatarInputMap::handlers.
-enum { INPUT_A = 4 };
-enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
-
-enum { INTERACT_PICK_UP = 9 };                              // AvatarInteractState::step
 
 extern "C" {
 // Event at the end of a stroke: another one if the A button was pressed again in the last SwimStrokeWindow seconds (strokeWindow is

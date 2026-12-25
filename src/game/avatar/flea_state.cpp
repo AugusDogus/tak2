@@ -6,17 +6,17 @@
 #include "game/level.h"
 #include "game/script.h"
 #include "game/world.h"
+#include "game/inline/helpers.h"
 
 extern "C" {
 extern Vec3f kZeroVector;                  // zero
-CActor* CreateActor(const char* type, const char* model, const char*, const char* script, const Vec3f& pos, int visibilitySet,
+CActor* CreateActor_FleaState(const char* type, const char* model, const char*, const char* script, const Vec3f& pos, int visibilitySet,
     float yaw) asm("Simple__CreateFromType");
 }
 
 extern template struct FunctorA<AvatarRoamFlea>;
 extern template struct FunctorB<AvatarRoamFlea>;
 
-static inline int Level() { return gWorld->setup->level; }
 static inline void GetPath(LoadContext& files, char* path) { strcpy(path, files.path); }
 
 // Creates the flea in the levels that have one (hasFlea). In Flea Flyer its AI script is told that this is the minigame.
@@ -56,7 +56,7 @@ AvatarRoamFlea::AvatarRoamFlea(CAvatar* avatar, AvatarModeRoam* mode)
         char directory[0x100];
         GetPath(gDataPath, directory);
         LoadContext__SetBasePath(&gDataPath, "");
-        flea = CreateActor("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", kZeroVector, -1, 0.0f);
+        flea = CreateActor_FleaState("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", kZeroVector, -1, 0.0f);
         LoadContext__SetBasePath(&gDataPath, directory);
         if (flea) {
             CSimple__RunAIScript((CSimple*)flea);

@@ -2,8 +2,7 @@
 #include "game/functions.h"
 #include "game/offset.h"
 #include "game/sound.h"
-
-inline void* operator new(unsigned, void* p) { return p; }
+#include "game/inline/placement_new.h"
 
 extern "C" {
 extern const char soundGroupVtable[] asm("_vt.10SoundGroup");

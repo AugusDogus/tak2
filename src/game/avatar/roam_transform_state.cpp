@@ -3,16 +3,13 @@
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/engine.h"
+#include "game/inline/avatar_helpers.h"
 
 // Animations of the avatar that this state starts.
 enum {
     ANIM_TRANSFORM = 0xF000,
     ANIM_TRANSFORM_LANDED = 0xF100
 };
-
-// A row and a column of AvatarInputMap::handlers.
-enum { INPUT_A = 4 };
-enum { INPUT_PRESSED = 0 };
 
 extern template struct FunctorA<AvatarRoamTransform>;
 extern template struct FunctorB<AvatarRoamTransform>;

@@ -18,7 +18,7 @@ FloatingBody* InitFloatingBody(FloatingBody* self, CActor* actor, AvatarFloatTun
 }
 
 // The tuning table of the game, read from its file the first time.
-static inline RiverRunWoodyVars* FindTuning(TuningTableList* tables, const char* name, const char* extension)
+static inline RiverRunWoodyVars* FindTuning_RiverRunWoodySetup(TuningTableList* tables, const char* name, const char* extension)
 {
     RiverRunWoodyVars* table = (RiverRunWoodyVars*)TuningTable__FindByName(tables, name, sizeof(RiverRunWoodyTuning));
     if (!table) {
@@ -46,7 +46,7 @@ extern "C" CRiverRunWoody* CRiverRunWoody__ctor(CRiverRunWoody* self)
     t->InverseAvatarMass = 2.1f;
     CRiverRunWoody* woody = self;
     gRiverRunWoodies.Add(woody);
-    self->tuning = &FindTuning(gTuning, "RiverRunWoodies", "var")->values;
+    self->tuning = &FindTuning_RiverRunWoodySetup(gTuning, "RiverRunWoodies", "var")->values;
     self->deathStarted = 0;
     self->dieWanted = 0;
     self->onRiver = 0;
