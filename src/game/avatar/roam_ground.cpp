@@ -389,3 +389,5 @@ void AvatarModeRoam__PlayLandSound(AvatarModeRoam* self, int surface, float volu
     if (sound) Sound__Play3DAtPosWithVolumePitch(sound, &self->avatar->CActor::pos, volume, 0.0f, 0);
 }
 }
+
+#include "math/plain_calls_end.h"

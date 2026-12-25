@@ -379,3 +379,5 @@ void AvatarModeRoam::UpdateAppear()
         }
     }
 }
+
+#include "math/plain_calls_end.h"

@@ -386,3 +386,5 @@ extern "C" void MoviePlayer__InitGlobals(int initialize, int priority)
 
 // Runs before main.
 extern "C" void MoviePlayer__ConstructGlobals() { MoviePlayer__InitGlobals(1, kDefaultInitPriority); }
+
+#include "math/plain_calls_end.h"

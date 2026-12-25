@@ -358,3 +358,5 @@ int CRiverRunWoody__GetCount(ts_Actor*)
         if (gRiverRunWoodies[i]->onRiver) n++;
     return n;
 }
+
+#include "math/plain_calls_end.h"

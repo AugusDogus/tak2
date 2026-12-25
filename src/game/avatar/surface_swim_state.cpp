@@ -365,3 +365,5 @@ extern "C" void AvatarSwimSurface__ResetSplashTimer(AvatarSwimSurface* self)
     }
     self->splashTime = time + random;
 }
+
+#include "math/plain_calls_end.h"

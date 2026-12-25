@@ -270,3 +270,5 @@ void OverrideZVel_80139A34(AvatarModeRoam* self, int thread)
     state->moving = 1;
 }
 }
+
+#include "math/plain_calls_end.h"

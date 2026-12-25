@@ -215,3 +215,5 @@ extern "C" void CWorld__UpdateDucking(CWorld* self) {
         Audio__SetMasterSfxVolume(gSound, volume);
     }
 }
+
+#include "math/plain_calls_end.h"

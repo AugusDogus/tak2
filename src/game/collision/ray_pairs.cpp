@@ -420,3 +420,5 @@ int RayMeshPair__Test(RayMeshPair* pair)
     return 1;
 }
 }
+
+#include "math/plain_calls_end.h"

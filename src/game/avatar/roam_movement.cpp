@@ -1008,3 +1008,5 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
     Self(self->avatar->pos).y -= self->footLift;
     self->contactRise = 0.0f;
 }
+
+#include "math/plain_calls_end.h"

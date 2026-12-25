@@ -405,3 +405,5 @@ ModelRef* CGameMgr__GetGuiseModel(CGameMgr* self)
     return &gGuiseModel;
 }
 }
+
+#include "math/plain_calls_end.h"

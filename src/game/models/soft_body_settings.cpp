@@ -317,3 +317,5 @@ void SoftBodyParams__RemoveUser(SoftBodyParams* self, void* body)
 }
 
 }
+
+#include "math/plain_calls_end.h"

@@ -221,3 +221,5 @@ void PersistentData::SaveState(void* data, int save)
     }
     PersistentData::GetSaveSize();
 }
+
+#include "math/plain_calls_end.h"

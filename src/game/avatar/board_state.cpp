@@ -299,3 +299,5 @@ void GetBoardProneOrientation(AvatarBoardState* self, int thread)
     else AvatarPushInt((CAvatar*)self->avatar, 0, thread);
 }
 }
+
+#include "math/plain_calls_end.h"

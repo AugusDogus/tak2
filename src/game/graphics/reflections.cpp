@@ -163,3 +163,5 @@ extern "C" Reflection* ReflectionMgr__AllocEntry()
     r->instance = 0;
     return r;
 }
+
+#include "math/plain_calls_end.h"

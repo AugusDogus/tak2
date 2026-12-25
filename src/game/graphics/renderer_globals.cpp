@@ -155,3 +155,5 @@ void Renderer__ConstructGlobals() { Renderer__InitGlobals(1, kDefaultInitPriorit
 void Renderer__DestroyGlobals() { Renderer__InitGlobals(0, kDefaultInitPriority); }
 
 }
+
+#include "math/plain_calls_end.h"
