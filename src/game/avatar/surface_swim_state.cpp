@@ -151,14 +151,6 @@ void AvatarSwimSurface::Think()
     TuningChanged();
 }
 
-// A world direction in the space of the matrix.
-static inline Vec3f ToLocal(const Mtx33& m, const Vec3f& v)
-{
-    return Vec3f(v.x * m.m[0] + v.y * m.m[1] + v.z * m.m[2],
-                 v.x * m.m[3] + v.y * m.m[4] + v.z * m.m[5],
-                 v.x * m.m[6] + v.y * m.m[7] + v.z * m.m[8]);
-}
-
 // Starts with the forward speed that the avatar has.
 void AvatarSwimSurface::Begin()
 {
@@ -168,7 +160,7 @@ void AvatarSwimSurface::Begin()
     unk_104 = 0;
     unk_23C = 0;
     unk_248 = 0.0f;
-    unk_244 = Z(ToLocal(avatar->rot, avatar->vel));
+    unk_244 = Z(MulRows(avatar->vel, avatar->rot));
     F32 x;
     F32 y;
     CAvatar__GetStick(avatar, &x, &y);

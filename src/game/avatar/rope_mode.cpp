@@ -452,13 +452,6 @@ int AvatarModeRope__TryRetrieve(AvatarModeRope* self, CRope* rope)
     return AvatarModeRope__Retrieve(self, rope);
 }
 
-// A direction in the frame of m.
-static inline Vec3f ToLocal(const Vec3f& v, const Mtx33& m)
-{
-    return Vec3f(v.x * m.m[0] + v.y * m.m[1] + v.z * m.m[2],
-                 v.x * m.m[3] + v.y * m.m[4] + v.z * m.m[5],
-                 v.x * m.m[6] + v.y * m.m[7] + v.z * m.m[8]);
-}
 static inline void Creak(AvatarModeRope* self)
 {
     if (!Sound__IsHandlePlaying(self->sound)) {
@@ -482,7 +475,7 @@ int AvatarModeRope__Retrieve(AvatarModeRope* self, CRope* rope)
             if (segment > 0 && segment < rope->chain.Count() - 1) {
                 self->unk_C0 = segment;
                 self->retrieved = rope;
-                Vec3f local = ToLocal(hit - self->avatar->CActor::pos, self->avatar->rot);
+                Vec3f local = MulRows(hit - self->avatar->CActor::pos, self->avatar->rot);
                 self->unk_CC = local - self->RopeGrabPos;
                 self->retrieveLength = self->unk_CC.Length();
                 if (IsZero(self->retrieveLength, 1.0f)) self->unk_CC.Set(0.0f, 0.0f, 1.0f);

@@ -310,7 +310,7 @@ void AvatarModeSwim__BeginStep(AvatarModeSwim* self)
         WindMgr__TransformForces(0, 0);
         WindMgr__ApplyForces(&self->oldFeet, &wind, 1);
     }
-    v = ObbShape::Rows(v, self->avatar->stepRot);
+    v = MulRows(v, self->avatar->stepRot);
     Vec3f slowed = v * Mat33(Vec3f(self->drag, self->drag, self->forwardDrag));
     self->acceleration = self->velocity - slowed;
     self->acceleration = self->acceleration * self->avatar->stepRot;
