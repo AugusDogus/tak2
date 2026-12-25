@@ -1150,7 +1150,6 @@ extern S32 gCameraBeforePathCut;                  // camera to return to after C
 extern S32 gCameraBeforeCut;                  // camera to return to after Camera__Cut
 extern S32 gNextFreeCameraPort;                  // pad port of the next FreeCamera
 extern Vec3f kUpVector;                // y axis, the up vector of most cameras
-extern F32 gBanjoCamFeelerStart[];                // how far in front of the eye the feelers of the banjo camera start
 // Settings "PlatCam" of the banjo camera
 extern F32 gPlatCamDistance;                  // Distance
 extern F32 gPlatCamHeight;                  // Height

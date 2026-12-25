@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/camera.h"
+#include "game/gfx.h"
 #include "game/engine.h"
 #include "game/query.h"
 #include "game/variables.h"
@@ -65,7 +66,7 @@ extern "C" Vec3f BanjoCamera__ComputeWallPush(const Vec3f* feelers, const Vec3f*
     NormFast(d);
     Mtx33 rot;
     Matrix3__FromUnitDirection(&rot, &d, 2, 1, 1);
-    Vec3f from = -d * gBanjoCamFeelerStart[0] + *eye;
+    Vec3f from = -d * gDisplay.nearZ + *eye;
     Vec3f sum(0.0f, 0.0f, 0.0f);
     Vec3f p;                            // keeps its value when the hit is of another kind
     gCollision->pool.Rewind();

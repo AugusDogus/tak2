@@ -10107,19 +10107,26 @@ address	name	origin	evidence
 803A9094	kOpcodeHandlers	descriptive	handlers of the script opcodes
 803A92C4	gScriptMemory	descriptive	ts_MemoryStats, bytes allocated by the script threads
 803A92F0	gAmbientColor	descriptive	ambient colour as asked for
-803A9380	gDisplay	descriptive	the symbol is the whole DisplayInfo, width is only its first member
-803A9384	gDisplayHeight	descriptive	DisplayInfo::height, reached by its own address
-803A9390	gBanjoCamFeelerStart	descriptive	distance in front of the eye from which the feelers of the banjo camera start
+803A9300	gUnusedLightColors	descriptive	eight zero vectors that no code uses; the type is a guess
+803A9380	gDisplay	descriptive	the DisplayInfo
 803A93DC	gGfxState	descriptive	kGfxRunning or kGfxStopped
+803A93FC	kPaletteOrderPs2	descriptive	order of the palette colours in the texture memory of the PlayStation 2, no code uses it
 803A94FC	gPositionStream	descriptive	VertexStream of the positions
 803A9518	gColorStream	descriptive	VertexStream of the colours
 803A9534	gNormalStream	descriptive	VertexStream of the normals
 803A9550	gTexCoordStreams	descriptive	VertexStreams of the texture coordinates
 803A9588	kGxPrimitives	descriptive	GXPrimitive of each VertexPrimitive
+803A95A0	kPositionMatrixIds	descriptive	GX_PNMTX0 to 3, no code uses it
 803A95B0	kMatrixStackSizes	descriptive	capacity of each stack
+803A95BC	kNormalMatrixIds	descriptive	the same again, no code uses it
 803A95CC	kGXTextureMatrixIds	descriptive	GX_TEXMTX0.. per stage
+803A95EC	kGXPrimitivesOfGL	descriptive	GXPrimitive of the ten primitives of OpenGL, no code uses it
 803A961C	kGXCompareFuncs	descriptive	GX compare function per DepthFunc/AlphaFunc value
+803A963C	kGXCullModes	descriptive	GXCullMode per CullWinding and CullMode, no code uses it
 803A9654	kGXFogTypes	descriptive	GX fog type per FogMode
+803A9664	kGXAlphaFuncs	descriptive	a second kGXCompareFuncs, no code uses it
+803A9684	gUnusedColor	descriptive	black, no code uses it
+803A9694	kGXTextureMatrices	descriptive	GX_TEXMTX0 to 9, no code uses it
 803A96CC	kDebugFrames	descriptive	characters of the window frames
 803A96D8	gDrawQueueHistory	descriptive	16 numbers that MenuItem__DrawQueued moves on by one each frame; only zeros are stored
 803A9718	kStandardFlare	descriptive	elements of the standard lens flare
@@ -10363,7 +10370,7 @@ address	name	origin	evidence
 803D7078	gSwooshMgr	descriptive	the SwooshMgr
 803D7120	gNativeTable	descriptive	
 803DA4B4	gTextureAnimMatrix	descriptive	static of TextureAnim__GetMatrix, its result
-803DA513	gWhiteTexturePixelsEnd	descriptive	31 bytes after the start of the buffer of the white texture, rounded down to 32 by the code
+803DA4F4	gWhiteTextureBuffer	descriptive	static of TexBind__CreateWhite, room for the white texture at a multiple of 32
 803DA554	gEnvironmentMatrix	descriptive	from -1..1 to texture coordinates, for environment maps
 803DA594	gUnitSquare	descriptive	corners of the unit square
 803DA5C4	gUnitSquareCoords	descriptive	their texture coordinates, Gfx__DrawBlur moves them
@@ -10373,6 +10380,7 @@ address	name	origin	evidence
 803DAA34	gLoadedHwLights	descriptive	HwLight in each GX slot
 803DAA44	gRenderStateCache	descriptive	
 803DABB8	gTextureStageCache	descriptive	TextureStageState cache, like gRenderStateCache
+803DAE58	gUnusedStageData	descriptive	four words that no code uses
 803DAE68	gTextureMgr	descriptive	the TextureMgr
 803DAF58	gMatrixStacks	descriptive	the three MatrixStacks
 803DAFA0	gBoundTextures	descriptive	TexBind bound to each texture unit
@@ -10741,6 +10749,7 @@ address	name	origin	evidence
 804058D4	gTexCoordStream	descriptive	the one that VertexStream__SelectTexCoord chose
 804058D8	gCurrentMatrixStack	descriptive	MatrixStackId
 804058E4	gGfxContext	descriptive	
+804058E8	gProcModelColor	descriptive	white, material colour of the ProcModels
 804058EC	gTexBinds	descriptive	TexBindTable*, all texture ids
 80405900	kQueryXZHeight	descriptive	20, height from which CQueryXZ starts
 80405904	kQueryXZBottom	descriptive	-20, no code uses it
