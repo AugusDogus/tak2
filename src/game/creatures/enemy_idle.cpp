@@ -7,9 +7,6 @@
 #include "game/level.h"
 #include "game/world.h"
 
-extern "C" {
-}
-
 static inline int HasPath(const PathFollower& follower) { int r = 0; if (follower.path != 0) r = 1; return r; }
 static inline void SetPathSpeed(CEnemy* enemy, float speed)
 {

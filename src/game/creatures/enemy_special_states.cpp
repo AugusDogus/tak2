@@ -437,7 +437,8 @@ void Angler__UpdateSwallow(CEnemy* self)
             CActor__StartAnimation(self, 0xA00, 1, 0, 0);
             WaitForAnimation(self);
         } else if (self->event == kAnglerSpitsOut) {
-            SetYZ(v, 0.0f, 5.5f);
+            ZeroVec(v);
+            SetZ(v, 5.5f);
             v = v * self->Rot();
             CAvatar* avatar = TargetAvatar(self);
             v = v + self->Pos();

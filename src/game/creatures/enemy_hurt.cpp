@@ -813,4 +813,14 @@ void CEnemy__HurtGrunt(CEnemy* self) {
         break;
     }
 }
+
+#ifdef WHOLE_UNIT        // the parts have no place for it
+// Not in retail: its linker dropped what nothing calls, but kept the constants. A guess: a happy enemy dies of any hit now, but may
+// have had a reaction like the others.
+void CEnemy__HurtDropped(CEnemy* self) {
+    if (self->hit.byAvatar && self->hit.strength == kStrengthDeadly) self->health = 0.0f;
+    else if (self->hit.byAvatar && self->hit.strength == kStrengthBig) self->health -= 1.0f;
+    else self->health -= 0.26f;
+}
+#endif
 }

@@ -656,6 +656,8 @@ def borrow_data(
 
     labels = {i: sorted((address, name) for name, (section, address) in symbols.items()
                         if section == names[i] and name.startswith("lbl_")) for i in owned}
+    # The variables at the start of .sbss all have names
+    named = {i: sorted((address, name) for name, (section, address) in symbols.items() if section == names[i]) for i in owned}
     # A static that is named like its retail counterpart would confuse mwld, which looks names up.
     for off in range(0, len(symtab), 16):
         if struct.unpack_from(">H", symtab, off + 14)[0] in owned and symtab[off + 12] >> 4 == 0:
@@ -666,10 +668,13 @@ def borrow_data(
     for table, off, kind, offset, place, field in uses:
         # Any copy serves the upper half; they share it.
         target = addresses[place][0] if kind == R_PPC_ADDR16_HA else address_of(kind, place, field)
-        at = bisect.bisect_right(labels[place[0]], (target, "~")) - 1
+        choices = labels[place[0]]
+        if not choices or target < choices[0][0]:
+            choices = named[place[0]]
+        at = bisect.bisect_right(choices, (target, "~")) - 1
         if at < 0:
-            fail(f"{where(place)} is at {target:#x}, before every label of {names[place[0]]}")
-        address, name = labels[place[0]][at]
+            fail(f"{where(place)} is at {target:#x}, before every symbol of {names[place[0]]}")
+        address, name = choices[at]
         if name not in indices:
             indices[name] = len(symtab) // 16
             symtab += struct.pack(">IIIBBH", len(strtab), 0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0)

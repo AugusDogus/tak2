@@ -119,6 +119,14 @@ class BorrowedGlobals(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, r"gTable\+0x8 is 00000003, retail has 00000009"):
             self.borrow(1, 2, 9, 4)
 
+    def test_static_variable_before_the_first_label_is_found_by_a_name(self):
+        base, place = 0x8040CCE0, 0x80405BA4
+        source = "int get() { static int count; return ++count; }"
+        symbols = {"get__Fv": (".text", TEXT), "gCount": (".sbss", place), "lbl_80405C00": (".sbss", 0x80405C00)}
+        dol = FakeDol({TEXT: struct.pack(">I", place - base & 0xFFFF) * 16})
+        part = Object(sn_sda.borrow_data(compile_source(source), symbols, base, dol, "test"))
+        self.assertEqual(set(part.targets(".text")), {"gCount"})
+
 
 @unittest.skipUnless(COMPILER.is_dir() and WIBO.is_file(), "the compiler is not installed (ninja gets it)")
 class OwnData(unittest.TestCase):

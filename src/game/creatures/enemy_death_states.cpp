@@ -380,8 +380,8 @@ void CEnemy__DyingOctopus(CEnemy* self)
         self->respawnTime = gTime.prevTime + 0.25f;
         v = self->Pos() - self->goal;
         NormFast(v);
-        self->gravity = 0.0f;
         v = v * 6.0f;
+        self->gravity = 0.0f;
         SetY(v, 4.0f);
         self->vel = v;
         self->OnMoved();

@@ -8,9 +8,6 @@
 #include "game/weapons.h"
 #include "game/world.h"
 
-extern "C" {
-}
-
 static inline void TakeDamage(CEnemy* enemy, float damage) { enemy->health -= damage; }
 
 extern "C" {

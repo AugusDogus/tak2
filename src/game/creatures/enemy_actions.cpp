@@ -256,16 +256,9 @@ void CEnemy__ScaleTurnRate(CEnemy* self, float rate, float fullSpeed) { self->tu
 // Rises to a height above the ground, and fades the two loop sounds in on the way. Returns whether it is there.
 int CEnemy__RiseToHeight(CEnemy* self, float height)
 {
-    int done;
     Vec3f vel(0.0f, 0.0f, 0.0f);
     float level = CActor__GetHeightAboveGround(self);
-    if (level > height) {
-        Sound__SetHandleVolume(self->loopSounds[0], 1.0f);
-        Sound__SetHandleVolume(self->loopSounds[1], 1.0f);
-        self->vel = vel;
-        self->gravity = -0.5f;
-        done = 1;
-    } else {
+    if (level <= height) {
         level = height - level;
         level /= height;
         level = 1.0f - level;
@@ -274,9 +267,13 @@ int CEnemy__RiseToHeight(CEnemy* self, float height)
         SetY(vel, 0.2f);
         self->gravity = 0.0f;
         self->vel = vel;
-        done = 0;
+        return 0;
     }
-    return done;
+    Sound__SetHandleVolume(self->loopSounds[0], 1.0f);
+    Sound__SetHandleVolume(self->loopSounds[1], 1.0f);
+    self->vel = vel;
+    self->gravity = -0.5f;
+    return 1;
 }
 
 // Removes the missiles that an actor has fired.

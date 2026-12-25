@@ -7,9 +7,6 @@
 const float kFollowDistSq = 150.0f;     // beyond it an enemy becomes idle after an attack, below it approaches again
 const float kLostDistSq = 1000000.0f;   // beyond it a puffer gives up
 
-extern "C" {
-}
-
 // Turns to the target within this time, at once for 0.
 static inline void FaceTarget(CEnemy* self, float seconds)
 {

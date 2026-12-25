@@ -12,15 +12,13 @@
 #include "math/mtx.h"
 
 extern "C" {
-extern S32 gDrawnFrame[];              // number of the current frame
-
-// Static local of CEnemy__UpdateEyeGlow with its guard.
-extern Vec3f eyes[2] asm("gEyeOffsets");
-extern S32 eyesAreSet asm("gEyeOffsetsSet");
-
 int SetParticlePos(U32 id, const Vec3f& pos) asm("Particle__SetOwnedWorldPosition");
 int SetParticleDir(U32 id, const Vec3f& dir) asm("Particle__SetOwnedDirection");
 }
+
+Color gEyeGlowOff = { 0, 0, 0, 0 };
+Color gEyeGlowOn = { 255, 63, 63, 255 };
+S32 lbl_804050D4 = 0;                   // no code uses it; it may belong to one of the next files
 
 // Moves y halfway down to the height h.
 static inline void LowerHalfway(Vec3f& v, float h) { if (h < v.y) v.y = v.y - (v.y - h) * 0.5f; }
@@ -186,12 +184,7 @@ void CEnemy__UpdateEyeGlow(CEnemy* self)
     float dist = sqrtf(distSq);
     if (dist > 5.0f) alpha *= (dist - 5.0f) * 0.2f * -0.8f + 1.0f;
     for (int i = 0; i < 2; i++) {
-        if (!eyesAreSet) {
-            Vec3f* eye = eyes;
-            eye->Set(0.06f, 0.89f, 0.18f);
-            (++eye)->Set(-0.06f, 0.89f, 0.18f);
-            eyesAreSet = 1;
-        }
+        static Vec3f eyes[2] = { Vec3f(0.06f, 0.89f, 0.18f), Vec3f(-0.06f, 0.89f, 0.18f) };
         SetParticlePos((U32)self->eyeGlow[i], head.TransformOnce(eyes[i]));
         SetParticleDir((U32)self->eyeGlow[i], dir);
         gEyeGlowOn.a = (U8)(int)(alpha * __builtin_fabsf(sinf(self->eyeGlowPhase)));
@@ -202,14 +195,15 @@ void CEnemy__UpdateEyeGlow(CEnemy* self)
 }
 
 static inline const Vec3f& Vel(const CActor* actor) { return actor->vel; }
-static inline void SetYZX(Vec3f& v, float x, float y, float z) { v.y = y; v.z = z; v.x = x; }
 
 // A part flies off a bone with an effect. x, y, z is its velocity relative to the enemy. Macros, because inline functions
 // would load the numbers in another order.
 #define THROW_PART(bone, model, effect, x, y, z) \
     pos = CActor__GetBonePos(self, CActor__GetBoneIdByName(self, bone)); \
     ZeroVec(vel); \
-    SetYZX(vel, x, y, z); \
+    SetY(vel, y); \
+    SetZ(vel, z); \
+    SetX(vel, x); \
     vel = vel * self->Rot(); \
     vel = vel + Vel(self); \
     CEnemy__SpawnBodyPart(self, model, &pos, &vel); \

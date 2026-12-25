@@ -158,8 +158,8 @@ extern "C" void CEnemy__GruntDeath(CEnemy* self)
             v = Sub(self->CActor::pos, self->hit.from);
             NormFast(v);
             v = v * 2.5f;
-            SetY(v, 8.0f);
             self->gravity = -15.0f;
+            SetY(v, 8.0f);
             self->vel = v;
             AddY(self->CActor::pos, 0.75f);
             CActor* by = self->hit.by;
