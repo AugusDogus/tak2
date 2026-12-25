@@ -2,6 +2,11 @@
 #include "game/functions.h"
 #include "game/pickups.h"
 
+#ifdef WHOLE_UNIT
+// Retail has only the constant of this constructor: nothing calls it, so the linker dropped it. A guess.
+CShatterPieces::CShatterPieces() : CRigidBody(kClass_ShatterPieces[0]) { scale.Set(1.0f, 1.0f, 1.0f); }
+#endif
+
 CShatterPieces::CShatterPieces(ModelRef* model, const Vec3f& position, const Mtx33& rotation, const Vec3f& velocity,
                                const Vec3f& spin, float life, int collide, int light, float fade)
     : CRigidBody(kClass_ShatterPieces[0])

@@ -6,6 +6,9 @@
 
 enum { kBridgeModels = 2 };     // bridges with 10 and with 15 boards
 
+S32 gBridgeCount = 0;
+GP(BridgeModelInfo) gBridgeModelInfo = 0;
+
 CSuspensionBridge::CSuspensionBridge() : CSimple(kClass_SuspensionBridge[0])
 {
     CSuspensionBridge__OnConstructed();

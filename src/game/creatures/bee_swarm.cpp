@@ -123,8 +123,9 @@ int CBeeSwarm::Setup()
 // Number of bees that come or go in this frame: two thirds of a full swarm in a second, at least one.
 static inline int BeesPerFrame(CBeeSwarm* self, float dt)
 {
+    float full = (float)self->maxBees;
     float part = dt * 0.66f;
-    return (int)((float)self->maxBees * part);
+    return (int)(full * part);
 }
 
 // Lets bees arrive or leave, then moves the others: their goals move with the swarm, and a bee that has reached its goal

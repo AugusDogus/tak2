@@ -29,6 +29,14 @@ static inline float BoxBottom(CVolTrigger* self) { float y = BoxOf(self)->pos->y
 static inline void EmitterOn(U32& emitter) { if (emitter && !Emitter__IsActive(emitter)) StartEmitter(emitter); }
 static inline void EmitterOff(U32& emitter) { if (emitter && Emitter__IsActive(emitter)) StopEmitter(emitter); }
 
+VolTriggerActionName kVolTriggerActions[] = {
+    { "Updraft", VOLTRIGGER_UPDRAFT },
+    { "WaterGeyser", VOLTRIGGER_WATER_GEYSER },
+    { "NotifyScript", VOLTRIGGER_NOTIFY_SCRIPT },
+    { "NotifyLevel", VOLTRIGGER_NOTIFY_LEVEL },
+    { "", 0 }
+};
+
 CVolTrigger::CVolTrigger() : CSimple(*kClass_VolTrigger) {}
 
 CVolTrigger::~CVolTrigger()
@@ -193,6 +201,18 @@ void CVolTrigger__StepAction(CVolTrigger* self, float dt)
 {
     if (self->action == VOLTRIGGER_WATER_GEYSER) CVolTrigger__StepGeyser(self, dt);
 }
+
+#ifdef WHOLE_UNIT
+// Retail has only the constants of this function, before those of CVolTrigger__Contains: nothing calls it, so the linker dropped
+// it. What it did is a guess.
+void CVolTrigger__Dropped(CVolTrigger* self)
+{
+    float updraft = Attr__ReadFloat(gAttrReader, "updraft", "updraft");
+    if (updraft == kNoSetting) updraft = 0.5f;
+    self->maxUpdraft = updraft;
+    self->updraftRate = 0.0f;
+}
+#endif
 
 // Whether the avatar is inside: an updraft is an upright cylinder that ends 1 above its box, the others are boxes.
 int CVolTrigger__Contains(CVolTrigger* self, CAvatar* avatar)

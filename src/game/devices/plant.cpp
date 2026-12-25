@@ -16,8 +16,6 @@
 
 extern "C" {
 extern S32 gShowPlants;                // 0 hides all plants
-extern S32 gPlantRefreshFrame;                // frame of the last Plant__RefreshParameters
-extern F32 gPlantFeatherDelay;                // seconds until a plant may drop feathers again
 extern S32 gRandomSeed;                // random seed
 extern S32 gDrawnFrame[];              // number of the frame
 
@@ -47,6 +45,9 @@ static inline void SetFrame(ObbShape& shape, Mtx33* rot, Vec3f* pos)
     shape.rot = rot;
     shape.pos = pos;
 }
+
+F32 gPlantFeatherDelay = 5.0f;
+GP(PlantParams) gPlantParams = 0;
 
 CPlant::CPlant() : CSimple(kClass_Plant[0])
 {
@@ -552,6 +553,8 @@ void Plant__ReleaseReference(CPlant* plant)
         }
     }
 }
+
+S32 gPlantRefreshFrame = 0;             // frame of the last Plant__RefreshParameters
 
 // Applies changed settings, once per frame.
 void Plant__RefreshParameters()

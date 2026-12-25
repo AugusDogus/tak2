@@ -18,32 +18,32 @@ enum { kMaxBoards = 15, kMaxPosts = 16, kCurveSteps = 9 };
 
 struct CurvePoints_SuspensionBridge { Vec3f at[kMaxPosts]; };
 struct EdgePoints { Vec3f at[2]; };     // one point on each cable
-struct RollAngles { F32 at[2][2]; };    // radians, by model and side
 
 extern "C" {
 extern S32 gRandomSeed;                // random seed
 extern Mtx33 kQuarterTurnY;              // rotation by 90 degrees about y
 extern S32 gDrawnFrame[];              // number of the current frame
-extern F32 gBridgeAngleStiffness;                // spring stiffness of the angles
-extern F32 gBridgeAngleDamping;                // and damping
-extern F32 gBridgeLengthStiffness;                // spring stiffness of the lengths
-extern F32 gBridgeLengthDamping;                // and damping
-extern F32 gBridgeRailSag[2];             // sag of the rails, by model
-extern F32 kBridgeSagAngles[11];            // sag angle in degrees by load position, in steps of 0.1
-extern F32 kBridgeStretch[10];            // stretch by load position, in steps of 0.1
-extern F32 kBridgeRailBend[][2];           // sideways bend of the rails, by model and rail
-extern Vec3f gBridgeLoadOffset;              // offset of the load from the middle line of the bridge
-extern F32 gBridgeCurveTables[][20];          // curve parameters at equal distances, for two curves
-
-// Tables that are filled on first use, and whether they are.
-extern Vec3f gBridgeRailAnchors[2][2][2];     // near and far anchor of the rails, by model and rail
-extern S32 gBridgeRailAnchorsSet;
-extern RollAngles gBridgeUserRoll;         // lean of the user's bone
-extern S32 gBridgeUserRollSet;
-
 // Point and direction of the curve at t from 0 to 1. Not an inline function with a cast: that gives other code.
 void EvaluateCurve(const HangingCurve* curve, Vec3f* point, Vec3f* direction, float t) asm("BezierCurve__Evaluate");
 }
+
+S32 lbl_80405080 = 0;                       // nothing uses it
+// Springs of the angles and the lengths.
+F32 gBridgeAngleStiffness = 20.0f;
+F32 gBridgeAngleDamping = 2.5f;
+F32 gBridgeLengthStiffness = 10.0f;
+F32 gBridgeLengthDamping = 5.0f;
+F32 gBridgeRailSag[2] = { 0.5f, 2.5f };     // sag of the rails, by model
+// By load position, in steps of 0.1.
+F32 kBridgeSagAngles[11] = { 20.0f, 14.0f, 9.5f, 6.0f, 3.0f, 0.0f, -5.0f, -10.0f, -6.0f, -2.3f, 0.0f };    // degrees
+F32 kBridgeStretch[10] = { 0.4f, 0.6f, 0.8f, 1.0f, 1.2f, 1.5f, 1.75f, 2.0f, 1.25f, 1.0f };
+F32 kBridgeRailBend[2][2] = { { 0.75f, -0.75f }, { 0.5f, -0.5f } };     // sideways bend of the rails, by model and rail
+F32 gBridgeCurveTables[2][20];              // curve parameters at equal distances, for two curves
+#ifdef WHOLE_UNIT
+Vec3f gBridgeLoadOffset;                    // offset of the load from the middle line of the bridge
+#else
+extern "C" Vec3f gBridgeLoadOffset;
+#endif
 
 static inline void LowerY(Vec3f& v, float d) { v.y -= d; }
 // Heading of the way from a to b.
@@ -105,7 +105,7 @@ int CSuspensionBridge::Setup()
     loadPosition = 0.0f;
     sag = 1.0f;
     lastUser = 0;
-    sagAngle = 0.0f;
+    sagAngle = (sag - 1.0f) * 20.0f;
     if (hasAttributes) {
         PropertyStream__OnRead(gAttrReader);
         AttribReader_BeginSection(gAttrReader, "suspension_bridge_info");
@@ -248,16 +248,6 @@ int CSuspensionBridge__DeleteRail(CSuspensionBridge* bridge, int rail)
     return 0;
 }
 
-// Sets the near and the far anchor of a rail.
-static inline void SetRailAnchors(Vec3f* first, float x0, float y0, float z0, float x1, float y1, float z1)
-{
-    Vec3f* anchor = first;
-    anchor->Set(x0, y0, z0);
-    anchor++;
-    anchor->Set(x1, y1, z1);
-    anchor++;
-}
-
 // Works out where the posts of the rails stand, relative to the deck. A rail hangs between its two anchors like the deck
 // between its ends, but bends sideways and sags a little more.
 void CSuspensionBridge__ComputeRailOffsets(CSuspensionBridge* bridge)
@@ -266,36 +256,18 @@ void CSuspensionBridge__ComputeRailOffsets(CSuspensionBridge* bridge)
     CurvePoints_SuspensionBridge deckPoints;
     int i;
     for (i = 0; i < bridge->boardCount + 1; i++) EvaluateCurve(&bridge->cables[0].curve, &deckPoints.at[i], 0, gBridgeCurveTables[0][i]);
-    if (!gBridgeRailAnchorsSet) {
-        // Without the copies of the pointers the code comes out different.
-        Vec3f (*model)[2][2] = gBridgeRailAnchors;
-        {
-            Vec3f (*first)[2] = *model;
-            Vec3f (*rail)[2] = first;
-            SetRailAnchors(*rail, -2.16f, 1.185f, 1.27f, -1.93f, 1.185f, 13.32f);
-            rail++;
-            SetRailAnchors(*rail, 2.26f, 1.185f, 1.12f, 2.01f, 1.15f, 13.96f);
-            rail++;
-        }
-        model++;
-        {
-            Vec3f (*first)[2] = *model;
-            Vec3f (*rail)[2] = first;
-            SetRailAnchors(*rail, -1.9f, 2.88f, 1.075f, -1.89f, 2.95f, 20.025f);
-            rail++;
-            SetRailAnchors(*rail, 2.0f, 2.88f, 1.075f, 1.93f, 2.95f, 20.43f);
-            rail++;
-        }
-        model++;
-        gBridgeRailAnchorsSet = 1;
-    }
+    // Near and far anchor of the rails, by model and rail.
+    static Vec3f anchors[2][2][2] = {
+        { { Vec3f(-2.16f, 1.185f, 1.27f), Vec3f(-1.93f, 1.185f, 13.32f) }, { Vec3f(2.26f, 1.185f, 1.12f), Vec3f(2.01f, 1.15f, 13.96f) } },
+        { { Vec3f(-1.9f, 2.88f, 1.075f), Vec3f(-1.89f, 2.95f, 20.025f) }, { Vec3f(2.0f, 2.88f, 1.075f), Vec3f(1.93f, 2.95f, 20.43f) } }
+    };
     for (int r = 0; r <= 1; r++) {
         HangingCurve rail;
-        rail.nearEnd = gBridgeRailAnchors[bridge->modelIndex][r][0];
+        rail.nearEnd = anchors[bridge->modelIndex][r][0];
         rail.nearInner = rail.nearEnd + (bridge->cables[0].curve.nearInner - bridge->cables[0].curve.nearEnd);
         rail.nearInner.x += kBridgeRailBend[bridge->modelIndex][r];
         rail.nearInner.y -= gBridgeRailSag[bridge->modelIndex];
-        rail.farEnd = gBridgeRailAnchors[bridge->modelIndex][r][1];
+        rail.farEnd = anchors[bridge->modelIndex][r][1];
         rail.farInner = rail.farEnd + (bridge->cables[0].curve.farInner - bridge->cables[0].curve.farEnd);
         rail.farInner.x += kBridgeRailBend[bridge->modelIndex][r];
         rail.farInner.y -= gBridgeRailSag[bridge->modelIndex];
@@ -402,14 +374,10 @@ void CSuspensionBridge__UpdateUserBone(CSuspensionBridge* bridge)
             pos += a + (b - a) * u;
         }
     }
-    if (!gBridgeUserRollSet) {
-        float degree = kDegToRad;
-        F32 roll[2][2] = { { degree * 35.0f, degree * -35.0f }, { degree * 15.0f, degree * -15.0f } };
-        gBridgeUserRoll = *(RollAngles*)roll;
-        gBridgeUserRollSet = 1;
-    }
+    // Lean of the bone, by model and side.
+    static F32 roll[2][2] = { { Rad(35.0f), Rad(-35.0f) }, { Rad(15.0f), Rad(-15.0f) } };
     bridge->userBone.world.SetTranslate(0.0f, -1.5f, 0.0f);
-    bridge->userBone.world.RotateZ(gBridgeUserRoll.at[bridge->modelIndex][side]);
+    bridge->userBone.world.RotateZ(roll[bridge->modelIndex][side]);
     bridge->userBone.world.PostTranslate(pos);
 }
 
@@ -548,7 +516,7 @@ void CSuspensionBridge__ApplyLoad(CSuspensionBridge* bridge, const Vec3f& load)
     if (fromEnd != 0.0f) {
         float tilt = LenXZ(gBridgeLoadOffset) * 0.8f;
         tilt = Min(tilt, 1.0f);
-        float a = tilt * 2.5f, b = Rad(3.0f);
+        float b = Rad(3.0f), a = tilt * 2.5f;
         tilt = fromEnd * a * b;
         if (!bridge->loadOnLeft) tilt = -tilt;
         bridge->cables[0].goalAngle[0] += tilt;
@@ -760,5 +728,4 @@ void CSuspensionBridge::HandleEvent(int id, void* data, CActor* sender)
     }
 }
 
-// CSuspensionBridge::GetTypeName
-extern "C" const char* CSuspensionBridge__GetTypeName(CSuspensionBridge* bridge) { return "SuspensionBridge"; }
+const char* CSuspensionBridge::GetTypeName() { return "SuspensionBridge"; }

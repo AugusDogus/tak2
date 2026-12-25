@@ -308,7 +308,7 @@ public:
     U32 indicator;                  // 0xC0 effect at the transfer point; id of an Emitter
     Vec3f transferPos;              // 0xC4
 
-    ZiplineChain() asm("ZiplineChain__ctor");
+    ZiplineChain();                                             // 0x800AEB94
     virtual ~ZiplineChain();                                    // slot 0, 0x800AEBDC
     virtual int ClearBones();                                   // slot 1, 0x800AEC4C
 

@@ -80,5 +80,4 @@ extern "C" void ZiplineChain__UpdateLinks(ZiplineChain* self)
     BoneChain__PoseBones(self);
 }
 
-// CZipline::GetTypeName
-extern "C" const char* CZipline__GetTypeName(CZipline* self) { return "Zipline"; }
+const char* CZipline::GetTypeName() { return "Zipline"; }

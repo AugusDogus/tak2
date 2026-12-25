@@ -3,6 +3,7 @@
 #include "game/avatar.h"
 #include "game/camera.h"
 #include "game/effect.h"
+#include "game/devices.h"
 #include "game/engine.h"
 #include "game/files.h"
 #include "game/gfx.h"
@@ -31,7 +32,6 @@ enum {
 
 extern "C" {
 extern const char* gAttractMovies[4];     // movies that run when nobody touches the main menu
-extern F32 gPlantFeatherDelay;                // seconds until a plant may drop feathers again
 F32 gUnderWaterFovPhase = 0.0f;               // phase of the field of view under water
 
 void UpdateProjectedShadows(void* shadows, CCameraMgr* camera) asm("GroundShadowMgr__Update");

@@ -241,6 +241,7 @@ enum TriggerFlags {
     kTriggerVolumetric = 0x40,      // watches the volume and knows when it is left
     kTriggerAvatar = 0x80,          // fired by avatars
     kTriggerEnvActor = 0x100,       // fired by other actors
+    kTrigger_200 = 0x200,           // the plates have it
     kTriggerStartsDisabled = 0x400,
     kTriggerListens = 0x800,
     kTriggerInsideBox = 0x1000,     // the position in the box counts, not the shape
@@ -1058,6 +1059,7 @@ extern DeviceName kDeviceNames[];               // the last row has an empty nam
 extern DeviceType kDeviceTypes[];
 extern TriggerType gTriggerTypes[];              // the last row has an empty name
 extern VolTriggerActionName kVolTriggerActions[];     // the last row has action 0
+extern F32 gPlantFeatherDelay;                  // seconds until a plant may drop feathers again
 extern GP(PlantParams) gPlantParams;            // list of all plant parameters
 extern S32 gBridgeCount;                        // number of suspension bridges, the last one frees the next table
 extern GP(BridgeModelInfo) gBridgeModelInfo;        // one for each modelIndex

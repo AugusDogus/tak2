@@ -12,6 +12,9 @@
 #include "math/mtx.h"
 #include "game/inline/placement_new.h"
 #include "game/inline/helpers.h"
+#ifndef WHOLE_UNIT
+#include "game/inline/trampoline_vars.h"
+#endif
 
 // The layout uses pixels of a 512 x 448 screen, the quads parts of the screen.
 #define PIXEL_WIDTH (1.0f / 512.0f)
@@ -85,6 +88,7 @@ int CRiverRunWoody::SaveRestore(void* record, int save) {
     return sizeof(onRiver);
 }
 
+#ifndef WHOLE_UNIT      // there it is GameTimer::GetCorners of music_and_timer_scripts.cpp
 // Corners and texture coordinates of the part of the timer picture below `top` (a share of the height), turned about the pivot.
 // The rectangle is in pixels, the corners are parts of the screen.
 extern "C" void GameTimer__GetCorners(GameTimer* timer, const Mtx33* swing, Vec3f* corners, F32* uv, float x, float y, float width, float height,
@@ -104,37 +108,41 @@ extern "C" void GameTimer__GetCorners(GameTimer* timer, const Mtx33* swing, Vec3
     uv[6] = 1.0f; uv[7] = 0.0f;
     for (int i = 0; i < 4; i++) corners[i] = (corners[i] - self->pivot) * *swing + self->pivot;
 }
+#endif
 
+#ifndef WHOLE_UNIT      // there they are the inline ones of trampoline.cpp and game/variables.h
 extern "C" void TrampolineVars__dtor(TrampolineVars* self, int flags) { TuningTable_dtor(self, flags); }
 
 extern "C" void TrampolineTargetVars__dtor(TrampolineTargetVars* self, int flags) { TuningTable_dtor(self, flags); }
 
 // The console changed a value: updates those that are computed from the frequency and the time constants.
-void TrampolineVars::HandleEvent(int id, void* data, CActor* sender) {
-    values.decayRate = 1.0f / values.DecayTimeConstant;
-    values.growRate = 1.0f / values.GrowTimeConstant;
-    values.angularFrequency = values.Frequency * kTwoPi;
+extern "C" void TrampolineVars__HandleEvent(TrampolineVars* self, int id, void* data, CActor* sender) {
+    self->values.decayRate = 1.0f / self->values.DecayTimeConstant;
+    self->values.growRate = 1.0f / self->values.GrowTimeConstant;
+    self->values.angularFrequency = self->values.Frequency * kTwoPi;
 }
 
-void TrampolineVars::Register() {
-    BindFloat(this, &values.EmptyMass, "EmptyMass", 0.0f, 0.0f, 100.0f, -1);
-    BindFloat(this, &values.DefaultRiderMass, "DefaultRiderMass", 70.0f, 0.0f, 500.0f, -1);
-    BindFloat(this, &values.RestPosition, "RestPosition", -0.25f, -1.0f, 0.0f, -1);
-    BindFloat(this, &values.Frequency, "Frequency", 1.43f, 0.0f, 4.0f, 0);
-    BindFloat(this, &values.DecayTimeConstant, "DecayTimeConstant", 0.7f, 0.0f, 5.0f, 0);
-    BindFloat(this, &values.GrowTimeConstant, "GrowTimeConstant", 0.7f, 0.0f, 5.0f, 0);
-    BindFloat(this, &values.AsymptoteSpeed, "AsymptoteSpeed", 15.0f, 0.0f, 20.0f, -1);
-    BindFloat(this, &values.MaxSpeed, "MaxSpeed", 10.58f, 0.0f, 20.0f, -1);
-    HandleEvent(0, 0, 0);
+extern "C" void TrampolineVars__Register(TrampolineVars* self) {
+    BindFloat(self, &self->values.EmptyMass, "EmptyMass", 0.0f, 0.0f, 100.0f, -1);
+    BindFloat(self, &self->values.DefaultRiderMass, "DefaultRiderMass", 70.0f, 0.0f, 500.0f, -1);
+    BindFloat(self, &self->values.RestPosition, "RestPosition", -0.25f, -1.0f, 0.0f, -1);
+    BindFloat(self, &self->values.Frequency, "Frequency", 1.43f, 0.0f, 4.0f, 0);
+    BindFloat(self, &self->values.DecayTimeConstant, "DecayTimeConstant", 0.7f, 0.0f, 5.0f, 0);
+    BindFloat(self, &self->values.GrowTimeConstant, "GrowTimeConstant", 0.7f, 0.0f, 5.0f, 0);
+    BindFloat(self, &self->values.AsymptoteSpeed, "AsymptoteSpeed", 15.0f, 0.0f, 20.0f, -1);
+    BindFloat(self, &self->values.MaxSpeed, "MaxSpeed", 10.58f, 0.0f, 20.0f, -1);
+    self->HandleEvent(0, 0, 0);
 }
 
-void TrampolineTargetVars::Register() {
-    DataVarBool(this, &values.HasTarget, "HasTarget", 0, -1);
-    BindVector_DeviceVars(this, &values.Target, "Target", 0.0f, 0.0f, 0.0f, -1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f, -1);
-    BindFloat(this, &values.MinHeight, "MinHeight", 2.0f, 0.0f, 20.0f, -1);
-    BindFloat(this, &values.MaxSpeed, "MaxSpeed", 10.0f, 0.0f, 50.0f, -1);
-    BindFloat(this, &values.MaxMiss, "MaxMiss", 0.5f, 0.0f, 10.0f, -1);
+extern "C" void TrampolineTargetVars__Register(TrampolineTargetVars* self) {
+    DataVarBool(self, &self->values.HasTarget, "HasTarget", 0, -1);
+    BindVector_DeviceVars(self, &self->values.Target, "Target", 0.0f, 0.0f, 0.0f, -1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f, -1);
+    BindFloat(self, &self->values.MinHeight, "MinHeight", 2.0f, 0.0f, 20.0f, -1);
+    BindFloat(self, &self->values.MaxSpeed, "MaxSpeed", 10.0f, 0.0f, 50.0f, -1);
+    BindFloat(self, &self->values.MaxMiss, "MaxMiss", 0.5f, 0.0f, 10.0f, -1);
 }
+
+#endif
 
 extern "C" void RiverRunWoodyVars__dtor(RiverRunWoodyVars* self, int flags) { TuningTable_dtor(self, flags); }
 
@@ -190,11 +198,13 @@ void RiverRunWoodyVars::HandleEvent(int id, void* data, CActor* sender) {}
 
 int RiverRunWoodyVars::GetDataSize() { return sizeof(values); }
 
-void TrampolineTargetVars::HandleEvent(int id, void* data, CActor* sender) {}
+#ifndef WHOLE_UNIT
+extern "C" void TrampolineTargetVars__HandleEvent(TrampolineTargetVars* self, int id, void* data, CActor* sender) {}
 
-int TrampolineTargetVars::GetDataSize() { return sizeof(values); }
+extern "C" int TrampolineTargetVars__GetDataSize(TrampolineTargetVars* self) { return sizeof(self->values); }
 
-int TrampolineVars::GetDataSize() { return sizeof(values); }
+extern "C" int TrampolineVars__GetDataSize(TrampolineVars* self) { return sizeof(self->values); }
+#endif
 
 void NapalmBlobVars::HandleEvent(int id, void* data, CActor* sender) {}
 

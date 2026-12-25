@@ -9,11 +9,6 @@
 #include "game/sound.h"
 #include "game/inline/helpers.h"
 
-struct GameTimer;
-extern "C" {
-extern GP(GameTimer) gTimer;            // 0 while no timer is shown
-}
-
 // The layout uses pixels of a 512 x 448 screen, the quads parts of the screen.
 #define PIXEL_WIDTH (1.0f / 512.0f)
 #define PIXEL_HEIGHT (1.0f / 448.0f)
@@ -31,11 +26,11 @@ struct GameTimer {
     S32 textures;                       // 0x2C, texture database
     S32 quads[2];                       // 0x30, EffectHandles: the whole picture, the second image
 
-    void Place(float w, float h, float margin) {
+    void Place(float w, float h) {
         width = w;
         height = h;
-        x = 512.0f - w - margin;
-        y = 448.0f - h - margin;
+        x = 512.0f - w - 32.0f;
+        y = 448.0f - h - 32.0f;
         pivot.Set((width * 0.4f + x) * PIXEL_WIDTH, (height * 0.6f + y) * PIXEL_HEIGHT, 0.0f);
         swingSpeed = 5.0f;
         swingAngle = 0.05f;
@@ -48,11 +43,16 @@ struct GameTimer {
         for (int i = 0; i < 2; i++) {
             Vec3f corners[4];
             Vec2f uv[4];
-            GameTimer__GetCorners(this, &swing, corners, &uv[0].x, x, y, width, height, 0.0f);
+#ifdef WHOLE_UNIT
+            GetCorners(swing, corners, uv, x, y, width, height, 0.0f);
+#else
+            GameTimer__GetCorners(this, &swing, corners, &uv[0].x, x, y, width, height, 0.0f);     // in device_vars.cpp
+#endif
             quads[i] = EffectHandle__Create(i, 0x8000, (U16)(i + 0x1FFE), kTimerQuadFlags, corners, uv, 0, -1);
         }
     }
-    // The same as GameTimer__GetCorners: the part of the picture below `top`, turned about the pivot.
+    // Corners and texture coordinates of the part of the picture below `top` (a share of the height), turned about the pivot.
+    // The rectangle is in pixels, the corners are parts of the screen.
     void GetCorners(const Mtx33& swing, Vec3f* corners, Vec2f* uv, float x, float y, float width, float height, float top) {
         float x0 = x * PIXEL_WIDTH;
         float x1 = (x + width) * PIXEL_WIDTH;
@@ -72,6 +72,8 @@ struct GameTimer {
     void Update(float value);
 };
 SIZE_CHECK(GameTimer, 0x38);
+
+extern "C" { GP(GameTimer) gTimer = 0; }     // 0 while no timer is shown
 
 static inline float Limit(float v, float lo, float hi) {
     if (v < lo) v = lo;
@@ -133,7 +135,7 @@ void MoveToZero(ts_Actor* ts, int thread) {
 void Timer__Create() {
     if (gTimer == 0) {
         GameTimer* timer = PORT_NEW(GameTimer);
-        timer->Place(64.0f, 128.0f, 32.0f);
+        timer->Place(64.0f, 128.0f);
         timer->textures = (S32)dblLoad("fluff\\timer.dbl", 0, 0);
         EffectHandle__SelectTextureSet(timer->textures);
         timer->MakeQuads();

@@ -61,6 +61,7 @@ enum PickupFlags {
     kPickupBreakable = 0x10000,         // goes off when a blast reaches it
     kPickupWheelA = 0x20000,            // an item for one of the rows of the item wheel
     kPickupWheelB = 0x40000,
+    kPickup_100000 = 0x100000,
     kPickupNoSplash = 0x200000,
     kPickupRespawnOnReset = 0x400000,   // comes back at once when everything is reset
     kPickupRespawnAtHome = 0x800000,
@@ -69,6 +70,12 @@ enum PickupFlags {
     kPickupWaitsForGo = 0x4000000,      // stationary until EVENT_GO sends it along its path
     kPickupBillboard = 0x10000000,
     kPickupHolographic = 0x20000000
+};
+
+// PickupType::surface, the surface that a pickup has for others.
+enum PickupSurface {
+    kPickupSurface = 0,             // "pickup"
+    kPickupSurfaceFish = 1          // "fish", no row has it
 };
 
 // Row of the pickup table.
@@ -84,12 +91,12 @@ struct PickupType {
     F32 spin;                       // 0x20, turning speed, varied by 10 percent
     S32 event;                      // 0x24
     S32 eventData;                  // 0x28
-    S32 surface;                    // 0x2C, index of the surface name
+    S32 surface;                    // 0x2C, PickupSurface
     F32 density;                    // 0x30
     F32 shadowWidth;                // 0x34
     F32 shadowLength;               // 0x38
     F32 shadowAlpha;                // 0x3C
-    Vec3f scale;                    // 0x40
+    F32 scale[3];                   // 0x40, of the collision box
     S32 weaponType;                 // 0x4C, weapon definition used when it goes off
     F32 respawnTime;                // 0x50, 0: stays away
     S32 maxTakes;                   // 0x54, removed after so many, 0: no limit
@@ -272,6 +279,7 @@ public:
     U32 emitter;                    // 0x36C, id of an Emitter
     Vec3f scale;                    // 0x370
 
+    CShatterPieces();
     CShatterPieces(ModelRef* model, const Vec3f& position, const Mtx33& rotation, const Vec3f& velocity, const Vec3f& spin,
                    float lifeTime, int collides, int applyLighting, float fadeTime);    // 0x800A08A0
     virtual const char* GetTypeName();                                  // slot 4, 0x800A1D0C

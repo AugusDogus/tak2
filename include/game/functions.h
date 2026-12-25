@@ -2740,7 +2740,7 @@ void CZipline__AfterMove(CZipline* self);
 void CZipline__HandleEvent(CZipline* self, int id, void* data, CActor* sender);
 ZiplineChain* ZiplineChain__ctor(ZiplineChain* self);
 void ZiplineChain__dtor(ZiplineChain* self, int flags);
-void ZiplineChain__OnConstructed(ZiplineChain*);
+void ZiplineChain__OnConstructed();
 void ZiplineChain__OnDestroyed();
 int ZiplineChain__ClearBones(ZiplineChain* self);
 int ZiplineChain__Init(ZiplineChain* self, Instance* model, const char* name, const Mtx44* world);

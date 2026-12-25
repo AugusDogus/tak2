@@ -652,6 +652,7 @@ void CEnemy__TurnToward(CEnemy* self, Vec3f point)
 void CEnemy__GetAimPoint(CEnemy* self, Vec3f* out)
 {
     Vec3f offset(0.0f, 0.0f, 0.0f);
+    const float small = -0.125f;    // the first constant after 0 in retail
     int bone = 0xFF;
     switch (self->kind) {
     case ENEMY_SHAMAN:
@@ -686,7 +687,7 @@ void CEnemy__GetAimPoint(CEnemy* self, Vec3f* out)
     case ENEMY_SPIDER: offset.Set(0.0f, -0.75f, 0.0f); break;
     case ENEMY_SPIDER_ANG: offset.Set(0.0f, -0.5f, 0.0f); break;
     case ENEMY_GRUNT:
-    case ENEMY_HAPPY: offset.Set(0.0f, -0.125f, 0.0f); break;
+    case ENEMY_HAPPY: offset.Set(0.0f, small, 0.0f); break;
     }
     *out += offset;
 }
@@ -814,6 +815,13 @@ void CEnemy__DropShield(CEnemy* self)
 
 int CEnemy__HasShield(CEnemy* self) { return self->shield; }
 
+}
+
+#ifdef WHOLE_UNIT
+Array<GP(EnemyGroup)> gEnemyGroups(32, 8);
+#endif
+
+extern "C" {
 // The group with this id, or 0.
 EnemyGroup* EnemyGroup__Find(int id)
 {

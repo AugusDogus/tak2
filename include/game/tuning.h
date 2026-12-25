@@ -28,30 +28,6 @@ public:
 };
 SIZE_CHECK(RiverRunWoodyVars, 0x68);
 
-// Aim of a trampoline.
-class TrampolineTargetVars : public TuningTable {
-public:
-    TrampolineTarget values;      // 0x24
-
-    virtual ~TrampolineTargetVars();                                // slot 0, 0x801846D4
-    virtual void HandleEvent(int id, void* data, CActor* sender);   // slot 1, 0x80184DFC
-    virtual void Register();                                        // slot 2, 0x801848C4
-    virtual int GetDataSize();                                      // slot 3, 0x80184E00
-};
-SIZE_CHECK(TrampolineTargetVars, 0x40);
-
-// Spring of a trampoline.
-class TrampolineVars : public TuningTable {
-public:
-    TrampolineTuning values;      // 0x24
-
-    virtual ~TrampolineVars();                                      // slot 0, 0x801846B4
-    virtual void HandleEvent(int id, void* data, CActor* sender);   // slot 1, 0x801846F4, updates the computed values
-    virtual void Register();                                        // slot 2, 0x80184728
-    virtual int GetDataSize();                                      // slot 3, 0x80184E08
-};
-SIZE_CHECK(TrampolineVars, 0x50);
-
 class NapalmBlobVars : public TuningTable {
 public:
     NapalmBlobSettings values;    // 0x24

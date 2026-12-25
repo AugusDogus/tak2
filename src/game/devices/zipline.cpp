@@ -12,11 +12,14 @@
 // Event number: the sender touched the receiver (CSimple__SendTouchEvents).
 enum { kEventTouched = 0x027 };
 
-extern "C" {
-extern S8 kZiplineChords[4][6];           // guitar chords: pitch of each string
-extern GP(char) kZiplineStringSounds[6];        // sounds of the strings, "guitar_6thE" to "guitar_1stE"
-extern GP(char) kZiplinePitchNames[];         // values of the setting zipline_pitch: "Random", then the strings; ends with ""
-}
+S8 kZiplineChords[4][6] = { { 0, 3, 2, 0, 0, 0 }, { 0, 0, 2, 0, 3, 0 }, { 1, 0, 3, 2, 1, 3 }, { 0, 2, 0, 0, 0, 0 } };     // guitar chords: pitch of each string
+GP(char) kZiplineStringSounds[6] = { "guitar_6thE", "guitar_5thA", "guitar_4thD", "guitar_3rdG", "guitar_2ndB", "guitar_1stE" };
+// Values of the setting zipline_pitch.
+GP(char) kZiplinePitchNames[] = {
+    "Random", "Chord 1 string 1", "Chord 1 string 2", "Chord 1 string 3", "Chord 1 string 4", "Chord 1 string 5", "Chord 1 string 6", ""
+};
+S32 gZiplineChord = 0;
+S32 lbl_804050A4 = 0;                   // nothing uses it
 
 static inline int NumPlayers(const CWorld* world) { return world->setup->numPlayers; }
 

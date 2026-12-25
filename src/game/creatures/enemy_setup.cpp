@@ -6,6 +6,7 @@
 #include "game/model.h"
 #include "game/world.h"
 #include "math/color.h"
+#include "game/inline/helpers.h"
 
 // Files of an EnemyKind.
 struct EnemyModel {
@@ -20,10 +21,27 @@ struct EnemyModel {
 SIZE_CHECK(EnemyModel, 0x18);
 
 extern "C" {
-extern EnemyModel gEnemyModels[];       // by EnemyKind
-
 ModelRef* LoadModel(LoadContext* context, const char* name, int, int) asm("LoadModelDBL");
 }
+
+EnemyModel gEnemyModels[] = {        // by EnemyKind
+    { "Tikiman - Grunt", "TikimenGrunt", "Environ\\Tikimen", "TikimenGrunt.mdb", "TikimenGrunt.sdb", 0 },
+    { "Tikiman - Warrior", "TikimenWarrior", "Environ\\Tikimen", "TikimenWarrior.mdb", "TikimenWarrior.sdb", 0 },
+    { "Tikiman - Shaman", "TikimenShaman", "Environ\\Tikimen", "TikimenShaman.mdb", "TikimenShaman.sdb", 0 },
+    { "NC - Stalker", "NightmareStalker", "Environ\\Nightmare", "NightmareStalker.mdb", "NightmareStalker.sdb", 0 },
+    { "NC - Angler", "NightmareAngler", "Environ\\Nightmare", "NightmareAngler.mdb", "NightmareAngler.sdb", 0 },
+    { "NC - Imp", "NightmareImp", "Environ\\Nightmare", "NightmareImp.mdb", "NightmareImp.sdb", 0 },
+    { "NC - Puffer", "NightmarePuffer", "Environ\\Nightmare", "NightmarePuffer.mdb", "NightmarePuffer.sdb", 2304 },
+    { "NC - Spawner", "NightmareSpawner", "Environ\\Nightmare", "NightmareSpawner.mdb", "NightmareSpawner.sdb", 0 },
+    { "NC - Octopus", "NightmareOctopus", "Environ\\Nightmare", "NightmareOctopus.mdb", "NightmareOctopus.sdb", 0 },
+    { "NC - Spider", "NightmareSpider", "Environ\\Nightmare", "NightmareSpider.mdb", "NightmareSpider.sdb", 0 },
+    { "NC - SpiderAng", "NightmareSpiderAng", "Environ\\Nightmare", "NightmareSpiderAng.mdb", "NightmareSpiderAng.sdb", 0 },
+    { "Happy", "Happy", "Environ\\Happy", "Happy.mdb", "Happy.sdb", 0 }
+};
+U8 gGruntBrowBone = kNoBone;
+F32 gEnemyFallLimit = 250.0f;
+Color gEyeGlowOff = { 0, 0, 0, 0 };
+Color gEyeGlowOn = { 255, 63, 63, 255 };
 
 CEnemy::CEnemy() : CFighter(kClass_Enemy[0]), hitBy(8, 8)
 {

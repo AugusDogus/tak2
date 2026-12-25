@@ -65,10 +65,6 @@ extern "C" {
 extern S32 gRandomSeed;                // random seed
 extern S32 gDrawnFrame[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern Vec3f kZeroVector;              // zero
-extern GP(const char) gPickupSurfaceNames[2];  // surface names: "pickup", "fish"
-extern UnlockableId kUnlockableIds[30];
-extern S32 gPickupTypeNamesReady;                // gPickupTypeNames is filled
-extern GP(const char) gPickupTypeNames[kPickupKinds];   // type name of each kind, 0 for none
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
 U32 CreateEmitter_Pickup(const char* name, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
@@ -79,6 +75,208 @@ Model** FindModel(LoadContext* files, const char* name, int, int) asm("LoadConte
 CSimple* CreateFromType(const char* type, const char* model, const char* modelPath, const char* script, const Vec3f& pos, float yaw,
                         int visibilitySet) asm("Simple__CreateFromType");
 }
+
+GP(const char) gPickupSurfaceNames[2] = { "pickup", "fish" };       // by PickupType::surface
+
+const PickupType kPickupTable[kPickupTypes] = {
+    { "feather", PICKUP_FEATHER, kPickupTakenByTouch | kPickupBob | kPickupShadow | kPickup_100000 | kPickupNoSplash | kPickupRespawnOnReset | kPickupRespawnAtHome,
+      0, "feather_pickup", "", "g_featherpu2", AVATAR_ITEM_FEATHERS, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 0.7f, { 1.0f, 1.0f, 1.0f }, -1, 60.0f, 0, 0.0f, 1.0f },
+    { "tiki", PICKUP_TIKI, kPickupEmitter | kPickupTakenByTouch | kPickupNeedsGround,
+      "TikiAttract", "tiki_pickup", "", "g_tiki_pu", AVATAR_ITEM_TIKI, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 3.0f, 3.0f, 3.0f }, -1, 0.0f, 0, 0.0f, 1.0f },
+    { "spawnfeather", PICKUP_SPAWN_FEATHER, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "g_featherpu2", AVATAR_ITEM_FEATHERS, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 4.0f, 1.55f, 3.33f }, -1, 0.0f, 0, 0.0f, 1.0f },
+    { "bluefeather", PICKUP_BLUE_FEATHER, kPickupTakenByTouch | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupHiddenAfterRespawn | kPickupThrownAhead,
+      0, "feather_pickup", "", "g_featherpu2", AVATAR_ITEM_FEATHERS, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 2.5f, 1.0f, 2.5f }, -1, 0.05f, 10, 0.0f, 1.0f },
+    { "purplefeather", PICKUP_PURPLE_FEATHER, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "g_featherpu2", AVATAR_ITEM_FEATHERS, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 3.0f, 1.0f, 3.0f }, -1, 0.0f, 0, 0.0f, 1.0f },
+    { "yellowfeather", PICKUP_YELLOW_FEATHER, kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupHiddenAfterRespawn | kPickupThrownAhead,
+      0, "feather_pickup", "", "g_featherpu2", AVATAR_ITEM_FEATHERS, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 2.5f, 1.0f, 2.5f }, -1, 0.05f, 10, 0.0f, 1.0f },
+    { "magicSphere", PICKUP_MAGIC_SPHERE, kPickupEmitter | kPickupHeld | kPickupBob | kPickupShadow,
+      "Sphere", "", "", "grab_object", AVATAR_ITEM_MAGIC_SPHERE, 2.0f, kEventPickupTaken, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.5f, 1.5f, 1.5f }, kWeaponMagicSphere, 0.0f, 0, 0.0f, 1.0f },
+    { "sunsprite", PICKUP_SUN_SPRITE, kPickupEmitter | kPickupHeld | kPickupGroundOffset,
+      "SpriteTrail_Yel", "", "sprite_sparkle", "", AVATAR_ITEM_SUN_SPRITE, 2.0f, kEventPickupTaken, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 3.0f, 1.0f, 3.0f }, -1, 0.0f, 0, 0.0f, 1.0f },
+    { "ALCMY_Animal", PICKUP_ALCHEMY_ANIMAL, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_ANIMAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Mineral", PICKUP_ALCHEMY_MINERAL, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_MINERAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Mineral_Purple", PICKUP_ALCHEMY_MINERAL, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_MINERAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 3.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Mineral_Blue", PICKUP_ALCHEMY_MINERAL, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_MINERAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 2.5f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Mineral_Green", PICKUP_ALCHEMY_MINERAL, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_MINERAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Mineral_Yellow", PICKUP_ALCHEMY_MINERAL, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_MINERAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Mineral_Red", PICKUP_ALCHEMY_MINERAL, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_MINERAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Mineral_DR_Purple", PICKUP_ALCHEMY_MINERAL, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_MINERAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.15f, 0.15f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Mineral_DR_Blue", PICKUP_ALCHEMY_MINERAL, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_MINERAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.15f, 0.15f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Mineral_DR_Green", PICKUP_ALCHEMY_MINERAL, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_MINERAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.15f, 0.15f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Mineral_DR_Yellow", PICKUP_ALCHEMY_MINERAL, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_MINERAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.15f, 0.15f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Mineral_DR_Red", PICKUP_ALCHEMY_MINERAL, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_MINERAL, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.15f, 0.15f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Vegetable", PICKUP_ALCHEMY_VEGETABLE, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_VEGETABLE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_V_blue_berry", PICKUP_ALCHEMY_VEGETABLE, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_VEGETABLE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_V_blue_pinecone", PICKUP_ALCHEMY_VEGETABLE, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_VEGETABLE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_V_green_pear", PICKUP_ALCHEMY_VEGETABLE, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_VEGETABLE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_V_green_pinecone", PICKUP_ALCHEMY_VEGETABLE, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_VEGETABLE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_V_Purple_Berry", PICKUP_ALCHEMY_VEGETABLE, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_VEGETABLE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_V_purple_pinecone", PICKUP_ALCHEMY_VEGETABLE, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_VEGETABLE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_V_red_melon", PICKUP_ALCHEMY_VEGETABLE, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_VEGETABLE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_V_red_pinecone", PICKUP_ALCHEMY_VEGETABLE, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_VEGETABLE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_V_yellow_pinecone", PICKUP_ALCHEMY_VEGETABLE, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_VEGETABLE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_V_yellow_squash", PICKUP_ALCHEMY_VEGETABLE, kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupThrownAhead,
+      0, "feather_pickup", 0, "alchemy_pickup", AVATAR_ITEM_ALCHEMY_VEGETABLE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_Scroll", PICKUP_ALCHEMY_SCROLL, kPickupEmitter | kPickupTakenByTouch | kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      "CardAttract", "CardPickUp", 0, "alchemy_scroll_pickup", AVATAR_ITEM_SCROLLS_A, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 2.0f, 1.0f },
+    { "ALCMY_A_purple_grub", PICKUP_ALCHEMY_LIVE_ANIMAL, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupStaysMovable | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "alchemy_pickup", AVATAR_ITEM_ALCHEMY_ANIMAL, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.1f, 0.2f, 0.9f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 1.0f, 1.0f },
+    { "ALCMY_A_purple_fly", PICKUP_ALCHEMY_LIVE_ANIMAL, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupStaysMovable | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "alchemy_pickup", AVATAR_ITEM_ALCHEMY_ANIMAL, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.3f, 0.3f, 0.6f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 1.0f, 1.0f },
+    { "ALCMY_A_blue_beetle", PICKUP_ALCHEMY_LIVE_ANIMAL, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupStaysMovable | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "alchemy_pickup", AVATAR_ITEM_ALCHEMY_ANIMAL, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.25f, 0.9f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 1.0f, 1.0f },
+    { "ALCMY_A_blue_butterfly", PICKUP_ALCHEMY_LIVE_ANIMAL, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupStaysMovable | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "alchemy_pickup", AVATAR_ITEM_ALCHEMY_ANIMAL, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.45f, 0.45f, 0.6f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 1.0f, 1.0f },
+    { "ALCMY_A_green_fly", PICKUP_ALCHEMY_LIVE_ANIMAL, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupStaysMovable | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "alchemy_pickup", AVATAR_ITEM_ALCHEMY_ANIMAL, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.3f, 0.3f, 0.6f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 1.0f, 1.0f },
+    { "ALCMY_A_yellow_dragonfly", PICKUP_ALCHEMY_LIVE_ANIMAL, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupStaysMovable | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "alchemy_pickup", AVATAR_ITEM_ALCHEMY_ANIMAL, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.25f, 0.35f, 0.6f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 1.0f, 1.0f },
+    { "ALCMY_A_red_butterfly", PICKUP_ALCHEMY_LIVE_ANIMAL, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupStaysMovable | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "alchemy_pickup", AVATAR_ITEM_ALCHEMY_ANIMAL, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.45f, 0.45f, 0.6f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 1.0f, 1.0f },
+    { "ALCMY_A_dream_slug", PICKUP_ALCHEMY_LIVE_ANIMAL, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupStaysMovable | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "alchemy_pickup", AVATAR_ITEM_ALCHEMY_ANIMAL, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.25f, 0.25f, 0.8f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 1.0f, 1.0f },
+    { "ALCMY_A_dream_slugbig", PICKUP_ALCHEMY_LIVE_ANIMAL, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupStaysMovable | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "alchemy_pickup", AVATAR_ITEM_ALCHEMY_ANIMAL, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.25f, 0.25f, 0.8f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 1.0f, 1.0f },
+    { "ALCMY_A_dream_fly", PICKUP_ALCHEMY_LIVE_ANIMAL, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupStaysMovable | kPickupGroundOffset | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "alchemy_pickup", AVATAR_ITEM_ALCHEMY_ANIMAL, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 0.6f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 1.0f, 1.0f },
+    { "DreamMana", PICKUP_DREAM_MANA, kPickupEmitter | kPickupTakenByTouch | kPickupRemove | kPickupBob | kPickupShadow | kPickup_100000 | kPickupNoSplash,
+      "NMHappyBallTrail", "feather_pickup", 0, "manaball_pickup", AVATAR_ITEM_JUJU, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 0.0f, 1.0f },
+    { "MovingDreamMana", PICKUP_DREAM_MANA, kPickupEmitter | kPickupTakenByTouch | kPickupRemove | kPickupShadow | kPickup_100000 | kPickupNoSplash,
+      "NMHappyBallTrail", "feather_pickup", 0, "manaball_pickup", AVATAR_ITEM_JUJU, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 0.0f, 1.0f },
+    { "bolahead", PICKUP_BOLA_HEAD, kPickupEmitter | kPickupTakenByTouch | kPickupNeedsGround,
+      "TikiAttract", "tiki_pickup", "", "g_tiki_pu", AVATAR_ITEM_BOLA_HEAD, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 3.0f, 3.0f, 3.0f }, -1, 0.0f, 0, 0.0f, 1.0f },
+    { "headshrinker", PICKUP_HEAD_SHRINKER, kPickupMoves | kPickupRemove | kPickupStaysMovable | kPickupGroundOffset | kPickupBob | kPickupShadow | kPickupNoSplash,
+      0, "feather_pickup", "", "g_featherpu2", AVATAR_ITEM_NONE, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.5f, 1.5f, 1.5f }, -1, 0.0f, 0, 0.0f, 1.0f },
+    { "dinkygood", PICKUP_DINKY_GOOD, kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupHiddenAfterRespawn | kPickupThrownAhead,
+      "NMHappyBallTrail", "GoodPU_Get", "", "good_pickup", AVATAR_ITEM_FEATHERS, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 2.5f, 1.0f, 2.5f }, -1, 0.05f, 0, 0.0f, 1.0f },
+    { "dinkybad", PICKUP_DINKY_BAD, kPickupRemove | kPickupGroundOffset | kPickupShadow | kPickupNoSplash | kPickupHiddenAfterRespawn | kPickupThrownAhead,
+      "TikiAttract", "BadPU_Get", "", "bad_pickup", AVATAR_ITEM_FEATHERS, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 2.5f, 1.0f, 2.5f }, -1, 0.05f, 0, 0.0f, 1.0f },
+    { "riftPiece", PICKUP_RIFT_PIECE, kPickupEmitter | kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupShadow | kPickupWaitsForGo | kPickupBillboard | kPickupHolographic,
+      "RiftPieceAttract", "RiftPieceGot", "", "riftpiece_pickup", AVATAR_ITEM_RIFT_PIECE, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 3.0f, 3.0f, 3.0f }, -1, 0.0f, 0, 0.0f, 1.0f },
+    { "MiniDreamMana", PICKUP_MINI_DREAM_MANA, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupGroundOffset,
+      "NMHappyBallTrail", "feather_pickup", 0, "g_featherpu2", AVATAR_ITEM_JUJU, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 0.0f, 1.0f },
+    { "MiniSpawnFeather", PICKUP_MINI_SPAWN_FEATHER, kPickupTakenByTouch | kPickupMoves | kPickupRemove | kPickupGroundOffset,
+      "", "feather_pickup", 0, "g_featherpu2", AVATAR_ITEM_FEATHERS, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 0.0f, 1.0f },
+    { "ManaMania", PICKUP_MANA_MANIA, kPickupEmitter | kPickupTakenByTouch | kPickupRemove | kPickupBob | kPickupShadow | kPickup_100000 | kPickupNoSplash,
+      "NMHappyBallTrail", "feather_pickup", 0, "g_featherpu2", AVATAR_ITEM_MANA_MANIA, 2.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 0.0f, 10.0f },
+    { "Dragonfly", PICKUP_DRAGONFLY, kPickupEmitter | kPickupTakenByTouch | kPickupBob | kPickup_100000 | kPickupNoSplash,
+      "NMHappyBallTrail", "feather_pickup", 0, "g_featherpu2", AVATAR_ITEM_JUJU, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 3.0f, 0, 0.0f, 50.0f },
+    { "none", PICKUP_NONE, 0,
+      0, 0, 0, 0, AVATAR_ITEM_NONE, 0.0f, -1, -1,
+      kPickupSurface, 0.5f, 0.2f, 0.2f, 1.0f, { 1.0f, 1.0f, 1.0f }, -1, 0.0f, 0, 0.0f, 0.0f }
+};
+
+F32 gPickupBobCurve[kBobSamples] = { -1.0f };       // -1: not computed yet
+
+static const UnlockableId kUnlockableIds[] = {
+    { "Dinky Flea Flyer 1P", "Flea Flyer - One Player", 0 },
+    { "Extras Tak2 Opening Cinematic", "View Tak2 Opening Cinematic", 1 },
+    { "Dinky Head Shrink Showdown 1P/2P", "Balloon Head Showdown - One and Two Player", 2 },
+    { "Extras Feather Color", "Tak's Feather Color", 3 },
+    { "Dinky Vine Climb 2P", "Vine Climb - Two Player", 4 },
+    { "Dinky Character Lok", "Lok Character for Dinky Games", 5 },
+    { "Extras Increased Manna Magnet", "Increased mana magnet", 6 },
+    { "Dinky Arena 1P", "Gloomleaf Arena - One Player", 7 },
+    { "Dinky Kayak Krash Kourse 2P", "Krash Kourse - Two Player", 8 },
+    { "Extras Commercials", "View Commercials", 9 },
+    { "Dinky Catapult Chaos 2P", "Catapult Chaos - Two Player", 10 },
+    { "Extras Game Music", "Game music", 11 },
+    { "Extras New Particle Effect", "New particle effects", 12 },
+    { "Dinky Kayak Kualifier 1P", "Barrel Blitz - One Player", 13 },
+    { "Dinky Chicken Skeeball 1P/2P", "Chuckin\222 Chickens - One and Two Player", 14 },
+    { "Extras Sound Effects1", "Sound Effects Set 1", 15 },
+    { "Dinky Dart Tomb Dodgem 2P", "Dart Tomb Dodgem - Two Player", 16 },
+    { "Dinky Character JB", "JB Character for Dinky Games", 17 },
+    { "Extras Tak Suit Pictures", "Pictures of the Tak suit", 18 },
+    { "Dinky Glide Ride 1P", "Glide Ride - One Player", 19 },
+    { "Dinky Character Fauna", "Fauna Character for Dinky Games", 20 },
+    { "Dinky Tennis 2P", "Chicken Tennis - Two Player", 21 },
+    { "Extras Concept Art", "View Concept Art", 22 },
+    { "Dinky Frogger 1P/2P", "Frog Derby - One and Two Player", 23 },
+    { "Dinky Character Dead Juju", "Dead Juju Character for Dinky Games", 24 },
+    { "Extras Tak1 Game Cinematics", "View Tak1 Game Cinematic", 25 },
+    { "Dinky Snowboard Big Air 1P/2P", "Snowboard Air Time - One and Two Player", 26 },
+    { "Extras Sound Effects2", "Sound Effects Set 2", 27 },
+    { "Extras Tak1 Opening Cinematic", "View Tak1 Opening Cinematic", 28 },
+    { "Dinky Character Tlaloc", "Tlaloc Character for Dinky Games", 29 }
+};
 
 #define SPAWN_EFFECT(self, name) \
     ParticleEffect__Spawn(name, &(self)->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0)
@@ -269,17 +467,17 @@ int CPickup::Setup()
     if (kind == PICKUP_ALCHEMY_MINERAL) {
         if (Level() == LEVEL_ST2RWA || Level() == LEVEL_ST2RWB || Level() == LEVEL_ST2RWC) {
             CSimple__SetBoxSizeX(this, SizeX(this) * 4.0f);
-            CSimple__SetBoxSizeY(this, info->scale.y * SizeY(this));
+            CSimple__SetBoxSizeY(this, info->scale[1] * SizeY(this));
             CSimple__SetBoxSizeZ(this, SizeZ(this) * 4.0f);
         } else {
-            CSimple__SetBoxSizeX(this, info->scale.x * SizeX(this));
-            CSimple__SetBoxSizeY(this, info->scale.y * SizeY(this));
-            CSimple__SetBoxSizeZ(this, info->scale.z * SizeZ(this));
+            CSimple__SetBoxSizeX(this, info->scale[0] * SizeX(this));
+            CSimple__SetBoxSizeY(this, info->scale[1] * SizeY(this));
+            CSimple__SetBoxSizeZ(this, info->scale[2] * SizeZ(this));
         }
     } else {
-        CSimple__SetBoxSizeX(this, info->scale.x * SizeX(this));
-        CSimple__SetBoxSizeY(this, info->scale.y * SizeY(this));
-        CSimple__SetBoxSizeZ(this, info->scale.z * SizeZ(this));
+        CSimple__SetBoxSizeX(this, info->scale[0] * SizeX(this));
+        CSimple__SetBoxSizeY(this, info->scale[1] * SizeY(this));
+        CSimple__SetBoxSizeZ(this, info->scale[2] * SizeZ(this));
     }
     if (kind == PICKUP_ALCHEMY_MINERAL) CMover__SetStepUpHeight(this, 0.1f);
     if (info->flags & kPickupGroundOffset) {
@@ -297,11 +495,12 @@ int CPickup::Setup()
     lastSubmersion = 0.0f;
     if (gPickupBobCurve[0] == -1.0f) {
         float start = -kPI;
-        float step = kTwoPI * 0.005f;
         float top = 0.0f;
         int i;
         for (i = 0; i < kBobSamples; i++) {
-            float x = (float)i * step + start;
+            float x = (float)i;
+            float step = kTwoPI * 0.005f;
+            x = x * step + start;
             float height = sinf(x);
             height += sinf(x * 2.0f);
             gPickupBobCurve[i] = height;
@@ -757,8 +956,8 @@ void CPickup__SetDeathTimer(CPickup* self, float seconds)
 // Number of an unlockable by name, -1 if there is none.
 int CPickup__FindUnlockableId(CPickup* self, const char* name)
 {
-    UnlockableId* entry = kUnlockableIds;
-    UnlockableId* last = &kUnlockableIds[29];
+    const UnlockableId* entry = kUnlockableIds;
+    const UnlockableId* last = &kUnlockableIds[29];
     do {
         if (strcmp(entry->name, name) == 0) goto found;
         entry++;
@@ -791,17 +990,19 @@ void CPickup__UsePurpleFeatherModel(CPickup* self)
 // Creates a pickup of a kind at a place, 0 if that fails. It does not collide with missiles and other pickups.
 CPickup* Pickup__CreateByKind(int kind, const Vec3f& pos, int visibilitySet)
 {
-    if (!gPickupTypeNamesReady) {
+    static S32 ready = 0;                           // names is filled
+    static GP(const char) names[kPickupKinds];      // type name of each kind, 0 for none
+    if (!ready) {
         for (int i = 0; i < kPickupKinds; i++) {
             int row = Pickup__FindTypeByKind(i);
-            if (row != -1) gPickupTypeNames[i] = kPickupTable[row].name;
-            else gPickupTypeNames[i] = 0;
+            if (row != -1) names[i] = kPickupTable[row].name;
+            else names[i] = 0;
         }
-        gPickupTypeNamesReady = 1;
+        ready = 1;
     }
     if (kind < kPickupKinds) {
-        if (!gPickupTypeNames[kind]) return 0;
-        CPickup* pickup = (CPickup*)CreateFromType(gPickupTypeNames[kind], gPickupTypeNames[kind], "", "", pos, 0.0f, visibilitySet);
+        if (!names[kind]) return 0;
+        CPickup* pickup = (CPickup*)CreateFromType(names[kind], names[kind], "", "", pos, 0.0f, visibilitySet);
         pickup->excludeMask = With(With(pickup->excludeMask, kLayer00000001.v), kLayer00000020.v);
         return pickup;
     }

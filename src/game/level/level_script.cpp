@@ -106,6 +106,32 @@ void LevelScript::SaveState(char* data, int save)
     LevelScript::GetSaveSize();
 }
 
+#ifdef WHOLE_UNIT
+// Retail has only the strings and constants of this function: nothing calls it, so the linker dropped it. It showed that a
+// checkpoint was reached; how it used the numbers is a guess.
+void LevelScript__Dropped(const Vec3f& pos, unsigned time, F32* text)
+{
+    ParticleEffect__Spawn("cu_checkpoint", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    Sfx__Play3DAtPos("tiki_pickup", &pos, 0);
+    text[0] = 0.4f;
+    text[1] = 0.35f;
+    text[2] = 0.5f;
+    text[3] = 0.3f;
+    float t = (float)time;
+    t -= 54.0f;
+    t *= 1.0f / 108.0f;
+    text[4] = t;
+    text[5] = -0.15f;
+    text[6] = 0.11f;
+    text[7] = 27.0f;
+    text[8] = 118.0f;
+    text[9] = 1.25f;
+    text[10] = -0.2f;
+    text[11] = 10.0f;
+    text[12] = 195.0f;
+}
+#endif
+
 // Creates an actor of a type at a place and sets it up, 0 if that fails. modelPath is the directory of the model, or 0; the
 // script is loaded into the instance of the actor if the name is not empty. A banana tree gets its type name back as its name.
 extern "C" CSimple* Simple__CreateFromType(const char* type, const char* model, const char* modelPath, const char* script, const Vec3f& pos,

@@ -2,29 +2,23 @@
 #include "game/functions.h"
 #include "game/chain.h"
 #include "game/devices.h"
-#include "game/offset.h"
 #include "game/inline/helpers.h"
 
 extern "C" {
-extern char ZiplineChain__vtable[];             // vtable of ZiplineChain
-extern F32 gZiplinePushAngleAgainst;                // 90, a push works up to this angle on the opposite side, degrees
-extern F32 gZiplinePushAngleWith;                // 60, and on the side that it pushes to
-extern F32 gZiplinePushAcceleration;                // 100, acceleration of a push
-extern F32 gZiplineStepLength;                // 10, length that the swing is scaled to for a step
-extern F32 gZiplineRadialDamping;                // -1, damping of the velocity away from or towards the straight rope
-extern F32 gZiplineLimitDamping;                // -20, the same for the way out near the limit of the sag
-extern F32 gZiplineSwingDamping;                // -0.5, damping across the swing
-
-// Results of ZiplineChain__GetSwingVelocity, ZiplineChain__ClosestPoint and ZiplineChain__GetPoint, and whether they were used.
-extern Vec3f gZiplineSwingVelocity, gZiplineClosestPoint, gZiplinePoint;
-extern S32 gZiplineSwingVelocityUsed, gZiplineClosestPointUsed, gZiplinePointUsed;
-
 U32 CreateEmitter_ZiplineChain(const char* name, Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int KillEmitter_ZiplineChain(U32 emitter) asm("ParticleEmitter__Kill");
 // Ordinary calls: the compiler reorders those to the functions it knows.
 float CallCos(float) asm("cosf");
 float CallSin(float) asm("sinf");
 }
+
+F32 gZiplinePushAngleAgainst = 90.0f;       // a push works up to this angle on the opposite side, degrees
+F32 gZiplinePushAngleWith = 60.0f;          // and on the side that it pushes to
+F32 gZiplinePushAcceleration = 100.0f;
+F32 gZiplineStepLength = 10.0f;             // length that the swing is scaled to for a step
+F32 gZiplineRadialDamping = -1.0f;          // damping of the velocity away from or towards the straight rope
+F32 gZiplineLimitDamping = -20.0f;          // the same for the way out near the limit of the sag
+F32 gZiplineSwingDamping = -0.5f;           // damping across the swing
 
 static inline float Fabs(float x) { return __builtin_fabs(x); }
 static inline ChainLink* Link(ZiplineChain* self, int i) { return &self->links[i]; }
@@ -48,16 +42,10 @@ static inline Vec2f Project(const Vec2f& d, const Vec2f& axis) { return axis * a
 // Angle of a swing, 0 straight down.
 static inline float SwingAngle(const Vec2f& v) { return Atan2(v.x, -v.y); }
 
-extern "C" {
-// Constructor.
-ZiplineChain* ZiplineChain__ctor(ZiplineChain* self)
+ZiplineChain::ZiplineChain()
 {
-    BoneChain* base = (BoneChain*)BoneChain__ctor(self);
-    self->rest = 0;
-    OFF(void*, self, 0x34) = ZiplineChain__vtable;
-    ZiplineChain__OnConstructed((ZiplineChain*)base);
-    return self;
-}
+    rest = 0;
+    ZiplineChain__OnConstructed();
 }
 
 ZiplineChain::~ZiplineChain()
@@ -68,7 +56,7 @@ ZiplineChain::~ZiplineChain()
 }
 
 extern "C" {
-void ZiplineChain__OnConstructed(ZiplineChain*) {}
+void ZiplineChain__OnConstructed() {}
 
 void ZiplineChain__OnDestroyed() {}
 }
@@ -245,16 +233,16 @@ int ZiplineChain__LoadAtEnd(ZiplineChain* self)
 // A tenth of the velocity of the swing, in the world: what the load keeps when it lets go.
 Vec3f* ZiplineChain__GetSwingVelocity(ZiplineChain* self)
 {
-    if (!gZiplineSwingVelocityUsed) gZiplineSwingVelocityUsed = 1;
+    static Vec3f velocity;
     const Vec2f& vel = self->swing.vel;
     float x = vel.x;
     x *= cosf(self->yaw);
     float y = vel.y;
     float z = vel.x;
     z *= -sinf(self->yaw);
-    gZiplineSwingVelocity.Set(x, y, z);
-    gZiplineSwingVelocity *= 0.1f;
-    return &gZiplineSwingVelocity;
+    velocity.Set(x, y, z);
+    velocity *= 0.1f;
+    return &velocity;
 }
 
 // Place of the load.
@@ -263,9 +251,9 @@ Vec3f* ZiplineChain__GetLoadPoint(ZiplineChain* self) { return ZiplineChain__Get
 // The point nearest to another one on the straight line through the ends of the rope.
 Vec3f* ZiplineChain__ClosestPoint(ZiplineChain* self, const Vec3f* point)
 {
-    if (!gZiplineClosestPointUsed) gZiplineClosestPointUsed = 1;
-    gZiplineClosestPoint = ClosestOnLine_ZiplineChain(self->line.a, self->line.b, *point);
-    return &gZiplineClosestPoint;
+    static Vec3f nearest;
+    nearest = ClosestOnLine_ZiplineChain(self->line.a, self->line.b, *point);
+    return &nearest;
 }
 
 // Point of the hanging rope at t, 0 to 1.
@@ -284,11 +272,16 @@ Vec3f* ZiplineChain__GetPoint(ZiplineChain* self, float t)
         t -= (float)i / (float)self->count;
         t *= (float)self->count;
     }
-    if (!gZiplinePointUsed) gZiplinePointUsed = 1;
-    if (t == 0.0f) gZiplinePoint = self->Pos(i);
-    else gZiplinePoint = self->Pos(i) + (self->Pos(i + 1) - self->Pos(i)) * t;
-    return &gZiplinePoint;
+    static Vec3f result;
+    if (t == 0.0f) result = self->Pos(i);
+    else result = self->Pos(i) + (self->Pos(i + 1) - self->Pos(i)) * t;
+    return &result;
 }
+
+#ifdef WHOLE_UNIT
+// Retail has only the constant of this function: nothing calls it, so the linker dropped it. What it did is a guess.
+float ZiplineChain__Dropped(ZiplineChain* self, int i) { return (float)i / (float)self->count; }
+#endif
 
 // The player pushes to swing, x is the stick. A push that works against a fast swing far out stalls until the stick is
 // back in the middle.
