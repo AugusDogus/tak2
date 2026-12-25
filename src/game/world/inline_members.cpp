@@ -151,16 +151,14 @@ extern "C" void CSplashMgr__dtor(CSplashMgr* self, int flags)
 
 // ---- Collision queries ----
 
+// The four in extern "C" would as members put the vtables into the part.
 CQueryObb::~CQueryObb() {}
-CQuerySphere::~CQuerySphere() {}
+extern "C" int CQueryObb__GetBounds(CQueryObb* self, StageVolume* out) { return SetRect(out, self->box); }
+extern "C" const char* CQueryObb__GetTypeName(CQueryObb* self) { return "Obb"; }
 
-extern "C" {
-// As members they would put the vtables into the part.
-int CQueryObb__GetBounds(CQueryObb* self, StageVolume* out) { return SetRect(out, self->box); }
-const char* CQueryObb__GetTypeName(CQueryObb* self) { return "Obb"; }
-int CQuerySphere__GetBounds(CQuerySphere* self, StageVolume* out) { return SetBox(out, self->sphere); }
-const char* CQuerySphere__GetTypeName(CQuerySphere* self) { return "Sphere"; }
-}
+CQuerySphere::~CQuerySphere() {}
+extern "C" int CQuerySphere__GetBounds(CQuerySphere* self, StageVolume* out) { return SetBox(out, self->sphere); }
+extern "C" const char* CQuerySphere__GetTypeName(CQuerySphere* self) { return "Sphere"; }
 
 // ---- Save game ----
 
