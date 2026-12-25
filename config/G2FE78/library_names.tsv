@@ -188,10 +188,7 @@ eh_context_initialize	fn_80196D5C
 eh_context_static	fn_80196D90
 PPCMthid0	fn_80196E14
 PPCSync	fn_80196E34
-__OSDBIntegrator	__OSDBINTSTART
 __OSDBJump	fn_80197820
-__OSSetExceptionHandler	__OSDBJUMPEND
-OSExceptionVector	__OSEVStart
 __OSGetDIConfig	fn_8019799C
 OSSetPeriodicAlarm	fn_80197CFC
 DCStoreRangeNoSync	fn_80198560
@@ -1016,3 +1013,5 @@ rgb_layout	lbl_803BE194
 XmlParse	fn_803443CC
 XmlFree	fn_80344718
 __OSFpscrEnableBits	lbl_80405480
+_ctors	lbl_803A9858
+__OSRebootParams	lbl_803D12D0

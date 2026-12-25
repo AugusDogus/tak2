@@ -13128,6 +13128,38 @@ dolphin/ai/ai.c:
 	.bss        start:0x803D33F0 end:0x803D3420
 	.sdata      start:0x804055A0 end:0x804055A8
 	.sbss       start:0x80405EB0 end:0x80405F00
+dolphin/os/OS.c:
+	.text       start:0x80196F10 end:0x801979DC
+	.data       start:0x803A4158 end:0x803A4350
+	.bss        start:0x803D1280 end:0x803D12F0
+	.sdata      start:0x80405468 end:0x80405478
+	.sbss       start:0x80405C60 end:0x80405C98
+
+dolphin/os/OSAlarm.c:
+	.text       start:0x801979DC end:0x801981B4
+	.data       start:0x803A4350 end:0x803A4548
+	.sbss       start:0x80405C98 end:0x80405CA0
+
+dolphin/os/OSArena.c:
+	.text       start:0x801981B4 end:0x80198200
+	.sdata      start:0x80405478 end:0x80405480
+	.sbss       start:0x80405CA0 end:0x80405CA8
+
+dolphin/os/OSAudioSystem.c:
+	.text       start:0x80198200 end:0x80198494
+	.data       start:0x803A4548 end:0x803A45C8
+
+dolphin/os/OSCache.c:
+	.text       start:0x80198494 end:0x801988F8
+	.data       start:0x803A45C8 end:0x803A47F8
+
+dolphin/os/OSContext.c:
+	.text       start:0x801988F8 end:0x80199198
+	.data       start:0x803A47F8 end:0x803A49D0
+
+dolphin/os/__ppc_eabi_init.c:
+	.init       start:0x80003468 end:0x8000348C
+	.text       start:0x8019DC74 end:0x8019DD28
 
 game/fn_801AA348.cpp:
 	.text       start:0x801AA348 end:0x801AA34C
