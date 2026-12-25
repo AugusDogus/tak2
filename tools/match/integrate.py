@@ -3,6 +3,8 @@
 
     integrate.py fn_X[=candidate.cpp] ...      (cwd = repo root)
 
+A function without a unit gets one: a split, an entry in configure.py and its source file.
+A unit that configure.py calls Matching but that has no split was never linked; it gets one too.
 Each function must pass strict.py. The DOL is then linked once; if its hash is wrong, the
 first difference names the unit to drop, and the rest is linked again. Without a candidate
 path, the source already in src/game is promoted as it is. On failure every file is restored.
@@ -15,13 +17,14 @@ import struct
 import subprocess
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 VERSION = "G2FE78"
 CONFIGURE = Path("configure.py")
 SYMBOLS = Path("config") / VERSION / "symbols.txt"
 RETAIL = Path("orig") / VERSION / "sys" / "main.dol"
 BUILT = Path("build") / VERSION / "main.dol"
+SPLITS = Path("config") / VERSION / "splits.txt"
 JOBS = 8
 
 
@@ -87,13 +90,45 @@ def first_difference(names: List[str]) -> Optional[str]:
     return f"fn_{starts[at]:08X}"
 
 
-def promote(candidates: Dict[str, Path], originals: Dict[Path, str]) -> List[str]:
+def read_file(path: Path) -> Optional[str]:
+    return path.read_text() if path.exists() else None
+
+
+def write_files(wanted: Dict[Path, Optional[str]]) -> None:
+    for path, text in wanted.items():
+        if text is None:
+            path.unlink(missing_ok=True)
+        elif read_file(path) != text:
+            path.write_text(text)
+
+
+def add_unit(configure: str, splits: str, name: str) -> Tuple[str, str]:
+    """Register a Matching unit: its split, and its place in configure.py unless it has one."""
+    size = re.search(rf"(?m)^{name} = \.text:.*size:0x([0-9A-F]+)", SYMBOLS.read_text())
+    if size is None:
+        raise BuildFailed(f"{name} has no size in symbols.txt")
+    start = int(name[3:], 16)
+    entry = f'            Object(Matching, "game/{name}.cpp"),\n'
+    for found in [] if entry in configure else re.finditer(r'(?m)^            Object\(\w+, "game/fn_([0-9A-F]{8})\.cpp".*\n', configure):
+        if int(found[1], 16) > start:
+            configure = configure[: found.start()] + entry + configure[found.start():]
+            break
+    else:
+        if entry not in configure:
+            raise BuildFailed(f"found no place for {name} in configure.py")
+    splits = splits.rstrip("\n") + f"\n\ngame/{name}.cpp:\n\t.text       start:0x{start:08X} end:0x{start + int(size[1], 16):08X}\n"
+    return configure, splits
+
+
+def promote(candidates: Dict[str, Path], originals: Dict[Path, Optional[str]]) -> List[str]:
     with concurrent.futures.ThreadPoolExecutor(JOBS) as pool:
         errors = dict(zip(candidates, pool.map(lambda name: strict_error(name, candidates[name]), candidates)))
     accepted = {}
     for name, path in candidates.items():
-        if f'Object(Equivalent, "game/{name}.cpp")' not in originals[CONFIGURE]:
-            errors[name] = "not an Equivalent unit in configure.py"
+        entry = re.search(rf'Object\((\w+), "game/{name}\.cpp"', originals[CONFIGURE])
+        linked = f"\ngame/{name}.cpp:\n" in (originals[SPLITS] or "")
+        if entry is not None and entry[1] != "Equivalent" and linked:
+            errors[name] = f"already a linked {entry[1]} unit"
         if errors[name] is None:
             accepted[name] = path.read_text()
         else:
@@ -102,11 +137,12 @@ def promote(candidates: Dict[str, Path], originals: Dict[Path, str]) -> List[str
         wanted = dict(originals)
         for name, source in accepted.items():
             wanted[unit_path(name)] = source
-            wanted[CONFIGURE] = wanted[CONFIGURE].replace(
-                f'Object(Equivalent, "game/{name}.cpp")', f'Object(Matching, "game/{name}.cpp")')
-        for path, text in wanted.items():
-            if path.read_text() != text:
-                path.write_text(text)
+            old, new = f'Object(Equivalent, "game/{name}.cpp")', f'Object(Matching, "game/{name}.cpp")'
+            if old in wanted[CONFIGURE]:
+                wanted[CONFIGURE] = wanted[CONFIGURE].replace(old, new)
+            else:
+                wanted[CONFIGURE], wanted[SPLITS] = add_unit(wanted[CONFIGURE], wanted[SPLITS], name)
+        write_files(wanted)
         bad = build() or oversized(list(accepted)) or first_difference(list(accepted))
         if bad is None:
             return list(accepted)
@@ -122,12 +158,11 @@ def main() -> int:
     for argument in sys.argv[1:]:
         name, _, path = argument.partition("=")
         candidates[name] = Path(path) if path else unit_path(name)
-    originals = {path: path.read_text() for path in (CONFIGURE, *map(unit_path, candidates))}
+    originals = {path: read_file(path) for path in (CONFIGURE, SPLITS, *map(unit_path, candidates))}
     try:
         promoted = promote(candidates, originals)
     except BaseException as error:
-        for path, text in originals.items():
-            path.write_text(text)
+        write_files(originals)
         if not isinstance(error, BuildFailed):
             raise
         print(f"integrate: every file was restored: {error}", file=sys.stderr)
