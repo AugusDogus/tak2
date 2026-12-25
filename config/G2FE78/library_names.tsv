@@ -948,3 +948,16 @@ __AXFXAlloc	lbl_80405A50
 __AXFXFree	lbl_80405A54
 __AXClMode	lbl_804061D0
 __OSCurrHeap	lbl_80405B38
+profile	lbl_803D33F0
+__AIVersion	lbl_804055A0
+__ai_src_time_end	lbl_80405EF0
+__ai_src_time_start	lbl_80405EF8
+__ARVersion	lbl_80405A30
+__ARQVersion	lbl_80405A38
+__DSPVersion	lbl_80405A58
+__DSP_rude_task_pending	lbl_8040627C
+__DSP_rude_task	lbl_80406280
+__DSP_tmp_task	lbl_80406284
+__DSP_last_task	lbl_80406288
+__DSP_first_task	lbl_8040628C
+__DSP_curr_task	lbl_80406290
