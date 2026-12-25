@@ -496,11 +496,7 @@ void AvatarModeRoam__StepWithGround(AvatarModeRoam* self, Vec3f* pos, Vec3f* gro
 }
 
 static inline void SetZero(Vec3f& v) { v.Set(0.0f, 0.0f, 0.0f); }
-// The class test with accessors: they decide the order in which the class id is loaded.
-static inline U32 Mask(const TypeId* id) { return id->mask; }
-static inline U32 Type(const CStageEntity* e) { return e->type.value; }
-static inline bool IsStatic(const CStageEntity* e, const TypeId* id) { return (Type(e) & id->mask) == id->value; }
-static inline bool IsKind(const CStageEntity* e, const TypeId* id) { return (e->type.value & Mask(id)) == id->value; }
+static inline bool IsKind(const CStageEntity* e, const TypeId* id) { return (e->type.value & id->mask) == id->value; }
 
 // A ray hit that is copied without the entity and the contact. Fill is RayHit::Fill in the form that the loop below needs.
 struct GroundHit : RayHit {
@@ -546,7 +542,7 @@ struct GroundHit : RayHit {
         case kPairRayObb:
             pos = ((RayObbPair*)p)->pos;
             normal = ((RayObbPair*)p)->normal;
-            if (IsStatic(entity, kClass_Static)) {
+            if (IsKind(entity, kClass_Static)) {
                 StaticBox* s = (StaticBox*)(ObbShape*)((RayObbPair*)p)->box;
                 actor = 0;
                 material = s->material;
