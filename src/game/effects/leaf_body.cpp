@@ -24,7 +24,7 @@ void Leaf__ResetMotion(LeafMotion* self)
 
 // The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
 // constants. The constants are retail's, the code is a guess.
-// Kinds of leaves, by the size of a leaf
+// These two probably set up a kind of leaves by the size of a leaf.
 void Leaf__Dropped1(LeafType* self, float size) { self->height = size * 0.5f; }
 
 void Leaf__Dropped2(LeafType* self, float width)
@@ -37,7 +37,7 @@ void Leaf__Dropped2(LeafType* self, float width)
     self->mass = size * size * size * 8.0f;
 }
 
-// Inertia of a cube
+// The inertia of a cube.
 void Leaf__Dropped3(LeafType* self, float size)
 {
     self->invMass = 1.0f / self->mass;
@@ -81,6 +81,7 @@ void Leaf__Move(Leaf* self, float dt)
     }
 }
 
+// A guess, see Leaf__Dropped1.
 void Leaf__Dropped5(Leaf* self)
 {
     self->motion.velocity.Zero();
@@ -112,6 +113,7 @@ void Leaf__Integrate(Leaf* self, float dt)
     self->motion.spin = self->motion.angularMomentum * self->motion.worldInvInertia;
 }
 
+// These two are guesses as well, see Leaf__Dropped1.
 float Leaf__Dropped6(const Vec3f* v)
 {
     float lengthSq = LenSq(*v);

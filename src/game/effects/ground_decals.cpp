@@ -37,17 +37,12 @@ extern "C" void GroundDecalSet__AddOnGround(GroundDecalSet* self, const Vec3f* p
 
 // The functions named Dropped stand for functions that retail does not have: its linker dropped what nothing calls, but kept their
 // constants. The constants are retail's, the code is a guess.
-// Puts a decal halfway between two points, turned along the way from one to the other.
 extern "C" void GroundDecalSet__Dropped1(GroundDecalSet* self, const Vec3f* from, const Vec3f* to)
 {
     Vec3f heading = *to - *from;
     heading.y = 0.0f;
     Vec3f middle = (*from + *to) * 0.5f;
-    Vec3f normal;
-    middle.y = GroundDecalSet__FindGround(self, &middle, &normal) + self->groundOffset;
-    Vec3f right(Cross(normal, heading));
-    Vec3f forward(Cross(right, normal));
-    GroundDecalSet__AddDecal(self, &middle, &right, &normal, &forward);
+    GroundDecalSet__AddDecal(self, &middle, &heading, &kUpVector, &heading);
 }
 
 // Fades out the oldest decals above maxDecals, and those that have expired. The camera is not used.
@@ -205,13 +200,8 @@ extern "C" int GroundDecalMgr__LoadDecalModel(GroundDecalMgr* self, LoadContext*
     return models.count - 1;
 }
 
-extern "C" int GroundDecalMgr__Dropped1(GroundDecalMgr* self, LoadContext* files, const char* name)
-{
-    char file[0x80];
-    strcpy(file, name);
-    strcat(file, ".ALO");
-    return GroundDecalMgr__LoadDecalModel(self, files, file);
-}
+// A guess, see GroundDecalSet__Dropped1.
+extern "C" void GroundDecalMgr__Dropped1(char* file) { strcat(file, ".ALO"); }
 
 extern "C" GroundDecalSet* GroundDecalMgr__CreateSet(GroundDecalMgr* self, int model, int flags)
 {

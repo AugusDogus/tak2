@@ -272,15 +272,8 @@ extern "C" void WindMgr__ApplyForces(Vec3f* pos, Vec3f* vel, int mask)
     }
 }
 
-// Dropped by the linker of the original, which kept its constants. The code is a guess.
-extern "C" unsigned WindMgr__Dropped1(const Vec3f* pos, const Vec3f* vel, float lifetime, U16 group)
-{
-    WindGust* force = (WindGust*)WindMgr__AllocEntry(group);
-    if (!force) return 0;
-    force->localPos = *pos;
-    if (vel->x != 0.0f || vel->y != 0.0f || vel->z != 0.0f) force->effects |= kForce_Moves;
-    return force->id;
-}
+// Dropped by the linker of the original, which kept its constant. The code is a guess: probably the function that makes a point force.
+extern "C" void WindMgr__Dropped1(PointForce* force) { force->lifetime = 0.0f; }
 
 // Makes a global wind, whose strength swings between `min` and `max` if sinAngleInc is not 0. Returns its id, or 0.
 extern "C" unsigned GlobalWind__Spawn(const Vec3f* dir, float strength, float sinAngle, float sinAngleInc, float min, float max,
@@ -354,34 +347,11 @@ extern "C" unsigned WindGust__Create(const Vec3f* pos, const Vec3f* vel, const V
     return force->id;
 }
 
-// These were dropped by the linker of the original, which kept their constants. The code is a guess.
-extern "C" unsigned WindMgr__Dropped2(const Vec3f* pos, float damping, U16 group)
-{
-    VortexWind* force = (VortexWind*)WindMgr__AllocEntry(group);
-    if (!force) return 0;
-    force->type = kForceField;
-    force->localPos = *pos;
-    if (damping != 0.0f) force->effects = kVortex_Fades;
-    return force->id;
-}
-extern "C" unsigned WindMgr__Dropped3(const Vec3f* pos, float damping, U16 group)
-{
-    VortexWind* force = (VortexWind*)WindMgr__AllocEntry(group);
-    if (!force) return 0;
-    force->type = kForceRipple;
-    force->localPos = *pos;
-    if (damping != 0.0f) force->effects = kVortex_Fades;
-    return force->id;
-}
-extern "C" unsigned WindMgr__Dropped4(const Vec3f* pos, float damping, U16 group)
-{
-    VortexWind* force = (VortexWind*)WindMgr__AllocEntry(group);
-    if (!force) return 0;
-    force->type = kForcePointMultiplier;
-    force->localPos = *pos;
-    if (damping != 0.0f) force->effects = kVortex_Fades;
-    return force->id;
-}
+// These were dropped by the linker of the original, which kept a constant of each. The code is a guess: probably the functions
+// that make the other kinds of force.
+extern "C" void WindMgr__Dropped2(ForceField* force) { force->lifetime = 0.0f; }
+extern "C" void WindMgr__Dropped3(RippleForce* force) { force->lifetime = 0.0f; }
+extern "C" void WindMgr__Dropped4(PointMultiplier* force) { force->lifetime = 0.0f; }
 
 // Sets the velocity of the global wind for its present angle.
 extern "C" void Wind__EvaluateGustStrength(WindSwing* wind)

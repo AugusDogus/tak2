@@ -28,10 +28,11 @@ extern GP(char) kNapalmTouchEffects[2];     // effect of a blob that is touched 
 GP(char) kNapalmLandEffects[2] = { "NMHappyBallTrail", "NMHappyBallTrail" };
 GP(char) kNapalmTouchEffects[2] = { "NMHappyBallTrail", "NMHappyBallTrail" };
 
-// Makes a blob. Nothing calls this, so it is not in retail: its linker dropped it but kept the constants. The code is a guess.
+// Dropped by the linker of the original, which kept its constants and its static. The code is a guess: probably the function that
+// makes a blob. Only the dropped functions CMissile__Dropped1 and 2 call it.
 extern "C" void NapalmBlob__Dropped(NapalmBlob* self, NapalmManager* mgr, const Vec3f* pos, const Vec3f* vel, int kind)
 {
-    static S32 numMade[2];      // retail has 8 bytes of a static that no code uses
+    static S32 numMade[2];
     numMade[kind]++;
     self->mgr = mgr;
     self->kind = kind;
@@ -40,9 +41,7 @@ extern "C" void NapalmBlob__Dropped(NapalmBlob* self, NapalmManager* mgr, const 
     self->pos = *pos;
     self->vel = *vel;
     self->scale.Set(1.0f, 1.0f, 1.0f);
-    self->sizeSpeed = 0.0f;
     self->fuse = 0.0f;
-    self->lifetime = 0.0f;
     self->size = RandRange(&gRandomSeed, 0.8f, 1.2f);
     self->pulseAngle = -1.0f;
     self->flyTime = 2.5f;
