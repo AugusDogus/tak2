@@ -792,7 +792,7 @@ public:
     EventFunctor<AvatarInteractState> onStumbleToTarget; // 0xD8
     S16 animation;                      // 0xE8
     char unk_EA[0x2];
-    S32 savedCameraMode;                // 0xEC
+    S32 savedCameraMode;                // 0xEC, this and the next one are never read
     F32 savedHeading;                   // 0xF0
     S32 step;                           // 0xF4, AvatarInteractStep, the move that runs
     S32 active;                         // 0xF8
@@ -1255,8 +1255,8 @@ public:
     S32 shakingTree;                    // 0x1A8
     GP(CActor) tree;                    // 0x1AC, in reach, can be pushed over or shaken
     GP(CActor) pushedTree;              // 0x1B0, the last one that was pushed over
-    S32 stepOnGround;                   // 0x1B4, at the start of the step
-    S32 stepSurface;                    // 0x1B8
+    S32 stepOnGround;                   // 0x1B4, at the start of the step, never read
+    S32 stepSurface;                    // 0x1B8, the same
     S32 wasOnGround;                    // 0x1BC, after the step before
     Vec3f normals[6];                   // 0x1C0, ring of the last ground normals
     U32 nextNormal;                     // 0x208
@@ -1345,7 +1345,7 @@ public:
     F32 unk_160;                        // 0x160, this and the next one are only saved and loaded
     F32 unk_164;
     U8 savedFootBones[4];               // 0x168, feet and toes of the avatar from before the form, put back at its end
-    S32 tonguePhase;                    // 0x16C, 1 thrown, 2 reeled in, 3 attached, 4 swing, 5 release
+    S32 tonguePhase;                    // 0x16C, 1 thrown, 2 pulls the avatar to the target, 3 into the range of the swing, 4 swing, 5 release
     Array<AvatarTonguePoint> marks;     // 0x170
     S32 locked;                         // 0x188
     S32 tongue;                         // 0x18C, swoosh handle
@@ -1528,7 +1528,7 @@ SIZE_CHECK(AvatarUpdraftChicken, 0x170);
 inline int AvatarUpdraftChicken::AllowsCameraPitch() { return 1; }
 #endif
 
-// Value and rate of a stick axis with the short flicks filtered out.
+// Flick of a stick axis that goes on after the release: its value, 0 for none, and the change per second.
 struct AvatarFlick {
     F32 value;
     F32 rate;
@@ -1550,9 +1550,9 @@ public:
     F32 timer;                          // 0x174
     S32 accepted;                       // 0x178
     F32 lean;                           // 0x17C
-    F32 hintTime;                       // 0x180
-    S32 hints;                          // 0x184
-    S32 hintShown;                      // 0x188
+    F32 hintTime;                       // 0x180, game time of the next hint
+    S32 hints;                          // 0x184, how often the throw hint was repeated
+    S32 nextHint;                       // 0x188, 0 to throw the flea, 1 to put it away
     S32 hasFlea;                        // 0x18C, the level has one
     U32 reticle;                        // 0x190, id of an Emitter
     Vec3f aimPoint;                     // 0x194
@@ -1734,7 +1734,7 @@ public:
     F32 moveYaw;                        // 0x27FC, heading of the movement, see AvatarSpeedMode
     F32 fallDrag;                       // 0x2800
     F32 timeInAir;                      // 0x2804
-    S32 dampSideways;                   // 0x2808, only a tenth of the force moves the avatar sideways; never set
+    S32 dampSideways;                   // 0x2808, only a tenth of the second half of the force counts sideways; always 0
     S32 doubleJumping;                  // 0x280C, the second jump in the air
     S32 midAirDashing;                  // 0x2810
     F32 midAirDashTime;                 // 0x2814, seconds left
@@ -1776,7 +1776,7 @@ public:
     U8 toesRightBone;                   // 0x28E1
     char unk_28E2[0x2];
     F32 stepTime;                       // 0x28E4
-    F32 smoothVerticalSpeed;            // 0x28E8, a jump starts with it
+    F32 smoothVerticalSpeed;            // 0x28E8, vel.y, smoothed on the ground; JumpLaunch and MidAirDashLaunch take it, but mostly set another speed then
     F32 lastBoostTime;                  // 0x28EC, animation time of the last speed boost of a jump
     AvatarGroundProbe probe;            // 0x28F0
     S32 lastFootprintFoot;              // 0x2958
@@ -2605,8 +2605,8 @@ public:
     F32 duckTime;                       // 0x188
     F32 attackTime;                     // 0x18C
     S32 unk_190;
-    Vec3f push;                         // 0x194
-    S32 savedCameraMode;                // 0x1A0
+    Vec3f push;                         // 0x194, only cleared
+    S32 savedCameraMode;                // 0x1A0, never put back
     S32 unk_1A4;                        // 0x1A4, 0, never read
 
     AvatarFloatKayakState(CAvatar* avatar, AvatarModeFloat* mode); // 0x801691C0

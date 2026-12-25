@@ -142,7 +142,7 @@ void AvatarRoamChicken::Jump()
     }
 }
 
-// The bones of the feet have other names in the chicken suit; End puts the old numbers back.
+// The bones of the feet are looked up again, because the model is another one. End puts the old ones back.
 void AvatarRoamChicken::Begin()
 {
     CAvatar* owner = avatar;

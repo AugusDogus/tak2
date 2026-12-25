@@ -182,7 +182,7 @@ static inline void SetGoalSpeed(AvatarModeRoam* mode, int speedMode, float speed
     mode->goalSpeed = speed;
 }
 
-// Runs the tongue: its phase, then its length and the ribbon that shows it. It is gone when it is shorter than 1 on its way back.
+// Runs the tongue: its phase, then its length and the ribbon that shows it. Unless it is on its way out, it is gone when it is shorter than 1.
 // The swing is a pendulum of the arm around the axis: angle goes from 0 to twice startAngle (the angle between the
 // arm and the vertical at the start) and back.
 void AvatarRoamFrog::AfterSteps()

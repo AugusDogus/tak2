@@ -24,7 +24,7 @@ static inline ActorInterface* Body(CActor* a) { return a->collision; }
 static inline bool IsActive(const AvatarRoamTrampoline& t) { return t.step != 0; }
 static inline void SetYaw(CAvatar* a, float yaw) { a->yaw = yaw; }
 
-// Picks the first state: on the way to a goal, on a trampoline, after a wall splat, or the walking state of the guise.
+// Picks the first state: on the way to a goal, on a trampoline, the wall splat without control, or the walking state of the guise.
 AvatarState* AvatarModeRoam::Begin()
 {
     trackFeet = 0;

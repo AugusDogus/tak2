@@ -32,7 +32,7 @@ enum FloatAnimation {
 };
 
 extern "C" {
-U8 gLastTouchedSurface = 0;             // surface type of the last accepted contact
+U8 gLastTouchedSurface = 0;             // surface type of the last accepted contact without HardSurface, never read
 F32 gLastIgnoredTouch = 0.0f;           // game time of the last ignored contact
 }
 
@@ -92,13 +92,13 @@ void AvatarModeFloat__PlayEvent(AvatarModeFloat* mode, const char* name, int ani
         strcpy(line, name);
         strcat(line, "2");
         switch (gGame->characters[mode->avatar->playerIndex]) {
-        case 4: sprintf(ownLine, "jib_%s", line); break;
-        case 2: sprintf(ownLine, "jbv_%s", line); break;
-        case 8: sprintf(ownLine, "TLA_%s", line); break;
-        case 5: sprintf(ownLine, "flo_%s", line); break;
-        case 6: sprintf(ownLine, "fau_%s", line); break;
-        case 7: sprintf(ownLine, "dju_%s", line); break;
-        case 3: sprintf(ownLine, "loc_%s", line); break;
+        case CHARACTER_JIBOLBA: sprintf(ownLine, "jib_%s", line); break;
+        case CHARACTER_JB: sprintf(ownLine, "jbv_%s", line); break;
+        case CHARACTER_TLALOC: sprintf(ownLine, "TLA_%s", line); break;
+        case CHARACTER_FLORA: sprintf(ownLine, "flo_%s", line); break;
+        case CHARACTER_FAUNA: sprintf(ownLine, "fau_%s", line); break;
+        case CHARACTER_DEADJUJU: sprintf(ownLine, "dju_%s", line); break;
+        case CHARACTER_LOK: sprintf(ownLine, "loc_%s", line); break;
         default: played = AvatarVoice__Say(&mode->avatar->voice, line, 0, volume); break;
         }
         if (!played) {
@@ -185,7 +185,8 @@ void AvatarFloatTuning__Register(AvatarFloatTuning* self, AvatarTuning* config, 
     SETTING(Float, RRWoodySpearDamage, 0.05f, 0.0f, 0.5f);
 }
 
-// Values before the settings are read. Four of them differ from the registered defaults.
+// Fixed values for the things on the river, which read no settings: CRiverFloater and CRiverRunWoody. Four of them differ from the
+// registered defaults.
 void AvatarFloatTuning__SetDefaults(AvatarFloatTuning* self)
 {
     self->GravityStrength = 14.0f;
@@ -316,7 +317,7 @@ void AvatarFloatKayakState::UpdateAppear()
     }
 }
 
-// Ends the stun at once.
+// Shows the avatar at once, awake, and protects it for 3 seconds.
 void AvatarFloatKayakState::Appear()
 {
     avatar->Hide(0);

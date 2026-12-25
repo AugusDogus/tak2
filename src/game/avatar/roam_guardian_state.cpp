@@ -19,14 +19,6 @@ enum {
     ANIM_THROW_RELEASE = 0x6A01
 };
 
-// CAvatar::heldWeapon in this state; Final__AvatarGetHeldWeapon reads it.
-enum {
-    HOLDS_NOTHING = -1,
-    HOLDS_FIREBALL_B = 3,
-    HOLDS_FIREBALL_C = 4,
-    HOLDS_FIREBALL_D = 5
-};
-
 static inline int GuardianAnimation(CAvatar* avatar) { return ts_GetCurrentScript((ts_Actor*)avatar->ts, 0); }
 
 // B or X released, also called when the time of the catch is over: ends the catch.
@@ -74,7 +66,7 @@ void AvatarRoamGuardian::Begin()
     AttachedCamera__SetOffset(attached, &Vec3f(0.0f, 3.5f, -4.0f).Ref());
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     savedWeapon = avatar->heldWeapon;
-    avatar->heldWeapon = HOLDS_NOTHING;
+    avatar->heldWeapon = AVATAR_HOLDS_NOTHING;
     leftBlocked = 0;
     rightBlocked = 0;
     catching = 0;
@@ -124,7 +116,7 @@ void AvatarRoamGuardian::End()
     avatar->rightFootBone = savedFootBones[1];
     avatar->leftFootBone = savedFootBones[0];
     SetToes(mode, savedToeBones[0], savedToeBones[1]);
-    avatar->heldWeapon = 0;
+    avatar->heldWeapon = AVATAR_HOLDS_THWARK;
     CCameraMgr* camera = avatar->camera;
     camera->SetMode(savedCameraMode);
     if (savedCameraMode == kFollowCam) FollowCamera__Reset((FollowCamera*)(Camera*)camera->stack.cur);
@@ -140,7 +132,7 @@ void AvatarRoamGuardian__DropFireball(AvatarRoamGuardian* self)
         self->fireEmitter = 0;
     }
     self->fireball = -1;
-    self->avatar->heldWeapon = HOLDS_NOTHING;
+    self->avatar->heldWeapon = AVATAR_HOLDS_NOTHING;
     if (self->fireSound) {
         if (Sound__IsHandlePlaying(self->fireSound)) Sound__StopHandle((S32*)&self->fireSound);
         Sound__ReleaseHandle((S32*)&self->fireSound);
@@ -190,6 +182,7 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
         AvatarRoamGuardian__DropFireball(this);
         return 0;
     case kWeaponShot58:
+        // Its damage is negative in the weapon table, so this hurts.
         CAvatar__AdjustHealth(avatar, damage);
         return 1;
     case kWeaponFireballA:
@@ -203,7 +196,7 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
             fireball = kWeaponFireballB;
             holding = 1;
             hand = kPartHandRight;
-            avatar->heldWeapon = HOLDS_FIREBALL_B;
+            avatar->heldWeapon = AVATAR_HOLDS_FIREBALL_B;
             AvatarRoamGuardian__CreateLight(this);
         } else if (fireball == kWeaponFireballB) {
             AvatarRoamGuardian__DropFireball(this);
@@ -211,7 +204,7 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
             fireball = kWeaponFireballC;
             holding = 1;
             hand = kPartHandRight;
-            avatar->heldWeapon = HOLDS_FIREBALL_C;
+            avatar->heldWeapon = AVATAR_HOLDS_FIREBALL_C;
             AvatarRoamGuardian__CreateLight(this);
         } else if (fireball == kWeaponFireballC) {
             AvatarRoamGuardian__DropFireball(this);
@@ -219,7 +212,7 @@ int AvatarRoamGuardian::OnHit(int pos, int dir, int kind, int a, float speed, fl
             fireball = kWeaponFireballD;
             holding = 1;
             hand = kPartHandRight;
-            avatar->heldWeapon = HOLDS_FIREBALL_D;
+            avatar->heldWeapon = AVATAR_HOLDS_FIREBALL_D;
             Sfx__Play3DDefault("guardian_orange_loop", avatar, &fireSound);
             AvatarRoamGuardian__CreateLight(this);
         }

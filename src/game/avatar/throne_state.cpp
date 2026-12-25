@@ -41,8 +41,8 @@ void AvatarThroneState::FollowSupport()
     if (mode->mount) {
         CActor__SetFrameFraction(avatar, 0, Throne(this)->leanBack);
         CActor__SetFrameFraction1(avatar, Throne(this)->lean);
-        CAvatar__GetMount(mode)->GetSeatPosition(&avatar->pos);
-        CAvatar__GetMount(mode)->GetSeatRotation(&avatar->rot);
+        AvatarModeMount__GetMover(mode)->GetSeatPosition(&avatar->pos);
+        AvatarModeMount__GetMover(mode)->GetSeatRotation(&avatar->rot);
         avatar->vel = Throne(this)->riderVelocity;
         avatar->angVel = Throne(this)->angVel;
         Vec3f dir = Throne(this)->moveVelocity;
@@ -62,7 +62,7 @@ void AvatarThroneState::Begin()
     CProtagonist__AttachTo(avatar, (CProtagonist*)mode->mount);
     CNutcracker* throne = Throne(this);
     CNutcracker__StartRide(throne, CAvatar__GetControllerMap(avatar));
-    CAvatar__GetMount(mode)->rider = (CMover*)(CActor*)avatar;
+    AvatarModeMount__GetMover(mode)->rider = (CMover*)(CActor*)avatar;
     CameraStack* cameras = &avatar->camera->stack;
     savedCameraDistance = ((FollowCamera*)CameraStack__Find(cameras, kFollowCam))->defaultDistance;
     UserCamera* camera = (UserCamera*)CameraStack__Find(cameras, kUserCam);
@@ -84,8 +84,8 @@ void AvatarThroneState::End()
 void AvatarThroneState::Step(F32 dt)
 {
     if (mode->mount) {
-        CAvatar__GetMount(mode)->GetSeatPosition(&avatar->pos);
-        CAvatar__GetMount(mode)->GetSeatRotation(&avatar->rot);
+        AvatarModeMount__GetMover(mode)->GetSeatPosition(&avatar->pos);
+        AvatarModeMount__GetMover(mode)->GetSeatRotation(&avatar->rot);
         avatar->vel = Throne(this)->moveVelocity;
         avatar->angVel = Throne(this)->angVel;
         Vec3f dir = Throne(this)->moveVelocity;
@@ -127,7 +127,7 @@ void AvatarThroneState::GetOff()
 }
 
 // What the avatar does not collide with: its throne.
-ActorInterface* AvatarThroneState::GetIgnoredInterface() { return CAvatar__GetMount(mode); }
+ActorInterface* AvatarThroneState::GetIgnoredInterface() { return AvatarModeMount__GetMover(mode); }
 
 // The method of throneValue: the value stays as it was set.
 void AvatarThroneState::ComputeThroneValue() { throneValue.valid = 1; }

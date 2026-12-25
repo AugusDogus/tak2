@@ -864,7 +864,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         break;
     case 0x12B:                         // leaves the boar with a jump to the point that the sender names
         if (mode == AVATAR_MODE_MOUNT) {
-            CSimple* mounted = CAvatar__GetMount((AvatarModeMount*)(AvatarMode*)modes[AVATAR_MODE_MOUNT]);
+            CSimple* mounted = AvatarModeMount__GetMover((AvatarModeMount*)(AvatarMode*)modes[AVATAR_MODE_MOUNT]);
             if (mounted && mounted->actorType == ACTOR_BOAR) {
                 state->HandleEvent(EVENT_TO_AVATARS | EVENT_DISMOUNT, data, sender);
                 int owned;

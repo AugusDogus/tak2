@@ -39,7 +39,7 @@ enum FleaStep {
 // Event numbers of the flea (descriptive names).
 enum FleaEvent {
     FLEA_EVENT_DONE = 0x00E,
-    FLEA_EVENT_LAUNCHED = 0x0B2,    // to everyone, data: the flea
+    FLEA_EVENT_LAUNCHED = 0x0B2,    // to all actors, data: the flea
     FLEA_EVENT_THROWN = 0x0B3,
     FLEA_EVENT_HIT = 0x0B4,
     FLEA_EVENT_MISSED = 0x0B5,
@@ -137,7 +137,7 @@ void AvatarRoamFlea::Begin()
     HintTable__Clear(&gGame->hints);
     ShowHint(HINT_FLEA_THROW, 3.0f);
     hintTime = gTime.prevTime + 15.0f;
-    hintShown = 0;
+    nextHint = 0;
     hints = 0;
     float yaw = Atan2(-avatar->camera->rot.m[6], -avatar->camera->rot.m[8]);
     Vec3f& dir = startDirection;
@@ -147,7 +147,7 @@ void AvatarRoamFlea::Begin()
     avatar->vel.Zero();
     avatar->angVel.Zero();
     CAvatar__StartAnimation(avatar, ANIM_AVATAR_FLEA_AIM, 0, 0, 0, 1);
-    mode->yawMode = 4;
+    mode->yawMode = AVATAR_YAW_NO_RATE;
     avatar->yaw = yaw;
     avatar->rot.SetRotY(avatar->yaw);
     flea->pos = avatar->CActor::pos;
@@ -218,31 +218,31 @@ void AvatarRoamFlea::Think()
             offset.Zero();
             Vec3f side = avatar->rot.Row(0);
             switch (gGame->characters[0]) {
-            case 3: // Lok
+            case CHARACTER_LOK:
                 offset = side * -0.03f;
                 SetY(offset, -0.01f);
                 break;
-            case 2: // JB
+            case CHARACTER_JB:
                 offset = side * -0.01f;
                 SetY(offset, -0.03f);
                 break;
-            case 4: // Jibolba
+            case CHARACTER_JIBOLBA:
                 ScaleBy(offset, 0.0f);
                 SetY(offset, -0.01f);
                 break;
-            case 5: // Flora
+            case CHARACTER_FLORA:
                 offset = side * 0.01f;
                 SetY(offset, -0.01f);
                 break;
-            case 6: // Fauna
+            case CHARACTER_FAUNA:
                 ScaleBy(offset, 0.0f);
                 SetY(offset, -0.01f);
                 break;
-            case 7: // Dead Juju
+            case CHARACTER_DEADJUJU:
                 offset = side * -0.11f;
                 SetY(offset, 0.04f);
                 break;
-            case 8: // Tlaloc
+            case CHARACTER_TLALOC:
                 {
                     Vec3f none;
                     none.Zero();
@@ -257,9 +257,9 @@ void AvatarRoamFlea::Think()
     }
     switch (step) {
     case FLEA_AIM:
-        // Two hints take turns. Repeating the first one does not count against its limit.
+        // The throw hint and the one for putting the flea away take turns. Repeating the first one does not count against its limit.
         if (gTime.prevTime > hintTime) {
-            if (hintShown) {
+            if (nextHint) {
                 ShowHint(HINT_FLEA_PUT_AWAY, 3.0f);
             } else {
                 Uncount(gGame->hints, HINT_FLEA_THROW);
@@ -267,7 +267,7 @@ void AvatarRoamFlea::Think()
                 const char* lines[2] = { "JIB_840", "JIB_850" };
                 if (++hints <= 4) VoiceOverDB__Play(&gVoiceOver, lines[hints & 1], 2);
             }
-            hintShown = hintShown == 1 ? 0 : 1;
+            nextHint = nextHint == 1 ? 0 : 1;
             hintTime = gTime.prevTime + 10.0f;
         }
         break;
@@ -478,7 +478,8 @@ void AvatarRoamFlea::LetGo()
     ShowHint(HINT_NONE, 0.0f);
 }
 
-// Turns the shown angle to the wanted one by step; it is never more than 5 degrees behind. d is a local that both uses share.
+// Keeps the shown angle at most 5 degrees behind the wanted one. Within that it moves away from the wanted angle by step, not
+// towards it, which looks like a mistake of the original. d is a local that both uses share.
 #define FOLLOW_ANGLE(d, shown, wanted, step)                                    \
     {                                                                           \
         d = WrapPi(shown - wanted);                                             \
@@ -516,8 +517,8 @@ void AvatarRoamFlea::OnStick(float x, float y)
             this->lean = Min(this->lean, lean);
         }
         CActor__SetFrameFraction(flea, 1, this->lean);
-        AvatarRoamFlea__FilterFlick(this, &x, &flickX.value, &flickX.rate, stickX);
-        AvatarRoamFlea__FilterFlick(this, &y, &flickY.value, &flickY.rate, stickY);
+        AvatarRoamFlea__HoldFlick(this, &x, &flickX.value, &flickX.rate, stickX);
+        AvatarRoamFlea__HoldFlick(this, &y, &flickY.value, &flickY.rate, stickY);
     }
     if (Avatar__AreInputAxesNearZero(x, y)) return;
     if (this->step != FLEA_AIM && this->step != FLEA_FLY) return;
@@ -542,7 +543,7 @@ void AvatarRoamFlea::OnStick(float x, float y)
     GeneralCamera* view = AimCamera(avatar);
     GeneralCamera__SetDir(view, dir);
     if (this->step == FLEA_AIM) {
-        mode->yawMode = 4;
+        mode->yawMode = AVATAR_YAW_NO_RATE;
         avatar->yaw = aimYaw;
         avatar->rot.SetRotY(avatar->yaw);
         Mtx33 rot;
@@ -560,7 +561,7 @@ void AvatarRoamFlea::OnStick(float x, float y)
     }
 }
 
-// At power level 8 a flea that was not thrown yet catches fire while the button is held. That costs 400 juju, and the flea explodes
+// At power level 8 a flea that was not thrown yet catches fire when the shift button is held. That costs 400 juju, and the flea explodes
 // where it hits.
 extern "C" void AvatarRoamFlea__UpdateIgnite(AvatarRoamFlea* self)
 {
@@ -596,7 +597,7 @@ extern "C" void AvatarRoamFlea__Explode(AvatarRoamFlea* self)
 
 // A short flick of the stick goes on after the release. The strongest value of the last half second with the sign of the newest
 // one replaces the input and fades to zero in gFlickFadeTime seconds. Moving the stick again ends it.
-extern "C" void AvatarRoamFlea__FilterFlick(AvatarRoamFlea* self, F32* input, F32* value, F32* rate, F32* history)
+extern "C" void AvatarRoamFlea__HoldFlick(AvatarRoamFlea* self, F32* input, F32* value, F32* rate, F32* history)
 {
     if (Abs(*input) >= 0.0001f) {
         *value = 0.0f;
@@ -696,25 +697,25 @@ void AvatarRoamFlea::AdjustModelMatrix()
 {
     if (Level() != LEVEL_D_FLEA) return;
     switch (gGame->characters[0]) {
-    case 3: // Lok
+    case CHARACTER_LOK:
         avatar->ts->mtx.PreScale(0.8f);
         break;
-    case 2: // JB
+    case CHARACTER_JB:
         avatar->ts->mtx.PreScale(1.2f);
         break;
-    case 4: // Jibolba
+    case CHARACTER_JIBOLBA:
         avatar->ts->mtx.PreScale(1.1f);
         break;
-    case 5: // Flora
+    case CHARACTER_FLORA:
         avatar->ts->mtx.PreScale(1.1f);
         break;
-    case 6: // Fauna
+    case CHARACTER_FAUNA:
         avatar->ts->mtx.PreScale(1.1f);
         break;
-    case 7: // Dead Juju
+    case CHARACTER_DEADJUJU:
         avatar->ts->mtx.PreScale(0.6f);
         break;
-    case 8: // Tlaloc
+    case CHARACTER_TLALOC:
         avatar->ts->mtx.PreScale(0.8f);
         break;
     }

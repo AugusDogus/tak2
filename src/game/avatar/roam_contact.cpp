@@ -88,7 +88,7 @@ void AvatarModeRoam__EndStep(AvatarModeRoam* self, float dt)
     if (!self->wasOnGround || !self->onGround) {
         self->smoothVerticalSpeed = self->avatar->vel.y;
     } else {
-        // The vertical speed on the ground, smoothed. A jump starts with it.
+        // The vertical speed on the ground, smoothed.
         float tau = self->tuning.JumpVelocityTimeConstant;
         float step = self->stepTime;
         float den = step + tau;
@@ -160,8 +160,8 @@ CollisionInterface* AvatarModeRoam__GetCollision(AvatarModeRoam* self, CStageEnt
     if (!(cameraLocal.c < 0.0f)) { local.c = boxHi.c; normal = b->rot->Row(r); } \
     else { local.c = boxLo.c; normal = -b->rot->Row(r); }
 
-// Pushes the avatar out of its contact with other, cancels the velocity into it and looks for the ground again. The result is
-// kContactResolved when it moved by more than 0.01, else kContactIgnored.
+// Pushes the avatar out of its contact with other, takes away the push and 60% of the velocity into it, and looks for the ground
+// again. The result is kContactResolved when it moved by more than 0.01, else kContactIgnored.
 int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact* contact, int test)
 {
     F32 share;
@@ -331,7 +331,8 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
     return result;
 }
 
-// The avatar touches an actor: creatures and catapults get event 0x14, and what can be ridden becomes the mount.
+// The avatar touches an entity: a CSimple or a catapult gets event 0x14, a mover or a catapult becomes the value of CAvatar::mount.
+// Everything without the layer 4 counts as a wall for a roll.
 void AvatarModeRoam__Touch(AvatarModeRoam* self, CActor* other, Contact* contact)
 {
     if (other->category.Only(kLayer00000004).v == 0) CActor__SetAnimScriptVarInt(self->avatar, "rollHitWall", 1, 0);

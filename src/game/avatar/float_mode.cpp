@@ -201,7 +201,7 @@ void AvatarModeFloat__BeforeBodyStart(AvatarModeFloat* self) {}
 
 // The float touches a surface, given by its type. Without HardSurface this is a crash: the damage depends on the type and on
 // the speed along the normal, and the last letter of the effect (A, B or C) on the damage of the type alone. The camera is
-// kicked away from the surface in both cases, but not by "Slow". Feathers and pickups do nothing.
+// pushed towards the surface for an eighth of a second in both cases, but not by "Slow". Feathers and pickups do nothing.
 void AvatarModeFloat__Crash(AvatarModeFloat* self, int surface, const Vec3f* pos, const Vec3f& normal)
 {
     if (surface == CSurfaceTable__FindType(gSurfaces, "Feather", -1) || surface == CSurfaceTable__FindType(gSurfaces, "pickup", -1)) return;

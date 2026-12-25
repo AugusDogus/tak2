@@ -509,7 +509,7 @@ extern "C" void FollowCamera__CheckHolding(FollowCamera*, int mode, AvatarModeMo
 {
     if (mode != AVATAR_MODE_MOUNT) return;
     if (AvatarModeMount__IsMover(mount)) {
-        int type = ((CSimple*)CAvatar__GetMount(mount))->actorType;
+        int type = ((CSimple*)AvatarModeMount__GetMover(mount))->actorType;
         if (type != ACTOR_RHINO && type != ACTOR_BOAR && type != 15) return;
     } else if (!AvatarModeMount__IsCatapult(mount)) {
         return;

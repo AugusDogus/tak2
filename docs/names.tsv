@@ -2581,23 +2581,23 @@ address	name	origin	evidence
 801090CC	FCB_CollisionSphere__AddNearestPoint	descriptive	first pass, keeps the point nearest to the centre
 80109190	FCB_DoubleCollisionSphere__Evaluate	descriptive	slot 0 of the FCB_DoubleCollisionSphere vtable
 801092D4	FCB_Offset__Evaluate	descriptive	slot 0 of FCB_Behavior_36E748
-8010936C	AvatarRoamGoTo__ctor	descriptive	constructor of AvatarRoam_36D4E0
-80109420	AvatarRoamGoTo__Init	descriptive	AvatarRoam_36D4E0::Init
-801094A8	AvatarRoamGoTo__Begin	descriptive	AvatarRoam_36D4E0::Begin
-801095A8	AvatarRoamGoTo__End	descriptive	AvatarRoam_36D4E0::End
+8010936C	AvatarRoamGoTo__ctor	descriptive	constructor of AvatarRoamGoTo
+80109420	AvatarRoamGoTo__Init	descriptive	AvatarRoamGoTo::Init
+801094A8	AvatarRoamGoTo__Begin	descriptive	AvatarRoamGoTo::Begin
+801095A8	AvatarRoamGoTo__End	descriptive	AvatarRoamGoTo::End
 801095B4	AvatarRoamGoTo__OnStick	descriptive	stick handler of the state, moves the goal
-801097B4	AvatarRoamGoTo__BeginStep	descriptive	AvatarRoam_36D4E0::BeginStep
-80109864	AvatarRoamGoTo__EndStep	descriptive	AvatarRoam_36D4E0::EndStep
+801097B4	AvatarRoamGoTo__BeginStep	descriptive	AvatarRoamGoTo::BeginStep
+80109864	AvatarRoamGoTo__EndStep	descriptive	AvatarRoamGoTo::EndStep
 80109888	AvatarRoamGoTo__OnLandWithoutControl	descriptive	empty, called when the avatar lands without control
-8010988C	AvatarRoamGoTo__AfterSteps	descriptive	AvatarRoam_36D4E0::AfterSteps
-80109928	AvatarRoamGoTo__Touch	descriptive	AvatarRoam_36D4E0::Touch
+8010988C	AvatarRoamGoTo__AfterSteps	descriptive	AvatarRoamGoTo::AfterSteps
+80109928	AvatarRoamGoTo__Touch	descriptive	AvatarRoamGoTo::Touch
 8010A0A8	AvatarRoamGoTo__ComputeSteering	descriptive	heading and speed that reach the goal in the remaining fall time
 8010A4FC	AvatarRoamGoTo__CanReach	descriptive	tests whether the goal can be reached with a maximum speed and tolerance
 8010A8D0	AvatarRoamGoTo__Launch	descriptive	sets the velocity of a ballistic jump to an AvatarGoal
 8010AA88	AvatarRoamGoTo__SetGoal	descriptive	stores goal and speed limit and derives the heading
 8010AB70	AvatarRoamGoTo__ComputeGoal	descriptive	method of the LazyValue CAvatar::goal
-8010AB7C	AvatarRoamGoTo__GetSaveSize	descriptive	AvatarRoam_36D4E0::GetSaveSize
-8010AB84	AvatarRoamGoTo__Save	descriptive	AvatarRoam_36D4E0::Save
+8010AB7C	AvatarRoamGoTo__GetSaveSize	descriptive	AvatarRoamGoTo::GetSaveSize
+8010AB84	AvatarRoamGoTo__Save	descriptive	AvatarRoamGoTo::Save
 8010AC24	CAvatar__ctor	descriptive	constructor of CAvatar
 8010B058	CAvatar__dtor	descriptive	
 8010B368	CAvatar__Init	descriptive	Set-up after the constructor: model name, script functions, level extras, modes, bones, effects; called right after the constructor in fn_8006A754
@@ -2835,9 +2835,9 @@ address	name	origin	evidence
 8011E664	WeaponEnableCollision	original: registered for scripts	
 8011E6A8	AvatarWeapons__SetCollisionEnabled	descriptive	setter of collisionEnabled
 8011E6B0	AvatarWeapons__CanTether	descriptive	true for the four actor types that become CAvatar::tetherTarget in 8007CEFC
-8011E73C	AvatarMode1__ctor	descriptive	constructor of AvatarMode_36B3A0
-8011E76C	AvatarMode1__Begin	descriptive	slot 7, removes the input map and returns the state
-8011E7A4	AvatarUpdraftFan__ctor	descriptive	constructor of AvatarUpdraftFan_36C490
+8011E73C	AvatarIdleMode__ctor	descriptive	constructor of AvatarIdleMode
+8011E76C	AvatarIdleMode__Begin	descriptive	slot 7, removes the input map and returns the state
+8011E7A4	AvatarUpdraftFan__ctor	descriptive	constructor of AvatarUpdraftFan
 8011E8A0	AvatarUpdraftFan__OnThrust	descriptive	input 4 pressed, sets the forward thrust
 8011E8AC	AvatarUpdraftFan__OnThrustEnd	descriptive	input 4 released, thrust 0
 8011E8BC	AvatarUpdraftFan__Init	descriptive	slot 0, input map and the 16 FanUpdraft settings
@@ -2845,11 +2845,11 @@ address	name	origin	evidence
 8011EFE4	AvatarUpdraftFan__OnStick	descriptive	stick handler, sets pitch target and yaw rate
 8011F058	AvatarUpdraftFan__Begin	descriptive	slot 5, installs inputs and starts the animation
 8011F11C	AvatarUpdraftFan__BeginStep	descriptive	slot 8, wanted speed and climb from the pitch
-8011F294	AvatarRide__ctor	descriptive	constructor of AvatarMountState_36BC58
-8011F400	AvatarRide__IsInCatapult	descriptive	slot 23, whether the mount is a catapult
-8011F434	AvatarRide__Init	descriptive	slot 0, fills the input map
-8011F46C	AvatarRide__GetMountInterface	descriptive	slot 19, ActorInterface of the mount, 0 if there is none
-8011F4D0	AvatarRide__Begin	descriptive	slot 5, gets onto the creature or into the catapult
+8011F294	AvatarRideState__ctor	descriptive	constructor of AvatarRideState
+8011F400	AvatarRideState__AllowsCameraPitch	descriptive	slot 23, whether the mount is a catapult
+8011F434	AvatarRideState__Init	descriptive	slot 0, fills the input map
+8011F46C	AvatarRideState__GetIgnoredInterface	descriptive	slot 19, ActorInterface of the mount, 0 if there is none
+8011F4D0	AvatarRideState__Begin	descriptive	slot 5, gets onto the creature or into the catapult
 8011F7F0	AvatarRideState__End	descriptive	slot 6 of the ride state: resets camera flags and hint, dismounts if there still is a mount
 8011F860	AvatarRideState__JumpOff	descriptive	input 6 and helper of the other handlers: get-off animation, launch velocity, then Dismount
 801209BC	AvatarRideState__JumpOffCreature	descriptive	input 5: JumpOff unless in a catapult
@@ -2900,7 +2900,7 @@ address	name	origin	evidence
 801257AC	AvatarLedgeState__ResolveContact	descriptive	name of the method in the source
 801257B4	AvatarLedgeState__GetIgnoredInterface	descriptive	override of slot 19: returns the collision interface of CAvatar::noCollide, or 0
 801257EC	AvatarLedgeState__Begin	descriptive	override of slot 5: installs the input map and calls slot 31
-80125838	AvatarLedgeState__Attach	descriptive	slot 31: sets flag 1, clears the fall flag and calls Simple_v48(avatar, 1.0) on the actor of the ledge
+80125838	AvatarLedgeState__Attach	descriptive	slot 31: sets flag 1, clears the fall flag and calls ProtagonistOnWithMass(avatar, 1.0) of the actor of the ledge
 801258B4	LedgeGravity	original: registered for scripts	
 801258C4	SetLedgeCriteriaGround	original: registered for scripts	
 8012590C	AvatarLedgeState__OnStick	descriptive	stick handler: lets go when the stick is pushed more than half way against the facing
@@ -2951,8 +2951,8 @@ address	name	origin	evidence
 8012A15C	AvatarModeMount__SetMount	descriptive	stores the mount (0 for none), sets the mover/catapult flags, subscribes to its removal
 8012A234	AvatarModeMount__IsMover	descriptive	returns the flag set when the mount is of kClass_Mover
 8012A23C	AvatarModeMount__IsCatapult	descriptive	returns the flag set when the mount is of kClass_Catapult
-8012A244	CAvatar__GetMount	descriptive	
-8012A260	AvatarModeMount__GetCatapult	descriptive	the mount if it is a catapult, otherwise 0; counterpart of CAvatar_GetMount, which does the same for movers
+8012A244	AvatarModeMount__GetMover	descriptive	the mount if AvatarModeMount::mountIsMover is set, otherwise 0; takes the mode, not the avatar
+8012A260	AvatarModeMount__GetCatapult	descriptive	the mount if it is a catapult, otherwise 0; counterpart of AvatarModeMount__GetMover
 8012A27C	AvatarModeMount__ComputeMount	descriptive	compute method of the lazy value CAvatar::mount, name already used in avatar_modes.h
 8012A2BC	AvatarModeMount__GetMountInstance	descriptive	returns CActor::ts of the mount
 8012A2F0	AvatarModeMount__GetMountEventHandler	descriptive	returns the EventHandler base of the mover (0x194) or catapult (0x348)
@@ -3130,7 +3130,7 @@ address	name	origin	evidence
 8013C37C	AvatarModeRoam__SetGroundPlane	descriptive	stores normal, height above the plane, steepness and surface from a RayHit
 8013C474	AvatarModeRoam__GetActorVelocityAt	descriptive	velocity of an actor at a world point, from its ActorInterface or from vel and angVel
 8013C610	AvatarModeRoam__LeaveTrampoline	descriptive	only acts if oldGround is a trampoline; sets the vertical speed from the trampoline's height and speed
-8013C708	AvatarModeRoam__AdjustGrippyTurn	descriptive	wrong name: it acts on surfaces with a static friction of 5 or more, not on slippery ones
+8013C708	AvatarModeRoam__AdjustGrippyTurn	descriptive	acts only on surfaces with a static friction of 5 or more: other time constant and damping of the turn, less speed in a turn
 8013C8CC	AvatarModeRoam__PlayStepSound	descriptive	plays the walk_ or run_ sound of the surface type
 8013C960	AvatarModeRoam__PlayLandSound	descriptive	plays the land_ sound of the surface type with the given volume
 8013C9B0	AvatarModeRoam__DrawDebug	descriptive	draws the smallest box of the avatar and the ground sample prism as debug lines
@@ -3490,7 +3490,7 @@ address	name	origin	evidence
 801590F4	AvatarRoamBear__Init	descriptive	AvatarRoamBear::Init
 801591C8	AvatarRoamBear__TuningChanged	descriptive	AvatarRoamBear::TuningChanged
 801591CC	AvatarRoamBear__Jump	descriptive	input A pressed: starts script 0x300 on the ground, not on steep ground or the ice slide
-80159254	AvatarRoamBear__PushBlock	descriptive	input X handler installed with the hint "Press @ to push"; starts script 0x5700 and sets canPush
+80159254	AvatarRoamBear__PushBlock	descriptive	input X handler installed with the hint "Press @ to push"; starts animation 0x5700 and sets pushing
 801592C8	AvatarRoamBear__PushTreeOver	descriptive	input X handler installed for a notched tree with the hint "Press @ to push tree over"; sends EVENT_GO to the tree
 8015935C	AvatarRoamBear__StartShakeTree	descriptive	input X handler installed for ACTOR_SHAKETREE with the hint "Press @ to shake tree"; sends EVENT_GO to the tree
 801593E8	AvatarRoamBear__StopShakeTree	descriptive	input X released: sends EVENT_STOP to the tree that is being shaken
@@ -3503,8 +3503,8 @@ address	name	origin	evidence
 80159954	AvatarRoamBear__OnStick	descriptive	stick handler: steering, slide along the path group "bear", facing the pushed block
 80159F58	AvatarRoamBear__FindPushTarget	descriptive	looks for a block or tree nearby, installs the handler of input X for it and shows the hint
 8015A27C	AvatarRoamBear__Attack	descriptive	input B pressed: starts script 0x4500 and sets rattleSwingRequest
-8015A304	AvatarRoamBear__ResolveContactForBoth	descriptive	slot 15
-8015A40C	AvatarRoamBear__ResolveContact	descriptive	AvatarRoamBear::AvatarState_v16
+8015A304	AvatarRoamBear__ResolveContactForBoth	descriptive	slot 15 of the state: contact with a block that the bear pushes
+8015A40C	AvatarRoamBear__ResolveContact	descriptive	slot 16 of the state, calls AvatarRoamState::ResolveContact
 8015A42C	AvatarRoamBear__AlignToGround	descriptive	builds the rotation of the avatar from the mean of the last ground normals and the yaw
 8015A7E0	AvatarRoamBear__AddGroundNormal	descriptive	stores a normal in the ring of six
 8015A844	AvatarRoamBear__ClearGroundNormals	descriptive	sets the index and the count of the ring to 0
@@ -3522,7 +3522,7 @@ address	name	origin	evidence
 8015ACE8	AvatarRoamBoar__BeginStep	descriptive	AvatarRoamBoar::BeginStep
 8015AD0C	AvatarRoamBoar__AfterSteps	descriptive	AvatarRoamBoar::AfterSteps
 8015AD54	AvatarRoamBoar__End	descriptive	AvatarRoamBoar::End
-8015ADB0	AvatarRoamBoar__OnStick	descriptive	stick handler, passes x and y to the common one fn_8013DE5C
+8015ADB0	AvatarRoamBoar__OnStick	descriptive	stick handler, passes x and y to AvatarRoamState__OnStick
 8015ADD0	AvatarRoamBoar__EmptyAfterSteps	descriptive	empty, called at the end of AvatarRoamBoar::AfterSteps
 8015ADD4	AvatarRoamBoar__GetSaveSize	descriptive	AvatarRoamBoar::GetSaveSize
 8015ADDC	AvatarRoamBoar__Save	descriptive	AvatarRoamBoar::Save
@@ -3610,7 +3610,7 @@ address	name	origin	evidence
 80163F9C	AvatarRoamFlea__OnStick	descriptive	Stick handler (x, y): aims, steers the flying flea
 80164D54	AvatarRoamFlea__UpdateIgnite	descriptive	At power level 8 spends 400 juju, spawns JujuFleaIgnite and JujuFleaTrail; keeps the trail at the bone
 80164F00	AvatarRoamFlea__Explode	descriptive	Kills the trail, spawns JujuFleaHit and sends EVENT_BLAST with radius 3
-80165040	AvatarRoamFlea__FilterFlick	descriptive	Replaces a released stick axis with the strongest value of the last 0.5 s, which fades out
+80165040	AvatarRoamFlea__HoldFlick	descriptive	Goes on with a flick of the stick after its release: replaces the axis with the strongest value of the last 0.5 s, which fades out
 801651A4	AvatarRoamFlea__HandleEvent	descriptive	Slot 21: events 0xB3, 0xB4, 0xB5, 0xB7, 0xBD
 80165690	AvatarRoamFlea__AdjustModelMatrix	descriptive	Slot 12: scales the avatar model by chosen character in LEVEL_D_FLEA
 80165AF4	AvatarModeFloat__ctor	descriptive	constructor of AvatarModeFloat
@@ -3642,7 +3642,7 @@ address	name	origin	evidence
 801681E8	AvatarFloatState__EndStep	descriptive	name of the method in the source
 80168220	AvatarFloatState__AfterSteps	descriptive	name of the method in the source
 80168258	AvatarFloatTuning__Register	descriptive	registers all settings under a prefix
-80169070	AvatarFloatTuning__SetDefaults	descriptive	stores the initial value of every setting
+80169070	AvatarFloatTuning__SetDefaults	descriptive	stores a fixed value in every member, for CRiverFloater and CRiverRunWoody, which register no settings
 801691C0	AvatarFloatKayakState__ctor	descriptive	name of the method in the source
 8016934C	AvatarFloatKayakState__Init	descriptive	name of the method in the source
 8016939C	AvatarFloatKayakState__Begin	descriptive	name of the method in the source
@@ -3918,7 +3918,7 @@ address	name	origin	evidence
 80182548	FCB_MassMovement__Start	descriptive	slot 1 of FCB_MassMovement (called when the behaviour is added), clears the velocity
 80182564	CWorld__GetOrbitCamera	descriptive	returns &orbitCameras[player]
 80182574	MemberFunctorCallback	original: registered for scripts	
-801825B0	AvatarIdleMode__End	descriptive	its class is now AvatarIdleMode
+801825B0	AvatarMode__End	descriptive	slot 8, empty, inline in the base class of the modes; AvatarIdleMode does not override it
 801825B4	AvatarModeZipline__Appear	descriptive	slot 4 override, empty
 801825B8	AvatarModeZipline__UpdateAppear	descriptive	slot 5 override, empty
 801825BC	AvatarRopeState__StopSwing	descriptive	input handler [5][1] (released) clears swinging, which the pressed handler AvatarRopeState__StartSwing sets
@@ -3974,11 +3974,11 @@ address	name	origin	evidence
 801829E4	AvatarModeMount__UpdateAppear	descriptive	name of the method in the source
 801829E8	AvatarModeInteract__Appear	descriptive	name of the method in the source
 801829EC	AvatarModeInteract__UpdateAppear	descriptive	name of the method in the source
-801829F0	AvatarMode1__Place	descriptive	slot 3 of AvatarMode_36B3A0, empty
+801829F0	AvatarIdleMode__Place	descriptive	slot 3 of AvatarIdleMode, empty
 801829F4	AvatarIdleMode__Appear	descriptive	name of the method in the source
 801829F8	AvatarIdleMode__UpdateAppear	descriptive	name of the method in the source
-801829FC	AvatarMode1__WantsControl	descriptive	slot 6 of AvatarMode_36B3A0
-80182A04	AvatarMode1__Continue	descriptive	slot 9 of AvatarMode_36B3A0
+801829FC	AvatarIdleMode__WantsControl	descriptive	slot 6 of AvatarIdleMode
+80182A04	AvatarIdleMode__Continue	descriptive	slot 9 of AvatarIdleMode
 80182A0C	AvatarModeFloat__ThinkStep	descriptive	name of the method in the source
 80182A10	AvatarModeFloat__BeginStep	descriptive	name of the method in the source
 80182A44	AvatarModeFloat__Step	descriptive	name of the method in the source
@@ -11605,8 +11605,8 @@ address	name	origin	evidence
 80405134	kComboSwingAny	descriptive	button combination COMBO_ANY after COMBO_SWING, not used
 8040513C	gAvatarSurfaces	descriptive	The AvatarSurface records of the pairs of avatar and level surface types
 80405140	gFlickFadeTime	descriptive	5: seconds in which a flick of the stick fades out (flea)
-80405144	gLastTouchedSurface	descriptive	Surface type of the last accepted contact of the float; alias in float_states.cpp
-80405148	gLastIgnoredTouch	descriptive	Game time of the last ignored contact of the float; alias in float_states.cpp
+80405144	gLastTouchedSurface	descriptive	Surface type of the last accepted contact of a float without HardSurface, never read
+80405148	gLastIgnoredTouch	descriptive	Game time of the last ignored contact of the float
 8040514C	gBoardDebug	descriptive	debug switch: board and camera stand still, the path of the rail is shown (also in avatar/board_update.cpp)
 80405150	gBoardDebugUnused	descriptive	no code uses it; between gBoardDebug and gRailDebugDistance
 80405154	gRailDebugDistance	descriptive	Distance along the rail in the debug display

@@ -188,7 +188,7 @@ int AvatarModeRoam__FindGround(AvatarModeRoam* self, Vec3f* pos, float above, fl
     return found;
 }
 
-// CAvatar::groundHit: the highest hit of rays that start at the top of the avatar. Without a hit the height is -10000 and the
+// CAvatar::groundHit: the highest hit of rays that start at the height of the center of the avatar. Without a hit the height is -10000 and the
 // surface 0xFF.
 void AvatarModeRoam::ComputeGroundHit()
 {

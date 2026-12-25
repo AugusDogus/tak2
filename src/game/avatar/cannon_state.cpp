@@ -16,7 +16,7 @@ enum {
     USER_CAM_CANNON = 3                 // argument of UserCamera__Start
 };
 
-static inline CPowerCannon* GetCannon(AvatarModeMount* mode) { return (CPowerCannon*)CAvatar__GetMount(mode); }
+static inline CPowerCannon* GetCannon(AvatarModeMount* mode) { return (CPowerCannon*)AvatarModeMount__GetMover(mode); }
 
 AvatarCannonState::AvatarCannonState(CAvatar* avatar, AvatarModeMount* mode)
     : AvatarMountState(avatar, mode), onGetOut(this, &AvatarCannonState::GetOut)

@@ -162,7 +162,7 @@ void AvatarRoamBear::Think()
     AvatarModeRoam__UpdateScriptLimits(mode);
 }
 
-// Collects the normal of the ground. From the second step on the ice slide on, the body leans with the slope.
+// Collects the normal of the ground. On the ice slide the body leans with the slope, but not in the step in which it lands.
 void AvatarRoamBear::EndStep(F32 dt)
 {
     AvatarModeRoam__EndStep(mode, dt);

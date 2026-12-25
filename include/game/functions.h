@@ -3587,18 +3587,11 @@ void AvatarWeapons__SetWeapon(AvatarWeapons* self, int type, int hand);
 void AvatarWeapons__LaunchNow(AvatarWeapons* self);
 void AvatarWeapons__SetCollisionEnabled(AvatarWeapons* self, int enable);
 int AvatarWeapons__CanTether(AvatarWeapons* self, CActor* actor);
-int AvatarMode1__ctor(void*, void*);
-char* AvatarMode1__Begin(char*);
 void* AvatarUpdraftFan__ctor(void*, int, char*);
 void AvatarUpdraftFan__Init(char*);
 void AvatarUpdraftFan__TuningChanged(void*);
 void AvatarUpdraftFan__Begin(char*);
 void AvatarUpdraftFan__BeginStep(void*);
-void* AvatarRide__ctor(void*, char*, unsigned);
-int AvatarRide__IsInCatapult(char*);
-void AvatarRide__Init(char*);
-char* AvatarRide__GetMountInterface(char*);
-void AvatarRide__Begin(void*);
 #endif
 #ifndef OWNS_8011F7F0
 void AvatarRideState__End(char*);
@@ -3690,7 +3683,6 @@ void AvatarModeMount__EndStep(AvatarModeMount* self, F32 dt);
 int AvatarModeMount__SetMount(AvatarModeMount* self, CActor* mount);
 int AvatarModeMount__IsMover(AvatarModeMount* self);
 int AvatarModeMount__IsCatapult(AvatarModeMount* self);
-CMover* CAvatar__GetMount(AvatarModeMount* self);
 CCatapult* AvatarModeMount__GetCatapult(AvatarModeMount* self);
 ts_Actor* AvatarModeMount__GetMountInstance(AvatarModeMount* self);
 EventHandler* AvatarModeMount__GetMountEventHandler(AvatarModeMount* self);
@@ -4280,7 +4272,6 @@ void AvatarRoamFlea__Think(void*);
 void AvatarRoamFlea__AfterSteps(void*);
 void AvatarRoamFlea__UpdateIgnite(AvatarRoamFlea* self);
 void AvatarRoamFlea__Explode(AvatarRoamFlea* self);
-void AvatarRoamFlea__FilterFlick(AvatarRoamFlea* self, F32* input, F32* value, F32* rate, F32* history);
 void AvatarRoamFlea__HandleEvent(void*, int);
 #endif
 #ifndef OWNS_80165AF4
@@ -4568,7 +4559,6 @@ OrbitCamera* CWorld__GetOrbitCamera(CWorld* self, int player);
 #endif
 #ifndef OWNS_80182574
 void MemberFunctorCallback(ts_Actor* ts, int thread, ScriptMethod* method);
-void AvatarIdleMode__End(AvatarIdleMode* self);
 void ScriptThunk_RopeLaunch(ts_Actor* ts, int thread, AvatarModeRope* mode);
 void ScriptThunk_RopeSwingState(ts_Actor* ts, int thread, AvatarModeRope* mode);
 int MeleeWeaponDef__GetKind(MeleeWeaponDef* self);
@@ -4612,11 +4602,8 @@ void AvatarModeMount__Appear(AvatarModeMount* self);
 void AvatarModeMount__UpdateAppear(AvatarModeMount* self);
 void AvatarModeInteract__Appear(AvatarModeInteract* self);
 void AvatarModeInteract__UpdateAppear(AvatarModeInteract* self);
-void AvatarMode1__Place(AvatarIdleMode* self, Vec3f* pos, float heading);
 void AvatarIdleMode__Appear(AvatarIdleMode* self);
 void AvatarIdleMode__UpdateAppear(AvatarIdleMode* self);
-int AvatarMode1__WantsControl(AvatarIdleMode* self);
-AvatarState* AvatarMode1__Continue(AvatarIdleMode* self);
 void AvatarModeFloat__ThinkStep(AvatarModeFloat* self);
 void AvatarModeFloat__BeginStep(AvatarModeFloat* self);
 void AvatarModeFloat__Step(AvatarModeFloat* self, float dt);
@@ -10256,5 +10243,18 @@ void AvatarAnimalForm__BeginStep(AvatarAnimalForm* self);
 void AvatarAnimalForm__AfterSteps(AvatarAnimalForm* self, float costScale);
 void AvatarAnimalForm__FindTotem(AvatarAnimalForm* self);
 void AvatarAnimalForm__End(AvatarAnimalForm* self);
+int AvatarIdleMode__ctor(void*, void*);
+char* AvatarIdleMode__Begin(char*);
+void* AvatarRideState__ctor(void*, char*, unsigned);
+int AvatarRideState__AllowsCameraPitch(char*);
+void AvatarRideState__Init(char*);
+char* AvatarRideState__GetIgnoredInterface(char*);
+void AvatarRideState__Begin(void*);
+CMover* AvatarModeMount__GetMover(AvatarModeMount* self);
+void AvatarRoamFlea__HoldFlick(AvatarRoamFlea* self, F32* input, F32* value, F32* rate, F32* history);
+void AvatarMode__End(AvatarMode* self);
+void AvatarIdleMode__Place(AvatarIdleMode* self, Vec3f* pos, float heading);
+int AvatarIdleMode__WantsControl(AvatarIdleMode* self);
+AvatarState* AvatarIdleMode__Continue(AvatarIdleMode* self);
 }
 #endif

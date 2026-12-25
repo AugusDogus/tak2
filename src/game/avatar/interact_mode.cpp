@@ -1,5 +1,5 @@
 // The interact mode of the avatar: scripted moves in which it picks things up, puts them down, works devices, changes its
-// costume or is pulled into a rift. The animation scripts of the avatar call the functions after ComputeSmoothTransition.
+// costume or is pulled into a rift. The animation scripts of the avatar call the functions that the constructor of the state registers.
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -474,8 +474,8 @@ void AvatarInteractState::AfterSteps()
     }
 }
 
-// Every frame, after AfterSteps: moves the avatar into the rift, where it shrinks and then disappears, and keeps it on the
-// nose of the partner.
+// Every frame, after AfterSteps: moves the avatar into the rift and keeps it on the nose of the partner. In a rift of kind 0 it
+// disappears at the end, in the others it shrinks on the way.
 void AvatarInteractState::FollowSupport()
 {
     Vec3f next, d, unusedA, unusedB;    // the last two only take room on the stack
@@ -512,8 +512,8 @@ void AvatarInteractState::FollowSupport()
     }
 }
 
-// Starts a smooth move to a place beside the target, looking the same way. Arguments: distance to the side, one that is not
-// used, distance in front, and the duration in animation frames of 1/30 s.
+// Starts a smooth move to a place from which the target is at an offset, looking the same way as the target. Arguments: how far
+// the target is then to the side, one that is not used, how far it is in front, and the duration in animation frames of 1/30 s.
 void AvatarInteractState::ComputeSmoothTransition(int thread)
 {
     float side = AvatarPopFloat(avatar, thread);

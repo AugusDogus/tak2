@@ -101,7 +101,7 @@ void Planetarium__GetNtcrkrSpeed(ts_Actor* ts, int thread) {
         GP(AvatarMode)* modes = player->modes;
         // State 0 rides, 1 is attached, 2 sits on the throne.
         if (AvatarModeMount__GetStateId((AvatarModeMount*)modes[AVATAR_MODE_MOUNT]) == 2)
-            speed = ((CNutcracker*)CAvatar__GetMount((AvatarModeMount*)modes[player->mode]))->lastSpeed;
+            speed = ((CNutcracker*)AvatarModeMount__GetMover((AvatarModeMount*)modes[player->mode]))->lastSpeed;
     }
     ts_PushFloat(ts, thread, speed);
 }
@@ -113,7 +113,7 @@ void Planetarium__GetNtcrkrDistFromT(ts_Actor* ts, int thread) {
     if (player->mode == AVATAR_MODE_MOUNT) {
         GP(AvatarMode)* modes = player->modes;
         if (AvatarModeMount__GetStateId((AvatarModeMount*)modes[AVATAR_MODE_MOUNT]) == 2) {
-            PathFollower& follower = *(CNutcracker*)CAvatar__GetMount((AvatarModeMount*)modes[player->mode]);
+            PathFollower& follower = *(CNutcracker*)AvatarModeMount__GetMover((AvatarModeMount*)modes[player->mode]);
             t = follower.distance / CPath__GetLength(follower.path);
         }
     }
@@ -148,7 +148,7 @@ void Planetarium__IsRidingCannon(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopActor(ts, thread, 0);
     CActor* cannon = ts_PopActor(ts, thread, 1);
     int riding = 0;
-    if (avatar->mode == AVATAR_MODE_MOUNT) riding = CAvatar__GetMount((AvatarModeMount*)avatar->modes[AVATAR_MODE_MOUNT]) == cannon;
+    if (avatar->mode == AVATAR_MODE_MOUNT) riding = AvatarModeMount__GetMover((AvatarModeMount*)avatar->modes[AVATAR_MODE_MOUNT]) == cannon;
     ts_PushInt(ts, thread, riding);
 }
 

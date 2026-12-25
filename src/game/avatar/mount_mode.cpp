@@ -209,7 +209,7 @@ int AvatarModeMount__IsMover(AvatarModeMount* self) { return self->mountIsMover;
 int AvatarModeMount__IsCatapult(AvatarModeMount* self) { return self->mountIsCatapult; }
 
 // The mount if it is a mover, otherwise 0.
-CMover* CAvatar__GetMount(AvatarModeMount* self)
+CMover* AvatarModeMount__GetMover(AvatarModeMount* self)
 {
     if (self->mountIsMover) return (CMover*)self->mount;
     return 0;

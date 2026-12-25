@@ -68,7 +68,7 @@ void AvatarRideState::Begin()
     AnimPlayer__Rewind(&AvatarModeMount__GetMountInstance(mode)->players[0]);
     CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_MOUNTED, 0, avatar, (EventHandler*)AvatarModeMount__GetMountEventHandler(mode));
     if (AvatarModeMount__IsMover(mode)) {
-        CMover* mover = CAvatar__GetMount(mode);
+        CMover* mover = AvatarModeMount__GetMover(mode);
         mover->pad = avatar->playerIndex;
         switch (mover->actorType) {
         case ACTOR_RHINO:
@@ -111,7 +111,7 @@ void AvatarRideState::Begin()
     startTime = gTime.prevTime;
     hasActionAnimation = 0;
     if (AvatarModeMount__IsMover(mode)) {
-        CMover* mover = CAvatar__GetMount(mode);
+        CMover* mover = AvatarModeMount__GetMover(mode);
         if (mover->actorType == ACTOR_BOAR || mover->actorType == ACTOR_RHINO) {
             hasActionAnimation = 1;
             // The thwark goes into the hand.
