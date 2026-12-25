@@ -17,6 +17,10 @@ int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 }
 
 #ifdef WHOLE_UNIT
+// Nothing uses it; it may stand in one of the files before this one.
+extern "C" const S32 lbl_80406460;
+const S32 lbl_80406460 = -1;
+
 // Bits of Wheel::state (kWheelInAir). Code in front of these definitions reads the variable.
 extern "C" const U8 kWheelSlidingMask, kWheelMask_2, kWheelLoadedMask, kWheelNoSlipMask;
 const U8 kWheelSlidingMask = 1;
