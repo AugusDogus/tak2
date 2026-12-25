@@ -246,4 +246,5 @@ FORCEFILES
     auto_08_80406F50_sdata2.o
     auto_08_80407340_sdata2.o
     auto_08_804074C8_sdata2.o
+    auto_08_80406F48_sdata2.o
 }

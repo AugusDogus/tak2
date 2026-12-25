@@ -12855,6 +12855,38 @@ libc/readr.c:
 
 libc/writer.c:
 	.text       start:0x801957B4 end:0x8019580C
+libgcc/_ashldi3.c:
+	.text       start:0x8019580C end:0x8019584C
+
+libgcc/_ashrdi3.c:
+	.text       start:0x8019584C end:0x8019588C
+
+libgcc/_divdi3.c:
+	.text       start:0x8019588C end:0x80195E08
+	.sdata2     start:0x80406B48 end:0x80406C48
+
+libgcc/_lshrdi3.c:
+	.text       start:0x80195E10 end:0x80195E50
+
+libgcc/_moddi3.c:
+	.text       start:0x80195E50 end:0x80196384
+	.sdata2     start:0x80406C48 end:0x80406D48
+
+libgcc/_pure.c:
+	.text       start:0x80196384 end:0x801963A4
+
+libgcc/_udivdi3.c:
+	.text       start:0x801963A4 end:0x80196888
+	.sdata2     start:0x80406D48 end:0x80406E48
+
+libgcc/_umoddi3.c:
+	.text       start:0x80196888 end:0x80196D20
+	.sdata2     start:0x80406E48 end:0x80406F48
+
+libgcc/_eh.c:
+	.text       start:0x80196D20 end:0x80196DFC
+	.data       start:0x803A4150 end:0x803A4158
+	.bss        start:0x803D1250 end:0x803D126C
 
 dolphin/base/PPCArch.c:
 	.text       start:0x80196DFC end:0x80196F10
@@ -28327,3 +28359,7 @@ bink/src/sdk/decode/ngc/ngcyuy2.c:
 bink/src/sdk/decode/ngc/binkngc.c:
 	.text       start:0x8034394C end:0x80343B08
 	.data       start:0x803BE5D8 end:0x803BE5E0
+libgcc/__main.c:
+	.text       start:0x8030C83C end:0x8030C904
+	.data       start:0x803A9868 end:0x803A986C
+	.bss        start:0x803E75F0 end:0x803E75F8

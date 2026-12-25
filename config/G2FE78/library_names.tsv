@@ -182,6 +182,8 @@ __pure_virtual	fn_80196384
 __udivdi3	fn_801963A4
 __umoddi3	fn_80196888
 __default_terminate	fn_80196D20
+__terminate	fn_80196D30
+__terminate_func	lbl_803A4150
 eh_context_initialize	fn_80196D5C
 eh_context_static	fn_80196D90
 PPCMthid0	fn_80196E14
