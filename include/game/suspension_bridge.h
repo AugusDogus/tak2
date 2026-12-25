@@ -53,7 +53,7 @@ OFFSET_CHECK(BridgeModelInfo, railOffsets, 0x488);
 enum BridgeFlags {
     kBridgeMoving = 0x80000000,
     kBridgeWindy = 0x40000000,
-    kBridgeLoadOnLeft = 0x20000000
+    kBridgeLoadOnCable0 = 0x20000000
 };
 
 // A hanging bridge. The type name is original, the C by analogy; settings: suspension_bridge_info.
@@ -79,7 +79,7 @@ public:
     F32 sag;                        // 0x584
     GP(BoneChain) rails[2];         // 0x588, made of the bones "railb1".. and "raila1"..
     S32 postCount;                  // 0x590
-    Bone userBone;                  // 0x594, stands for the board under the user
+    Bone userBone;                  // 0x594, carries the collision box of the rail beside the user
     BoneDef userBoneDef;            // 0x674
     F32 windScale;                  // 0x764, 0: no wind
     union {
@@ -87,7 +87,7 @@ public:
         struct {
             U32 moving : 1;
             U32 windy : 1;
-            U32 loadOnLeft : 1;     // the load is on the side that side points away from
+            U32 loadOnCable0 : 1;     // the load is on the side of cable 0, which `side` points away from
             U32 unk_768 : 29;
         };
     };

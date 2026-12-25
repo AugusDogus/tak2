@@ -14,10 +14,10 @@ extern "C" const S32 kUnusedWheelMinusOne;
 const S32 kUnusedWheelMinusOne = -1;
 
 // Bits of Wheel::state (kWheelInAir). Code in front of these definitions reads the variable.
-extern "C" const U8 kWheelSlidingMask, kWheelTurningMask, kWheelLoadedMask, kWheelNoSlipMask;
+extern "C" const U8 kWheelSlidingMask, kWheelTurningMask, kWheelOverGroundMask, kWheelNoSlipMask;
 const U8 kWheelSlidingMask = 1;
 const U8 kWheelTurningMask = 2;
-const U8 kWheelLoadedMask = 4;
+const U8 kWheelOverGroundMask = 4;
 const U8 kWheelInAirMask = 8;
 const U8 kWheelNoSlipMask = 0x10;
 
@@ -102,7 +102,7 @@ int Wheel__ProbeGround(Wheel* self)
     query.Ignore(self->body);
     RayHit hit;
     if (Cast(query, hit)) {
-        self->length = Dot(axis, hit.pos - self->worldMount);
+        self->travel = Dot(axis, hit.pos - self->worldMount);
         self->localPos = self->body->rot * (hit.pos - self->body->pos);
         self->localNormal = self->body->rot * hit.normal;
         self->hitNormal = hit.normal;
@@ -110,7 +110,7 @@ int Wheel__ProbeGround(Wheel* self)
         CActor* actor = (CActor*)(CStageEntity*)hit.entity;
         if (IsType(actor, kClass_Protagonist)) {
             if (IsType(actor, kClass_Pickup)) {
-                self->length = self->travelBottom;
+                self->travel = self->travelBottom;
                 self->localNormal = self->mountRot.Up();
                 self->localPos = self->localNormal * self->travelBottom + self->mount;
                 self->hitPos = self->localPos * self->body->rot + self->body->pos;
@@ -129,7 +129,7 @@ int Wheel__ProbeGround(Wheel* self)
         }
         return 1;
     }
-    self->length = self->travelBottom;
+    self->travel = self->travelBottom;
     self->localNormal = self->mountRot.Up();
     self->localPos = self->localNormal * self->travelBottom + self->mount;
     self->hitPos = self->localPos * self->body->rot + self->body->pos;
@@ -175,9 +175,9 @@ void Wheel__UpdateLoad(Wheel* self)
                 self->friction.longDynamicCOF = friction->longDynamicCOF;
                 self->friction.rollDamping = friction->rollDamping;
             }
-            self->state = kWheelLoaded;
+            self->state = kWheelOverGround;
         } else {
-            self->state = kWheelLoaded | kWheelInAir;
+            self->state = kWheelOverGround | kWheelInAir;
         }
     } else {
         self->state = kWheelInAir;
@@ -194,20 +194,20 @@ void Wheel__UpdateLoad(Wheel* self)
     ZeroVec(self->force);
 }
 
-// Moves the mount and the hit point with the body. With the spring loaded the length changes so that the hit point stays in the
-// plane of the ground.
+// Moves the mount and the hit point with the body. Over ground the travel changes so that the hit point stays in the plane of
+// the ground.
 void Wheel__UpdatePosition(Wheel* self)
 {
     self->worldMount = self->body->pos + self->mount * self->body->rot;
     self->worldMountRot = self->mountRot * self->body->rot;
-    if (self->state & kWheelLoaded) {
+    if (self->state & kWheelOverGround) {
         Vec3f axis;
         axis = self->worldMountRot.Up();
-        self->length = Dot(self->hitPos - self->worldMount, self->hitNormal) / Dot(axis, self->hitNormal);
+        self->travel = Dot(self->hitPos - self->worldMount, self->hitNormal) / Dot(axis, self->hitNormal);
     }
     Vec3f axis;
     axis = self->mountRot.Up();
-    self->localPos = axis * self->length + self->mount;
+    self->localPos = axis * self->travel + self->mount;
     self->hitPos = self->localPos * self->body->rot + self->body->pos;
     if (self->ground) self->hitVel = self->ground->GetPointVelocity(self->hitPos);
     else ZeroVec(self->hitVel);
@@ -225,7 +225,7 @@ void Wheel__UpdateContactFrame(Wheel* self)
     slip = self->mountRot * (body->rot * (body->vel - self->hitVel) + Cross(body->angVel, self->localPos)) * self->contactRot;
     self->rollSpeed = slip.z / self->radius;
     self->gripOffset = self->worldMountRot * (self->grip - self->hitPos) * self->contactRot;
-    self->springOffset.Set(0.0f, self->length - self->springRest, 0.0f);
+    self->springOffset.Set(0.0f, self->travel - self->springRest, 0.0f);
     self->springOffset = self->springOffset * self->contactRot;
     Vec3f& stiffness = self->stiffness;
     stiffness.x = self->stiffnessProduct / sqrtf(self->stiffnessSqDiff * self->contactRot.m[3] * self->contactRot.m[3] + self->suspStiffnessSq);

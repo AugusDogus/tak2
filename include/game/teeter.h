@@ -23,9 +23,9 @@ public:
     F32 offset;                     // 0x520
     GP(CActor) riders[5];           // 0x524
     S32 riderCount;                 // 0x538
-    F32 torqueX;                    // 0x53C
-    F32 lastSpeedX;                 // 0x540
-    F32 torqueZ;                    // 0x544
+    F32 angularAccelX;              // 0x53C, of the riders' weight, radians per second squared
+    F32 lastSpeedX;                 // 0x540, angVel at the start of the step
+    F32 angularAccelZ;              // 0x544, always 0
     F32 lastSpeedZ;                 // 0x548
     U32 creakTime;                  // 0x54C, milliseconds
     S32 swinging;                   // 0x550, the next stop thumps

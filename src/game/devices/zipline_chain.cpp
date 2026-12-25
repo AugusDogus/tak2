@@ -117,7 +117,7 @@ int ZiplineChain__Init(ZiplineChain* self, Instance* model, const char* name, co
     self->swingAngle = 0.0f;
     self->sagLimit = 0.0f;
     self->loadMass = 0.0f;
-    self->SetLoaded(0);
+    self->SetMoving(0);
     self->SetPushStalled(0);
     self->SetNearLimit(0);
     return 1;
@@ -168,7 +168,7 @@ void ZiplineChain__AttachLoad(ZiplineChain* self, const Vec3f* point, float mass
     self->loadPos = (nearest - self->line.a).Length() / self->length;
     self->loadPos = Max(self->loadPos, 0.0f);
     self->loadPos = Min(self->loadPos, 1.0f);
-    self->loaded = 1;
+    self->moving = 1;
     self->loadMass = mass;
     self->springRate = mass * 9.8f / (self->maxSag * 0.8333333f);
 }
@@ -181,7 +181,8 @@ void ZiplineChain__MoveLoad(ZiplineChain* self, float distance)
     self->loadPos = Min(self->loadPos, 1.0f);
 }
 
-// Pulls a rope without a load out as far as it goes, in the direction from a point to the start of the rope.
+// Pulls a rope without a load out as far as it goes. The direction is that from a point to the start of the rope, but only the
+// amounts across and up count: the pull always goes to the positive side and up.
 void ZiplineChain__Pull(ZiplineChain* self, const Vec3f* from)
 {
     if (self->loadMass != 0.0f) return;
@@ -214,7 +215,7 @@ void ZiplineChain__ReleaseLoad(ZiplineChain* self)
     self->loadPos = value;
     value = 0.0f;
     self->loadMass = self->swing.vel.x = self->swing.vel.y = value;
-    self->SetLoaded(1);
+    self->SetMoving(1);
     self->SetPushStalled(0);
     self->SetNearLimit(0);
 }

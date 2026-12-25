@@ -60,10 +60,10 @@ public:
     Mtx33 frame;                    // 0x430
     S32 empty;                      // 0x454
     F32 mass;                       // 0x458, with the riders
-    F32 jumpScale;                  // 0x45C, factor of the two speeds of the tuning, cleared after the step
+    F32 jumpScale;                  // 0x45C, factor of the two speeds of the tuning, set by a rider and cleared in every frame
     F32 extension;                  // 0x460, along the axis
     F32 extensionSpeed;             // 0x464
-    F32 impactSpeed;                // 0x468, when the extension came back to 0
+    F32 impactSpeed;                // 0x468, extensionSpeed before the stop at extension 0 took it: what the riders leave with
     Vec3f worldAnchor;              // 0x46C
     Mtx33 worldFrame;               // 0x478
     Vec3f worldVelocity;            // 0x49C

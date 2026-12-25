@@ -15,21 +15,21 @@
 
 enum {
     kActionFire = 1,                    // of the ControllerMap
-    kNumWatchers = 3
+    kNumFuses = 3
 };
 
 enum {
-    kEventHitByWeapon = EVENT_TO_ACTORS | 0x00F,    // sent by a hit to the cannon itself
-    kEventReplaced = EVENT_TO_ACTORS | 0x0F1        // to a watcher whose place another one takes
+    kEventHitByWeapon = EVENT_TO_ACTORS | EVENT_WEAPON_HIT,    // sent by a hit to the cannon itself
+    kEventReplaced = EVENT_TO_ACTORS | 0x0F1        // to a fuse whose place another one takes
 };
 
 // What a cannon saves in front of the data of CFighter.
 struct PowerCannonRecord {
-    S32 manned;
+    S32 cannonActive;
     S32 occupied;
     S32 large;
-    S32 nextWatcher;                    // 0x0C
-    S32 watchers[kNumWatchers];         // 0x10, CActor::saveKey, -1 for none
+    S32 nextFuse;                    // 0x0C
+    S32 fuses[kNumFuses];         // 0x10, CActor::saveKey, -1 for none
     S32 unk_1C;                         // never written
 };
 SIZE_CHECK(PowerCannonRecord, 0x20);
@@ -61,7 +61,7 @@ int CPowerCannon::Setup()
     turnSound = 0;
     EventHandler& handler = *this;
     CEventDispatcher__Register(&gEvents, &handler, EVENT_TO_ACTORS);
-    manned = 0;
+    cannonActive = 0;
     occupied = 0;
     aimPad = 0;
     unk_880 = 0.0f;
@@ -71,8 +71,8 @@ int CPowerCannon::Setup()
     startPosition = CActor::pos;
     shotWeapon = -1;
     unk_86C = 0;
-    nextWatcher = 0;
-    for (int i = 0; i < kNumWatchers; i++) watchers[i] = 0;
+    nextFuse = 0;
+    for (int i = 0; i < kNumFuses; i++) fuses[i] = 0;
     CSimple__AddShadow(this, 0.75f, 0.75f);
     if (envActiveLocked == 0) {
         envActive = 1;
@@ -159,7 +159,7 @@ void CPowerCannon::PreUpdate()
         resetTime += dt;
         if (resetTime > 0.3f) CPowerCannon__StopMoving(this);
     }
-    if (!manned) return;
+    if (!cannonActive) return;
     if (aimPad && CWorld__IsAnyPlayerControlled(gWorld)) {
         turnInput = -aimPad->stickX;
         tiltInput = aimPad->stickY;
@@ -263,13 +263,13 @@ void CPowerCannon__StopMoving(CPowerCannon* self)
     self->resetting = 0;
 }
 
-// Remembers an actor in place of the oldest of the last three, which gets kEventReplaced.
-void CPowerCannon__AddWatcher(CPowerCannon* self, CActor* watcher)
+// Remembers a fuse that hit the cannon in place of the oldest of the last three, which gets kEventReplaced.
+void CPowerCannon__RegisterFuse(CPowerCannon* self, CActor* fuse)
 {
-    int i = self->nextWatcher % kNumWatchers;
-    if (self->watchers[i]) CEventDispatcher__SendTo(&gEvents, kEventReplaced, 0, self, self->watchers[i]);
-    self->watchers[i] = watcher;
-    self->nextWatcher++;
+    int i = self->nextFuse % kNumFuses;
+    if (self->fuses[i]) CEventDispatcher__SendTo(&gEvents, kEventReplaced, 0, self, self->fuses[i]);
+    self->fuses[i] = fuse;
+    self->nextFuse++;
 }
 
 int CPowerCannon__GetRecordSize(CPowerCannon* self) { return sizeof(PowerCannonRecord); }
@@ -283,20 +283,20 @@ int CPowerCannon::SaveRestore(void* data, int save)
     int i;
     if (save) {
         record->occupied = occupied;
-        record->manned = manned;
-        record->nextWatcher = nextWatcher;
+        record->cannonActive = cannonActive;
+        record->nextFuse = nextFuse;
         record->large = large;
-        for (i = 0; i < kNumWatchers; i++) {
-            if (watchers[i]) record->watchers[i] = watchers[i]->saveKey;
-            else record->watchers[i] = -1;
+        for (i = 0; i < kNumFuses; i++) {
+            if (fuses[i]) record->fuses[i] = fuses[i]->saveKey;
+            else record->fuses[i] = -1;
         }
     } else {
-        manned = record->manned;
-        nextWatcher = record->nextWatcher;
+        cannonActive = record->cannonActive;
+        nextFuse = record->nextFuse;
         large = record->large;
         occupied = record->occupied;
-        for (i = 0; i < kNumWatchers; i++) {
-            if (record->watchers[i] != -1) watchers[i] = (CActor*)CActorMgr__FindBySaveKey(record->watchers[i]);
+        for (i = 0; i < kNumFuses; i++) {
+            if (record->fuses[i] != -1) fuses[i] = (CActor*)CActorMgr__FindBySaveKey(record->fuses[i]);
         }
     }
     CFighter::SaveRestore((char*)record + CPowerCannon__GetRecordSize(this), save);

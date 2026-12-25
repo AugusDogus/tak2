@@ -65,7 +65,7 @@ void Planetarium__MonitorLOD(ts_Actor* ts, int thread) {
 
 void Planetarium__SetCannonActive(ts_Actor* ts, int thread) {
     CPowerCannon* cannon = (CPowerCannon*)ts_PopActor(ts, thread, 0);
-    cannon->manned = ts_PopInt(ts, thread) != 0;
+    cannon->cannonActive = ts_PopInt(ts, thread) != 0;
 }
 
 // The angle is in degrees, 360 for no limit.

@@ -1,4 +1,4 @@
-// CTeeter: the seesaw. Its riders turn it by their weight, and a heavy landing throws those on the other side.
+// CTeeter: the seesaw. Its riders turn it by their weight. If it has a target, a landing throws the movers on the other side there.
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/devices.h"
@@ -6,7 +6,7 @@
 #include "game/files.h"
 #include "game/script.h"
 
-enum { kEventTeeterTilted = EVENT_TO_ACTORS | 0x138 };
+enum { kEventTeeterTilted = EVENT_TO_ACTORS | EVENT_TEETER_TILTED };
 
 static const int kMaxTeeterRiders = 5;
 
@@ -35,8 +35,8 @@ int CTeeter::Setup()
     normal.Set(-sinf(lastHeading), 0.0f, -cosf(lastHeading));
     offset = -Dot(normal, CActor::pos);
     riderCount = 0;
-    torqueX = 0.0f;
-    torqueZ = 0.0f;
+    angularAccelX = 0.0f;
+    angularAccelZ = 0.0f;
     tiltSent = 0;
     PropertyStream__OnRead(&gAttrReader);
     AttribReader_BeginSection(&gAttrReader, "teeter_info");
@@ -76,14 +76,14 @@ void CTeeter::BeginStep()
         offset = -Dot(normal, CActor::pos);
     }
     float inertia = mass;
-    torqueX = 0.0f;
+    angularAccelX = 0.0f;
     for (int i = 0; i < riderCount; i++) {
         float weight = IsType(riders[i], kClass_Simple) ? 4.0f : 10.0f;
         float lever = Dot(riders[i]->pos, normal) + offset;
-        torqueX += weight * lever;
+        angularAccelX += weight * lever;
         inertia += weight * lever * lever;
     }
-    torqueX *= -9.81f / inertia;
+    angularAccelX *= -9.81f / inertia;
     lastSpeedX = X(angVel);
     lastSpeedZ = Z(angVel);
 }
@@ -150,10 +150,10 @@ void CTeeter::Move(F32 dt)
 {
     if (!envActive) return;
     Vec3f& speed = angVel;
-    speed.x = torqueX * dt + lastSpeedX;
+    speed.x = angularAccelX * dt + lastSpeedX;
     speed.x = MaxN(speed.x, -maxRotationSpeed);
     speed.x = MinN(speed.x, maxRotationSpeed);
-    speed.z = torqueZ * dt + lastSpeedZ;
+    speed.z = angularAccelZ * dt + lastSpeedZ;
     speed.z = MaxN(speed.z, -maxRotationSpeed);
     speed.z = MinN(speed.z, maxRotationSpeed);
     int stopped = 0;

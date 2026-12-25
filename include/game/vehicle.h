@@ -33,12 +33,12 @@ SIZE_CHECK(WheelSurface, 0x14);
 enum {
     kTireSliding = 1,           // bit that is set in the models in which the tyre slides
     kTireTurning = 2,           // bit that is set in the models in which the wheel turns
-    kWheelLoaded = 4,           // the hit point follows the ground
+    kWheelOverGround = 4,       // the probe found ground: the hit point stays in its plane
     kTireHolds = 4,             // held by the brake, no sliding
     kTireLockedSlide = 5,       // held by the brake, slides over the ground
     kTireRolls = 6,
     kTireSpinSlide = 7,         // turns and slides
-    kWheelInAir = 8,            // the tyre carries nothing; with kWheelLoaded the ground is in reach
+    kWheelInAir = 8,            // the tyre carries nothing; with kWheelOverGround the ground is in reach
     kTireNoSlip = 0x10          // added to kTireSpinSlide when there is no direction to slide in
 };
 
@@ -54,7 +54,7 @@ struct TireForce {
 };
 SIZE_CHECK(TireForce, 0x2C);
 
-// One of the last 100 places of a wheel; only the last word is known (descriptive name).
+// Entry of Wheel::history. Only its last word is ever written, with 0 (the name is a guess).
 struct WheelHistory {
     char unk_00[0xC];
     S32 unk_0C;
@@ -64,8 +64,8 @@ SIZE_CHECK(WheelHistory, 0x10);
 
 // Suspension, tyre and spin of one wheel (descriptive name).
 struct Wheel {
-    F32 springRest;             // suspension length without load
-    F32 travelTop;              // 0x04
+    F32 springRest;             // travel at which the spring carries nothing; negative, below the place in the model
+    F32 travelTop;              // 0x04 highest and lowest travel, the ends of the probe
     F32 travelBottom;           // 0x08
     F32 suspStiffnessSq;        // 0x0C along the suspension; the slider values are across it
     F32 stiffnessSqDiff;        // 0x10 slider squared minus suspension squared
@@ -83,7 +83,7 @@ struct Wheel {
     F32 spinSlideClamp;         // 0x40 highest rim speed of the slide model, none if negative
     U8 state;                   // 0x44 kWheel and kTire values
     GP(CRigidBody) body;        // 0x48
-    Vec3f mount;                // 0x4C on the body
+    Vec3f mount;                // 0x4C lowest point of the wheel in the model, on the body
     Mat33 mountRot;             // 0x58 on the body
     Vec3f grip;                 // 0x7C point of the ground the tyre holds on to, world space
     Vec3f gripLocal;            // 0x88 the same point in the frame of the ground
@@ -91,9 +91,9 @@ struct Wheel {
     F32 spinAngle;              // 0x98
     F32 staticBrakeTorque;      // 0x9C
     F32 dynamicBrakeTorque;     // 0xA0
-    S32 holdAnyTorque;           // 0xA4 set: the static and locked models accept any engine torque
-    S32 rollAnyForce;            // 0xA8 set: the rolling model accepts any force
-    S32 neverSlide;              // 0xAC set: both
+    S32 holdAnyTorque;          // 0xA4 set: the static and locked models accept any engine torque
+    S32 rollAnyForce;           // 0xA8 set: the rolling model accepts any force
+    S32 neverSlide;             // 0xAC set: both
     Vec3f force;                // 0xB0 force on the body, in the space of the body
     GP(ActorInterface) ground;  // 0xBC what the grip point belongs to
     GP(CStageEntity) groundActor; // 0xC0
@@ -106,8 +106,8 @@ struct Wheel {
     Vec3f localNormal;          // 0xFC
     Vec3f worldMount;           // 0x108
     Mat33 worldMountRot;        // 0x114
-    S32 hitPart;                // 0x138 passed to ActorInterface to find the material, -1 without a hit
-    F32 length;                 // 0x13C current length of the suspension
+    S32 hitPart;                // 0x138 passed to ActorInterface to find the material, -1 without a hit; ProbeGround sets no other value
+    F32 travel;                 // 0x13C height of the hit point above the mount along the suspension; grows as the spring is pressed
     WheelSurface friction;      // 0x140
     F32 gripLoad;               // 0x154 load plus the spring force of the grip offset along the normal
     F32 load;                   // 0x158 force of the suspension along the normal
@@ -115,7 +115,7 @@ struct Wheel {
     F32 torque;                 // 0x160
     F32 spinDamping;            // 0x164
     Mat33 contactRot;           // 0x168 across, normal and forward as columns
-    Vec3f slipVel;              // 0x18C velocity of the mount over the ground, contact frame
+    Vec3f slipVel;              // 0x18C velocity of the body over the ground at the hit point, contact frame
     Vec3f gripOffset;           // 0x198 contact frame
     Vec3f springOffset;         // 0x1A4 contact frame
     Vec3f stiffness;            // 0x1B0 contact frame
@@ -128,7 +128,7 @@ struct Wheel {
     U32 dirtDust;               // 0x234
     U32 grassSpray;             // 0x238 also on snow and ice
     S32 unk_23C;                // 0x23C
-    WheelHistory history[100];  // 0x240
+    WheelHistory history[100];  // 0x240 nothing reads it
     S32 material;               // 0x880 surface id under the wheel, -1 in the air
     Mat33 boneRot;              // 0x884 inverse frame of the wheel's bone
 
@@ -206,7 +206,7 @@ struct Wheel {
         staticBrakeTorqueRange = maxStatic - minStatic;
         if (keepBrake) SetBrake(brake);
     }
-    // The bottom of the travel is at least the rest length.
+    // The bottom of the travel is not below the place where the spring carries nothing.
     void SetTravel(float rest, float top, float bottom)
     {
         springRest = rest;
@@ -218,7 +218,7 @@ struct Wheel {
     void UpdateMaterial();                                      // 0x80184CE0
 #endif
     float Radius() const { return radius; }
-    float Length() const { return length; }
+    float Travel() const { return travel; }
     float SpinAngle() const { return spinAngle; }
     const Vec3f& Mount() const { return mount; }
     const Vec3f& Force() const { return force; }

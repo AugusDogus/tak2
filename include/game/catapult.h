@@ -66,7 +66,7 @@ public:
     F32 unk_414;
     S32 unk_418;
     S32 unk_41C;
-    S32 creationTime;               // 0x420
+    S32 creationFrame;              // 0x420, Clock::frame
     S32 bodySurface;                // 0x424, surface types of the body
     S32 undercarriageSurface;       // 0x428
     GP(ControllerMap) pad;          // 0x42C, of the driver
@@ -76,7 +76,7 @@ public:
     F32 speedSquared;               // 0x578, scales the drag and reduces the steering angle
     F32 steering;                   // 0x57C
     F32 engineTorque;               // 0x580
-    F32 clock;                      // 0x584, time since a wheel last left the ground
+    F32 airTime;                    // 0x584, seconds since a wheel was last on the ground
     F32 unk_588;
     F32 unk_58C;
     Mtx33 bodyBoneInverse;          // 0x590, rotation from the bone that carries the wheels
@@ -86,7 +86,7 @@ public:
     Vec3f startPosition;            // 0x28C8
     Mtx33 startRotation;            // 0x28D4
     GP(ControlSurface) cannon;      // 0x28F8, turns the bone "cannon"
-    F32 tilt;                       // 0x28FC
+    F32 tilt;                       // 0x28FC, runs between 0 and -180 degrees, nothing uses it
     F32 tiltSpeed;                  // 0x2900
     F32 unusedTimer;                // 0x2904, counts down from 0, nothing reads it
     WeaponInventory weapons;        // 0x2908
@@ -100,19 +100,19 @@ public:
     U32 avatarIndex;                // 0x2ADC, of the driver, 2 or more: nobody
     F32 tension;                    // 0x2AE0, 1 relaxed, 0.25 ready
     S32 unk_2AE4;
-    Vec3f turnTorque;               // 0x2AE8, for the next step, world space
+    Vec3f turnTorque;               // 0x2AE8, for the next step, in the space of the body
     S32 unk_2AF4;
     GP(SfxPlayer) soundPlayer;           // 0x2AF8, "Sfx3D"
     S32 rollSound;                  // 0x2AFC, handle
     S32 tensionSound;               // 0x2B00, handle
     S32 wheelSurfaces[4];           // 0x2B04, surface under each wheel in the last frame, -1: none
     S32 rollSurface;                // 0x2B14, surface that rollSound was chosen for
-    F32 driveSpeed;                 // 0x2B18
-    Vec3f hitForce;                 // 0x2B1C, for the next step
+    F32 driveSpeed;                 // 0x2B18, length of vel in any direction
+    Vec3f hitForce;                 // 0x2B1C, for the next step; taken as in the space of the body, though the shot gives a world direction
     Vec3f hitTorque;                // 0x2B28
     Vec3f hitPosition;              // 0x2B34
     GP(BreakPiece) pieces;          // 0x2B40
-    F32 bumpTime;                   // 0x2B44, of the last impact sound
+    F32 bumpTime;                   // 0x2B44, of the last contact, with a sound or without
     S32 latched;                    // 0x2B48, ready to fire
     F32 tensionPitch;               // 0x2B4C
     F32 blockedDirection;           // 0x2B50, below -0.6 it does not drive forward, above 0.6 not backwards; always 0
@@ -126,7 +126,7 @@ public:
     S32 iceSurface;                 // 0x2B70
     CatapultPair unk_2B74;
     char unk_2B7C[0x3C];
-    S32 wheelsMoved;                // 0x2BB8
+    S32 wheelsMoved;                // 0x2BB8, cleared after the wheels are posed; nothing sets it
     GP(CActor) rider;               // 0x2BBC
     S32 jujuShot;                   // 0x2BC0, paid for with juju: the shot is stronger
     S32 canMount;                   // 0x2BC4, an avatar may get in
@@ -140,7 +140,7 @@ public:
     GP(CActor) platform;            // 0x2BFC, the one it rides on
     S32 fireBackwards;              // 0x2C00
     F32 fallHeight;                 // 0x2C04, height at which the wheels left the ground
-    S32 grounded;                   // 0x2C08
+    S32 wasOnGround;                // 0x2C08, a wheel has touched the ground since the setup
 
     // 0x800E1B18; prefix: of the tuning section "<prefix>catapult", weapons: for its inventory
     CCatapult(int unused, const char* prefix, InputDevice* pad, void* shadowMgr, void* shadowTexture, WeaponRegistry* weapons,
@@ -172,7 +172,7 @@ OFFSET_CHECK(CCatapult, avatarIndex, 0x2ADC);
 OFFSET_CHECK(CCatapult, pieces, 0x2B40);
 OFFSET_CHECK(CCatapult, dirtSurface, 0x2B58);
 OFFSET_CHECK(CCatapult, rider, 0x2BBC);
-OFFSET_CHECK(CCatapult, grounded, 0x2C08);
+OFFSET_CHECK(CCatapult, wasOnGround, 0x2C08);
 #ifdef UNIT_COPIES       // see game/unit.h
 inline ActorInterface* CCatapult::GetIgnoredInterface() { return 0; }
 // Declared with a result, but returns none.

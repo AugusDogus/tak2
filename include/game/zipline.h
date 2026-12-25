@@ -23,8 +23,8 @@ public:
     F32 maxSagStart;                // 0x3C the sag grows up to this part of the rope
     F32 maxSagEnd;                  // 0x40 and shrinks after this one
     F32 springRate;                 // 0x44 weight of the load by the sag it causes
-    F32 tautness;                   // 0x48
-    F32 damping;                    // 0x4C
+    F32 tautness;                   // 0x48 setting that nothing reads
+    F32 damping;                    // 0x4C the same
     F32 obbWidth;                   // 0x50 half of the setting
     F32 sagLimit;                   // 0x54 at the place of the load
     F32 taperStartSq;               // 0x58 squared, 5/6 of the limit
@@ -32,14 +32,14 @@ public:
     F32 loadMass;                   // 0x60 0 without a load
     ZiplineSwing swing;             // 0x64
     F32 sag;                        // 0x74 length of swing.pos
-    F32 swingAngle;                 // 0x78
+    F32 swingAngle;                 // 0x78 radians, 0 straight down
     GP(Vec3f) rest;                 // 0x7C the links without a load
     ZiplineSwing prevSwing;         // 0x80
     Segment line;                   // 0x90 from the start to the end of the rope
     F32 length;                     // 0xA8
     F32 yaw;                        // 0xAC
     Vec2f push;                     // 0xB0 of the player
-    U32 loaded : 1;                 // 0xB8
+    U32 moving : 1;                 // 0xB8 simulated: a load hangs on the rope or it still swings
     U32 pushStalled : 1;
     U32 nearLimit : 1;
     U32 unk_B8 : 29;
@@ -58,7 +58,7 @@ public:
     void SetDamping(float v) { damping = v; }
     void SetObbWidth(float v) { obbWidth = v; }
     void SetTransferPoint(float v) { transferPoint = v; }
-    void SetLoaded(int v) { loaded = v; }
+    void SetMoving(int v) { moving = v; }
     void SetPushStalled(int v) { pushStalled = v; }
     void SetNearLimit(int v) { nearLimit = v; }
     float MaxSag() const { return maxSag; }
@@ -77,7 +77,7 @@ OFFSET_CHECK(ZiplineChain, transferPoint, 0xBC);
 // A cable to slide along. The type name is original, the C by analogy; settings: zipline_info.
 class CZipline : public CSimple {
 public:
-    S32 pitch;                      // 0x40C, string of the guitar chord it plays, -1: none
+    S32 pitch;                      // 0x40C, string of the guitar chord it plays, -1: none; Setup never sets another value
     ZiplineChain chain;             // 0x410
     Mtx33 boxRotation;              // 0x4E0
     U32 level : 1;                  // 0x504, both ends are at the same height

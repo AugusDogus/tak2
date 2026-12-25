@@ -124,7 +124,7 @@ int CPlant::Setup()
     toucher = 0;
     soundDelay = 0.0f;
     feathersDone = 0;
-    settling = 1;
+    firstUpdate = 1;
     return 1;
 }
 
@@ -247,7 +247,7 @@ struct NearbyShapes : Colliders {
 void CPlant::UpdateModel()
 {
     toucher = 0;
-    if (settling) {
+    if (firstUpdate) {
         int lit = 0;
         if ((ts->GetModel(0.0f)->flags & 0x100) && !(ts->flags & 0x80)) lit = 1;
         if (lit) {
@@ -270,7 +270,7 @@ void CPlant::UpdateModel()
         }
         if (ts->mixer) AnimMixer__Update(ts->mixer, (S16)(gTime.dt * 300.0f), 1);
         ts->UpdateBounds();
-        settling = 0;
+        firstUpdate = 0;
         return;
     }
     if (!gShowPlants || hidden || gActorLod->ComputeLevel(pos) > 3) {
@@ -380,8 +380,8 @@ static inline void ScaleToUnit_Plant(Vec3f& v)
 }
 
 extern "C" {
-// Drops feathers. With a bone chain they start at its end and fly away from the plant, turned by 2 to 4 radians; without one
-// they start beside the plant. The sign is not set back between x and z, so a feather that is moved to -x is also moved to -z.
+// Drops feathers. With a bone chain they start at its end. Their direction is that away from the plant, turned by its own
+// heading and 2 to 4 radians more, so it can be any. Without a chain they start beside the plant. The sign is not set back between x and z, so a feather that is moved to -x is also moved to -z.
 void CPlant__DropFeathers(CPlant* self, int count)
 {
     Sfx__Play2DDefault("plant_feathers", 0);
@@ -495,7 +495,8 @@ PlantParams* Plant__ConstructEntry(PlantParams* params)
     return params;
 }
 
-// Destructor: takes the settings out of the list and deletes the user records.
+// Destructor: deletes the user records. It should take the settings out of the list, but prev is never set: only the first of
+// the list leaves it, by Plant__ReleaseReference.
 void PlantParams__dtor(PlantParams* params, int flags)
 {
     if (params->prev) params->prev->next = params->next;

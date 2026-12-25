@@ -11,7 +11,7 @@ class CAvatar;
 // The cannon that an avatar gets into. Descriptive name (the type table calls it "powercannon").
 class CPowerCannon : public CFighter {
 public:
-    S32 nextWatcher;                // 0x7C8
+    S32 nextFuse;                   // 0x7C8
     Vec3f unk_7CC[4];
     Vec3f mountPosition;            // 0x7FC, seat of the rider in the frame of the cannon
     Mtx33 mountRotation;            // 0x808
@@ -20,14 +20,14 @@ public:
     Vec3f gunnerVelocity;           // 0x83C, given to the gunner in each frame; nothing sets it
     Vec3f startPosition;            // 0x848
     Vec3f aimAngles;                // 0x854, pitch, heading, roll
-    S32 manned;                     // 0x860
+    S32 cannonActive;               // 0x860, set by Planetarium__SetCannonActive: it can be entered and aimed
     S32 unk_864;
     S32 gunnerLeft;                 // 0x868, 1 once the gunner got out, 0 when one gets in; nothing reads it
     S32 unk_86C;
     S32 mountSet;                   // 0x870, mountPosition is valid
     F32 turnInput;                  // 0x874
     F32 tiltInput;                  // 0x878
-    F32 lastHeading;                // 0x87C
+    F32 lastHeading;                // 0x87C, radians, but the state of the gunner takes it for degrees, except when it gets out
     F32 unk_880;
     F32 unk_884;
     F32 unk_888;
@@ -45,7 +45,7 @@ public:
     F32 cooldown;                   // 0x8B8
     S32 unk_8BC;
     GP(CAvatar) gunner;             // 0x8C0
-    GP(CActor) watchers[3];         // 0x8C4, get message 0x200F1 when they are replaced
+    GP(CActor) fuses[3];            // 0x8C4, the last three of Planetarium__GunkFuseRegisterHit; get event 0x200F1 when they are replaced
 
     CPowerCannon();                                                     // 0x800DDDD4
     virtual ~CPowerCannon();                                            // slot 6, 0x800DDE48
@@ -63,6 +63,6 @@ SIZE_CHECK(CPowerCannon, 0x8D0);
 OFFSET_CHECK(CPowerCannon, mountPosition, 0x7FC);
 OFFSET_CHECK(CPowerCannon, aimAngles, 0x854);
 OFFSET_CHECK(CPowerCannon, large, 0x88C);
-OFFSET_CHECK(CPowerCannon, watchers, 0x8C4);
+OFFSET_CHECK(CPowerCannon, fuses, 0x8C4);
 
 #endif

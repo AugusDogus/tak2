@@ -9,9 +9,6 @@
 #include "game/script.h"
 #include "game/world.h"
 
-// Event number: the sender touched the receiver (CSimple__SendTouchEvents).
-enum { kEventTouched = 0x027 };
-
 S8 kZiplineChords[4][6] = { { 0, 3, 2, 0, 0, 0 }, { 0, 0, 2, 0, 3, 0 }, { 1, 0, 3, 2, 1, 3 }, { 0, 2, 0, 0, 0, 0 } };     // guitar chords: pitch of each string
 GP(char) kZiplineStringSounds[6] = { "guitar_6thE", "guitar_5thA", "guitar_4thD", "guitar_3rdG", "guitar_2ndB", "guitar_1stE" };
 // Values of the setting zipline_pitch.
@@ -200,24 +197,24 @@ void CZipline::PreUpdate()
 void CZipline::BeginStep()
 {
     ZiplineChain* rope = &chain;
-    if (rope->loaded) ZiplineChain__BeginStep(rope);
+    if (rope->moving) ZiplineChain__BeginStep(rope);
 }
 
 void CZipline::Move(F32 dt)
 {
     ZiplineChain* rope = &chain;
-    if (rope->loaded) ZiplineChain__Step(rope, dt);
+    if (rope->moving) ZiplineChain__Step(rope, dt);
 }
 
 void CZipline::EndStep(F32 dt)
 {
     ZiplineChain* rope = &chain;
-    if (rope->loaded) ZiplineChain__UpdateLinks(rope);
+    if (rope->moving) ZiplineChain__UpdateLinks(rope);
 }
 
 void CZipline::PostUpdate()
 {
-    if (chain.loaded) {
+    if (chain.moving) {
         CSimple::PostUpdate();
         Skeleton__UpdateTransforms(ts->skeleton);
         CZipline__UpdateBox(this);
@@ -229,7 +226,7 @@ void CZipline::PostUpdate()
 void CZipline::HandleEvent(int id, void* data, CActor* sender)
 {
     switch (id) {
-    case EVENT_TO_ACTORS | kEventTouched:
+    case EVENT_TO_ACTORS | EVENT_TOUCHED:
         if (IsType(sender, kClass_Missile)) CZipline__Pluck(this, &sender->pos);
         break;
     case EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST: {

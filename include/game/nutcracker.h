@@ -23,19 +23,19 @@ public:
     S32 unk_65C;
     S32 unk_660;
     char unk_664[8];
-    F32 startHeading;               // 0x66C
+    F32 startHeading;               // 0x66C, radians, but the state of the rider takes it for degrees
     F32 unk_670;
     F32 unk_674;
     F32 unk_678;
     S32 resetting;                  // 0x67C
     F32 resetTime;                  // 0x680
     F32 lastSpeed;                  // 0x684
-    F32 steering;                   // 0x688, 0 to 1 by the stick, forward to back, middle 0.5
-    F32 lean;                       // 0x68C, 0 to 1 by the sideways motion, middle 0.5
+    F32 leanBack;                   // 0x688, 0.1 to 1 by the stick, forward to back, middle 0.5: pose of the rider
+    F32 lean;                       // 0x68C, 0 to 1 by the sideways motion, middle 0.5: pose of the rider
     S32 throwsRider;                // 0x690, set: the rider is thrown off to the side at the end; nothing sets it
     F32 rideSpeed;                  // 0x694
     F32 rideDistance;               // 0x698, PathFollower::distance in this frame
-    GP(Path) guidePath;             // 0x69C, the throne turns towards it
+    GP(Path) guidePath;             // 0x69C, runs above its own path: the top of the throne points to it
     F32 guideRatio;                 // 0x6A0, length of guidePath by that of its own path
     S32 released;                   // 0x6A4, the rider pressed the button
     F32 unk_6A8;

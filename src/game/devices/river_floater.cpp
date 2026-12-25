@@ -63,8 +63,8 @@ void CRiverFloater::BeginStep()
 }
 
 static inline float Submersion(const FloatingBody& body) { return body.submersion; }
-// Adds an impulse, given for 1/30 s, to the force of a step of dt seconds.
-static inline void AddImpulse(FloatingBody& body, const Vec3f& impulse, float dt) { body.force += impulse * 0.03333f * (1.0f / dt); }
+// Adds the impulse that a force gives in 1/30 s, spread over a step of dt seconds.
+static inline void AddImpulse(FloatingBody& body, const Vec3f& force, float dt) { body.force += force * 0.03333f * (1.0f / dt); }
 static inline void Remove(CRiverFloater* self)
 {
     if (!self->removing) {

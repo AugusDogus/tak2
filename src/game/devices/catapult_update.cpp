@@ -158,7 +158,7 @@ void CCatapult::PreUpdate()
     CCatapult__UpdateSurfaces(this);
 }
 
-// The sums of CRigidBody are kept in the frame of its principal axes, the arguments are in world axes relative to the body.
+// The sums of CRigidBody are kept in the frame of its principal axes, the arguments are in the space of the body.
 static inline void AddTo_CatapultUpdate(Vec3f& sum, const Vec3f& v) { sum += v.Ref(); }
 static inline void ApplyForce(CCatapult* self, const Vec3f& f, const Vec3f& at)
 {
@@ -203,7 +203,7 @@ void CCatapult::BeginStep()
         ApplyTorque(this, turnTorque);
         SetY(turnTorque, 0.0f);
     }
-    if (!anyOnGround && hasPad && CWorld__IsAnyPlayerControlled(gWorld) && clock > tuning.aeroControlDelay) {
+    if (!anyOnGround && hasPad && CWorld__IsAnyPlayerControlled(gWorld) && airTime > tuning.aeroControlDelay) {
         // In the air the stick pitches it.
         if (pad->stickY != 0.0f) {
             float push = gTime.dt * 50000.0f;
@@ -225,7 +225,7 @@ void CCatapult::BeginStep()
                 if (!(kWheelInAirMask & State(axles[i].side[j].wheel))) CCatapult__ApplyWheelForce(this, &axles[i].side[j].wheel, 0.0f);
             }
         }
-        clock = 0.0f;
+        airTime = 0.0f;
     }
     driveSpeed = vel.Length();
 }
@@ -305,7 +305,7 @@ void CCatapult::EndStep(F32 dt)
     }
     CCatapult__UpdatePlatform(this);
     CCatapult__SteerFrontWheels(this);
-    clock += dt;
+    airTime += dt;
 }
 
 // The rotation without touching the translation.
@@ -344,7 +344,7 @@ void CCatapult::PostUpdate()
             Mat33 spin;
             SetSpin(spin, angle);
             center = MountRotation(axles[i].side[j].wheel).Up();
-            center *= axles[i].wheelRadius + axles[i].side[j].wheel.Length();
+            center *= axles[i].wheelRadius + axles[i].side[j].wheel.Travel();
             center += axles[i].side[j].wheel.Mount();
             SetRotation(pose, spin * axles[i].side[j].wheel.boneRot * MountRotation(axles[i].side[j].wheel) * bodyBoneInverse);
             pose.SetPos((center - bodyBonePosition) * bodyBoneInverse);
@@ -358,18 +358,19 @@ static inline bool TakesAnyTorque(const Wheel* wheel) { return wheel->holdAnyTor
 
 extern "C" {
 // Adds the force of a wheel to the body. Tries the force models in turn: the static and the locked one hold only for an
-// engine torque between low and high, then comes the rolling one, and sliding is left.
-void CCatapult__ApplyWheelForce(CCatapult* self, Wheel* wheel, float dt)
+// engine torque between low and high, then comes the rolling one, and sliding is left. extraLoad is added to the load that
+// limits the friction; all callers pass 0.
+void CCatapult__ApplyWheelForce(CCatapult* self, Wheel* wheel, float extraLoad)
 {
     TireForce result;
     F32 low;
     F32 high;
     Wheel__UpdateContactFrame(wheel);
-    if (!(Wheel__SolveStatic(wheel, &low, &high, &result, dt) &&
+    if (!(Wheel__SolveStatic(wheel, &low, &high, &result, extraLoad) &&
           (TakesAnyTorque(wheel) || (self->engineTorque >= low && self->engineTorque <= high))) &&
-        !(Wheel__SolveLockedSlide(wheel, &result.contactForce, &low, &high, dt, &result) &&
+        !(Wheel__SolveLockedSlide(wheel, &result.contactForce, &low, &high, extraLoad, &result) &&
           (TakesAnyTorque(wheel) || (self->engineTorque >= low && self->engineTorque <= high)))) {
-        if (!Wheel__SolveRolling(wheel, self->engineTorque, dt, &result)) Wheel__SolveSpinSlide(wheel, &result, self->engineTorque, dt);
+        if (!Wheel__SolveRolling(wheel, self->engineTorque, extraLoad, &result)) Wheel__SolveSpinSlide(wheel, &result, self->engineTorque, extraLoad);
     }
     if (self->engineTorque == 0.0f) ZeroVec(result.grip);
     TireForce applied(result);
@@ -689,10 +690,10 @@ void CCatapult__UpdateSurfaces(CCatapult* self)
     }
     self->rollSurface = current;
     if (current == -1) {
-        if (self->grounded && self->avatarIndex == -1 && self->CActor::pos.y < self->fallHeight - 50.0f)
+        if (self->wasOnGround && self->avatarIndex == -1 && self->CActor::pos.y < self->fallHeight - 50.0f)
             self->HandleEvent(EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, 0, 0);
     } else {
-        self->grounded = 1;
+        self->wasOnGround = 1;
         self->fallHeight = self->CActor::pos.y;
     }
 }

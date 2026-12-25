@@ -41,7 +41,7 @@ void ClearAttackButtonComboArray(ts_Actor* ts) {
 void Planetarium__GunkFuseRegisterHit(ts_Actor* ts, int thread) {
     CActor* cannon = ts_PopActor(ts, thread, 0);
     ts_PopInt(ts, thread);
-    CPowerCannon__AddWatcher((CPowerCannon*)cannon, ts->actorInfo.actor);
+    CPowerCannon__RegisterFuse((CPowerCannon*)cannon, ts->actorInfo.actor);
 }
 
 // Arguments: avatar, rift, speed. Lets the avatar fly to the middle of the rift. In the levels with a catapult it leaves

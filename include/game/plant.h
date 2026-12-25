@@ -10,7 +10,7 @@
 
 class CAvatar;
 
-// Tuning values with a second copy behind each: PlantParams__ApplyParameters compares the two to find a change.
+// Tuning values with a second copy behind each: Plant__ApplyParameters compares the two to find a change.
 struct PlantFloat {
     F32 value;
     F32 last;
@@ -77,7 +77,7 @@ public:
     F32 soundDelay;                 // 0x44C
     S32 showTrunkBox;               // 0x450, debug display
     S32 feathersDone;               // 0x454, for the present touch
-    S32 settling;                   // 0x458, first update after the setup
+    S32 firstUpdate;                   // 0x458, first update after the setup
 
     CPlant();                                                           // 0x8009C584
     virtual void DebugDraw(Contact* contact);                     // slot 3, 0x8009F958

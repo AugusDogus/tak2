@@ -117,7 +117,7 @@ static inline void ClearControls(CCatapult* self)
     self->speedSquared = 0.0f;
     self->steering = 0.0f;
     self->engineTorque = 0.0f;
-    self->clock = 0.0f;
+    self->airTime = 0.0f;
     self->unk_588 = 0.0f;
     self->unk_58C = 0.0f;
 }
@@ -215,7 +215,7 @@ CCatapult::~CCatapult()
 void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevice* pad, Vec3f* position, float heading, WeaponRegistry* weapons)
 {
     self->fireWanted = 0;
-    self->grounded = 0;
+    self->wasOnGround = 0;
     self->platform = 0;
     self->fireBackwards = 0;
     self->category |= kLayer01000000.Plus(kLayer02000000);
@@ -235,7 +235,7 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     ZeroVec(self->shotDirection);
     self->shotPending = 0;
     self->health = 1.0f;
-    self->creationTime = gTime.frame;
+    self->creationFrame = gTime.frame;
     self->pad = (ControllerMap*)pad;
     self->hasPad = pad != 0;
     if (position) {

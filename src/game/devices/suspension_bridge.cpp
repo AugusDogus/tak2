@@ -174,7 +174,7 @@ int CSuspensionBridge::Setup()
     for (i = 0; i <= 1; i++)
         if (rails[i]) postCount = rails[i]->count;
     if (postCount) CSuspensionBridge__ComputeRailOffsets(this);
-    flags |= kBridgeMoving | kBridgeLoadOnLeft;
+    flags |= kBridgeMoving | kBridgeLoadOnCable0;
     UpdateInstanceMatrix();
     PostUpdate();
     moving = 0;
@@ -330,13 +330,13 @@ void CSuspensionBridge__PoseBoards(CSuspensionBridge* bridge)
     CSuspensionBridge__UpdateUserBone(bridge);
 }
 
-// The flag loadOnLeft as a masked word: the bit field gives other code.
-static inline U32 IsLoadOnLeft(const CSuspensionBridge* bridge) { return bridge->flags & kBridgeLoadOnLeft; }
+// The flag loadOnCable0 as a masked word: the bit field gives other code.
+static inline U32 IsLoadOnCable0(const CSuspensionBridge* bridge) { return bridge->flags & kBridgeLoadOnCable0; }
 
 // Moves the bone of the user's collision box to the rail beside the load, leaning by a fixed angle.
 void CSuspensionBridge__UpdateUserBone(CSuspensionBridge* bridge)
 {
-    int side = !IsLoadOnLeft(bridge);
+    int side = !IsLoadOnCable0(bridge);
     Vec3f pos;
     int i;
     {
@@ -462,7 +462,7 @@ void CSuspensionBridge__LocateLoad(CSuspensionBridge* bridge, const Vec3f& load)
     bridge->loadPosition = Max(bridge->loadPosition, 0.0f);
     bridge->loadPosition = Min(bridge->loadPosition, 1.0f);
     gBridgeLoadOffset = load - point;
-    bridge->loadOnLeft = Dot(bridge->side, gBridgeLoadOffset) < 0.0f;
+    bridge->loadOnCable0 = Dot(bridge->side, gBridgeLoadOffset) < 0.0f;
 }
 
 // Value at t between the entries i and next of a table with steps of 0.1.
@@ -513,7 +513,7 @@ void CSuspensionBridge__ApplyLoad(CSuspensionBridge* bridge, const Vec3f& load)
         tilt = Min(tilt, 1.0f);
         float b = Rad(3.0f), a = tilt * 2.5f;
         tilt = fromEnd * a * b;
-        if (!bridge->loadOnLeft) tilt = -tilt;
+        if (!bridge->loadOnCable0) tilt = -tilt;
         bridge->cables[0].goalAngle[0] += tilt;
         bridge->cables[0].goalAngle[1] -= tilt;
         bridge->cables[1].goalAngle[0] -= tilt;

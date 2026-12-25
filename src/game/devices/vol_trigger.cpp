@@ -9,12 +9,6 @@
 #include "game/world.h"
 #include "game/inline/helpers.h"
 
-// Event numbers for an avatar that enters or leaves a volume.
-enum {
-    kEventVolumeEntered = 0x01E,
-    kEventVolumeLeft = 0x01F
-};
-
 static inline float BoxTop(CVolTrigger* self) { float y = BoxOf(self)->pos->y; return y + BoxOf(self)->box.hi.y; }
 static inline float BoxBottom(CVolTrigger* self) { float y = BoxOf(self)->pos->y; return y + BoxOf(self)->box.lo.y; }
 
@@ -370,14 +364,14 @@ void CVolTrigger__NotifyScriptEntered(CVolTrigger* self, CAvatar* avatar)
 {
     if (!self->entered) {
         EventHandler& script = *self;
-        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | kEventVolumeEntered, 0, avatar, &script);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, 0, avatar, &script);
     }
 }
 
 void CVolTrigger__NotifyScriptLeft(CVolTrigger* self, CAvatar* avatar)
 {
     EventHandler& script = *self;
-    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | kEventVolumeLeft, 0, avatar, &script);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, 0, avatar, &script);
 }
 
 // Settings of a volume that tells the level.
@@ -393,12 +387,12 @@ void CVolTrigger__InitNotifyLevel(CVolTrigger* self)
 void CVolTrigger__NotifyLevelEntered(CVolTrigger* self, CAvatar* avatar)
 {
     if (!self->entered)
-        CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | kEventVolumeEntered, &self->id, avatar, 0);
+        CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_VOLUME_ENTERED, &self->id, avatar, 0);
 }
 
 void CVolTrigger__NotifyLevelLeft(CVolTrigger* self, CAvatar* avatar)
 {
-    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | kEventVolumeLeft, &self->id, avatar, 0);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | EVENT_VOLUME_LEFT, &self->id, avatar, 0);
 }
 }
 

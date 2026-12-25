@@ -35,7 +35,7 @@
 #include "game/nutcracker.h"
 #include "game/rope.h"
 
-// Event to the avatars: the rider gets out, and the thing it rides goes back to its start.
+// Event to the avatars: the rider gets out. The power cannon and the throne also go back to their start.
 enum { EVENT_DISMOUNT = 0x02C };
 
 #endif

@@ -20,7 +20,7 @@ extern "C" void ZiplineChain__UpdateLinks(ZiplineChain* self)
             self->swing.vel.Zero();
             self->sag = 0.0f;
             self->swingAngle = 0.0f;
-            self->loaded = 0;
+            self->moving = 0;
             self->sagLimit = 0.0f;
         } else {
             float step = 1.0f / (float)self->count;

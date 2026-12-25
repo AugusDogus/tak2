@@ -1755,20 +1755,20 @@ address	name	origin	evidence
 8009C3BC	CPickup__SaveState	descriptive	slot 23, saves or restores the members
 8009C584	CPlant__ctor	descriptive	
 8009C5F0	CPlant__dtor	descriptive	
-8009C65C	CPlant__Init	descriptive	Override of Simple_v45: finds the source instance, makes the collision box from the bone Trunk, places the chains
+8009C65C	CPlant__Setup	descriptive	Override of Simple_v45: finds the source instance, makes the collision box from the bone Trunk, places the chains
 8009D3D8	CPlant__ApplyParams	descriptive	Copies the PlantParams values to every chain and link of the plant
 8009DB28	AABB__IncludeTransformedPoint	descriptive, from dbzsagas-decomp (same engine)	
 8009DC48	CPlant__SetupChains	descriptive	Override of Actor_v18: acquires the PlantParams by model name, then applies them
-8009DCE8	CPlant__GetCollisionParticipation	descriptive	Override of Simple_v55: collisionParticipating, or envActive when that is -1
+8009DCE8	CPlant__GetCollisionUse	descriptive	Override of Simple_v55: collisionParticipating, or envActive when that is -1
 8009DD10	CPlant__UpdateModel	descriptive	Override of Actor_v12: per-frame update of light, visibility, chains, touch sound and feathers
-8009F374	CPlant__ScaleModel	descriptive	Override of Actor_v21: multiplies the 3x3 part of the instance matrix by plantScale
-8009F410	CPlant__DropFeathers	descriptive	Plays plant_feathers and drops the given number of pickups through fn_8009BF00
+8009F374	CPlant__AdjustInstanceMatrix	descriptive	Override of Actor_v21: multiplies the 3x3 part of the instance matrix by plantScale
+8009F410	CPlant__DropFeathers	descriptive	Plays plant_feathers and drops the given number of feathers through Pickup__SpawnFeather
 8009F958	CPlant__DebugDraw	descriptive	Override of StageEntity_v03: draws the trunk box, the chain bounds and the chains in turn
 8009FB94	CPlant__GetTypeName	descriptive	Returns the string Plant
 8009FBA0	CPlant__AppendInstanceName	descriptive	Empty override of StageEntity_v05, which appends the instance name
 8009FBA4	PlantUser__ctor	descriptive	Clears the three words of a new user record and returns it
 8009FBBC	Plant__ConstructEntry	descriptive, from dbzsagas-decomp (same engine)	
-8009FC10	PlantParams__dtor	descriptive	Unlinks the settings from the list, deletes the user records, frees itself when flag 1 is set
+8009FC10	PlantParams__dtor	descriptive	Deletes the user records, frees itself when flag 1 is set; unlinks itself only if prev is set, which it never is
 8009FC94	Plant__AcquireReference	descriptive, from dbzsagas-decomp (same engine)	
 8009FD68	Plant__ReleaseReference	descriptive	Counterpart of Plant__AcquireReference: removes the plant and deletes the settings with the last user
 8009FE00	Plant__RefreshParameters	descriptive, from dbzsagas-decomp (same engine)	
@@ -1794,30 +1794,30 @@ address	name	origin	evidence
 800A1EA8	CSuspensionBridge__OnConstructed	descriptive	empty function called by the constructor
 800A1EAC	CSuspensionBridge__OnDestroyed	descriptive	empty function called by the destructor
 800A1EB0	CSuspensionBridge__Setup	descriptive	override of slot 45: finds the board bones, reads y_rotation and sag, hangs the cables, makes collision boxes and rails; returns 0 on failure
-800A29D0	CSuspensionBridge__InitWind	descriptive	override of slot 46: sets windScale to the sine of the angle between wind and bridge, at least 0.1 to either side
+800A29D0	CSuspensionBridge__PostSetup	descriptive	override of slot 46: sets windScale to the sine of the angle between wind and bridge, at least 0.1 to either side
 800A2B4C	CSuspensionBridge__CreateRail	descriptive	makes the BoneChain of one rail from the bones <name>1, <name>2, ...
 800A2D20	CSuspensionBridge__DeleteRail	descriptive	clears and deletes the chain of one rail, returns 0; called when CreateRail fails
 800A2D9C	CSuspensionBridge__ComputeRailOffsets	descriptive	fills BridgeModelInfo::railOffsets with the offsets from the deck to the rail posts
 800A3208	CSuspensionBridge__PoseBoards	descriptive	sets the bone matrix of each board from the two cables and moves the links of the rails
 800A3A40	CSuspensionBridge__UpdateUserBone	descriptive	places userBone, the bone of the extra collision box, at the rail beside the load
-800A4158	CSuspensionBridge__BuildCurveTable	descriptive	fills a row of lbl_803C6E88 with the curve parameters at equal arc lengths
+800A4158	CSuspensionBridge__BuildCurveTable	descriptive	fills a row of gBridgeCurveTables with the curve parameters at equal arc lengths
 800A43A0	CSuspensionBridge__GetCableAngle	descriptive	angle of the arm from an end of cable 0 to its inner point
 800A447C	CSuspensionBridge__UpdateCableEnd	descriptive	places the inner point of a cable from angle, length and sway
-800A4A98	CSuspensionBridge__LocateLoad	descriptive	projects a point onto the middle line: loadPosition, offset and loadOnLeft
+800A4A98	CSuspensionBridge__LocateLoad	descriptive	projects a point onto the middle line: loadPosition, offset and loadOnCable0
 800A4D44	CSuspensionBridge__ApplyLoad	descriptive	sets goalAngle and goalLength of both cables for a load at a point
 800A5068	CSuspensionBridge__Shake	descriptive	random jolts of the cables and a kick of the sway; called for a blast
 800A52F0	CSuspensionBridge__ProtagonistOn	descriptive	override of slot 47, ProtagonistOn
 800A53F4	CSuspensionBridge__ProtagonistOff	descriptive	override of slot 49, ProtagonistOff
-800A5484	CSuspensionBridge__UpdateWind	descriptive	override of slot 14: sets moving and windy while the bridge is drawn and within 35 units of a camera
+800A5484	CSuspensionBridge__PreUpdate	descriptive	override of slot 14: sets moving and windy while the bridge is drawn and within 35 units of a camera
 800A5528	CSuspensionBridge__BeginStep	descriptive	override of slot 25: saves the last state and sets the goals for the user's position
-800A55DC	CSuspensionBridge__Integrate	descriptive	override of slot 26: damped springs for angle, length and sway
+800A55DC	CSuspensionBridge__Move	descriptive	override of slot 26: damped springs for angle, length and sway
 800A57CC	CSuspensionBridge__EndStep	descriptive	override of slot 27: creak sound, inner cable points, coming to rest
-800A5B50	CSuspensionBridge__UpdatePose	descriptive	override of slot 16: while moving poses the boards, then CSimple's slot 16 and Bone__UpdateTransform
+800A5B50	CSuspensionBridge__PostUpdate	descriptive	override of slot 16: while moving poses the boards, then CSimple's slot 16 and Skeleton__UpdateTransforms
 800A5B9C	CSuspensionBridge__HandleEvent	descriptive	EventHandler slot 1: event 0xB0015 (blast) shakes the bridge when it reaches it
 800A5E54	CSuspensionBridge__GetTypeName	descriptive	slot 4, returns "SuspensionBridge"
 800A5E60	CTeeter__ctor	original: registered for scripts	
 800A5EC8	CTeeter__Setup	descriptive	Slot 45: calls the CFloater setup, then reads the section teeter_info; returns 0 if the base setup fails
-800A621C	CTeeter__BeginStep	descriptive	Slot 25, start of a step: torque of the riders over the moment of inertia, keeps the angular velocity
+800A621C	CTeeter__BeginStep	descriptive	Slot 25, start of a step: angular acceleration by the weight of the riders, keeps the angular velocity
 800A63DC	CTeeter__ProtagonistOn	descriptive	Original name, in its debug print
 800A6678	CTeeter__ProtagonistOff	descriptive	Original name, in its debug print
 800A6748	CTeeter__Move	descriptive	Slot 26: turns the board by dt, stops it at its limits, plays thump and creak sounds
@@ -1834,13 +1834,13 @@ address	name	origin	evidence
 800A8A48	CTrampoline__BeginStep	descriptive	Slot 25, start of a step: chooses the mode of the swing and solves a quartic for its amplitude
 800A8C2C	CTrampoline__Move	descriptive	Slot 26: moves the spring by dt and updates the world frame
 800A94A4	CTrampoline__EndStep	descriptive	Slot 27, end of a step: commits a pending change of the riders
-800A94DC	CTrampoline__AfterMove	descriptive	Slot 16, after the movement: CActor::Actor_v16, then clears jumpScale
-800A9514	CTrampoline__UpdateInstance	descriptive	Slot 21: writes worldFrame and worldAnchor to the instance matrix of a moving platform
+800A94DC	CTrampoline__PostUpdate	descriptive	Slot 16, after the movement: CActor::Actor_v16, then clears jumpScale
+800A9514	CTrampoline__AdjustInstanceMatrix	descriptive	Slot 21: writes worldFrame and worldAnchor to the instance matrix of a moving platform
 800A95C8	CTrampoline__GetTarget	descriptive	Returns HasTarget and, if set, the target point, MinHeight, MaxSpeed and MaxMiss
 800A9624	CTrampoline__GetRebound	descriptive	Returns the height of the platform and its vertical speed with impactSpeed; also sends event 0x2013A
 800A9800	CTrampoline__DebugDraw	descriptive	Slot 3: draws the volumes or the box, then calls fn_80280830 on the secondary models
 800A98C8	CTrampoline__GetTypeName	descriptive	Slot 4, returns "Trampoline"
-800A98D4	CTrampoline__AppendName	descriptive	Slot 5, which appends the instance name in the base class; empty here
+800A98D4	CTrampoline__AppendInstanceName	descriptive	Slot 5, which appends the instance name in the base class; empty here
 800A98D8	CTriggerBox__ctor	descriptive	
 800A9960	CTriggerBox__dtor	descriptive	
 800A99D8	CTriggerBox__Setup	descriptive	slot 45, reads the settings trigger_info
@@ -1860,21 +1860,21 @@ address	name	origin	evidence
 800AB680	CTriggerBox__ProtagonistOn	descriptive	slot 47, override of ProtagonistOn
 800AB7AC	CTriggerBox__ProtagonistOff	descriptive	slot 49, override of ProtagonistOff
 800AB8D4	CTriggerBox__UpdateEnvActive	descriptive	slot 50
-800AB954	CTriggerBox__DebugDraw	descriptive	slot 19, draws the box if it is inside the rectangle
-800ABA04	CTriggerBox__Update	descriptive	slot 14, per-frame timers and polling of the volume
+800AB954	CTriggerBox__DebugDrawInRect	descriptive	slot 19, draws the box if it is inside the rectangle
+800ABA04	CTriggerBox__PreUpdate	descriptive	slot 14, per-frame timers and polling of the volume
 800ABC88	CTriggerBox__ResolveContactForBoth	descriptive	slot 30
 800ABCE4	CTriggerBox__OnTouched	descriptive	slot 33
-800ABD6C	CTriggerBox__GetCollisionParticipation	descriptive	slot 55
+800ABD6C	CTriggerBox__GetCollisionUse	descriptive	slot 55
 800ABDC8	CTriggerBox__HandleEvent	descriptive	EventHandler slot 1
 800ABF00	CTriggerBox__GetTypeName	descriptive	slot 4, returns "TriggerBox"
 800ABF0C	CTriggerBox__RecordSize	descriptive	constant 32, size of its own part of the save record
-800ABF14	CTriggerBox__SaveSize	descriptive	slot 22, own record size plus that of CFloater
+800ABF14	CTriggerBox__GetSaveSize	descriptive	slot 22, own record size plus that of CFloater
 800ABF50	CTriggerBox__SaveRestore	descriptive	slot 23, saves or restores the record, returns its size
 800AC0BC	CVolTrigger__ctor	descriptive	
 800AC118	CVolTrigger__dtor	descriptive	
 800AC1AC	CVolTrigger__Setup	descriptive	slot 45, reads voltrigger_info, starts the emitters, registers for events
-800AC4AC	CVolTrigger__DebugDraw	descriptive	slot 19, draws the box when it is inside the rectangle
-800AC568	CVolTrigger__Update	descriptive	slot 14, moves the effects and finds the avatar inside
+800AC4AC	CVolTrigger__DebugDrawInRect	descriptive	slot 19, draws the box when it is inside the rectangle
+800AC568	CVolTrigger__PreUpdate	descriptive	slot 14, moves the effects and finds the avatar inside
 800AC714	CVolTrigger__Move	descriptive	slot 26, base step and then the step of the action
 800AC764	CVolTrigger__AvatarInside	descriptive	dispatches by action in every frame with an avatar inside, sets entered
 800AC7F0	CVolTrigger__AvatarLeft	descriptive	dispatches by action when the avatar is gone, clears entered
@@ -1902,11 +1902,11 @@ address	name	origin	evidence
 800AE47C	CZipline__MoveLoad	descriptive	moves the load along the chain, returns its place
 800AE4B4	CZipline__Pluck	descriptive	pulls the free rope out and releases it
 800AE500	CZipline__Release	descriptive	takes the load off and plays the guitar string
-800AE5F8	CZipline__Update	descriptive	slot 14, advances the AI script, offers the rope to avatars that touch it
-800AE7B0	CZipline__BeginStep	descriptive	slot 25, calls the begin step of the chain while loaded
-800AE7E0	CZipline__Step	descriptive	slot 26, calls the step of the chain
-800AE810	CZipline__EndStep	descriptive	slot 27, calls fn_800B0C60, which places the links
-800AE840	CZipline__AfterMove	descriptive	slot 16, updates bones and box while loaded
+800AE5F8	CZipline__PreUpdate	descriptive	slot 14, advances the AI script, offers the rope to avatars that touch it
+800AE7B0	CZipline__BeginStep	descriptive	slot 25, calls the begin step of the chain while it moves
+800AE7E0	CZipline__Move	descriptive	slot 26, calls the step of the chain
+800AE810	CZipline__EndStep	descriptive	slot 27, calls ZiplineChain__UpdateLinks, which places the links
+800AE840	CZipline__PostUpdate	descriptive	slot 16, updates bones and box while the chain moves
 800AE88C	CZipline__HandleEvent	descriptive	EventHandler slot 1: missile touch and blast pluck the rope
 800AEB94	ZiplineChain__ctor	descriptive	base constructor, rest = 0, sets the vtable
 800AEBDC	ZiplineChain__dtor	descriptive	slot 0, frees rest and the indicator
@@ -1917,7 +1917,7 @@ address	name	origin	evidence
 800AEEE8	ZiplineChain__Hang	descriptive	spreads the links between two points, makes ZipLineIndicator
 800AF69C	ZiplineChain__AttachLoad	descriptive	load position from a point, spring rate from the mass
 800AF8D8	ZiplineChain__MoveLoad	descriptive	loadPos += distance / length, clamped
-800AF930	ZiplineChain__Pull	descriptive	sets the swing of a free rope to maxSag in the direction from a point
+800AF930	ZiplineChain__Pull	descriptive	sets the swing of a free rope to maxSag by the amounts across and up of the direction to a point
 800AFCD8	ZiplineChain__ReleaseLoad	descriptive	mass 0, velocity 0, loadPos 0.5, still simulated
 800AFD0C	ZiplineChain__LoadAtEnd	descriptive	true at t 0 or in the last link
 800AFD88	ZiplineChain__GetSwingVelocity	descriptive	a tenth of the swing velocity in world space
@@ -2215,25 +2215,25 @@ address	name	origin	evidence
 800DD944	FloatingBody__Bounce	descriptive	removes the velocity along the normal, restores part of the speed, pushes the actor out
 800DDDD4	CPowerCannon__ctor	descriptive	constructor with kClass_PowerCannon
 800DDE48	CPowerCannon__dtor	descriptive	destructor, stops the turning sound
-800DDECC	CPowerCannon__Init	descriptive	slot 45: setup, 0 if the base setup fails
-800DE0C4	CPowerCannon__HandleEvent	descriptive	EventHandler slot 1: switch over event ids, default goes to CSimple
+800DDECC	CPowerCannon__Setup	descriptive	slot 45: setup, 0 if the base setup fails
+800DE0C4	CPowerCannon__HandleEvent	descriptive	EventHandler slot 1: event 0x1002C resets it, a hit hurts the gunner, the others go to CFighter
 800DE194	CPowerCannon__Enter	descriptive	stores the ControllerMap of the avatar and sets occupied; called when the avatar mounts it
 800DE1CC	CPowerCannon__Leave	descriptive	stops the sound, clears the controls and occupied
 800DE228	CPowerCannon__UpdateModel	descriptive	slot 12
-800DE248	CPowerCannon__Update	descriptive	slot 14, aims and fires
+800DE248	CPowerCannon__PreUpdate	descriptive	slot 14, aims and fires
 800DEBF0	CPowerCannon__PostUpdate	descriptive	slot 16
 800DEC10	CPowerCannon__GetSeatPosition	descriptive	slot 59: world position of the seat
 800DEE38	CPowerCannon__GetSeatRotation	descriptive	slot 60: world rotation of the seat
 800DF054	CPowerCannon__StopMoving	descriptive	sets path distance and speeds to 0 and ends the reset
-800DF0F4	CPowerCannon__AddWatcher	descriptive	puts an actor into the ring of three watchers and sends event 0x200F1 to the one it replaces
+800DF0F4	CPowerCannon__RegisterFuse	descriptive	puts an actor into the ring of three fuses and sends event 0x200F1 to the one it replaces; called by Planetarium__GunkFuseRegisterHit
 800DF184	CPowerCannon__GetRecordSize	descriptive	returns 32, the size of its own save record
 800DF18C	CPowerCannon__GetSaveSize	descriptive	slot 22: own record plus the size of CFighter's
-800DF1C8	CPowerCannon__Save	descriptive	slot 23: saves or restores, then CFighter's data
+800DF1C8	CPowerCannon__SaveRestore	descriptive	slot 23: saves or restores, then CFighter's data
 800DF2D0	CRiverFloater__ctor	descriptive	constructor
 800DF380	CRiverFloater__dtor	descriptive	destructor
-800DF3C8	CRiverFloater__Init	descriptive	slot 45: setup, ignores the nearest avatar for collision
+800DF3C8	CRiverFloater__Setup	descriptive	slot 45: setup, ignores the nearest avatar for collision
 800DF4AC	CRiverFloater__SetLifeTime	descriptive	stores lifeTime; the exploder passes riverFloaterLifespan
-800DF4B4	CRiverFloater__SetCollides	descriptive	wrong name: the exploder passes its setting river_floaters_collide, not the number of a river
+800DF4B4	CRiverFloater__SetCollides	descriptive	stores the setting river_floaters_collide of the exploder that made it
 800DF4BC	CRiverFloater__BeginStep	descriptive	slot 25
 800DF510	CRiverFloater__Move	descriptive	slot 26
 800DF6B8	CRiverRunWoody__ctor	descriptive	constructor, adds itself to the list and loads the RiverRunWoodies tuning
@@ -2264,7 +2264,7 @@ address	name	origin	evidence
 800E1A1C	CRiverRunWoody__GetCount	descriptive	called by RR2_GetWoodyCount, counts those on the river
 800E1A5C	CTippyDisc__ctor	descriptive	constructor, stores the four vtables of the class
 800E1ABC	CTippyDisc__dtor	descriptive	destructor in slot 6 of its vtable
-800E1B10	GetSurfaceType	descriptive	ActorInterface slot 11, returns surfaceType
+800E1B10	CTippyDisc__GetSurfaceType	descriptive	ActorInterface slot 11, returns surfaceType
 800E1B18	CCatapult__Construct	descriptive	Constructor: base classes, tuning, wheels, inventory, vtables, then setup, shadow and event registration
 800E1D28	CCatapult__dtor	descriptive	Destructor, slot 6 of the CCatapult vtable
 800E1F78	CCatapult__Setup	descriptive	Loads the model, weapons, tuning, wheel mounts, sounds and surface types; called only by the constructor
@@ -2272,13 +2272,13 @@ address	name	origin	evidence
 800E3250	CCatapult__HandleEvent	descriptive	EventHandler slot 1 of CCatapult
 800E37E8	CCatapult__ApplyTuning	descriptive	Computes box, mass, inertia, tyres and suspension from the tuning; run at setup and by event 0x24 when the tuning changed
 800E3D24	CCatapult__SetDriver	descriptive	Sets avatarIndex and the pad, swaps the catapult HUD bar and plays the release and mount animations
-800E3E6C	CCatapult__Update	descriptive	Actor_v14 override: pad input, firing, brakes, sounds, once per frame
-800E45F4	CCatapult__SumForces	descriptive	Protagonist_v25 override: wheel, gravity, drag, hit and turning forces of the step
+800E3E6C	CCatapult__PreUpdate	descriptive	Actor_v14 override: pad input, firing, brakes, sounds, once per frame
+800E45F4	CCatapult__BeginStep	descriptive	Protagonist_v25 override: wheel, gravity, drag, hit and turning forces of the step
 800E53BC	CCatapult__ClearGround	descriptive	clears ground[4], groundWheels[4], maxGroundWheels, mainGround
 800E53F0	CCatapult__AddGroundWheel	descriptive	counts a wheel on an actor and keeps the actor with the most wheels
 800E5484	CCatapult__UpdatePlatform	descriptive	ProtagonistOff on the old platform, ProtagonistOn on the one that carries at least two wheels
 800E5578	CCatapult__EndStep	descriptive	Protagonist_v27 override: steps the wheels, dust, ground and platform, steering
-800E5700	CCatapult__PoseWheels	descriptive	Actor_v16 override: writes the matrices of the four wheel bones
+800E5700	CCatapult__PostUpdate	descriptive	Actor_v16 override: writes the matrices of the four wheel bones
 800E5EB8	CCatapult__ApplyWheelForce	descriptive	tries the tyre force models in turn and adds the force of the wheel to the body
 800E62BC	CCatapult__SteerFrontWheels	descriptive	rotates the mounts of the front wheels by the speed dependent steering angle
 800E6724	CCatapult__GetSurfaceType	descriptive	ActorInterface_v11 override: undercarriage or body surface by the direction of the contact
@@ -2344,9 +2344,9 @@ address	name	origin	evidence
 800EA584	Wheel__CreateGrassEmitter	descriptive	creates the emitter at 0x238, called with "EMITTER_WHEEL_ON_GRASS"
 800EA5E4	Wheel__StartGrass	descriptive	activates the emitter at 0x238 if it is not active
 800EA62C	Wheel__StopGrass	descriptive	deactivates the emitter at 0x238 if it is active
-800EA674	Wheel__ProbeGround	descriptive	casts the suspension axis into the world and stores hit point, normal, actor and length
+800EA674	Wheel__ProbeGround	descriptive	casts the suspension axis into the world and stores hit point, normal, actor and travel
 800EBB84	Wheel__UpdateLoad	descriptive	computes grip point, stiffness, damping, load, state and friction from the last hit
-800EC160	Wheel__UpdatePosition	descriptive	moves mount, mount rotation and hit point with the body and updates the suspension length
+800EC160	Wheel__UpdatePosition	descriptive	moves mount, mount rotation and hit point with the body and updates the travel of the suspension
 800EC6F0	Wheel__UpdateContactFrame	descriptive	computes contactRot, slipVel, gripOffset, springOffset and the x and z stiffness and damping
 800ECCD0	Wheel__SlideForce	descriptive	dynamic friction in a direction, limited by the ellipse of the two dynamic coefficients
 800ECE60	Wheel__SolveStatic	descriptive	force model 4: wheel stands still, spring and damper force tested against static friction
@@ -2430,12 +2430,12 @@ address	name	origin	evidence
 800F3764	CNutcracker__HandleEvent	descriptive	EventHandler slot 1
 800F3780	CNutcracker__StartRide	descriptive	stores the controls of the rider, sets the start speed, sends event 0x20012, starts the Zipline_Planet effect
 800F38C0	CNutcracker__EndRide	descriptive	clears the rider, sends event 0x20013, removes the effect, resets the throne
-800F3940	CNutcracker__Update	descriptive	slot 14, one frame of the ride
+800F3940	CNutcracker__PreUpdate	descriptive	slot 14, one frame of the ride
 800F3E38	CNutcracker__PostUpdate	descriptive	slot 16, ends the ride near the end of the path
 800F3E90	CNutcracker__GetSeatPosition	descriptive	slot 59
 800F3F48	CNutcracker__GetSeatRotation	descriptive	slot 60
 800F4164	CNutcracker__ResetToStart	descriptive	path distance, speeds and timers to 0, rotation back to startRotation
-800F42A4	CNutcracker__UpdateRotation	descriptive	turns the throne towards the guide path with the tangent of its own path as up
+800F42A4	CNutcracker__UpdateRotation	descriptive	turns the throne along the tangent of its own path, with its top to the guide path
 800F48C8	FollowCamera__ctor	descriptive	
 800F4D2C	FollowCamera__ComputeMatrix	descriptive	slot 1 of FollowCamera, written as the member ComputeMatrix; moves the camera and writes the view matrix
 800F63B0	FollowCamera__Turn	descriptive	adds rate * dt to turn and sets the 'turned by the stick' flag; rate 0 ends the turn
@@ -4035,7 +4035,7 @@ address	name	origin	evidence
 80183278	DinkyTimeLimit__GetTime	descriptive	Slot 4, returns the seconds left
 80183280	DinkyTime__GetTime	descriptive	Slot 4, returns the time since the start
 80183288	CVolTrigger__UpdateModel	descriptive	slot 12
-80183294	CVolTrigger__GetCollisionParticipation	descriptive	slot 55, always 0
+80183294	CVolTrigger__GetCollisionUse	descriptive	slot 55, always 0
 8018329C	CPlant__Step	descriptive	slot 15, empty
 801832A0	CShatterPieces__GetSurfaceType	descriptive	RigidBodyInterface slot 11, returns surfaceType
 801832A8	CShatterPieces__GetActor	descriptive	RigidBodyInterface slot 5, returns the actor itself
@@ -4046,11 +4046,11 @@ address	name	origin	evidence
 80183DF8	CZipline__dtor	descriptive	
 80183E60	CZipline__UpdateModel	descriptive	slot 12
 80183E6C	CTrampoline__dtor	descriptive	
-80183EB4	CTrampoline__WorldToLocal	descriptive	ActorInterface slot 6: worldFrame * (point - worldAnchor)
-80183F5C	CTrampoline__LocalToWorld	descriptive	ActorInterface slot 7: worldAnchor + point * worldFrame
-80184004	CTrampoline__DirToLocal	descriptive	ActorInterface slot 9: worldFrame * dir
-80184070	CTrampoline__DirToWorld	descriptive	ActorInterface slot 10: dir * worldFrame
-801840DC	CTrampoline__VelocityAt	descriptive	ActorInterface slot 8: velocity of the platform plus that of its turning at a world point
+80183EB4	CTrampoline__WorldToLocalPoint	descriptive	ActorInterface slot 6: worldFrame * (point - worldAnchor)
+80183F5C	CTrampoline__LocalToWorldPoint	descriptive	ActorInterface slot 7: worldAnchor + point * worldFrame
+80184004	CTrampoline__WorldToLocalDir	descriptive	ActorInterface slot 9: worldFrame * dir
+80184070	CTrampoline__LocalToWorldDir	descriptive	ActorInterface slot 10: dir * worldFrame
+801840DC	CTrampoline__GetPointVelocity	descriptive	ActorInterface slot 8: velocity of the platform plus that of its turning at a world point
 80184200	CTeeter__dtor	descriptive	
 80184254	WheelSlot__ctor	descriptive	Constructor of WheelSlot: builds the history array and sets the wheel defaults; the header already binds WheelSlot() to it
 80184394	CCatapult__GetIgnoredInterface	descriptive	RigidBodyInterface slot 18, returns 0
@@ -5841,7 +5841,7 @@ address	name	origin	evidence
 801FFAF4	CRope__Setup	descriptive	Slot 45: reads rope_info and sets up the chain
 8020041C	CRope__UpdateBox	descriptive	Fits the box of the actor around the chain with a margin of 0.5
 802005CC	CRope__FindLinkNear	descriptive	Nearest link within a radius, 0 for none
-80200618	CRope__BendTo	descriptive	Forwards to fn_8024E848, which bends the chain onto a point
+80200618	CRope__BendTo	descriptive	Forwards to DynamicBoneChain__BendToPoint, which bends the chain onto a point
 80200640	CRope__ReleaseAttach	descriptive	Called by the native Rope__ReleaseAttach: the attach node gets free
 8020069C	CRope__OnReleased	descriptive	Called when the avatar lets go: sends attach_event and starts the wait for the reset
 80200778	CRope__GetAttachment	descriptive	Returns node, position and state of the attachment
@@ -5850,13 +5850,13 @@ address	name	origin	evidence
 80200950	CRope__SetMovingAttach	descriptive	Called by the native Rope__SetMovingAttach: the node follows a position
 8020099C	CRope__LayOutAttached	descriptive	Computes the node positions as a catenary to the attach point and applies them
 80200E94	CRope__ResetAttach	descriptive	Ties the attach node again and moves all nodes to attachPositions
-80200F6C	CRope__Update	descriptive	Slot 14: motion state, automatic swing, reset when out of sight
+80200F6C	CRope__PreUpdate	descriptive	Slot 14: motion state, automatic swing, reset when out of sight
 80201694	CRope__BeginStep	descriptive	Slot 25: start of a chain step
-802016C4	CRope__Step	descriptive	Slot 26: chain step, attach node at heldPosition
+802016C4	CRope__Move	descriptive	Slot 26: chain step, attach node at heldPosition
 80201770	CRope__EndStep	descriptive	Slot 27: reset timer, constraints and collision of the chain
-80201804	CRope__AfterSteps	descriptive	Slot 16: CSimple's version, then the bone transforms
+80201804	CRope__PostUpdate	descriptive	Slot 16: CSimple's version, then the bone transforms
 80201848	CRope__UpdateModel	descriptive	Slot 12: CActor's version, then the bounds of the instance from the chain
-80201914	CRope__Touched	descriptive	Slot 33: collects the shapes that touch the rope
+80201914	CRope__OnTouched	descriptive	Slot 33: collects the shapes that touch the rope
 80201A4C	RopeCatenaryFunction__ctor	descriptive	Stores the vtable and clears the three floats
 80201A74	RopeCatenaryFunction__Setup	descriptive, from dbzsagas-decomp (same engine)	
 80201B6C	RopeCatenaryFunction__Eval	descriptive	Slot 1, called by the root finder: length of the catenary less the length of the rope
@@ -5975,7 +5975,7 @@ address	name	origin	evidence
 8020C438	CFloater__IsStationary	descriptive	slot 54: returns stationary
 8020C440	CMover__GetIgnoreGroundCol	descriptive	returns ignoreGroundCol, asked by CMover::Actor_v16
 8020C448	RopeChain__dtor	descriptive	slot 0 of the RopeChain vtable 8037E070, only calls DynamicBoneChain__Destroy
-8020C468	CRope__GetCollisionParticipation	descriptive	slot 55
+8020C468	CRope__GetCollisionUse	descriptive	slot 55
 8020C470	ts_GetActor	descriptive	returns ts->actorInfo.actor; ts_PopActor uses it for the actor the script runs on
 8020C478	CQueryObbChildList__GetBounds	descriptive	slot 0: world box around the oriented bounds of the volumes
 8020C5DC	CQueryObbChildList__GetShapeTree	descriptive	slot 1: the volumes, or 0 for an ignored actor
@@ -12277,7 +12277,7 @@ address	name	origin	evidence
 80406460	kUnusedWheelMinusOne	descriptive	-1 before the bits of Wheel::state; nothing uses it
 80406464	kWheelSlidingMask	descriptive	bit of Wheel::state; nothing uses it
 80406465	kWheelTurningMask	descriptive	bit of Wheel::state, set for a tyre that rolls or spins; nothing uses it
-80406466	kWheelLoadedMask	descriptive	bit of Wheel::state; nothing uses it
+80406466	kWheelOverGroundMask	descriptive	bit of Wheel::state, set when the probe found ground; nothing uses it
 80406467	kWheelInAirMask	descriptive	constant 8 tested against Wheel::state (enum value kWheelInAir)
 80406468	kWheelNoSlipMask	descriptive	bit of Wheel::state; nothing uses it
 804064FC	halF	library source	

@@ -2534,13 +2534,10 @@ int CPickup__SaveState(CPickup* self, void* data, int save);
 #ifndef OWNS_8009C584
 CPlant* CPlant__ctor(CPlant* self);
 void CPlant__dtor(CPlant* self, int flags);
-int CPlant__Init(CPlant* self);
 void CPlant__ApplyParams(CPlant* self);
 void AABB__IncludeTransformedPoint(const Mtx33* m, Vec3f* lo, Vec3f* hi, float x, float y, float z);
 void CPlant__SetupChains(CPlant* self);
-int CPlant__GetCollisionParticipation(CPlant* self);
 void CPlant__UpdateModel(CPlant* self);
-void CPlant__ScaleModel(CPlant* self);
 void CPlant__DropFeathers(CPlant* self, int count);
 void CPlant__DebugDraw(CPlant* self, Contact* contact);
 const char* CPlant__GetTypeName(CPlant* self);
@@ -2577,7 +2574,6 @@ void CSuspensionBridge__OnDestroyed();
 #endif
 #ifndef OWNS_800A1EB0
 int CSuspensionBridge__Setup(CSuspensionBridge* self);
-void CSuspensionBridge__InitWind(CSuspensionBridge* self);
 int CSuspensionBridge__CreateRail(CSuspensionBridge* bridge, int rail, const char* name);
 int CSuspensionBridge__DeleteRail(CSuspensionBridge* bridge, int rail);
 void CSuspensionBridge__ComputeRailOffsets(CSuspensionBridge* bridge);
@@ -2591,11 +2587,8 @@ void CSuspensionBridge__ApplyLoad(CSuspensionBridge* bridge, const Vec3f& load);
 void CSuspensionBridge__Shake(CSuspensionBridge* bridge, Vec3f point);
 void CSuspensionBridge__ProtagonistOn(CSuspensionBridge* self, CActor* who);
 void CSuspensionBridge__ProtagonistOff(CSuspensionBridge* self, CActor* who);
-void CSuspensionBridge__UpdateWind(CSuspensionBridge* self);
 void CSuspensionBridge__BeginStep(CSuspensionBridge* self);
-void CSuspensionBridge__Integrate(CSuspensionBridge* self, F32 dt);
 void CSuspensionBridge__EndStep(CSuspensionBridge* self, F32 dt);
-void CSuspensionBridge__UpdatePose(CSuspensionBridge* self);
 void CSuspensionBridge__HandleEvent(CSuspensionBridge* self, int id, void* data, CActor* sender);
 const char* CSuspensionBridge__GetTypeName(CSuspensionBridge* bridge);
 #endif
@@ -2619,13 +2612,10 @@ void CTrampoline__SolveDrivenSwing(CTrampoline* self, F32* decaying, F32* sine, 
 void CTrampoline__BeginStep(CTrampoline* self);
 void CTrampoline__Move(CTrampoline* self, F32 dt);
 void CTrampoline__EndStep(CTrampoline* self, F32 dt);
-void CTrampoline__AfterMove(CTrampoline* self);
-void CTrampoline__UpdateInstance(CTrampoline* self);
 int CTrampoline__GetTarget(CTrampoline* self, Vec3f* pos, F32* minHeight, F32* maxSpeed, F32* maxMiss);
 void CTrampoline__GetRebound(CTrampoline* self, F32* height, F32* speed);
 void CTrampoline__DebugDraw(CTrampoline* self, Contact* contact);
 const char* CTrampoline__GetTypeName(CTrampoline* self);
-void CTrampoline__AppendName(CTrampoline* self, char* text);
 #endif
 #ifndef OWNS_800A98D8
 CTriggerBox* CTriggerBox__ctor(CTriggerBox* self);
@@ -2647,23 +2637,17 @@ void CTriggerBox__SendEvent(CTriggerBox* self, int which);
 void CTriggerBox__ProtagonistOn(CTriggerBox* self, CActor* who);
 void CTriggerBox__ProtagonistOff(CTriggerBox* self, CActor* who);
 void CTriggerBox__UpdateEnvActive(CTriggerBox* self);
-void CTriggerBox__DebugDraw(CTriggerBox* self, const F32* rect);
-void CTriggerBox__Update(CTriggerBox* self);
 int CTriggerBox__ResolveContactForBoth(CTriggerBox* self, CActor* other, Contact* contact, U32* mine, U32* theirs);
 void CTriggerBox__OnTouched(CTriggerBox* self, CActor* other, Contact* contact);
-int CTriggerBox__GetCollisionParticipation(CTriggerBox* self);
 void CTriggerBox__HandleEvent(CTriggerBox* self, int id, void* data, CActor* sender);
 const char* CTriggerBox__GetTypeName(CTriggerBox* self);
 int CTriggerBox__RecordSize(CTriggerBox* self);
-int CTriggerBox__SaveSize(CTriggerBox* self);
 int CTriggerBox__SaveRestore(CTriggerBox* self, void* record, int save);
 #endif
 #ifndef OWNS_800AC0BC
 CVolTrigger* CVolTrigger__ctor(CVolTrigger* self);
 void CVolTrigger__dtor(CVolTrigger* self, int flags);
 int CVolTrigger__Setup(CVolTrigger* self);
-void CVolTrigger__DebugDraw(CVolTrigger* self, const F32* rect);
-void CVolTrigger__Update(CVolTrigger* self);
 void CVolTrigger__Move(CVolTrigger* self, F32 dt);
 void CVolTrigger__AvatarInside(CVolTrigger* self, CAvatar* avatar);
 void CVolTrigger__AvatarLeft(CVolTrigger* self, CAvatar* avatar);
@@ -2691,11 +2675,8 @@ Vec3f* CZipline__AttachLoad(CZipline* self, const Vec3f* point, float mass);
 Vec3f* CZipline__MoveLoad(CZipline* self, float distance);
 void CZipline__Pluck(CZipline* self, const Vec3f* from);
 void CZipline__Release(CZipline* self);
-void CZipline__Update(CZipline* self);
 void CZipline__BeginStep(CZipline* self);
-void CZipline__Step(CZipline* self, F32 dt);
 void CZipline__EndStep(CZipline* self, F32 dt);
-void CZipline__AfterMove(CZipline* self);
 void CZipline__HandleEvent(CZipline* self, int id, void* data, CActor* sender);
 ZiplineChain* ZiplineChain__ctor(ZiplineChain* self);
 void ZiplineChain__dtor(ZiplineChain* self, int flags);
@@ -3032,23 +3013,18 @@ int FloatingBody__Touch(FloatingBody* self, CStageEntity* other, Contact* contac
 void FloatingBody__Bounce(FloatingBody* self, Vec3f* point, Vec3f* normal, float depth);
 CPowerCannon* CPowerCannon__ctor(CPowerCannon* self);
 void CPowerCannon__dtor(CPowerCannon* self, int flags);
-int CPowerCannon__Init(CPowerCannon* self);
 void CPowerCannon__HandleEvent(CPowerCannon* self, int id, void* data, CActor* sender);
 void CPowerCannon__Enter(CPowerCannon* self, ControllerMap* controls);
 void CPowerCannon__Leave(CPowerCannon* self);
 void CPowerCannon__UpdateModel(CPowerCannon* self);
-void CPowerCannon__Update(CPowerCannon* self);
 void CPowerCannon__PostUpdate(CPowerCannon* self);
 void CPowerCannon__GetSeatPosition(CPowerCannon* self, Vec3f* out);
 void CPowerCannon__GetSeatRotation(CPowerCannon* self, Mtx33* out);
 void CPowerCannon__StopMoving(CPowerCannon* self);
-void CPowerCannon__AddWatcher(CPowerCannon* self, CActor* watcher);
 int CPowerCannon__GetRecordSize(CPowerCannon* self);
 int CPowerCannon__GetSaveSize(CPowerCannon* self);
-int CPowerCannon__Save(CPowerCannon* self, void* data, int save);
 CRiverFloater* CRiverFloater__ctor(CRiverFloater* self);
 void CRiverFloater__dtor(CRiverFloater* self, int flags);
-int CRiverFloater__Init(CRiverFloater* self);
 void CRiverFloater__SetLifeTime(CRiverFloater* self, float seconds);
 void CRiverFloater__SetCollides(CRiverFloater* self, int collides);
 void CRiverFloater__BeginStep(CRiverFloater* self);
@@ -3083,7 +3059,6 @@ void CRiverRunWoody__MarkAllAsWeak();
 int CRiverRunWoody__GetCount(ts_Actor*);
 CTippyDisc* CTippyDisc__ctor(CTippyDisc* self);
 void CTippyDisc__dtor(CTippyDisc* self, int flags);
-int GetSurfaceType(CTippyDisc* self, const Vec3f&, const Vec3f&, int);
 #endif
 #ifndef OWNS_800E1B18
 CCatapult* CCatapult__Construct(CCatapult* self, int unused, const char* prefix, InputDevice* pad, void* shadowMgr, void* shadowTexture, WeaponRegistry* registry, Vec3f* position, float heading, int avatar);
@@ -3095,14 +3070,11 @@ void CCatapult__ApplyTuning(CCatapult* self);
 void CCatapult__SetDriver(CCatapult* self, unsigned avatar);
 #endif
 #ifndef OWNS_800E3E6C
-void CCatapult__Update(CCatapult* self);
-void CCatapult__SumForces(CCatapult* self, F32 dt);
 void CCatapult__ClearGround(CCatapult* self);
 void CCatapult__AddGroundWheel(CCatapult* self, CActor* actor);
 void CCatapult__UpdatePlatform(CCatapult* self);
 void CCatapult__EndStep(CCatapult* self, F32 dt);
-void CCatapult__PoseWheels(CCatapult* self);
-void CCatapult__ApplyWheelForce(CCatapult* self, Wheel* wheel, float dt);
+void CCatapult__ApplyWheelForce(CCatapult* self, Wheel* wheel, float extraLoad);
 void CCatapult__SteerFrontWheels(CCatapult* self);
 int CCatapult__GetSurfaceType(CCatapult* self, const Vec3f& point, const Vec3f& dir, int part);
 void CCatapult__GetSeatPosition(CCatapult* self, Vec3f* out);
@@ -3256,7 +3228,6 @@ int CNutcracker__Setup(CNutcracker* self);
 void CNutcracker__HandleEvent(CNutcracker* self, int id, void* data, CActor* sender);
 void CNutcracker__StartRide(CNutcracker* self, ControllerMap* controls);
 void CNutcracker__EndRide(CNutcracker* self);
-void CNutcracker__Update(CNutcracker* self);
 void CNutcracker__PostUpdate(CNutcracker* self);
 void CNutcracker__GetSeatPosition(CNutcracker* self, Vec3f* out);
 void CNutcracker__GetSeatRotation(CNutcracker* self, Mtx33* out);
@@ -4793,7 +4764,6 @@ float DinkyCountDown__GetTime(DinkyCountDown* self);
 float DinkyTimeLimit__GetTime(DinkyTimeLimit* self);
 float DinkyTime__GetTime(DinkyTime* self);
 void CVolTrigger__UpdateModel(CVolTrigger* self);
-int CVolTrigger__GetCollisionParticipation(CVolTrigger* self);
 void CPlant__Step(CPlant* self, F32 dt);
 int CShatterPieces__GetSurfaceType(CShatterPieces* self, const Vec3f& point, const Vec3f& dir, int part);
 CActor* CShatterPieces__GetActor(CShatterPieces* self);
@@ -4804,11 +4774,6 @@ const char* CQueryAabb__GetTypeName(CQueryAabb* self);
 void CZipline__dtor(CZipline* self, int flags);
 void CZipline__UpdateModel(CZipline* self);
 void CTrampoline__dtor(CTrampoline* self, int flags);
-Vec3f CTrampoline__WorldToLocal(CTrampoline* self, const Vec3f& point);
-Vec3f CTrampoline__LocalToWorld(CTrampoline* self, const Vec3f& point);
-Vec3f CTrampoline__DirToLocal(CTrampoline* self, const Vec3f& dir);
-Vec3f CTrampoline__DirToWorld(CTrampoline* self, const Vec3f& dir);
-Vec3f CTrampoline__VelocityAt(CTrampoline* self, const Vec3f& point);
 #endif
 #ifndef OWNS_80184200
 void CTeeter__dtor(CTeeter* self, int flags);
@@ -6357,13 +6322,9 @@ void CRope__AttachTo(CRope* self, const Vec3f* point);
 void CRope__SetMovingAttach(CRope* self, Vec3f* position);
 void CRope__LayOutAttached(CRope* self, const Vec3f* point);
 void CRope__ResetAttach(CRope* self);
-void CRope__Update(CRope* self);
 void CRope__BeginStep(CRope* self);
-void CRope__Step(CRope* self, F32 dt);
 void CRope__EndStep(CRope* self, F32 dt);
-void CRope__AfterSteps(CRope* self);
 void CRope__UpdateModel(CRope* self);
-void CRope__Touched(CRope* self, CActor* other, Contact* contact);
 RopeCatenaryFunction* RopeCatenaryFunction__ctor(RopeCatenaryFunction* self);
 int RopeCatenaryFunction__Setup(RopeCatenaryFunction* self, float length, float span, float height);
 int RopeCatenaryFunction__Eval(RopeCatenaryFunction* self, float x, F32* y);
@@ -6485,7 +6446,6 @@ void PathFollower__SetSpeed(PathFollower* self, F32 speed);
 void PathFollower__DebugDrawPath(PathFollower* self);
 int CFloater__IsStationary(CFloater* self);
 int CMover__GetIgnoreGroundCol(CMover* self);
-int CRope__GetCollisionParticipation(CRope* self);
 CActor* ts_GetActor(ts_Actor* ts);
 #endif
 #ifndef OWNS_8020C6D4
@@ -8335,7 +8295,7 @@ void AnimScript__CreateThread(ts_Actor* ts, int thread, ts_Script* script);
 void AnimScript__DestroyThread(ts_Actor* ts, int thread);
 void ts_StartScript(ts_Actor* ts, int thread, unsigned label, int restart);
 void AnimScript__SetLabelAddress(ts_Actor* ts, int thread, int entry);
-void ts_Advance(ts_Actor* ts, int thread, int ticks);  // declared differently in CZipline__Update CRope__Update CinematicCamera__ComputeMatrix CActor__Animate
+void ts_Advance(ts_Actor* ts, int thread, int ticks);  // declared differently in CZipline__PreUpdate CRope__PreUpdate CinematicCamera__ComputeMatrix CActor__Animate
 int AnimScript__CopyVariablesByName(ts_Actor* to, int toThread, ts_Actor* from, int fromThread);
 int AnimScript__GetThreadSaveSize(ts_Actor* ts, int thread);
 #endif
@@ -10259,5 +10219,45 @@ int File__OpenInto(File* file, const char* name, int mode, int);
 void CWeapon__BeginStep(CWeapon* self);
 void Cameras__StaticInit(int construct, int priority);
 void Cameras__GlobalCtor();
+int CPlant__Setup(CPlant* self);
+int CPlant__GetCollisionUse(CPlant* self);
+void CPlant__AdjustInstanceMatrix(CPlant* self);
+void CSuspensionBridge__PostSetup(CSuspensionBridge* self);
+void CSuspensionBridge__PreUpdate(CSuspensionBridge* self);
+void CSuspensionBridge__Move(CSuspensionBridge* self, F32 dt);
+void CSuspensionBridge__PostUpdate(CSuspensionBridge* self);
+void CTrampoline__PostUpdate(CTrampoline* self);
+void CTrampoline__AdjustInstanceMatrix(CTrampoline* self);
+void CTrampoline__AppendInstanceName(CTrampoline* self, char* text);
+void CTriggerBox__DebugDrawInRect(CTriggerBox* self, const F32* rect);
+void CTriggerBox__PreUpdate(CTriggerBox* self);
+int CTriggerBox__GetCollisionUse(CTriggerBox* self);
+int CTriggerBox__GetSaveSize(CTriggerBox* self);
+void CVolTrigger__DebugDrawInRect(CVolTrigger* self, const F32* rect);
+void CVolTrigger__PreUpdate(CVolTrigger* self);
+void CZipline__PreUpdate(CZipline* self);
+void CZipline__Move(CZipline* self, F32 dt);
+void CZipline__PostUpdate(CZipline* self);
+int CPowerCannon__Setup(CPowerCannon* self);
+void CPowerCannon__PreUpdate(CPowerCannon* self);
+void CPowerCannon__RegisterFuse(CPowerCannon* self, CActor* watcher);
+int CPowerCannon__SaveRestore(CPowerCannon* self, void* data, int save);
+int CRiverFloater__Setup(CRiverFloater* self);
+int CTippyDisc__GetSurfaceType(CTippyDisc* self, const Vec3f&, const Vec3f&, int);
+void CCatapult__PreUpdate(CCatapult* self);
+void CCatapult__BeginStep(CCatapult* self, F32 dt);
+void CCatapult__PostUpdate(CCatapult* self);
+void CNutcracker__PreUpdate(CNutcracker* self);
+int CVolTrigger__GetCollisionUse(CVolTrigger* self);
+Vec3f CTrampoline__WorldToLocalPoint(CTrampoline* self, const Vec3f& point);
+Vec3f CTrampoline__LocalToWorldPoint(CTrampoline* self, const Vec3f& point);
+Vec3f CTrampoline__WorldToLocalDir(CTrampoline* self, const Vec3f& dir);
+Vec3f CTrampoline__LocalToWorldDir(CTrampoline* self, const Vec3f& dir);
+Vec3f CTrampoline__GetPointVelocity(CTrampoline* self, const Vec3f& point);
+void CRope__PreUpdate(CRope* self);
+void CRope__Move(CRope* self, F32 dt);
+void CRope__PostUpdate(CRope* self);
+void CRope__OnTouched(CRope* self, CActor* other, Contact* contact);
+int CRope__GetCollisionUse(CRope* self);
 }
 #endif

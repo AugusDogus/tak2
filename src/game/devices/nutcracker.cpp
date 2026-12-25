@@ -87,7 +87,7 @@ int CNutcracker::Setup() {
     accelerationGain = 1.5f;
     unk_6DC = 0.0f;
     startRotation.Assign(rot);
-    steering = 0.5f;
+    leanBack = 0.5f;
     lean = 0.5f;
     throwsRider = 0;
     emitter = 0;
@@ -104,7 +104,7 @@ extern "C" {
 // The avatar with these controls sits down: the ride starts.
 void CNutcracker__StartRide(CNutcracker* self, ControllerMap* controls) {
     self->ridePad = controls;
-    self->steering = 0.5f;
+    self->leanBack = 0.5f;
     self->lean = 0.5f;
     self->ridden = 1;
     self->throwsRider = 0;
@@ -150,7 +150,7 @@ void CNutcracker::PreUpdate() {
         rideSpeed = Clamp(rideSpeed, minSpeed, maxSpeed);
         CNutcracker__UpdateRotation(this);
         if (ridePad && !released) {
-            Approach(steering, ClampVar(ridePad->stickY * -0.5f + 0.5f, 0.1f, 1.0f), gTime.dt * 2.0f);
+            Approach(leanBack, ClampVar(ridePad->stickY * -0.5f + 0.5f, 0.1f, 1.0f), gTime.dt * 2.0f);
             Approach(lean, Clamp(Dot(side, Unit(vel)) * 30.0f, -1.0f, 1.0f) * 0.5f + 0.5f, gTime.dt * 1.4f);
             speedChange = ridePad->stickY;
             if (speedChange < 0.0f) speedChange *= brakeGain;
@@ -195,26 +195,26 @@ void CNutcracker__ResetToStart(CNutcracker* self) {
     self->rot.SetRow(2, self->startRotation.Row(2));
 }
 
-// Turns the throne: up is the tangent of its own path at this distance, and it faces the point of the guide path that is
-// as far along. Keeps the old rotation when that point is below or the new side axis points down.
+// Turns the throne: it looks along the tangent of its own path at this distance, and its top points to the point of the guide
+// path that is as far along. Keeps the old rotation when that point is below or the new side axis points down.
 void CNutcracker__UpdateRotation(CNutcracker* self) {
     ZeroVec(self->angVel);
     float distance = self->distance;
     self->rideDistance = distance;
-    Vec3f up = self->path->GetTangentAtDistance(distance);
+    Vec3f forward = self->path->GetTangentAtDistance(distance);
     Vec3f oldSide;
     oldSide = self->rot.Row(0);
     Vec3f target = self->guidePath->EvaluateAtDistance(Clamp(self->rideDistance * self->guideRatio, 0.0f, CPath__GetLength(self->guidePath)));
     Vec3f toTarget = target - self->CActor::pos;
     if (toTarget.y < 0.0f) return;
     NormFast(toTarget);
-    Vec3f side = Cross(up, toTarget);
+    Vec3f side = Cross(forward, toTarget);
     NormFast(side);
     if (Dot(side, oldSide) < 0.0f) side *= -1.0f;
-    Vec3f forward = Cross(up, side);
+    Vec3f up = Cross(forward, side);
     if (side.y < 0.0f) return;
     self->rot.SetRow(0, Unit(side));
-    self->rot.SetRow(1, Unit(forward));
-    self->rot.SetRow(2, Unit(up));
+    self->rot.SetRow(1, Unit(up));
+    self->rot.SetRow(2, Unit(forward));
 }
 }

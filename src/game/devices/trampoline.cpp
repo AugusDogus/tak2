@@ -12,7 +12,7 @@
 #include "math/color.h"
 #include "game/inline/helpers.h"
 
-enum { kEventTrampolineSpeed = EVENT_TO_ACTORS | 0x13A };   // data: vertical speed as an integer
+enum { kEventTrampolineSpeed = EVENT_TO_ACTORS | EVENT_TRAMPOLINE_SPEED };   // data: vertical speed as an integer
 
 static const int kMaxTrampolineRiders = 3;
 

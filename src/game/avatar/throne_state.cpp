@@ -40,7 +40,7 @@ void AvatarThroneState::Init()
 void AvatarThroneState::FollowSupport()
 {
     if (mode->mount) {
-        CActor__SetFrameFraction(avatar, 0, Throne(this)->steering);
+        CActor__SetFrameFraction(avatar, 0, Throne(this)->leanBack);
         CActor__SetFrameFraction1(avatar, Throne(this)->lean);
         CAvatar__GetMount(mode)->GetSeatPosition(&avatar->pos);
         CAvatar__GetMount(mode)->GetSeatRotation(&avatar->rot);

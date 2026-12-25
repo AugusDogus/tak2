@@ -13,9 +13,9 @@ enum TriggerFlags {
     kTriggerOnce = 0x1,
     kTriggerRemove = 0x2,           // removed after it fired
     kTriggerSteppedOn = 0x4,        // only by a contact from above
-    kTriggerSendToAll = 0x8,        // how the events are sent
-    kTriggerSend = 0x10,
-    kTriggerSendToToucher = 0x20,
+    kTriggerSendToAll = 0x8,
+    kTriggerSendToSelf = 0x10,      // to the box, whose script hears of it
+    kTriggerSendToToucher = 0x20,   // to the actor that fired it, unless kTriggerSendToSelf is set
     kTriggerVolumetric = 0x40,      // watches the volume and knows when it is left
     kTriggerAvatar = 0x80,          // fired by avatars
     kTriggerEnvActor = 0x100,       // fired by other actors

@@ -17,7 +17,7 @@ SIZE_CHECK(RopeChain, 0x17C);
 
 // CRope::attachFlags
 enum RopeAttachFlags {
-    kRopeAttached = 0x1,            // hangs on a second point
+    kRopeAttached = 0x1,            // has a second point, also while the node is released
     kRopeTimedReset = 0x2,
     kRopeLeaveSceneReset = 0x4,
     kRopeSendEvent = 0x8,           // setting attach_event
@@ -62,8 +62,8 @@ public:
     F32 targetHeading;              // 0x618, direction of the swing
     S32 autoSwinger;                // 0x61C
     F32 swingSide;                  // 0x620, 1 or -1
-    F32 swingTime;                  // 0x624, since the last push
-    S32 swingStart;                 // 0x628, push in the next update
+    F32 swingTime;                  // 0x624, since the push changed its side
+    S32 swingStart;                 // 0x628, begin to swing in the next update
     F32 autoSwingStrength;          // 0x62C
     S32 motion;                     // 0x630, RopeMotion
     F32 settleTime;                 // 0x634, when it began to settle

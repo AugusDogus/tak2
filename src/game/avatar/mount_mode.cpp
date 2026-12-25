@@ -121,7 +121,7 @@ int AvatarModeMount::WantsControl()
                 return 1;
             case ACTOR_POWERCANNON:
                 if (((CPowerCannon*)actor)->occupied == 1) return 0;
-                if (((CPowerCannon*)actor)->manned == 0) return 0;
+                if (((CPowerCannon*)actor)->cannonActive == 0) return 0;
                 mount = actor;
                 SelectState(this, &seat);
                 AvatarModeMount__SetMount(this, actor);

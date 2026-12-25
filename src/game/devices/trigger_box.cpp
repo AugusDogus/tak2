@@ -55,73 +55,73 @@ TriggerType gTriggerTypes[] = {
       -1, -1, 0, 0, -1 },
     { "check point trigger to dest", kTriggerKindVolume, kTriggerSendToToucher | kTriggerVolumetric | kTriggerAvatar | kTriggerInsideBox | kTriggerAlwaysAwake | kTriggerWatchesActors,
       -1, -1, EVENT_TO_AVATARS | EVENT_AVATAR_TRIGGER_CHECKPOINT, 0, -1 },
-    { "trigger volume", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "trigger volume", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "envactor trigger", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerEnvActor | kTriggerAlwaysAwake,
+    { "envactor trigger", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerEnvActor | kTriggerAlwaysAwake,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "fall to death", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar | kTriggerEnvActor | kTriggerInsideBox | kTriggerAlwaysAwake | kTriggerWatchesActors,
+    { "fall to death", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar | kTriggerEnvActor | kTriggerInsideBox | kTriggerAlwaysAwake | kTriggerWatchesActors,
       -1, -1, EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_FALL_DEATH, 0, -1 },
     { "end of level", kTriggerKindVolume, kTriggerSendToToucher | kTriggerVolumetric | kTriggerAvatar | kTriggerAlwaysAwake | kTriggerWatchesPlayers,
       -1, -1, EVENT_TO_LEVEL | EVENT_TO_AVATARS | 0x068, 0, -1 },
     { "approach boss fight", kTriggerKindVolume, kTriggerSendToAll | kTriggerVolumetric | kTriggerAvatar | kTriggerInsideBox | kTriggerAlwaysAwake,
       -1, -1, 0xFFFF0000 | 0x078, 0, -1 },
-    { "level switch", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "level switch", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "particle trigger", kTriggerKindParticle, kTriggerSend | kTriggerNoContacts,
+    { "particle trigger", kTriggerKindParticle, kTriggerSendToSelf | kTriggerNoContacts,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "pressure plate", kTriggerKindPlate, kTriggerSteppedOn | kTriggerSend | kTriggerAvatar | kTriggerEnvActor | kTriggerPlate,
+    { "pressure plate", kTriggerKindPlate, kTriggerSteppedOn | kTriggerSendToSelf | kTriggerAvatar | kTriggerEnvActor | kTriggerPlate,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "sound trigger", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "sound trigger", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "spawn point", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar | kTriggerWatchesPlayers,
+    { "spawn point", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar | kTriggerWatchesPlayers,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "trigger plate", kTriggerKindPlate, kTriggerSteppedOn | kTriggerSend | kTriggerAvatar | kTriggerEnvActor | kTriggerPlate,
+    { "trigger plate", kTriggerKindPlate, kTriggerSteppedOn | kTriggerSendToSelf | kTriggerAvatar | kTriggerEnvActor | kTriggerPlate,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
     { "tripwire", kTriggerKindVolume, kTriggerSendToToucher | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_TO_AVATARS | 0x022, 0, -1 },
-    { "warp fx trigger", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "warp fx trigger", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "water path", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar | kTriggerBehindPath,
+    { "water path", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar | kTriggerBehindPath,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "sequence start", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "sequence start", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, 0, -1 },
-    { "sequence check point", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "sequence check point", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, 0, -1 },
-    { "raceTrigger", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "raceTrigger", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "spawnKillTrigger", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "spawnKillTrigger", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "TimedHintTrigger", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "TimedHintTrigger", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "ShamanLevelUpTrigger", kTriggerKindVolume, kTriggerOnce | kTriggerRemove | kTriggerSend | kTriggerVolumetric | kTriggerAvatar | kTriggerInsideBox,
+    { "ShamanLevelUpTrigger", kTriggerKindVolume, kTriggerOnce | kTriggerRemove | kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar | kTriggerInsideBox,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, 0, -1 },
     { "beaver check point", kTriggerKindVolume, kTriggerSendToToucher | kTriggerVolumetric | kTriggerEnvActor | kTriggerInsideBox,
       ACTOR_CLASS_NUTCRACKER, -1, EVENT_TO_ACTORS | 0x076, 0, -1 },
     { "sunsprite goal", kTriggerKindVolume, kTriggerSendToAll | kTriggerSendToToucher | kTriggerVolumetric | kTriggerEnvActor,
       ACTOR_SUNSPRITE, -1, 0, 0, -1 },
-    { "floating block", kTriggerKindPlate, kTriggerSteppedOn | kTriggerSend | kTriggerAvatar | kTriggerPlate,
+    { "floating block", kTriggerKindPlate, kTriggerSteppedOn | kTriggerSendToSelf | kTriggerAvatar | kTriggerPlate,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
     { "finish line", kTriggerKindVolume, kTriggerSendToAll | kTriggerVolumetric | kTriggerAvatar | kTriggerEnvActor | kTriggerWatchesActors,
       -1, -1, EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x0C9, 0, -1 },
-    { "sheep motor trg", kTriggerKindVolume, kTriggerOnce | kTriggerSend | kTriggerVolumetric | kTriggerAvatar | kTriggerEnvActor,
+    { "sheep motor trg", kTriggerKindVolume, kTriggerOnce | kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar | kTriggerEnvActor,
       ACTOR_SHEEP, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "barrel volume", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar | kTriggerWatchesActors,
+    { "barrel volume", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar | kTriggerWatchesActors,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
     { "stampede", kTriggerKindVolume, kTriggerRemove | kTriggerSendToAll | kTriggerVolumetric | kTriggerAvatar | kTriggerInsideBox,
       -1, -1, EVENT_TO_ACTORS | 0x0E4, 0, -1 },
-    { "front camera params", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "front camera params", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "stick camera params", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "stick camera params", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
-    { "floater change params", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerEnvActor,
+    { "floater change params", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerEnvActor,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, 0, -1 },
-    { "riftKillSetHorizTrg", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerEnvActor,
+    { "riftKillSetHorizTrg", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerEnvActor,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, 0, -1 },
-    { "enter trigger volume", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "enter trigger volume", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, 0, -1 },
-    { "enter trigger volume-off", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar,
+    { "enter trigger volume-off", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, 0, -1 },
-    { "stop left right", kTriggerKindVolume, kTriggerSend | kTriggerVolumetric | kTriggerAvatar | kTriggerEnvActor,
+    { "stop left right", kTriggerKindVolume, kTriggerSendToSelf | kTriggerVolumetric | kTriggerAvatar | kTriggerEnvActor,
       -1, -1, EVENT_TO_ACTORS | EVENT_VOLUME_ENTERED, EVENT_TO_ACTORS | EVENT_VOLUME_LEFT, -1 },
     { "HoleInRR3", kTriggerKindVolume, kTriggerSendToToucher | kTriggerVolumetric | kTriggerAvatar,
       -1, -1, EVENT_TO_AVATARS | EVENT_AVATAR_SHUT_OFF, 0, -1 },
@@ -497,8 +497,9 @@ void CTriggerBox__CheckActor(CTriggerBox* self, CSimple* other)
 
 static inline int WantsType(CTriggerBox* self, int type) { return type == CTriggerBox__GetActorType(self); }
 
-// Something touches the box. Fires the trigger if the actor is of a class that may do it, or always with force. A box
-// with a camera shows its place first and sends the event a second later.
+// Something touches the box. Fires the trigger if the actor is of a class that may do it, with force whatever its class. A box
+// with a camera shows its place first and fires a second later; with kTriggerSendToToucher the toucher gets the event at once
+// as well.
 void CTriggerBox__Touch(CTriggerBox* self, CActor* other, const Vec3f& normal, int force)
 {
     if (self->eventData) gTriggerTypes[self->typeIndex].eventData = self->eventData;
@@ -546,7 +547,7 @@ void CTriggerBox__Fire(CTriggerBox* self)
 // Sends one of the two events (TriggerEvent) of the trigger to those that the flags name.
 void CTriggerBox__SendEvent(CTriggerBox* self, int which)
 {
-    if (!(self->flags & (kTriggerSendToAll | kTriggerSend | kTriggerSendToToucher))) return;
+    if (!(self->flags & (kTriggerSendToAll | kTriggerSendToSelf | kTriggerSendToToucher))) return;
     int id;
     switch (which) {
     case kEnterEvent: id = CTriggerBox__GetEnterEvent(self); break;
@@ -554,7 +555,7 @@ void CTriggerBox__SendEvent(CTriggerBox* self, int which)
     default: id = 0; break;
     }
     if (!id) return;
-    if (self->flags & kTriggerSend) CEventDispatcher__Send(&gEvents, id, CTriggerBox__GetEventData(self), self->toucher, HandlerOf(*self));
+    if (self->flags & kTriggerSendToSelf) CEventDispatcher__Send(&gEvents, id, CTriggerBox__GetEventData(self), self->toucher, HandlerOf(*self));
     else if (self->flags & kTriggerSendToToucher) CEventDispatcher__SendTo(&gEvents, id, CTriggerBox__GetEventData(self), self, self->toucher);
     if (self->flags & kTriggerSendToAll) CEventDispatcher__SendToAll(&gEvents, id, CTriggerBox__GetEventData(self), self);
 }
