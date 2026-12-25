@@ -659,7 +659,7 @@ extern "C" void CMissile__Impact(CMissile* self, Vec3f* point, Vec3f* normal, CA
     if (*def->hitEffect) {
         int deflected = self->weapon->deflected;
         if (!deflected && (!def->blockEffect || !*def->blockEffect))
-            ParticleEffect__Spawn(def->hitEffect, &self->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, deflected, deflected);
+            ParticleEffect__Spawn(def->hitEffect, &self->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, (ParticlePlanes*)deflected, (Path*)deflected);
     }
     if (self->weapon->deflected == 1 && CMissile__Deflect(self, point, normal, hit, type)) return;
     CActor__Place((char*)self, &self->pos, &self->rot);

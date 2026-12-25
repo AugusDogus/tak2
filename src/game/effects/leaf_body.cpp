@@ -1,5 +1,4 @@
 // The rigid body of a leaf: its forces and one step of its motion.
-#define OWNS_802F1B10
 #include "game/functions.h"
 #include "game/water.h"
 
@@ -20,9 +19,6 @@ extern "C" {
 extern F32 lbl_80405960;                // -0.01, drag
 extern F32 lbl_80405964;                // 0, drag of the spin
 extern Vec3f lbl_803E7434;              // gravity
-
-void Leaf__SumForces(Leaf* self, float dt);
-void Leaf__Integrate(Leaf* self, float dt);
 
 // Stops the leaf where it is.
 void Leaf__ResetMotion(LeafMotion* self)

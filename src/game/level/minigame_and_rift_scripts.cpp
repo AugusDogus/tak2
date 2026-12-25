@@ -217,7 +217,7 @@ void DreamCollapse__Create(ts_Actor* ts, int thread) {
 }
 
 void DreamCollapse__Move(ts_Actor* ts, int thread) {
-    char* distortion = (char*)ts_PopInt(ts, thread);
+    WorldSpaceDistortion* distortion = (WorldSpaceDistortion*)ts_PopInt(ts, thread);
     float x = ts_PopFloat(ts, thread);
     float y = ts_PopFloat(ts, thread);
     float z = ts_PopFloat(ts, thread);

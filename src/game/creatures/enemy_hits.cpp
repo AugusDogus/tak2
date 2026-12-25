@@ -499,7 +499,7 @@ int CEnemy__BlockWithShield(CEnemy* self, Vec3f* point, Vec3f* normal)
         self->turnOn = 1;
         self->moveOn = 0;
         CMover__MoveForward(self, 0.0f);
-        ParticleEffect__Spawn("rhino_hit", point, (int)normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        ParticleEffect__Spawn("rhino_hit", point, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         CActor__StartAnimation(self, 0xA00, 1, 0, 0);
         Sfx__Play3DAtPos("Shield_Hit", &self->CActor::pos, 0);
         WaitForAnimation(self);
@@ -608,7 +608,7 @@ int CEnemy__HandleAreaAttack(CEnemy* self, AreaAttackEvent* attack)
         SetAreaHit(self, attack, 1, 2);
         if (CEnemy__HasShield(self) != 0) CEnemy__DropShield(self);
         // In this state partner is the effect of the bola.
-        if (self->state == ENEMY_STATE_BOUND && self->partner != 0) SwooshGenerator__Remove(self->partner);
+        if (self->state == ENEMY_STATE_BOUND && self->partner != 0) SwooshGenerator__Remove((SwooshGenerator*)(void*)self->partner);
         CEnemy__SetState(self, ENEMY_STATE_HURT);
         return 1;
     } else {

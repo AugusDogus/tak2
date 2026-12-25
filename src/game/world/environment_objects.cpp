@@ -152,7 +152,7 @@ void EnvLoad_GlobalWind()
     Mtx44& mtx = instance->mtx;
     mtx.SetPos(origin);
     Vec3f wind = forward * speed * mtx;
-    GlobalWind__Spawn(&wind, 0, 0, 0, strength, sinAngleStart, sinAngleInc, sinAngleMin, sinAngleMax, damping, lifetime);
+    GlobalWind__Spawn(&wind, strength, sinAngleStart, sinAngleInc, sinAngleMin, sinAngleMax, damping, lifetime, 0, 0, 0);
 }
 
 // A sphere of wind that starts at the instance, moves along its z axis and blows in that direction, with breaks of `delay`
@@ -195,6 +195,6 @@ void VortexWind__InitializeFromProperties()
     float lifetime = READ_FLOAT("lifetime");
     volatile Vec3f origin(0.0f, 0.0f, 0.0f);
     Vec3f pos = instance->mtx.Transform((Vec3f&)origin);
-    VortexWind__Spawn(&pos, 0, 0, 0, startRadius, range, radiusVelocity, radiusAcceleration, amplitude, damping, lifetime);
+    VortexWind__Spawn(&pos, startRadius, range, radiusVelocity, radiusAcceleration, amplitude, damping, lifetime, 0, 0, 0);
 }
 }

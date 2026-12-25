@@ -1,6 +1,6 @@
 // The full screen effect of a level or a script: the picture ripples, except in a square around the middle, and is tinted.
-#define OWNS_8006B2F0
 #include "game/functions.h"
+#include "game/screen_ripples.h"
 #include "game/world.h"
 
 // Wave that moves the points of the picture. DistortionWave in level/minigame_and_rift_scripts.cpp is the same class.
@@ -25,12 +25,10 @@ SIZE_CHECK(ScreenWave, 0x14);
 #define kCenterY 0.5f
 
 extern "C" {
-void CWorld__ApplyScreenTint(CWorld* self);
-void CWorld__AnimateScreenTint(CWorld* self, float edge0, float radius0, float edge1, float radius1, float time);
-
 // Adds a ripple of the points along an axis (0: x, 1: y). It is full within radius of the center and fades out over edge;
 // outside: the other way round. attack, hold and decay of 0 keep it running. scatter: each point has a phase of its own,
 // otherwise the phase follows the position. layer 1 is drawn with the last frame.
+// An alias, because these calls load the arguments in another order than those of the other files.
 int AddRipple(int axis, int outside, float x, float y, float radius, float edge, float attack, float hold, float decay,
               int scatter, int layer, ScreenWave* wave) asm("ScreenRipples__Add");
 
@@ -44,7 +42,7 @@ void CWorld__SetScreenEffect(int effect) {
     case 0:
         return;
     case 1:
-        ScreenRipples__Start(21, 15, 0, 0.5f);
+        ScreenRipples__Start(21, 15, kRipple_Plain, 0.5f);
         gWorld->effectColor1 = 0xF0707083;
         gWorld->effectColor2 = 0x00707070;
         gWorld->effectY = 0.31f;
@@ -53,7 +51,7 @@ void CWorld__SetScreenEffect(int effect) {
         AddRipple(1, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new ScreenWave(ScreenWave::kSine, 0.8f, 0.015f));
         break;
     case 6:
-        ScreenRipples__Start(21, 15, 3, 0.5f);
+        ScreenRipples__Start(21, 15, kRipple_OtherTevMode, 0.5f);
         gWorld->effectColor1 = 0x80808080;
         gWorld->effectColor2 = 0x00808080;
         gWorld->effectY = 0.3f;
@@ -62,7 +60,7 @@ void CWorld__SetScreenEffect(int effect) {
         AddRipple(1, 0, kCenterX, kCenterY, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 1, 0, new ScreenWave(ScreenWave::kSine, 0.6f, 0.015f));
         break;
     case 5:
-        ScreenRipples__Start(21, 15, 0, 0.5f);
+        ScreenRipples__Start(21, 15, kRipple_Plain, 0.5f);
         gWorld->effectColor1 = 0x80303030;
         gWorld->effectColor2 = 0x00808080;
         gWorld->effectY = 0.3f;
@@ -71,7 +69,7 @@ void CWorld__SetScreenEffect(int effect) {
         AddRipple(1, 1, kCenterX, kCenterY, 0.0f, 0.6f, 0.0f, 0.0f, 0.0f, 1, 0, new ScreenWave(ScreenWave::kSine, 0.6f, 0.015f));
         break;
     case 2:     // the dream; the only one that opens over time
-        ScreenRipples__Start(21, 15, 0, 0.85f);
+        ScreenRipples__Start(21, 15, kRipple_Plain, 0.85f);
         gWorld->effectColor1 = 0xF0505050;
         gWorld->effectColor2 = 0x20808080;
         CWorld__AnimateScreenTint(gWorld, 0.0f, 0.0f, 0.15f, 0.3f, 2.0f);
@@ -79,7 +77,7 @@ void CWorld__SetScreenEffect(int effect) {
         AddRipple(1, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new ScreenWave(ScreenWave::kSine, 0.8f, 0.015f));
         break;
     case 3:
-        ScreenRipples__Start(21, 15, 0, 0.85f);
+        ScreenRipples__Start(21, 15, kRipple_Plain, 0.85f);
         gWorld->effectColor1 = 0x80502020;
         gWorld->effectColor2 = 0x20707070;
         gWorld->effectY = 0.31f;
@@ -88,7 +86,7 @@ void CWorld__SetScreenEffect(int effect) {
         AddRipple(1, 1, kCenterX, kCenterY, 0.1f, 0.4f, 0.0f, 0.0f, 0.0f, 1, 1, new ScreenWave(ScreenWave::kSine, 0.8f, 0.015f));
         break;
     case 4:     // no movement
-        ScreenRipples__Start(21, 15, 4, 0.5f);
+        ScreenRipples__Start(21, 15, kRipple_OtherFormat, 0.5f);
         gWorld->effectColor1 = 0x80808080;
         gWorld->effectColor2 = 0x00808080;
         gWorld->effectY = 0.3f;
@@ -109,7 +107,7 @@ void CWorld__ApplyScreenTint(CWorld* self) {
     ScreenRipples__BlendColor(kCenterX, kCenterY, radius, edge, middle);
 }
 
-// Changes the size of the middle over time seconds.
+// Changes the size of the middle over `time` seconds.
 void CWorld__AnimateScreenTint(CWorld* self, float edge0, float radius0, float edge1, float radius1, float time) {
     self->effectSpeedY = (radius1 - radius0) / time;
     self->effectX = edge0;

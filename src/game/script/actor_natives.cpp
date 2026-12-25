@@ -570,7 +570,7 @@ void Actor__KillSwoosh(ts_Actor* ts, int thread) { KillSwoosh(ts_PopInt(ts, thre
 void Actor__ControlSwooshConstantAlpha(ts_Actor* ts, int thread)
 {
     int swoosh = ts_PopInt(ts, thread);
-    SwooshStreak__SetOpacityPtr(swoosh, (char*)&Self(ts)->ts->alpha);
+    SwooshStreak__SetOpacityPtr(swoosh, &Self(ts)->ts->alpha);
 }
 
 // Sets kSwooshVertical.

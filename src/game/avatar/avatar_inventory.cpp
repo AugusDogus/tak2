@@ -526,7 +526,7 @@ int AvatarInventory__Update(AvatarInventory* self)
         pos.y += 0.1f;
         if (!self->marker) self->marker = (char*)ParticleEmitter__Create(name, &pos, 0, 0, 0, 0, 0, 0, -1);
     } else if (self->marker) {
-        ParticleEmitter__Kill(self->marker);
+        ParticleEmitter__Kill((U32)self->marker);
         self->marker = 0;
     }
 }

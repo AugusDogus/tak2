@@ -1,88 +1,11 @@
 // The full screen ripple effect: the picture of the screen is drawn again on a grid whose texture coordinates are moved by
 // waves. effects/screen_effect.cpp, the cutscenes and the screen fades use it.
-#define OWNS_802F5764
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/gfx.h"
-#include "game/ring.h"
+#include "game/screen_ripples.h"
 #include "game/water.h"
 #include "math/color.h"
-
-// A wave that moves the texture coordinates of the grid along one axis, inside or outside a square window. All lengths are
-// parts of the screen.
-struct ScreenRipple {
-    F32 attack, hold, decay;        // seconds, 0 once they are over
-    S32 unk_0C, unk_10;
-    F32 time;                       // 0x14, in the current phase
-    F32 level;                      // 0x18, 0..1
-    F32 x, y;                       // 0x1C, centre of the window
-    F32 radius;                     // 0x24, half its size
-    F32 falloff;                    // 0x28, 1 / width of its edge
-    S32 outside;                    // 0x2C, the wave is outside the window
-    GP(WaterSignal) wave;           // 0x30, owned
-    S32 scatter;                    // 0x34, each point has a phase of its own, otherwise the phase follows the position
-    S32 permanent;                  // 0x38, without attack, hold and decay
-
-    ScreenRipple(int outside_, int scatter_, WaterSignal* wave_, float x_, float y_, float radius_, float edge, float attack_,
-                 float hold_, float decay_)
-    {
-        x = x_;
-        y = y_;
-        radius = radius_;
-        falloff = 1.0f / edge;
-        outside = outside_;
-        wave = wave_;
-        scatter = scatter_;
-        attack = attack_;
-        hold = hold_;
-        decay = decay_;
-        if (attack_ == 0.0f && hold_ == 0.0f && decay_ == 0.0f) permanent = 1;
-        else permanent = 0;
-        level = 1.0f;
-        time = 0.0f;
-    }
-    ~ScreenRipple() { delete wave; }
-
-    // One step of the attack, the hold and the decay; 0 when it is over.
-    int Update(float dt)
-    {
-        time += dt;
-        if (permanent) return 1;
-        if (!(time <= attack) && !(attack <= 0.0f)) {
-            time = time - attack;
-            attack = 0.0f;
-        } else if (attack == 0.0f && !(time <= hold) && !(hold <= 0.0f)) {
-            time = time - hold;
-            hold = 0.0f;
-        }
-        if (!(attack <= 0.0f)) {
-            level = 1.0f - (attack - time) / attack;
-        } else if (!(hold <= 0.0f)) {
-            level = 1.0f;
-        } else {
-            level = (decay - time) / decay;
-            if (time > decay) return 0;
-        }
-        return 1;
-    }
-};
-SIZE_CHECK(ScreenRipple, 0x3C);
-OFFSET_CHECK(ScreenRipple, time, 0x14);
-OFFSET_CHECK(ScreenRipple, wave, 0x30);
-
-// The ripples of one layer.
-struct RippleLayer {
-    RingRef<ScreenRipple> x, y;
-};
-
-// How the first layer is drawn, lbl_80406100. All of them draw the captured screen.
-enum RippleMode {
-    kRipple_Plain = 0,
-    kRipple_InvertBefore = 1,       // the grid is drawn before the capture too, with the default texture and an inverse blend
-    kRipple_InvertAfter = 2,        // the same after the capture
-    kRipple_OtherTevMode = 3,
-    kRipple_OtherFormat = 4         // the screen is captured in another format
-};
 
 extern "C" {
 extern S32 lbl_804060F8;                        // the effect is on
@@ -94,18 +17,10 @@ extern F32* lbl_804060F0;                       // phase of each vertex for Scre
 extern F32 lbl_804060F4;                        // opacity of the second layer
 extern S32 lbl_804060FC;                        // colour of the grid
 extern S32 lbl_80406104;                        // format of the captured screen, 0 for the usual one
-extern S32 lbl_80406108;                        // the ripples follow the real time; nothing sets it
-extern RingRef<ScreenRipple> lbl_803E748C[], lbl_803E7494[];    // first layer: ripples along x and y
-extern RingRef<ScreenRipple> lbl_803E749C[], lbl_803E74A4[];    // second layer, which is drawn with the last frame
-extern RingRef<ScreenRipple> kRipples[][2] asm("lbl_803E748C"); // all four: [layer][axis]
+extern S32 lbl_80406108;                        // the ripples follow the real time; nothing turns it on
 extern Mtx44 lbl_803E74AC;                      // identity
 extern char lbl_803E3BFC[];                     // state of the noise generator
 extern const F32 kTwoPi asm("lbl_80406F6C");    // the code needs it const, math/geom.h has it as a variable
-
-float floorf(float);
-float fmodf(float, float);
-
-void ScreenRipples__DrawLayer(int lastFrame, RippleLayer* layer);
 
 // Starts the effect with a grid of columns x rows cells; opacity is that of the second layer.
 void ScreenRipples__Start(int columns, int rows, int mode, float opacity)
@@ -174,10 +89,10 @@ void ScreenRipples__Stop()
 {
     if (!lbl_804060F8) return;
     lbl_804060F8 = 0;
-    DeleteRipples(*lbl_803E749C);
-    DeleteRipples(*lbl_803E74A4);
-    DeleteRipples(*lbl_803E748C);
-    DeleteRipples(*lbl_803E7494);
+    DeleteRipples(lbl_803E748C[1][0]);
+    DeleteRipples(lbl_803E748C[1][1]);
+    DeleteRipples(lbl_803E748C[0][0]);
+    DeleteRipples(lbl_803E748C[0][1]);
     if (lbl_804060E0) delete lbl_804060E0;
     lbl_804060E0 = 0;
     if (lbl_804060E4) delete lbl_804060E4;
@@ -266,14 +181,14 @@ void ScreenRipples__SetColor(U32 color)
     VertexBufferRef__Flush(lbl_804060E4);
 }
 
-// Adds a ripple of the points along an axis (0: x, 1: y). It is full within radius of the centre and fades out over edge;
+// Adds a ripple of the points along an axis (0: x, 1: y). It is full within radius of the center and fades out over edge;
 // outside: the other way round. attack, hold and decay of 0 keep it running. layer 1 is drawn with the last frame.
 // The effect owns the wave.
 ScreenRipple* ScreenRipples__Add(int axis, float x, float y, float radius, float edge, float attack, int outside, float hold,
                           float decay, int scatter, int layer, WaterSignal* wave)
 {
     ScreenRipple* ripple = new ScreenRipple(outside, scatter, wave, x, y, radius, edge, attack, hold, decay);
-    kRipples[layer][axis].Add(ripple);
+    lbl_803E748C[layer][axis].Add(ripple);
     if (layer == 0) TextureMgr__GetScreenTexture(1.0f, 1, lbl_80406104);
     else TextureMgr__GetFramebufferTexture();
     return ripple;
@@ -412,8 +327,8 @@ void ScreenRipples__Draw()
     MatrixStack__Ortho(0.0f, 1.0f, 1.0f, 0.0f, -1.0f, 1.0f);
     RenderState__Change(kRenderState_DepthWrite, 0);
     RenderState__Change(kRenderState_DepthTest, 0);
-    ScreenRipples__DrawLayer(1, (RippleLayer*)lbl_803E749C);
-    ScreenRipples__DrawLayer(0, (RippleLayer*)lbl_803E748C);
+    ScreenRipples__DrawLayer(1, (RippleLayer*)lbl_803E748C[1]);
+    ScreenRipples__DrawLayer(0, (RippleLayer*)lbl_803E748C[0]);
     MatrixStack__Select(kMatrixStack_Projection);
     MatrixStack__Pop();
 }
@@ -428,13 +343,13 @@ void ScreenRipples__Update()
         else dt = gTime.dt;
     }
     int i;
-    for (i = lbl_803E748C->Count() - 1; i >= 0; i--)
-        if (!lbl_803E748C->At(i)->Update(dt)) lbl_803E748C->Delete(i);
-    for (i = lbl_803E7494->Count() - 1; i >= 0; i--)
-        if (!lbl_803E7494->At(i)->Update(dt)) lbl_803E7494->Delete(i);
-    for (i = lbl_803E749C->Count() - 1; i >= 0; i--)
-        if (!lbl_803E749C->At(i)->Update(dt)) lbl_803E749C->Delete(i);
-    for (i = lbl_803E74A4->Count() - 1; i >= 0; i--)
-        if (!lbl_803E74A4->At(i)->Update(dt)) lbl_803E74A4->Delete(i);
+    for (i = lbl_803E748C[0][0].Count() - 1; i >= 0; i--)
+        if (!lbl_803E748C[0][0].At(i)->Update(dt)) lbl_803E748C[0][0].Delete(i);
+    for (i = lbl_803E748C[0][1].Count() - 1; i >= 0; i--)
+        if (!lbl_803E748C[0][1].At(i)->Update(dt)) lbl_803E748C[0][1].Delete(i);
+    for (i = lbl_803E748C[1][0].Count() - 1; i >= 0; i--)
+        if (!lbl_803E748C[1][0].At(i)->Update(dt)) lbl_803E748C[1][0].Delete(i);
+    for (i = lbl_803E748C[1][1].Count() - 1; i >= 0; i--)
+        if (!lbl_803E748C[1][1].At(i)->Update(dt)) lbl_803E748C[1][1].Delete(i);
 }
 }

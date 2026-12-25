@@ -244,8 +244,8 @@ AvatarState* AvatarModeSwim::Begin()
         F32 floor;
         avatar->floorHeight->Get(&floor);
         if (Y(avatar->CActor::pos) - floor > 1.0f) {
-            void* bubbles = ParticleEmitter__Create("swim_bubbles", &avatar->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
-            if (bubbles) Emitter__SetLife((char*)bubbles, 1.0f);
+            U32 bubbles = ParticleEmitter__Create("swim_bubbles", &avatar->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
+            if (bubbles) Emitter__SetLife(bubbles, 1.0f);
         }
     }
     CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | 0xC3, 0, avatar, 0);

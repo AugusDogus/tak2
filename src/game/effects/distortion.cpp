@@ -1,5 +1,4 @@
 // World space distortions: discs of rings that show the captured screen shifted, twisted and tinted, and the list of them.
-#define OWNS_80309170
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/gfx.h"
@@ -20,22 +19,9 @@ extern char lbl_80384500[], lbl_8038B4E0[], WorldSpaceDistortion__vtable[];    /
 
 extern const F32 kTwoPi asm("lbl_80406F6C");
 
-float floorf(float);
-float fmodf(float, float);
 short CaptureScreenTexture(int, int, float) asm("TextureMgr__CaptureScreenTexture");
 
-WorldSpaceDistortion* WorldSpaceDistortion__ctor(WorldSpaceDistortion* self, const Vec3f* pos, const Vec3f* dir, int segments, int rings,
-                                  float scaleY, float keyRadius, float radius, float attack, float hold, float decay,
-                                  float phaseScale, int randomPhase, float twist, WaterSignal* wave, const Vec4f* color0,
-                                  const Vec4f* color1, const Vec4f* color2, float twistPeriod, float twistPhase, int looping,
-                                  float spin, float pull);
-int WorldSpaceDistortion__Update(WorldSpaceDistortion* self, float dt, Mtx44* view);
-void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view);
-int WorldSpaceDistortion__BuildStrips(WorldSpaceDistortion* self);
-void fn_8030B6A8(int construct, int priority);
-
-// Nothing is returned.
-int Distort__InitializeSystem()
+void Distort__InitializeSystem()
 {
     lbl_803E75B0.SetIdentity();
     lbl_8040611C = 1;
@@ -57,7 +43,7 @@ static inline void Register(WorldSpaceDistortion* distortion)
     lbl_80406114.r->Add(p);
 }
 
-// Creates a distortion around pos, a disc with the axis dir. The colours are those at the centre, at keyRadius and at the
+// Creates a distortion around pos, a disc with the axis dir. The colours are those at the center, at keyRadius and at the
 // edge. It fades in for attack seconds, stays for hold and fades out for decay; without any of the three it stays forever.
 WorldSpaceDistortion* Distort__Create(const Vec3f* pos, const Vec3f* dir, int segments, int rings, float scaleY, float keyRadius,
                                   float radius, float attack, float hold, float decay, float phaseScale, int randomPhase,
@@ -140,7 +126,7 @@ WorldSpaceDistortion* WorldSpaceDistortion__ctor(WorldSpaceDistortion* self, con
     self->unk_F8 = twistPeriod;          // 0: no swing
     self->unk_FC = twistPhase;           // radians
     self->unk_100 = spin;                // constant twist, in turns
-    self->unk_104 = pull;                // distance the centre is moved against dir
+    self->unk_104 = pull;                // distance the center is moved against dir
     self->unk_108 = looping;
     self->alphas[0] = color0->w;
     self->alphas[1] = color1->w;
@@ -317,8 +303,8 @@ static inline float Evaluate(WaterSignal& wave, float time, float phase)
 }
 
 extern "C" {
-// Builds the vertices: rings + 1 rings of `segments` vertices, from the centre to the radius. The rings are twisted about
-// the axis and pulled back along it, most at the centre, and the wave moves the vertices along the axis. The texture
+// Builds the vertices: rings + 1 rings of `segments` vertices, from the center to the radius. The rings are twisted about
+// the axis and pulled back along it, most at the center, and the wave moves the vertices along the axis. The texture
 // coordinates are the places on the screen where the vertices would be without that, so that the captured screen appears
 // shifted.
 void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view)
@@ -417,8 +403,8 @@ void Distort__DrawMesh(WorldSpaceDistortion* self, int texture, Mtx44* mtx)
     ProcModel__DrawWithTextureMatrices(self->model, mtx, &lbl_803D5FB8, &lbl_803E75B0, 0);
 }
 
-// Adds a triangle strip for the space between each two rings. Nothing is returned.
-int WorldSpaceDistortion__BuildStrips(WorldSpaceDistortion* self)
+// Adds a triangle strip for the space between each two rings.
+void WorldSpaceDistortion__BuildStrips(WorldSpaceDistortion* self)
 {
     U16* indices = new U16[self->segments * 2 + 2];
     for (int i = 0; i < self->rings; i++) {

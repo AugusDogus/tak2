@@ -13,7 +13,7 @@
 #include "game/world.h"
 
 extern "C" {
-extern S32 gShadows;
+extern GP(GroundShadowMgr) gShadows;
 extern char gAttrReader[];              // reader of the level settings
 extern char lbl_80404DF8[4];            // ""
 
@@ -372,7 +372,7 @@ void Catapult__Create(ts_Actor* ts, int thread) {
     p->y = ts_PopFloat(ts, thread);
     p->z = ts_PopFloat(ts, thread);
     float heading = ts_PopFloat(ts, thread);
-    CCatapult* catapult = new CCatapult(0, 0, 0, (void*)gShadows, (void*)gWorld->shadowTexture, &gWorld->weapons, p,
+    CCatapult* catapult = new CCatapult(0, 0, 0, gShadows, (void*)gWorld->shadowTexture, &gWorld->weapons, p,
                                         heading, -1);
     Cast__AddProtagonist(gActorMgr, catapult);
     catapult->deleteWhenUnlisted = 1;

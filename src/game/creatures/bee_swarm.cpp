@@ -93,7 +93,7 @@ extern "C" int CBeeSwarm__RemoveBee(CBeeSwarm* self, int index)
         removed = 0;
     } else {
         SwarmBee& bee = self->bees.At(index);
-        Particle__KillOwned((void*)bee.particle, 0);
+        Particle__KillOwned((U32)bee.particle, 0);
         bee.particle = 0;
         self->bees.RemoveAt(index);
     }

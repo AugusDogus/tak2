@@ -1,6 +1,5 @@
 // Tire tracks: the ribbons that wheels and the snowboard leave on the ground. A track is made of pieces of up to 16 pairs of
 // points; the pieces come from one pool, and the oldest ones are used again when it runs out.
-#define OWNS_802F5764
 #include "game/functions.h"
 #include "game/effect.h"
 #include "game/files.h"
@@ -27,36 +26,11 @@ extern F32 lbl_80405968;                // 1 / 15
 extern F32 lbl_80404870[kPairsPerPiece];        // v of each pair
 extern U16 lbl_80404830[2 * kPairsPerPiece];    // indices of the strip: 0, 1, 2...
 
-void TireTrack__GetEdges(TireTrack* self, Vec3f* pos, Vec3f* dir, Vec3f* left, Vec3f* right);
-TireTrackEffect* TireTrackEffect__Construct(TireTrackEffect* self);
-void LevelObjectList__DestroyEntry(TireTrackEffect* self, int flags);
-void TireTrackEffect__SetTextureRepeat(int repeats, float length);
-void LevelObjectList__DestroyAll(TireTrackSet* self, int flags);
-PooledTireTrack* TireTrackSet__NewPiece(TireTrackSet* self);
-void LevelObjectList__FreeEntry(TireTrackSet* self, PooledTireTrack* piece);
-void TireTrackSet__InitMaterial(TireTrackSet* self, void* database, float alpha);
-void TireTrackMgr__SetMaxPieces(TireTrackMgr* self, int count);
-int TireTrackMgr__FindSet(TireTrackMgr* self, const char* name);
-PooledTireTrack* TireTrackMgr__AllocPiece(TireTrackMgr* self, TireTrackSet* set);
-void LevelObjectList__PushFreeEntry(TireTrackMgr* self, PooledTireTrack* piece);
-void TireTrackMgr__FreeOldestPieces(TireTrackMgr* self);
-
 void SetTexture(ProcModel* model, int stage, short texture, int tevMode, int wrapS, int wrapT, int filter, int blend) asm("ProcModel__SetLayer");
 void DrawModel(ProcModel* model, Instance* inst, const Mtx44* mtx, const Mtx44* view, float distance) asm("ProcModel__Draw");
 }
 
-// The sets are destroyed with LevelObjectList__DestroyAll.
-template <> inline void RingRef<TireTrackSet>::Clear()
-{
-    if (owns) {
-        unsigned n = r->count;
-        for (unsigned i = 0; i < n; i++) {
-            TireTrackSet* set = r->Get(i);
-            if (set) LevelObjectList__DestroyAll(set, 3);
-        }
-    }
-    r->Clear();
-}
+__asm__(".set _._12TireTrackSet,LevelObjectList__DestroyAll");
 
 // Tracks
 
@@ -110,7 +84,7 @@ static inline void AddPair(TireTrackEffect* piece, Vec3f* left, Vec3f* right, fl
 {
     TireTrackEffect__SetPair(piece, piece->pairCount++ * 2, left, right, length);
 }
-static inline void GetEdges(TireTrack* track, Vec3f* pos, Vec3f* dir, Vec3f* left, Vec3f* right)
+static inline void GetEdges(TireTrack* track, const Vec3f* pos, const Vec3f* dir, Vec3f* left, Vec3f* right)
 {
     TireTrack__GetEdges(track, pos, dir, left, right);
 }
@@ -134,7 +108,7 @@ static inline void Lerp(const Vec3f& pos0, const Vec3f& pos1, const Vec3f& dir0,
 extern "C" {
 // Moves the end of a track to pos; dir is the direction of the movement and is made horizontal and of length 1. A pair of
 // points is fixed after each segment, the last pair moves along. on = 0 ends the track.
-void TireTrack__Update(TireTrack* self, Vec3f* pos, Vec3f* dir, int on)
+void TireTrack__Update(TireTrack* self, const Vec3f* pos, Vec3f* dir, int on)
 {
     if (!on) {
         if (self->piece) {
@@ -190,7 +164,7 @@ void TireTrack__Update(TireTrack* self, Vec3f* pos, Vec3f* dir, int on)
 }
 
 // The two points of a track at pos: half the width to either side of dir, a little above the ground.
-void TireTrack__GetEdges(TireTrack* self, Vec3f* pos, Vec3f* dir, Vec3f* left, Vec3f* right)
+void TireTrack__GetEdges(TireTrack* self, const Vec3f* pos, const Vec3f* dir, Vec3f* left, Vec3f* right)
 {
     float x = pos->x;
     left->Set(x + dir->z * self->halfWidth, pos->y + lbl_80406398, pos->z - dir->x * self->halfWidth);
@@ -413,7 +387,7 @@ int TireTrackMgr__AddSet(TireTrackMgr* self, const char* name, float alpha)
     TireTrackSet* set = TireTrackSet__Construct(PORT_NEW(TireTrackSet), self, name, alpha);
     if (!set) return -1;
     if (!self->sets.Add(set)) {
-        if (set) LevelObjectList__DestroyAll(set, 3);
+        delete set;
         return -1;
     }
     return self->sets.Count() - 1;

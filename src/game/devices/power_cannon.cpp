@@ -210,7 +210,7 @@ void CPowerCannon::Actor_v14()
             chicken->ts->threads[TS_THREAD_AI]->flags = flags;
             Vec3f up(0.0f, 2.0f, 0.0f);
             Vec3f dir = tip - base;
-            Emitter__SetLife((char*)CreateEmitter("ChickCanShoot", &tip, &up, &dir, 0, 0, 1, 0, -1), 1.0f);
+            Emitter__SetLife((U32)CreateEmitter("ChickCanShoot", &tip, &up, &dir, 0, 0, 1, 0, -1), 1.0f);
         } else if (firing && cooldown == 0.0f) {
             firing = 0;
             cooldown = 1.0f;

@@ -1,62 +1,29 @@
 // Particle emitters: creating them from a definition, switching them on and off, and the update that spawns their particles.
-#define OWNS_8028E8C8
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/particle.h"
 #include "game/path.h"
-
-// EmitterDef::flags
-enum {
-    kEmitterDefVarySize = 0x1,          // for each particle, otherwise once for the emitter
-    kEmitterDefVaryInterval = 0x2,
-    kEmitterDefNeedsSpeed = 0x4
-};
 
 const float kNoInterval = 100.0f;       // Emitter::interval of an emitter that emits nothing
 const float kNoNearDist = 1000.0f;      // Emitter::nearDist when the distance to the camera does not count
 
 extern "C" {
 extern const F32 kTwoPi asm("lbl_80406F6C");
-extern S32 lbl_80406058;                // random seed
-extern Sphere lbl_803D616C;             // for visibility tests
 extern Mtx33 lbl_803D60B8;              // rotation by 90 degrees about y
-
-void ParticleMgr__SetNextEffectMatrix(Mtx44* mtx);
-void ParticleMgr__SetNextEffectTarget(Vec3f* target);
-float Particle__RandomizeFloat(float base, int var);
-Vec3f* Particle__GetOrbitPosition(Particle* p);
-int Emitter__CreateFromDef(int library, int index, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int liveDir, Vec3f* axis, int ownPos, int group, int view);
-int Emitter__SetSpinParams(unsigned id, float radius, float speed, Vec3f* axis);
-int Emitter__Activate(unsigned id);
-int Emitter__IsLocked(unsigned id);
-int Emitter__SetEmitRate(unsigned id, float interval, int keepBase);
-void Emitter__ResetEmissionState(Emitter* e);
-int ParticleEmitter__Kill(unsigned id);
-void SpawnParticles(int library, int effect, const Vec3f* pos, const Vec3f* dir, const F32* speed, const Vec3f* vel, float age,
-                    float size, float alpha, int sizeVar, int flags, float color, int view, ParticlePlanes* planes, Path* path,
-                    Emitter* box) asm("ParticleMgr__QueueSpawnRequest");
 }
 
 static inline bool IsNanOrInf(float f) { return (*(unsigned*)&f & 0x7F800000) == 0x7F800000; }
-// Returns the result by value as well; the unused copy is in the original.
-static inline Vec3f Rotate(Vec3f& v, const Mtx44& m)
-{
-    v.Set(v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
-          v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1],
-          v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2]);
-    return v;
-}
 
 // Creates an emitter and returns its id, or 0. anchor, vel and aim are read in each frame, unless ownPos or liveDir say otherwise.
 // view is the only view that shows it, or -1.
-extern "C" int Emitter__Create(int library, unsigned type, int effect, Vec3f* anchor, Vec3f* vel, float velScale, Vec3f* aim, float accScale,
+extern "C" unsigned Emitter__Create(int library, unsigned type, int effect, const Vec3f* anchor, const Vec3f* vel, float velScale, const Vec3f* aim, float accScale,
                            int liveDir, float interval, int intervalVar, float size, float distInterval, float radius, float life,
                            float nearDist, int sizeVar, int ownPos, U16 group, int view, float farDist, float boxSize,
                            float fadeStart, float fadeNear, float scaleNear, float fadeFar, float scaleFar)
 {
-    Mtx44* mtx = gParticleSystem.emitterExtra.mtx;
+    const Mtx44* mtx = gParticleSystem.emitterExtra.mtx;
     gParticleSystem.emitterExtra.mtx = 0;
-    Vec3f* target = gParticleSystem.emitterExtra.target;
+    const Vec3f* target = gParticleSystem.emitterExtra.target;
     gParticleSystem.emitterExtra.target = 0;
     Emitter* e = (Emitter*)Emitter__AllocEntry(group);
     if (!e) return 0;
@@ -149,12 +116,12 @@ extern "C" int Emitter__Create(int library, unsigned type, int effect, Vec3f* an
 }
 
 // Creates the emitter with the given name in the libraries; the other arguments and the result are those of Emitter__CreateFromDef.
-extern "C" int ParticleEmitter__Create(const char* name, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int liveDir, Vec3f* axis, int ownPos,
+extern "C" unsigned ParticleEmitter__Create(const char* name, const Vec3f* anchor, const Vec3f* vel, const Vec3f* aim, int liveDir, const Vec3f* axis, int ownPos,
                                       int group, int view)
 {
     S32 library;
     S32 index;
-    int id;
+    unsigned id;
     if (ParticleMgr__FindEmitter(name, &library, &index)) id = Emitter__CreateFromDef(library, index, anchor, vel, aim, liveDir, axis, ownPos, group, view);
     else id = 0;
     return id;
@@ -163,7 +130,7 @@ extern "C" int ParticleEmitter__Create(const char* name, Vec3f* anchor, Vec3f* v
 static inline float UnpackS16(float max) { return max * (1.0f / 32767.0f); }
 
 // Creates an emitter from its definition in a library and returns its id, or 0. axis is that of the orbit, 0 for y.
-extern "C" int Emitter__CreateFromDef(int library, int index, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int liveDir, Vec3f* axis, int ownPos,
+extern "C" unsigned Emitter__CreateFromDef(int library, int index, const Vec3f* anchor, const Vec3f* vel, const Vec3f* aim, int liveDir, const Vec3f* axis, int ownPos,
                            int groupArg, int view)
 {
     U16 group = groupArg;
@@ -183,7 +150,7 @@ extern "C" int Emitter__CreateFromDef(int library, int index, Vec3f* anchor, Vec
         size = Particle__RandomizeFloat(size, sizeVar);
         sizeVar = 0;
     }
-    int id = Emitter__Create(library, def->type, def->effect, anchor, vel, (float)def->velScale * 0.01f, aim, (float)def->accScale * 0.01f,
+    unsigned id = Emitter__Create(library, def->type, def->effect, anchor, vel, (float)def->velScale * 0.01f, aim, (float)def->accScale * 0.01f,
                          liveDir, interval, intervalVar, size, (float)def->distInterval * (10.0f / 255.0f),
                          (float)def->radius * (1000.0f / 65535.0f), life, (float)def->nearDist * (1000.0f / 65535.0f), sizeVar, ownPos,
                          group, view, (float)def->farDist * (1000.0f / 65535.0f), (float)def->boxSize * (10.0f / 255.0f),
@@ -201,7 +168,7 @@ extern "C" int Emitter__CreateFromDef(int library, int index, Vec3f* anchor, Vec
 // The next functions take the id of an emitter and return 0 when it is gone.
 
 // Orbit of the place where the particles start. speed is in radians per second; it begins at a random angle.
-extern "C" int Emitter__SetSpinParams(unsigned id, float radius, float speed, Vec3f* axis)
+extern "C" int Emitter__SetSpinParams(unsigned id, float radius, float speed, const Vec3f* axis)
 {
     ParticleMgr* mgr = &gParticleSystem;
     Emitter* e = mgr->GetEmitter(id);
@@ -401,7 +368,7 @@ extern "C" void Emitter__Update(Emitter* e)
             orbit.SetRow(0, right);
             orbit.SetRow(1, *e->axis);
             orbit.SetRow(2, fwd);
-            Rotate(place, orbit);
+            RotateTo(place, place, orbit);
         }
         place *= e->orbitRadius;
         place += *e->anchor;
@@ -494,7 +461,7 @@ extern "C" void Emitter__Update(Emitter* e)
             case kEmitterFade:
                 ParticleMgr__SetNextEffectMatrix(e->mtx);
                 ParticleMgr__SetNextEffectTarget(e->target);
-                SpawnParticles(e->library, e->effect, &start, dir, speed, vel, -e->timer, e->size * scale, alpha, e->sizeVar, flags,
+                ParticleMgr__QueueSpawnRequest(e->library, e->effect, &start, dir, speed, vel, -e->timer, e->size * scale, alpha, e->sizeVar, flags,
                                e->ownColor, view, e->planes, e->path, 0);
                 break;
             case kEmitterBox:
@@ -506,14 +473,14 @@ extern "C" void Emitter__Update(Emitter* e)
                 sideStart.z += side.z;
                 ParticleMgr__SetNextEffectMatrix(e->mtx);
                 ParticleMgr__SetNextEffectTarget(e->target);
-                SpawnParticles(e->library, e->effect, &sideStart, &leftDir, speed, vel, -e->timer, e->size * scale, alpha, e->sizeVar,
+                ParticleMgr__QueueSpawnRequest(e->library, e->effect, &sideStart, &leftDir, speed, vel, -e->timer, e->size * scale, alpha, e->sizeVar,
                                flags, e->ownColor, view, e->planes, e->path, 0);
                 sideStart = start;
                 sideStart.x -= side.x;
                 sideStart.z -= side.z;
                 ParticleMgr__SetNextEffectMatrix(e->mtx);
                 ParticleMgr__SetNextEffectTarget(e->target);
-                SpawnParticles(e->library, e->effect, &sideStart, &rightDir, speed, vel, -e->timer, e->size * scale, alpha, e->sizeVar,
+                ParticleMgr__QueueSpawnRequest(e->library, e->effect, &sideStart, &rightDir, speed, vel, -e->timer, e->size * scale, alpha, e->sizeVar,
                                flags, e->ownColor, view, e->planes, e->path, 0);
                 break;
             }

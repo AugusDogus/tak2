@@ -1,13 +1,10 @@
 // Forces that move particles, cloth and leaves: the pool of the force records, their update and their effect on a velocity.
-#define OWNS_80287AF8
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/engine.h"
 #include "game/particle.h"
 
 enum {
-    kFirstGroup = 0x9000,
-    kLastGroup = 0x9FFF,
     kForceNextOffset = 0x84,        // of ForceEntry::next
     kForceDefaultFlags = 0x31,      // masks of the things that a new force moves
     kDebugWhite = 6                 // colour number of DebugDraw__Sphere_801BDB9C
@@ -24,11 +21,6 @@ extern "C" {
 extern Vec3f lbl_803D6148;          // up
 extern S32 lbl_80405818;            // draws the spheres of the forces
 extern S32 lbl_80405F88;            // random seed
-
-void WindMgr__FreeEntry(Force* force);
-void WindMgr__FreeAll();
-int WindMgr__IsGroupIdInUse(int group);
-void Wind__EvaluateGustStrength(WindSwing* wind);
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
@@ -172,25 +164,25 @@ extern "C" int WindMgr__IsGroupIdInUse(int group)
 // A force field changes the position instead.
 extern "C" void WindMgr__ApplyForces(Vec3f* pos, Vec3f* vel, int mask)
 {
-    Vec3f p = *pos;
+    Vec3f at = *pos;
     float dt = gTime.dt;
     for (int i = 0; i < lbl_803D6EAC.activeCount; i++) {
         ForceEntry* entry = lbl_803D6EAC.active[i];
         if (!(entry->flags & mask)) continue;
-        Vec3f d;
-        float r, k;
+        Vec3f offset;
+        float distance, factor;         // distance is squared where it is compared with radiusSq
         switch (entry->type) {
         case kForcePoint: {
             PointForce* force = (PointForce*)entry;
-            d = p - Copy(force->pos);
-            r = d.Length();
+            offset = at - Copy(force->pos);
+            distance = offset.Length();
             if (force->effects & kPoint_Radial) {
-                Vec3f scale = Copy(force->force) * (1.0f / r);
+                Vec3f scale = Copy(force->force) * (1.0f / distance);
                 AtLeast(scale, -0.9f);
-                d = d * scale;
+                offset = offset * scale;
             } else
-                d = Copy(force->force) * (1.0f / r);
-            *vel += d;
+                offset = Copy(force->force) * (1.0f / distance);
+            *vel += offset;
             break;
         }
         case kForceGlobalWind: {
@@ -200,15 +192,15 @@ extern "C" void WindMgr__ApplyForces(Vec3f* pos, Vec3f* vel, int mask)
         }
         case kForceVortexWind: {
             VortexWind* force = (VortexWind*)entry;
-            d.Set(p.x - force->pos.x, 0.0f, Z(p) - force->pos.z);
-            r = d.Length();
-            if (!(Abs(force->radius - r) >= force->range)) {
+            offset.Set(at.x - force->pos.x, 0.0f, Z(at) - force->pos.z);
+            distance = offset.Length();
+            if (!(Abs(force->radius - distance) >= force->range)) {
                 Vec3f along;
-                along = CrossOf(d, lbl_803D6148);
-                k = 1.0f / along.Length();
-                along *= k;
-                k = force->amplitude * (force->range - r) / force->range;
-                along *= k;
+                along = CrossOf(offset, lbl_803D6148);
+                factor = 1.0f / along.Length();
+                along *= factor;
+                factor = force->amplitude * (force->range - distance) / force->range;
+                along *= factor;
                 *vel += along * dt;
             }
             break;
@@ -216,61 +208,61 @@ extern "C" void WindMgr__ApplyForces(Vec3f* pos, Vec3f* vel, int mask)
         case kForceWindGust: {
             WindGust* force = (WindGust*)entry;
             if (force->delayLeft != 0.0f) break;
-            d = p - Copy(force->pos);
-            r = LenSq(d);
-            if (!(r >= force->radiusSq)) {
-                if (force->effects & kGust_PerFrame) k = 1.0f;
+            offset = at - Copy(force->pos);
+            distance = LenSq(offset);
+            if (!(distance >= force->radiusSq)) {
+                if (force->effects & kGust_PerFrame) factor = 1.0f;
                 else {
-                    k = force->radius / sqrtf(r);
-                    k = k * dt;
+                    factor = force->radius / sqrtf(distance);
+                    factor = factor * dt;
                 }
-                *vel += Copy(force->force) * k;
+                *vel += Copy(force->force) * factor;
             }
             break;
         }
         case kForceLift: {
             LiftForce* force = (LiftForce*)entry;
-            if (!(Y(p) <= Y(force->pos)) && !(Y(p) >= Y(force->pos) + force->height)) {
-                Vec3f e = p - Copy(force->pos);
-                if (!(e.x * e.x + e.z * e.z >= force->radiusSq)) vel->y += force->height * dt;
+            if (!(Y(at) <= Y(force->pos)) && !(Y(at) >= Y(force->pos) + force->height)) {
+                Vec3f away = at - Copy(force->pos);
+                if (!(away.x * away.x + away.z * away.z >= force->radiusSq)) vel->y += force->height * dt;
             }
             break;
         }
         case kForceField: {
             ForceField* force = (ForceField*)entry;
-            d = p - Copy(force->pos);
-            r = LenSq(d);
-            if (!(r >= force->radiusSq)) {
-                if (Near(r, 0.0f, 1e-7f)) break;
-                k = force->radius / sqrtf(r);
-                *pos = Copy(force->pos) + d * k;
+            offset = at - Copy(force->pos);
+            distance = LenSq(offset);
+            if (!(distance >= force->radiusSq)) {
+                if (Near(distance, 0.0f, 1e-7f)) break;
+                factor = force->radius / sqrtf(distance);
+                *pos = Copy(force->pos) + offset * factor;
             }
             break;
         }
         case kForceRipple: {
             RippleForce* force = (RippleForce*)entry;
-            d.x = p.x - force->pos.x;
-            d.y = Y(p) - force->pos.y;
-            r = Abs(force->radius - sqrtf(d.x * d.x + d.y * d.y));
-            if (!(r >= force->range)) vel->z += force->amplitude * (force->range - r) / force->range;
+            offset.x = at.x - force->pos.x;
+            offset.y = Y(at) - force->pos.y;
+            distance = Abs(force->radius - sqrtf(offset.x * offset.x + offset.y * offset.y));
+            if (!(distance >= force->range)) vel->z += force->amplitude * (force->range - distance) / force->range;
             break;
         }
         case kForcePointMultiplier: {
             PointMultiplier* force = (PointMultiplier*)entry;
-            d = p - Copy(force->pos);
-            r = LenSq(p);           // not of d: the distance is that from the origin
-            if (!(r >= force->radiusSq)) *vel *= sqrtf(r) / force->radius * force->scale + force->base;
+            offset = at - Copy(force->pos);
+            distance = LenSq(at);           // not of offset: the distance is that from the origin
+            if (!(distance >= force->radiusSq)) *vel *= sqrtf(distance) / force->radius * force->scale + force->base;
             break;
         }
         case kForcePointRotate: {
             PointRotate* force = (PointRotate*)entry;
-            d = p - Copy(force->pos);
-            r = LenSq(d);
-            if (!(r >= force->radiusSq)) {
+            offset = at - Copy(force->pos);
+            distance = LenSq(offset);
+            if (!(distance >= force->radiusSq)) {
                 Vec3f turned;
                 turned = force->rot->mtx.Transform(*vel);
-                r = sqrtf(r) / force->radius;
-                *vel = turned + (*vel - turned) * r;
+                distance = sqrtf(distance) / force->radius;
+                *vel = turned + (*vel - turned) * distance;
             }
             break;
         }
@@ -279,8 +271,8 @@ extern "C" void WindMgr__ApplyForces(Vec3f* pos, Vec3f* vel, int mask)
 }
 
 // Makes a global wind, whose strength swings between `min` and `max` if sinAngleInc is not 0. Returns its id, or 0.
-extern "C" int GlobalWind__Spawn(const Vec3f* dir, float strength, float sinAngle, float sinAngleInc, float min, float max, float damping,
-                           float lifetime, int flags, U8 effects, U16 group)
+extern "C" unsigned GlobalWind__Spawn(const Vec3f* dir, float strength, float sinAngle, float sinAngleInc, float min, float max,
+                                      float damping, float lifetime, int flags, U8 effects, U16 group)
 {
     GlobalWind* force = (GlobalWind*)WindMgr__AllocEntry(group);
     if (force == 0) return 0;
@@ -304,8 +296,8 @@ extern "C" int GlobalWind__Spawn(const Vec3f* dir, float strength, float sinAngl
 }
 
 // Makes a vortex wind. Returns its id, or 0.
-extern "C" int VortexWind__Spawn(const Vec3f* pos, float radius, float range, float radiusVelocity, float radiusAcceleration,
-                           float amplitude, float damping, float lifetime, int flags, U8 effects, U16 group)
+extern "C" unsigned VortexWind__Spawn(const Vec3f* pos, float radius, float range, float radiusVelocity, float radiusAcceleration,
+                                      float amplitude, float damping, float lifetime, int flags, U8 effects, U16 group)
 {
     VortexWind* force = (VortexWind*)WindMgr__AllocEntry(group);
     if (!force) return 0;
@@ -325,7 +317,7 @@ extern "C" int VortexWind__Spawn(const Vec3f* pos, float radius, float range, fl
 }
 
 // Makes a wind gust. Returns its id, or 0.
-extern "C" int WindGust__Create(const Vec3f* pos, const Vec3f* vel, const Vec3f* acc, const Vec3f* strength, float radius, float delay,
+extern "C" unsigned WindGust__Create(const Vec3f* pos, const Vec3f* vel, const Vec3f* acc, const Vec3f* strength, float radius, float delay,
                            float duration, float lifetime, int flags, int effects, U16 group)
 {
     WindGust* force = (WindGust*)WindMgr__AllocEntry(group);
@@ -695,7 +687,7 @@ extern "C" void WindMgr__SetEnabledByHandle(unsigned id, int on)
 }
 
 // Makes a wind gust without acceleration, in no group.
-extern "C" int WindGust__Spawn(const Vec3f* pos, const Vec3f* vel, const Vec3f* strength, int effects, float radius, float delay,
+extern "C" unsigned WindGust__Spawn(const Vec3f* pos, const Vec3f* vel, const Vec3f* strength, int effects, float radius, float delay,
                                float duration, float lifetime)
 {
     Vec3f acc;

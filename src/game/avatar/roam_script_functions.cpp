@@ -126,11 +126,11 @@ void Footprint(AvatarModeRoam* self)
         if (allowed) {
             if (feet & kLeftFoot) {
                 ((GroundDecalSet*)(char*)self->avatar->footprints)->model = self->avatar->leftFootprint;
-                GroundDecalSet__AddOnGround(self->avatar->footprints, &left, self->avatar->yaw * lbl_80406F8C);
+                GroundDecalSet__AddOnGround((GroundDecalSet*)self->avatar->footprints, &left, self->avatar->yaw * lbl_80406F8C);
             }
             if (feet & kRightFoot) {
                 ((GroundDecalSet*)(char*)self->avatar->footprints)->model = self->avatar->rightFootprint;
-                GroundDecalSet__AddOnGround(self->avatar->footprints, &right, self->avatar->yaw * lbl_80406F8C);
+                GroundDecalSet__AddOnGround((GroundDecalSet*)self->avatar->footprints, &right, self->avatar->yaw * lbl_80406F8C);
             }
         }
     }
@@ -204,7 +204,7 @@ void AvatarModeRoam__StepOnNapalm(AvatarModeRoam* self, Vec3f* pos)
     CWorld* world = gWorld;
     if (world->napalm) {
         Vec3f point = *pos;
-        NapalmManager__StepAt((char*)(NapalmManager*)world->napalm, &point);
+        NapalmManager__StepAt(world->napalm, &point);
     }
 }
 

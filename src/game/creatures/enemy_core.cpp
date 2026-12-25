@@ -457,7 +457,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         v = eagle->vel;
         v.Normalize();
         f = 7.0f;
-        ParticleEffect__Spawn("saEagleGrab", &away, (int)&v, (int)&f, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        ParticleEffect__Spawn("saEagleGrab", &away, &v, &f, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         // The script of the eagle owns the emitter.
         effects[0] = CreateEmitter("saEagleGrabTrail", &this->CActor::pos, 0, 0, 0, 0, 0, 0, -1);
         ts_SetVarInt(eagle->ts, TS_THREAD_AI, "hEmitterTarget", effects[0]);
@@ -798,7 +798,7 @@ void CEnemy__GiveShield(CEnemy* self)
     int shield = self->shield;
     if (shield) return;
     int bone = CActor__GetBoneMatrixAlt(self, "shield");
-    ParticleEffect__Spawn("TakAppear", &self->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, shield, shield);
+    ParticleEffect__Spawn("TakAppear", &self->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, (ParticlePlanes*)shield, (Path*)shield);
     CActor__ShowBone((char*)self, bone, 1);
     self->shield = 1;
 }

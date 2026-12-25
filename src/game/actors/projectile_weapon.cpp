@@ -19,11 +19,11 @@ enum {
 
 extern "C" {
 extern S32 lbl_8040706C;            // CProtagonist::pushHint: 1
-extern GP(char) gShadows;
+extern GP(GroundShadowMgr) gShadows;
 
-int CreateShadow(char* shadows, int texture, Vec3f* pos, Mtx33* rot, float width, float length, void*, int, int, float, float,
+int CreateShadow(GroundShadowMgr* shadows, int texture, Vec3f* pos, Mtx33* rot, float width, float length, void*, int, int, float, float,
                  float, float, float) asm("Render__CreateProjectedObject");
-int SetShadowStrength(char* shadows, int shadow, float strength) asm("Render__SetShadowFadeStart");
+int SetShadowStrength(GroundShadowMgr* shadows, int shadow, float strength) asm("Render__SetShadowFadeStart");
 int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 void SendEvent(CEventDispatcher* to, int id, void* data, CActor* sender, EventHandler* receiver) asm("CEventDispatcher__Send");

@@ -40,15 +40,12 @@ static const float kNever = 3.39e38f;       // also health that no hit can use u
 static const int kNumWheelHistory = 100;
 
 extern "C" {
-extern GP(char) gShadows;
 extern char lbl_80367808[], lbl_803677E8[], lbl_80367718[], lbl_803678C8[];     // CCatapult and its three other bases
 extern char lbl_80379690[], CRigidBody__vtable[];   // CRigidBody and its RigidBodyInterface
 extern const U32 lbl_80405708;              // event groups that are told about the removal of an ignored actor
 
 void* CreateShadow(void* shadows, void* texture, Vec3f* pos, Mtx33* rot, int, int, int, float radius, float, float, float, float, float)
     asm("Render__CreateFixedShadow");
-int ReleaseShadow(char* shadows, GP(void)* shadow) asm("Render__DeleteShadow");
-int HideShadow(char* shadows, void* shadow) asm("Render__HideShadow");
 int StopVoice(SfxPlayer* player, S32* voice) asm("SfxPlayer__StopVoice");
 Vec3f BonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
 Mtx44* BoneMatrix(Bone* bone) asm("Bone__GetDef");
@@ -221,7 +218,7 @@ CCatapult::CCatapult(int unused, const char* prefix, InputDevice* pad, void* sha
         for (int s = 0; s < 2; s++) SetBody(axles[a].side[s].wheel, this);
     CCatapult__Setup(this, unused, prefix, pad, position, heading, registry);
     shadow = CreateShadow(shadowMgr, shadowTexture, &this->CActor::pos, &rot, 0, 0, 0, tuning.shadowRadius, 1.0f, 10.0f, 25.0f, 0.5f, 0.05f);
-    Render__SetShadowFadeStart(gShadows, shadow, 0.8f);
+    Render__SetShadowFadeStart(gShadows, (GroundShadow*)shadow, 0.8f);
     RegisterReceiver(&gEvents, Events(*this), EVENT_TO_ACTORS);
     tension = 1.0f;
 }
@@ -242,7 +239,7 @@ void CCatapult__dtor(CCatapult* self, int flags)
         Weapon* weapon = GetWeapon(self->weapons, i);
         if (weapon && weapon->def->GetKind() == kWeaponProjectile) weapon->DetachMissiles(self, weapon);
     }
-    if (self->shadow && gShadows) ReleaseShadow(gShadows, &self->shadow);
+    if (self->shadow && gShadows) Render__DeleteShadow(gShadows, (GroundShadow**)&self->shadow);
     if (self->rollSound) {
         StopVoice(self->soundPlayer, &self->rollSound);
         self->rollSound = 0;
@@ -465,7 +462,7 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
         if (wakeTime > 0.0f) wakeTime = 0.01f;
         health = 1.0f;
         Actor_v11(0);
-        if (shadow) Render__ShowShadow(gShadows, shadow);
+        if (shadow) Render__ShowShadow(gShadows, (GroundShadow*)shadow);
         CCatapult__ShowWeapon(this);
         break;
     case kEventMakeInvulnerable:
@@ -515,7 +512,7 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
                 if (!(health >= 0.0f)) {
                     CCatapult__SpawnPieces(this, 0.5f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f, CActor::pos, vel, rot, "TRK_EXPLODE", "TRK_PART_SMOKE");
                     Actor_v11(1);
-                    if (shadow) HideShadow(gShadows, shadow);
+                    if (shadow) Render__HideShadow(gShadows, (GroundShadow*)shadow);
                     CCatapult__HideWeapon(this);
                     CProtagonist__DisableCollision(this);
                     wakeTime = kNever;
@@ -528,7 +525,7 @@ void CCatapult::HandleEvent(int id, void* data, CActor* sender)
     }
     case kEventHide:
         Actor_v11(1);
-        if (shadow) HideShadow(gShadows, shadow);
+        if (shadow) Render__HideShadow(gShadows, (GroundShadow*)shadow);
         CCatapult__HideWeapon(this);
         break;
     }

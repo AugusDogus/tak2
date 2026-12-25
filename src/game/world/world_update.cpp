@@ -45,7 +45,6 @@ struct WorldFieldsOfView {
 OFFSET_CHECK(CWorld, fieldOfView, 0x1C08);
 
 extern "C" {
-extern void* gShadows;                  // manager of the projected ground shadows
 extern char lbl_803E0370[];
 extern const char* lbl_8039AA7C[4];     // movies that run when nobody touches the main menu
 extern F32 lbl_8040506C;                // moves to 0 by 1 per second
@@ -185,7 +184,7 @@ int CWorld::Update() {
         DisplayShake__Update(lbl_803E0370);
         if (gWater) Water__Update(gWater, camera);
         if (gSplashes) UpdateSplashes(gSplashes, camera);
-        LeafSystem__Update(gWorldFx612, camera, 0);
+        LeafSystem__Update(gWorldFx612, &camera->view, 0);
         hud->Draw();
         CWorld__DrawMenus(this);
         if (setup->level == LEVEL_D_TMPL) CWorld__UpdateDinkyTemple(this);
@@ -193,7 +192,7 @@ int CWorld::Update() {
             Fade__SetUseGameTime(0, 0);
             pausePending = 0;
         }
-        if (napalm) NapalmManager__Update((char*)napalm);
+        if (napalm) NapalmManager__Update(napalm);
         Profiler__Start(PROFILE_ENGINE_ADVANCE);
         RenderSystem__Update();
         Profiler__Stop(PROFILE_ENGINE_ADVANCE);

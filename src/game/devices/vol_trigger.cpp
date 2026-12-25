@@ -452,7 +452,7 @@ void CVolTrigger::HandleEvent(int id, void* data, CActor* sender)
             entered = 0;
             EmitterOn(topEmitter);
             EmitterOn(bottomEmitter);
-            if (swooshes) SwooshGenerator__Activate((char*)(SwooshGenerator*)swooshes);
+            if (swooshes) SwooshGenerator__Activate(swooshes);
         }
     }
 }

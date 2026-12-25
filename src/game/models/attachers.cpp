@@ -444,7 +444,7 @@ void Attacher__Free(Attacher* self)
         self->instance = 0;
         break;
     case kAttacherEmitter:
-        ParticleEmitter__Kill((void*)self->emitter);
+        ParticleEmitter__Kill(self->emitter);
         self->emitter = 0;
         break;
     case kAttacherWind:
@@ -476,9 +476,9 @@ void Attacher__SetEnabled(U32 id, int enable)
             Mtx44 world;
             world.Mul(self->bone->world, self->owner->ts->mtx);
             self->pos = world.Transform(self->local);
-            Emitter__Activate((void*)self->emitter);
+            Emitter__Activate(self->emitter);
         } else {
-            Emitter__Deactivate((void*)self->emitter);
+            Emitter__Deactivate(self->emitter);
         }
         break;
     case kAttacherWind:

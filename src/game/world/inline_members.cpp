@@ -130,7 +130,7 @@ extern "C" void CSplashMgr__dtor(CSplashMgr* self, int flags)
         U32 n = effects.r->count;
         for (U32 i = 0; i < n; i++) {
             SpriteEffectVars* e = effects.r->Get(i);
-            if (e) SpriteEffect__dtor(e, 3);
+            if (e) SpriteEffect__dtor((SpriteEffect*)(void*)e, 3);
         }
     }
     effects.r->Clear();

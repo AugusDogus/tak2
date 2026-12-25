@@ -179,7 +179,7 @@ void CPickup__InitMembers(CPickup* self)
 
 CPickup::~CPickup()
 {
-    if (emitter) ParticleEmitter__Kill((void*)emitter);
+    if (emitter) ParticleEmitter__Kill(emitter);
     if (holder) SendToActor(&gEvents, EVENT_ACTOR_REMOVED, this, this, holder);
 }
 
@@ -474,7 +474,7 @@ void CPickup__OnTaken(CPickup* self, CActor* taker)
     }
     if (self->info->flags & kPickupRemove) CActor__MarkForDeath(self, 0.0f);
     if (self->emitter) {
-        ParticleEmitter__Kill((void*)self->emitter);
+        ParticleEmitter__Kill(self->emitter);
         self->emitter = 0;
     }
     if (self->info && self->info->loopSound && *self->info->loopSound) self->sounds->Stop(self->info->loopSound);
@@ -690,7 +690,7 @@ void CPickup__BlowUp(CPickup* self, int quiet)
 void CPickup__SetEmitter(CPickup* self, const char* name)
 {
     if (self->emitter) {
-        ParticleEmitter__Kill((void*)self->emitter);
+        ParticleEmitter__Kill(self->emitter);
         self->emitter = 0;
     }
     self->emitter = CreateEmitter(name, &self->CActor::pos, &self->vel, 0, 0, 0, 0, 0, -1);
@@ -699,7 +699,7 @@ void CPickup__SetEmitter(CPickup* self, const char* name)
 // Takes the pickup out of play. It is still drawn with this alpha, or hidden if that is 0.
 void CPickup__Disable(CPickup* self, float alpha)
 {
-    if (self->emitter) Emitter__Deactivate((void*)self->emitter);
+    if (self->emitter) Emitter__Deactivate(self->emitter);
     CProtagonist__DisableCollision(self);
     Instance__SetHolographic(self->ts, 1);
     if (alpha == 0.0f) {
@@ -712,7 +712,7 @@ void CPickup__Disable(CPickup* self, float alpha)
 // Brings back a pickup after CPickup__Disable.
 void CPickup__Enable(CPickup* self)
 {
-    if (self->emitter) Emitter__Activate((void*)self->emitter);
+    if (self->emitter) Emitter__Activate(self->emitter);
     CProtagonist__EnableCollision(self);
     Instance__SetHolographic(self->ts, 0);
     self->Actor_v11(0);

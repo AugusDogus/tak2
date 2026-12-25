@@ -210,7 +210,7 @@ void DreamTower__TurnOnFallingEffect(ts_Actor* ts, int thread) {
     CAvatar* player = gWorld->GetPlayer(0);
     if (on) {
         Vec3f wind(0.0f, 20.0f, 0.0f);
-        GlobalWind__Spawn(&wind, 0, 0, 0, 0.7f, 0.0f, 3.0f, 0.5f, 1.5f, 0.0f, 0.0f);
+        GlobalWind__Spawn(&wind, 0.7f, 0.0f, 3.0f, 0.5f, 1.5f, 0.0f, 0.0f, 0, 0, 0);
         Vec3f* pos = &player->pos;
         float y = pos->y;
         CAvatar__SetUpdraft((char*)player, 0.0f, y - 10.0f, y + 10.0f, pos);

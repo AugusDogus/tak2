@@ -120,7 +120,7 @@ void CAvatar__dtor(CAvatar* self, int flags)
         self->powerSound = 0;
     }
     if (self->tether) {
-        SwooshStreak__Free(self->tether);
+        SwooshStreak__Free((U32)self->tether);
         self->tether = 0;
     }
     if (self->snowTrack) delete self->snowTrack;
@@ -809,7 +809,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         CAvatar__SetHealth(this, maxHealth);
         AvatarInventory__AddJuju(inventory, 0, -10.0f);
         char* effect = (char*)CreateEmitter("GainHealth", &pos, &vel, 0, 0, 0, 0, 0, -1);
-        if (effect) Emitter__SetLife(effect, 2.0f);
+        if (effect) Emitter__SetLife((U32)effect, 2.0f);
         break;
     }
     case 0x70:

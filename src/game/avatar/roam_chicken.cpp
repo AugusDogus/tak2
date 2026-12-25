@@ -112,7 +112,7 @@ void AvatarRoamChicken__Flap(AvatarRoamChicken* self)
         self->glideSpeed = raised;
         if (raised >= tuning->LiftTargetMax * 0.7f && !self->effect) {
             CAvatar* avatar = self->avatar;
-            self->effect = (char*)ParticleEmitter__Create("FeatherTrail", &avatar->pos, (int)&avatar->vel, 0, 0, 0, 0, 0, -1);
+            self->effect = (char*)ParticleEmitter__Create("FeatherTrail", &avatar->pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
         }
     }
     if (self->glideSpeed > self->mode->tuning.LiftTargetMax) self->glideSpeed = self->mode->tuning.LiftTargetMax;
@@ -276,7 +276,7 @@ void AvatarRoamChicken::AfterSteps()
         if (flags & kGliding) flags &= ~kGliding;
     }
     if (glideSpeed < mode->tuning.LiftTargetMax * 0.7f && effect) {
-        ParticleEmitter__Kill(effect);
+        ParticleEmitter__Kill((U32)effect);
         effect = 0;
     }
 }
@@ -295,7 +295,7 @@ void AvatarRoamChicken::End()
     AvatarRoamChicken__SetCamera(this, 0);
     if (flags & kGliding) flags &= ~kGliding;
     if (effect) {
-        ParticleEmitter__Kill(effect);
+        ParticleEmitter__Kill((U32)effect);
         effect = 0;
     }
 }

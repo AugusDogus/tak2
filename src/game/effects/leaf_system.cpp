@@ -1,6 +1,5 @@
 // Leaves on the ground: groups that are laid out again wherever the player looks, clusters that lie in a circle, and the
 // actors (movers) that blow them about.
-#define OWNS_802EE4C4
 #include "game/functions.h"
 #include "math/geom.h"
 #include "math/mtx.h"
@@ -19,33 +18,6 @@ enum { kNoGroundColor = 0xFFFF };
 
 extern "C" {
 extern Vec3f lbl_803D6148;              // up
-
-void LeafSystem__Clear(LeafSystem* self);
-void LeafSystem__SetFade(LeafSystem* self, float end, float start, float rate);
-void LeafSystem__UpdateMovers(LeafSystem* self);
-void LeafSystem__FreeLeaves(LeafSystem* self, LeafInstance* leaves, int count);
-void LeafSystem__SetInstancesVisible(LeafSystem* self, LeafInstance* leaves, int count, int visible);
-void LeafSystem__AttachInstances(LeafSystem* self, LeafInstance* leaves, int count);
-void LeafSystem__DetachInstances(LeafSystem* self, LeafInstance* leaves, int count);
-void LeafSystem__SetLeafShade(LeafSystem* self, LeafInstance* leaf, unsigned color);
-void LeafSystem__DestroyGroup(LeafSystem* self, LeafGroup* group);
-int LeafSystem__SelectView(LeafSystem* self, LeafMover* mover, Vec3f* eyes, Vec3f* directions, int views);
-int LeafSystem__IsGroupVisible(LeafSystem* self, LeafGroup* group, Vec3f* eye, Vec3f* direction);
-void LeafSystem__UpdateGroup(LeafSystem* self, LeafGroup* group, Vec3f* eyes, Vec3f* directions, int views);
-void LeafSystem__UpdateSpawners(LeafSystem* self, LeafGroup* group);
-void LeafSystem__SpawnGroupLeaf(LeafSystem* self, LeafGroup* group, LeafInstance* leaf);
-int LeafSystem__TryActivateCluster(LeafSystem* self, LeafCluster* cluster);
-void LeafSystem__TryDeactivateCluster(LeafSystem* self, LeafCluster* cluster);
-void LeafSystem__ActivateCluster(LeafSystem* self, LeafCluster* cluster);
-void LeafSystem__DestroyCluster(LeafSystem* self, LeafCluster* cluster);
-void LeafSystem__UpdateCluster(LeafSystem* self, LeafCluster* cluster);
-void LeafSystem__ShowCluster(LeafSystem* self, LeafCluster* cluster);
-void LeafSystem__HideCluster(LeafSystem* self, LeafCluster* cluster);
-void LeafSystem__PlaceClusterLeaves(LeafSystem* self, LeafCluster* cluster);
-void Leaf__PlaceInCircle(const Vec3f* center, float radius, float height, Mtx44* matrix, U16* color);
-void LeafSystem__UpdateLeaf(LeafSystem* self, LeafMover* mover, float dt, LeafInstance* leaf);
-void Leaf__AlignToGround(const Vec3f& up, const Vec3f& direction, Mtx44& matrix);
-float Leaf__FindGround(float x, float z, float y, float above, Vec3f* normal, U16* color);
 }
 
 // The leaves of a group lie in a strip ahead of the actor: LeafGroup::width is its length and pathLength half its width.

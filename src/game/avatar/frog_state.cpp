@@ -331,7 +331,7 @@ void AvatarRoamFrog::AfterSteps()
         Frog__SetTongueSwoosh(swoosh, &root, &tip);
     }
     if (speed < 0.0f && length < 1.0f) {
-        if (tongue) SwooshStreak__Free(tongue);
+        if (tongue) SwooshStreak__Free((U32)tongue);
         tongue = 0;
         tonguePhase = TONGUE_IDLE;
         CAvatar__StartAnimation(avatar, ANIM_STAND, 1, 1, 0, 1);
@@ -348,7 +348,7 @@ void AvatarRoamFrog::End()
     AvatarModeRoam* roam = mode;
     roam->toesLeftBone = left;
     roam->toesRightBone = right;
-    if (tongue) SwooshStreak__Free(tongue);
+    if (tongue) SwooshStreak__Free((U32)tongue);
 }
 
 extern "C" {

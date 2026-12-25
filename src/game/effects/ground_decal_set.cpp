@@ -1,5 +1,4 @@
 // Constructor of GroundDecalSet, the decals of one kind.
-#define OWNS_802E4EA4
 #include "game/functions.h"
 #include "game/effect.h"
 

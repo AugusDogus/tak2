@@ -72,7 +72,7 @@ CEnemy::~CEnemy()
     for (i = 0; i < 5; i++)
         if (trails[i] != 0) Attacher__FreeById(trails[i]);
     for (i = 0; i < 2; i++)
-        if (eyeGlow[i] != 0) Particle__KillOwned(eyeGlow[i], 0);
+        if (eyeGlow[i] != 0) Particle__KillOwned((U32)eyeGlow[i], 0);
     if (kind == ENEMY_PUFFER && holding) {
         CWorld* world = gWorld;
         GetPlayer(world, 0)->headScale = 1.0f;
@@ -186,7 +186,7 @@ int CEnemy::Simple_v45()
             }
             if (hasEyeGlow == 0) {
                 for (i = 0; i < 2; i++)
-                    if (eyeGlow[i] != 0) Particle__KillOwned(eyeGlow[i], 0);
+                    if (eyeGlow[i] != 0) Particle__KillOwned((U32)eyeGlow[i], 0);
             }
             if (hasEyeGlow != 0) {
                 SetParticleColor((U32)eyeGlow[0], lbl_804050CC);

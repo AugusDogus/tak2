@@ -135,7 +135,7 @@ void CNutcracker__EndRide(CNutcracker* self) {
     CEventDispatcher__Send((char*)&gEvents, kEventRideEnds, 0, self, 0);
     CProtagonist__EnableCollision(self);
     if (self->emitter) {
-        ParticleEmitter__Kill((void*)self->emitter);
+        ParticleEmitter__Kill(self->emitter);
         self->emitter = 0;
     }
     CNutcracker__ResetToStart(self);

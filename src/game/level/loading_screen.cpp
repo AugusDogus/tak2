@@ -407,22 +407,22 @@ extern "C" void LoadingScreen__Begin(LoadingScreen* self, float loadTime) {
     lbl_804063B4 = 0;
     lbl_804063B8 = 0;
 
-    lbl_80404F08 = ParticleEmitter__Create("LoadBGStars", &lbl_803D613C, 0, 0, 0, 0, 1, 0, -1);
+    lbl_80404F08 = (void*)ParticleEmitter__Create("LoadBGStars", &lbl_803D613C, 0, 0, 0, 0, 1, 0, -1);
     if (lbl_80404F08) Emitter__SetAlwaysActive((unsigned)lbl_80404F08);
-    lbl_80404F0C = ParticleEmitter__Create("barrelexp_sparktrail", &lbl_803C5798, 0, 0, 0, 0, 0, 0, -1);
+    lbl_80404F0C = (void*)ParticleEmitter__Create("barrelexp_sparktrail", &lbl_803C5798, 0, 0, 0, 0, 0, 0, -1);
     if (lbl_80404F0C) {
-        Emitter__Deactivate(lbl_80404F0C);
+        Emitter__Deactivate((U32)lbl_80404F0C);
         Emitter__SetAlwaysActive((unsigned)lbl_80404F0C);
     }
-    lbl_80404F10 = ParticleEmitter__Create("barrelexp_sparktrail", &lbl_803C57A4, 0, 0, 0, 0, 0, 0, -1);
+    lbl_80404F10 = (void*)ParticleEmitter__Create("barrelexp_sparktrail", &lbl_803C57A4, 0, 0, 0, 0, 0, 0, -1);
     if (lbl_80404F10) {
-        Emitter__Deactivate(lbl_80404F10);
+        Emitter__Deactivate((U32)lbl_80404F10);
         Emitter__SetAlwaysActive((unsigned)lbl_80404F10);
     }
     lbl_804063D8 = 0.0f;
     lbl_804063DC = 0;
     lbl_804063E0 = 0;
-    lbl_80404F04 = ParticleEmitter__Create("LoadBall", &lbl_803C578C, 0, 0, 0, 0, 0, 0, -1);
+    lbl_80404F04 = (void*)ParticleEmitter__Create("LoadBall", &lbl_803C578C, 0, 0, 0, 0, 0, 0, -1);
     if (lbl_80404F04) Emitter__SetAlwaysActive((unsigned)lbl_80404F04);
 
     // The ball starts ahead of him.
@@ -483,15 +483,15 @@ extern "C" void LoadingScreen__End(LoadingScreen* self) {
     EffectHandle__ReleaseGroup(kLoadingSprites);
     EffectHandle__ForgetTextureSetByName(lbl_80404F18);
     ShadowMgr__Enable();
-    if (lbl_80404F04) ParticleEmitter__Kill(lbl_80404F04);
+    if (lbl_80404F04) ParticleEmitter__Kill((U32)lbl_80404F04);
     lbl_80404F04 = 0;
-    if (lbl_80404F08) ParticleEmitter__Kill(lbl_80404F08);
+    if (lbl_80404F08) ParticleEmitter__Kill((U32)lbl_80404F08);
     lbl_80404F08 = 0;
-    if (lbl_80404F0C) ParticleEmitter__Kill(lbl_80404F0C);
+    if (lbl_80404F0C) ParticleEmitter__Kill((U32)lbl_80404F0C);
     lbl_80404F0C = 0;
-    if (lbl_80404F10) ParticleEmitter__Kill(lbl_80404F10);
+    if (lbl_80404F10) ParticleEmitter__Kill((U32)lbl_80404F10);
     lbl_80404F10 = 0;
-    if (lbl_80404F14) ParticleEmitter__Kill(lbl_80404F14);
+    if (lbl_80404F14) ParticleEmitter__Kill((U32)lbl_80404F14);
     lbl_80404F14 = 0;
     ParticleMgr__SetSuspended(0);
     SceneMgr__DestroyScene(lbl_8040639C);
@@ -651,13 +651,13 @@ void LoadingScreen__DrawFrame() {
             lbl_803C57A4.y -= 0.1f;
             lbl_803C57A4.z += 0.3f;
             if (!lbl_804063DC) {
-                if (lbl_80404F0C) Emitter__Activate(lbl_80404F0C);
-                if (lbl_80404F10) Emitter__Activate(lbl_80404F10);
+                if (lbl_80404F0C) Emitter__Activate((U32)lbl_80404F0C);
+                if (lbl_80404F10) Emitter__Activate((U32)lbl_80404F10);
                 lbl_804063DC = 1;
             }
         } else if (lbl_804063DC) {
-            if (lbl_80404F0C) Emitter__Deactivate(lbl_80404F0C);
-            if (lbl_80404F10) Emitter__Deactivate(lbl_80404F10);
+            if (lbl_80404F0C) Emitter__Deactivate((U32)lbl_80404F0C);
+            if (lbl_80404F10) Emitter__Deactivate((U32)lbl_80404F10);
             lbl_804063DC = 0;
         }
 

@@ -577,7 +577,7 @@ extern "C" void CEnemy__StateBolaBound(CEnemy* self)
             self->stateValue = (self->busyUntil - clock->prevTime) * 0.33333334f + clock->prevTime;
         }
         if (clock->prevTime > self->busyUntil) {
-            if (self->partner != 0) SwooshGenerator__Remove(self->partner);
+            if (self->partner != 0) SwooshGenerator__Remove((SwooshGenerator*)(void*)self->partner);
             SpawnEffect("BindExp", &self->CActor::pos);
             CEnemy__SetPhase(self, kPhaseEnd);
         }

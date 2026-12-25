@@ -537,7 +537,7 @@ void AvatarModeRoam__UpdateHarmfulSurface(AvatarModeRoam* self)
                 if (self->avatar->healthState <= 2) {
                     if (gWorld->napalm) {
                         Vec3f pos(self->avatar->pos);
-                        if (NapalmManager__IsInPuddle((char*)gWorld->napalm, &pos) == 1) goto out;
+                        if (NapalmManager__IsInPuddle(gWorld->napalm, &pos) == 1) goto out;
                     }
                     if (self->avatar->ts->threads[TS_THREAD_ANIM]->label != 0x300 &&
                         self->avatar->ts->threads[TS_THREAD_ANIM]->label != 0x200) {

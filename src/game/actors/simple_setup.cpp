@@ -30,7 +30,6 @@ struct SceneMgr {
 };
 
 extern "C" {
-extern S32 gShadows;
 extern char gAttrReader[];          // reader of the level settings
 extern SceneMgr lbl_803D6A08;
 extern char lbl_803A8040[0x64];     // directory of the models, set by CSimple__SetModelPath, may be empty
@@ -64,7 +63,7 @@ CSimple::~CSimple()
         CProtagonist__AttachTo(this, 0);
     }
     if (shadow) {
-        if (gShadows) Render__DeleteShadow((void*)gShadows, (int*)&shadow);
+        if (gShadows) Render__DeleteShadow(gShadows, (GroundShadow**)&shadow);
     }
     if (lbl_804056EC) CSimple::HandleEvent(lbl_804056EC, 0, this);
 }

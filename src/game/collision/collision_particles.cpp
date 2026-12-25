@@ -3,35 +3,9 @@
 #define OWNS_802E4EA4
 #include "game/functions.h"
 #include "game/collision.h"
+#include "game/impact.h"
 #include "game/offset.h"
 #include "game/ring.h"
-
-class CActor;
-
-// Something that is told about impacts (names descriptive). vtable 0x8038B748
-class ImpactListener {
-public:
-    virtual ~ImpactListener();                                  // slot 0, 0x803090E4
-    virtual void ImpactListener_v01() = 0;
-    virtual void ImpactListener_v02() = 0;
-    // Speed along the normal and across it; 0 for an actor stands for the world.
-    virtual void OnImpact(const Vec3f* pos, const Vec3f* normal, CActor* a, CActor* b, U8 surfaceA, U8 surfaceB,
-        float speed, float slide) = 0;                          // slot 3
-};
-
-// Passes everything on to its listeners, which it owns. The game has one, lbl_803E02F4. vtable 0x8038B3C8
-class ImpactListeners : public ImpactListener {
-public:
-    RingRef<ImpactListener> listeners;      // 0x04
-
-    ImpactListeners();
-    virtual ~ImpactListeners();                                 // slot 0, 0x80307564
-    virtual void ImpactListener_v01();
-    virtual void ImpactListener_v02();
-    virtual void OnImpact(const Vec3f* pos, const Vec3f* normal, CActor* a, CActor* b, U8 surfaceA, U8 surfaceB,
-        float speed, float slide);
-};
-SIZE_CHECK(ImpactListeners, 0xC);
 
 // Particles of an impact, as the editor side of the table holds them (field name original).
 struct CollPart {

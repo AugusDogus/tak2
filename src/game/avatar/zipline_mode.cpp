@@ -124,11 +124,11 @@ void AvatarModeZipline::End()
     AvatarModeZipline__LetGo(this);
     SfxLoop__Stop(&sound);
     if (effect) {
-        ParticleEmitter__Kill(effect);
+        ParticleEmitter__Kill((U32)effect);
         effect = 0;
     }
     if (unk_40) {
-        ParticleEmitter__Kill(unk_40);
+        ParticleEmitter__Kill((U32)unk_40);
         unk_40 = 0;
     }
     if (avatar->camera->stack.CurrentId() == kFollowCam) {

@@ -1,5 +1,4 @@
 // Napalm blobs: drops that fly, stick where they land, join each other, wobble and burn, and their manager.
-#define OWNS_80080204
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/effect.h"
@@ -11,12 +10,6 @@
 #include "game/query.h"
 #include "game/sound.h"
 
-// NapalmBlob::kind
-enum {
-    kNapalmFuel = 0,        // an explosion lights it
-    kNapalmPuddle = 1       // counts for NapalmManager__IsInPuddle
-};
-
 enum { kMaxStuckBlobs = 90 };
 enum { kBlastToAll = EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST };
 
@@ -27,52 +20,15 @@ extern GP(Vec3f) lbl_80404F94;          // its center
 extern GP(char) lbl_80404F98[2];        // effect of a blob that lands, by kind
 extern GP(char) lbl_80404FA0[2];        // effect of a blob that is touched or absorbed, by kind
 
-int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
-    asm("ParticleEffect__Spawn");
-int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
-int SetEmitterTime(U32 emitter, float time) asm("Emitter__SetLife");
-int SetVoicePosition(SfxPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
+int SetVoicePosition(Sfx3DPlayer* player, VoiceHandle* voice, const Vec3f* pos) asm("Sfx3DPlayer__SetVoicePosition");
 void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera, Vec3f pos) asm("CCameraMgr__ShakeFrom");
 void RegisterHandler(CEventDispatcher* events, EventHandler* handler, int groups) asm("CEventDispatcher__Register");
 int FreeSoundGroup(CSoundMgr* sounds, const char* name) asm("Audio__DestroySoundGroup");
-void* CreateSfxPlayer(CSoundMgr* sounds, const char* name, const char* group) asm("Audio__CreateSfx3DPlayer");
-int DestroySfxPlayer(CSoundMgr* sounds, void* player, int) asm("Audio__DestroySfxPlayer");
-
-void NapalmBlob__dtor(NapalmBlob* self, int flags);
-int NapalmBlob__Update(NapalmBlob* self, float dt);
-void NapalmBlob__Ignite(NapalmBlob* self, float time);
-void NapalmBlob__StartPulse(NapalmBlob* self, float angle);
-void NapalmBlob__UpdatePulse(NapalmBlob* self, float dt);
-int NapalmBlob__UpdateSize(NapalmBlob* self, float dt);
-int NapalmBlob__UpdateFuse(NapalmBlob* self, float dt);
-void NapalmManager__LimitCount(NapalmManager* self);
-void NapalmManager__MergeBlobs(NapalmManager* self);
+Sfx3DPlayer* CreateSfxPlayer(CSoundMgr* sounds, const char* name, const char* group) asm("Audio__CreateSfx3DPlayer");
+int DestroySfxPlayer(CSoundMgr* sounds, SfxPlayer* player, int) asm("Audio__DestroySfxPlayer");
 }
 
-// NapalmBlob does not declare its destructor, so the functions of its list and pool that destroy blobs are given here.
-template <> inline void NodePool<NapalmBlob>::Free(NapalmBlob* blob)
-{
-    if (blob) {
-        NapalmBlob__dtor(blob, 2);
-        Link(blob)->next = Link(head);
-        head = blob;
-    }
-}
-template <> inline void List<NapalmBlob>::Delete(NapalmBlob* blob)
-{
-    if (head == blob) head = blob->next;
-    else blob->prev->next = blob->next;
-    if (tail == blob) tail = blob->prev;
-    else blob->next->prev = blob->prev;
-    if (owns) {
-        if (blob) NapalmBlob__dtor(blob, 3);
-    } else {
-        blob->prev = 0;
-        blob->next = 0;
-    }
-    count--;
-}
+__asm__(".set _._10NapalmBlob,NapalmBlob__dtor");
 
 static inline GP(char)& SplashEffect(int kind) { return lbl_80404FA0[kind]; }
 // The sum goes through the accessors: written with the members, the loops of NapalmManager__MergeBlobs come out differently.
@@ -87,7 +43,7 @@ static inline int Same(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.
 // Destructor of NapalmBlob.
 extern "C" void NapalmBlob__dtor(NapalmBlob* self, int flags)
 {
-    if (self->emitter) KillEmitter(self->emitter);
+    if (self->emitter) ParticleEmitter__Kill(self->emitter);
     if (self->flags & kNapalmHasInstance) {
         SceneMgr__DetachInstance(&self->instance, 0);
         self->flags &= ~kNapalmHasInstance;
@@ -162,8 +118,8 @@ extern "C" int NapalmBlob__Update(NapalmBlob* self, float dt)
             self->pos = hit.pos;
             NapalmBlob__StartPulse(self, -lbl_80406F68);
             self->sizeSpeed = -1.0f / self->settings->fShrinkTime;
-            SpawnEffect(lbl_80404F98[self->kind], &self->pos, &hit.normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-            SfxPlayer* player = (SfxPlayer*)(void*)self->mgr->sfx;
+            ParticleEffect__Spawn(lbl_80404F98[self->kind], &self->pos, &hit.normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            Sfx3DPlayer* player = self->mgr->sfx;
             if (player) {
                 VoiceHandle* voice = player->CreateVoiceForSound("glop");
                 SetVoicePosition(player, voice, &self->pos);
@@ -191,20 +147,20 @@ extern "C" int NapalmBlob__Update(NapalmBlob* self, float dt)
     return 1;
 }
 
-// Lights the blob: it smokes and explodes after `time` seconds. A blob that cannot burn (unk_CC is 0) gives off steam instead.
+// Lights the blob: it smokes and explodes after `time` seconds. A blob that cannot burn gives off steam instead.
 extern "C" void NapalmBlob__Ignite(NapalmBlob* self, float time)
 {
-    if (self->unk_CC) {
+    if (self->canBurn) {
         if (self->fuse == 0.0f) {
             self->fuse = time;
-            U32 smoke = CreateEmitter("Zipline_Smoke", &self->pos, 0, 0, 0, 0, 1, 0, -1);
+            U32 smoke = ParticleEmitter__Create("Zipline_Smoke", &self->pos, 0, 0, 0, 0, 1, 0, -1);
             Emitter__SetScale(smoke, 0x14, self->size);
-            if (smoke) SetEmitterTime(smoke, time);
+            if (smoke) Emitter__SetLife(smoke, time);
             self->sizeSpeed = 0.0f;
             self->lifetime = 0.0f;
         }
     } else if (!self->emitter) {
-        self->emitter = CreateEmitter("SteamWisp", &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
+        self->emitter = ParticleEmitter__Create("SteamWisp", &self->pos, &self->vel, 0, 0, 0, 0, 0, -1);
         if (self->emitter) Emitter__SetScale(self->emitter, 10, self->size);
     }
 }
@@ -263,7 +219,7 @@ extern "C" int NapalmBlob__UpdateFuse(NapalmBlob* self, float dt)
         self->fuse = left;
         if (!(left > 0.0f)) {
             Vec3f* pos = &self->pos;
-            SpawnEffect("FireAcornHit", pos, &self->normal, 0, 0, 0.0f, self->size, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            ParticleEffect__Spawn("FireAcornHit", pos, &self->normal, 0, 0, 0.0f, self->size, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             BlastEvent blast;
             blast.kind = 3;
             blast.pos = *pos;
@@ -356,7 +312,7 @@ extern "C" void NapalmManager__StepAt(NapalmManager* self, const Vec3f* point)
             if ((d * d).Ref().Sum() < reach * reach) {
                 NapalmBlob__StartPulse(blob, -lbl_80406F68);
                 GP(char)* effects = lbl_80404FA0;
-                SpawnEffect(effects[blob->kind], &blob->pos, &blob->normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                ParticleEffect__Spawn(effects[blob->kind], &blob->pos, &blob->normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 Sfx__Play3DAtPos("slosh_steps", &blob->pos, 0);
             }
         }
@@ -434,13 +390,13 @@ extern "C" void NapalmManager__MergeBlobs(NapalmManager* self)
                         a->Grow(sizeB);
                         NapalmBlob__StartPulse(a, 0.0f);
                         a->lifetime = lifetime;
-                        SpawnEffect(SplashEffect(b->kind), &b->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                        ParticleEffect__Spawn(SplashEffect(b->kind), &b->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                         self->blobs.Free(b);
                     } else {
                         b->Grow(sizeA);
                         NapalmBlob__StartPulse(b, 0.0f);
                         b->lifetime = lifetime;
-                        SpawnEffect(SplashEffect(a->kind), &a->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                        ParticleEffect__Spawn(SplashEffect(a->kind), &a->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                         self->blobs.Free(a);
                         break;
                     }

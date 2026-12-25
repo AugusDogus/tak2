@@ -1,16 +1,9 @@
 // Emitters that are running: setters for their values, box emitters, and the spawning of the particles of an effect.
-#define OWNS_80294C84
 #include "game/functions.h"
 #include "game/particle.h"
 
 extern "C" {
 extern Vec3f lbl_803D613C;      // zero
-extern S32 lbl_80406058;        // random state
-// Particle__Spawn with the types of its parameters: spawns one particle.
-unsigned SpawnParticle(int library, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, unsigned flags, float age, float size,
-                       float alpha, float color, float delay, ParticleDef* def, int view, Mtx44* mtx, Vec3f* target,
-                       ParticlePlanes* planes, Path* path, Emitter* box) asm("Particle__Spawn");
-float Emitter__FillBox(Emitter* e, int view, Aabb* box, float carry);
 }
 
 // The functions that take the id of an emitter do nothing and return 0 if it no longer exists.
@@ -25,7 +18,7 @@ extern "C" int Emitter__SetScale(unsigned id, int variance, float size)
     return 1;
 }
 
-extern "C" int Emitter__SetWorldPosition(unsigned id, Vec3f* pos)
+extern "C" int Emitter__SetWorldPosition(unsigned id, const Vec3f* pos)
 {
     Emitter* e = gParticleSystem.GetEmitter(id);
     if (e->id != id) return 0;
@@ -59,7 +52,7 @@ static inline void SetEjectVelocity(Emitter* e, const Vec3f& vel)
     NormFast(e->dir);
 }
 // Direction and speed of the particles.
-extern "C" int Emitter__SetEjectVelocity(unsigned id, Vec3f* vel)
+extern "C" int Emitter__SetEjectVelocity(unsigned id, const Vec3f* vel)
 {
     Emitter* e = gParticleSystem.GetEmitter(id);
     if (e->id != id) return 0;
@@ -164,7 +157,7 @@ static inline float Random(float range) { return Rand__FloatMax(&lbl_80406058, r
 
 // Spawns effects at random places in a box, one for each 10 * baseInterval of its volume. `carry` is the fraction left over
 // from the last call; returns the new one.
-extern "C" float Emitter__FillBox(Emitter* e, int view, Aabb* box, float carry)
+extern "C" float Emitter__FillBox(Emitter* e, int view, const Aabb* box, float carry)
 {
     float volume = Volume(box->lo, box->hi);
     if (Abs(volume) < 1e-7f) return carry;
@@ -178,7 +171,7 @@ extern "C" float Emitter__FillBox(Emitter* e, int view, Aabb* box, float carry)
         pos = pos * size;
         int flags = kParticleInBox;
         if (e->flags & kEmitterRealTime) flags = kParticleInBox | kParticleRealTime;
-        ParticleMgr__QueueSpawnRequest(e->library, e->effect, &pos, 0, 0, 0, 0.0f, e->size, 1.0f, e->sizeVar, flags, 1.0f, view, 0, 0, (int)e);
+        ParticleMgr__QueueSpawnRequest(e->library, e->effect, &pos, 0, 0, 0, 0.0f, e->size, 1.0f, e->sizeVar, flags, 1.0f, view, 0, 0, e);
     }
     return count;
 }
@@ -199,18 +192,18 @@ extern "C" void Emitter__FreeParticles(Emitter* e, float interval)
 }
 
 // Spawns the particles of a requested effect. Those of one item are spread over its duration.
-extern "C" int ParticleMgr__SpawnRequest(ParticleSpawnRequest* r)
+extern "C" int ParticleMgr__SpawnRequest(ParticleSpawnRequest* request)
 {
-    ParticleEffectDef* def = (ParticleEffectDef*)dblGetItem(gParticleSystem.effectDefs[r->library], r->effect);
+    ParticleEffectDef* def = (ParticleEffectDef*)dblGetItem(gParticleSystem.effectDefs[request->library], request->effect);
     ParticleEffectDef::Item* item = def->items;
     for (int i = 0; i < def->count; i++, item++) {
         float delay = item->delay;
         float step = item->duration / (float)item->count;
         int count = item->count;
         for (int k = 0; k < count; k++) {
-            if (!(item->flags & 2)) {
-                SpawnParticle(r->library, r->pos, r->dir, r->speed, r->vel, r->flags, r->age, r->size, r->alpha, r->color,
-                              delay, item->particle, r->view, r->mtx, r->target, r->planes, r->path, r->box);
+            if (!(item->flags & ParticleEffectDef::kItemUnused)) {
+                Particle__Spawn(request->library, request->pos, request->dir, request->speed, request->vel, request->flags, request->age, request->size, request->alpha, request->color,
+                              delay, item->particle, request->view, request->mtx, request->target, request->planes, request->path, request->box);
                 delay += step;
             }
         }

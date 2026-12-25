@@ -1,7 +1,7 @@
 #ifndef GAME_EFFECT_H
 #define GAME_EFFECT_H
-// Effects that are not particles: screen quads, swooshes (ribbons), tire tracks, ground decals, sprite effects on the
-// water, and napalm.
+// Effects that are not particles: screen quads, swooshes (ribbons), tire tracks, ground decals and shadows, sprite effects
+// and splashes on the water, and napalm.
 #include "port/types.h"
 #include "game/array.h"
 #include "game/check.h"
@@ -13,17 +13,28 @@
 #include "game/pool.h"
 #include "game/ring.h"
 #include "game/texture.h"
+#include "math/color.h"
 #include "math/geom.h"
 #include "math/mtx.h"
 #include "math/vec.h"
 
 class CActor;
+class Sfx3DPlayer;               // game/sound.h
+struct BallisticPath;            // game/floater.h
 struct TextureSetFile;
+template <class T> struct PooledArray;
+typedef PooledArray<GP(CActor)> IgnoreList; // as in game/query.h
 
 // Corners, texture coordinates and colours of a screen quad.
 struct QuadPos { F32 v[12]; };
 struct QuadTexCoord { F32 v[8]; };
-struct QuadColor { U32 c[4]; };
+struct QuadColor {
+    union {
+        U32 c[4];
+        Color rgba[4];
+    };
+};
+SIZE_CHECK(QuadColor, 0x10);
 
 // EffectHandle::flags
 enum {
@@ -83,9 +94,9 @@ struct EffectHandleMgr {
     GP(TextureSetFile) textureSet;  // 0x28, current texture set
     S32 library;                    // 0x2C, database that it is from
     U16 nextSerial;                 // 0x30
-    GP(char) vertexPos;             // 0x34, 12 bytes per vertex, double buffered like the next two
-    GP(char) vertexTexCoord;        // 0x38, 8 bytes per vertex
-    GP(char) vertexColor;           // 0x3C, 4 bytes per vertex
+    GP(Vec3f) vertexPos;            // 0x34, double buffered like the next two
+    GP(Vec2f) vertexTexCoord;       // 0x38
+    GP(Color) vertexColor;          // 0x3C
     S32 buffer;                     // 0x40, half of the vertex arrays in use
     S32 vertexCount;                // 0x44
     GP(S32) profilerBars;           // 0x48, one quad for each section
@@ -100,6 +111,12 @@ OFFSET_CHECK(EffectHandleMgr, used, 0x18);
 OFFSET_CHECK(EffectHandleMgr, nextSerial, 0x30);
 OFFSET_CHECK(EffectHandleMgr, profilerBars, 0x48);
 
+// SwooshDef::flags
+enum {
+    kSwooshDefAdditive = 0x4,
+    kSwooshDefColorCurves = 0x80000000  // a curve for each of red, green and blue; otherwise the red one blends two colours
+};
+
 // Definition of a swoosh in a particle library (section 0x6A). Name after the script functions.
 struct SwooshDef {
     U16 unk_00;
@@ -107,8 +124,9 @@ struct SwooshDef {
     U8 range;                       // 0x03, 255 is 50
     U8 colorScale, alphaScale;      // 0x04, second edge against the first
     U16 texture;                    // 0x06
-    S32 unk_08;
-    U32 flags;                      // 0x0C, 4 additive; bit 31 the colour curves are red, green and blue
+    U16 lastTexture;                // 0x08, not used
+    U16 unk_0A;
+    U32 flags;                      // 0x0C
     ParticleCurve curves[kCurveCount]; // 0x10
     U8 colorEnd[4];                 // 0xE8, colour where the red curve is 1
     U8 colorStart[4];               // 0xEC, colour where it is 0
@@ -120,24 +138,12 @@ OFFSET_CHECK(SwooshDef, curves, 0x10);
 struct SwooshPoint {
     Vec3f pos;
     Vec3f dir;                      // 0x0C, across
-    Vec3f normal;                   // 0x18, x is 3.39e38 until it is worked out
+    Vec3f tangent;                  // 0x18, x is 3.39e38 until it is worked out
     F32 width;                      // 0x24, half of it
     F32 time;                       // 0x28, left
     F32 alpha;                      // 0x2C
 };
 SIZE_CHECK(SwooshPoint, 0x30);
-
-// Path of a thrown object, from which a swoosh can take its points. Name descriptive.
-struct SwooshArc {
-    S32 unk_00[3];
-    Vec3f start;                    // 0x0C
-    Vec3f vel;                      // 0x18
-    F32 accel;                      // 0x24
-    F32 unk_28;
-    F32 time;                       // 0x2C
-    Vec3f end;                      // 0x30
-};
-SIZE_CHECK(SwooshArc, 0x3C);
 
 // SwooshStreak::flags, the low two bits say where the points come from
 enum {
@@ -154,6 +160,7 @@ enum {
     kSwooshTooFar = 0x80,
     kSwooshStraight = 0x100,        // no curve between the points
     kSwooshHasBounds = 0x200,
+    kSwooshKeepEnd = 0x400,         // the last vertex is drawn too
     kSwooshVertical = 0x800
 };
 
@@ -169,9 +176,9 @@ struct SwooshStreak {
     GP(CActor) actor;               // 0x10
     S32 bone;                       // 0x14
     F32 insetStart, insetEnd;       // 0x18, part of the bone
-    GP(Vec3f) from;                 // 0x20
-    GP(Vec3f) to;                   // 0x24
-    GP(SwooshArc) arc;              // 0x28
+    GP(const Vec3f) from;           // 0x20
+    GP(const Vec3f) to;             // 0x24
+    GP(BallisticPath) arc;          // 0x28
     F32 arcWidth;                   // 0x2C, half of it
     F32 arcStep;                    // 0x30, time between the points
     GP(SwooshPoint) points;         // 0x34
@@ -185,9 +192,9 @@ struct SwooshStreak {
     U8 color[4];                    // 0x68, without a definition, like alpha
     F32 alpha;                      // 0x6C
     F32 colorScale, alphaScale;     // 0x70
-    GP(F32) brightness;             // 0x78
+    GP(const F32) brightness;       // 0x78
     F32 minBrightness;              // 0x7C
-    GP(F32) opacity;                // 0x80
+    GP(const F32) opacity;          // 0x80
     F32 range;                      // 0x84, from the camera
     F32 distance;                   // 0x88
 };
@@ -201,9 +208,9 @@ OFFSET_CHECK(SwooshStreak, opacity, 0x80);
 // Definition of a swoosh generator in a particle library (section 0x6C). Name descriptive.
 struct SwooshGeneratorDef {
     U16 swoosh;
-    U16 type;                       // 0x02, low three bits
-    F32 delay;                      // 0x04
-    U8 delayVar;                    // 0x08
+    U16 type;                       // 0x02, SwooshGenerator::flags, the low three bits
+    F32 life;                       // 0x04, 0 for ever
+    U8 lifeVar;                     // 0x08
     char unk_09[3];
     F32 range;                      // 0x0C, from the camera
     F32 orbitRadius;                // 0x10
@@ -213,26 +220,34 @@ struct SwooshGeneratorDef {
     F32 interval;                   // 0x20
     F32 turn;                       // 0x24, of the first angle at each interval
     F32 width;                      // 0x28
-    F32 heightOffset;               // 0x2C
+    F32 swooshLife;                 // 0x2C, 0 for as long as it rises
     S32 perInterval;                // 0x30
-    U8 orbitRadiusVar, riseSpeedVar, widthVar, heightOffsetVar; // 0x34
+    U8 orbitRadiusVar, riseSpeedVar, widthVar, swooshLifeVar; // 0x34
 };
 SIZE_CHECK(SwooshGeneratorDef, 0x38);
 OFFSET_CHECK(SwooshGeneratorDef, orbitRadius, 0x10);
 OFFSET_CHECK(SwooshGeneratorDef, perInterval, 0x30);
 
-// Moves a set of swooshes around a point: rising spirals (type 0) or three rings (type 1). Name from the recovered
-// function names.
+// SwooshGenerator::flags
+enum {
+    kGeneratorRising,               // spirals that rise from the center
+    kGeneratorRings,                // three rings, one in each coordinate plane
+    kGeneratorTypeMask = 0x7,
+    kGeneratorActive = 0x8,
+    kGeneratorStopped = 0x10        // its swooshes only fade out, another generator may take them
+};
+
+// Moves a set of swooshes around a point. Name from the recovered function names.
 struct SwooshGenerator {
     GP(SwooshGenerator) prev;
     GP(SwooshGenerator) next;       // 0x04
-    U32 flags;                      // 0x08, low three bits type, 8 active, 0x10 stopped
+    U32 flags;                      // 0x08
     S32 library;                    // 0x0C
     S32 limit;                      // 0x10, index in SwooshMgr::limitCounts, or -1
     S32 stopSerial;                 // 0x14
-    GP(Vec3f) center;               // 0x18
+    GP(const Vec3f) center;         // 0x18
     Vec3f ownCenter;                // 0x1C
-    F32 delay;                      // 0x28
+    F32 life;                       // 0x28, time left, 0 for ever
     F32 rangeSq;                    // 0x2C
     F32 time;                       // 0x30
     S32 current;                    // 0x34
@@ -248,8 +263,8 @@ struct SwooshGenerator {
     F32 orbitSpeed;                 // 0x5C
     F32 width;                      // 0x60
     S32 widthVar;                   // 0x64
-    F32 heightOffset;               // 0x68
-    S32 heightOffsetVar;            // 0x6C
+    F32 swooshLife;                 // 0x68
+    S32 swooshLifeVar;              // 0x6C
     S32 perInterval;                // 0x70
     F32 interval;                   // 0x74
     F32 turn;                       // 0x78
@@ -260,8 +275,10 @@ struct SwooshGenerator {
     GP(F32) riseSpeeds;             // 0x88
     GP(F32) halfWidths;             // 0x8C, across and up
     GP(F32) halfHeights;            // 0x90
-    GP(F32) heightOffsets;          // 0x94
+    GP(F32) swooshTimes;            // 0x94, time left, 0 for one that ends at the top
     F32 firstAngle;                 // 0x98
+
+    ~SwooshGenerator();                                                 // 0x802A179C
 };
 SIZE_CHECK(SwooshGenerator, 0x9C);
 OFFSET_CHECK(SwooshGenerator, center, 0x18);
@@ -280,7 +297,7 @@ struct SwooshMgr {
     S32 generatorCount;             // 0x24
     GP(PoolList<SwooshGenerator>) generators; // 0x28
     // Limits for the number of generators of a definition
-    S32 limitDefs[kLimits];         // 0x2C, SwooshGeneratorDef*
+    GP(SwooshGeneratorDef) limitDefs[kLimits]; // 0x2C
     S32 limits[kLimits];            // 0x54
     S32 limitCounts[kLimits];       // 0x7C
     S32 nextStopSerial;             // 0xA4
@@ -350,6 +367,8 @@ struct TireTrackSet {
     GP(TextureSetFile) textureSet;  // 0x3C
     List<PooledTireTrack> pieces;   // 0x40
 
+    ~TireTrackSet();                                                    // 0x802F66F0
+
     // The first piece that no track uses.
     PooledTireTrack* Oldest() const
     {
@@ -417,6 +436,9 @@ SIZE_CHECK(GroundDecal, 0x100);
 OFFSET_CHECK(GroundDecal, startTime, 0xF0);
 OFFSET_CHECK(GroundDecal, next, 0xF8);
 
+// GroundDecalSet::flags
+enum { kDecalsExpire = 0x1 };       // they disappear with time
+
 // Decals of one kind. Name from the recovered function names.
 class GroundDecalSet {
 public:
@@ -430,11 +452,13 @@ public:
     F32 groundOffset;               // 0x20
     F32 angleVar;                   // 0x24, degrees
     U16 maxDecals;                  // 0x28
-    U32 flags;                      // 0x2C, 1 they disappear with time
+    U32 flags;                      // 0x2C
     U16 count;                      // 0x30
     PoolList<GroundDecal> decals;   // 0x34
     GP(GroundDecalSet) prev;        // 0x54
     GP(GroundDecalSet) next;        // 0x58
+
+    ~GroundDecalSet();                                                  // 0x802EAA4C
 
     void SetTimes(float hold, float fade)
     {
@@ -456,6 +480,72 @@ public:
 };
 SIZE_CHECK(GroundDecalMgr, 0x28);
 OFFSET_CHECK(GroundDecalMgr, sets, 0x18);
+
+// Model of a ground shadow, "miscobj\shadow" or "miscobj\sqarshad". Name descriptive.
+struct GroundShadowModel : ModelRef {
+    GP(GroundShadowModel) prev;     // 0x08
+    GP(GroundShadowModel) next;
+};
+SIZE_CHECK(GroundShadowModel, 0x10);
+
+// GroundShadow::mode
+enum {
+    kShadowFollows = 0,
+    kShadowPlaceOnce = 1,           // stays where the next update puts it
+    kShadowPlaced = 2
+};
+
+// Shadow of an actor: a model that is laid on the ground below it. Name descriptive.
+struct GroundShadow : Instance {
+    typedef void (*UpdateFunc)(GroundShadow* self, float distSq);
+
+    InstanceInfo ownInfo;           // 0xB0
+    GP(GroundShadowModel) source;   // 0xF0
+    S32 hidden;                     // 0xF4
+    F32 lift;                       // 0xF8, above the ground
+    Vec3f scale;                    // 0xFC
+    const Vec3f* pos;               // 0x108, of the owner
+    const Mtx33* rot;               // 0x10C
+    S32 hasOffset;                  // 0x110
+    Vec3f offset;                   // 0x114, in the space of the owner
+    F32 strength;                   // 0x120
+    F32 heightFade;                 // 0x124, from the height of the owner when the shadow was placed
+    const F32* ownerAlpha;          // 0x128, may be 0
+    F32 fade;                       // 0x12C
+    F32 fadeRate;                   // 0x130, per second, 0 when no fade runs
+    F32 fadeTarget;                 // 0x134
+    S32 mode;                       // 0x138
+    Vec3f up;                       // 0x13C, normal of the ground
+    S32 framesLeft;                 // 0x148, without ground until it is hidden
+    F32 viewDistSq;                 // 0x14C, 0 for any distance
+    F32 heightFadeStart;            // 0x150
+    F32 heightFadeScale;            // 0x154, 1 / length of the fade, 0 for none
+    F32 distFadeStart;              // 0x158
+    F32 distFadeScale;              // 0x15C
+    F32 rayHeight;                  // 0x160, the ground is searched from this height above the owner
+    S32 onActors;                   // 0x164, falls on actors too
+    GP(IgnoreList) ignored;         // 0x168
+    UpdateFunc update;              // 0x16C
+    GP(GroundShadow) prev;          // 0x170
+    GP(GroundShadow) next;
+
+    int IsFadeDone() const { return fadeRate < 0.0f ? fade <= fadeTarget : fade >= fadeTarget; }
+};
+SIZE_CHECK(GroundShadow, 0x178);
+OFFSET_CHECK(GroundShadow, scale, 0xFC);
+OFFSET_CHECK(GroundShadow, ownerAlpha, 0x128);
+OFFSET_CHECK(GroundShadow, up, 0x13C);
+OFFSET_CHECK(GroundShadow, rayHeight, 0x160);
+
+// All ground shadows and their models. Name descriptive.
+struct GroundShadowMgr {
+    List<GroundShadowModel> models;
+    List<GroundShadow> shadows;     // 0x10
+
+    GroundShadowMgr();                                                  // 0x802E7ECC
+    ~GroundShadowMgr();                                                 // 0x802E7EFC
+};
+SIZE_CHECK(GroundShadowMgr, 0x20);
 
 // Settings of one layer of a sprite effect. The names are the original ones: Sprite%d_NAME.
 struct SpriteEffectLayer {
@@ -486,6 +576,23 @@ struct SpriteEffect {
 };
 SIZE_CHECK(SpriteEffect, 0x4);
 
+// Kinds of splashes, for SplashSpawner__Spawn.
+enum {
+    kSplashBig = 0,
+    kSplashTak = 1,
+    kSplashSmall = 2,
+    kSplashLog = 3                  // only particles
+};
+
+// Makes the splashes of what falls into the water (CWorld::splashes). It has no state. Name descriptive.
+struct SplashSpawner {
+    char unused;
+
+    SplashSpawner();                                                    // 0x8008871C
+    ~SplashSpawner();                                                   // 0x80088720
+};
+SIZE_CHECK(SplashSpawner, 0x1);
+
 // Settings of the napalm blobs, the values of a NapalmBlobVars (game/variables.h). The names are the original ones.
 struct NapalmBlobSettings {
     F32 fStickiness;
@@ -497,6 +604,12 @@ struct NapalmBlobSettings {
     F32 fShrinkTime;                // 0x18
 };
 SIZE_CHECK(NapalmBlobSettings, 0x1C);
+
+// NapalmBlob::kind
+enum {
+    kNapalmFuel = 0,                // an explosion lights it
+    kNapalmPuddle = 1               // counts for NapalmManager__IsInPuddle
+};
 
 // NapalmBlob::flags
 enum {
@@ -529,14 +642,15 @@ struct NapalmBlob {
     F32 pulseAngle;                 // 0xBC
     F32 pulseBase;                  // 0xC0
     U32 emitter;                    // 0xC4, handle of the smoke
-    U8 kind;                        // 0xC8, 0 can be lit by an explosion
+    U8 kind;                        // 0xC8
     char unk_C9[3];
-    S32 unk_CC;
+    S32 canBurn;                    // 0xCC, otherwise it gives off steam when it is lit
     U32 flags;                      // 0xD0
     Instance instance;              // 0xD4
     InstanceInfo info;              // 0x184
     GP(NapalmManager) mgr;          // 0x1C4
 
+    ~NapalmBlob();                                                      // 0x80081634
     void Grow(float s)
     {
         float n = s * 0.1f + size;
@@ -556,7 +670,7 @@ OFFSET_CHECK(NapalmBlob, mgr, 0x1C4);
 class NapalmManager : public EventHandler {
 public:
     PoolList<NapalmBlob> blobs;     // 0x1C
-    GP(void) sfx;                   // 0x3C, sound group "Napalm"
+    GP(Sfx3DPlayer) sfx;            // 0x3C, sound group "Napalm"
     S32 ready;                      // 0x40, the model is loaded
 
     NapalmManager();                                                    // 0x80082AB4
@@ -572,6 +686,7 @@ extern EffectHandleMgr lbl_803D6F84;
 extern SwooshMgr lbl_803D7078;
 extern GP(TireTrackMgr) gTracks;
 extern GP(GroundDecalMgr) gWorldFx40;
+extern GP(GroundShadowMgr) gShadows;
 }
 
 #endif

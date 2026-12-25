@@ -14,7 +14,23 @@ struct Emitter;
 struct Particle;
 
 enum {
-    kParticleLibraries = 20         // also the result of ParticleMgr__FindLibrary for a library that is not loaded
+    kParticleLibraries = 20,        // also the result of ParticleMgr__FindLibrary for a library that is not loaded
+    kParticleHideBoxes = 5
+};
+
+// Sets out to v turned by the matrix. Returns it by value as well; the unused copy is in the original.
+static inline Vec3f RotateTo(Vec3f& out, const Vec3f& v, const Mtx44& m)
+{
+    out.Set(v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
+            v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1],
+            v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2]);
+    return out;
+}
+
+// Numbers of the groups of emitters (ParticleMgr::nextGroup) and of forces (WindMgr::nextGroup).
+enum {
+    kFirstGroup = 0x9000,
+    kLastGroup = 0x9FFF
 };
 
 // A value over the life of a particle (0 to 1): a cubic, linear pieces, a straight line or a constant. Name descriptive.
@@ -32,10 +48,20 @@ struct ParticleCurve {
 SIZE_CHECK(ParticleCurve, 0x24);
 OFFSET_CHECK(ParticleCurve, type, 0x20);
 
+// ParticleFollowUp::flags
+enum {
+    kFollowUpUsed = 0x1,
+    kFollowUpMask = 0xC0,           // how the particles of the effect start:
+    kFollowUpPlain = 0,
+    kFollowUpReflected = 0x40,      // along the reflected velocity
+    kFollowUpFixed = 0x80,          // with kParticleFixed
+    kFollowUpAhead = 0xC0           // along the velocity
+};
+
 // An effect that a particle starts when it hits something or dies. Name descriptive.
 struct ParticleFollowUp {
     U16 effect;
-    U8 flags;                       // 1 used; 0x40 along the reflected velocity, 0xC0 along the velocity, 0x80 with a path
+    U8 flags;
     U8 speed;                       // of the particle's speed, 255 is 4
 };
 SIZE_CHECK(ParticleFollowUp, 0x4);
@@ -43,6 +69,56 @@ SIZE_CHECK(ParticleFollowUp, 0x4);
 // Curves of a ParticleDef and of a SwooshDef.
 enum {
     kCurveWidth, kCurveHeight, kCurveRed, kCurveGreen, kCurveBlue, kCurveAlpha, kCurveCount
+};
+
+// ParticleDef::collide
+enum {
+    kCollideWorldMask = 0x3,
+    kCollideWater = 0x4,            // dies in water
+    kCollideSplash = 0x8,           // and makes a splash there
+    kCollideFloat = 0x10            // stays on the water
+};
+
+// ParticleDef::flags
+enum {
+    kParticleDefDirFromVelocity = 0x1,          // Particle::dir follows the velocity
+    kParticleDefCameraSpace = 0x4,              // position and velocity are given in camera space
+    kParticleDefVaryFps = 0x10,                 // a new texture interval for each texture
+    kParticleDefSquare = 0x20,                  // the height is the width
+    kParticleDefRandomRotation = 0x40,
+    kParticleDefRandomTexture = 0x80,           // starts with any of its textures
+    kParticleDefAlongVelocity = 0x200,          // is drawn along its velocity
+    kParticleDefDepthWrite = 0x400,
+    kParticleDefNormal = 0x800,                 // the normal of the quad is worked out, but nothing uses it
+    kParticleDefNoForces = 0x1000,
+    kParticleDefUnseen = 0x2000,                // lives on while it is not seen
+    kParticleDefForceMask3 = 0x4000,            // is moved by the forces of mask 3, not only of mask 1
+    kParticleDefAlphaTest = 0x8000,
+    kParticleDefAdditive = 0x10000,
+    kParticleDefDrawMask = 0x18C00,             // particles that differ in one of these bits are not drawn together
+    kParticleDefFlatSpread = 0x20000,           // spreads in the plane across the direction
+    kParticleDefHitStopsSpin = 0x40000,
+    kParticleDefHitStopsTexture = 0x80000,
+    kParticleDefRandomOrbitAngle = 0x100000,
+    kParticleDefNoQuad = 0x200000,              // is not drawn
+    kParticleDefFacingMask = 0xC00000,          // how the quad is turned; 0 or both bits: it faces the camera
+    kParticleDefFaceFree = 0x400000,            // by its own rotation
+    kParticleDefFaceUp = 0x800000,              // lies flat, turns about the y axis only
+    kParticleDefTextureMask = 0x3000000,        // at the last texture:
+    kParticleDefTextureLoop = 0,
+    kParticleDefTextureBackAndForth = 0x1000000,
+    kParticleDefTextureStop = 0x2000000,
+    kParticleDefColorCurves = 0x4000000,        // a curve for each of red, green and blue; otherwise the red one blends two colours
+    kParticleDefHitMask = 0x18000000,           // when it hits something:
+    kParticleDefHitDie = 0,
+    kParticleDefHitBounce = 0x8000000,
+    kParticleDefHitStick = 0x10000000,
+    kParticleDefHitSlowDown = 0x18000000,
+    kParticleDefEmitterNoAim = 0x20000000,      // its emitter does not get the velocity as direction
+    kParticleDefOrbitMask = 0xC0000000,         // plane of the orbit:
+    kParticleDefOrbitCamera = 0,
+    kParticleDefOrbitGround = 0x40000000,
+    kParticleDefOrbitVelocity = 0x80000000      // across the velocity
 };
 
 // Definition of a particle in a library (section 0x65). The values are packed: a variance of 255 stands for the
@@ -57,7 +133,7 @@ struct ParticleDef {
     U16 width, height;              // 0x010, 65535 is 100
     U8 widthVar, heightVar;         // 0x014
     U8 heightCurve;                 // 0x016
-    U8 collide;                     // 0x017, 1 and 2 world, 4 water, 8 splash, 0x10 stay on the water
+    U8 collide;                     // 0x017
     S16 batch;                      // 0x018, only particles with the same number are drawn together
     U16 radius;                     // 0x01A, 65535 is 500
     U8 radiusVar;                   // 0x01C
@@ -97,12 +173,13 @@ OFFSET_CHECK(ParticleDef, followUps, 0x156);
 
 // Definition of an effect in a library (section 0x66): particles that are spawned together. Name descriptive.
 struct ParticleEffectDef {
+    enum { kItemUnused = 0x2 };     // Item::flags
     struct Item {
         GP(ParticleDef) particle;   // 0x00, an index until ParticleLibrary__ResolveDefs
         F32 delay;                  // 0x04, before the first one
         F32 duration;               // 0x08
         U8 count;                   // 0x0C
-        U8 flags;                   // 0x0D, 2 without a particle
+        U8 flags;                   // 0x0D
         char unk_0E[2];
     };
     S32 count;
@@ -110,12 +187,19 @@ struct ParticleEffectDef {
 };
 SIZE_CHECK(ParticleEffectDef, 0x14);
 
+// EmitterDef::flags
+enum {
+    kEmitterDefVarySize = 0x1,      // for each effect, otherwise once for the emitter
+    kEmitterDefVaryInterval = 0x2,
+    kEmitterDefNeedsSpeed = 0x4     // only when moving
+};
+
 // Definition of an emitter in a library (section 0x64). Name descriptive.
 struct EmitterDef {
     U16 effect;
-    U8 type;                        // 0x02
+    U8 type;                        // 0x02, EmitterType
     U8 size, sizeVar;               // 0x03, 255 is 10
-    U8 flags;                       // 0x05, 1 vary the size, 2 vary the interval of each particle, 4 only when moving
+    U8 flags;                       // 0x05
     U8 distInterval;                // 0x06, 255 is 10
     U8 orbitRadius;                 // 0x07, 255 is 50
     S16 orbitSpeed;                 // 0x08, 32767 is 10000 degrees
@@ -135,6 +219,7 @@ SIZE_CHECK(EmitterDef, 0x20);
 enum {
     kParticlePending = 0x1,         // not updated yet in this frame
     kParticleSpins = 0x2,
+    kParticleAlongVelocity = 0x4,
     kParticleAnimateRed = 0x8,
     kParticleAnimateGreen = 0x10,
     kParticleAnimateBlue = 0x20,
@@ -145,11 +230,14 @@ enum {
     kParticleSkip = 0x400,          // not to be drawn, or drawn already
     kParticleSeen = 0x800,
     kParticleView0 = 0x1000,        // drawn only in this view; the next three bits are for views 1 to 3
+    kParticleViewMask = 0xF000,
     kParticleFixed = 0x10000,       // does not move by its velocity
     kParticleInBox = 0x20000,       // dies outside the box of its emitter
     kParticleInRadius = 0x40000,    // dies outside radiusSq
     kParticleNew = 0x80000,         // not updated yet
     kParticleHasDir = 0x100000,
+    kParticleKeepsYaw = 0x200000,   // was drawn along its velocity until it stopped falling
+    kParticleSettles = 0x400000,    // gets kParticleKeepsYaw when it no longer moves up or down
     kParticleUnderWater = 0x800000, // dies at the surface, by its radius
     kParticleOnPath = 0x1000000,
     kParticleRealTime = 0x2000000   // is not slowed down with the game
@@ -173,7 +261,7 @@ struct Particle {
     Vec3f spin;                     // 0x44
     F32 firstStep;                  // 0x50, replaces the frame time once when not negative
     F32 sizeScale, alphaScale, colorScale; // 0x54
-    GP(Vec3f) target;               // 0x60, it flies to this point
+    GP(const Vec3f) target;         // 0x60, it flies to this point
     Vec3f dir;                      // 0x64
     union {                         // 0x70
         F32 radiusSq;
@@ -256,19 +344,19 @@ struct Emitter {
     U32 flags;                      // 0x004
     S32 library;                    // 0x008
     U16 effect;                     // 0x00C
-    GP(Vec3f) anchor;               // 0x010
+    GP(const Vec3f) anchor;         // 0x010
     Vec3f pos;                      // 0x014, *anchor with kEmitterOwnPos
     Vec3f boxPos;                   // 0x020, anchor for which the box was filled
     Vec3f prev;                     // 0x02C, position in the last frame
     Vec3f last;                     // 0x038, position of the last particle
     F32 unk_044;
-    GP(Vec3f) vel;                  // 0x048
-    GP(Vec3f) aim;                  // 0x04C
+    GP(const Vec3f) vel;            // 0x048
+    GP(const Vec3f) aim;            // 0x04C
     Vec3f dir;                      // 0x050
     F32 speed;                      // 0x05C
     F32 velScale, accScale;         // 0x060
     F32 timer;                      // 0x068
-    F32 interval;                   // 0x06C, 100 for none
+    F32 interval;                   // 0x06C, seconds, 100 (kNoInterval) for none
     F32 distInterval;               // 0x070
     F32 orbitRadius;                // 0x074
     F32 orbitAngle, orbitSpeed;     // 0x078
@@ -283,12 +371,12 @@ struct Emitter {
     GP(F32) color;                  // 0x0A4
     F32 baseInterval;               // 0x0A8
     S32 intervalVar;                // 0x0AC
-    GP(Vec3f) axis;                 // 0x0B0, of the orbit
+    GP(const Vec3f) axis;           // 0x0B0, of the orbit
     GP(Emitter) next;               // 0x0B4
     U16 group;                      // 0x0B8
     char unk_0BA[2];
-    GP(Mtx44) mtx;                  // 0x0BC, turns the direction of the particles
-    GP(Vec3f) target;               // 0x0C0, of the particles
+    GP(const Mtx44) mtx;            // 0x0BC, turns the direction of the particles
+    GP(const Vec3f) target;         // 0x0C0, of the particles
     GP(ParticlePlanes) planes;      // 0x0C4
     F32 boxSize;                    // 0x0C8, half of an edge
     F32 boxMaxY;                    // 0x0CC
@@ -304,10 +392,10 @@ struct Emitter {
     unsigned Type() const { return flags & kEmitterTypeMask; }
     // Index of the only view that shows it, or -1.
     int View() const {
-        if (flags & 0x1000) return 0;
-        if (flags & 0x2000) return 1;
-        if (flags & 0x4000) return 2;
-        if (flags & 0x8000) return 3;
+        if (flags & kEmitterView0) return 0;
+        if (flags & (kEmitterView0 << 1)) return 1;
+        if (flags & (kEmitterView0 << 2)) return 2;
+        if (flags & (kEmitterView0 << 3)) return 3;
         return -1;
     }
 };
@@ -341,8 +429,8 @@ struct ParticleSpawnRequest {
     F32 alpha;                      // 0x50
     F32 color;                      // 0x54
     U32 flags;                      // 0x58, Particle::flags
-    GP(Mtx44) mtx;                  // 0x5C
-    GP(Vec3f) target;               // 0x60
+    GP(const Mtx44) mtx;            // 0x5C
+    GP(const Vec3f) target;         // 0x60
     GP(ParticlePlanes) planes;      // 0x64
     GP(Emitter) box;                // 0x68
     GP(Path) path;                  // 0x6C
@@ -354,17 +442,29 @@ OFFSET_CHECK(ParticleSpawnRequest, flags, 0x58);
 
 // Name of a definition and where it is. Each ParticleMgr::names array is sorted by name.
 struct ParticleName {
+    struct Place { U16 library, index; };
+
     GP(char) name;
-    U16 library;                    // 0x04
-    U16 index;                      // 0x06
+    Place place;                    // 0x04
+
+    void Set(char* n, Place p) { name = n; place = p; }
+    ParticleName& operator=(const ParticleName& o) { Set(o.name, o.place); return *this; }
 };
 SIZE_CHECK(ParticleName, 0x8);
+
+// Box in which the particles of a single view are hidden. Nothing in the game sets one up. Name descriptive.
+struct ParticleHideBox {
+    char unk_00[0x34];
+    Vec3f center;                   // 0x34
+    Vec3f halfEdges[3];             // 0x40
+};
+SIZE_CHECK(ParticleHideBox, 0x64);
 
 // A flash that brightens or darkens the light on all particles for a time. Name descriptive.
 struct ParticleFade {
     S32 active;
-    F32 ambient;                    // factor
-    F32 unk_08;                     // factor
+    F32 ambient;                    // factor of the ambient light
+    F32 light;                      // 0x08, factor of the other lights
     F32 fadeIn, fadeOut;            // times
     F32 length;
     F32 time;
@@ -372,7 +472,7 @@ struct ParticleFade {
 SIZE_CHECK(ParticleFade, 0x1C);
 
 // Tests the way of a particle: position, last position, hit point, normal, follow-up, and the two bits of ParticleDef::collide.
-typedef int (*ParticleCollideFn)(Vec3f* pos, Vec3f* prev, Vec3f* hit, Vec3f* normal, S32* followUp, int a, int b);
+typedef int (*ParticleCollideFn)(const Vec3f* pos, const Vec3f* prev, Vec3f* hit, Vec3f* normal, S32* followUp, int a, int b);
 
 // The particle system. Name from the recovered function names.
 struct ParticleMgr {
@@ -380,8 +480,8 @@ struct ParticleMgr {
     enum { kParticleNames, kEffectNames, kEmitterNames, kSwooshNames, kSwooshGeneratorNames, kNameKinds };
     // Values for the next call only, which clears them.
     struct Extra {
-        GP(Mtx44) mtx;
-        GP(Vec3f) target;
+        GP(const Mtx44) mtx;
+        GP(const Vec3f) target;
     };
 
     S32 particleCount;              // 0x000
@@ -412,7 +512,7 @@ struct ParticleMgr {
     GP(void) textureSets[kParticleLibraries]; // 0x4D0
     ParticleCollideFn collide;      // 0x520
     S32 groupsWrapped;              // 0x524
-    U16 nextGroup;                  // 0x528, 0x9000 to 0x9FFF
+    U16 nextGroup;                  // 0x528, kFirstGroup to kLastGroup
     S32 enabled;                    // 0x52C
     S32 suspended;                  // 0x530, no new effects
     S32 paused;                     // 0x534
@@ -430,7 +530,7 @@ struct ParticleMgr {
     F32 eyeZ;                       // 0x5E8
     F32 lodScale;                   // 0x5EC
     S32 fog;                        // 0x5F0
-    F32 nearZ, farZ, invDepth;      // 0x5F4
+    F32 fogStart, fogEnd, invFogDepth; // 0x5F4
     S32 activeCount;                // 0x600
     S32 drawnCount;                 // 0x604
     S32 updating;                   // 0x608
@@ -580,9 +680,13 @@ OFFSET_CHECK(PointMultiplier, effects, 0x50);
 
 // Entry of the MatrixPool.
 struct PooledMatrix {
-    char unk_00[0xC];
+    U8 unk_00;                      // 7
+    U8 unk_01;
+    GP(PooledMatrix) next;          // 0x04
+    GP(void) owner;                 // 0x08
     Mtx44 mtx;                      // 0x0C
 };
+SIZE_CHECK(PooledMatrix, 0x4C);
 OFFSET_CHECK(PooledMatrix, mtx, 0xC);
 
 // Turns the velocity near a point.
@@ -613,7 +717,7 @@ struct WindMgr {
     U16 nextSerial;                 // 0x1C
     S32 count;                      // 0x20
     S32 groupsWrapped;              // 0x24
-    U16 nextGroup;                  // 0x28, 0x9000 to 0x9FFF
+    U16 nextGroup;                  // 0x28, kFirstGroup to kLastGroup
     GP(GP(ForceEntry)) active;      // 0x2C, work list
     S32 activeCount;                // 0x30
     GP(WindSwing) wind;             // 0x34, the last global wind
@@ -627,6 +731,9 @@ OFFSET_CHECK(WindMgr, active, 0x2C);
 extern "C" {
 extern ParticleMgr gParticleSystem;
 extern WindMgr lbl_803D6EAC;
+extern GP(ParticleHideBox) lbl_803D6F44[kParticleHideBoxes];
+extern S32 lbl_80406058;            // state of the random numbers of the particles and emitters
+extern Sphere lbl_803D616C;         // bounds of the particle or emitter whose visibility is tested
 }
 
 #endif

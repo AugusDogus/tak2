@@ -768,7 +768,7 @@ void fn_80118F90(CAvatar* self, CActor* taken)
 void CAvatar__UpdateTether(CAvatar* self)
 {
     CActor* target = self->tetherTarget;
-    if (!self->tether || !target || !SwooshStreak__IsActive(self->tether)) return;
+    if (!self->tether || !target || !SwooshStreak__IsActive((U32)self->tether)) return;
     Vec3f hand, end;
     U8 bone;
     CActor__GetBoneMatrix(self, "handright", &bone);
@@ -809,7 +809,7 @@ void CAvatar__MountRide(CAvatar* self, CActor* mount)
 // Starts the breath of the spirit dragon at a place.
 void CAvatar__StartDragonAttack(CAvatar* self, Vec3f* pos, Vec3f* vel)
 {
-    if (self->spiritEmitter) ParticleEmitter__Kill(self->spiritEmitter);
+    if (self->spiritEmitter) ParticleEmitter__Kill((U32)self->spiritEmitter);
     S32* sound = &self->spiritSounds[0];
     self->spiritEmitter = (char*)CreateEmitter("SADragon", pos, 0, vel, 1, 0, 0, 0, -1);
     PlaySfx("fire_breath", self, 0);
@@ -825,7 +825,7 @@ void CAvatar__StopDragonAttack(CAvatar* self)
 {
     char* emitter = self->spiritEmitter;
     if (emitter) {
-        ParticleEmitter__Kill(emitter);
+        ParticleEmitter__Kill((U32)emitter);
         self->spiritEmitter = 0;
     }
     if (self->spiritSounds[0]) SfxLoop__Stop(&self->spiritSounds[0]);

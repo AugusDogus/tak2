@@ -1,6 +1,6 @@
 // SplashSpawner: the splashes of what falls into the water, a model with an animated texture and particles for each.
-#define OWNS_80086B0C
 #include "game/functions.h"
+#include "game/effect.h"
 #include "game/files.h"
 #include "game/level.h"
 #include "game/script.h"
@@ -8,31 +8,15 @@
 #include "game/texture.h"
 #include "game/world.h"
 
-// Kinds of splashes, index of the tables below.
-enum {
-    kSplashBig = 0,
-    kSplashTak = 1,
-    kSplashSmall = 2,
-    kSplashLog = 3              // only particles
-};
-
-// CWorld::splashes. It has no state.
-struct SplashSpawner {
-    char unused;
-
-    SplashSpawner();
-    ~SplashSpawner();
-};
-
+// The tables are indexed by the kind of the splash.
 extern "C" {
 extern GP(const char) lbl_803A0218[4];  // model and animation
 extern GP(const char) lbl_803A0228[4];  // model in the dirty water of LEVEL_ST1D3
 extern GP(const char) lbl_803A0238[4];  // particle effect
 extern Vec3f lbl_803C5EAC[4];           // scale of the model
 
-CSimple* CreateActorByTypeName(const char* name);
-int ActorTypeIdFromName(const char* name);
-Flags ActorTypeCategoryFromName(const char* name);
+int FindActorType(const char* name) asm("ActorTypeIdFromName");             // without the second argument
+Flags FindActorTypeCategory(const char* name) asm("ActorTypeCategoryFromName");
 int GetFirstTextureSet() asm("TextureMgr__GetCurrentSet");
 }
 
@@ -76,15 +60,15 @@ int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
         char path[104];
         sprintf(path, "Replace\\%s.dbl", model);
         if (dblFind(path) == 0) return 0;
-        CSimple* actor = CreateActorByTypeName("Splash");
+        CSimple* actor = (CSimple*)CreateActorByTypeName("Splash");
         if (actor == 0) return 0;
         Mtx33 rot;
         rot.SetIdentity();
         CActor__Place((char*)actor, pos, &rot);
         CSimple__SetName(actor, model);
         actor->Simple_v45();
-        actor->actorType = ActorTypeIdFromName("Splash");
-        Flags category = ActorTypeCategoryFromName("Splash");
+        actor->actorType = FindActorType("Splash");
+        Flags category = FindActorTypeCategory("Splash");
         actor->category |= category;
         CProtagonist__DisableCollision(actor);
         actor->ts->flags |= 0x400;

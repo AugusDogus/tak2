@@ -98,7 +98,7 @@ CFighter::CFighter(const TypeId& id) : CMover(id), weapons(0), hitActors(8, 8)
 CFighter::~CFighter()
 {
     if (emitter) {
-        ParticleEmitter__Kill((void*)emitter);
+        ParticleEmitter__Kill(emitter);
         emitter = 0;
     }
     for (U32 i = 0; i < NumSlots(); i++) {
@@ -226,7 +226,7 @@ void CFighter::Actor_v14()
             pos.y += 0.1f;
             if (!emitter) emitter = (U32)ParticleEmitter__Create(effect, &spherePos, 0, 0, 0, 0, 0, 0, -1);
             if (Weapon__IsHidden(weapon) && emitter) {
-                ParticleEmitter__Kill((void*)emitter);
+                ParticleEmitter__Kill(emitter);
                 emitter = 0;
             }
         } else if (!CFighter__IsWeaponEnabled(this)) {
@@ -234,7 +234,7 @@ void CFighter::Actor_v14()
         }
     } else {
         if (emitter) {
-            ParticleEmitter__Kill((void*)emitter);
+            ParticleEmitter__Kill(emitter);
             emitter = 0;
         }
         FreeActors(hitActors);

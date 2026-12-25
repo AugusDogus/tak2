@@ -5,7 +5,7 @@
 #include "math/geom.h"
 
 extern "C" {
-extern S32 gShadows;
+extern GP(GroundShadowMgr) gShadows;
 extern U32 lbl_80405708;    // EVENT_TO_ACTORS once the game runs, added to CActor::deathEvents
 }
 
@@ -139,7 +139,7 @@ void Simple__SetShadowAlpha(ts_Actor* ts, int thread) {
 void Simple__ShadowAlphaToTarget(ts_Actor* ts, int thread) {
     float seconds = ts_PopFloat(ts, thread);
     float alpha = ts_PopFloat(ts, thread);
-    Render__FadeShadow(gShadows, Self(ts)->shadow, alpha, seconds);
+    Render__FadeShadow(gShadows, (GroundShadow*)Self(ts)->shadow, alpha, seconds);
 }
 
 void Simple__SetSurfaceType(ts_Actor* ts, int thread) {

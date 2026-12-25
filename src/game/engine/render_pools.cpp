@@ -54,8 +54,8 @@ int MatrixPool__Initialize(int count)
     SList__Init(&lbl_803D6EE4.used, 4);
     PooledMatrix* matrix = lbl_803D6EE4.records;
     for (int i = 0; i < lbl_803D6EE4.count; i++) {
-        OFF(U8, matrix, 0x0) = 7;       // meaning unknown
-        OFF(U8, matrix, 0x1) = 0;
+        matrix->unk_00 = 7;
+        matrix->unk_01 = 0;
         matrix++;
     }
     return 1;
@@ -83,7 +83,7 @@ PooledMatrix* MatrixPool__Alloc(void* owner)
     PooledMatrix* matrix = (PooledMatrix*)SList__PopFront(&lbl_803D6EE4.free);
     if (!matrix) return 0;
     SList__PushFront(&lbl_803D6EE4.used, matrix);
-    OFF(void*, matrix, 0x8) = owner;
+    matrix->owner = owner;
     return matrix;
 }
 

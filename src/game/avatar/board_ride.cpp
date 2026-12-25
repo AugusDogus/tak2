@@ -217,7 +217,7 @@ void AvatarBoardState::Begin()
     tricks->multiplier3Score = score3;
     tricks->multiplier4Score = score4;
     unk_A0C = 0.0f;
-    if (avatar->turboTrailEmitter) Emitter__Deactivate((void*)avatar->turboTrailEmitter);
+    if (avatar->turboTrailEmitter) Emitter__Deactivate(avatar->turboTrailEmitter);
     unk_958 = CSurfaceTable__FindType(gAvatarSurfaceTypes, "DaveSnow", -1);
     if (!Sound__IsHandlePlaying(sounds[SOUND_WIND])) StartLoop("icywind_l", &sounds[SOUND_WIND]);
     if (!Sound__IsHandlePlaying(sounds[SOUND_WIND2])) StartLoop("icywind2_l", &sounds[SOUND_WIND2]);

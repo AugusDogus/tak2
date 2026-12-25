@@ -235,7 +235,7 @@ void AvatarBoardState::Think()
     if (CAvatar__IsControlEnabled((char*)avatar) && unk_974 == 0) {
         unk_944 = 0;
         unk_974 = 1;
-        if (avatar->snowSprayEmitter) Emitter__Activate((void*)avatar->snowSprayEmitter);
+        if (avatar->snowSprayEmitter) Emitter__Activate(avatar->snowSprayEmitter);
         finished = 0;
         done = 0;
         AvatarTrickTracker__HideTexts(&tracker, 0);
@@ -243,7 +243,7 @@ void AvatarBoardState::Think()
     if (!CAvatar__IsControlEnabled((char*)avatar)) {
         unk_974 = 0;
         unk_944 = 1;
-        if (avatar->snowSprayEmitter) Emitter__Deactivate((void*)avatar->snowSprayEmitter);
+        if (avatar->snowSprayEmitter) Emitter__Deactivate(avatar->snowSprayEmitter);
         AvatarTrickTracker__HideTexts(&tracker, 1);
     }
     if (avatar->input) {
@@ -375,8 +375,8 @@ void AvatarBoardState::Step(F32 dt)
         AvatarTrickTracker__Fail(tricks);
         CTextItem__SetText(text, "");
         CMenuItem__Draw(text);
-        if (avatar->snowSprayEmitter) Emitter__Deactivate((void*)avatar->snowSprayEmitter);
-        if (avatar->turboTrailEmitter) Emitter__Deactivate((void*)avatar->turboTrailEmitter);
+        if (avatar->snowSprayEmitter) Emitter__Deactivate(avatar->snowSprayEmitter);
+        if (avatar->turboTrailEmitter) Emitter__Deactivate(avatar->turboTrailEmitter);
         done = 1;
     }
     if (avatar->deathDelay != 0.0f || IsDead(avatar)) {
@@ -465,7 +465,7 @@ void AvatarBoardState::Step(F32 dt)
             if (!boosting) {
                 DisplayShake__AddTimed(lbl_803E0370, 2, 9999.0f, 1.0f);
                 Sfx__Play3D("turbo", avatar, 1.0f, 1.0f, &sounds[7]);
-                if (avatar->turboTrailEmitter) Emitter__Activate((void*)avatar->turboTrailEmitter);
+                if (avatar->turboTrailEmitter) Emitter__Activate(avatar->turboTrailEmitter);
                 Vec3f v;
                 v = avatar->vel;
                 F32 speed = v.Length();
@@ -482,7 +482,7 @@ void AvatarBoardState::Step(F32 dt)
                 boostTime = 0.0f;
                 DisplayShake__Reset(lbl_803E0370);
                 SfxLoop__Stop(&sounds[7]);
-                if (avatar->turboTrailEmitter) Emitter__Deactivate((void*)avatar->turboTrailEmitter);
+                if (avatar->turboTrailEmitter) Emitter__Deactivate(avatar->turboTrailEmitter);
                 boosting = 0;
             }
         }
@@ -551,8 +551,8 @@ void AvatarBoardState::Step(F32 dt)
     if (track) {
         Vec3f v;
         v = avatar->vel;
-        if (unk_960 && groundDistances[3] < 5000.0f) TireTrack__Update(avatar->snowTrack, &groundPoints[3], &v, 1);
-        else TireTrack__Update(avatar->snowTrack, &groundPoints[3], &v, 0);
+        if (unk_960 && groundDistances[3] < 5000.0f) TireTrack__Update((TireTrack*)avatar->snowTrack, &groundPoints[3], &v, 1);
+        else TireTrack__Update((TireTrack*)avatar->snowTrack, &groundPoints[3], &v, 0);
     }
     if (boostTime > 0.0f) boostTime -= dt;
     if (boostTime < 0.0f) boostTime = 0.0f;

@@ -182,7 +182,7 @@ void AvatarRoamGuardian__DropFireball(AvatarRoamGuardian* self)
     self->armed = 0;
     self->loaded = 0;
     if (self->unk_174) {
-        ParticleEmitter__Kill(self->unk_174);
+        ParticleEmitter__Kill((U32)self->unk_174);
         self->unk_174 = 0;
     }
     self->item = -1;

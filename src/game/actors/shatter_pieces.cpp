@@ -15,7 +15,7 @@ inline CRigidBody::~CRigidBody() {}
 
 CShatterPieces::~CShatterPieces()
 {
-    if (emitter) ParticleEmitter__Kill((void*)emitter);
+    if (emitter) ParticleEmitter__Kill(emitter);
 }
 
 int CShatterPieces::Actor_v07(ModelRef* model)
@@ -178,7 +178,7 @@ void CShatterPieces::Actor_v16()
         fading = 1;
         timeLeft = fadeTime;
         if (emitter) {
-            ParticleEmitter__Kill((void*)emitter);
+            ParticleEmitter__Kill(emitter);
             emitter = 0;
         }
     }

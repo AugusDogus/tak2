@@ -296,8 +296,8 @@ extern "C" int CutsceneCommand__SetHidden(CutsceneCommand* self, int hide)
         else Instance__Show_80275DD0(self->instance);
         break;
     case COMMAND_EMITTER:
-        if (hide) Emitter__Deactivate(self->emitter);
-        else Emitter__Activate(self->emitter);
+        if (hide) Emitter__Deactivate((U32)self->emitter);
+        else Emitter__Activate((U32)self->emitter);
         break;
     case COMMAND_ACTOR_LINK:
         if (self->linkParent) {

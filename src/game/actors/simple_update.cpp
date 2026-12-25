@@ -54,7 +54,7 @@ extern S32 lbl_80405704;                // 0x200BF: and left it
 extern S32 lbl_8040570C;                // 0xFFFF: the number in an event id
 extern S32 lbl_8040576C;                // EVENT_ACTOR_REMOVED
 extern char lbl_803D55A8[0x40];         // name of the last surface type that was set
-extern void* gShadows;                  // manager of the projected ground shadows
+extern GP(GroundShadowMgr) gShadows;      // manager of the projected ground shadows
 
 // Whether now is at or past the target when it started at from.
 int Reached(CSimple* self, float target, float from, float now) asm("HasReachedValue");

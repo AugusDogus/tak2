@@ -151,7 +151,7 @@ void AvatarUpdraftChicken::AfterSteps()
 // Gives the glide of the chicken form the share that Begin reads.
 void AvatarUpdraftChicken::End()
 {
-    if (effect) ParticleEmitter__Kill(effect);
+    if (effect) ParticleEmitter__Kill((U32)effect);
     float last = ChickenUpdraftOvershootSpeed;
     float released = ChickenUpdraftTargetReleasedSpeed;
     speed = last;

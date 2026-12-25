@@ -67,7 +67,7 @@ extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern U32 lbl_80407070;                // result bit of CProtagonist::Protagonist_v29: 2, cannot be pushed
 extern S32 lbl_80407084;                // CProtagonist::Protagonist_v31: 0, no reaction
-extern GP(char) gShadows;
+extern GP(GroundShadowMgr) gShadows;
 extern Vec3f lbl_803D6148;              // up
 
 int PlayFollowingSound(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");
@@ -125,17 +125,17 @@ CMissile::CMissile(ModelRef* model, const MissileBodyDef* body, MissileDef* def,
     shadow = 0;
     if (def->shadowRadius != 0.0f) {
         float width = model->model->radius + model->model->radius;
-        shadow = Render__CreateProjectedObject(gShadows, gWorld->shadowTexture, (char*)&pos, (char*)&rot, width, width, &ts->alpha, 0, 0,
+        shadow = Render__CreateProjectedObject(gShadows, (GroundShadowModel*)gWorld->shadowTexture, &pos, &rot, width, width, &ts->alpha, 0, 0,
                                                5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
-        Render__SetShadowFadeStart(gShadows, shadow, 0.8f);
+        Render__SetShadowFadeStart(gShadows, (GroundShadow*)shadow, 0.8f);
     }
 }
 
 CMissile::~CMissile()
 {
-    if (shadow) Render__DeleteShadow(gShadows, (int*)&shadow);
+    if (shadow) Render__DeleteShadow(gShadows, (GroundShadow**)&shadow);
     if (emitter) {
-        ParticleEmitter__Kill((void*)emitter);
+        ParticleEmitter__Kill(emitter);
         emitter = 0;
     }
     if (trailLight) {

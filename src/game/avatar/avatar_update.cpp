@@ -265,7 +265,7 @@ void CAvatar__Kill(CAvatar* self, int notify)
     EndForm(self, AVATAR_ITEM_CHICKEN_SUIT);
     if (self->inventory->Has(29)) UseUp(self->inventory, 29);
     if (self->powerEffect) {
-        Emitter__Deactivate(FindEmitter((U32)self->powerEffect));
+        Emitter__Deactivate((U32)FindEmitter((U32)self->powerEffect));
         ShowEmitter((U32)self->powerEffect, 0);
     }
     CActor* carried = self->carried;
@@ -475,18 +475,18 @@ void CAvatar::Actor_v14()
         if (AvatarInventory__GetAmount(inventory, AVATAR_ITEM_JUJU) >= cost) {
             if (powerEffect) {
                 ShowEmitter((U32)powerEffect, 1);
-                Emitter__Activate(FindEmitter((U32)powerEffect));
+                Emitter__Activate((U32)FindEmitter((U32)powerEffect));
             }
             CAvatar__FadePowerSound(this, 1);
         } else {
-            if (powerEffect) Emitter__Deactivate(FindEmitter((U32)powerEffect));
+            if (powerEffect) Emitter__Deactivate((U32)FindEmitter((U32)powerEffect));
             CAvatar__FadePowerSound(this, 0);
         }
     } else {
         if (!HasGuise(inventory) || inventory->guise == AVATAR_ITEM_LOK || inventory->guise == AVATAR_ITEM_JIBOLBA
             || inventory->guise == AVATAR_ITEM_DEAD_JUJU)
             AvatarInventory__AddJuju(inventory, 0, ReplenishAmount(tuning) * gTime.dt);
-        if (powerEffect) Emitter__Deactivate(FindEmitter((U32)powerEffect));
+        if (powerEffect) Emitter__Deactivate((U32)FindEmitter((U32)powerEffect));
         CAvatar__FadePowerSound(this, 0);
     }
     float juju = inventory->JujuShare(2000.0f);

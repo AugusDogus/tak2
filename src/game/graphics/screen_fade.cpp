@@ -224,9 +224,9 @@ void Fade__Start(U32 flags, float seconds, Color from, Color to, int additive, f
         else attack = seconds;
         ScreenRipples__Start(20, 15, 0, distortSize);
         ScreenRipples__Add(0, 0.5f, 0.5f, 0.0f, 0.5f, attack, 0, 0.0f, decay, 1, 0,
-                     new DistortionWave(DistortionWave::kSine, 0.8f, distortAmplitude));
+                     (WaterSignal*)new DistortionWave(DistortionWave::kSine, 0.8f, distortAmplitude));
         ScreenRipples__Add(1, 0.5f, 0.5f, 0.0f, 0.5f, attack, 0, 0.0f, decay, 1, 0,
-                     new DistortionWave(DistortionWave::kSine, 0.8f, distortAmplitude));
+                     (WaterSignal*)new DistortionWave(DistortionWave::kSine, 0.8f, distortAmplitude));
     }
     if (seconds == 0.0f) seconds = 0.001f;
     fade->duration = seconds;

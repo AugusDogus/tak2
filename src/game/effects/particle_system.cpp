@@ -1,5 +1,4 @@
 // The particle system: its pools, and the libraries that define the particles, effects, emitters and swooshes.
-#define OWNS_8028B854
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/particle.h"
@@ -18,32 +17,10 @@ enum {
     kChunkSwooshGeneratorNames = 0x8B
 };
 
-enum { kFirstParticleGroup = 0x9000 };
-
 // Offsets of the links in the nodes of the lists.
 enum { kParticlePrev = 0xC0, kParticleNext = 0xC4, kEmitterNext = 0xB4, kRequestNext = 0 };
 
-// A ParticleName, with the assignment that the lists of names use.
-struct NameEntry {
-    struct Place { U16 library, index; };
-
-    GP(char) name;
-    Place place;
-
-    void Set(char* n, Place p) { name = n; place = p; }
-    NameEntry& operator=(const NameEntry& o) { Set(o.name, o.place); return *this; }
-};
-SIZE_CHECK(NameEntry, 0x8);
-
 typedef Array<ParticleName> ParticleNames;
-
-extern "C" {
-extern GP(void) lbl_803D6F44[5];        // boxes that hide the particles of a single view
-
-void ParticleMgr__UnloadLibrary(int library);
-void ParticleMgr__AddLibraryNames(int library, int index, int chunk, ParticleNames* names);
-void ParticleMgr__RemoveLibraryNames(int index, ParticleNames* names);
-}
 
 // The number of names decides how many steps the search takes.
 template <int kind> static inline void UpdateSearchSize()
@@ -62,12 +39,12 @@ int ParticleMgr__Initialize(int particleCount, int emitterCount, int requestCoun
 {
     int i;
     memset(&gParticleSystem, 0, sizeof(ParticleMgr));
-    for (i = 0; i < 5; i++) lbl_803D6F44[i] = 0;
+    for (i = 0; i < kParticleHideBoxes; i++) lbl_803D6F44[i] = 0;
     for (i = 0; i < kParticleLibraries; i++) {
         gParticleSystem.libraries[i] = 0;
         gParticleSystem.textureSets[i] = 0;
     }
-    gParticleSystem.nextGroup = kFirstParticleGroup;
+    gParticleSystem.nextGroup = kFirstGroup;
     gParticleSystem.groupsWrapped = 0;
     gParticleSystem.names[0] = new ParticleNames(0, 8);
     gParticleSystem.names[1] = new ParticleNames(0, 8);
@@ -131,7 +108,7 @@ void ParticleMgr__Reset()
         if (system->libraries[i]) ParticleMgr__UnloadLibrary(system->libraries[i]);
     }
     ParticleMgr* mgr = &gParticleSystem;    // a second pointer, as the code needs it
-    mgr->nextGroup = kFirstParticleGroup;
+    mgr->nextGroup = kFirstGroup;
     mgr->groupsWrapped = 0;
     mgr->names[0]->Free();
     mgr->names[1]->Free();
@@ -246,7 +223,7 @@ void ParticleMgr__AddLibraryNames(int library, int index, int chunk, ParticleNam
     DatabaseTable* table = (DatabaseTable*)dblFindSection((U16)chunk, "1000", (void*)library, 0);
     if (table) {
         for (int i = 0; i < table->count; i++) {
-            NameEntry entry;
+            ParticleName entry;
             entry.name = (char*)dblGetItem(table, i);
             entry.place.library = index;
             entry.place.index = i;
@@ -255,7 +232,7 @@ void ParticleMgr__AddLibraryNames(int library, int index, int chunk, ParticleNam
                 if (strcasecmp(entry.name, names->Get(k).name) <= 0) break;
             int at = k;
             if (at < 0 || at > names->count) at = names->count;
-            ((Array<NameEntry>*)names)->Insert(at, entry);
+            names->Insert(at, entry);
         }
     }
 }
@@ -264,7 +241,7 @@ void ParticleMgr__AddLibraryNames(int library, int index, int chunk, ParticleNam
 void ParticleMgr__RemoveLibraryNames(int index, ParticleNames* names)
 {
     for (int i = names->count - 1; i >= 0; i--) {
-        if (names->Get(i).library == index) names->RemoveAt(i);
+        if (names->Get(i).place.library == index) names->RemoveAt(i);
     }
 }
 }

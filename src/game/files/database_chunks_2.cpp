@@ -382,27 +382,27 @@ extern "C" void SwooshDef__Fixup(SwooshDef* def)
         id = TextureMgr__GetFramebufferTextureId();
         if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->texture = id;
-        OFF(U16, def, 0x08) = id;
+        def->lastTexture = id;
         break;
     case kTextureNone:
         id = fn_802B7ED0();
         if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->texture = id;
-        OFF(U16, def, 0x08) = id;
+        def->lastTexture = id;
         break;
     case kTextureScreen:
         id = ScreenTexture(0, 0, 1.0f);
         if (id == 0) id = TextureMgr__GetDefaultTexture();
         def->texture = id;
-        OFF(U16, def, 0x08) = id;
+        def->lastTexture = id;
         break;
     case kTextureDefault:
         def->texture = TextureMgr__GetDefaultTexture();
-        OFF(U16, def, 0x08) = TextureMgr__GetDefaultTexture();
+        def->lastTexture = TextureMgr__GetDefaultTexture();
         break;
     default:
         def->texture = TextureSet__GetTexture(CurrentTextureSet(), def->texture);
-        OFF(U16, def, 0x08) = TextureSet__GetTexture(CurrentTextureSet(), OFF(U16, def, 0x08));
+        def->lastTexture = TextureSet__GetTexture(CurrentTextureSet(), def->lastTexture);
         break;
     }
 }

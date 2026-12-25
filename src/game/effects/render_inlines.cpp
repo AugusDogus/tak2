@@ -1,49 +1,16 @@
-// Small functions at the end of the unit of the render objects: place and alpha of ground shadows, place and axis of moving light
-// glows, the tuning table of the sprite effects on water, the table of collision particles, and the unit's static construction.
-#define OWNS_80308604
+// Small functions of several effects: place and alpha of ground shadows, place and axis of moving light glows, the tuning table
+// of the sprite effects on water, the table of collision particles, and the static construction of the world effects.
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/effect.h"
 #include "game/engine.h"
+#include "game/impact.h"
 #include "game/light.h"
 #include "game/model.h"
 #include "game/offset.h"
 #include "game/variables.h"
 #include "game/water.h"
 #include "math/geom.h"
-
-// Shadow of an object: a textured quad that is laid on the ground below it.
-struct GroundShadow : Instance {
-    enum State { kFollows = 0, kPlaceOnce = 1, kPlaced = 2 };
-
-    char unk_B0[0x48];
-    F32 lift;                       // 0xF8, above the ground
-    Vec3f scale;                    // 0xFC
-    GP(Vec3f) ownerPos;             // 0x108
-    GP(Mtx33) ownerRot;             // 0x10C
-    S32 hasOffset;                  // 0x110
-    Vec3f offset;                   // 0x114, relative to the owner
-    F32 baseAlpha;                  // 0x120
-    F32 heightAlpha;                // 0x124, from the height above the ground when the shadow was placed
-    GP(F32) ownerAlpha;             // 0x128, may be 0
-    F32 fade;                       // 0x12C
-    F32 fadeRate;                   // 0x130, per second, 0 when no fade runs
-    F32 fadeTarget;                 // 0x134
-    S32 placement;                  // 0x138, State
-    Vec3f normal;                   // 0x13C, of the ground
-    S32 framesToKeep;               // 0x148, shown so long after the ground was lost
-    F32 viewDistanceSq;             // 0x14C, 0: seen from everywhere
-    F32 heightFadeStart;            // 0x150
-    F32 heightFadeScale;            // 0x154, 1 / length of the fade, 0: no fade
-    F32 viewFadeStart;              // 0x158
-    F32 viewFadeScale;              // 0x15C
-
-    int IsFadeDone() const { return fadeRate < 0.0f ? fade <= fadeTarget : fade >= fadeTarget; }
-};
-OFFSET_CHECK(GroundShadow, lift, 0xF8);
-OFFSET_CHECK(GroundShadow, ownerPos, 0x108);
-OFFSET_CHECK(GroundShadow, placement, 0x138);
-OFFSET_CHECK(GroundShadow, viewFadeScale, 0x15C);
 
 // MovingLightGlow::axis
 enum GlowAxis {
@@ -58,7 +25,7 @@ enum GlowAxis {
 
 extern "C" {
 extern char lbl_8038B0F8[];         // vtable of WaterWaveGenerator
-extern char lbl_8038B748[];         // vtable of the interface of the impact listeners
+extern char lbl_8038B748[];         // vtable of ImpactListener
 
 void BindFloat(TuningTable* table, F32* value, const char* name, float initial, float min, float max, int event)
     asm("CTuningSet__BindFloat");
@@ -75,32 +42,31 @@ static inline void Reverse(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
 extern "C" void Render__GetProjectedObjectGroundXZ(GroundShadow* shadow, F32* x, F32* z)
 {
     if (shadow->hasOffset) {
-        const F32* m = shadow->ownerRot->m;
+        const F32* m = shadow->rot->m;
         const Vec3f& offset = shadow->offset;
-        const Vec3f* pos = shadow->ownerPos;
+        const Vec3f* pos = shadow->pos;
         *x = offset.x * m[0] + offset.y * m[3] + offset.z * m[6] + pos->x;
         *z = offset.x * m[2] + offset.y * m[5] + offset.z * m[8] + pos->z;
     } else {
-        *x = shadow->ownerPos->x;
-        *z = shadow->ownerPos->z;
+        *x = shadow->pos->x;
+        *z = shadow->pos->z;
     }
 }
 
 // Alpha of a shadow on ground at height groundY, seen from a distance (squared). It falls with the height of the owner above
 // the ground and with the distance, and follows the running fade; a shadow that has faded out is hidden.
-// Declared with a result, but returns none.
-extern "C" int Render__UpdateProjectedObjectAlpha(GroundShadow* shadow, float groundY, float distanceSq)
+extern "C" void Render__UpdateProjectedObjectAlpha(GroundShadow* shadow, float groundY, float distSq)
 {
     float alpha;
     if (shadow->heightFadeScale == 0.0f) {
         alpha = 1.0f;
     } else {
-        float height = __builtin_fabsf(groundY - shadow->ownerPos->y);
+        float height = __builtin_fabsf(groundY - shadow->pos->y);
         alpha = Clamp(1.0f - (height - shadow->heightFadeStart) * shadow->heightFadeScale, 0.0f, 1.0f);
     }
-    if (shadow->placement == GroundShadow::kPlaceOnce) shadow->heightAlpha = alpha;
-    if (distanceSq > shadow->viewFadeStart * shadow->viewFadeStart) {
-        alpha *= 1.0f - (sqrtf(distanceSq) - shadow->viewFadeStart) * shadow->viewFadeScale;
+    if (shadow->mode == kShadowPlaceOnce) shadow->heightFade = alpha;
+    if (distSq > shadow->distFadeStart * shadow->distFadeStart) {
+        alpha *= 1.0f - (sqrtf(distSq) - shadow->distFadeStart) * shadow->distFadeScale;
     }
     if (shadow->fadeRate != 0.0f) {
         shadow->fade += shadow->fadeRate * gTime.dt;
@@ -112,20 +78,20 @@ extern "C" int Render__UpdateProjectedObjectAlpha(GroundShadow* shadow, float gr
         }
     }
     alpha *= shadow->fade;
-    shadow->alpha = shadow->baseAlpha * alpha;
+    shadow->alpha = shadow->strength * alpha;
     if (shadow->ownerAlpha) shadow->alpha *= *shadow->ownerAlpha;
 }
 
-// Alpha of a shadow that stays where it was placed: only the distance changes it. Declared with a result, but returns none.
-extern "C" int Render__UpdatePlacedObjectAlpha(GroundShadow* shadow, float distanceSq)
+// Alpha of a shadow that stays where it was placed: only the distance changes it.
+extern "C" void Render__UpdatePlacedObjectAlpha(GroundShadow* shadow, float distSq)
 {
-    if (!(distanceSq >= shadow->viewFadeStart * shadow->viewFadeStart)) {
-        shadow->alpha = shadow->baseAlpha * shadow->heightAlpha;
+    if (!(distSq >= shadow->distFadeStart * shadow->distFadeStart)) {
+        shadow->alpha = shadow->strength * shadow->heightFade;
     } else {
-        float distance = sqrtf(distanceSq);
-        float fade = 1.0f - (distance - shadow->viewFadeStart) * shadow->viewFadeScale;
+        float distance = sqrtf(distSq);
+        float fade = 1.0f - (distance - shadow->distFadeStart) * shadow->distFadeScale;
         if (!(fade >= 0.0f)) fade = 0.0f;
-        shadow->alpha = shadow->baseAlpha * shadow->heightAlpha * fade;
+        shadow->alpha = shadow->strength * shadow->heightFade * fade;
     }
 }
 
@@ -215,11 +181,11 @@ int CollPartTable__Load_803090A8(RecordTable<U16>* self, char* name) { return Co
 
 U16* CollPartTable__GetCell(RecordTable<U16>* self, int row, int column) { return &self->cells[row * self->columnCount + column]; }
 
-// Destructor of the interface of the impact listeners (lbl_803E02F4 is the list that passes impacts on to all of them).
-void ImpactListener__dtor(void* self, int flags)
+// Destructor of ImpactListener.
+void ImpactListener__dtor(ImpactListener* self, int flags)
 {
     OFF(void*, self, 0) = lbl_8038B748;
-    if (flags & 1) delete self;
+    if (flags & 1) delete (void*)self;
 }
 
 // Entry of the constructor table.

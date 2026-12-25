@@ -1,5 +1,4 @@
 // SpriteEffect: three layers of sprites on the surface of a water pool, with the settings of a file watere%d.var.
-#define OWNS_8030531C
 #include "game/functions.h"
 #include "game/effect.h"
 #include "game/variables.h"
@@ -7,11 +6,6 @@
 
 extern "C" {
 extern char lbl_803E0290[];             // the text that SpriteEffectVars__LayerFieldName returns
-
-// Constructor of WaterRipple. The times are seconds, the angles degrees; growTime, shrinkTime and so on are lengths.
-WaterRipple* NewRipple(void* memory, int texture, const Vec3f* pos, float life, float angle, float angleVar, float spin,
-                       float spinVar, float growTime, float sustainTime, float size0, U32 blendMode, float size1, float size2,
-                       float fadeInTime, float alphaSustainTime, float alpha0, float alpha1, float alpha2) asm("WaterRipple__ctor");
 }
 
 // The settings with this name; they are created and loaded if there are none yet.
@@ -27,8 +21,8 @@ static inline SpriteEffectVars* FindSettings(TuningTableList* tables, const char
 }
 
 extern "C" {
-// Constructor
-SpriteEffect* SpriteEffect__ctor(SpriteEffect* self, const char* name)
+// Constructor. The last argument is not used: the extension of the file is always "var".
+SpriteEffect* SpriteEffect__ctor(SpriteEffect* self, const char* name, const char*)
 {
     self->settings = FindSettings(gTuning, name, "var")->Settings();
     return self;
@@ -61,7 +55,7 @@ void SpriteEffect__Spawn(SpriteEffect* self, int poolIndex, Vec3f* pos, Vec3f* d
             const Vec3f& m = move;
             at.x = at.x + dx + m.x;
             at.z = at.z + dz + m.z;
-            WaterRipple* ripple = NewRipple(operator new(sizeof(WaterRipple)), (U16)self->settings->layers[l].TextureIndex, &at,
+            WaterRipple* ripple = WaterRipple__ctor((WaterRipple*)operator new(sizeof(WaterRipple)), (U16)self->settings->layers[l].TextureIndex, &at,
                 self->settings->layers[l].Duration,
                 self->settings->layers[l].InitialRotation, self->settings->layers[l].InitialRotationRandomness,
                 self->settings->layers[l].RotationSpeed, self->settings->layers[l].RotationSpeedRandomness,

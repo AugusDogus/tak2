@@ -170,7 +170,7 @@ Weapon::~Weapon()
 extern "C" void Weapon__Hide(Weapon* self)
 {
     self->model->flags |= kInstanceHidden;
-    if (self->emitter) Emitter__Deactivate((void*)self->emitter);
+    if (self->emitter) Emitter__Deactivate(self->emitter);
 }
 
 // Shows the weapon at its first size and starts its emitter.
@@ -178,7 +178,7 @@ extern "C" void Weapon__Show(Weapon* self)
 {
     self->scale = self->def->startScale;
     self->model->flags &= ~kInstanceHidden;
-    if (self->emitter) Emitter__Activate((void*)self->emitter);
+    if (self->emitter) Emitter__Activate(self->emitter);
     self->resetChains = 1;
 }
 

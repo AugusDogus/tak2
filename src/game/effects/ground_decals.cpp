@@ -1,5 +1,4 @@
 // Ground decals: models such as footprints that lie on the ground and fade out, their sets, and the manager of the sets.
-#define OWNS_802EAA4C
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/effect.h"
@@ -9,36 +8,9 @@
 #include "game/pool.h"
 #include "game/query.h"
 
-// GroundDecalSet::flags
-enum { kDecalsExpire = 1 };
-
 inline void* operator new(unsigned, void* place) { return place; }
 
-extern "C" {
-void GroundDecalSet__Destroy(GroundDecalSet* self, int flags);
-int GroundDecalSet__AddDecal(GroundDecalSet* self, const Vec3f* pos, const Vec3f* right, const Vec3f* up, const Vec3f* forward);
-void GroundDecalSet__ReleaseDecal(GroundDecalSet* self, GroundDecal* decal);
-float GroundDecalSet__FindGround(GroundDecalSet* self, const Vec3f* pos, Vec3f* normal);
-ModelRef* GroundDecalMgr__GetModel(GroundDecalMgr* self, int index);
-
-GroundDecalSet* ConstructSet(void* place, GroundDecalMgr* mgr) asm("GroundDecalSet__Construct");
-}
-
-// GroundDecalSet does not declare its destructor, so the function of its list that deletes sets is given here.
-template <> inline void List<GroundDecalSet>::Delete(GroundDecalSet* set)
-{
-    if (head == set) head = set->next;
-    else set->prev->next = set->next;
-    if (tail == set) tail = set->prev;
-    else set->next->prev = set->prev;
-    if (owns) {
-        if (set) GroundDecalSet__Destroy(set, 3);
-    } else {
-        set->prev = 0;
-        set->next = 0;
-    }
-    count--;
-}
+__asm__(".set _._14GroundDecalSet,GroundDecalSet__Destroy");
 
 extern "C" void GroundDecalSet__Destroy(GroundDecalSet* self, int flags)
 {
@@ -204,7 +176,7 @@ extern "C" void GroundDecalMgr__Clear(GroundDecalMgr* self)
         GroundDecalSet* set = next;
         next = next->next;
         self->sets.Remove(set);
-        if (set) GroundDecalSet__Destroy(set, 3);
+        delete set;
     }
     for (int i = 0; i < self->models.count; i++) LoadContext__UnloadObject((char*)&gDataPath, &self->models[i]);
     self->models.Clear();
@@ -234,7 +206,7 @@ extern "C" int GroundDecalMgr__LoadDecalModel(GroundDecalMgr* self, LoadContext*
 
 extern "C" GroundDecalSet* GroundDecalMgr__CreateSet(GroundDecalMgr* self, int model, int flags)
 {
-    GroundDecalSet* set = ConstructSet(::operator new(sizeof(GroundDecalSet)), self);
+    GroundDecalSet* set = GroundDecalSet__Construct((GroundDecalSet*)::operator new(sizeof(GroundDecalSet)), self);
     if (!set) return 0;
     self->sets.AddTail(set);
     set->model = model;

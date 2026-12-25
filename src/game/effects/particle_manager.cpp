@@ -1,47 +1,17 @@
 // The particle system: finding definitions by name, spawning and killing, the update per frame and drawing.
-#define OWNS_8028D0C0
 #include "game/functions.h"
 #include "game/particle.h"
 #include "game/effect.h"
 #include "game/gfx.h"
 #include "game/camera.h"
 
-// ParticleDef::flags as far as this file reads them.
-enum {
-    kParticleDefDepthWrite = 0x400,
-    kParticleDefUnseen = 0x2000,        // lives on while it is not seen
-    kParticleDefAlphaTest = 0x8000,
-    kParticleDefAdditive = 0x10000,
-    kParticleDefDrawMask = 0x18C00,     // particles that differ in one of these bits are not drawn together
-    kParticleDefNoQuad = 0x200000       // is not drawn as a quad
-};
-enum {
-    kParticleViewMask = 0xF000,         // kParticleView0 and the next three bits
-    kMaxQuads = 200                     // in one set of vertex buffers
-};
-
-// Box in which the particles of a single view are hidden. Nothing in the game sets one up.
-struct ParticleHideBox {
-    char unk_00[0x34];
-    Vec3f center;
-    Vec3f halfEdges[3];
-};
+enum { kMaxQuads = 200 };                       // in one set of vertex buffers
 
 extern "C" {
-extern GP(ParticleHideBox) lbl_803D6F44[5];
-extern Sphere lbl_803D616C;                     // bounds for the visibility test
 extern S32 lbl_803D6BE8[];                      // fog is allowed
 extern Color lbl_80405824;                      // white
 
 Vec3f* SceneLights_GetAmbient() asm("SceneLights__GetAmbientColor");
-
-int ParticleMgr__FindName(const char* name, S32* library, S32* index, Array<ParticleName>* names, int searchSize);
-void ParticleMgr__QueueSpawnRequest(int library, int effect, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, float age, float size, float alpha,
-                 int sizeVar, int flags, float color, int view, ParticlePlanes* planes, Path* path, Emitter* box);
-int ParticleMgr__RenderLibrary(int library, int view, S32* quads);
-void ParticleMgr__CullLibrary(int library, int view);
-void ParticleMgr__FlushSpawnRequests();
-void ParticleMgr__UpdateEmitters();
 }
 
 // Finds an effect by name.
@@ -96,8 +66,8 @@ extern "C" int ParticleMgr__FindName(const char* name, S32* library, S32* index,
     while (step > 0) {
         int c = CompareName(name, names, mid);
         if (c == 0) {
-            *library = names->At(mid).library;
-            *index = names->At(mid).index;
+            *library = names->At(mid).place.library;
+            *index = names->At(mid).place.index;
             return 1;
         }
         step >>= 1;
@@ -197,7 +167,7 @@ extern "C" void ParticleMgr__KillLibraryEmitters(int handle)
     while (e) {
         Emitter* cur = e;
         e = e->next;
-        if (!handle || cur->library == library) ParticleEmitter__Kill((void*)(unsigned)cur->id);
+        if (!handle || cur->library == library) ParticleEmitter__Kill(cur->id);
     }
 }
 
@@ -214,7 +184,7 @@ extern "C" void ParticleMgr__KillGroupEmitters(int group, int handle)
         Emitter* cur = e;
         e = e->next;
         if (cur->group != group) continue;
-        if (!handle || cur->library == library) ParticleEmitter__Kill((void*)(unsigned)cur->id);
+        if (!handle || cur->library == library) ParticleEmitter__Kill(cur->id);
     }
 }
 
@@ -238,7 +208,7 @@ extern "C" Emitter* Emitter__AllocEntry(int group)
 }
 
 // Spawns an effect by name. Returns 0 if there is no such effect; while effects are off it returns 1.
-extern "C" int ParticleEffect__Spawn(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, float age, float size,
+extern "C" int ParticleEffect__Spawn(const char* name, const Vec3f* pos, const Vec3f* dir, const F32* speed, const Vec3f* vel, float age, float size,
                                     int sizeVar, float alpha, float color, int flags, int view, ParticlePlanes* planes, Path* path)
 {
     ParticleMgr* mgr = &gParticleSystem;
@@ -252,12 +222,12 @@ extern "C" int ParticleEffect__Spawn(const char* name, Vec3f* pos, Vec3f* dir, F
 }
 
 // Queues a request to spawn an effect. Pointers may be 0. With sizeVar the size is varied, see Particle__RandomizeFloat.
-extern "C" void ParticleMgr__QueueSpawnRequest(int library, int effect, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, float age, float size,
+extern "C" void ParticleMgr__QueueSpawnRequest(int library, int effect, const Vec3f* pos, const Vec3f* dir, const F32* speed, const Vec3f* vel, float age, float size,
                             float alpha, int sizeVar, int flags, float color, int view, ParticlePlanes* planes, Path* path,
                             Emitter* box)
 {
-    Mtx44* mtx = gParticleSystem.effectExtra.mtx;
-    Vec3f* target = gParticleSystem.effectExtra.target;
+    const Mtx44* mtx = gParticleSystem.effectExtra.mtx;
+    const Vec3f* target = gParticleSystem.effectExtra.target;
     gParticleSystem.effectExtra.mtx = 0;
     gParticleSystem.effectExtra.target = 0;
     if (!gParticleSystem.enabled || size == 0.0f || alpha == 0.0f) return;
@@ -309,20 +279,20 @@ extern "C" void ParticleMgr__QueueSpawnRequest(int library, int effect, Vec3f* p
 }
 
 // Spawns a single particle by name that lives until it is killed. Returns its id, 0 if that fails.
-extern "C" unsigned Particle__SpawnOwned(const char* name, Vec3f* pos, Vec3f* dir, F32* speed, Vec3f* vel, void (*onFree)(void*, unsigned),
+extern "C" unsigned Particle__SpawnOwned(const char* name, const Vec3f* pos, const Vec3f* dir, const F32* speed, const Vec3f* vel, void (*onFree)(void*, unsigned),
                                 void* onFreeArg, float size, float alpha)
 {
     ParticleMgr* mgr = &gParticleSystem;
-    Mtx44* mtx = mgr->particleExtra.mtx;
-    Vec3f* target = mgr->particleExtra.target;
+    const Mtx44* mtx = mgr->particleExtra.mtx;
+    const Vec3f* target = mgr->particleExtra.target;
     mgr->particleExtra.mtx = 0;
     mgr->particleExtra.target = 0;
     S32 library;
     S32 index;
     if (ParticleMgr__FindParticle(name, &library, &index)) {
-        void* def = dblGetItem(mgr->particleDefs[library], index);
-        unsigned id = Particle__Spawn(library, (int)pos, (int)dir, (int)speed, (int)vel, 0, 0.0f, size, alpha, 1.0f, 0.01f, (int)def,
-                                  -1, (int)mtx, (int)target, 0, 0, 0);
+        ParticleDef* def = (ParticleDef*)dblGetItem(mgr->particleDefs[library], index);
+        unsigned id = Particle__Spawn(library, pos, dir, speed, vel, 0, 0.0f, size, alpha, 1.0f, 0.01f, def, -1, mtx, target,
+                                      0, 0, 0);
         if (id) {
             Particle* p = mgr->GetParticle(id);
             p->onFree = onFree;
@@ -383,7 +353,7 @@ extern "C" void ParticleMgr__Update()
             if (cur->delay <= 0.0f) {
                 IntrusiveList__Remove(&gParticleSystem.delayed[i], cur);
                 IntrusiveList__PushFront(&gParticleSystem.active[i], cur);
-                if (cur->child) Emitter__Activate((void*)(unsigned)cur->child);
+                if (cur->child) Emitter__Activate(cur->child);
             }
         }
         if (!gParticleSystem.active[i].head) {
@@ -443,9 +413,9 @@ extern "C" void ParticleMgr__Render(Scene* scene)
     if (i == kParticleLibraries) return;
     gParticleSystem.fog = RenderState__Get(kRenderState_Fog) && lbl_803D6BE8[0];
     View* view = &scene->view;
-    gParticleSystem.nearZ = view->fogStart;
-    gParticleSystem.farZ = view->fogEnd;
-    gParticleSystem.invDepth = 1.0f / (gParticleSystem.farZ - gParticleSystem.nearZ);
+    gParticleSystem.fogStart = view->fogStart;
+    gParticleSystem.fogEnd = view->fogEnd;
+    gParticleSystem.invFogDepth = 1.0f / (gParticleSystem.fogEnd - gParticleSystem.fogStart);
     gParticleSystem.lodScale = 100.0f / view->farClip;
     int viewIndex = 0;
     Scene* s = (Scene*)SceneMgr__FindSceneByType(kSceneScreen);
@@ -459,7 +429,7 @@ extern "C" void ParticleMgr__Render(Scene* scene)
         else if (gParticleSystem.fade.time > gParticleSystem.fade.fadeOut)
             f -= (gParticleSystem.fade.time - gParticleSystem.fade.fadeOut) / (gParticleSystem.fade.length - gParticleSystem.fade.fadeOut);
         float ambientScale = (gParticleSystem.fade.ambient - 1.0f) * f + 1.0f;
-        float lightScale = (gParticleSystem.fade.unk_08 - 1.0f) * f + 1.0f;
+        float lightScale = (gParticleSystem.fade.light - 1.0f) * f + 1.0f;
         Vec3f ambient;
         ambient.x = SceneLights_GetAmbient()->x * ambientScale;
         ambient.y = SceneLights_GetAmbient()->y * ambientScale;
@@ -516,8 +486,8 @@ static inline char* AddOffset(char* base, const int& offset) { return base + off
 static inline char* MemberAt(char* base, int offset) { return AddOffset(base, offset); }
 
 // Draws the particles of a library, all with the same texture and draw flags in one go. *quads is the number of quads
-// already in the vertex buffers. Declared int, but returns nothing.
-extern "C" int ParticleMgr__RenderLibrary(int library, int view, S32* quads)
+// already in the vertex buffers.
+extern "C" void ParticleMgr__RenderLibrary(int library, int view, S32* quads)
 {
     IntrusiveList* list = (IntrusiveList*)MemberAt((char*)&gParticleSystem, 0x20) + library;
     if (list->head) {
@@ -583,7 +553,7 @@ extern "C" void ParticleMgr__CullLibrary(int library, int view)
                     break;
                 }
                 i++;
-            } while (i < 5);
+            } while (i < kParticleHideBoxes);
             if (p->flags & kParticleSkip) continue;
         }
         lbl_803D616C.center = p->pos;
@@ -602,7 +572,7 @@ extern "C" SwooshDef* ParticleMgr__GetSwooshDef(int library, int index)
 }
 
 // Definition of a swoosh generator.
-extern "C" void* ParticleMgr__GetSwooshGeneratorDef(int library, int index)
+extern "C" SwooshGeneratorDef* ParticleMgr__GetSwooshGeneratorDef(int library, int index)
 {
-    return dblGetItem(gParticleSystem.swooshGeneratorDefs[library], index);
+    return (SwooshGeneratorDef*)dblGetItem(gParticleSystem.swooshGeneratorDefs[library], index);
 }

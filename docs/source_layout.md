@@ -26,7 +26,8 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/camera.h` | cameras, `CCameraMgr`, `View`, `Frustum`, `Scene`, `CameraLOD` |
 | `game/model.h`, `lodbounds.h`, `animation.h` | `Instance`, `Model`, `Skeleton`, `RenderEffect`; `Instance::UpdateBounds`; animation players |
 | `game/gfx.h`, `texture.h`, `light.h`, `water.h` | render state; textures and materials; lights, shadows, lens flares; water and leaves |
-| `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, napalm |
+| `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, ground shadows, napalm |
+| `game/screen_ripples.h`, `impact.h` | the full screen ripple effect; listeners for the impacts of rigid bodies |
 | `game/text.h`, `menu.h`, `main_menu.h` | `MenuItem`, `TextItem`, fonts; menus and the on-screen display; the entries of the main menu |
 | `game/sound.h` | `CSoundMgr`, streams, voices, environment sounds, `AvatarVoice` |
 | `game/path.h`, `files.h` | splines and paths; archives, level databases, partitions |

@@ -32,7 +32,7 @@ enum {
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern S32 lbl_8040706C;                // CProtagonist::pushHint: 1
-extern S32 gShadows;
+extern GP(GroundShadowMgr) gShadows;
 extern Vec3f lbl_803D613C;              // zero
 extern BreakSound lbl_803A0280[7];
 
@@ -922,7 +922,7 @@ void CExploder__RemoveBroken(CExploder* self, float delay)
     } else if (self->respawn || gWorld->setup->level == LEVEL_D_PULT) {
         self->Actor_v11(1);
         CProtagonist__DisableCollision(self);
-        Render__FadeShadow(gShadows, self->shadow, 0.0f, 0.01f);
+        Render__FadeShadow(gShadows, (GroundShadow*)self->shadow, 0.0f, 0.01f);
         self->respawnPending = 0;
         self->respawnLeft = self->respawnTime;
     } else {
@@ -957,7 +957,7 @@ void CExploder__UpdateRespawn(CExploder* self)
         CSimple__SetScale(self, &scale);
         scale.Set(1.0f, 1.0f, 1.0f);
         CSimple__ScaleToTarget(self, &scale, 1.5f, 0.0f, 0);
-        Render__FadeShadow(gShadows, self->shadow, 1.0f, 2.5f);
+        Render__FadeShadow(gShadows, (GroundShadow*)self->shadow, 1.0f, 2.5f);
         SpawnEffect(self->respawnPartfx, &self->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         PlaySoundAt(self->respawnSoundName, &self->CActor::pos, 0, 0);
     }

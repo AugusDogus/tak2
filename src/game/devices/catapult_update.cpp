@@ -25,7 +25,7 @@ enum CatapultAction {
 static const int kScriptPlaying = 1;    // ts_Actor::scriptFlags, an animation runs that must not be interrupted
 
 extern "C" {
-extern GP(char) gShadows;
+extern GP(GroundShadowMgr) gShadows;
 extern Vec3f lbl_803BF794;              // place of the rider's origin in the catapult's frame, set on first use
 extern const F32 kPi asm("lbl_80406F68");    // the code needs it const, math/geom.h has it as a variable
 extern S32 lbl_80405BA8;                // 1 once lbl_803BF794 is set
@@ -309,9 +309,9 @@ void CCatapult::Protagonist_v27(F32 dt)
             if (Wheel__ProbeGround(&axles[i].side[j].wheel)) {
                 CCatapult__AddGroundWheel(this, Ground(axles[i].side[j].wheel));
                 normals += axles[i].side[j].wheel.HitNormal();
-                if (Dust(axles[i].side[j].wheel)) Emitter__Activate(Dust(axles[i].side[j].wheel));
+                if (Dust(axles[i].side[j].wheel)) Emitter__Activate((U32)Dust(axles[i].side[j].wheel));
             } else {
-                if (Dust(axles[i].side[j].wheel)) Emitter__Deactivate(Dust(axles[i].side[j].wheel));
+                if (Dust(axles[i].side[j].wheel)) Emitter__Deactivate((U32)Dust(axles[i].side[j].wheel));
             }
         }
     }
@@ -602,7 +602,7 @@ void CCatapult__UpdateAutomatic(CCatapult* self)
         self->wakeTime -= gTime.dt;
         if (self->wakeTime > 0.0f) return;
         self->Actor_v11(0);
-        if (self->shadow) Render__ShowShadow(gShadows, self->shadow);
+        if (self->shadow) Render__ShowShadow(gShadows, (GroundShadow*)self->shadow);
         CCatapult__ShowWeapon(self);
         CProtagonist__EnableCollision(self);
         self->fireTime = 3.0f;

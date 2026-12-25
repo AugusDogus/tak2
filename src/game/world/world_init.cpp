@@ -31,7 +31,6 @@ OFFSET_CHECK(LevelEmitter, effect, 0x24);
 enum { kChunkEmitters = 0x90, kChunk91 = 0x91 };
 
 extern "C" {
-extern void* gShadows;                  // manager of the projected ground shadows
 extern const char* lbl_8039A314[];      // model names of the characters
 extern AvatarInventory lbl_803C57EC[2]; // per player
 extern char lbl_803E0300[];             // second record of the surface pairs
@@ -263,8 +262,8 @@ int CWorld__LoadEffects(CWorld* self) {
         hasTracks = 1;
     }
     if (hasTracks) {
-        gTracks = (TireTrackMgr*)TireTrackMgr__Construct(::operator new(sizeof(TireTrackMgr)));
-        TireTrackMgr__SetSizes((char*)gTracks, 0.025f, 0.07f, 8.0f, 2);
+        gTracks = TireTrackMgr__Construct((TireTrackMgr*)::operator new(sizeof(TireTrackMgr)));
+        TireTrackMgr__SetSizes(gTracks, 0.025f, 0.07f, 8.0f, 2);
         TireTrackMgr__SetMaxPieces(gTracks, 30);
         TireTrackMgr* tracks = gTracks;
         tracks->unk_24 = 40.0f;
@@ -330,17 +329,17 @@ int CWorld__LoadEffects(CWorld* self) {
     LevelObjectList__Add(&self->levelObjects, &self->lensFlare);
     CWorld__CreateEmitters(self);
     fn_8006A560(self);
-    void* shadows = Render__Construct(::operator new(0x20));
+    GroundShadowMgr* shadows = new GroundShadowMgr;
     gShadows = shadows;
-    fn_802E8038((char*)shadows);
+    fn_802E8038(shadows);
     self->squareShadowTexture = LoadProjectedTexture(gShadows, &gDataPath, "miscobj\\sqarshad");
     self->shadowTexture = LoadProjectedTexture(gShadows, &gDataPath, "miscobj\\shadow");
-    GroundDecalMgr* decals = (GroundDecalMgr*)GroundDecalMgr__Construct(::operator new(sizeof(GroundDecalMgr)));
+    GroundDecalMgr* decals = GroundDecalMgr__Construct((GroundDecalMgr*)::operator new(sizeof(GroundDecalMgr)));
     gWorldFx40 = decals;
-    GroundDecalMgr__Init((char*)decals);
-    LeafSystem* leaves = (LeafSystem*)LeafSystem__Construct(::operator new(sizeof(LeafSystem)));
+    GroundDecalMgr__Init(decals);
+    LeafSystem* leaves = LeafSystem__Construct((LeafSystem*)::operator new(sizeof(LeafSystem)));
     gWorldFx612 = leaves;
-    LeafSystem__Init((char*)leaves);
+    LeafSystem__Init(leaves);
     gWater = (CWaterMgr*)Water__ctor(::operator new(sizeof(CWaterMgr)));
     gSplashes = (CSplashMgr*)Water__Construct((char*)::operator new(sizeof(CSplashMgr)));
     CWorld__SetScreenEffect(gLevels[self->setup->level].screenEffect);

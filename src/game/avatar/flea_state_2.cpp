@@ -134,14 +134,14 @@ static inline Vec3f ScaleBy(Vec3f& v, float s) { v.x *= s; v.y *= s; v.z *= s; r
 static inline void KillReticle(AvatarRoamFlea* self)
 {
     if (self->reticle) {
-        ParticleEmitter__Kill(self->reticle);
+        ParticleEmitter__Kill((U32)self->reticle);
         self->reticle = 0;
     }
 }
 static inline void KillTrail(AvatarRoamFlea* self)
 {
     if (self->effect) {
-        ParticleEmitter__Kill(self->effect);
+        ParticleEmitter__Kill((U32)self->effect);
         self->effect = 0;
     }
 }

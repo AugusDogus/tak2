@@ -198,7 +198,7 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
     self->unk_93C = 0;
     AvatarTrickTracker__Clear(&self->tracker);
     if (self->avatar->snowTrack) {
-        TireTrack__FreePiece(self->avatar->snowTrack);
+        TireTrack__FreePiece((TireTrack*)self->avatar->snowTrack);
         // The last player clears the tracks of all.
         if ((U32)self->avatar->playerIndex + 1 == gWorld->setup->numPlayers) TireTrackMgr__FreeAllPieces(gTracks);
     }

@@ -153,7 +153,7 @@ void AvatarRoamSquirrel__Flap(AvatarRoamSquirrel* self)
         self->meter = raised;
         if (raised >= tuning->LiftTargetMax * 0.7f && !self->effect) {
             CAvatar* avatar = self->avatar;
-            self->effect = (char*)ParticleEmitter__Create("FeatherTrail", &avatar->pos, (int)&avatar->vel, 0, 0, 0, 0, 0, -1);
+            self->effect = (char*)ParticleEmitter__Create("FeatherTrail", &avatar->pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
         }
     }
     if (self->meter > self->mode->tuning.LiftTargetMax) self->meter = self->mode->tuning.LiftTargetMax;
@@ -373,7 +373,7 @@ void AvatarRoamSquirrel::AfterSteps()
     if (mode->onGround) CAvatar__UseGlideCamera(avatar, 0);
     if (meter < mode->tuning.LiftTargetMax * 0.7f) {
         if (effect) {
-            ParticleEmitter__Kill(effect);
+            ParticleEmitter__Kill((U32)effect);
             effect = 0;
         }
     }
@@ -401,7 +401,7 @@ void AvatarRoamSquirrel::End()
     if (updraft.strength < 0.0f) CAvatar__UseGlideCamera(avatar, 0);
     if (unk_1F8) unk_1F8 = 0;
     if (effect) {
-        ParticleEmitter__Kill(effect);
+        ParticleEmitter__Kill((U32)effect);
         effect = 0;
     }
 }

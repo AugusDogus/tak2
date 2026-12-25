@@ -28,7 +28,6 @@ extern char lbl_80381108[];                 // vtable of SurfaceMap
 extern char lbl_80345390[];                 // vtable of Camera
 extern char lbl_8037F5E8[];                 // vtable of CameraStack
 extern S32 gVirtualPool[];                  // heap in virtual memory
-extern GP(void) gShadows;                   // the shadows of the actors
 extern char lbl_803E0300[];                 // a record of gSurfaceMaterials
 extern char lbl_803E0370[];                 // shake of the screen
 extern EventNameEntry lbl_8039AA98[];       // SpawnGremlin, Go, Stop, NewState, Activate, Deactivate; ends with a null name
@@ -231,7 +230,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     ScreenRipples__Stop();
     EventNameRegistry__Clear((char*)&lbl_803D5328);
     LeafSystem__Clear(gWorldFx612);
-    if (gWorldFx612) LeafSystem__Destroy((char*)gWorldFx612, 3);
+    if (gWorldFx612) LeafSystem__Destroy(gWorldFx612, 3);
     gWorldFx612 = 0;
     LevelObjectList__Remove(&self->levelObjects, &self->lightGlows);
     LevelObjectList__Remove(&self->levelObjects, &self->lensFlare);
@@ -258,7 +257,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
         self->environment = 0;
     }
     if (self->splashes) {
-        if (self->splashes) SplashSpawner__dtor(self->splashes, 3);
+        delete self->splashes;
         self->splashes = 0;
     }
     self->unk_3900 = 0;
@@ -415,7 +414,7 @@ int CWorld__Load(CWorld* self) {
     Profiler__InitStageTimingBars((char*)gActorMgr);
     LoadIdleCallback();
     self->environment = (Environment*)Environment__ctor((char*)::operator new(8));
-    self->splashes = (SplashSpawner*)SplashSpawner__ctor(::operator new(1));
+    self->splashes = new SplashSpawner;
     gTuning = (TuningTableList*)TuningTableList__Construct((char*)::operator new(sizeof(TuningTableList)));
     LoadContext__Clear(&gDataPath);
     LoadContext__SetBasePath(&gDataPath, "");

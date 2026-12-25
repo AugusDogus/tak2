@@ -1,5 +1,4 @@
 // Drawing of particles as quads: the corners of a sprite, the vertex buffers of a batch, and its texture.
-#define OWNS_80294C84
 #include "game/functions.h"
 #include "game/gfx.h"
 #include "game/particle.h"
@@ -10,13 +9,6 @@ enum {
     kQuadColorSize = kMaxQuads * sizeof(U32),
     kFrameBlockSize = 0x8000
 };
-// ParticleDef::flags, how the quad is turned
-enum {
-    kQuadModeMask = 0xC00000,                                   // 0 or both: faces the camera
-    kQuadFree = 0x400000,                                       // lies in the plane of its own rotation
-    kQuadFlat = 0x800000                                        // lies on the ground, turns about the y axis only
-};
-enum { kParticleAlongVel = 0x4, kParticleYaw = 0x200000 };      // Particle::flags
 
 extern "C" {
 extern Mtx44 lbl_803D5FF8;                                      // camera to world
@@ -25,31 +17,30 @@ extern S32 lbl_80406024;                                        // guard of lbl_
 extern Vec2f lbl_803D578C[4];                                   // texture coordinates of the corners
 extern U16 lbl_80405828;                                        // texture bound last
 void DCFlushRangeNoSync(void* p, unsigned size);
-void Particle__ComputeQuad(Particle* p, Vec3f* centre, Vec3f* quad, Vec3f* normal, int options);
 }
 
 struct BoxFace { Vec3f normal, point; };
 struct BoxFaces { BoxFace x0, x1, y0, y1, z0, z1; };
 
-// Is the point inside the box with the given centre? `axes` are the vectors from the centre to three of its faces.
-extern "C" int Box__ContainsPoint(Vec3f* axes, Vec3f* centre, Vec3f* point)
+// Is the point inside the box with the given center? `axes` are the vectors from the center to three of its faces.
+extern "C" int Box__ContainsPoint(const Vec3f* axes, const Vec3f* center, const Vec3f* point)
 {
     BoxFaces box;
     Vec3f v;
     v = Vec3f(axes[0].x, axes[0].y, axes[0].z);
-    box.x0.point = *centre + v;
+    box.x0.point = *center + v;
     box.x0.normal = -v;
-    box.x1.point = *centre - v;
+    box.x1.point = *center - v;
     box.x1.normal = v;
     v = Vec3f(axes[1].x, axes[1].y, axes[1].z);
-    box.y0.point = *centre + v;
+    box.y0.point = *center + v;
     box.y0.normal = -v;
-    box.y1.point = *centre - v;
+    box.y1.point = *center - v;
     box.y1.normal = v;
     v = Vec3f(axes[2].x, axes[2].y, axes[2].z);
-    box.z0.point = *centre + v;
+    box.z0.point = *center + v;
     box.z0.normal = -v;
-    box.z1.point = *centre - v;
+    box.z1.point = *center - v;
     box.z1.normal = v;
     v = *point - box.x0.point;
     if (Dot(box.x0.normal, v) < 0.0f) return 0;
@@ -72,16 +63,16 @@ extern "C" int Particle__AddQuad(Particle* p, int options, S32* next, int hidden
     int first = *next;
     Vec3f* quad = &gParticleSystem.quadPos[first];
     U32* color = &gParticleSystem.quadColor[first >> 2];
-    Vec3f centre, normal;
-    Particle__ComputeQuad(p, &centre, quad, &normal, options);
+    Vec3f center, normal;
+    Particle__ComputeQuad(p, &center, quad, &normal, options);
     *color = *(U32*)p->color;
     if (gParticleSystem.fog) {
         Vec3f mid = (quad[0] + quad[2]) * 0.5f;
         const Mtx44& view = lbl_803D5FB8;
         float depth = -(view.m[0][2] * mid.x + view.m[1][2] * mid.y + view.m[2][2] * mid.z + view.m[3][2]);
-        if (depth > gParticleSystem.nearZ) {
-            if (depth >= gParticleSystem.farZ) return 0;
-            float fade = (depth - gParticleSystem.nearZ) * gParticleSystem.invDepth;
+        if (depth > gParticleSystem.fogStart) {
+            if (depth >= gParticleSystem.fogEnd) return 0;
+            float fade = (depth - gParticleSystem.fogStart) * gParticleSystem.invFogDepth;
             fade = 1.0f - fade * fade;
             U8* alpha = (U8*)color + 3;
             *alpha = (int)((float)*alpha * fade);
@@ -91,14 +82,6 @@ extern "C" int Particle__AddQuad(Particle* p, int options, S32* next, int hidden
     return 1;
 }
 
-// Sets d to v turned by the matrix. The second copy of the result, which is not used, is in the original.
-static inline Vec3f SetRotated(Vec3f& d, const Vec3f& v, const Mtx44& mtx)
-{
-    d.Set(v.x * mtx.m[0][0] + v.y * mtx.m[1][0] + v.z * mtx.m[2][0],
-          v.x * mtx.m[0][1] + v.y * mtx.m[1][1] + v.z * mtx.m[2][1],
-          v.x * mtx.m[0][2] + v.y * mtx.m[1][2] + v.z * mtx.m[2][2]);
-    return d;
-}
 // Mtx44::SetEulerZXY with the products inline, as this function has them.
 static inline void SetEuler(Mtx44& m, const Vec3f& angles)
 {
@@ -120,22 +103,22 @@ static inline float LengthXZ(const Vec3f& v) { return sqrtf(X(v) * X(v) + Z(v) *
 static inline float HeadingX(const Vec3f& v) { return Atan2N(-Z(v), X(v)); }
 static inline float PitchX(const Vec3f& v) { return Atan2N(Y(v), LengthXZ(v)); }
 
-// The centre and the four corners of the quad of a particle. With 0x800 in `options` also the normal of a quad that does
+// The center and the four corners of the quad of a particle. With kParticleDefNormal in `options` also the normal of a quad that does
 // not face the camera.
-extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* centre, Vec3f* quad, Vec3f* normal, int options)
+extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* center, Vec3f* quad, Vec3f* normal, int options)
 {
     Vec3f src[2];
     ParticleDef* def = p->def;
     Vec3f corner[2];
-    switch (def->flags & kQuadModeMask) {
+    switch (def->flags & kParticleDefFacingMask) {
     case 0:
-    case kQuadModeMask: {
+    case kParticleDefFacingMask: {
         src[0].Set(-X(p->size), Y(p->size), 0.0f);
         src[1].Set(X(p->size), Y(p->size), 0.0f);
-        if (p->flags & kParticleAlongVel) {
+        if (p->flags & kParticleAlongVelocity) {
             Mtx44 m(lbl_803D5FF8);
             Vec3f dir;
-            SetRotated(dir, p->vel, lbl_803D5FB8);
+            RotateTo(dir, p->vel, lbl_803D5FB8);
             float a = Atan2N(dir.y, dir.x);
             if (a != 0.0f) {
                 Mtx44 t;
@@ -157,11 +140,11 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* centre, Vec3f* quad, V
         }
         break;
     }
-    case kQuadFree: {
+    case kParticleDefFaceFree: {
         Mtx44 m;
         src[0].Set(-X(p->size), 0.0f, -Y(p->size));
         src[1].Set(X(p->size), 0.0f, -Y(p->size));
-        if (p->flags & kParticleAlongVel) {
+        if (p->flags & kParticleAlongVelocity) {
             if (X(p->vel) == 0.0f && Y(p->vel) == 0.0f && Z(p->vel) == 0.0f) {
                 m.SetIdentity();
             } else {
@@ -174,7 +157,7 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* centre, Vec3f* quad, V
                     m.Mul(turn, m);
                 }
                 Vec3f dir;
-                SetRotated(dir, p->vel, lbl_803D5FB8);
+                RotateTo(dir, p->vel, lbl_803D5FB8);
                 if (dir.z < 0.0f) dir.z = -dir.z;
                 float a = Atan2N(dir.x, dir.z);
                 Mtx44 t;
@@ -195,14 +178,14 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* centre, Vec3f* quad, V
             m.SetIdentity();
         }
         Matrix__RotateVectors(&m.m[0][0], src, corner, 2);
-        if (options & 0x800) *normal = m.Transform(lbl_803D6148);
+        if (options & kParticleDefNormal) *normal = m.Transform(lbl_803D6148);
         break;
     }
-    case kQuadFlat: {
+    case kParticleDefFaceUp: {
         Mtx44 m;
         src[0].Set(-X(p->size), 0.0f, -Y(p->size));
         src[1].Set(X(p->size), 0.0f, -Y(p->size));
-        if (p->flags & kParticleAlongVel) {
+        if (p->flags & kParticleAlongVelocity) {
             if (X(p->vel) == 0.0f && Y(p->vel) == 0.0f && Z(p->vel) == 0.0f) {
                 m.SetRotY(p->rot.y);
             } else {
@@ -214,20 +197,20 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* centre, Vec3f* quad, V
                 turn.SetRotZ(a);
                 m.Mul(turn, m);
             }
-        } else if (p->flags & (kParticleYaw | kParticleSpins)) {
+        } else if (p->flags & (kParticleKeepsYaw | kParticleSpins)) {
             m.SetRotY(p->rot.y);
         } else {
             m.SetIdentity();
         }
         Matrix__RotateVectors(&m.m[0][0], src, corner, 2);
-        if (options & 0x800) *normal = m.Transform(lbl_803D6148);
+        if (options & kParticleDefNormal) *normal = m.Transform(lbl_803D6148);
         break;
     }
     }
     Vec3f* pos;
     if (p->orbitRadius == 0.0f) pos = &p->pos;
     else pos = Particle__GetOrbitPosition(p);
-    *centre = *pos;
+    *center = *pos;
     quad[0] = *pos;
     quad[1] = *pos;
     quad[2] = *pos;
@@ -239,7 +222,7 @@ extern "C" void Particle__ComputeQuad(Particle* p, Vec3f* centre, Vec3f* quad, V
 }
 
 // Writes the vertices of the current buffers from the data cache to memory, where the GPU reads them.
-extern "C" int ParticleMgr__FlushVertexBuffers()
+extern "C" void ParticleMgr__FlushVertexBuffers()
 {
     if (gParticleSystem.quadPos) {
         DCFlushRangeNoSync((void*)((U32)gParticleSystem.quadPos & ~31), kQuadPosSize + 32);
@@ -284,7 +267,7 @@ static inline char* FrameAlloc(FrameMemory* memory, unsigned n)
 }
 
 // Starts new vertex buffers for up to 200 quads: positions, one colour for each quad, and the shared texture coordinates.
-extern "C" int ParticleMgr__BeginVertexBuffers(S32* next)
+extern "C" void ParticleMgr__BeginVertexBuffers(S32* next)
 {
     if (lbl_80406024 == 0) {
         Vec2f* corner = lbl_803D578C;

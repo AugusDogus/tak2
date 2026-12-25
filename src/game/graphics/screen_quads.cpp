@@ -19,9 +19,6 @@ struct SpriteDef {
 };
 SIZE_CHECK(SpriteDef, 0x10);
 
-// QuadColor by components.
-struct QuadColorBytes { Color c[4]; };
-
 enum { kKeepValue = 0xffff };   // for the group and the priority in EffectHandle__Update
 
 extern "C" {
@@ -60,9 +57,9 @@ extern "C" void EffectHandle__InitializeSystem(int count)
     IntrusiveList__Init(&lbl_803D6F84.used, 0, 4);
     for (EffectHandle* q = (EffectHandle*)lbl_803D6F84.free.head; q; q = q->next) q->id = 0;
     // Two buffers of four vertices for each quad
-    lbl_803D6F84.vertexPos = (char*)MemAlloc(lbl_803D6F84.count * (2 * 4 * sizeof(Vec3f)), 8);
-    lbl_803D6F84.vertexTexCoord = (char*)MemAlloc(lbl_803D6F84.count * (2 * 4 * sizeof(Vec2f)), 8);
-    lbl_803D6F84.vertexColor = (char*)MemAlloc(lbl_803D6F84.count * (2 * 4 * sizeof(Color)), 8);
+    lbl_803D6F84.vertexPos = (Vec3f*)MemAlloc(lbl_803D6F84.count * (2 * 4 * sizeof(Vec3f)), 8);
+    lbl_803D6F84.vertexTexCoord = (Vec2f*)MemAlloc(lbl_803D6F84.count * (2 * 4 * sizeof(Vec2f)), 8);
+    lbl_803D6F84.vertexColor = (Color*)MemAlloc(lbl_803D6F84.count * (2 * 4 * sizeof(Color)), 8);
     for (int i = 39; i >= 0; i--) lbl_803D6F84.unk_50[i] = 0;
     lbl_803D6F84.unk_F0 = 0;
 }
@@ -108,10 +105,10 @@ static inline unsigned ScaleColor(unsigned c, unsigned alpha)
 }
 
 // Typed views of the vertex arrays. Macros, because the arrays are read again for each vertex.
-#define VERTEX_POS ((Vec3f*)lbl_803D6F84.vertexPos)
-#define VERTEX_TEXCOORD ((Vec2f*)lbl_803D6F84.vertexTexCoord)
-#define VERTEX_COLOR ((Color*)lbl_803D6F84.vertexColor)
-#define OWN_COLOR(q, i) (((QuadColorBytes*)&(q)->ownColors)->c[i])
+#define VERTEX_POS (lbl_803D6F84.vertexPos)
+#define VERTEX_TEXCOORD (lbl_803D6F84.vertexTexCoord)
+#define VERTEX_COLOR (lbl_803D6F84.vertexColor)
+#define OWN_COLOR(q, i) ((q)->ownColors.rgba[i])
 
 // Draws the visible quads in the order of their priority. Quads that share texture and blend mode are drawn together,
 // up to the first one that differs in these and in the priority.

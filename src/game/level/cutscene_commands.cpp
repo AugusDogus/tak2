@@ -665,8 +665,8 @@ int CutsceneCommand__ReadDistortion(CutsceneCommand* self)
     self->waves[0] = new DistortionWave(DistortionWave::kSmoothTable, 0.6667f, 0.1f);
     self->waves[1] = new DistortionWave(DistortionWave::kSmoothTable, 2.0f, 0.1f);
     ScreenRipples__Start(20, 15, 0, 0.0f);
-    ScreenRipples__Add(0, 0.5f, 0.5f, 0.0f, 0.5f, 0.0f, 0, 0.0f, 0.0f, 1, 0, self->waves[0]);
-    ScreenRipples__Add(1, 0.5f, 0.5f, 0.0f, 0.5f, 0.0f, 0, 0.0f, 0.0f, 1, 0, self->waves[1]);
+    ScreenRipples__Add(0, 0.5f, 0.5f, 0.0f, 0.5f, 0.0f, 0, 0.0f, 0.0f, 1, 0, (WaterSignal*)self->waves[0]);
+    ScreenRipples__Add(1, 0.5f, 0.5f, 0.0f, 0.5f, 0.0f, 0, 0.0f, 0.0f, 1, 0, (WaterSignal*)self->waves[1]);
     return ReadNextTime(self);
 }
 

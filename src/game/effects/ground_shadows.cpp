@@ -1,83 +1,12 @@
 // The projected ground shadows (gShadows): models that lie on the ground below an actor, turned to the slope, and fade with the
 // height of the actor and the distance of the camera.
-#define OWNS_802E4EA4
 #include "game/functions.h"
+#include "game/effect.h"
 #include "game/lodbounds.h"
 #include "game/query.h"
 
-// Model of a shadow, "miscobj\shadow" or "miscobj\sqarshad".
-struct GroundShadowModel : ModelRef {
-    GP(GroundShadowModel) prev;     // 0x08
-    GP(GroundShadowModel) next;
-};
-SIZE_CHECK(GroundShadowModel, 0x10);
-
-// GroundShadow::mode
-enum {
-    kShadowFollows = 0,
-    kShadowPlaceOnce = 1,           // stays where the next update puts it
-    kShadowPlaced = 2
-};
-
-struct GroundShadow : Instance {
-    typedef void (*UpdateFunc)(GroundShadow* self, float distSq);
-
-    InstanceInfo ownInfo;           // 0xB0
-    GP(GroundShadowModel) source;   // 0xF0
-    S32 hidden;                     // 0xF4
-    F32 lift;                       // 0xF8, above the ground
-    Vec3f scale;                    // 0xFC
-    const Vec3f* pos;               // 0x108, of the owner
-    const Mtx33* rot;               // 0x10C
-    S32 hasOffset;                  // 0x110
-    Vec3f offset;                   // 0x114, in the space of the owner
-    F32 strength;                   // 0x120
-    F32 heightFade;                 // 0x124, the last value is kept for a placed shadow
-    const F32* ownerAlpha;          // 0x128, may be 0
-    F32 fade, fadeRate, fadeTarget; // 0x12C
-    S32 mode;                       // 0x138
-    Vec3f up;                       // 0x13C, normal of the ground
-    S32 framesLeft;                 // 0x148, without ground until it is hidden
-    F32 viewDistSq;                 // 0x14C, 0 for any distance
-    F32 heightFadeStart;            // 0x150
-    F32 heightFadeScale;            // 0x154, 1 / length of the fade
-    F32 distFadeStart;              // 0x158
-    F32 distFadeScale;              // 0x15C
-    F32 rayHeight;                  // 0x160, the ground is searched from this height above the owner
-    S32 onActors;                   // 0x164, falls on actors too
-    IgnoreList* ignored;            // 0x168
-    UpdateFunc update;              // 0x16C
-    GP(GroundShadow) prev;          // 0x170
-    GP(GroundShadow) next;
-};
-SIZE_CHECK(GroundShadow, 0x178);
-OFFSET_CHECK(GroundShadow, scale, 0xFC);
-OFFSET_CHECK(GroundShadow, ownerAlpha, 0x128);
-OFFSET_CHECK(GroundShadow, up, 0x13C);
-OFFSET_CHECK(GroundShadow, rayHeight, 0x160);
-
-struct GroundShadowMgr {
-    List<GroundShadowModel> models;
-    List<GroundShadow> shadows;     // 0x10
-
-    GroundShadowMgr();
-    ~GroundShadowMgr();
-};
-SIZE_CHECK(GroundShadowMgr, 0x20);
-
 extern "C" {
 extern const F32 kLowest asm("kFloatMin");      // the code needs it const, math/geom.h has it as a variable
-void Render__DestroyAllObjects(GroundShadowMgr* self);
-int Render__IsShadowHidden(GroundShadowMgr* self, GroundShadow* shadow);
-GroundShadow* Render__AllocShadow(GroundShadowMgr* self, GroundShadowModel* model, const Vec3f* pos, const Mtx33* rot, float fadeStart,
-    const F32* ownerAlpha, float fadeEnd, int onActors, float viewDistance, IgnoreList* ignored, float rayHeight, float lift);
-void Render__DestroyShadow(GroundShadowMgr* self, GroundShadow* shadow);
-void GroundShadow__SetHiddenFlag(GroundShadow* shadow);
-void GroundShadow__ClearHiddenFlag(GroundShadow* shadow);
-int Render__IsShadowInView(GroundShadowMgr* self, const Mtx44* view, GroundShadow* shadow, F32* distSq);
-void GroundShadow__UpdateFixed(GroundShadow* shadow, float distSq);
-void GroundShadow__UpdateTurning(GroundShadow* shadow, float distSq);
-
 }
 
 static inline float Max3(float a, float b, float c) { return Max(a, Max(b, c)); }
