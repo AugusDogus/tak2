@@ -32,7 +32,7 @@ import struct
 import sys
 from typing import Dict, List, Tuple
 
-R_PPC_ADDR16_LO, R_PPC_ADDR16_HA = 4, 6
+R_PPC_ADDR32, R_PPC_ADDR16_LO, R_PPC_ADDR16_HA = 1, 4, 6
 R_PPC_EMB_SDA21 = 109
 SHT_SYMTAB = 2
 SHT_RELA = 4
@@ -225,12 +225,22 @@ def borrow_literals(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: Do
     # (relocation table, offset in it, relocation type, place, offset of the literal)
     uses: List[Tuple[int, int, int, int, int]] = []
     fields: Dict[Tuple[int, int], set] = {}
+    # Pointers inside the literals: (place, target symbol or "" for another literal, value)
+    pointers: List[Tuple[int, str, int]] = []
     for index, hdr in enumerate(elf.sections):
         if hdr[1] != SHT_RELA:
             continue
         for off in range(0, len(elf.contents[index]), 12):
             place, info, addend = struct.unpack_from(">IIi", elf.contents[index], off)
-            value, shndx = struct.unpack_from(">4xI4x2xH", symtab, (info >> 8) * 16)
+            st_name, value, shndx = struct.unpack_from(">II4x2xH", symtab, (info >> 8) * 16)
+            if hdr[7] == rodata:
+                if info & 0xFF != R_PPC_ADDR32:
+                    fail(f"a literal contains relocation type {info & 0xFF}")
+                name = strtab[st_name : strtab.index(b"\0", st_name)].decode()
+                if shndx != rodata and name not in symbols:
+                    fail(f"a literal points to {name}, which is not in symbols.txt")
+                pointers.append((place, "" if shndx == rodata else name, value + addend if shndx == rodata else addend))
+                continue
             if shndx != rodata:
                 continue
             kind, literal = info & 0xFF, value + addend
@@ -246,9 +256,30 @@ def borrow_literals(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: Do
         if len(high) != 1 or len(low) != 1:
             fail(f"retail does not load the literal at .rodata+{literal:#x} from one address")
         addresses[literal] = (struct.unpack(">H", high.pop())[0] << 16) + struct.unpack(">h", low.pop())[0]
-    ends = [*list(addresses)[1:], len(elf.contents[rodata])]
-    for (literal, address), end in zip(addresses.items(), ends):
-        ours = elf.contents[rodata][literal:end]
+
+    # Follow pointers inside located literals; they may lead to literals no code loads.
+    contents = bytearray(elf.contents[rodata])
+    pending = sorted(pointers)
+    while pending:
+        remaining = []
+        for place, name, value in pending:
+            known = [literal for literal in addresses if literal <= place]
+            if not known:
+                remaining.append((place, name, value))
+                continue
+            found = struct.unpack(">I", retail.read(addresses[max(known)] + place - max(known), 4))[0]
+            if name and found != symbols[name][1] + value:
+                fail(f"a literal points to {name}+{value:#x}, but retail has {found:#x}")
+            if not name and addresses.setdefault(value, found) != found:
+                fail(f"the literal at .rodata+{value:#x} is at two retail addresses")
+            struct.pack_into(">I", contents, place, found)
+        if len(remaining) == len(pending):
+            fail("a literal contains a pointer but nothing loads that literal")
+        pending = remaining
+
+    ordered = sorted(addresses)
+    for literal, end in zip(ordered, [*ordered[1:], len(contents)]):
+        address, ours = addresses[literal], contents[literal:end]
         # Trailing zeros may be padding that retail does not have here.
         size = max(len(ours.rstrip(b"\0")), min(len(ours), 4 if not any(ours) else 0))
         if retail.read(address, size) != ours[:size]:
@@ -266,10 +297,13 @@ def borrow_literals(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: Do
             symtab += struct.pack(">IIIBBH", len(strtab), 0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0)
             strtab += name.encode() + b"\0"
         struct.pack_into(">IIi", tables[table], off, place, (indices[name] << 8) | kind, addresses[literal] - address)
-    for table, contents in tables.items():
-        elf.contents[table] = bytes(contents)
+    for table, relocations in tables.items():
+        elf.contents[table] = bytes(relocations)
     elf.contents[symtab_index], elf.contents[strtab_index] = bytes(symtab), bytes(strtab)
     elf.contents[rodata] = b""
+    for index, hdr in enumerate(elf.sections):
+        if hdr[1] == SHT_RELA and hdr[7] == rodata:
+            elf.contents[index] = b""
     elf.sections[rodata][8] = 1  # an empty section must not align its neighbours
     return elf.write()
 
