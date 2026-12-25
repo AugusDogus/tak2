@@ -3793,7 +3793,7 @@ address	name	origin	evidence
 8017AD04	AvatarThroneState__Step	descriptive	that member
 8017AFB4	AvatarThroneState__GetOff	descriptive	handler of input 0: releases the throne, throws the avatar off, clears the mount
 8017B34C	AvatarThroneState__GetIgnoredInterface	descriptive	slot 19
-8017B384	AvatarThroneState__ComputeUnkF8	descriptive	method of the lazy value unk_F8, only marks it valid
+8017B384	AvatarThroneState__ComputeThroneValue	descriptive	method of the lazy value throneValue, only marks it valid
 8017B390	AvatarThroneState__HandleEvent	descriptive	that member
 8017B40C	AvatarArenaUpdraft__ctor	descriptive	constructor; the other functions of the class are called AvatarArenaUpdraft__
 8017B558	AvatarArenaUpdraft__IgnoreInput	descriptive	empty handler bound to inputs 0 and 1

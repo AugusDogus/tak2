@@ -4574,7 +4574,6 @@ void AvatarThroneState__End(AvatarThroneState* self);
 void AvatarThroneState__Step(AvatarThroneState* self, float dt);
 void AvatarThroneState__GetOff(AvatarThroneState* self);
 ActorInterface* AvatarThroneState__GetIgnoredInterface(AvatarThroneState* self);
-void AvatarThroneState__ComputeUnkF8(AvatarThroneState* self);
 void AvatarThroneState__HandleEvent(AvatarThroneState* self, int id, void* data, CActor* sender);
 AvatarArenaUpdraft* AvatarArenaUpdraft__ctor(AvatarArenaUpdraft* self, CAvatar* avatar, AvatarModeUpdraft* mode);
 void AvatarArenaUpdraft__IgnoreInput();
@@ -10281,5 +10280,6 @@ void AvatarBoardState__OnInit();
 void AvatarBoardState__UnusedSlot();
 void AvatarBoardState__OnBegin();
 int AvatarRoamGoTo__IsGoingToGoal(AvatarRoamGoTo* self);
+void AvatarThroneState__ComputeThroneValue(AvatarThroneState* self);
 }
 #endif

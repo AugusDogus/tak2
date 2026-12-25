@@ -345,7 +345,7 @@ void AvatarModeRoam__AdjustGrippyTurn(AvatarModeRoam* self, F32* timeConstant, F
             share = 1.0f - angle * 0.7f;
         }
         self->goalSpeed = self->stepGoalSpeed * share;
-        self->unk_28D0 = 0;
+        self->goalSpeedKept = 0;
     } else {
         *timeConstant = *timeConstant * 0.9f;
         *damping = *damping * 0.9f;

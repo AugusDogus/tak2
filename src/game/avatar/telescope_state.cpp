@@ -18,16 +18,12 @@ extern Vec3f kUpVector;                              // up vector of the camera
 
 static U32 white = 0xFFFFFFFF;
 
-// Rows, by the keys of the default mapping, and a column of AvatarInputMap::handlers.
-enum { INPUT_B = 0, INPUT_A = 4, INPUT_X = 5 };
-enum { INPUT_PRESSED = 0 };
-
 // B, A and X leave the telescope, the stick turns it.
 static inline void BindInputs(AvatarInputMap& inputs, Functor* leave, StickFunctor* turn)
 {
-    inputs.handlers[INPUT_B][INPUT_PRESSED] = leave;
-    inputs.handlers[INPUT_A][INPUT_PRESSED] = leave;
-    inputs.handlers[INPUT_X][INPUT_PRESSED] = leave;
+    inputs.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = leave;
+    inputs.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = leave;
+    inputs.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = leave;
     inputs.stick = turn;
 }
 

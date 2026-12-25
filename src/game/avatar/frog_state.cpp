@@ -95,14 +95,14 @@ void AvatarRoamFrog::OnJumpPressed()
     if (onGround) {
         CAvatar__StartAnimation(avatar, ANIM_JUMP, 0, 0, 0, 1);
         canDoubleJump = 1;
-        unk_1FC = steep;
+        doubleJumped = steep;
         mode->doubleJumping = steep;
         return;
     }
     if (!canDoubleJump) return;
     if (avatar->vel.y <= 0.0f) return;
     CAvatar__StartAnimation(avatar, ANIM_JUMP, 1, 0, 0, 1);
-    unk_1FC = 1;
+    doubleJumped = 1;
     mode->doubleJumping = 1;
     canDoubleJump = onGround;
 }
@@ -173,7 +173,7 @@ void AvatarRoamFrog::Begin()
     tonguePhase = TONGUE_IDLE;
     tongue = 0;
     jawBone = CActor__GetBoneIdByName(avatar, "jaw");
-    unk_1FC = 0;
+    doubleJumped = 0;
     canDoubleJump = 0;
 }
 

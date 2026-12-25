@@ -136,7 +136,7 @@ extern "C" void AvatarBoardState__Reset(AvatarBoardState* self)
     self->slopePitch = 0.0f;
     self->slopeRoll = 0.0f;
     self->airGravityScale = one;
-    self->unk_9B8 = one;
+    self->slopeGravityScale = one;
     self->yawRate = 0.0f;
     self->airTilt = 0.0f;
     self->liftDistance = 0.1f;

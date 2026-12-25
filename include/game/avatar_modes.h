@@ -1126,7 +1126,7 @@ public:
     char unk_218[0x4];
     S32 throwing;                       // 0x21C, an acorn
     GP(CActor) acornPile;               // 0x220
-    S32 savedWeapon;                    // 0x224, CAvatar::unk_6374 during the throw
+    S32 savedWeapon;                    // 0x224, CAvatar::heldWeapon during the throw
     Vec3f acornTarget;                  // 0x228
 
     AvatarRoamSquirrel(CAvatar* avatar, AvatarModeRoam* mode); // 0x80160770
@@ -1356,7 +1356,7 @@ public:
     F32 moveSpeed;                      // 0x1F0, of the avatar on the tongue
     F32 turn;                           // 0x1F4
     S32 canDoubleJump;                  // 0x1F8
-    S32 unk_1FC;
+    S32 doubleJumped;                   // 0x1FC, never read
 
     AvatarRoamFrog(CAvatar* avatar, AvatarModeRoam* mode); // 0x8015E044
     virtual void Init();                                                    // slot 0, 0x8015E160
@@ -1393,7 +1393,7 @@ public:
     S32 catching;                       // 0x164
     F32 catchTime;                      // 0x168, seconds left
     S32 holding;                        // 0x16C, a fireball
-    S32 savedWeapon;                    // 0x170, CAvatar::unk_6374, not put back
+    S32 savedWeapon;                    // 0x170, CAvatar::heldWeapon, not put back
     GP(char) fireEmitter;               // 0x174, id of an Emitter
     Vec3f firePos;                      // 0x178, of the fireball
     S32 savedCameraMode;                // 0x184
@@ -1722,7 +1722,7 @@ public:
     F32 moveYaw;                        // 0x27FC, heading of the movement, see AvatarSpeedMode
     F32 fallDrag;                       // 0x2800
     F32 timeInAir;                      // 0x2804
-    S32 unk_2808;
+    S32 dampSideways;                   // 0x2808, only a tenth of the force moves the avatar sideways; never set
     S32 doubleJumping;                  // 0x280C, the second jump in the air
     S32 midAirDashing;                  // 0x2810
     F32 midAirDashTime;                 // 0x2814, seconds left
@@ -1756,7 +1756,7 @@ public:
     S32 leftGround;                     // 0x28C4, in this frame
     S32 jumpStarted;                    // 0x28C8, a jump or a dash, in this frame
     S32 jumpTurnDue;                    // 0x28CC, the first step turns the velocity to goalYaw
-    S32 unk_28D0;
+    S32 goalSpeedKept;                  // 0x28D0, 0 once a turn lowered goalSpeed in this step; never read
     S32 trackFeet;                      // 0x28D4, use footLift
     F32 footLift;                       // 0x28D8, height of the feet above the bottom of the body, from the animation
     F32 footLiftChange;                 // 0x28DC
@@ -2388,8 +2388,8 @@ SIZE_CHECK(AvatarCannonState, 0x128);
 // Riding on a throne, which takes the velocity and heading from the creature.
 class AvatarThroneState : public AvatarMountState {
 public:
-    S32 unk_F4;                         // 0xF4, 1, the value of unk_F8
-    LazyValue<AvatarThroneState, S32> unk_F8;
+    S32 firstThroneValue;               // 0xF4, 1, given to throneValue
+    LazyValue<AvatarThroneState, S32> throneValue; // 0xF8, CAvatar::throneValue
     F32 savedCameraDistance;            // 0x110
     FunctorA<AvatarThroneState> onGetOff; // 0x114
     char unk_124[0x4];
@@ -2404,7 +2404,7 @@ public:
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8017B390
 
     void GetOff();
-    void ComputeUnkF8();
+    void ComputeThroneValue();
 };
 SIZE_CHECK(AvatarThroneState, 0x128);
 
@@ -2861,7 +2861,7 @@ public:
     S32 hasBeenGrounded;                // 0x93C
     S32 pathCameraSeen;                 // 0x940
     S32 frozen;                         // 0x944, the avatar is not moved
-    S32 unk_948;
+    S32 skipMove;                       // 0x948, ends the step before the board moves; always 0
     F32 unk_94C;
     F32 unk_950;
     S32 grounded;                       // 0x954
@@ -2882,7 +2882,7 @@ public:
     F32 airGravityScale;                // 0x9AC
     F32 unk_9B0;
     F32 airTilt;                        // 0x9B4, degrees since the board left the ground
-    F32 unk_9B8;
+    F32 slopeGravityScale;              // 0x9B8, on slopes in the directions of slopeFlags
     F32 unk_9BC;
     F32 unk_9C0;
     F32 gravity;                        // 0x9C4

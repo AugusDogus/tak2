@@ -11,7 +11,7 @@
 
 // The avatar stands sideways on the board: velocity.x is the speed along the board, velocity.z the speed across it.
 
-// AvatarBoardState::slopeFlags: directions in which the slope pulls with unk_9B8 times the gravity.
+// AvatarBoardState::slopeFlags: directions in which the slope pulls with slopeGravityScale times the gravity.
 enum {
     SLOPE_ALONG_BOARD = 1,
     SLOPE_ACROSS_BOARD = 2
@@ -20,7 +20,7 @@ enum {
 // Saved state of the ride. The data of the trick tracker follows it.
 struct BoardSave {
     S32 frozen;
-    S32 unk_948;
+    S32 skipMove;
     F32 unk_94C;
     F32 unk_950;
     S32 grounded;                       // 0x10
@@ -96,14 +96,14 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
         if (self->maxSpeed < 0.5f) self->maxSpeed = 0.5f;
     }
     float gravity = self->gravity;
-    if (self->velocity.x > 0.0f && (self->slopeFlags & SLOPE_ALONG_BOARD)) gravity *= self->unk_9B8;
+    if (self->velocity.x > 0.0f && (self->slopeFlags & SLOPE_ALONG_BOARD)) gravity *= self->slopeGravityScale;
     float pull = dt * sinf(self->slopePitch * kDegToRad) * -gravity * (1.0f / 150.0f);
     float gain = pull * self->slope;
     if (Abs(self->slopePitch) > 8.0f || Abs(self->velocity.x) > 5.0f) self->velocity.x += gain;
     if (self->slipping) {
         if (Abs(self->slopeRoll) > 8.0f) {
             gravity = self->gravity;
-            if (Z(self->velocity) > 0.0f && (self->slopeFlags & SLOPE_ACROSS_BOARD)) gravity *= self->unk_9B8;
+            if (Z(self->velocity) > 0.0f && (self->slopeFlags & SLOPE_ACROSS_BOARD)) gravity *= self->slopeGravityScale;
             float speed = Z(self->velocity);
             float pull = dt * sinf(self->slopeRoll * kDegToRad) * -gravity * (1.0f / 150.0f);
             SetZ(self->velocity, speed + pull * self->slope);
@@ -377,7 +377,7 @@ int AvatarBoardState::Save(void* data, int save)
     BoardSave* s = (BoardSave*)data;
     int size = GetSaveSize();
 #define FIELDS(X) \
-    X(frozen) X(unk_948) X(unk_94C) X(unk_950) X(grounded) X(wasGrounded) X(slopeFlags) X(steer) X(yawRate) X(unk_9A4) \
+    X(frozen) X(skipMove) X(unk_94C) X(unk_950) X(grounded) X(wasGrounded) X(slopeFlags) X(steer) X(yawRate) X(unk_9A4) \
     X(airTilt) X(pitch) X(roll) X(railTime) X(railPosition) X(airTime) X(canFlip) X(flipped) X(boostTime) X(adrenaline) \
     X(boostStrength) X(feathers) X(maxLean) X(bodyLean) X(modelAngles) X(velocity) X(totalAirTime)
     if (save) {

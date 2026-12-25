@@ -27,8 +27,6 @@ enum {
     HINT_ACORNS = 45                        // "Press @ to perform acorn frenzy"
 };
 
-// Rows, by the keys of the default mapping, and columns of AvatarInputMap::handlers.
-
 enum { USES_ACORNS = 2 };                   // CAvatar::heldWeapon, the weapon in use
 
 // What the squirrel form writes to a saved game.
@@ -379,7 +377,7 @@ void AvatarRoamSquirrel::End()
     }
 }
 
-// The stick: at most SquirrelMaxFlapSpeed in the air while unk_1F8 is set, else SquirrelMaxGlideSpeed. Ignored during a throw.
+// The stick: at most SquirrelMaxFlapSpeed in the air while the squirrel glides, else SquirrelMaxGlideSpeed. Ignored during a throw.
 void AvatarRoamSquirrel::OnStick(float x, float y)
 {
     if (throwing) return;

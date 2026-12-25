@@ -202,7 +202,7 @@ public:
     GP(LazyValueBase) riverDistance;    // 0x3F4, F32
     GP(LazyValueBase) squirrelMeter;    // 0x3F8, F32
     GP(LazyValueBase) chickenMeter;     // 0x3FC, F32
-    GP(LazyValueBase) unk_400;
+    GP(LazyValueBase) throneValue;      // 0x400, S32, 1 from the throne state; no code asks for it
     GP(LazyValueBase) waterFlow;        // 0x404, Vec3f
     GP(AvatarState) state;              // 0x408, the state that runs
     GP(AvatarMode) modes[12];           // 0x40C, by AvatarModeId

@@ -53,7 +53,7 @@ struct SheepRecord {
     S32 unk_C;
 };
 
-// Rows, by the keys of the default mapping, and a column of AvatarInputMap::handlers.
+// Row of AvatarInputMap::handlers without a name in AvatarInputId.
 enum { INPUT_11 = 11 };
 
 // Animations of the avatar with a sheep.

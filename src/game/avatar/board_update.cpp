@@ -255,9 +255,9 @@ void AvatarBoardState::Think()
         AvatarTrickTracker__HideTexts(&tracker, 1);
     }
     if (avatar->input) {
-        unk_948 = 0;
+        skipMove = 0;
     } else {
-        unk_948 = 0;
+        skipMove = 0;
         unk_94C = 0.0f;
         unk_950 = 0.0f;
     }
@@ -394,7 +394,7 @@ void AvatarBoardState::Step(F32 dt)
     }
     ClearStepValue(&tracker);
     ts_Actor* ts = avatar->ts;
-    if (unk_948) return;
+    if (skipMove) return;
     AvatarBoardState__ProbeGroundPoints(this);
     if (gBoardDebug == 0 && frozen == 0) {
         // Leaning into a turn raises the limit of the lean, up to 180 degrees.

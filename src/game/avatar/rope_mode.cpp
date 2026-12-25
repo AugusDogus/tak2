@@ -47,8 +47,7 @@ enum {
     ANIM_ROPE_SWING_END = 0xC07
 };
 
-// Rows, by the keys of the default mapping, and columns of AvatarInputMap::handlers.
-
+// Hints by number.
 enum { HINT_SWING_ROPE = 10, HINT_CLIMB_ROPE = 11 };
 
 // Event numbers without a name in game/events.h.

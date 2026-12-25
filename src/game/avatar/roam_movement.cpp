@@ -207,7 +207,7 @@ void AvatarModeRoam__BeginStep(AvatarModeRoam* self)
 {
     self->wasOnGround = self->onGround;
     self->oldGroundPos = self->groundPos;
-    self->unk_28D0 = 1;
+    self->goalSpeedKept = 1;
     self->oldGround = self->ground;
     self->oldHeightAboveGround = self->heightAboveGround;
     if ((S16)ts_GetCurrentScript((ts_Actor*)self->avatar->ts, 0) == AVATAR_ANIM_SWING) {
@@ -381,7 +381,7 @@ void AvatarModeRoam__StepOnGround(AvatarModeRoam* self, F32 dt, Vec3f* normal, V
     else force.y = force.y - self->avatar->tuning.Gravity;
     force *= dt * 0.5f;
     Vec3f vel = force + self->avatar->stepVel;
-    if (self->unk_2808) {
+    if (self->dampSideways) {
         force.x *= 0.1f;
         force.z *= 0.1f;
     }
@@ -717,7 +717,7 @@ extern "C" void AvatarModeRoam__Step(AvatarModeRoam* self, F32 dt)
     Vec3f pos, move, normal, groundVel;
     F32 yaw, turnRate, groundTurnRate;
     int standing = AvatarModeRoam__FollowGround(self, &pos, &move, &normal, &yaw, &turnRate, &groundVel, &groundTurnRate);
-    self->unk_2808 = 0;
+    self->dampSideways = 0;
     float turn = WrapPi(self->goalYaw - yaw);
     if (!self->onGround) self->timeInAir += dt;
     else self->timeInAir = 0.0f;

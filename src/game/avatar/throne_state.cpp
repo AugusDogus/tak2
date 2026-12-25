@@ -18,8 +18,6 @@ enum {
     ANIM_RIDE_THRONE = 0x2E00
 };
 
-// A row and a column of AvatarInputMap::handlers.
-
 static inline CNutcracker* Throne(AvatarThroneState* self) { return (CNutcracker*)(CActor*)self->mode->mount; }
 
 AvatarThroneState::AvatarThroneState(CAvatar* avatar, AvatarModeMount* mode)
@@ -30,10 +28,10 @@ AvatarThroneState::AvatarThroneState(CAvatar* avatar, AvatarModeMount* mode)
 // The B button lets the avatar get off.
 void AvatarThroneState::Init()
 {
-    unk_F4 = 1;
-    unk_F8.Init(this, &AvatarThroneState::ComputeUnkF8);
-    avatar->unk_400 = &unk_F8;
-    avatar->unk_400->Set(&unk_F4);
+    firstThroneValue = 1;
+    throneValue.Init(this, &AvatarThroneState::ComputeThroneValue);
+    avatar->throneValue = &throneValue;
+    avatar->throneValue->Set(&firstThroneValue);
     inputs.handlers[INPUT_B][INPUT_PRESSED] = &onGetOff;
 }
 
@@ -132,8 +130,8 @@ void AvatarThroneState::GetOff()
 // What the avatar does not collide with: its throne.
 ActorInterface* AvatarThroneState::GetIgnoredInterface() { return CAvatar__GetMount(mode); }
 
-// The method of unk_F8: the value stays as it was set.
-void AvatarThroneState::ComputeUnkF8() { unk_F8.valid = 1; }
+// The method of throneValue: the value stays as it was set.
+void AvatarThroneState::ComputeThroneValue() { throneValue.valid = 1; }
 
 void AvatarThroneState::HandleEvent(int id, void* data, CActor* sender)
 {
