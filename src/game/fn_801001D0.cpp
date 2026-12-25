@@ -1,38 +1,47 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" {
-void fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, void* out);   // look-at; in a1=3 a2=3 a3=3
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-// Camera fixed to the target's frame: eye = target position + local offset (c+0x14) in the target's frame; the
-// local rotation (c+0x20) is applied in that frame, and its forward and up rows give the look-at point and the up
-// vector for fn_8021428C.
-extern "C" void fn_801001D0(char* c, void* out)
-{
-    char* tgt = F(GP(char), c, 0x10);
-    PORT_TEMP(Vec3f, eye)(F(F32, tgt, 0x34), F(F32, tgt, 0x38), F(F32, tgt, 0x3c));
-    float M[9];
-    for (int i = 0; i < 9; i++)
-        M[i] = F(F32, tgt, 0x40 + i * 4);
-    float ox = F(F32, c, 0x14), oy = F(F32, c, 0x18), oz = F(F32, c, 0x1c);
-    float wx = oz * M[6] + (ox * M[0] + Mulf(oy, M[3]));
-    float wy = oz * M[7] + (ox * M[1] + Mulf(oy, M[4]));
-    float wz = oz * M[8] + (ox * M[2] + Mulf(oy, M[5]));
-    eye.x = eye.x + wx;
-    eye.y = eye.y + wy;
-    eye.z = eye.z + wz;
-    char* L = c + 0x20;
-    float N[9];
-    for (int n = 0; n < 9; n++) {
-        int i = n / 3, j = n % 3;
-        N[n] = M[i * 3 + 2] * F(F32, L, (6 + j) * 4) + (M[i * 3] * F(F32, L, j * 4) + Mulf(M[i * 3 + 1], F(F32, L, (3 + j) * 4)));
+extern "C" int fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, void* out);   // look-at; in a1=3 a2=3 a3=3
+struct Mat33 : Mtx33 {
+    Mat33() {}
+    Mat33& operator=(const Mat33& o) {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
     }
-    PORT_TEMP(Vec3f, at)(N[6] + eye.x, N[7] + eye.y, N[8] + eye.z);
-    PORT_TEMP(Vec3f, up)(N[3], N[4], N[5]);
+    Vec3f Up() const { return Vec3f(m[3], m[4], m[5]); }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+static inline Mat33 operator*(const Mat33& a, const Mat33& b)
+{
+    Mat33 r;
+    r.m[0] = a.m[0] * b.m[0] + a.m[1] * b.m[3] + a.m[2] * b.m[6];
+    r.m[1] = a.m[0] * b.m[1] + a.m[1] * b.m[4] + a.m[2] * b.m[7];
+    r.m[2] = a.m[0] * b.m[2] + a.m[1] * b.m[5] + a.m[2] * b.m[8];
+    r.m[3] = a.m[3] * b.m[0] + a.m[4] * b.m[3] + a.m[5] * b.m[6];
+    r.m[4] = a.m[3] * b.m[1] + a.m[4] * b.m[4] + a.m[5] * b.m[7];
+    r.m[5] = a.m[3] * b.m[2] + a.m[4] * b.m[5] + a.m[5] * b.m[8];
+    r.m[6] = a.m[6] * b.m[0] + a.m[7] * b.m[3] + a.m[8] * b.m[6];
+    r.m[7] = a.m[6] * b.m[1] + a.m[7] * b.m[4] + a.m[8] * b.m[7];
+    r.m[8] = a.m[6] * b.m[2] + a.m[7] * b.m[5] + a.m[8] * b.m[8];
+    return r;
+}
+struct Target { char pad[0x34]; Vec3f pos; Mat33 rot; };
+struct Cam { char pad[0x10]; GP(Target) target; Vec3f offset; Mat33 rot; };
+// Camera fixed to the target's frame: eye = target position + local offset in the target's frame; the local
+// rotation is applied in that frame, and its forward and up rows give the look-at point and the up vector.
+extern "C" void fn_801001D0(Cam* c, void* out)
+{
+    PORT_TEMP(Vec3f, eye)(c->target->pos);
+    Mat33 m = c->target->rot;
+    Vec3f v = c->offset;
+    v = v * m;
+    eye += v;
+    m = m * c->rot;
+    PORT_TEMP0(Vec3f, at);
+    at = m.Fwd();
+    at += eye;
+    PORT_TEMP0(Vec3f, up);
+    up = m.Up();
     fn_8021428C(&eye, &at, &up, out);
 }

@@ -1,155 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/vtab.h"
-#include "game/fcmp.h"
-struct Holder {
-    VS5(a)
-    virtual char* Owner();               // slot 5
-};
-struct BoneId { U8 id; U8 pad[3]; };
-extern "C" {
-extern GP(char) lbl_80404EDC;            // HUD / session
-extern U32 lbl_80405708;
-extern F32 lbl_803D527C;                 // game time
-extern char lbl_8035CC00[];              // hand bone name
-void fn_800B5820(char*, Vec3f*);         // in a2=3
-void fn_800B65C8(char*, int);            // set state
-void fn_800B6808(char*, int);            // set action
-void fn_800B6830(char*, char*);          // set +0x94c
-void fn_800B6838(char*, int);            // set +0x944
-int fn_800D5BC8(char*, float);
-void fn_801E8AE8(char*, float);
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
-int fn_8023B958(char*, const char*, BoneId*); // out a3=1
-void* fn_8023B9D0(char*, int);
-int fn_80250BD4(void*, void*);
-int fn_8028646C(char* o, char* obj, void* b, int flag, float f23, float t);
-}
-static inline float Fabs(float x)
-{
-    unsigned b = *(unsigned*)&x & 0x7fffffffu;
-    return *(float*)&b;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline int Anim(char* o) { return F(S16, F(GP(char), F(GP(char), o, 0x80), 0xf0), 0xa); }
-static inline void Stamp(char* o)
-{
-    F(S32, o, 0x960) = 1;
-    F(F32, o, 0x964) = lbl_803D527C;
-}
-// Enemy "fetch" state: go to the item (o+0x94c), play the pick-up animation (0xa00) when within 2, then take the item
-// over (it becomes a held child, registered in the enemy's list at o+0x89c) and attach it to the hand bone.
-extern "C" void fn_800CCF98(char* o)
-{
-    if (F(S32, o, 0x960) != 0) {
-        if (F(U32, F(GP(char), lbl_80404EDC, 0x54a0), 0x4c) & 0x800) {
-            F(S32, o, 0x960) = 0;
-            fn_800B65C8(o, 1);
-        }
-        return;
-    }
-    char* it = F(GP(char), o, 0x94c);
-    PORT_TEMP(Vec3f, p)(F(F32, it, 0x34), F(F32, it, 0x38), F(F32, it, 0x3c));
-    fn_800B5820(o, &p);
-    switch (F(S32, o, 0x934)) {
-    case 0:
-        F(S32, o, 0xa28) = 1;
-        F(F32, o, 0xa34) = Mulf(Fabs(F(F32, o, 0x988)), 0.125f);
-        F(F32, o, 0xa30) = F(F32, o, 0x984);
-        fn_8023B8C8(o, 0x600, 0, 0, 0);
-        fn_800B6808(o, 1);
-        Stamp(o);
-        break;
-    case 1: {
-        it = F(GP(char), o, 0x94c);
-        float dx = F(F32, o, 0x34) - F(F32, it, 0x34), dy = F(F32, o, 0x38) - F(F32, it, 0x38), dz = F(F32, o, 0x3c) - F(F32, it, 0x3c);
-        float d2 = Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz);
-        if (!OLe(d2, 4.0f)) {
-            S32 an = Anim(o);
-            if (an != 0x200 && an != 0xa00)
-                fn_8023B8C8(o, 0x200, 1, 0, 0);
-            F(S32, o, 0xa20) = 1;
-            F(F32, o, 0xa2c) = 2.5f;
-        }
-        F(S32, o, 0xa28) = 1;
-        F(F32, o, 0xa34) = 0.0f;
-        F(S32, o, 0xa24) = 1;
-        F(F32, o, 0xa30) = F(F32, o, 0x984);
-        int seen = fn_800D5BC8(o, 1.5f);
-        if (seen != 0) {
-            F(S32, o, 0xa20) = 0;
-            F(S32, o, 0x870) = 0;
-            fn_801E8AE8(o, 0.0f);
-            fn_800B65C8(o, 1);
-            break;
-        }
-        if (!OLe(d2, 100.0f)) {
-            fn_800B65C8(o, 1);
-            break;
-        }
-        if (!OLt(d2, 4.0f) && Anim(o) != 0xa00)
-            break;
-        if (Anim(o) != 0xa00) {
-            fn_801E8AE8(o, 0.0f);
-            F(S32, o, 0xa20) = seen;
-            fn_8023B8C8(o, 0xa00, 1, 0, 0);
-            Stamp(o);
-            break;
-        }
-        it = F(GP(char), o, 0x94c);
-        char* sub = o + 0x190;
-        F(GP(char), it, 0x374) = sub;
-        if (sub != 0) {
-            F(GP(char), it, 0x28) = ((Holder*)sub)->Owner();
-            char* own = ((Holder*)F(GP(char), it, 0x374))->Owner();
-            U32 bits = lbl_80405708;
-            F(GP(char), it, 0x378) = own;
-            if (bits != 0)
-                F(U32, own, 0x10c) = F(U32, own, 0x10c) | bits;
-        } else {
-            F(GP(char), it, 0x378) = 0;
-            F(GP(char), it, 0x28) = 0;
-        }
-        {
-            U32 x = F(U32, o, 0x34), z = F(U32, o, 0x3c), y = F(U32, o, 0x38);
-            F(U32, it, 0x34) = x;
-            F(U32, it, 0x3c) = z;
-            F(U32, it, 0x38) = y;
-        }
-        fn_80250BD4(it, o);
-        fn_800B6808(it, 1);
-        F(GP(char), o, 0x89c + F(S32, o, 0x894) * 4) = it;
-        F(S32, o, 0x894) = F(S32, o, 0x894) + 1;
-        fn_800B6830(it, o);
-        fn_800B6838(it, F(S32, o, 0x894));
-        fn_801E8AE8(o, 0.0f);
-        F(S32, o, 0xa20) = 0;
-        fn_800B6808(o, 5);
-        Stamp(o);
-        break;
-    }
-    case 5:
-        if (F(S32, o, 0x990 + (F(S32, o, 0x894) - 1) * 4) == 0) {
-            PORT_TEMP0(BoneId, bone);
-            fn_8023B958(o, lbl_8035CC00, &bone);
-            it = F(GP(char), o, 0x94c);
-            void* bm = fn_8023B9D0(o, bone.id);
-            int h = fn_8028646C(it, o, bm, 0, 0.0f, 0.0f);
-            F(S32, o, 0x990 + (F(S32, o, 0x894) - 1) * 4) = h;
-            Stamp(o);
-        } else {
-            fn_800B65C8(o, 1);
-        }
-        break;
-    default:
-        break;
-    }
-}
 // ppcdiff-run: PPC_VRET=0x92650000 PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D5BC8=0 PPC_POKE=a1+0x960=0,0x80404EDC=0x92600000,0x926054a0=0x92610000,0x9261004c=0,a1+0x94c=0x92620000,a1+0x934=0,a1+0x80=0x92630000,0x926300f0=0x92640000,0x92640008=0x00000100,a1+0x894=2,a1+0x990=1,a1+0x994=0,a1+0x34=0x40a00000,a1+0x38=0x00000000,a1+0x3c=0x00000000,0x92620034=0x00000000,0x92620038=0x00000000,0x9262003c=0x00000000,0x80405708=0
 // ppcdiff-run: PPC_VRET=0x92650000 PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D5BC8=0 PPC_POKE=a1+0x960=0,0x80404EDC=0x92600000,0x926054a0=0x92610000,0x9261004c=0x800,a1+0x94c=0x92620000,a1+0x934=1,a1+0x80=0x92630000,0x926300f0=0x92640000,0x92640008=0x00000a00,a1+0x894=2,a1+0x990=0,a1+0x994=0,a1+0x34=0x3f800000,a1+0x38=0x00000000,a1+0x3c=0x00000000,0x92620034=0x00000000,0x92620038=0x00000000,0x9262003c=0x00000000,0x80405708=0x40
 // ppcdiff-run: PPC_VRET=0x92650000 PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D5BC8=0 PPC_POKE=a1+0x960=0,0x80404EDC=0x92600000,0x926054a0=0x92610000,0x9261004c=0,a1+0x94c=0x92620000,a1+0x934=1,a1+0x80=0x92630000,0x926300f0=0x92640000,0x92640008=0x00000a00,a1+0x894=2,a1+0x990=0,a1+0x994=0,a1+0x34=0x3f800000,a1+0x38=0x00000000,a1+0x3c=0x00000000,0x92620034=0x00000000,0x92620038=0x00000000,0x9262003c=0x00000000,0x80405708=0
@@ -190,3 +38,164 @@ extern "C" void fn_800CCF98(char* o)
 // ppcdiff-run: PPC_VRET=0x92650000 PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D5BC8=1 PPC_POKE=a1+0x960=0,0x80404EDC=0x92600000,0x926054a0=0x92610000,0x9261004c=0,a1+0x94c=0x92620000,a1+0x934=1,a1+0x80=0x92630000,0x926300f0=0x92640000,0x92640008=0x00000a00,a1+0x894=2,a1+0x990=1,a1+0x994=1,a1+0x34=0x3f800000,a1+0x38=0x00000000,a1+0x3c=0x00000000,0x92620034=0x00000000,0x92620038=0x00000000,0x9262003c=0x00000000,0x80405708=0
 // ppcdiff-run: PPC_VRET=0x92650000 PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D5BC8=0 PPC_POKE=a1+0x960=0,0x80404EDC=0x92600000,0x926054a0=0x92610000,0x9261004c=0x800,a1+0x94c=0x92620000,a1+0x934=2,a1+0x80=0x92630000,0x926300f0=0x92640000,0x92640008=0x00000a00,a1+0x894=1,a1+0x990=0,a1+0x994=1,a1+0x34=0x41a00000,a1+0x38=0x00000000,a1+0x3c=0x00000000,0x92620034=0x00000000,0x92620038=0x00000000,0x9262003c=0x00000000,0x80405708=0x40
 // ppcdiff-run: PPC_VRET=0x92650000 PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D5BC8=0 PPC_POKE=a1+0x960=1,0x80404EDC=0x92600000,0x926054a0=0x92610000,0x9261004c=0,a1+0x94c=0x92620000,a1+0x934=1,a1+0x80=0x92630000,0x926300f0=0x92640000,0x92640008=0x00000a00,a1+0x894=2,a1+0x990=1,a1+0x994=0,a1+0x34=0x3f800000,a1+0x38=0x00000000,a1+0x3c=0x00000000,0x92620034=0x00000000,0x92620038=0x00000000,0x9262003c=0x00000000,0x80405708=0
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Anim { char p0[0xa]; S16 id; };
+struct Model { char p0[0xf0]; GP(Anim) anim; };
+struct Actor;
+struct Link { VS5(a) virtual Actor* Owner(); };
+struct Actor {
+    char p0[0x28];
+    GP(Actor) carrier;      // +0x28
+    char p1[0x34 - 0x2c];
+    Vec3f pos;              // +0x34
+    char p2[0x80 - 0x40];
+    GP(Model) model;        // +0x80
+    char p3[0x10c - 0x84];
+    U32 flags;              // +0x10c
+    char p4[0x190 - 0x110];
+    char link[4];           // +0x190
+    char p5[0x374 - 0x194];
+    GP(Link) follow;        // +0x374
+    GP(Actor) owner;        // +0x378
+    char p6[0x870 - 0x37c];
+    S32 perched;            // +0x870
+    char p7[0x894 - 0x874];
+    S32 numHeld;            // +0x894
+    S32 f898;
+    GP(Actor) held[38];     // +0x89c
+    S32 phase;              // +0x934
+    char p8[0x94c - 0x938];
+    GP(Actor) target;       // +0x94c
+    char p9[0x960 - 0x950];
+    S32 busy;               // +0x960
+    F32 busySince;          // +0x964
+    char pa[0x984 - 0x968];
+    F32 heading, turn;      // +0x984
+    char pb[0x990 - 0x98c];
+    GP(char) grips[36];     // +0x990
+    S32 moveOn, turnOn, headingOn;       // +0xa20
+    F32 speed, wantHeading, turnTime;    // +0xa2c
+    const Vec3f& Pos() const { return pos; }
+    int AnimId() const { return model->anim->id; }
+    void Follow(Link* w);
+};
+struct Pad { char p0[0x4c]; U32 pressed; };
+struct Session { char p0[0x54a0]; GP(Pad) pad; };
+extern "C" {
+extern GP(Session) lbl_80404EDC;
+extern U32 lbl_80405708;                 // flag bits given to linked targets
+extern F32 lbl_803D527C[];               // game time
+int fn_800B5820(Actor*, Vec3f*);         // face a point
+int fn_800B65C8(Actor*, int);            // set state
+void fn_800B6808(Actor*, int);            // set action
+void fn_800B6830(Actor*, Actor*);         // set +0x94c
+int fn_800B6838(Actor*, int);            // set +0x944
+int fn_800D5BC8(Actor*, float);
+void fn_801E8AE8(Actor*, float);
+int fn_8023B8C8(Actor*, int, int, int, int);   // play animation
+int fn_8023B958(Actor*, const char*, U8*);
+void* fn_8023B9D0(Actor*, int);
+int fn_80250BD4(Actor*, Actor*);
+char* fn_8028646C(Actor*, Actor*, void*, int, float, float);
+}
+inline void Actor::Follow(Link* w)
+{
+    follow = w;
+    if (w) {
+        carrier = w->Owner();
+        owner = follow->Owner();
+        if (lbl_80405708) owner->flags |= lbl_80405708;
+    } else {
+        carrier = 0;
+        owner = 0;
+    }
+}
+// Enemy "fetch" state: go to the item (s+0x94c), play the pick-up animation (0xa00) when within 2, then take the item
+// over (it becomes a held child, registered in the enemy's list at s+0x89c) and attach it to the hand bone.
+extern "C" void fn_800CCF98(Actor* s)
+{
+    if (s->busy) {
+        if (lbl_80404EDC->pad->pressed & 0x800) {
+            s->busy = 0;
+            fn_800B65C8(s, 1);
+        }
+        return;
+    }
+    {
+        Vec3f p = s->target->pos;
+        fn_800B5820(s, &p);
+    }
+    switch (s->phase) {
+    case 0:
+        s->wantHeading = s->heading;
+        s->turnTime = __builtin_fabsf(s->turn) * 0.125f;
+        s->headingOn = 1;
+        fn_8023B8C8(s, 0x600, 0, 0, 0);
+        fn_800B6808(s, 1);
+        s->busy = 1;
+        s->busySince = lbl_803D527C[0];
+        break;
+    case 1: {
+        Vec3f d = s->Pos() - s->target->pos;
+        float d2 = (d * d).Ref().Sum();
+        if (d2 > 4.0f) {
+            if (s->AnimId() != 0x200 && s->AnimId() != 0xa00) fn_8023B8C8(s, 0x200, 1, 0, 0);
+            s->moveOn = 1;
+            s->speed = 2.5f;
+        }
+        s->wantHeading = s->heading;
+        s->turnTime = 0.0f;
+        s->headingOn = 1;
+        s->turnOn = 1;
+        if (fn_800D5BC8(s, 1.5f)) {
+            s->perched = 0;
+            s->moveOn = 0;
+            fn_801E8AE8(s, 0.0f);
+            fn_800B65C8(s, 1);
+            break;
+        }
+        if (d2 > 100.0f) {
+            fn_800B65C8(s, 1);
+            break;
+        }
+        if (d2 < 4.0f || s->AnimId() == 0xa00) {
+            if (s->AnimId() != 0xa00) {
+                fn_801E8AE8(s, 0.0f);
+                s->moveOn = 0;
+                fn_8023B8C8(s, 0xa00, 1, 0, 0);
+                s->busy = 1;
+                s->busySince = lbl_803D527C[0];
+            } else {
+                Actor* it = s->target;
+                it->Follow((Link*)s->link);
+                it->pos = s->pos;
+                fn_80250BD4(it, s);
+                fn_800B6808(it, 1);
+                s->held[s->numHeld] = it;
+                s->numHeld++;
+                fn_800B6830(it, s);
+                fn_800B6838(it, s->numHeld);
+                fn_801E8AE8(s, 0.0f);
+                s->moveOn = 0;
+                fn_800B6808(s, 5);
+                s->busy = 1;
+                s->busySince = lbl_803D527C[0];
+            }
+        }
+        break;
+    }
+    case 5:
+        if (!s->grips[s->numHeld - 1]) {
+            U8 bone;
+            fn_8023B958(s, "riderbone", &bone);
+            s->grips[s->numHeld - 1] = fn_8028646C(s->target, s, fn_8023B9D0(s, bone), 0, 0.0f, 0.0f);
+            s->busy = 1;
+            s->busySince = lbl_803D527C[0];
+        } else {
+            fn_800B65C8(s, 1);
+        }
+        break;
+    }
+}

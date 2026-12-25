@@ -1,52 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F68;           // pi
-void fn_80100F10(char*, float, float);
-float fn_8018BDD4(float);                // acos
-float fn_8018CF54(float);                // sqrt
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Camera mode start: the eye's (s+0x2c) bearing around the player (s+0x10) relative to straight behind it: pi -
-// angle between the flattened eye offset and the player's forward axis, signed by the side (right axis), handed to
-// fn_80100F10(s, angle, 1); s+0x194 = 1.
-extern "C" void fn_80101C5C(char* s)
-{
-    char* pl = F(GP(char), s, 0x10);
-    volatile float zero = 0.0f;          // the original multiplies the stored zero components
-    float dx = F(F32, s, 0x2c) - F(F32, pl, 0x34), dz = F(F32, s, 0x34) - F(F32, pl, 0x3c), dy = zero;
-    float inv = 1.0f / fn_8018CF54(Mulf(dx, dx) + dy + Mulf(dz, dz));
-    dx = Mulf(dx, inv);
-    dz = Mulf(dz, inv);
-    dy = Mulf(dy, inv);
-    float fx = F(F32, pl, 0x58), fz = F(F32, pl, 0x60), fy = zero;
-    float inv2 = 1.0f / fn_8018CF54(Mulf(fx, fx) + Mulf(fy, fy) + Mulf(fz, fz));
-    fx = Mulf(fx, inv2);
-    fz = Mulf(fz, inv2);
-    fy = Mulf(fy, inv2);
-    float rx = F(F32, pl, 0x40), rz = F(F32, pl, 0x48), ry = zero;
-    float dotF = Mulf(dx, fx) + Mulf(dy, fy) + Mulf(dz, fz);
-    float dotR = Mulf(dx, rx) + Mulf(dy, ry) + Mulf(dz, rz);
-    float c = dotF;
-    if (!OLe(c, 1.0f))
-        c = 1.0f;
-    if (!OGe(c, -1.0f))
-        c = -1.0f;
-    if (!OGe(c, -1.0f))
-        c = -1.0f;
-    if (!OLe(c, 1.0f))
-        c = 1.0f;
-    float ang = lbl_80406F68 - fn_8018BDD4(c);
-    if (!OGe(dotR, 0.0f))
-        ang = -ang;
-    fn_80100F10(s, ang, 1.0f);
-    F(S32, s, 0x194) = 1;
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x92600040=0x3efe28ce,0x92600044=0x3f6ee488,0x92600048=0xbe04b0fa,0x9260004c=0x3f16ae76,0x92600050=0x3e97b490,0x92600054=0x3e70720f,0x92600058=0x3f2500b7,0x9260005c=0x3f144302,0x92600060=0x3f45e0d3,0x92600034=0xbfde2538,0x92600038=0x409bb502,0x9260003c=0xc0767338,a1+0x2c=0xbe5b1953,a1+0x30=0xbea6b07d,a1+0x34=0xc0179a5b
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x92600040=0xbf3f2fad,0x92600044=0xbf213f50,0x92600048=0xbe605542,0x9260004c=0x3d2b6742,0x92600050=0x3f123987,0x92600054=0x3ed7bbdb,0x92600058=0x3f5f1611,0x9260005c=0x3e23765e,0x92600060=0x3ecb17e3,0x92600034=0x4092c06b,0x92600038=0x4048569e,0x9260003c=0xc0884dd1,a1+0x2c=0x3ea9b9b0,a1+0x30=0xbfaf70db,a1+0x34=0x409b8225
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x92600040=0x3ee61ee7,0x92600044=0x3e962a45,0x92600048=0x3f3e25f3,0x9260004c=0xbf195bbe,0x92600050=0x3f1883fa,0x92600054=0xbf3decf3,0x92600058=0xbddb4644,0x9260005c=0x3ebbe23f,0x92600060=0xbe8475ec,0x92600034=0x4069b544,0x92600038=0xbfee87aa,0x9260003c=0x4097e33a,a1+0x2c=0x404bdba1,a1+0x30=0x4000d220,a1+0x34=0x3ff04b5f
@@ -63,3 +14,51 @@ extern "C" void fn_80101C5C(char* s)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x92600040=0x3f50d536,0x92600044=0xbc860231,0x92600048=0xbef5ddb8,0x9260004c=0x3e1795d3,0x92600050=0x3ef02615,0x92600054=0xbebbfba0,0x92600058=0x3f67201f,0x9260005c=0xbeec1d4c,0x92600060=0x3d8bf749,0x92600034=0xc06f7be9,0x92600038=0xc06e35a7,0x9260003c=0xc03d1d3a,a1+0x2c=0xbe945076,a1+0x30=0xc069e780,a1+0x34=0xbc8a1026
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x92600040=0x3f1d29fb,0x92600044=0xbe845f8b,0x92600048=0x3f3c79a9,0x9260004c=0x3da6b065,0x92600050=0x3f62126b,0x92600054=0xbec3734e,0x92600058=0xbf795381,0x9260005c=0x3eeee926,0x92600060=0xbe3b9d31,0x92600034=0xc04b848c,0x92600038=0x3ccea0d4,0x9260003c=0x3fe41986,a1+0x2c=0x3ffebcb2,a1+0x30=0x40409095,a1+0x34=0x40151b63
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x92600040=0x3f4177d4,0x92600044=0x3f017625,0x92600048=0xbed3899e,0x9260004c=0xbe1c2824,0x92600050=0x3f44d94c,0x92600054=0xbe842af0,0x92600058=0x3f7a8c7d,0x9260005c=0xbf6b0e18,0x92600060=0xbefaae59,0x92600034=0xc063641f,0x92600038=0x408c1379,0x9260003c=0x401feb4b,a1+0x2c=0xbf0a8ce4,a1+0x30=0xc07cae21,a1+0x34=0x3f1e8dea
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern F32 lbl_80406F68;                 // pi
+void fn_80100F10(char*, float, float);
+float fn_8018BDD4(float);                // acos
+}
+static inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline float ACos(float c)
+{
+    if (!(c >= -1.0f)) c = -1.0f;
+    if (!(c <= 1.0f)) c = 1.0f;
+    return fn_8018BDD4(c);
+}
+struct Rot33 : Mtx33 {
+    Vec3f Right() const { return Vec3f(m[0], m[1], m[2]); }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+struct Player { char pad[0x34]; Vec3f pos; Rot33 rot; };
+struct Cam { char pad[0x10]; GP(Player) player; char p14[0x18]; Vec3f eye; char p38[0x15c]; S32 on; };
+// Camera mode start: the eye's bearing around the player relative to straight behind it: pi - angle between the
+// flattened eye offset and the player's forward axis, signed by the side (right axis), handed to fn_80100F10.
+extern "C" void fn_80101C5C(Cam* s)
+{
+    Vec3f d = s->eye;
+    Player* p = s->player;
+    d -= p->pos;
+    SetY(d, 0.0f);
+    NormFast(d);
+    Vec3f fwd;
+    fwd = p->rot.Fwd();
+    SetY(fwd, 0.0f);
+    NormFast(fwd);
+    Vec3f right;
+    right = p->rot.Right();
+    SetY(right, 0.0f);
+    float c = Dot(d, fwd);
+    float side = Dot(d, right);
+    if (!(c <= 1.0f)) c = 1.0f;
+    if (!(c >= -1.0f)) c = -1.0f;
+    float ang = lbl_80406F68 - ACos(c);
+    if (!(side >= 0.0f)) ang = -ang;
+    fn_80100F10((char*)s, ang, 1.0f);
+    s->on = 1;
+}

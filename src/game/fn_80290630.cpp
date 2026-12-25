@@ -1,285 +1,316 @@
+// ppcdiff: vfill=3
+// Per-frame update of one particle: lifetime, range / volume culling, frame animation, animated size and colour channels,
+// homing, movement with the optional collision callback (bounce / die / stick / damp by the template's mode), world ray tests,
+// gravity, wind (`wind` != 0), drag, ground snapping, path following, spin and the two scalar tracks at the end.
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VEC_ONE 1.0f
 #include "math/vec.h"
 #include "game/vtab.h"
-#include "game/fcmp.h"
-// ppcdiff: vfill=3
-struct Seg { Vec3f a, b; };
-struct Hit { F32 w[8]; };
-// Path object (vptr at +0x14): slot 1 = position at a distance, slot 2 = direction at a distance.
+struct Key { F32 value; char pad[0x1c]; U8 kind; char pad2[3]; };
+struct Template {
+    S32 id;
+    U8 fpsLo, fpsHi;
+    U8 life, lifeVar;
+    S8 dir[3];
+    U8 bounce;
+    U16 frame0, frame1;
+    U16 width, height;
+    U8 widthVar, heightVar;
+    U8 heightKey;
+    U8 collide;
+    char pad18[0x48 - 0x18];
+    F32 gravity, drag, spinDrag;
+    U32 flags;
+    Key keys[6];
+    char pad130[0x154 - 0x130];
+    U16 child;
+};
+// Path object (vptr at +0x14): position and direction at a distance.
 struct Path { char pad[0x14]; VS1(a) virtual Vec3f Pos(float); virtual Vec3f Dir(float); };
+struct Particle {
+    U32 id;
+    U32 flags;
+    S32 type;
+    GP(Template) tmpl;
+    Vec3f pos;
+    Vec3f vel;
+    F32 life, invLife;
+    F32 f30;
+    F32 speed;
+    Vec3f rot;
+    Vec3f spin;
+    F32 step, f54, f58, f5c;
+    GP(Vec3f) target;
+    Vec3f dir;
+    F32 radius;                 // or the address of a path or volume, see Link
+    Vec3f f74;
+    F32 dist;
+    F32 f84, f88, f8c, f90;
+    F32 f94, f98, f9c, fa0;
+    U8 color[4];
+    U16 frame;
+    S8 frameDir;
+    char padab;
+    F32 fac, fb0;
+};
+struct Seg { Vec3f a, b; };
+struct Hit { Vec3f pos; };
+struct Hit2 { Vec3f pos, nrm; };
 extern "C" {
-extern F32 lbl_803D67F0[];               // frame time (unscaled)
-extern F32 lbl_803D67EC[];               // frame time
-extern char lbl_803D67D4[];              // optional collision callback
-extern GP(char) lbl_804060DC;            // dynamic object world
-extern GP(char) lbl_80405948;            // static world
-extern F32 lbl_80406F6C;                 // 2 * pi
-int fn_8026FC4C(char*, char*);
+extern F32 lbl_803D67F0[];              // frame time (unscaled)
+extern F32 lbl_803D67EC[];              // frame time
+extern char lbl_803D67D4[];             // optional collision callback
+extern S32 lbl_804060DC;                // dynamic object world
+extern S32 lbl_80405948;                // static world
+extern const F32 lbl_80406F6C;          // 2 pi
+int fn_8026FC4C(char*, Vec3f*);
 int fn_80292544(int, int);
-float fn_802922DC(char*, int);           // animated channel value
-void fn_8029264C(char*, float);
-void fn_80291FA4(char*, int, Vec3f*, Vec3f*);     // spawn the follow-up effect
-void fn_80291B40(char*);                 // free the particle
-Vec3f fn_80291C08(Vec3f*, Vec3f*);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)         // reflect  out a1=3 in a2=3 a3=3
-void fn_80287EC4(Vec3f*, Vec3f*, int);            // in a1=3 a2=3 out a1=3 a2=3
-int fn_802FC184(char*, Seg*, Hit*, int);          // in a2=6 out a3=8
-void fn_802FC390(char*, int, int, Hit*, char*);   // in a4=8
-int fn_802DD678(char*, Seg*, Hit*, int);          // in a2=6 out a3=8
-float fn_8026BB1C(char*);                // path length
+float fn_802922DC(Particle*, int);      // animated channel value
+void fn_8029264C(Particle*, float);
+void fn_80291FA4(Particle*, int, Vec3f*, Vec3f*);   // spawn the follow-up effect
+void fn_80291B40(Particle*);            // free the particle
+Vec3f fn_80291C08(Vec3f*, Vec3f*);      // reflect
+void fn_80287EC4(Vec3f*, Vec3f*, int);
+int fn_802FC184(int, Seg*, Hit*, int);
+void fn_802FC390(int, int, int, Hit*, Vec3f*);
+int fn_802DD678(int, Seg*, Hit2*, int);
+float fn_8026BB1C(Path*);               // path length
 }
-static inline float Abs(float f) { *(unsigned*)&f &= 0x7fffffff; return f; }
-static inline int Same(const Vec3f* a, const Vec3f* b) {
-    int r = 0;
-    if (a->x == b->x) if (a->y == b->y) r = a->z == b->z;
-    return r;
-}
-// Keeps a spin angle inside [-1.5 pi, 0.5 pi].
-static inline void WrapSpin(F32* a) {
-    float tw = lbl_80406F6C;
-    float v = *a;
-    float lo = -tw * 0.75f;
-    if (!OGe(v, lo)) {
-        do { v = *a + tw; *a = v; } while (OLt(v, lo));
-    } else {
-        float hi = tw * 0.25f;
-        if (!OLe(v, hi)) {
-            do { v = v - tw; } while (OGt(v, hi));
-            *a = v;
-        }
-    }
-}
-static inline void Die(char* p) {
-    fn_80291FA4(p, F(U16, F(GP(char), p, 0xc), 0x154), 0, 0);
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetX(Vec3f& v, float x) { v.x = x; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void SetZ(Vec3f& v, float z) { v.z = z; }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline U8 Color(float v, float s) { float c = v * 255.0f; return (U8)(int)(s * c); }
+static inline char* Link(Particle* p) { return PORT_F(GP(char), &p->radius, 0); }
+static inline Vec3f operator+(const Vec3f& a, float k) { return Vec3f(a.x + k, a.y + k, a.z + k); }
+static inline Vec3f operator+=(Vec3f& a, float k) { a = a + k; return a; }
+static inline bool operator==(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void Die(Particle* p)
+{
+    fn_80291FA4(p, p->tmpl->child, 0, 0);
     fn_80291B40(p);
 }
 
-// Per-frame update of one particle `p` (type record at +0xc, flags +4): lifetime, range / volume culling, frame
-// animation (+0xa8), animated size / colour channels, homing (+0x60), movement with the optional collision
-// callback (bounce / die / stick / damp by the type's mode), world ray tests, gravity, wind (`wind` != 0), drag,
-// ground snapping, path following (+0x70), spin (+0x38 / +0x44) and the two scalar tracks at +0x84 and +0x8c.
-extern "C" void fn_80290630(char* p, int wind) {
+extern "C" void fn_80290630(Particle* p, int wind)
+{
+    PORT_TEMP0(Vec3f, prev);
+    PORT_TEMP0(Vec3f, hp);
+    PORT_TEMP0(Vec3f, hn);
     float dt;
-    if (F(S32, p, 4) & 0x2000000) dt = lbl_803D67F0[0]; else dt = lbl_803D67EC[0];
-    {
-        float o = F(F32, p, 0x50);
-        if (!OLt(o, 0.0f)) { dt = o; F(F32, p, 0x50) = -1.0f; }
+    if (p->flags & 0x2000000) dt = lbl_803D67F0[0];
+    else dt = lbl_803D67EC[0];
+    if (p->step >= 0.0f) {
+        dt = p->step;
+        p->step = -1.0f;
     }
-    float life = F(F32, p, 0x28);
-    if (life != 0.0f) {
-        life = life - dt;
-        F(F32, p, 0x28) = life;
-        if (OLe(life, 0.0f)) { Die(p); return; }
-    }
-    if (F(S32, p, 4) & 0x40000) {
-        Vec3f d = F(Vec3f, p, 0x10) - F(Vec3f, p, 0x74);
-        if (OGt((d * d).Ref().Sum(), F(F32, p, 0x70))) { Die(p); return; }
-    }
-    if ((F(S32, p, 4) & 0xa0000) == 0x20000) {
-        if (fn_8026FC4C((char*)F(GP(char), p, 0x70) + 0xd0, p + 0x74) == 0) { Die(p); return; }
-    }
-    {
-        float t = F(F32, p, 0xac) - dt;
-        F(F32, p, 0xac) = t;
-        if ((F(S32, p, 4) & 0x200) && !OGe(t, 0.0f)) {
-            do {
-                int fr = F(U16, p, 0xa8) + F(S8, p, 0xaa);
-                F(U16, p, 0xa8) = fr;
-                char* ty = F(GP(char), p, 0xc);
-                unsigned mx = F(U16, ty, 0xe);
-                if ((unsigned)(fr & 0xffff) > mx) {
-                    int mode = F(S32, ty, 0x54) & 0x3000000;
-                    if (mode == 0x1000000) { F(U16, p, 0xa8) = mx - 1; F(S8, p, 0xaa) = -1; }
-                    else if (mode == 0) F(U16, p, 0xa8) = F(U16, ty, 0xc);
-                    else if (mode == 0x2000000) {
-                        int fl = F(S32, p, 4);
-                        F(U16, p, 0xa8) = mx;
-                        F(S32, p, 4) = fl & ~0x200;
-                    }
-                } else {
-                    unsigned lo = F(U16, ty, 0xc);
-                    if ((unsigned)(fr & 0xffff) < lo) { F(U16, p, 0xa8) = lo + 1; F(S8, p, 0xaa) = 1; }
-                }
-                F(F32, p, 0xac) = F(F32, p, 0xac) + F(F32, p, 0xb0);
-                ty = F(GP(char), p, 0xc);
-                if (F(S32, ty, 0x54) & 0x10) {
-                    int r = fn_80292544(F(U8, ty, 4), F(U8, ty, 5));
-                    F(F32, p, 0xb0) = 1.0f / (float)r;
-                }
-            } while ((F(S32, p, 4) & 0x200) && OLt(F(F32, p, 0xac), 0.0f));
+    if (p->life != 0.0f) {
+        p->life -= dt;
+        if (p->life <= 0.0f) {
+            Die(p);
+            return;
         }
     }
-    if (F(S32, p, 4) & 0x180) {
-        if (F(S32, p, 4) & 0x80) {
-            float b = F(F32, p, 0x9c);
-            F(F32, p, 0x94) = b * fn_802922DC(p, 0);
-        }
-        if (F(S32, p, 4) & 0x100) {
-            char* ty = F(GP(char), p, 0xc);
-            float b = F(F32, p, 0xa0);
-            F(F32, p, 0x98) = b * fn_802922DC(p, F(U8, ty, 0x16));
+    if (p->flags & 0x40000) {
+        if (LenSq(p->pos - p->f74) > p->radius) {
+            Die(p);
+            return;
         }
     }
-    {
-        int fl = F(S32, p, 4);
-        if (fl & 0x78) {
-            if (F(S32, F(GP(char), p, 0xc), 0x54) & 0x4000000) {
-                if (fl & 8) { float f = fn_802922DC(p, 2); F(U8, p, 0xa4) = (int)(F(F32, p, 0x5c) * (f * 255.0f)); }
-                if (F(S32, p, 4) & 0x10) { float f = fn_802922DC(p, 3); F(U8, p, 0xa5) = (int)(F(F32, p, 0x5c) * (f * 255.0f)); }
-                if (F(S32, p, 4) & 0x20) { float f = fn_802922DC(p, 4); F(U8, p, 0xa6) = (int)(F(F32, p, 0x5c) * (f * 255.0f)); }
-            } else if (fl & 8) {
-                float f = fn_802922DC(p, 2);
-                fn_8029264C(p, f);
+    if ((p->flags & 0xa0000) == 0x20000) {
+        if (!fn_8026FC4C(Link(p) + 0xd0, &p->f74)) {
+            Die(p);
+            return;
+        }
+    }
+    p->fac -= dt;
+    while ((p->flags & 0x200) && p->fac < 0.0f) {
+        p->frame += p->frameDir;
+        if (p->frame > p->tmpl->frame1) {
+            switch (p->tmpl->flags & 0x3000000) {
+            case 0:
+                p->frame = p->tmpl->frame0;
+                break;
+            case 0x1000000:
+                p->frame = p->tmpl->frame1 - 1;
+                p->frameDir = -1;
+                break;
+            case 0x2000000:
+                p->frame = p->tmpl->frame1;
+                p->flags &= ~0x200;
+                break;
             }
-            if (F(S32, p, 4) & 0x40) { float f = fn_802922DC(p, 5); F(U8, p, 0xa7) = (int)(F(F32, p, 0x58) * (f * 255.0f)); }
+        } else if (p->frame < p->tmpl->frame0) {
+            p->frame = p->tmpl->frame0 + 1;
+            p->frameDir = 1;
+        }
+        p->fac += p->fb0;
+        if (p->tmpl->flags & 0x10) p->fb0 = 1.0f / (float)fn_80292544(p->tmpl->fpsLo, p->tmpl->fpsHi);
+    }
+    if (p->flags & 0x180) {
+        if (p->flags & 0x80) {
+            float w = p->f9c;
+            p->f94 = w * fn_802922DC(p, 0);
+        }
+        if (p->flags & 0x100) {
+            float h = p->fa0;
+            p->f98 = h * fn_802922DC(p, p->tmpl->heightKey);
         }
     }
-    {
-        Vec3f* tg = (Vec3f*)(char*)F(GP(char), p, 0x60);
-        if (tg != 0) {
-            F(Vec3f, p, 0x1c) = *tg - F(Vec3f, p, 0x10);
-            F(Vec3f, p, 0x1c).Normalize();
-            F(Vec3f, p, 0x1c) = F(Vec3f, p, 0x1c) * F(F32, p, 0x34);
+    if (p->flags & 0x78) {
+        if (p->tmpl->flags & 0x4000000) {
+            if (p->flags & 8) p->color[0] = Color(fn_802922DC(p, 2), p->f5c);
+            if (p->flags & 0x10) p->color[1] = Color(fn_802922DC(p, 3), p->f5c);
+            if (p->flags & 0x20) p->color[2] = Color(fn_802922DC(p, 4), p->f5c);
+        } else if (p->flags & 8) {
+            fn_8029264C(p, fn_802922DC(p, 2));
         }
+        if (p->flags & 0x40) p->color[3] = Color(fn_802922DC(p, 5), p->f58);
     }
-    PORT_TEMP0(Seg, seg);
-    PORT_TEMP0(Hit, rec);
-    PORT_TEMP0(Hit, rec2);
-    if (!(F(S32, p, 4) & 0x10000)) {
-        PORT_TEMP0(Vec3f, prev);
-        prev = F(Vec3f, p, 0x10);
-        F(Vec3f, p, 0x10) = F(Vec3f, p, 0x10) + F(Vec3f, p, 0x1c) * dt;
-        if (F(GP(char), lbl_803D67D4, 0) != 0 && (F(U8, F(GP(char), p, 0xc), 0x17) & 3) && !Same(&prev, &F(Vec3f, p, 0x10))) {
-            PORT_TEMP0(Vec3f, cur);
-            PORT_TEMP0(Vec3f, hp);
-            PORT_TEMP0(Vec3f, hn);
+    if (p->target) {
+        p->vel = *p->target - p->pos;
+        p->vel.Normalize();
+        p->vel *= p->speed;
+    }
+    if (!(p->flags & 0x10000)) {
+        prev = p->pos;
+        p->pos += p->vel * dt;
+        if (PORT_F(GP(char), lbl_803D67D4, 0) && (p->tmpl->collide & 3) && !(prev == p->pos)) {
             PORT_TEMP0(S32, mat);
-            cur = F(Vec3f, p, 0x10);
-            int b = F(U8, F(GP(char), p, 0xc), 0x17);
-            if (PORT_FNAT(int, (Vec3f*, Vec3f*, Vec3f*, Vec3f*, S32*, int, int), lbl_803D67D4, 0)(&cur, &prev, &hp, &hn, &mat, b & 1, (b >> 1) & 1)) {
+            PORT_TEMP0(Vec3f, cur);
+            cur = p->pos;
+            if (PORT_FNAT(int, (Vec3f*, Vec3f*, Vec3f*, Vec3f*, S32*, int, int), lbl_803D67D4, 0)
+                (&cur, &prev, &hp, &hn, &mat, p->tmpl->collide & 1, (p->tmpl->collide >> 1) & 1)) {
                 fn_80291FA4(p, mat, &hp, &hn);
-                char* ty = F(GP(char), p, 0xc);
-                int mode = F(S32, ty, 0x54) & 0x18000000;
-                if (mode == 0x8000000) {
-                    PORT_TEMP0(Vec3f, rf);
-                    F(Vec3f, p, 0x10) = prev;
-                    rf = fn_80291C08(&F(Vec3f, p, 0x1c), &hn);
-                    F(Vec3f, p, 0x1c) = rf;
-                    float k = (float)(unsigned)F(U8, F(GP(char), p, 0xc), 0xb) * 0.01568627543747425f;
-                    F(Vec3f, p, 0x1c) = F(Vec3f, p, 0x1c) * k;
-                } else if (mode == 0) {
+                switch (p->tmpl->flags & 0x18000000) {
+                case 0x8000000:
+                    p->pos = prev;
+                    p->vel = fn_80291C08(&p->vel, &hn);
+                    p->vel *= (float)p->tmpl->bounce * (4.0f / 255.0f);
+                    break;
+                case 0:
                     fn_80291B40(p);
                     return;
-                } else if (mode == 0x10000000) {
-                    F(Vec3f, p, 0x10) = hp;
-                    F(S32, p, 4) = F(S32, p, 4) | 0x10000;
-                } else if (mode == 0x18000000) {
-                    float k = (float)(unsigned)F(U8, ty, 0xb) * 0.01568627543747425f;
-                    F(Vec3f, p, 0x1c) = F(Vec3f, p, 0x1c) * k;
+                case 0x10000000:
+                    p->pos = hp;
+                    p->flags |= 0x10000;
+                    break;
+                case 0x18000000:
+                    p->vel *= (float)p->tmpl->bounce * (4.0f / 255.0f);
+                    break;
                 }
-                if (F(S32, F(GP(char), p, 0xc), 0x54) & 0x40000) {
-                    F(F32, p, 0x44) = 0.0f; F(F32, p, 0x4c) = 0.0f; F(F32, p, 0x48) = 0.0f;
-                    F(S32, p, 4) = F(S32, p, 4) & ~2;
+                if (p->tmpl->flags & 0x40000) {
+                    Zero(p->spin);
+                    p->flags &= ~2;
                 }
-                if (F(S32, F(GP(char), p, 0xc), 0x54) & 0x80000) F(S32, p, 4) = F(S32, p, 4) & ~0x200;
+                if (p->tmpl->flags & 0x80000) p->flags &= ~0x200;
             }
         }
-        if ((F(U8, F(GP(char), p, 0xc), 0x17) & 4) && !(F(S32, p, 4) & 0x800000) && !Same(&prev, &F(Vec3f, p, 0x10))) {
-            Vec3f c2 = F(Vec3f, p, 0x10) + F(Vec3f, p, 0x10);
-            Vec3f a3 = prev * 3.0f;
-            seg.a = a3 - c2;
-            seg.b = F(Vec3f, p, 0x10);
-            int idx = fn_802FC184(lbl_804060DC, &seg, &rec, 0);
+        if ((p->tmpl->collide & 4) && !(p->flags & 0x800000) && !(prev == p->pos)) {
+            PORT_TEMP0(Seg, seg);
+            seg.a = prev * 3.0f - p->pos * 2.0f;
+            seg.b = p->pos;
+            PORT_TEMP0(Hit, hit);
+            int idx = fn_802FC184(lbl_804060DC, &seg, &hit, 0);
             if (idx != -1) {
-                if (F(U8, F(GP(char), p, 0xc), 0x17) & 8) fn_802FC390(lbl_804060DC, 3, idx, &rec, p + 0x1c);
+                if (p->tmpl->collide & 8) fn_802FC390(lbl_804060DC, 3, idx, &hit, &p->vel);
                 Die(p);
                 return;
             }
-            if (fn_802DD678(lbl_80405948, &seg, &rec2, 0) != 0) { Die(p); return; }
+            PORT_TEMP0(Hit2, hit2);
+            if (fn_802DD678(lbl_80405948, &seg, &hit2, 0)) {
+                Die(p);
+                return;
+            }
         }
-        {
-            float g = F(F32, F(GP(char), p, 0xc), 0x48);
-            if (g != 0.0f) F(F32, p, 0x20) = g * dt + F(F32, p, 0x20);
-        }
-        if (wind != 0 && !(F(S32, F(GP(char), p, 0xc), 0x54) & 0x1000)) {
+        if (p->tmpl->gravity != 0.0f) SetY(p->vel, p->tmpl->gravity * dt + Y(p->vel));
+        if (wind && !(p->tmpl->flags & 0x1000)) {
             int n = 1;
-            if (F(S32, F(GP(char), p, 0xc), 0x54) & 0x4000) n = 3;
+            if (p->tmpl->flags & 0x4000) n = 3;
             PORT_TEMP0(Vec3f, a);
             PORT_TEMP0(Vec3f, b);
-            a = F(Vec3f, p, 0x10);
-            b = F(Vec3f, p, 0x1c);
+            a = p->pos;
+            b = p->vel;
             fn_80287EC4(&a, &b, n);
-            F(Vec3f, p, 0x10) = a;
-            F(Vec3f, p, 0x1c) = b;
+            p->pos = a;
+            p->vel = b;
         }
-        {
-            float dr = F(F32, F(GP(char), p, 0xc), 0x4c);
-            if (dr != 0.0f) {
-                float k = dr * dt;
-                if (!OLe(k, 0.0f)) {
-                    F(Vec3f, p, 0x1c) = F(Vec3f, p, 0x1c) + Vec3f(k, k, k);
-                } else {
-                    if (!OGt(k, -0.9f)) k = -0.9f;
-                    F(Vec3f, p, 0x1c) = F(Vec3f, p, 0x1c) + F(Vec3f, p, 0x1c) * k;
-                    int fl = F(S32, p, 4);
-                    if (fl & 0x400000) {
-                        if (!OGe(Abs(F(F32, p, 0x20)), 1.0000000116860974e-07f)) F(S32, p, 4) = (fl & ~4) | 0x200000;
-                    }
-                }
+        if (p->tmpl->drag != 0.0f) {
+            float k = p->tmpl->drag * dt;
+            if (k > 0.0f) {
+                p->vel += k;
+            } else {
+                if (!(k > -0.9f)) k = -0.9f;
+                p->vel += p->vel * k;
+                if ((p->flags & 0x400000) && __builtin_fabsf(Y(p->vel)) < 1e-7f) p->flags = (p->flags & ~4) | 0x200000;
             }
         }
     }
-    if (F(U8, F(GP(char), p, 0xc), 0x17) & 0x10) {
-        seg.a = F(Vec3f, p, 0x10);
-        seg.b = F(Vec3f, p, 0x10);
-        seg.a.y = seg.a.y - 1.0f;
-        seg.b.y = seg.b.y + 1.0f;
-        if (fn_802FC184(lbl_804060DC, &seg, &rec, 0) != -1) {
-            F(F32, p, 0x14) = rec.w[1];
+    if (p->tmpl->collide & 0x10) {
+        PORT_TEMP0(Seg, s);
+        PORT_TEMP0(Hit, h);
+        s.a = p->pos;
+        s.a.y -= 1.0f;
+        s.b = p->pos;
+        s.b.y += 1.0f;
+        if (fn_802FC184(lbl_804060DC, &s, &h, 0) != -1) {
+            SetY(p->pos, h.pos.y);
         } else {
-            if (fn_802DD678(lbl_80405948, &seg, &rec2, 0) == 0) { Die(p); return; }
-            F(F32, p, 0x14) = rec2.w[1];
-            F(F32, p, 0x64) = rec2.w[3]; F(F32, p, 0x68) = rec2.w[4]; F(F32, p, 0x6c) = rec2.w[5];
+            PORT_TEMP0(Hit2, h2);
+            if (!fn_802DD678(lbl_80405948, &s, &h2, 0)) {
+                Die(p);
+                return;
+            }
+            SetY(p->pos, h2.pos.y);
+            p->dir = h2.nrm;
         }
     }
-    if (F(S32, p, 4) & 0x1000000) {
-        float s = F(F32, p, 0x34) * dt + F(F32, p, 0x80);
-        F(F32, p, 0x80) = s;
-        float len = fn_8026BB1C(F(GP(char), p, 0x70));
-        s = F(F32, p, 0x80);
-        if (!OLt(s, len)) { Die(p); return; }
-        Vec3f r = ((Path*)(char*)F(GP(char), p, 0x70))->Pos(s);
-        F(Vec3f, p, 0x10) = r + F(Vec3f, p, 0x74);
-        Vec3f d = ((Path*)(char*)F(GP(char), p, 0x70))->Dir(F(F32, p, 0x80));
-        F(Vec3f, p, 0x1c) = d;
-        F(Vec3f, p, 0x1c) = F(Vec3f, p, 0x1c) * F(F32, p, 0x34);
+    if (p->flags & 0x1000000) {
+        p->dist += p->speed * dt;
+        if (p->dist >= fn_8026BB1C((Path*)Link(p))) {
+            Die(p);
+            return;
+        }
+        p->pos = ((Path*)Link(p))->Pos(p->dist) + p->f74;
+        p->vel = ((Path*)Link(p))->Dir(p->dist);
+        p->vel *= p->speed;
     }
-    if (F(S32, p, 4) & 2) {
-        F(Vec3f, p, 0x38) = F(Vec3f, p, 0x38) + F(Vec3f, p, 0x44) * dt;
-        WrapSpin(&F(F32, p, 0x38));
-        WrapSpin(&F(F32, p, 0x3c));
-        WrapSpin(&F(F32, p, 0x40));
-        float sd = F(F32, F(GP(char), p, 0xc), 0x50);
-        if (sd != 0.0f) {
-            float k = sd * dt;
-            if (!OLe(k, 0.0f)) F(Vec3f, p, 0x44) = F(Vec3f, p, 0x44) + Vec3f(k, k, k);
-            else F(Vec3f, p, 0x44) = F(Vec3f, p, 0x44) + F(Vec3f, p, 0x44) * k;
+    if (p->flags & 2) {
+        p->rot += p->spin * dt;
+        if (X(p->rot) < -lbl_80406F6C * 0.75f) {
+            while (X(p->rot) < -lbl_80406F6C * 0.75f) SetX(p->rot, X(p->rot) + lbl_80406F6C);
+        } else {
+            while (X(p->rot) > lbl_80406F6C * 0.25f) SetX(p->rot, X(p->rot) - lbl_80406F6C);
+        }
+        if (Y(p->rot) < -lbl_80406F6C * 0.75f) {
+            while (Y(p->rot) < -lbl_80406F6C * 0.75f) SetY(p->rot, Y(p->rot) + lbl_80406F6C);
+        } else {
+            while (Y(p->rot) > lbl_80406F6C * 0.25f) SetY(p->rot, Y(p->rot) - lbl_80406F6C);
+        }
+        if (Z(p->rot) < -lbl_80406F6C * 0.75f) {
+            while (Z(p->rot) < -lbl_80406F6C * 0.75f) SetZ(p->rot, Z(p->rot) + lbl_80406F6C);
+        } else {
+            while (Z(p->rot) > lbl_80406F6C * 0.25f) SetZ(p->rot, Z(p->rot) - lbl_80406F6C);
+        }
+        if (p->tmpl->spinDrag != 0.0f) {
+            float k = p->tmpl->spinDrag * dt;
+            if (k > 0.0f) p->spin += k;
+            else p->spin += p->spin * k;
         }
     }
-    if (F(S32, F(GP(char), p, 0xc), 0x54) & 1) {
-        F(Vec3f, p, 0x64) = F(Vec3f, p, 0x1c);
-        F(Vec3f, p, 0x64).Normalize();
+    if (p->tmpl->flags & 1) {
+        p->dir = p->vel;
+        p->dir.Normalize();
     }
-    {
-        float v = F(F32, p, 0x88) * dt + F(F32, p, 0x84);
-        F(F32, p, 0x84) = v;
-        if (!OGe(v, 0.0f)) { F(F32, p, 0x88) = 0.0f; F(F32, p, 0x84) = 0.0f; }
-        float o = F(F32, p, 0x8c);
-        int fl = F(S32, p, 4);
-        F(S32, p, 4) = fl & ~0x80000;
-        F(F32, p, 0x8c) = F(F32, p, 0x90) * dt + o;
+    p->f84 += p->f88 * dt;
+    if (p->f84 < 0.0f) {
+        p->f84 = 0.0f;
+        p->f88 = 0.0f;
     }
+    p->f8c += p->f90 * dt;
+    p->flags &= ~0x80000;
 }
 // ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_VRET=1 PPC_RET=fn_802FC184=0xffffffff,fn_802DD678=1,fn_8026FC4C=0,fn_80292544=4 PPC_RETF=fn_8026BB1C=0.5 PPC_ARGS=a2=1 PPC_POKE=a1+4=25231658,a1+0xc=0x91200000,0x91200054=402653201,0x91200014=1,0x9120000c=131077,0x91200004=50593792,0x91200008=64,0x91200048=0xc11ccccd,0x9120004c=0x3f800000,0x91200050=0xbf800000,0x803D67EC=0x3ca3d70a,0x803D67F0=0x3ca3d70a,a1+0x50=0xbf800000,a1+0x28=0x3f800000,a1+0xac=0xbda3d70a,a1+0xb0=0x3d4ccccd,a1+0xa8=131328,a1+0x60=0x91400000,a1+0x70=0x91300000,a1+0x38=0x3fdabd69,a1+0x3c=0xc0efb70e,a1+0x40=0xbf4e1d94,a1+0x80=0x3f800000,0x803D67D4=0x80300000

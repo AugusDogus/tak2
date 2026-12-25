@@ -1,99 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern F32 lbl_803D527C;                 // game time
-void fn_800B65C8(char*, int);            // set state
-void fn_800B6808(char*, int);            // set action
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
-}
-// Enemy "joined attack with a partner" state (partner o+0x94c). Once the finishing animations 0x1500 / 0x1600 play
-// it stops and goes to state 0x11. A stamped phase lasts at most 6 seconds (then state 1). Action 0 idles (0x100)
-// and waits (action 4) until the partner is in state 0x10; action 1 snaps onto the partner's transform and plays
-// 0xe00; action 5 starts the attack animation picked by o+0x944 (0xf00 / 0x1100 / 0x1300, gravity off) and, once one
-// of those is playing, its follow-up (0x1000 / 0x1200 / 0x1400) with state 0x11.
-extern "C" void fn_800CCC6C(char* o)
-{
-    char* model = F(GP(char), o, 0x80);
-    char* partner = F(GP(char), o, 0x94c);
-    int anim = F(S16, F(GP(char), model, 0xf0), 0xa);
-    if (anim == 0x1500 || anim == 0x1600) {
-        F(F32, o, 0x64) = 0.0f;
-        F(F32, o, 0x6c) = 0.0f;
-        F(F32, o, 0x68) = 0.0f;
-        F(S32, o, 0xa20) = 0;
-        fn_800B65C8(o, 0x11);
-        return;
-    }
-    if (F(S32, o, 0x960) != 0) {
-        if (OLe(lbl_803D527C - F(F32, o, 0x964), 6.0f))
-            return;
-        fn_800B65C8(o, 1);
-        return;
-    }
-    switch (F(S32, o, 0x934)) {
-    case 0:
-        F(S32, o, 0xa20) = 0;
-        F(F32, o, 0xa2c) = 0.0f;
-        fn_8023B8C8(o, 0x100, 0, 0, 0);
-        fn_800B6808(o, 4);
-        break;
-    case 4:
-        if (partner != 0 && F(S32, partner, 0x928) != 0x10)
-            fn_800B65C8(o, 1);
-        break;
-    case 1:
-        for (int i = 0; i < 9; i++)
-            F(F32, o, 0x40 + i * 4) = F(F32, partner, 0x40 + i * 4);
-        F(U32, o, 0x34) = F(U32, partner, 0x34);
-        F(U32, o, 0x3c) = F(U32, partner, 0x3c);
-        F(U32, o, 0x38) = F(U32, partner, 0x38);
-        fn_8023B8C8(o, 0xe00, 0, 0, 0);
-        fn_800B6808(o, 5);
-        F(S32, o, 0x960) = 1;
-        F(F32, o, 0x964) = lbl_803D527C;
-        break;
-    case 5:
-        if (anim == 0xf00 || anim == 0x1100 || anim == 0x1300) {
-            switch (F(S32, o, 0x944)) {
-            case 1:
-                fn_8023B8C8(o, 0x1000, 1, 0, 0);
-                break;
-            case 2:
-                fn_8023B8C8(o, 0x1200, 1, 0, 0);
-                break;
-            case 3:
-                fn_8023B8C8(o, 0x1400, 1, 0, 0);
-                break;
-            default:
-                break;
-            }
-            fn_800B65C8(o, 0x11);
-        } else {
-            F(S32, o, 0x500) = 0;
-            F(F32, o, 0x534) = 0.0f;
-            F(U32, model, 0x104) = F(U32, model, 0x104) & ~0x10000000u;
-            switch (F(S32, o, 0x944)) {
-            case 1:
-                fn_8023B8C8(o, 0xf00, 0, 0, 0);
-                break;
-            case 2:
-                fn_8023B8C8(o, 0x1100, 0, 0, 0);
-                break;
-            case 3:
-                fn_8023B8C8(o, 0x1300, 0, 0, 0);
-                break;
-            default:
-                break;
-            }
-            F(S32, o, 0x960) = 1;
-            F(F32, o, 0x964) = lbl_803D527C;
-        }
-        break;
-    default:
-        break;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x00000100,a1+0x94c=0x92620000,0x92620928=0x10,a1+0x960=0,a1+0x964=0x3f800000,0x803D527C=0x41200000,a1+0x934=0,a1+0x944=0,0x92620040=0xbf0a180d,0x92620044=0xbee23630,0x92620048=0xbf2b8c0c,0x9262004c=0xbea00b37,0x92620050=0x3f302614,0x92620054=0x3f5d5d83,0x92620058=0xbe050ba1,0x9262005c=0x3f04202f,0x92620060=0x3f386bb1,0x92620034=0x4048ff2f,0x92620038=0xbf0a9195,0x9262003c=0x3e627423
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x00001600,a1+0x94c=0x92620000,0x92620928=5,a1+0x960=0,a1+0x964=0x3f800000,0x803D527C=0x41200000,a1+0x934=4,a1+0x944=1,0x92620040=0xbf561a4d,0x92620044=0xbf5862c6,0x92620048=0xbd1ca809,0x9262004c=0xbf71c904,0x92620050=0xbf78e7e2,0x92620054=0x3f228eaa,0x92620058=0x3eb9bb93,0x9262005c=0xbf25cbb2,0x92620060=0xbf0198d5,0x92620034=0xbe973f09,0x92620038=0x409699a0,0x9262003c=0xc09eace5
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x00000f00,a1+0x94c=0,0x92620928=5,a1+0x960=0,a1+0x964=0x3f800000,0x803D527C=0x41200000,a1+0x934=1,a1+0x944=2,0x92620040=0xbe94cbdb,0x92620044=0xbea55a59,0x92620048=0x3f36fc53,0x9262004c=0xbf0ffa76,0x92620050=0xbef89e86,0x92620054=0x3e20c2e0,0x92620058=0x3cd6adb2,0x9262005c=0xbf7ab97e,0x92620060=0x3eeca645,0x92620034=0xc09e4818,0x92620038=0xc00409c4,0x9262003c=0xc00b882b
@@ -142,3 +46,113 @@ extern "C" void fn_800CCC6C(char* o)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x00000100,a1+0x94c=0x92620000,0x92620928=0x10,a1+0x960=0,a1+0x964=0x3f800000,0x803D527C=0x41200000,a1+0x934=5,a1+0x944=0,0x92620040=0xbf05527d,0x92620044=0x3f23e4f2,0x92620048=0xbf5106be,0x9262004c=0x3f1d39b2,0x92620050=0x3f033497,0x92620054=0x3e79766f,0x92620058=0x3f259aba,0x9262005c=0xbf795aa7,0x92620060=0x3f11d7dc,0x92620034=0xc0622b67,0x92620038=0x3fff9bde,0x9262003c=0x409b3359
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x00000100,a1+0x94c=0,0x92620928=5,a1+0x960=0,a1+0x964=0x3f800000,0x803D527C=0x41200000,a1+0x934=5,a1+0x944=1,0x92620040=0x3f4ca275,0x92620044=0x3f2c12a5,0x92620048=0xbf1bfcab,0x9262004c=0xbf54d91f,0x92620050=0x3efa5a59,0x92620054=0x3f325392,0x92620058=0xbeeb1401,0x9262005c=0xbf57fdb1,0x92620060=0xbf729f90,0x92620034=0xc0032d83,0x92620038=0x4089d548,0x9262003c=0x3fe18745
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x00000100,a1+0x94c=0x92620000,0x92620928=5,a1+0x960=0,a1+0x964=0x41000000,0x803D527C=0x41200000,a1+0x934=5,a1+0x944=2,0x92620040=0x3f684083,0x92620044=0xbdb6d922,0x92620048=0x3cb62472,0x9262004c=0xbe2bc6b3,0x92620050=0xbed99dcc,0x92620054=0x3f398cc0,0x92620058=0x3f0f4a1c,0x9262005c=0xbe0dd935,0x92620060=0xbf22d547,0x92620034=0x404b8ed4,0x92620038=0xbf83b320,0x9262003c=0x40176b34
+#include "port/types.h"
+#include "math/vec.h"
+struct Anim { char p0[0xa]; S16 id; };
+struct Model {
+    char p0[0xf0];
+    GP(Anim) anim;          // +0xf0
+    char p1[0x104 - 0xf4];
+    U32 flags;              // +0x104
+};
+struct Creature {
+    char p0[0x34];
+    Vec3f pos;              // +0x34
+    Mtx33 rot;              // +0x40
+    Vec3f vel;              // +0x64
+    char p1[0x80 - 0x70];
+    GP(Model) model;        // +0x80
+    char p2[0x500 - 0x84];
+    S32 landed;             // +0x500
+    char p3[0x534 - 0x504];
+    F32 gravity;            // +0x534
+    char p4[0x928 - 0x538];
+    S32 state;              // +0x928
+    char p5[0x934 - 0x92c];
+    S32 phase;              // +0x934
+    char p6[0x944 - 0x938];
+    S32 event;              // +0x944
+    char p7[0x94c - 0x948];
+    GP(Creature) carrier;   // +0x94c
+    char p8[0x960 - 0x950];
+    S32 busy;               // +0x960
+    F32 busySince;          // +0x964
+    char p9[0xa20 - 0x968];
+    S32 moveOn, turnOn, headingOn;       // +0xa20
+    F32 speed;              // +0xa2c
+};
+extern "C" {
+extern F32 lbl_803D527C[];               // game time
+int fn_800B65C8(Creature*, int);         // set state
+int fn_800B6808(Creature*, int);         // set action
+int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
+}
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void Copy(Mtx33& d, const Mtx33& o)
+{
+    d.m[0] = o.m[0]; d.m[1] = o.m[1]; d.m[2] = o.m[2];
+    d.m[3] = o.m[3]; d.m[4] = o.m[4]; d.m[5] = o.m[5];
+    d.m[6] = o.m[6]; d.m[7] = o.m[7]; d.m[8] = o.m[8];
+}
+// Enemy "joined attack with a partner" state (partner o+0x94c). Once the finishing animations 0x1500 / 0x1600 play
+// it stops and goes to state 0x11. A stamped phase lasts at most 6 seconds (then state 1). Action 0 idles (0x100)
+// and waits (action 4) until the partner is in state 0x10; action 1 snaps onto the partner's transform and plays
+// 0xe00; action 5 starts the attack animation picked by o+0x944 (0xf00 / 0x1100 / 0x1300, gravity off) and, once one
+// of those is playing, its follow-up (0x1000 / 0x1200 / 0x1400) with state 0x11.
+extern "C" void fn_800CCC6C(Creature* s)
+{
+    Creature* carrier = s->carrier;
+    Vec3f v;
+    if (s->model->anim->id == 0x1500 || s->model->anim->id == 0x1600) {
+        Zero(v);
+        s->vel = v;
+        s->moveOn = 0;
+        fn_800B65C8(s, 0x11);
+        return;
+    }
+    if (s->busy) {
+        if (!(lbl_803D527C[0] - s->busySince <= 6.0f)) fn_800B65C8(s, 1);
+        return;
+    }
+    switch (s->phase) {
+    case 0:
+        s->moveOn = 0;
+        s->speed = 0.0f;
+        fn_8023B8C8(s, 0x100, 0, 0, 0);
+        fn_800B6808(s, 4);
+        break;
+    case 4:
+        if (carrier && carrier->state != 0x10) fn_800B65C8(s, 1);
+        break;
+    case 1:
+        Copy(s->rot, carrier->rot);
+        s->pos = carrier->pos;
+        fn_8023B8C8(s, 0xe00, 0, 0, 0);
+        fn_800B6808(s, 5);
+        s->busy = 1;
+        s->busySince = lbl_803D527C[0];
+        break;
+    case 5:
+        if (s->model->anim->id == 0xf00 || s->model->anim->id == 0x1100 || s->model->anim->id == 0x1300) {
+            switch (s->event) {
+            case 1: fn_8023B8C8(s, 0x1000, 1, 0, 0); break;
+            case 2: fn_8023B8C8(s, 0x1200, 1, 0, 0); break;
+            case 3: fn_8023B8C8(s, 0x1400, 1, 0, 0); break;
+            }
+            fn_800B65C8(s, 0x11);
+        } else {
+            Zero(v);
+            s->gravity = 0.0f;
+            s->landed = 0;
+            s->model->flags &= ~0x10000000;
+            switch (s->event) {
+            case 1: fn_8023B8C8(s, 0xf00, 0, 0, 0); break;
+            case 2: fn_8023B8C8(s, 0x1100, 0, 0, 0); break;
+            case 3: fn_8023B8C8(s, 0x1300, 0, 0, 0); break;
+            }
+            s->busy = 1;
+            s->busySince = lbl_803D527C[0];
+        }
+        break;
+    }
+}

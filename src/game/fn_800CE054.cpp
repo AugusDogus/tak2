@@ -1,113 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const float lbl_80406F68;         // pi
-extern const float lbl_80406F70;         // pi / 2
-extern F32 lbl_803D527C;                 // game time
-extern S32 lbl_80405F88;                 // random seed
-extern char lbl_8034B96C[];              // "head"
-extern char lbl_8035CC90[];              // "NMEonFire"
-extern char lbl_8035CC9C[];                     // on-fire voice
-void fn_800B65C8(char*, int);            // set state
-void fn_800B6808(char*, int);            // set action
-void fn_801C0BD0(char*, char*, char*, float, float);
-float fn_801CDFCC(S32* seed, float lo, float hi);
-void fn_8023B8C8(char*, int, int, int, int);   // play animation
-int fn_8023B99C(char*, const char*);     // bone index
-Vec3f fn_8023BE1C(char*, int, const Vec3f&);
-Vec3f fn_8023BE98(void*, int);
-void* fn_80293088(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);
-void fn_80294BF0(void*);
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-// Enemy "on fire" state (variant of fn_800CFCD0): animation 0x300, fire effect on the head with a fixed direction
-// (0, 2, 1), 5 seconds, 0.1 health every quarter second with an occasional cry, speed 4, far distance 36.
-extern "C" void fn_800CE054(char* o)
-{
-    switch (F(S32, o, 0x934)) {
-    case 0: {
-        F(F32, o, 0x968) = lbl_803D527C + 5.0f;
-        F(F32, o, 0x948) = lbl_803D527C + 0.25f;
-        fn_8023B8C8(o, 0x300, 0, 0, 0);
-        if (F(GP(void), o, 0x8dc) != 0)
-            fn_80294BF0(F(GP(void), o, 0x8dc));
-        Vec3f bp = fn_8023BE98(o, fn_8023B99C(o, lbl_8034B96C));
-        F(F32, o, 0x954) = bp.x;
-        F(F32, o, 0x958) = bp.y;
-        F(F32, o, 0x95c) = bp.z;
-        PORT_TEMP(Vec3f, dir)(0.0f, 2.0f, 1.0f);
-        F(GP(void), o, 0x8dc) = fn_80293088(lbl_8035CC90, (Vec3f*)(o + 0x954), 0, &dir, 0, 0, 0, 0, -1);
-        fn_800B6808(o, 1);
-        break;
-    }
-    case 1: {
-        F32 offs[3];
-        offs[0] = 0.0f; offs[1] = 0.0f; offs[2] = 0.1f;
-        const volatile F32* off = offs;
-        char* m = o + 0x40;
-        float a = Mulf(F(F32, m, 0x18), 0.1f), b = Mulf(F(F32, m, 0x1c), 0.1f), c = Mulf(F(F32, m, 0x20), 0.1f);
-        float ox = off[0];
-        float wy = ox * F(F32, m, 0x04) + b;
-        float wx = ox * F(F32, m, 0x00) + a;
-        float wz = ox * F(F32, m, 0x08) + c;
-        PORT_TEMP(Vec3f, fwd)(wx, wy, wz);
-        Vec3f bp = fn_8023BE1C(o, fn_8023B99C(o, lbl_8034B96C), fwd);
-        F(F32, o, 0x954) = bp.x;
-        F(F32, o, 0x95c) = bp.z;
-        F(F32, o, 0x958) = bp.y;
-        float now = lbl_803D527C;
-        if (!OLe(now, F(F32, o, 0x968))) {
-            fn_800B6808(o, 5);
-            break;
-        }
-        if (!OLe(now, F(F32, o, 0x948))) {
-            if (!OGe(fn_801CDFCC(&lbl_80405F88, 0.0f, 100.0f), 75.0f))
-                fn_801C0BD0(lbl_8035CC9C, o, 0, 1.0f, 1.0f);
-            float next = lbl_803D527C + 0.25f;
-            float hp = F(F32, o, 0x830) - 0.1f;
-            F(F32, o, 0x830) = hp;
-            F(F32, o, 0x948) = next;
-            if (!OGt(hp, 0.0f))
-                fn_800B6808(o, 5);
-        }
-        F(F32, o, 0xa2c) = 4.0f;
-        F(S32, o, 0xa20) = 1;
-        F(S32, o, 0xa24) = 1;
-        if (!OGe(F(F32, o, 0x918), 36.0f)) {
-            F(F32, o, 0xa30) = F(F32, o, 0x91c) + lbl_80406F68;
-            F(S32, o, 0xa28) = 1;
-            F(F32, o, 0xa34) = 0.25f;
-        } else {
-            F(S32, o, 0xa28) = 0;
-            F(F32, o, 0xa34) = 0.5f;
-            F(F32, o, 0xa30) = lbl_80406F70;
-        }
-        break;
-    }
-    case 5:
-        F(S32, o, 0xa20) = 0;
-        F(F32, o, 0xa34) = 0.0f;
-        F(F32, o, 0xa2c) = 0.0f;
-        F(S32, o, 0xa24) = 0;
-        if (F(GP(void), o, 0x8dc) != 0) {
-            fn_80294BF0(F(GP(void), o, 0x8dc));
-            F(GP(void), o, 0x8dc) = 0;
-        }
-        if (!OGt(F(F32, o, 0x830), 0.0f))
-            fn_800B65C8(o, 5);
-        else
-            fn_800B65C8(o, 2);
-        break;
-    default:
-        break;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RETF=fn_801CDFCC=10.0 PPC_POKE=a1+0x934=0,a1+0x898=1,a1+0x8dc=0,0x803D527C=0x41200000,a1+0x968=0x41300000,a1+0x948=0x41100000,a1+0x830=0x00000000,a1+0x918=0x41200000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RETF=fn_801CDFCC=10.0 PPC_POKE=a1+0x934=1,a1+0x898=1,a1+0x8dc=0,0x803D527C=0x41200000,a1+0x968=0x41300000,a1+0x948=0x41300000,a1+0x830=0x00000000,a1+0x918=0x42700000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RETF=fn_801CDFCC=10.0 PPC_POKE=a1+0x934=1,a1+0x898=4,a1+0x8dc=0,0x803D527C=0x41200000,a1+0x968=0x41300000,a1+0x948=0x41300000,a1+0x830=0x3d4ccccd,a1+0x918=0x41200000
@@ -132,3 +22,104 @@ extern "C" void fn_800CE054(char* o)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RETF=fn_801CDFCC=10.0 PPC_POKE=a1+0x934=5,a1+0x898=4,a1+0x8dc=0x92600000,0x803D527C=0x41200000,a1+0x968=0x41100000,a1+0x948=0x41100000,a1+0x830=0x3f800000,a1+0x918=0x41200000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RETF=fn_801CDFCC=10.0 PPC_POKE=a1+0x934=1,a1+0x898=4,a1+0x8dc=0x92600000,0x803D527C=0x41200000,a1+0x968=0x41300000,a1+0x948=0x41300000,a1+0x830=0x3d4ccccd,a1+0x918=0x42700000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RETF=fn_801CDFCC=90.0 PPC_POKE=a1+0x934=2,a1+0x898=4,a1+0x8dc=0,0x803D527C=0x41200000,a1+0x968=0x41100000,a1+0x948=0x41100000,a1+0x830=0x3d4ccccd,a1+0x918=0x42700000
+#include "port/types.h"
+#include "math/vec.h"
+struct Creature {
+    char p0[0x34];
+    Vec3f pos;              // +0x34
+    Mtx33 rot;              // +0x40
+    char p1[0x830 - 0x64];
+    F32 health;             // +0x830
+    char p2[0x8dc - 0x834];
+    GP(char) effect;        // +0x8dc
+    char p3[0x918 - 0x8e0];
+    F32 awayDist, awayYaw;  // +0x918
+    char p4[0x934 - 0x920];
+    S32 phase;              // +0x934
+    char p5[0x948 - 0x938];
+    F32 time;               // +0x948
+    char p6[0x954 - 0x94c];
+    Vec3f target;           // +0x954
+    char p7[0x968 - 0x960];
+    F32 endTime;            // +0x968
+    char p8[0xa20 - 0x96c];
+    S32 moveOn, turnOn, headingOn;       // +0xa20
+    F32 speed, wantHeading, turnTime;    // +0xa2c
+    const Mtx33& Rot() const { return rot; }
+};
+struct Clock { char p0[0x20]; F32 now; };
+extern "C" {
+extern Clock lbl_803D525C;
+extern const float lbl_80406F68;         // pi
+extern const float lbl_80406F70;         // pi / 2
+extern S32 lbl_80405F88;                 // random seed
+int fn_800B65C8(Creature*, int);         // set state
+int fn_800B6808(Creature*, int);         // set action
+int fn_801C0BD0(const char*, Creature*, float, float, int);   // sound on an object
+float fn_801CDFCC(S32* seed, float lo, float hi);
+int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
+int fn_8023B99C(Creature*, const char*);          // bone by name
+Vec3f fn_8023BE98(Creature*, int);                // bone position
+Vec3f fn_8023BE1C(Creature*, int, const Vec3f&);  // bone position with an offset
+char* fn_80293088(const char*, Vec3f*, int, Vec3f*, int, int, int, int, int);   // spawn an effect
+int fn_80294BF0(char*);
+}
+static inline void SetYZ(Vec3f& v, float y, float z) { v.x = 0.0f; v.y = y; v.z = z; }
+// Enemy "on fire" state (variant of fn_800CFCD0): animation 0x300, fire effect on the head with a fixed direction
+// (0, 2, 1), 5 seconds, 0.1 health every quarter second with an occasional cry, speed 4, far distance 36.
+extern "C" void fn_800CE054(Creature* s)
+{
+    Vec3f d;
+    switch (s->phase) {
+    case 0:
+        s->endTime = lbl_803D525C.now + 5.0f;
+        s->time = lbl_803D525C.now + 0.25f;
+        fn_8023B8C8(s, 0x300, 0, 0, 0);
+        if (s->effect) fn_80294BF0(s->effect);
+        s->target = fn_8023BE98(s, fn_8023B99C(s, "head"));
+        SetYZ(d, 2.0f, 1.0f);
+        s->effect = fn_80293088("NMEonFire", &s->target, 0, &d, 0, 0, 0, 0, -1);
+        fn_800B6808(s, 1);
+        break;
+    case 1:
+        SetYZ(d, 0.0f, 0.1f);
+        d = d * s->Rot();
+        s->target = fn_8023BE1C(s, fn_8023B99C(s, "head"), d);
+        if (lbl_803D525C.now > s->endTime) {
+            fn_800B6808(s, 5);
+            break;
+        }
+        if (lbl_803D525C.now > s->time) {
+            if (fn_801CDFCC(&lbl_80405F88, 0.0f, 100.0f) < 75.0f)
+                fn_801C0BD0("woody_on_fire_voice", s, 1.0f, 1.0f, 0);
+            s->time = lbl_803D525C.now + 0.25f;
+            s->health -= 0.1f;
+            if (s->health <= 0.0f) fn_800B6808(s, 5);
+        }
+        s->speed = 4.0f;
+        s->moveOn = 1;
+        s->turnOn = 1;
+        if (s->awayDist < 36.0f) {
+            s->wantHeading = s->awayYaw + lbl_80406F68;
+            s->headingOn = 1;
+            s->turnTime = 0.25f;
+        } else {
+            s->headingOn = 0;
+            s->wantHeading = lbl_80406F70;
+            s->turnTime = 0.5f;
+        }
+        break;
+    case 5:
+        s->moveOn = 0;
+        s->turnTime = 0.0f;
+        s->speed = 0.0f;
+        s->turnOn = 0;
+        if (s->effect) {
+            fn_80294BF0(s->effect);
+            s->effect = 0;
+        }
+        if (s->health <= 0.0f) fn_800B65C8(s, 5);
+        else fn_800B65C8(s, 2);
+        break;
+}
+}

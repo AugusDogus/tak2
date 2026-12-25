@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_VRET=11 PPC_ARGS=a1=0x92500000,f1=0.05 PPC_RET=fn_80119BE8=1 PPC_POKE=0x8040572C=0x92600000,0x92600080=2455830528,0x92500000=0x92700000,0x92706370=0xbf800000,0x92500d00=0,0x92500cfc=0,0x92500954=0,0x92700114=0x3f800000,0x9270008c=0,0x92700090=0,0x92500948=0,0x92500944=0,0x8040514C=0,0x925009d8=0xbf000000,0x92500a58=0xc0000000,0x92500a54=0xc0000000,0x92500a5c=0,0x92500a60=2457862144,0x9250095c=1,0x92500a18=0x40000000,0x92500a14=0,0x92500964=0,0x9250093c=0,0x92500a00=0xbf800000,0x92500934=0x44fa0000,0x92500938=0x00000000,0x92500a68=0x43480000,0x92500a08=1,0x92500960=0,0x92500968=0,0x92500cac=0x461c3c00,0x92700064=0x00000000,0x92700068=0x00000000,0x9270006c=0x00000000,0x92500bdc=0x803a369c,0x9270036c=0x3f800000,0x9270633c=0,0x92706340=0,0x92706360=2458910720,0x92700330=3
 // ppcdiff-run: PPC_VRET=11 PPC_ARGS=a1=0x92500000,f1=0.05 PPC_RET=fn_80119BE8=0 PPC_POKE=0x8040572C=0x92600000,0x92600080=2455830528,0x92500000=0x92700000,0x92706370=0xbf800000,0x92500d00=0,0x92500cfc=0,0x92500954=1,0x92700114=0x3f800000,0x9270008c=0,0x92700090=0,0x92500948=0,0x92500944=0,0x8040514C=0,0x925009d8=0xbf000000,0x92500a58=0x43160000,0x92500a54=0x3f000000,0x92500a5c=3,0x92500a60=0,0x9250095c=0,0x92500a18=0xbf800000,0x92500a14=1,0x92500964=0,0x9250093c=0,0x92500a00=0x00000000,0x92500934=0xbf000000,0x92500938=0x00000000,0x92500a68=0x00000000,0x92500a08=0,0x92500960=0,0x92500968=1,0x92500cac=0x461c3c00,0x92700064=0x00000000,0x92700068=0x40000000,0x9270006c=0x3f800000,0x92500bdc=0x0,0x9270036c=0x3f800000,0x9270633c=0,0x92706340=0,0x92706360=2458910720,0x92700330=3
@@ -62,345 +61,384 @@
 // ppcdiff-run: PPC_VRET=11 PPC_ARGS=a1=0x92500000,f1=0.05 PPC_RET=fn_80119BE8=1 PPC_POKE=0x8040572C=0x92600000,0x92600080=0,0x92500000=0x92700000,0x92706370=0xbf800000,0x92500d00=0,0x92500cfc=1,0x92500954=0,0x92700114=0x00000000,0x9270008c=0,0x92700090=0,0x92500948=0,0x92500944=0,0x8040514C=0,0x925009d8=0x00000000,0x92500a58=0x40400000,0x92500a54=0x44fa0000,0x92500a5c=2,0x92500a60=0,0x9250095c=1,0x92500a18=0x3f000000,0x92500a14=1,0x92500964=1,0x9250093c=1,0x92500a00=0x40533333,0x92500934=0xbf000000,0x92500938=0x40900000,0x92500a68=0x43480000,0x92500a08=1,0x92500960=0,0x92500968=0,0x92500cac=0x461c3c00,0x92700064=0x40400000,0x92700068=0x00000000,0x9270006c=0x3f800000,0x92500bdc=0x0,0x9270036c=0x3f800000,0x9270633c=0,0x92706340=0,0x92706360=0,0x92700330=3
 // ppcdiff-plain: off random inputs alias self, the player object and the debug objects; the steered runs cover the paths
 // ppcdiff: vfill=3
-#define F(T, p, off) PORT_F(T, p, off)
-#include "math/vec.h"
-#include "game/fcmp.h"
+#include "port/types.h"
 #include "game/vtab.h"
+extern "C" float fn_8018CF54(float x);  // sqrtf
+extern "C" const F32 lbl_80406F88;       // degrees to radians
+static inline bool IsZero(float f, float ref)
+{
+    unsigned e = (*(unsigned*)&f >> 23) & 0xff;
+    if (e != 0) return ((*(unsigned*)&ref >> 23) & 0xff) >= e + 127;
+    return true;
+}
+// math/vec.h with operators that read through getters: the number of RTL insns in the debug block decides where the
+// compiler flushes its CSE table (after 1000 insns); of the forms tried, only this one puts the flush where retail has it.
+struct Vec3f {
+    F32 x, y, z;
+    float X() const { return x; }
+    float Y() const { return y; }
+    float Z() const { return z; }
+    Vec3f() {}
+    Vec3f(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3f operator+(const Vec3f& o) const { return Vec3f(X() + o.X(), Y() + o.Y(), Z() + o.Z()); }
+    Vec3f operator-(const Vec3f& o) const { return Vec3f(X() - o.X(), Y() - o.Y(), Z() - o.Z()); }
+    Vec3f operator*(const Vec3f& o) const { return Vec3f(x * o.x, y * o.y, z * o.z); }
+    Vec3f operator*(float s) const { return Vec3f(X() * s, Y() * s, Z() * s); }
+    Vec3f operator*=(float s) { *this = *this * s; return *this; }
+    float Sum() const { return x + y + z; }
+    const Vec3f& Ref() const { return *this; }
+    float Length() const { return fn_8018CF54((*this * *this).Ref().Sum()); }
+    void Normalize() { float l = Length(); if (!IsZero(l, 1.0f)) *this *= 1.0f / l; }
+};
+static inline float Abs(float x) { return __builtin_fabs(x); }
+static inline void SetRad(Vec3f& d, const Vec3f& a) { d.Set(a.x * lbl_80406F88, a.y * lbl_80406F88, a.z * lbl_80406F88); }
+struct M4 {
+    F32 m[16];
+    Vec3f Right() const { return Vec3f(m[0], m[1], m[2]); }
+    Vec3f Up() const { return Vec3f(m[4], m[5], m[6]); }
+};
+struct Cam { char pad[0x5c]; S32 airborne; void SetAirborne(int v) { if (v) v = 1; airborne = v; } };
+struct CamMgr { char pad[0x70]; char modes[1]; };
+struct Model;
+struct Player {
+    char pad0[0x34];
+    Vec3f pos;                           // +0x34
+    char pad40[0x64 - 0x40];
+    Vec3f vel;                           // +0x64
+    char pad70[0x80 - 0x70];
+    GP(Model) model;                     // +0x80
+    char pad84[0x8c - 0x84];
+    S32 mortal, health;                  // +0x8c
+    char pad94[0x114 - 0x94];
+    F32 frozen;                          // +0x114
+    char pad118[0x330 - 0x118];
+    GP(char) pad;                        // +0x330
+    char pad334[0x36c - 0x334];
+    F32 heading;                         // +0x36c
+    char pad370[0x5bc4 - 0x370];
+    GP(CamMgr) cams;                     // +0x5bc4
+    char pad5bc8[0x633c - 0x5bc8];
+    S32 effect, effect2;                 // +0x633c
+    char pad6344[0x6360 - 0x6344];
+    GP(char) trail;                      // +0x6360
+    char pad6364[0x6370 - 0x6364];
+    F32 fade;                            // +0x6370
+    int Dead() const { int d = 0; if (mortal && health <= 0) d = 1; return d; }
+};
+struct Anim {
+    char pad[0x14];
+    virtual void s0(); virtual Vec3f Pos(float t); virtual Vec3f Dir(float t); VS4(f) virtual void Refresh();
+};
+struct Tracker {                         // trick tracker
+    S32 state;
+    GP(Anim) anim;
+    Vec3f ang;                           // +8 degrees
+    char pad14[0x4c - 0x14];
+    S32 m4c;
+    char pad50[0x180 - 0x50];
+    S32 lanes;                           // +0x180 address of the lane table
+    Anim* Current() const { return anim; }
+    void Clear() { m4c = 0; }
+    const Vec3f& Ang() const { return ang; }
+};
+struct Result { U32 flags; S32 r[4]; };
+struct Ride {
+    GP(Player) player;
+    char pad4[0x748 - 4];
+    char label[0x934 - 0x748];           // +0x748
+    F32 m934, m938;
+    S32 m93c, m940, m944, m948;
+    char pad94c[0x954 - 0x94c];
+    S32 grounded, m958, wasGrounded, m960, m964, m968;   // +0x954
+    char pad96c[0x994 - 0x96c];
+    S32 boostSound;                      // +0x994
+    char pad998[0x9d8 - 0x998];
+    F32 turn;                            // +0x9d8
+    char pad9dc[0xa00 - 0x9dc];
+    F32 airTime;                         // +0xa00
+    S32 ma04, flipped;
+    char pada0c[0xa14 - 0xa0c];
+    S32 boosting;                        // +0xa14
+    F32 boost;                           // +0xa18
+    char pada1c[0xa54 - 0xa1c];
+    F32 maxLean, lean;                   // +0xa54
+    Tracker tracker;                     // +0xa5c
+    Vec3f rad;                           // +0xbe0
+    char padbec[0xc4c - 0xbec];
+    Vec3f points[7];                     // +0xc4c
+    F32 dist[7];                         // +0xca0
+    Vec3f normal;                        // +0xcbc
+    char padcc8[0xcfc - 0xcc8];
+    S32 finished, done;                  // +0xcfc
+};
+struct Owner { char pad[0xc]; VS4(a) virtual int Kind(); };
+struct Mode { char pad[0x80]; GP(Owner) cur; int Kind() { if (!cur) return 0; return cur->Kind(); } };
+struct Level { S32 pad, id; };
+struct World { char pad[0x3a0]; GP(Level) level; };
 extern "C" {
-extern F32 lbl_803659CC[], lbl_803659D0[], lbl_803659D4[], lbl_803659D8[], lbl_803659DC[], lbl_803659E0[], lbl_803659E4[], lbl_803659E8[];
-extern F32 lbl_803659EC[], lbl_803659F0[], lbl_803659F4[], lbl_803659F8[], lbl_803659FC[];
-extern F32 lbl_80365A08[], lbl_80365A0C[], lbl_80365A10[], lbl_80365A14[], lbl_80365A18[], lbl_80365A1C[], lbl_80365A20[];
-extern F32 lbl_80406F68, lbl_80406F6C, lbl_80406F88, lbl_80406F8C;
+extern GP(Mode) lbl_8040572C;
+extern GP(World) lbl_80404F64;
+extern GP(char) lbl_80404EDC;
+extern const F32 lbl_80406F68, lbl_80406F6C, lbl_80406F8C;   // pi, 2 pi, radians to degrees
 extern F32 lbl_80405154, lbl_80405158;
 extern S32 lbl_8040515C, lbl_8040514C;
-extern char *lbl_8040572C, *lbl_80404F64, *lbl_80404EDC;
-extern char lbl_803659A4[], lbl_8034BB90[], lbl_8035BB80[], lbl_803E0370[], lbl_803659BC[], lbl_8034E100[], lbl_803659C4[], lbl_803A369C[];
-extern F32 lbl_803C6400[], lbl_803C6418[], lbl_803C6430[], lbl_803C6448[];
-extern char lbl_803C640C[], lbl_803C6424[], lbl_803C643C[], lbl_803C6454[];
+extern char lbl_803E0370[], lbl_803A369C[];
+extern Vec3f lbl_803C6400, lbl_803C640C, lbl_803C6418, lbl_803C6424, lbl_803C6430, lbl_803C643C, lbl_803C6448, lbl_803C6454;
 void fn_80055000(char*, const char*, int);
-void fn_80177BD4(char*);
-void fn_801784C4(char*);
+void fn_80177BD4(Tracker*);
+void fn_801784C4(Tracker*);
 void fn_802D7018(char*, const char*);
 void fn_802D2A60(char*);
-void fn_80293654(char*);
-void fn_801742F0(char*);
-void fn_801757F4(char*, char*, int, float, float);
-void fn_80174AEC(char*, float);
-char* fn_8021467C(char*, int);
-void fn_801BDA74(void*, void*, int);   // in a1=3 a2=3
-void fn_801BDB48(void*, int, float);   // in a1=3
-char* fn_8016AB04(char*);
-float fn_8026BB1C(char*);
-int fn_80119BE8(int, int);
-void fn_80174C48(char*, float);
-void fn_801150F4(char*, const char*, int, int);
-void fn_80170A74(char*, void*);   // out a2=7
+int fn_80293654(int);
+void fn_801742F0(Ride*);
+void fn_801757F4(Ride*, Vec3f*, float, float, int);
+void fn_80174AEC(Ride*, float);
+Cam* fn_8021467C(char*, int);
+void fn_801BDA74(const Vec3f&, const Vec3f&, int);   // in a1=3 a2=3
+void fn_801BDB48(const Vec3f*, int, float);   // in a1=3
+Anim* fn_8016AB04(Anim*);
+float fn_8026BB1C(Anim*);
+int fn_80119BE8(char*, int);
+void fn_80174C48(Ride*, float);
+void fn_801150F4(Player*, const char*, int, int);
+void fn_80170A74(Ride*, M4*);   // out a2=16
 void fn_802F3A24(char*, int, float, float);
-void fn_801C0BD0(const char*, char*, float, float, char*);
-void fn_802935D0(char*);
-void fn_8028D774(const char*, F32*, void*, void*, int, int, float, float, float, float, int, int, int, int);   // in a3=3 a4=1
-void fn_802F3C6C(char*);
-void fn_801C0E70(char*);
-void fn_801782CC(char*);
-void fn_801782D8(char*, char*);
+int fn_801C0BD0(const char*, Player*, float, float, S32*);
+int fn_802935D0(int);
+int fn_8028D774(const char*, Vec3f*, Vec3f*, F32*, int, float, float, int, float, float, int, int, int, int);   // in a3=3 a4=1
+int fn_802F3C6C(char*);
+void fn_801C0E70(S32*);
+void fn_801782CC(Tracker*);
+void fn_801782D8(Tracker*, char*);
 int fn_8018E650(char*, const char*, ...);   // out a1=4
 void fn_802D3300(char*, int, int, int, int);
-void fn_80175140(char*, float, char*);
-void fn_80178F1C(char*, float, void*, int);   // out a2=6
-void fn_8016F3B0(char*, void*, float);        // in a2=6
-void fn_80177F34(char*, float, int);
-void fn_801791CC(char*, float, void*, int, void*, void*, void*, void*, int);   // out a2=6 in a4=3 a5=3 a6=3 a7=3
-void fn_80175B5C(char*, float, char*);
-void fn_80179028(char*, float, void*, int, void*, void*, void*, void*);   // out a2=6 in a4=3 a5=3 a6=3 a7=3
-void fn_80178038(char*, float, int);
-void fn_8016F8F8(char*, char*);
-void fn_80170520(char*, float);
-void fn_802F5A18(char*, char*, void*, int);
+void fn_80175140(Ride*, Model*, float);
+void fn_80178F1C(Tracker*, float, Result*, char*);   // out a2=5
+void fn_8016F3B0(Ride*, Result*, float);        // in a2=5
+void fn_80177F34(Tracker*, float, int);
+void fn_801791CC(Tracker*, float, Result*, char*, Vec3f*, Vec3f*, Vec3f*, Vec3f*, int);   // out a2=5 in a4=3 a5=3 a6=3 a7=3
+void fn_80175B5C(Ride*, Model*, float);
+void fn_80179028(Tracker*, float, Result*, char*, Vec3f*, Vec3f*, Vec3f*, Vec3f*);   // out a2=5 in a4=3 a5=3 a6=3 a7=3
+void fn_80178038(Tracker*, int, float);
+void fn_8016F8F8(Ride*, const Vec3f&);
+void fn_80170520(Ride*, float);
+void fn_802F5A18(char*, Vec3f*, Vec3f*, int);
 }
-struct Owner { char pad[0xc]; VS4(a) virtual int Kind(); };      // vptr at +0xc, slot 4
-struct Dbg {
-    char pad[0x14];
-    virtual void s0(); virtual Vec3f V1(float); virtual Vec3f V2(float); VS4(f) virtual void V7();
-};
-struct DbgPair { Vec3f a; F32 pad; Vec3f b; };
-
-// Debug visual: three axis lines of length 0.25 through S (one per basis vector).
-static inline void Axis(F32* S, const Vec3f& a) {
-    float h = lbl_803659D4[0];
-    PORT_TEMP0(Vec3f, hv);
-    hv.x = a.x * h; hv.y = a.y * h; hv.z = a.z * h;
-    PORT_TEMP0(Vec3f, e);
-    e.y = S[1] + hv.y; e.z = S[2] + hv.z; e.x = S[0] + hv.x;
-    PORT_TEMP0(Vec3f, s);
-    s.x = S[0] - hv.x; s.y = S[1] - hv.y; s.z = S[2] - hv.z;
-    fn_801BDA74(&s, &e, 2);
+static inline void AddY(Vec3f& v, float d) { v.y += d; }
+static inline void SubY(Vec3f& v, float d) { v.y -= d; }
+static inline bool SameSign(float a, float b)
+{
+    if (a == 0.0f || b == 0.0f) return true;
+    if (a < 0.0f && b < 0.0f) return true;
+    return a > 0.0f && b > 0.0f;
 }
-static inline void DbgDraw(Dbg* o) {
-    float t = lbl_80405154;
-    Vec3f start = o->V1(t);
-    Vec3f dir = o->V2(lbl_80405154);
-    PORT_TEMP0(Vec3f, st); st = start;
-    PORT_TEMP0(Vec3f, en);
-    en.x = st.x + dir.x; en.y = st.y + dir.y; en.z = st.z + dir.z;
-    fn_801BDA74(&st, &en, 0);
-    fn_801BDB48(&st, 0, lbl_803659E8[0]);
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
 }
-
-// Per-frame update of the dog-lead / balance mini-game controller: idle handling, debug draw, the tilt (angle wrapped to +-pi) driven
-// animation state, timers shown on the HUD text and the sparkle effect.
-extern "C" void fn_8016DD80(char* self, float dt) {
-    char* g = lbl_8040572C;
-    char* h = F(char*, g, 0x80);
-    int v = h ? ((Owner*)h)->Kind() : 0;
-    if (v == 0xb && F(int, self, 0x940) == 0) {
-        F(int, self, 0x940) = 1;
-        int m = F(int, F(char*, lbl_80404F64, 0x3a0), 4);
-        if (m > 0x18 && m <= 0x1b) fn_80055000(lbl_80404EDC + 0x15c, lbl_803659A4, 1);
+// Per-frame update of the snowboard ride (s; *s = player): nothing while the screen fades or the ride is over, a dead or
+// frozen player only falls, debug mode 1 draws the lane animations. Otherwise: lean limit, ground contact, the boost
+// (sound, effect, lane table), the air time label, the trick tracker for air and ground, and the trail.
+extern "C" void fn_8016DD80(Ride* s, float dt)
+{
+    Result res;
+    Vec3f up, normal, right, pos;
+    M4 m;
+    if (lbl_8040572C->Kind() == 0xb && s->m940 == 0) {
+        s->m940 = 1;
+        int id = lbl_80404F64->level->id;
+        if (id > 0x18)
+            if (id <= 0x1b) fn_80055000(lbl_80404EDC + 0x15c, "SnowPathCameraStarted", 1);
     }
-    char* P = F(char*, self, 0);
-    if (OGt(F(float, P, 0x6370), lbl_803659CC[0])) return;
-    if (F(int, self, 0xd00) != 0) return;
-    if (F(int, self, 0xcfc) != 0 && F(int, self, 0x954) != 0) {
-        char* r30 = self + 0xa5c;
-        char* r29 = self + 0x748;
-        fn_80177BD4(r30);
-        fn_801784C4(r30);
-        fn_802D7018(r29, lbl_8034BB90);
-        fn_802D2A60(r29);
-        char* s = F(char*, F(char*, self, 0), 0x633c);
-        if (s) fn_80293654(s);
-        s = F(char*, F(char*, self, 0), 0x6340);
-        if (s) fn_80293654(s);
-        F(int, self, 0xd00) = 1;
+    if (s->player->fade > 0.0f) return;
+    if (s->done) return;
+    if (s->finished && s->grounded) {
+        Tracker* t = &s->tracker;
+        char* label = s->label;
+        fn_80177BD4(t);
+        fn_801784C4(t);
+        fn_802D7018(label, "");
+        fn_802D2A60(label);
+        if (s->player->effect) fn_80293654(s->player->effect);
+        if (s->player->effect2) fn_80293654(s->player->effect2);
+        s->done = 1;
     }
-    P = F(char*, self, 0);
-    int frozen;
-    if (F(float, P, 0x114) != lbl_803659CC[0]) frozen = 1;
-    else {
-        frozen = 0;
-        if (F(int, P, 0x8c) != 0 && !(F(int, P, 0x90) > 0)) frozen = 1;
-    }
-    if (frozen) {
-        F(float, P, 0x38) = F(float, P, 0x68) * dt + F(float, P, 0x38);
-        float g2 = dt * lbl_803659D0[0];
-        char* P2 = F(char*, self, 0);
-        F(float, P2, 0x68) = F(float, P2, 0x68) - g2;
+    if (s->player->frozen != 0.0f || s->player->Dead()) {
+        AddY(s->player->pos, s->player->vel.y * dt);
+        SubY(s->player->vel, dt * 9.8f);
         return;
     }
-    F(int, self, 0xa5c + 0x4c) = 0;
-    char* r19 = self + 0xa5c;
-    P = F(char*, self, 0);
-    char* body = F(char*, P, 0x80);
-    if (F(int, self, 0x948) != 0) return;
-    fn_801742F0(self);
-    if (lbl_8040514C == 0 && F(int, self, 0x944) == 0) {
-        float A = F(float, self, 0x9d8);
-        float B = F(float, self, 0xa58);
-        float z = lbl_803659CC[0];
-        int c;
-        if (A == z || B == z) c = 1;
-        else if (!OGe(A, z) && !OGe(B, z)) c = 1;
-        else {
-            c = 0;
-            if (!OLe(A, z)) c = OGt(B, z);
+    s->tracker.Clear();
+    Model* model = s->player->model;
+    if (s->m948) return;
+    fn_801742F0(s);
+    if (lbl_8040514C == 0 && s->m944 == 0) {
+        if (SameSign(s->turn, s->lean) && Abs(s->turn) > 0.25f) {
+            float max = lbl_80406F88 * 180.0f;
+            float rate = max - lbl_80406F88 * 60.0f;
+            float half = dt * 0.5f;
+            s->maxLean += rate * half * Abs(s->turn);
+            if (s->maxLean > max) s->maxLean = max;
         }
-        if (c) {
-            float fa = __builtin_fabsf(A);
-            if (!OLe(fa, lbl_803659D4[0])) {
-                float f12 = lbl_80406F88 * lbl_803659D8[0];
-                float f0 = lbl_80406F88 * lbl_803659DC[0];
-                float old = F(float, self, 0xa54);
-                f0 = f12 - f0;
-                float f13 = dt * lbl_803659E0[0];
-                f0 = f0 * f13;
-                f0 = f0 * fa + old;
-                F(float, self, 0xa54) = f0;
-                if (!OLe(f0, f12)) F(float, self, 0xa54) = f12;
-            }
+        if (s->grounded && s->tracker.state != 2) {
+            if (s->wasGrounded) fn_801757F4(s, &s->normal, s->player->heading, dt, 1);
+            else fn_801757F4(s, &s->normal, s->player->heading, dt, 1);
         }
-        if (F(int, self, 0x954) != 0 && F(int, self, 0xa5c) != 2) {
-            fn_801757F4(self, self + 0xcbc, 1, F(float, F(char*, self, 0), 0x36c), dt);
-        }
-        fn_80174AEC(self, dt);
+        fn_80174AEC(s, dt);
     }
-    {
-        char* t = fn_8021467C(F(char*, F(char*, self, 0), 0x5bc4) + 0x70, 0xe);
-        int on = F(int, self, 0xa5c) != 0 ? 1 : F(int, self, 0xa5c);
-        F(int, t, 0x5c) = on;
-    }
-    fn_801742F0(self);
-    char* r28 = self + 0xa64;
-    char* r29 = self + 0xbe0;
+    fn_8021467C(s->player->cams->modes, 14)->SetAirborne(s->tracker.state);
+    fn_801742F0(s);
     if (lbl_8040514C == 1) {
-        float zero = lbl_803659CC[0];
-        float one = lbl_803659E4[0];
-        Vec3f A0(one, zero, zero), A1(zero, one, zero), A2(zero, zero, one);
+        Vec3f x(1.0f, 0.0f, 0.0f), y(0.0f, 1.0f, 0.0f), z(0.0f, 0.0f, 1.0f);
         fn_801BDA74(lbl_803C6400, lbl_803C640C, 1);
-        Axis(lbl_803C6400, A0); Axis(lbl_803C6400, A1); Axis(lbl_803C6400, A2);
+        fn_801BDA74(lbl_803C6400 - x * 0.25f, lbl_803C6400 + x * 0.25f, 2);
+        fn_801BDA74(lbl_803C6400 - y * 0.25f, lbl_803C6400 + y * 0.25f, 2);
+        fn_801BDA74(lbl_803C6400 - z * 0.25f, lbl_803C6400 + z * 0.25f, 2);
         fn_801BDA74(lbl_803C6418, lbl_803C6424, 0);
-        Axis(lbl_803C6418, A0); Axis(lbl_803C6418, A1); Axis(lbl_803C6418, A2);
+        fn_801BDA74(lbl_803C6418 - x * 0.25f, lbl_803C6418 + x * 0.25f, 2);
+        fn_801BDA74(lbl_803C6418 - y * 0.25f, lbl_803C6418 + y * 0.25f, 2);
+        fn_801BDA74(lbl_803C6418 - z * 0.25f, lbl_803C6418 + z * 0.25f, 2);
         fn_801BDA74(lbl_803C6430, lbl_803C643C, 2);
-        Axis(lbl_803C6430, A0); Axis(lbl_803C6430, A1); Axis(lbl_803C6430, A2);
+        fn_801BDA74(lbl_803C6430 - x * 0.25f, lbl_803C6430 + x * 0.25f, 2);
+        fn_801BDA74(lbl_803C6430 - y * 0.25f, lbl_803C6430 + y * 0.25f, 2);
+        fn_801BDA74(lbl_803C6430 - z * 0.25f, lbl_803C6430 + z * 0.25f, 2);
         fn_801BDA74(lbl_803C6448, lbl_803C6454, 2);
-        Axis(lbl_803C6448, A0); Axis(lbl_803C6448, A1); Axis(lbl_803C6448, A2);
-        char* obj = F(char*, r19, 4);
-        if (obj == 0) return;
-        ((Dbg*)obj)->V7();
-        ((Dbg*)fn_8016AB04(obj))->V7();
-        lbl_80405154 = lbl_80405158 * dt + lbl_80405154;
-        if (!OLe(lbl_80405154, fn_8026BB1C(obj))) lbl_80405154 = zero;
-        if (!OLe(lbl_80405154, fn_8026BB1C(fn_8016AB04(obj)))) lbl_80405154 = zero;
-        DbgDraw((Dbg*)obj);
-        DbgDraw((Dbg*)fn_8016AB04(obj));
-        if (fn_80119BE8(F(int, F(char*, self, 0), 0x330), 0xf)) lbl_80405158 = lbl_80405158 * lbl_803659EC[0];
-        if (fn_80119BE8(F(int, F(char*, self, 0), 0x330), 0xd)) lbl_80405158 = lbl_80405158 * lbl_803659F0[0];
-        if (fn_80119BE8(F(int, F(char*, self, 0), 0x330), 0xc)) lbl_8040515C = lbl_8040515C ^ 1;
-        if (!OGe(lbl_80405158, zero)) lbl_80405158 = zero;
-        if (OLe(lbl_80405158, lbl_803659F4[0])) return;
-        lbl_80405158 = lbl_803659F4[0];
+        fn_801BDA74(lbl_803C6448 - x * 0.25f, lbl_803C6448 + x * 0.25f, 2);
+        fn_801BDA74(lbl_803C6448 - y * 0.25f, lbl_803C6448 + y * 0.25f, 2);
+        fn_801BDA74(lbl_803C6448 - z * 0.25f, lbl_803C6448 + z * 0.25f, 2);
+        Anim* anim = s->tracker.Current();
+        if (!anim) return;
+        Anim* a = anim;                  // the animation and its partner (fn_8016AB04)
+        a->Refresh();
+        fn_8016AB04(a)->Refresh();
+        lbl_80405154 += lbl_80405158 * dt;
+        if (lbl_80405154 > fn_8026BB1C(a)) lbl_80405154 = 0.0f;
+        if (lbl_80405154 > fn_8026BB1C(fn_8016AB04(a))) lbl_80405154 = 0.0f;
+        {
+            Vec3f p, d;
+            p = anim->Pos(lbl_80405154);
+            d = anim->Dir(lbl_80405154);
+            fn_801BDA74(p, p + d, 0);
+            fn_801BDB48(&p, 0, 0.1f);
+        }
+        a = fn_8016AB04(anim);
+        {
+            Vec3f p, d;
+            p = a->Pos(lbl_80405154);
+            d = a->Dir(lbl_80405154);
+            fn_801BDA74(p, p + d, 0);
+            fn_801BDB48(&p, 0, 0.1f);
+        }
+        if (fn_80119BE8(s->player->pad, 15)) lbl_80405158 *= 0.95f;
+        if (fn_80119BE8(s->player->pad, 13)) lbl_80405158 *= 1.05f;
+        if (fn_80119BE8(s->player->pad, 12)) lbl_8040515C ^= 1;
+        if (lbl_80405158 < 0.0f) lbl_80405158 = 0.0f;
+        if (lbl_80405158 > 20.0f) lbl_80405158 = 20.0f;
         return;
     }
-    DbgPair pr;
-    Vec3f vP;
-    Vec3f vB;
-    Vec3f vA;
-    Vec3f vC;
-    float loc10[6];
-    if (F(int, self, 0x944) == 0) {
-        fn_80174C48(self, dt);
-        fn_801150F4(F(char*, self, 0), lbl_8035BB80, F(int, self, 0x954), 0);
-        fn_80170A74(self, &pr);
-        vP = F(Vec3f, F(char*, self, 0), 0x34);
-        vB = pr.b;
-        vA = pr.a;
-        vC = F(Vec3f, self, 0xcbc);
-        if (OGt(F(float, self, 0xa18), lbl_803659CC[0]) && F(int, self, 0x964) == 0) {
-            if (F(int, self, 0xa14) == 0) {
-                fn_802F3A24(lbl_803E0370, 2, lbl_803659F8[0], lbl_803659E4[0]);
-                fn_801C0BD0(lbl_803659BC, F(char*, self, 0), lbl_803659E4[0], lbl_803659E4[0], self + 0x994);
-                char* s = F(char*, F(char*, self, 0), 0x6340);
-                if (s) fn_802935D0(s);
-                Vec3f vv = F(Vec3f, F(char*, self, 0), 0x64);
-                float len = vv.Length();
-                vv.Normalize();
-                if (OLt(len, lbl_803659FC[0]))
-                    fn_8028D774(lbl_8034E100, &F(Vec3f, F(char*, self, 0), 0x34).x, 0, 0, 0, 0,
-                                lbl_803659CC[0], lbl_803659E4[0], lbl_803659E4[0], lbl_803659E4[0], 0, -1, 0, 0);
+    if (s->m944 == 0) {
+        fn_80174C48(s, dt);
+        fn_801150F4(s->player, "onGround", s->grounded, 0);
+        fn_80170A74(s, &m);
+        pos = s->player->pos;
+        up = m.Up();
+        right = m.Right();
+        normal = s->normal;
+        if (s->boost > 0.0f && s->m964 == 0) {
+            if (!s->boosting) {
+                fn_802F3A24(lbl_803E0370, 2, 9999.0f, 1.0f);
+                fn_801C0BD0("turbo", s->player, 1.0f, 1.0f, &s->boostSound);
+                if (s->player->effect2) fn_802935D0(s->player->effect2);
+                Vec3f v; v = s->player->vel;
+                F32 len = v.Length();
+                v.Normalize();
+                if (len < 0.001f)
+                    fn_8028D774("Turbo", &s->player->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 else
-                    fn_8028D774(lbl_8034E100, &F(Vec3f, F(char*, self, 0), 0x34).x, &vv, &len, 0, 0,
-                                lbl_803659CC[0], lbl_803659E4[0], lbl_803659E4[0], lbl_803659E4[0], 0, -1, 0, 0);
-                F(int, self, 0xa14) = 1;
+                    fn_8028D774("Turbo", &s->player->pos, &v, &len, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                s->boosting = 1;
             }
-        } else {
-            if (F(int, self, 0xa14) != 0) {
-                F(float, self, 0xa18) = lbl_803659CC[0];
+        }
+        if (!(s->boost > 0.0f) || s->m964) {
+            if (s->boosting) {
+                s->boost = 0.0f;
                 fn_802F3C6C(lbl_803E0370);
-                fn_801C0E70(self + 0x994);
-                char* s = F(char*, F(char*, self, 0), 0x6340);
-                if (s) fn_80293654(s);
-                F(int, self, 0xa14) = 0;
+                fn_801C0E70(&s->boostSound);
+                if (s->player->effect2) fn_80293654(s->player->effect2);
+                s->boosting = 0;
             }
         }
-        if (OGt(F(float, self, 0xa18), lbl_803659CC[0])) {
-            if (F(char*, self, 0xbdc) != lbl_803A369C) {
-                fn_801782CC(r19);
-                fn_801782D8(r19, lbl_803A369C);
-                F(char*, self, 0xbdc) = lbl_803A369C;
-            }
+        if (s->boost > 0.0f && s->tracker.lanes != (int)PORT_ADDR(lbl_803A369C)) {
+            fn_801782CC(&s->tracker);
+            fn_801782D8(&s->tracker, lbl_803A369C);
+            s->tracker.lanes = (int)PORT_ADDR(lbl_803A369C);
         }
-        if (F(int, self, 0x954) == 0) {
-            if (F(int, self, 0x93c) != 0) {
-                float t = F(float, self, 0xa00) + dt;
-                int ip = (int)t;
-                F(float, self, 0xa00) = t;
-                float fr = t - (float)ip;
-                int fi = (int)(fr * lbl_80365A08[0]);
+        if (!s->grounded) {
+            if (s->m93c) {
                 char text[16];
-                fn_8018E650(text, lbl_803659C4, ip, fi);
-                char* r30 = self + 0x748;
-                fn_802D3300(r30, 0xff, 0xff, 0x20, 0xff);
-                if (F(int, F(char*, lbl_80404F64, 0x3a0), 4) == 0x1b) fn_802D7018(r30, text);
-                fn_802D2A60(r30);
-                F(float, self, 0x938) = lbl_803659CC[0];
+                s->airTime += dt;
+                int sec = (int)s->airTime;
+                fn_8018E650(text, "%d:%02d", sec, (int)((s->airTime - (float)sec) * 100.0f));
+                char* label = s->label;
+                fn_802D3300(label, 0xff, 0xff, 0x20, 0xff);
+                if (lbl_80404F64->level->id == 0x1b) fn_802D7018(label, text);
+                fn_802D2A60(label);
+                s->m938 = 0.0f;
             }
-            fn_80175140(self, dt, body);
-            r28 = self + 0xa64;
-            r29 = self + 0xbe0;
-            fn_80178F1C(r19, dt, loc10, F(int, F(char*, self, 0), 0x330));
-            fn_8016F3B0(self, loc10, dt);
+            fn_80175140(s, model, dt);
+            fn_80178F1C(&s->tracker, dt, &res, s->player->pad);
+            fn_8016F3B0(s, &res, dt);
         } else {
-            F(int, self, 0x93c) = 1;
-            F(int, self, 0xa04) = 0;
-            r28 = self + 0xa64;
-            r29 = self + 0xbe0;
-            if (F(int, self, 0x95c) == 0) {
-                float a = F(float, r28, 4) * lbl_80406F88;
-                if (OGt(a, lbl_80365A0C[0]) || !OGe(a, lbl_80365A10[0])) a = lbl_803659CC[0];
-                float pi = lbl_80406F68;
-                float npi = -pi;
-                if (!OGe(a, npi)) {
-                    do { a = a + lbl_80406F6C; } while (OLt(a, npi));
+            s->m93c = 1;
+            s->ma04 = 0;
+            if (!s->wasGrounded) {
+                float a = Abs(WrapPi(s->tracker.Ang().y * lbl_80406F88) * lbl_80406F8C);
+                if (a > 90.0f && s->tracker.state != 2 && s->tracker.state != 3) {
+                    if (s->tracker.Ang().y < 0.0f) fn_80177F34(&s->tracker, s->tracker.Ang().y + 180.0f, 1);
+                    else fn_80177F34(&s->tracker, s->tracker.Ang().y - 180.0f, 1);
+                    s->flipped ^= 1;
                 }
-                if (!OLe(a, pi)) {
-                    do { a = a - lbl_80406F6C; } while (OGt(a, pi));
-                }
-                float deg = __builtin_fabsf(a * lbl_80406F8C);
-                if (!OLe(deg, lbl_80365A14[0]) && F(int, self, 0xa5c) != 2 && F(int, self, 0xa5c) != 3) {
-                    float f13 = F(float, r28, 4);
-                    if (OGe(f13, lbl_803659CC[0])) fn_80177F34(r19, f13 - lbl_803659D8[0], 1);
-                    else fn_80177F34(r19, f13 + lbl_803659D8[0], 1);
-                    F(int, self, 0xa08) = F(int, self, 0xa08) ^ 1;
-                }
-                fn_801791CC(r19, dt, loc10, F(int, F(char*, self, 0), 0x330), &vP, &vB, &vA, &vC, 0);
-                fn_8016F3B0(self, loc10, dt);
+                fn_801791CC(&s->tracker, dt, &res, s->player->pad, &pos, &up, &right, &normal, 0);
+                fn_8016F3B0(s, &res, dt);
             }
-            float tm = F(float, self, 0x938) + dt;
-            F(float, self, 0x938) = tm;
-            if (!OLe(tm, lbl_80365A18[0])) {
-                char* r30 = self + 0x748;
-                fn_802D7018(r30, lbl_8034BB90);
-                fn_802D2A60(r30);
+            s->m938 += dt;
+            if (s->m938 > 5.0f) {
+                char* label = s->label;
+                fn_802D7018(label, "");
+                fn_802D2A60(label);
             }
-            float f31 = lbl_803659CC[0];
-            float a00 = F(float, self, 0xa00);
-            if (!OLe(a00, f31)) {
-                int i = (int)(a00 * lbl_80365A08[0]);
-                float f0 = (float)i;
-                float f11 = F(float, self, 0x934);
-                F(float, self, 0xa00) = f0;
-                F(float, self, 0x934) = f0 * lbl_80365A1C[0] + f11;
-                char* r30 = self + 0x748;
-                fn_802D3300(r30, 0x20, 0xff, 0x20, 0xff);
-                fn_802D2A60(r30);
-                F(float, self, 0x938) = f31;
+            if (s->airTime > 0.0f) {
+                s->airTime = (float)(int)(s->airTime * 100.0f);
+                s->m934 += s->airTime * 0.01f;
+                char* label = s->label;
+                fn_802D3300(label, 0x20, 0xff, 0x20, 0xff);
+                fn_802D2A60(label);
+                s->m938 = 0.0f;
             }
-            F(float, self, 0xa00) = f31;
-            fn_80175B5C(self, dt, body);
-            fn_80179028(r19, dt, loc10, F(int, F(char*, self, 0), 0x330), &vP, &vB, &vA, &vC);
-            fn_8016F3B0(self, loc10, dt);
+            s->airTime = 0.0f;
+            fn_80175B5C(s, model, dt);
+            fn_80179028(&s->tracker, dt, &res, s->player->pad, &pos, &up, &right, &normal);
+            fn_8016F3B0(s, &res, dt);
         }
     }
-    int r30 = 0;
-    fn_80178038(r19, dt, 1);
-    float k = lbl_80406F88;
-    F(float, self, 0xbe0) = F(float, self, 0xa64) * k;
-    F(float, r29, 8) = F(float, r28, 8) * k;
-    F(float, r29, 4) = F(float, r28, 4) * k;
-    fn_8016F8F8(self, r29);
-    fn_80170520(self, dt);
-    if (F(int, self, 0x954) != 0 && F(int, self, 0x964) == 0) r30 = (F(int, self, 0x968) == 0);
-    if (F(int, self, 0xa5c) != 0 && F(int, r19, 4) != 0) r30 = 0;
-    if (r30) {
-        char* P2 = F(char*, self, 0);
-        PORT_TEMP0(Vec3f, pv);
-        pv = F(Vec3f, P2, 0x64);
-        if (F(int, self, 0x960) != 0 && !OGe(F(float, self, 0xcac), lbl_80365A20[0]))
-            fn_802F5A18(F(char*, P2, 0x6360), self + 0xc70, &pv, 1);
-        else
-            fn_802F5A18(F(char*, F(char*, self, 0), 0x6360), self + 0xc70, &pv, 0);
+    fn_80178038(&s->tracker, 1, dt);
+    int on = 0;
+    SetRad(s->rad, s->tracker.ang);
+    fn_8016F8F8(s, s->rad);
+    fn_80170520(s, dt);
+    if (s->grounded && !s->m964 && !s->m968) on = 1;
+    if (s->tracker.state && s->tracker.Current()) on = 0;
+    if (on) {
+        Vec3f v; v = s->player->vel;
+        if (s->m960 && s->dist[3] < 5000.0f) fn_802F5A18(s->player->trail, &s->points[3], &v, 1);
+        else fn_802F5A18(s->player->trail, &s->points[3], &v, 0);
     }
-    if (OGt(F(float, self, 0xa18), lbl_803659CC[0])) F(float, self, 0xa18) = F(float, self, 0xa18) - dt;
-    if (!OGe(F(float, self, 0xa18), lbl_803659CC[0])) F(float, self, 0xa18) = lbl_803659CC[0];
-    F(int, self, 0x960) = r30;
-    F(int, self, 0x95c) = F(int, self, 0x954);
+    if (s->boost > 0.0f) s->boost -= dt;
+    if (s->boost < 0.0f) s->boost = 0.0f;
+    s->m960 = on;
+    s->wasGrounded = s->grounded;
 }
