@@ -8,10 +8,15 @@
 #include "game/world.h"
 #include "math/geom.h"
 
+// Animations of the avatar.
 enum {
-    kAnimGlideStart = 0x1D00,
-    kAnimGlide = 0x5400
+    ANIM_GLIDE_START = 0x1D00,
+    ANIM_GLIDE = 0x5400
 };
+
+// A row and the columns of AvatarInputMap::handlers.
+enum { INPUT_A = 4 };
+enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 
 extern template struct FunctorA<AvatarUpdraftSquirrel>;
 extern template struct FunctorB<AvatarUpdraftSquirrel>;
@@ -20,7 +25,6 @@ extern "C" {
 extern const F32 lbl_80406F70;          // pi / 2
 extern F32 lbl_80406F8C;                // 180 / pi
 extern F32 lbl_80405C54;                // forward acceleration of the last step
-void SetAnimVar(CActor* actor, const char* name, int value, int) asm("CActor__SetAnimScriptVarInt");
 
 }
 
@@ -50,8 +54,8 @@ AvatarUpdraftSquirrel::AvatarUpdraftSquirrel(CAvatar* avatar, AvatarModeUpdraft*
 void AvatarUpdraftSquirrel::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[4][0] = &on_114;
-    map.handlers[4][1] = &on_124;
+    map.handlers[INPUT_A][INPUT_PRESSED] = &on_114;
+    map.handlers[INPUT_A][INPUT_RELEASED] = &on_124;
     map.stick = &on_104;
     SETTING(SquirrelUpdraftMaxPitch, 45.0f, 0.0f, 90.0f, 0);
     SETTING(SquirrelUpdraftUpdraftScale, 0.1f, 0.0f, 1.0f, 0);
@@ -79,17 +83,17 @@ void AvatarUpdraftSquirrel::Init()
 void AvatarUpdraftSquirrel::TuningChanged() {}
 
 extern "C" {
-// Button pressed: flaps, in a weak updraft that starts at the floor.
+// The A button: flaps, in a weak updraft that starts at the floor.
 void AvatarUpdraftSquirrel__FlapPressed(AvatarUpdraftSquirrel* self)
 {
     F32 floor;
-    SetAnimVar(self->avatar, "squirrelFlap", 1, 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "squirrelFlap", 1, 0);
     self->avatar->floorHeight->Get(&floor);
     CAvatar* avatar = self->avatar;
     CAvatar__SetUpdraft((char*)avatar, self->SquirrelUpdraftUpdraftScale, floor, 10000.0f, &avatar->CActor::pos);
 }
 
-// Button released, except while the game is paused.
+// The A button is released: ends the updraft, except while the game is paused.
 void AvatarUpdraftSquirrel__FlapReleased(AvatarUpdraftSquirrel* self)
 {
     if (gTime.mode != Clock::kPaused) AvatarUpdraftSquirrel__EndUpdraft(self);
@@ -117,13 +121,13 @@ void AvatarUpdraftSquirrel::Begin()
 {
     AvatarItemUse__Begin(ItemUse(this), "AnmlBoundSq");
     CAvatar__SetInputMap(avatar, &inputs);
-    SetAnimVar(avatar, "underControl", 1, 0);
-    CAvatar__StartAnimation(avatar, kAnimGlideStart, 1, 1, 0, 1);
+    CActor__SetAnimScriptVarInt(avatar, "underControl", 1, 0);
+    CAvatar__StartAnimation(avatar, ANIM_GLIDE_START, 1, 1, 0, 1);
     S32 control = 1;
     avatar->control->Set(&control);
-    SetAnimVar(avatar, "onGround", 0, 0);
-    SetAnimVar(avatar, "squirrelFlap", 1, 0);
-    CAvatar__StartAnimation(avatar, kAnimGlide, 0, 0, 0, 1);
+    CActor__SetAnimScriptVarInt(avatar, "onGround", 0, 0);
+    CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
+    CAvatar__StartAnimation(avatar, ANIM_GLIDE, 0, 0, 0, 1);
     SetPitch(mode, 0.0f, 0.0f);
     FreeVelocity(mode);
     if (Level() == LEVEL_D_GLIDE) {
@@ -227,7 +231,7 @@ void AvatarUpdraftSquirrel::AfterSteps()
         if (hit.surface != 0xFF && hit.normal.y >= Rad(45.0f)) AvatarUpdraftSquirrel__EndUpdraft(this);
     }
     if (avatar->inventory->guise != AVATAR_ITEM_SQUIRREL) AvatarUpdraftSquirrel__EndUpdraft(this);
-    SetAnimVar(avatar, "squirrelFlap", 1, 0);
+    CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
 }
 
 // Ends the updraft.
@@ -241,7 +245,7 @@ void AvatarUpdraftSquirrel::End()
 {
     AvatarItemUse__End(ItemUse(this));
     CAvatar* a = avatar;
-    if (a->inventory->guise == AVATAR_ITEM_SQUIRREL) SetAnimVar(a, "squirrelFlap", 0, 0);
+    if (a->inventory->guise == AVATAR_ITEM_SQUIRREL) CActor__SetAnimScriptVarInt(a, "squirrelFlap", 0, 0);
     AvatarUpdraftSquirrel__EndUpdraft(this);
 }
 

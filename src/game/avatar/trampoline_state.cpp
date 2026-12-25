@@ -11,24 +11,25 @@
 
 // AvatarRoamTrampoline::step at the start.
 enum {
-    kStepNone = 0,
-    kStepBounce = 1,
-    kStepCatapult = 2,
-    kStepLeave = 3,                     // leaves the pad turned by -45 degrees
-    kStepLeaveOther = 4                 // by 45 degrees
+    STEP_NONE = 0,
+    STEP_BOUNCE = 1,
+    STEP_LAUNCH = 2,                    // gets ready to be thrown by a catapult
+    STEP_LEAVE_A = 3,                   // leaves the pad turned by -45 degrees
+    STEP_LEAVE_B = 4                    // by 45 degrees
 };
 
+// Animations of the avatar.
 enum {
-    kAnimBounce = 0x100,
-    kAnimCatapult = 0x4600,
-    kAnimLeave = 0x4700,
-    kAnimLeaveOther = 0x4701
+    ANIM_STAND = 0x100,
+    ANIM_LAUNCH = 0x4600,
+    ANIM_LEAVE_A = 0x4700,
+    ANIM_LEAVE_B = 0x4701
 };
 
 AvatarRoamTrampoline::AvatarRoamTrampoline(CAvatar* avatar, AvatarModeRoam* mode) : AvatarRoamState(avatar, mode)
 {
     pad = 0;
-    step = kStepNone;
+    step = STEP_NONE;
     savedCameraDistance = 0.5f;
 }
 
@@ -53,18 +54,18 @@ void AvatarRoamTrampoline::Begin()
     if (WearsGuise(inventory)) AvatarInventory__UseItem(inventory, inventory->guise, 0, 1.0f);
     int started = 0;
     switch (step) {
-    case kStepBounce:
-        CAvatar__StartAnimation(avatar, kAnimBounce, 1, 1, 0, 1);
+    case STEP_BOUNCE:
+        CAvatar__StartAnimation(avatar, ANIM_STAND, 1, 1, 0, 1);
         break;
-    case kStepCatapult: {
+    case STEP_LAUNCH: {
         if (gGame->setup.level == LEVEL_ST1D1 && (pad->ts->scriptFlags & 0x100)
             && CPersistentData__GetInt((char*)&gGame->persistentData, "cutCATAP") != 1) {
             CPersistentData__SetInt(&gGame->persistentData, "cutCATAP", 1);
             CutscenePlayer__Play((char*)(CutscenePlayer*)gGame->cutscenePlayer, "brcatap", 0, 0, 1);
-            step = kStepNone;
+            step = STEP_NONE;
             break;
         }
-        CAvatar__StartAnimation(avatar, kAnimCatapult, 1, 1, 0, 1);
+        CAvatar__StartAnimation(avatar, ANIM_LAUNCH, 1, 1, 0, 1);
         started = 1;
         ShadowMgr__SetInstanceShadowEnabled(avatar->ts, 0);
         CCameraMgr* camera = avatar->camera;
@@ -82,13 +83,13 @@ void AvatarRoamTrampoline::Begin()
         FollowCamera__Reset((FollowCamera*)CameraList__Find(&avatar->camera->stack, kFollowCam));
         break;
     }
-    case kStepLeave:
-        CAvatar__StartAnimation(avatar, kAnimLeave, 1, 1, 0, 1);
+    case STEP_LEAVE_A:
+        CAvatar__StartAnimation(avatar, ANIM_LEAVE_A, 1, 1, 0, 1);
         started = 1;
         ShadowMgr__SetInstanceShadowEnabled(avatar->ts, 0);
         break;
-    case kStepLeaveOther:
-        CAvatar__StartAnimation(avatar, kAnimLeaveOther, 1, 1, 0, 1);
+    case STEP_LEAVE_B:
+        CAvatar__StartAnimation(avatar, ANIM_LEAVE_B, 1, 1, 0, 1);
         started = 1;
         ShadowMgr__SetInstanceShadowEnabled(avatar->ts, 0);
         break;

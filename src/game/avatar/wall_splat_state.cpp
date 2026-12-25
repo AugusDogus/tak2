@@ -8,14 +8,17 @@
 #include "math/geom.h"
 
 extern "C" {
-void SetScriptVar(CAvatar* avatar, const char* name, int value, int) asm("CActor__SetAnimScriptVarInt");
-void SetRoamForm(AvatarRoamTuning* tuning, AvatarRoamForm* form) asm("AvatarRoamTuning__SetForm");
-void SetAirTuning(AvatarRoamTuning* tuning, AvatarAirTuning* air) asm("AvatarRoamTuning__SetAir");
 void BeginRoamStep(AvatarModeRoam* mode) asm("AvatarModeRoam__BeginStep");
 void TouchRoam(AvatarModeRoam* mode, CActor* other, Contact* contact) asm("AvatarModeRoam__Touch");
 }
 
 extern template struct EventFunctor<AvatarRoamWallSplat>;
+
+// Animations of the avatar.
+enum {
+    ANIM_IN_AIR = 0x200,
+    ANIM_WALL_SPLAT = 0x1C00
+};
 
 AvatarRoamWallSplat::AvatarRoamWallSplat(CAvatar* avatar, AvatarModeRoam* mode) : AvatarRoamState(avatar, mode)
 {
@@ -34,12 +37,12 @@ void AvatarRoamWallSplat::Init() { gettingUp = 0; }
 
 void AvatarRoamWallSplat::Begin()
 {
-    SetScriptVar(avatar, "translationAllowed", 1, 0);
-    SetScriptVar(avatar, "rotationAllowed", 1, 0);
+    CActor__SetAnimScriptVarInt(avatar, "translationAllowed", 1, 0);
+    CActor__SetAnimScriptVarInt(avatar, "rotationAllowed", 1, 0);
     CAvatar__SetInputMap(avatar, &inputs);
-    CAvatar__StartAnimation(avatar, 0x200, 0, 0, 0, 1);
-    SetRoamForm(&mode->tuning, &mode->tuning.Splayed);
-    SetAirTuning(&mode->tuning, &mode->tuning.StandardAir);
+    CAvatar__StartAnimation(avatar, ANIM_IN_AIR, 0, 0, 0, 1);
+    AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Splayed);
+    AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
 }
 
 void AvatarRoamWallSplat::End() { gettingUp = 0; }
@@ -78,7 +81,7 @@ void AvatarRoamWallSplat::Touch(CActor* other, Contact* contact)
         avatar->CActor::pos = point - local * avatar->rot;
         avatar->CActor::pos += normal * 0.01f;
         AvatarSetScriptVarFloat(avatar, "sinWallAngle", Abs(normal.y), 0);
-        CAvatar__StartAnimation(avatar, 0x1C00, 1, 0, 0, 1);
+        CAvatar__StartAnimation(avatar, ANIM_WALL_SPLAT, 1, 0, 0, 1);
     }
     TouchRoam(mode, other, contact);
 }

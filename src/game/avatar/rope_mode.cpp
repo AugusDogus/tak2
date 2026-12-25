@@ -48,7 +48,11 @@ enum RopeSwing {
 };
 
 // AvatarRopeState::gear
-enum { ROPE_CLIMBS_UP = 0, ROPE_STAYS = 1, ROPE_CLIMBS_DOWN = 2 };
+enum RopeGear {
+    ROPE_GEAR_UP = 0,
+    ROPE_GEAR_IDLE = 1,
+    ROPE_GEAR_DOWN = 2
+};
 
 // Animations of the avatar on a rope.
 enum {
@@ -62,8 +66,9 @@ enum {
     ANIM_ROPE_SWING_END = 0xC07
 };
 
-// Rows of AvatarInputMap::handlers, by the keys of the default mapping.
-enum { INPUT_B = 0, INPUT_JUMP = 4, INPUT_X = 5 };
+// Rows, by the keys of the default mapping, and columns of AvatarInputMap::handlers.
+enum { INPUT_B = 0, INPUT_A = 4, INPUT_X = 5 };
+enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 
 // CAvatar::nearbyKinds
 enum { NEARBY_ROPE = 2 };
@@ -809,10 +814,10 @@ extern "C" void AvatarRopeState__dtor(AvatarRopeState* self, int flags)
 void AvatarRopeState::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[INPUT_JUMP][0] = &on_F8;
-    map.handlers[INPUT_X][0] = &on_108;
-    map.handlers[INPUT_X][1] = &on_118;
-    map.handlers[INPUT_B][0] = &on_128;
+    map.handlers[INPUT_A][INPUT_PRESSED] = &on_F8;
+    map.handlers[INPUT_X][INPUT_PRESSED] = &on_108;
+    map.handlers[INPUT_X][INPUT_RELEASED] = &on_118;
+    map.handlers[INPUT_B][INPUT_PRESSED] = &on_128;
     map.stick = &on_138;
 }
 
@@ -826,7 +831,7 @@ void AvatarRopeState::Begin()
     if (mode->rope->pump && CAvatar__IsInputHeld((char*)(CAvatar*)avatar, INPUT_B)) swings = 1;
     stopped = swings;
     locked = 0;
-    gear = ROPE_STAYS;
+    gear = ROPE_GEAR_IDLE;
     avatar->tripFlags &= ~4;
     PlaySoundAt("grab_object", avatar, 0);
 }
@@ -853,8 +858,8 @@ void AvatarRopeState::BeginStep(F32 dt)
     case ANIM_ROPE_DOWN:
     case ANIM_ROPE_DOWN_END:
     case ANIM_ROPE_SWING_END:
-        if (gear == ROPE_CLIMBS_UP) anim = ANIM_ROPE_UP;
-        else if (gear == ROPE_CLIMBS_DOWN) anim = ANIM_ROPE_DOWN;
+        if (gear == ROPE_GEAR_UP) anim = ANIM_ROPE_UP;
+        else if (gear == ROPE_GEAR_DOWN) anim = ANIM_ROPE_DOWN;
         else if (anim == ANIM_ROPE_DOWN || anim == ANIM_ROPE_DOWN_END) anim = ANIM_ROPE_DOWN_END;
         else anim = ANIM_ROPE_HANG;
         break;

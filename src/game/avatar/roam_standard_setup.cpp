@@ -2,6 +2,10 @@
 #include "game/functions.h"
 #include "game/avatar_modes.h"
 
+// A row and a column of AvatarInputMap::handlers.
+enum { INPUT_A = 4 };
+enum { INPUT_PRESSED = 0 };
+
 extern template struct FunctorA<AvatarRoamStandard>;
 
 AvatarRoamStandard::AvatarRoamStandard(CAvatar* avatar, AvatarModeRoam* mode)
@@ -42,10 +46,11 @@ AvatarRoamStandard::AvatarRoamStandard(CAvatar* avatar, AvatarModeRoam* mode)
 
 AvatarRoamStandard::~AvatarRoamStandard() {}
 
-// Installs the stick and the handler for pressing input 4; AvatarRoamStandard__BindInputs chooses the others by what the avatar can do.
+// Installs the handlers of the stick and of the A button; AvatarRoamStandard__BindInputs chooses the others by what the avatar
+// can do.
 void AvatarRoamStandard::Init()
 {
     AvatarInputMap* map = &inputs;
-    map->handlers[4][0] = &on_110;
+    map->handlers[INPUT_A][INPUT_PRESSED] = &on_110;
     map->stick = &on_F4;
 }

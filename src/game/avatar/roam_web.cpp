@@ -6,9 +6,11 @@
 
 extern template struct FunctorA<AvatarRoamWeb>;
 
-enum { INPUT_JUMP = 4 };                                // a row of AvatarInputMap::handlers
+// A row and the columns of AvatarInputMap::handlers.
+enum { INPUT_A = 4 };
 enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
-enum { ANIM_WEB = 0x100 };
+
+enum { ANIM_STAND = 0x100 };
 
 // AvatarRoamWeb::flags, also the first word of the saved state.
 struct WebFlags {
@@ -19,7 +21,6 @@ enum { WEB_JUMP_HELD = 0x80000000 };
 
 extern "C" {
 int PlaySoundOn(const char* name, CActor* actor, int) asm("Sfx__Play3DDefault");
-float GetScriptVarFloat(CAvatar* avatar, const char* name, int thread) asm("AvatarGetScriptVarFloat");
 }
 
 // on_110 and on_120 set and clear the flag of the button.
@@ -33,8 +34,8 @@ AvatarRoamWeb::AvatarRoamWeb(CAvatar* avatar, AvatarModeRoam* mode)
 void AvatarRoamWeb::Init()
 {
     AvatarInputMap* map = &inputs;
-    map->handlers[INPUT_JUMP][INPUT_PRESSED] = &on_110;
-    map->handlers[INPUT_JUMP][INPUT_RELEASED] = &on_120;
+    map->handlers[INPUT_A][INPUT_PRESSED] = &on_110;
+    map->handlers[INPUT_A][INPUT_RELEASED] = &on_120;
     map->stick = &on_F4;
 }
 
@@ -49,9 +50,9 @@ static inline void FindWeb(AvatarRoamWeb* self)
 void AvatarRoamWeb::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
-    if (CAvatar__IsInputHeld((char*)avatar, INPUT_JUMP)) flags |= WEB_JUMP_HELD;
+    if (CAvatar__IsInputHeld((char*)avatar, INPUT_A)) flags |= WEB_JUMP_HELD;
     else flags &= ~WEB_JUMP_HELD;
-    CAvatar__StartAnimation(avatar, ANIM_WEB, 1, 1, 0, 1);
+    CAvatar__StartAnimation(avatar, ANIM_STAND, 1, 1, 0, 1);
     AvatarRoamTuning__SetForm(&mode->tuning, &mode->tuning.Upright);
     AvatarRoamTuning__SetAir(&mode->tuning, &mode->tuning.StandardAir);
     FindWeb(this);
@@ -105,7 +106,7 @@ void AvatarRoamWeb__UpdateJumpScale(AvatarRoamWeb* self)
         web->jumpScale = self->mode->tuning.form->TrampJumpScale;
         return;
     }
-    float speed = GetScriptVarFloat(self->avatar, "longitudinalSpeed", 0);
+    float speed = AvatarGetScriptVarFloat(self->avatar, "longitudinalSpeed", 0);
     float full = 1.0f;
     AvatarRoamForm* form = self->mode->tuning.form;
     speed = speed / form->TrampRoamSpeedLimit;

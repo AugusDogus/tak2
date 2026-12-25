@@ -22,6 +22,9 @@ enum RopeGear {
     ROPE_GEAR_DOWN = 2
 };
 
+// What the B button starts.
+enum { ANIM_ROPE_B = 0xC08 };
+
 static inline float DotXZ(const Vec3f& a, const Vec3f& b) { return a.x * b.x + a.z * b.z; }
 static inline const Vec3f& Force(RopeChain& chain, int i) { return chain.nodes[i].force; }
 
@@ -36,19 +39,20 @@ ActorInterface* AvatarRopeState::AvatarState_v19()
 }
 
 extern "C" {
-// Button handler: no climbing from now on.
+// The A button: jumps off. AvatarRopeState::BeginStep starts the animation for it; there is no climbing from now on.
 void AvatarRopeState__LockClimb(AvatarRopeState* self) { self->locked = 1; }
 
-// Button handler: stops climbing and starts to swing, on a rope that allows it.
+// The X button: stops climbing and starts to swing, on a rope that allows it.
 void AvatarRopeState__StartSwing(AvatarRopeState* self)
 {
     CRope* rope = self->mode->rope;
     if (rope && rope->pump) self->stopped = 1;
 }
 
-// Button handler.
-int fn_80145DC4(AvatarRopeState* self) { return CAvatar__StartAnimation(self->avatar, 0xC08, 1, 0, 0, 1); }
+// The B button.
+int fn_80145DC4(AvatarRopeState* self) { return CAvatar__StartAnimation(self->avatar, ANIM_ROPE_B, 1, 0, 0, 1); }
 
+// Handlers that AvatarRopeState::Init does not install.
 void fn_80145DFC(AvatarRopeState* self) {}
 void fn_80145E00(AvatarRopeState* self) {}
 

@@ -22,7 +22,9 @@ enum {
     ANIM_ZIPLINE_LET_GO = 0x2502
 };
 
-enum { INPUT_LET_GO = 4 };                  // index in AvatarInputMap::handlers
+// A row and a column of AvatarInputMap::handlers.
+enum { INPUT_A = 4 };
+enum { INPUT_PRESSED = 0 };
 
 // What AvatarModeZipline::Save writes.
 struct ZiplineSaveRecord {
@@ -295,7 +297,7 @@ AvatarZiplineState::AvatarZiplineState(CAvatar* avatar, AvatarModeZipline* mode)
 void AvatarZiplineState::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[INPUT_LET_GO][0] = &on_F4;
+    map.handlers[INPUT_A][INPUT_PRESSED] = &on_F4;
     map.stick = &on_104;
 }
 
@@ -359,7 +361,7 @@ void AvatarZiplineState::Touch(CActor* other, Contact* contact)
 }
 
 extern "C" {
-// The button to let go, which does nothing in the first half second.
+// The A button: lets go of the rope, but not in the first half second.
 void AvatarZiplineState__OnLetGo(AvatarZiplineState* self)
 {
     if (gTime.prevTime >= self->unk_118 + 0.5f) self->unk_114 = 1;

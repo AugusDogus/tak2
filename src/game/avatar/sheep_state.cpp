@@ -60,8 +60,16 @@ struct SheepRecord {
     S32 unk_C;
 };
 
-// Rows of AvatarInputMap::handlers, by the keys of the default mapping.
-enum { INPUT_B = 0, INPUT_Y = 2, INPUT_JUMP = 4, INPUT_X = 5 };
+// Rows, by the keys of the default mapping, and a column of AvatarInputMap::handlers.
+enum { INPUT_B = 0, INPUT_Y = 2, INPUT_A = 4, INPUT_X = 5, INPUT_11 = 11 };
+enum { INPUT_PRESSED = 0 };
+
+// Animations of the avatar with a sheep.
+enum {
+    ANIM_SHEEP_PICK_UP = 0x1800,
+    ANIM_SHEEP_PUT_DOWN = 0x1801,
+    ANIM_SHEEP_WALK = 0x1802
+};
 
 static inline CMover* Sheep(CAvatar* avatar) { return (CMover*)(CActor*)avatar->held; }
 
@@ -71,11 +79,11 @@ extern "C" void AvatarRoamSheep__Init(AvatarRoamSheep* self)
 {
     AvatarInputMap& map = self->inputs;
     self->flags = 0;
-    map.handlers[INPUT_X][0] = &self->on_110;
-    map.handlers[INPUT_B][0] = &self->on_120;
-    map.handlers[INPUT_Y][0] = &self->on_120;
-    map.handlers[INPUT_JUMP][0] = &self->on_120;
-    map.handlers[11][0] = &self->on_120;
+    map.handlers[INPUT_X][INPUT_PRESSED] = &self->on_110;
+    map.handlers[INPUT_B][INPUT_PRESSED] = &self->on_120;
+    map.handlers[INPUT_Y][INPUT_PRESSED] = &self->on_120;
+    map.handlers[INPUT_A][INPUT_PRESSED] = &self->on_120;
+    map.handlers[INPUT_11][INPUT_PRESSED] = &self->on_120;
     map.stick = &self->on_F4;
 }
 
@@ -87,7 +95,7 @@ void AvatarRoamSheep::Begin()
     Sheep(avatar)->pushHint = lbl_8040706C;
     Sheep(avatar)->ignoreGroundCol = 1;
     CAvatar__SetInputMap(avatar, &inputs);
-    CAvatar__StartAnimation(avatar, 0x1800, 0, 0, 0, 1);
+    CAvatar__StartAnimation(avatar, ANIM_SHEEP_PICK_UP, 0, 0, 0, 1);
     SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PICKED_UP, 0, avatar, Sheep(avatar));
     Vec3f pos = Sheep(avatar)->CActor::pos;
     MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C, 0.75f, &avatar->CActor::pos, &pos);
@@ -157,8 +165,8 @@ void AvatarRoamSheep::Think()
         if (flags & SHEEP_IS_ON) {
             pos = to;
             CSimple__SetAngleY(avatar->held, avatar->yaw);
-            if (mode->goalSpeed != 0.0f && mode->onGround && avatar->ts->threads[TS_THREAD_ANIM]->label != 0x1802)
-                CAvatar__StartAnimation(avatar, 0x1802, 0, 0, 0, 1);
+            if (mode->goalSpeed != 0.0f && mode->onGround && avatar->ts->threads[TS_THREAD_ANIM]->label != ANIM_SHEEP_WALK)
+                CAvatar__StartAnimation(avatar, ANIM_SHEEP_WALK, 0, 0, 0, 1);
         } else {
             avatar->held->vel.Set(0.0f, 0.0f, 0.0f);
             d = pos - to;
@@ -361,7 +369,7 @@ void AvatarRoamSheep__OnPutDown(AvatarRoamSheep* self)
     Sheep(self->avatar)->pushHint = self->unk_130;
     self->flags |= SHEEP_LET_GO;
     Sheep(self->avatar)->allowDisplace = 1;
-    CAvatar__StartAnimation(self->avatar, 0x1801, 1, 0, 0, 1);
+    CAvatar__StartAnimation(self->avatar, ANIM_SHEEP_PUT_DOWN, 1, 0, 0, 1);
     SendEvent(&gEvents, EVENT_TO_ACTORS | EVENT_SHEEP_PUT_DOWN, 0, self->avatar, Sheep(self->avatar));
 }
 

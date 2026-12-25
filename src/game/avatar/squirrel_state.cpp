@@ -29,7 +29,9 @@ enum {
     HINT_ACORNS = 45                        // "Press @ to perform acorn frenzy"
 };
 
-enum { INPUT_JUMP = 4, INPUT_USE = 5 };     // indices in AvatarInputMap::handlers
+// Rows, by the keys of the default mapping, and columns of AvatarInputMap::handlers.
+enum { INPUT_A = 4, INPUT_X = 5 };
+enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 
 enum { USES_ACORNS = 2 };                   // CAvatar::unk_6374, the weapon in use
 
@@ -91,13 +93,13 @@ AvatarRoamSquirrel::AvatarRoamSquirrel(CAvatar* avatar, AvatarModeRoam* mode)
 {
 }
 
-// The jump input jumps and glides. What the use input does when it is pressed depends on the place, see AvatarRoamSquirrel__UpdateUseAction.
+// The A button jumps and glides. What the X button does depends on the place, see AvatarRoamSquirrel__UpdateUseAction.
 void AvatarRoamSquirrel::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[INPUT_JUMP][0] = &on_180;
-    map.handlers[INPUT_JUMP][1] = &on_170;
-    map.handlers[INPUT_USE][1] = &on_1B0;
+    map.handlers[INPUT_A][INPUT_PRESSED] = &on_180;
+    map.handlers[INPUT_A][INPUT_RELEASED] = &on_170;
+    map.handlers[INPUT_X][INPUT_RELEASED] = &on_1B0;
     map.stick = &on_120;
     glide.Init(this, &AvatarRoamSquirrel::ComputeGlide);
     avatar->squirrelMeter = &glide;
@@ -159,10 +161,10 @@ void AvatarRoamSquirrel__Flap(AvatarRoamSquirrel* self)
     if (self->meter > self->mode->tuning.LiftTargetMax) self->meter = self->mode->tuning.LiftTargetMax;
 }
 
-// Jump released.
+// The A button is released.
 void AvatarRoamSquirrel__OnJumpReleased(AvatarRoamSquirrel* self) { self->unk_1F0 = self->mode->tuning.FlapTime; }
 
-// Jump pressed: jumps from the ground, or begins to glide in the air. The glide is an updraft without strength from the floor up,
+// The A button: jumps from the ground, or begins to glide in the air. The glide is an updraft without strength from the floor up,
 // which switches to the updraft mode.
 void AvatarRoamSquirrel__OnJumpPressed(AvatarRoamSquirrel* self)
 {
@@ -189,7 +191,7 @@ void AvatarRoamSquirrel__OnJumpPressed(AvatarRoamSquirrel* self)
     }
 }
 
-// Use input at a path: climbs along it, without control by the player.
+// The X button at a path: climbs along it, without control by the player.
 void AvatarRoamSquirrel__StartClimb(AvatarRoamSquirrel* self)
 {
     self->onPath = 1;
@@ -197,7 +199,7 @@ void AvatarRoamSquirrel__StartClimb(AvatarRoamSquirrel* self)
     CAvatar__StartAnimation(self->avatar, ANIM_CLIMB, 0, 0, 0, 1);
 }
 
-// Use input at a pile of acorns: turns to the target that the AI script of the pile gives and throws.
+// The X button at a pile of acorns: turns to the target that the AI script of the pile gives and throws.
 void AvatarRoamSquirrel__StartAcornThrow(AvatarRoamSquirrel* self)
 {
     self->unk_228 = ScriptGetVariableFloat((char*)((CActor*)(void*)self->unk_220)->ts, TS_THREAD_AI, "acornTargetX");
@@ -219,7 +221,7 @@ void AvatarRoamSquirrel__StartAcornThrow(AvatarRoamSquirrel* self)
     mode->unk_27E8 = 1.0f;
 }
 
-// Use input released: ends the throw.
+// The X button is released: ends the throw.
 void AvatarRoamSquirrel__EndAcornThrow(AvatarRoamSquirrel* self)
 {
     if (self->unk_21C) {
@@ -335,7 +337,7 @@ void AvatarRoamSquirrel::AfterSteps()
                 float smoothDt = gTime.smoothDt;
                 unk_1F0 = 0.0f;
                 if (avatar->Protagonist_v41()->y < 0.0f) {
-                    if (AvatarInput__IsHeld((char*)avatar->input, INPUT_JUMP)) {
+                    if (AvatarInput__IsHeld((char*)avatar->input, INPUT_A)) {
                         CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 1, 0);
                     } else {
                         CActor__SetAnimScriptVarInt(avatar, "squirrelFlap", 0, 0);
@@ -359,7 +361,7 @@ void AvatarRoamSquirrel::AfterSteps()
             unk_1FC = 1;
             {
                 AvatarInputMap* map = &inputs;
-                map->handlers[INPUT_JUMP][0] = &on_180;
+                map->handlers[INPUT_A][INPUT_PRESSED] = &on_180;
             }
             meter = mode->tuning.LiftTargetMin;
             shownMeter = 0.0f;
@@ -451,16 +453,16 @@ int AvatarRoamSquirrel__FindClimbPath(AvatarRoamSquirrel* self, GP(Path)* out, F
     return 0;
 }
 
-// What the use input does here: throws acorns at a pile within 1.5 units, or climbs a path nearby. Shows the hint for it.
+// What the X button does here: throws acorns at a pile within 1.5 units, or climbs a path nearby. Shows the hint for it.
 void AvatarRoamSquirrel__UpdateUseAction(AvatarRoamSquirrel* self)
 {
     float seconds = 0.0f;
     int hint = HINT_NONE;
     if (FindTarget(self->avatar, kClass_Simple, ACTOR_ACORNPILE, &self->unk_220, 1.5f, Rad(360.0f), 0, 1.0f) && self->mode->onGround) {
-        self->inputs.handlers[INPUT_USE][0] = &self->on_1A0;
+        self->inputs.handlers[INPUT_X][INPUT_PRESSED] = &self->on_1A0;
         hint = HINT_ACORNS;
     } else if (!self->onPath && AvatarRoamSquirrel__FindClimbPath(self, &self->path, &self->pathTime) && self->mode->onGround) {
-        self->inputs.handlers[INPUT_USE][0] = &self->on_190;
+        self->inputs.handlers[INPUT_X][INPUT_PRESSED] = &self->on_190;
         hint = HINT_CLIMB;
     }
     if (hint) CGameMgr__ShowHint((char*)&gGame->hints, hint, seconds, 0);

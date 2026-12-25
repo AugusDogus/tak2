@@ -6,11 +6,11 @@
 #include "game/events.h"
 
 // Sent when a setting has changed; the modes and states then get TuningChanged.
-enum { kEventTuningChanged = 0x10010 };
+enum { kEventSettingsChanged = EVENT_TO_AVATARS | 0x10 };
 
 extern "C" {
 // These bind a member to a name in the variable file of the avatar and set the default. If notify is set, a change of the
-// value sends kEventTuningChanged. If the avatar has no such file, only the default is set.
+// value sends kEventSettingsChanged. If the avatar has no such file, only the default is set.
 void RegisterFloat(AvatarTuning* file, F32* value, const char* name, float def, float min, float max, int notify)
     asm("AvatarConfig__RegisterFloatSetting");
 void RegisterInt(AvatarTuning* file, S32* value, const char* name, int def, int min, int max, int notify)
@@ -269,7 +269,7 @@ void AvatarRoamTuning__SetForm(AvatarRoamTuning* self, AvatarRoamForm* form)
     if (!form) form = &self->Upright;
     if (form != self->form) {
         self->form = form;
-        CEventDispatcher__Send((char*)&gEvents, kEventTuningChanged, 0, 0, 0);
+        CEventDispatcher__Send((char*)&gEvents, kEventSettingsChanged, 0, 0, 0);
     }
 }
 
@@ -279,7 +279,7 @@ void AvatarRoamTuning__SetAir(AvatarRoamTuning* self, AvatarAirTuning* air)
     if (!air) air = &self->StandardAir;
     if (air != self->air) {
         self->air = air;
-        CEventDispatcher__Send((char*)&gEvents, kEventTuningChanged, 0, 0, 0);
+        CEventDispatcher__Send((char*)&gEvents, kEventSettingsChanged, 0, 0, 0);
     }
 }
 

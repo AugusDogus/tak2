@@ -39,6 +39,9 @@ enum {
     WATER_EFFECT_SPLASH = 2
 };
 
+// Sent when a setting has changed; the modes and states then get TuningChanged.
+enum { kEventSettingsChanged = EVENT_TO_AVATARS | 0x10 };
+
 enum { ITEM_NOT_IN_WATER = 0x80 };  // AvatarItemDef::flags: put away when the avatar starts to swim
 
 // What Save writes.
@@ -680,7 +683,7 @@ void AvatarSwimTuning__SetDepths(AvatarSwimTuning* self, AvatarSwimDepths* depth
     if (!depths) depths = &self->swim;
     if (depths != self->depths) {
         self->depths = depths;
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | 0x10, 0, 0, 0);
+        CEventDispatcher__Send((char*)&gEvents, kEventSettingsChanged, 0, 0, 0);
     }
 }
 
@@ -690,7 +693,7 @@ void AvatarSwimTuning__SetLimits(AvatarSwimTuning* self, AvatarSwimLimits* limit
     if (!limits) limits = &self->swimLimits;
     if (limits != self->limits) {
         self->limits = limits;
-        CEventDispatcher__Send((char*)&gEvents, EVENT_TO_AVATARS | 0x10, 0, 0, 0);
+        CEventDispatcher__Send((char*)&gEvents, kEventSettingsChanged, 0, 0, 0);
     }
 }
 }

@@ -14,7 +14,18 @@ FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList__Fi
 UserCamera* FindUserCamera(CameraStack* stack, int type) asm("CameraList__Find");
 }
 
-enum { kEventReset = 0x1002C };
+enum { kEventReset = EVENT_TO_AVATARS | 0x2C };
+
+// Animations of the avatar.
+enum {
+    ANIM_JUMP = 0x300,
+    ANIM_THROWN_OFF = 0x2D00,
+    ANIM_RIDE_THRONE = 0x2E00
+};
+
+// A row and a column of AvatarInputMap::handlers.
+enum { INPUT_B = 0 };
+enum { INPUT_PRESSED = 0 };
 
 extern template struct FunctorA<AvatarMountState_36B560>;
 extern template struct LazyValue<AvatarMountState_36B560, S32>;
@@ -32,14 +43,14 @@ AvatarMountState_36B560::AvatarMountState_36B560(CAvatar* avatar, AvatarModeMoun
 {
 }
 
-// Input 0 lets the avatar get off.
+// The B button lets the avatar get off.
 void AvatarMountState_36B560::Init()
 {
     OFF(S32, this, 0xF4) = 1;
     unk_F8.Init(this, (LazyValue<AvatarMountState_36B560, S32>::Method)&ThroneValue::Compute);
     avatar->unk_400 = &unk_F8;
     avatar->unk_400->Set(&unk_F4);
-    inputs.handlers[0][0] = &on_114;
+    inputs.handlers[INPUT_B][INPUT_PRESSED] = &on_114;
 }
 
 // Every frame: the stick of the rider sets the two layers of the animation, and the avatar takes over the place and the
@@ -66,7 +77,7 @@ void AvatarMountState_36B560::AvatarState_v13()
 void AvatarMountState_36B560::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
-    CAvatar__StartAnimation(avatar, 0x2E00, 1, 1, 0, 1);
+    CAvatar__StartAnimation(avatar, ANIM_RIDE_THRONE, 1, 1, 0, 1);
     CProtagonist__AttachTo(avatar, mode->mount);
     CNutcracker* throne = Throne(this);
     CNutcracker__StartRide(throne, (ControllerMap*)CAvatar__GetControllerMap((char*)avatar));
@@ -108,7 +119,7 @@ void AvatarMountState_36B560::Step(F32 dt)
     AvatarModeMount__Step(mode, dt);
 }
 
-// Gets off, also on input 0. If unk_690 is set the throne throws the avatar off to the side, 7 units per second and against
+// Gets off, also with the B button. If unk_690 is set the throne throws the avatar off to the side, 7 units per second and against
 // the direction of travel; otherwise the avatar keeps the velocity of the throne.
 extern "C" void AvatarThroneState__GetOff(AvatarMountState_36B560* self)
 {

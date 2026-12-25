@@ -7,18 +7,20 @@
 
 // What the swimmer does, AvatarSwimSubmerged::unk_1A4. The animation script gets it as "swimCommand", with SWIM_STROKE for a dive.
 enum SwimCommand {
-    SWIM_GLIDE = 0,         // the button is up
-    SWIM_KICK = 1,          // the button is held
+    SWIM_GLIDE = 0,         // the A button is up
+    SWIM_KICK = 1,          // the A button is held
     SWIM_STROKE = 2,
     SWIM_DIVE = 3           // from the surface
 };
 
-enum { INPUT_SWIM = 4 };                                    // the button, a row of AvatarInputMap::handlers
+// A row and the columns of AvatarInputMap::handlers.
+enum { INPUT_A = 4 };
 enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
+
 enum { INTERACT_PICK_UP = 9 };                              // AvatarInteractState::step
 
 extern "C" {
-// Event at the end of a stroke: another one if the button was pressed again in the last SwimStrokeWindow seconds (unk_1AC is
+// Event at the end of a stroke: another one if the A button was pressed again in the last SwimStrokeWindow seconds (unk_1AC is
 // what remains of them), a kick if it is only held (unk_1A8), else a glide.
 void CompleteStroke(AvatarSwimSubmerged* self, int thread)
 {
@@ -60,8 +62,8 @@ void AvatarSwimSubmerged__StartKick(AvatarSwimSubmerged* self)
     int held = 1;
     self->unk_1A4 = SWIM_KICK;
     AvatarInputMap* inputs = &self->inputs;
-    inputs->handlers[INPUT_SWIM][INPUT_PRESSED] = &self->on_104;
-    inputs->handlers[INPUT_SWIM][INPUT_RELEASED] = &self->on_154;
+    inputs->handlers[INPUT_A][INPUT_PRESSED] = &self->on_104;
+    inputs->handlers[INPUT_A][INPUT_RELEASED] = &self->on_154;
     CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_KICK, 0);
     self->unk_1A8 = held;
 }
@@ -72,8 +74,8 @@ void AvatarSwimSubmerged__StartGlide(AvatarSwimSubmerged* self)
     int held = 0;
     self->unk_1A4 = SWIM_GLIDE;
     AvatarInputMap* inputs = &self->inputs;
-    inputs->handlers[INPUT_SWIM][INPUT_PRESSED] = &self->on_124;
-    inputs->handlers[INPUT_SWIM][INPUT_RELEASED] = &self->on_114;
+    inputs->handlers[INPUT_A][INPUT_PRESSED] = &self->on_124;
+    inputs->handlers[INPUT_A][INPUT_RELEASED] = &self->on_114;
     CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_GLIDE, 0);
     self->unk_1A8 = held;
 }
@@ -117,7 +119,7 @@ void AvatarSwimSubmerged::Step(F32 dt)
     AvatarModeSwim__Step(mode, dt);
 }
 
-// Button handler: with empty hands, picks up an object in front of the swimmer, within 1.5 units and 90 degrees to each side.
+// The B button: with empty hands, picks up an object in front of the swimmer, within 1.5 units and 90 degrees to each side.
 extern "C" void AvatarSwimSubmerged__TryPickUp(AvatarSwimSubmerged* self)
 {
     CAvatar* avatar = self->avatar;

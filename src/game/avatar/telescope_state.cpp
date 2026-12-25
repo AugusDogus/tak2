@@ -37,12 +37,16 @@ CActor* FindSimple(const char* name) asm("CActorMgr__FindSimpleByName");
 extern template struct FunctorA<AvatarRoam_345088>;
 extern template struct FunctorB<AvatarRoam_345088>;
 
-// Inputs 0, 4 and 5 leave the telescope when pressed, the stick turns it.
+// Rows, by the keys of the default mapping, and a column of AvatarInputMap::handlers.
+enum { INPUT_B = 0, INPUT_A = 4, INPUT_X = 5 };
+enum { INPUT_PRESSED = 0 };
+
+// B, A and X leave the telescope, the stick turns it.
 static inline void BindInputs(AvatarInputMap& inputs, Functor* leave, Functor* turn)
 {
-    inputs.handlers[0][0] = leave;
-    inputs.handlers[4][0] = leave;
-    inputs.handlers[5][0] = leave;
+    inputs.handlers[INPUT_B][INPUT_PRESSED] = leave;
+    inputs.handlers[INPUT_A][INPUT_PRESSED] = leave;
+    inputs.handlers[INPUT_X][INPUT_PRESSED] = leave;
     inputs.stick = turn;
 }
 

@@ -1,4 +1,4 @@
-// Swimming under water: constructor, tuning and start of the state, and its handlers for the stick and the stroke button.
+// Swimming under water: constructor, tuning and start of the state, and its handlers for the stick and the A button.
 #include "game/functions.h"
 #include "game/avatar.h"
 
@@ -19,10 +19,12 @@ enum {
     ANIM_SWIM_SUBMERGED = 0x1F00
 };
 
-enum { INPUT_SWIM = 4 };                    // index in AvatarInputMap::handlers
+// Rows, by the keys of the default mapping, and columns of AvatarInputMap::handlers.
+enum { INPUT_B = 0, INPUT_A = 4 };
+enum { INPUT_PRESSED = 0, INPUT_RELEASED = 1 };
 
 extern "C" {
-void RegisterSetting(AvatarTuning* tuning, F32* value, const char* name, float initial, float min, float max, int flag)
+void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float initial, float min, float max, int flag)
     asm("AvatarConfig__RegisterFloatSetting");
 }
 
@@ -47,12 +49,12 @@ AvatarSwimSubmerged::AvatarSwimSubmerged(CAvatar* avatar, AvatarModeSwim* mode)
 void AvatarSwimSubmerged::Init()
 {
     inputs.stick = &on_F4;
-    inputs.handlers[0][0] = &on_164;
-    RegisterSetting(&avatar->tuning, &SwimSubmergedStrokeSpeed, "SwimSubmergedStrokeSpeed", 2.0f, 0.0f, 10.0f, 1);
-    RegisterSetting(&avatar->tuning, &SwimSubmergedKickSpeed, "SwimSubmergedKickSpeed", 1.0f, 0.0f, 10.0f, 1);
-    RegisterSetting(&avatar->tuning, &SwimStrokeWindow, "SwimStrokeWindow", 0.25f, 0.0f, 2.0f, 0);
-    RegisterSetting(&avatar->tuning, &SwimDiveSpeed, "SwimDiveSpeed", 2.0f, 0.0f, 10.0f, 1);
-    RegisterSetting(&avatar->tuning, &SwimDivePitch, "SwimDivePitch", 1.2f, 0.0f, 1.57f, 1);
+    inputs.handlers[INPUT_B][INPUT_PRESSED] = &on_164;
+    RegisterFloat(&avatar->tuning, &SwimSubmergedStrokeSpeed, "SwimSubmergedStrokeSpeed", 2.0f, 0.0f, 10.0f, 1);
+    RegisterFloat(&avatar->tuning, &SwimSubmergedKickSpeed, "SwimSubmergedKickSpeed", 1.0f, 0.0f, 10.0f, 1);
+    RegisterFloat(&avatar->tuning, &SwimStrokeWindow, "SwimStrokeWindow", 0.25f, 0.0f, 2.0f, 0);
+    RegisterFloat(&avatar->tuning, &SwimDiveSpeed, "SwimDiveSpeed", 2.0f, 0.0f, 10.0f, 1);
+    RegisterFloat(&avatar->tuning, &SwimDivePitch, "SwimDivePitch", 1.2f, 0.0f, 1.57f, 1);
     unk_1E0 = 1.0f;
 }
 
@@ -78,9 +80,9 @@ void AvatarSwimSubmerged::Begin()
     CAvatar__GetStick(avatar, &x, &y);
     AvatarSwimSubmerged__OnStick(this, x, y);
     if (mode->unk_5BC) {
-        map->handlers[INPUT_SWIM][0] = &on_134;
-        map->handlers[INPUT_SWIM][1] = &on_114;
-        int held = CAvatar__IsInputHeld((char*)avatar, INPUT_SWIM);
+        map->handlers[INPUT_A][INPUT_PRESSED] = &on_134;
+        map->handlers[INPUT_A][INPUT_RELEASED] = &on_114;
+        int held = CAvatar__IsInputHeld((char*)avatar, INPUT_A);
         if (held) unk_1A8 = 1;
         else unk_1A8 = held;
         unk_1AC = SwimStrokeWindow;
@@ -89,7 +91,7 @@ void AvatarSwimSubmerged::Begin()
         CActor__SetAnimScriptVarInt(avatar, "swimCommand", SWIM_STROKE, 0);
         CAvatar__StartAnimation(avatar, ANIM_SWIM_DIVE, 1, 1, 0, 1);
     } else {
-        if (CAvatar__IsInputHeld((char*)avatar, INPUT_SWIM)) AvatarSwimSubmerged__StartKick(this);
+        if (CAvatar__IsInputHeld((char*)avatar, INPUT_A)) AvatarSwimSubmerged__StartKick(this);
         else AvatarSwimSubmerged__StartGlide(this);
         CAvatar__StartAnimation(avatar, ANIM_SWIM_SUBMERGED, 1, 1, 0, 1);
     }
@@ -107,18 +109,18 @@ void AvatarSwimSubmerged__OnStick(AvatarSwimSubmerged* self, float x, float y)
     else self->mode->wantedPitch = y * self->mode->tuning.limits->MaxPitch;
 }
 
-// The button was pressed while gliding: starts a stroke.
+// The A button while gliding: starts a stroke.
 void AvatarSwimSubmerged__StartStroke(AvatarSwimSubmerged* self)
 {
     AvatarInputMap* map = &self->inputs;
-    map->handlers[INPUT_SWIM][0] = &self->on_134;
-    map->handlers[INPUT_SWIM][1] = &self->on_114;
+    map->handlers[INPUT_A][INPUT_PRESSED] = &self->on_134;
+    map->handlers[INPUT_A][INPUT_RELEASED] = &self->on_114;
     CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_STROKE, 0);
     self->unk_1A4 = SWIM_STROKE;
     AvatarSwimSubmerged__QueueStroke(self);
 }
 
-// The button was pressed during a stroke or a dive. Another stroke follows if this one ends within SwimStrokeWindow.
+// The A button during a stroke or a dive. Another stroke follows if this one ends within SwimStrokeWindow.
 void AvatarSwimSubmerged__QueueStroke(AvatarSwimSubmerged* self)
 {
     self->unk_1A8 = 1;

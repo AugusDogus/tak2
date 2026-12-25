@@ -29,10 +29,10 @@ enum {
     EVENT_PAD_RELEASE = 0xAB            // data: S32, not 0 for a higher jump
 };
 
-// Script ids of the avatar.
+// Animations of the avatar.
 enum {
-    SCRIPT_THROWN = 0x4800,
-    SCRIPT_SLIDE = 0x4801
+    ANIM_THROWN = 0x4800,
+    ANIM_SLIDE = 0x4801
 };
 
 // CSimple::targetPeakHeight that was not set
@@ -98,7 +98,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
         break;
     }
     case STEP_SLIDE: {
-        if (avatar->ts->threads[TS_THREAD_ANIM]->label != SCRIPT_SLIDE) {
+        if (avatar->ts->threads[TS_THREAD_ANIM]->label != ANIM_SLIDE) {
             step = STEP_NONE;
             AvatarModeRoam__StartStandard(mode);
             break;
@@ -126,7 +126,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             avatar->yaw = Simple(pad)->angles.y;
             SetFacing(mode, avatar->yaw, 0.0f, 1.0f);
             BoneChainSet__ResetAll(avatar->chains);
-            CAvatar__StartAnimation(avatar, SCRIPT_THROWN, 1, 0, 0, 1);
+            CAvatar__StartAnimation(avatar, ANIM_THROWN, 1, 0, 0, 1);
             CSimple* target;
             if (HasProp(pad, "bPermanentTrampoline")) {
                 target = Simple(pad);
@@ -180,7 +180,7 @@ void AvatarRoamTrampoline::EndStep(F32 dt)
             avatar->yaw = WrapPi(avatar->yaw);
             BoneChainSet__ResetAll(avatar->chains);
             ShadowMgr__SetInstanceShadowEnabled(avatar->ts, 1);
-            CAvatar__StartAnimation(avatar, SCRIPT_SLIDE, 1, 0, 0, 1);
+            CAvatar__StartAnimation(avatar, ANIM_SLIDE, 1, 0, 0, 1);
             step = STEP_SLIDE;
             timer = 0.0f;
             Coast(mode, 3.0f);

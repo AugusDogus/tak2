@@ -4,11 +4,15 @@
 #include "game/avatar_modes.h"
 #include "game/engine.h"
 
-// Animations of the avatar that this state starts (descriptive names).
+// Animations of the avatar that this state starts.
 enum {
-    kAnimTransform = 0xF000,
-    kAnimTransformLanded = 0xF100
+    ANIM_TRANSFORM = 0xF000,
+    ANIM_TRANSFORM_LANDED = 0xF100
 };
+
+// A row and a column of AvatarInputMap::handlers.
+enum { INPUT_A = 4 };
+enum { INPUT_PRESSED = 0 };
 
 extern template struct FunctorA<AvatarRoamTransform>;
 extern template struct FunctorB<AvatarRoamTransform>;
@@ -24,17 +28,17 @@ AvatarRoamTransform::AvatarRoamTransform(CAvatar* avatar, AvatarModeRoam* mode)
 void AvatarRoamTransform::Init()
 {
     AvatarInputMap* map = &inputs;
-    map->handlers[4][0] = &on_120;
+    map->handlers[INPUT_A][INPUT_PRESSED] = &on_120;
     map->stick = &on_110;
 }
 
 void AvatarRoamTransform::TuningChanged() {}
 
-// Handler for pressing input 4: once the avatar is on the ground.
+// The A button: goes on with the second animation once the avatar is on the ground.
 extern "C" void AvatarRoamTransform__OnButton(AvatarRoamTransform* self)
 {
     if (AvatarGetScriptVarInt((CAvatar*)self->avatar, "onGround", 0)) {
-        CAvatar__StartAnimation(self->avatar, kAnimTransformLanded, 1, 1, 0, 1);
+        CAvatar__StartAnimation(self->avatar, ANIM_TRANSFORM_LANDED, 1, 1, 0, 1);
         CActor__SetAnimScriptVarInt((CAvatar*)self->avatar, "onGround", 0, 0);
     }
 }
@@ -54,7 +58,7 @@ void AvatarRoamTransform::Begin()
 void AvatarRoamTransform::BeginStep(F32 dt)
 {
     if (avatar->inventory->guise != step) {
-        CAvatar__StartAnimation(avatar, kAnimTransform, 1, 1, 0, 1);
+        CAvatar__StartAnimation(avatar, ANIM_TRANSFORM, 1, 1, 0, 1);
         step = avatar->inventory->guise;
         time = gTime.prevTime;
         ParticleEffect__Spawn("transform", &avatar->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
@@ -76,8 +80,8 @@ void AvatarRoamTransform__OnStick(AvatarRoamTransform* self, float x, float y) {
 int Guise__MapChickenAnimation(int animation)
 {
     switch (animation) {
-    case kAnimTransform: return 0xA00;
-    case kAnimTransformLanded: return 0xB00;
+    case ANIM_TRANSFORM: return 0xA00;
+    case ANIM_TRANSFORM_LANDED: return 0xB00;
     case 0x1400: return 0xC00;
     case 0: return 0xD00;
     case 0x100:
@@ -94,8 +98,8 @@ int Guise__MapChickenAnimation(int animation)
 int Guise__MapRhinoAnimation(int animation)
 {
     switch (animation) {
-    case kAnimTransform: return 0xC00;
-    case kAnimTransformLanded: return 0xD00;
+    case ANIM_TRANSFORM: return 0xC00;
+    case ANIM_TRANSFORM_LANDED: return 0xD00;
     case 0x1400: return 0xE00;
     case 0: return 0x1000;
     case 0x100:
@@ -112,8 +116,8 @@ int Guise__MapRhinoAnimation(int animation)
 int Guise__MapSheepAnimation(int animation)
 {
     switch (animation) {
-    case kAnimTransform: return 0x1400;
-    case kAnimTransformLanded: return 0x1500;
+    case ANIM_TRANSFORM: return 0x1400;
+    case ANIM_TRANSFORM_LANDED: return 0x1500;
     case 0x1400: return 0x1600;
     case 0:
     case 0x100:

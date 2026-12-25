@@ -28,8 +28,10 @@ enum {
     PROPEL_KICK = 0x2
 };
 
-enum { INPUT_PICK_UP = 0, INPUT_JUMP = 4 };                 // rows of AvatarInputMap::handlers
+// Rows, by the keys of the default mapping, and a column of AvatarInputMap::handlers.
+enum { INPUT_B = 0, INPUT_A = 4 };
 enum { INPUT_PRESSED = 0 };
+
 enum { INTERACT_PICK_UP = 9 };                              // AvatarInteractState::step
 enum {
     ANIM_SWIM_SURFACE = 0x600,
@@ -41,7 +43,7 @@ extern "C" {
 extern S32 lbl_80405F88;                // random seed
 extern F32 lbl_80406F70;                // pi / 2
 
-void RegisterSetting(AvatarTuning* tuning, F32* value, const char* name, float initial, float min, float max, int flag)
+void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float initial, float min, float max, int flag)
     asm("AvatarConfig__RegisterFloatSetting");
 }
 
@@ -66,9 +68,9 @@ void AvatarSwimSurface::Init()
 {
     AvatarInputMap* map = &inputs;
     map->stick = &on_10C;
-    map->handlers[INPUT_JUMP][INPUT_PRESSED] = &on_11C;
-    map->handlers[INPUT_PICK_UP][INPUT_PRESSED] = &on_13C;
-#define SETTING(member, name, flag, initial, min, max) RegisterSetting(&avatar->tuning, &member, name, initial, min, max, flag)
+    map->handlers[INPUT_A][INPUT_PRESSED] = &on_11C;
+    map->handlers[INPUT_B][INPUT_PRESSED] = &on_13C;
+#define SETTING(member, name, flag, initial, min, max) RegisterFloat(&avatar->tuning, &member, name, initial, min, max, flag)
     SETTING(swim.NoThrustThreshold, "SwimSurfaceNoThrustThreshold", 0, 0.1f, 0.0f, 1.0f);
     SETTING(swim.StrokeSpeed, "SwimSurfaceStrokeSpeed", 1, 3.0f, 0.0f, 10.0f);
     SETTING(swim.KickSpeed, "SwimSurfaceKickSpeed", 1, 2.0f, 0.0f, 10.0f);
@@ -256,7 +258,7 @@ void AvatarSwimSurface__OnStick(AvatarSwimSurface* self, float x, float y)
 // Event at the end of a stroke.
 void CompleteSurfaceStroke(AvatarSwimSurface* self) { AvatarSwimSurface__ChoosePropulsion(self); }
 
-// Button handler: starts the jump out of the water. The stick is ignored until CompleteJump.
+// The A button: starts the jump out of the water. The stick is ignored until CompleteJump.
 void AvatarSwimSurface__StartJump(AvatarSwimSurface* self)
 {
     CActor__SetAnimScriptVarInt(self->avatar, "swimCommand", SWIM_JUMP, 0);
@@ -271,10 +273,10 @@ void CompleteJump(AvatarSwimSurface* self)
     AvatarSwimSurface__ChoosePropulsion(self);
 }
 
-// Starts a dive. Init does not bind it to a button.
+// Starts a dive. No button is bound to it.
 void AvatarSwimSurface__StartDive(AvatarSwimSurface* self) { self->mode->unk_5BC = 1; }
 
-// Button handler: with empty hands, picks up an object in front of the swimmer, within 1.5 units and 90 degrees to each side.
+// The B button: with empty hands, picks up an object in front of the swimmer, within 1.5 units and 90 degrees to each side.
 void AvatarSwimSurface__TryPickUp(AvatarSwimSurface* self)
 {
     CAvatar* avatar = self->avatar;
