@@ -675,7 +675,7 @@ extern "C" void DynamicBoneChain__Dropped3(DynamicBoneChain* chain, Vec3f* middl
 extern "C" void DynamicBoneChain__DebugDraw(DynamicBoneChain* chain, int color, int lines)
 {
     if (!IsHeld(chain, 0) && IsHeld(chain, 1)) {
-        DebugDraw__Sphere_801BDB9C(chain->links[0].pos, color % 7, chain->constraintScale * chain->scale * chain->nodes[0].radius);
+        DebugDraw__Sphere(chain->links[0].pos, color % 7, chain->constraintScale * chain->scale * chain->nodes[0].radius);
         color++;
     }
     for (int i = 1; i < chain->count; i++) {
@@ -683,7 +683,7 @@ extern "C" void DynamicBoneChain__DebugDraw(DynamicBoneChain* chain, int color, 
         int drawn = 0;
         if (IsHeld(chain, i - 1)) {
             if (!IsHeld(chain, i) && (i == chain->count - 1 || IsHeld(chain, i + 1))) {
-                DebugDraw__Sphere_801BDB9C(chain->links[i].pos, color % 7,
+                DebugDraw__Sphere(chain->links[i].pos, color % 7,
                     chain->constraintScale * chain->scale * chain->nodes[i].radius);
                 drawn = 1;
             }
@@ -695,9 +695,9 @@ extern "C" void DynamicBoneChain__DebugDraw(DynamicBoneChain* chain, int color, 
             drawn = 1;
         }
         if (lines) {
-            DebugDraw__Line_801BDA74(chain->links[i - 1].pos, chain->links[i].pos, c);
-            DebugDraw__Point_801BDB48(chain->links[i - 1].pos, c, 0.05f);
-            DebugDraw__Point_801BDB48(chain->links[i].pos, c, 0.05f);
+            DebugDraw__Line(chain->links[i - 1].pos, chain->links[i].pos, c);
+            DebugDraw__Point(chain->links[i - 1].pos, c, 0.05f);
+            DebugDraw__Point(chain->links[i].pos, c, 0.05f);
             drawn = 1;
         }
         if (drawn) color++;

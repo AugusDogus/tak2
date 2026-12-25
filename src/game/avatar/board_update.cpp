@@ -415,22 +415,22 @@ void AvatarBoardState::Step(F32 dt)
     AvatarBoardState__ProbeGroundPoints(this);
     if (gBoardDebug == 1) {
         Vec3f x(1.0f, 0.0f, 0.0f), y(0.0f, 1.0f, 0.0f), z(0.0f, 0.0f, 1.0f);
-        DebugDraw__Line_801BDA74(gDebugLine1Start, gDebugLine1End, 1);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine1Start, Times(x, 0.25f)), Plus(gDebugLine1Start, Times(x, 0.25f)), 2);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine1Start, Times(y, 0.25f)), Plus(gDebugLine1Start, Times(y, 0.25f)), 2);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine1Start, Times(z, 0.25f)), Plus(gDebugLine1Start, Times(z, 0.25f)), 2);
-        DebugDraw__Line_801BDA74(gDebugLine2Start, gDebugLine2End, 0);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine2Start, Times(x, 0.25f)), Plus(gDebugLine2Start, Times(x, 0.25f)), 2);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine2Start, Times(y, 0.25f)), Plus(gDebugLine2Start, Times(y, 0.25f)), 2);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine2Start, Times(z, 0.25f)), Plus(gDebugLine2Start, Times(z, 0.25f)), 2);
-        DebugDraw__Line_801BDA74(gDebugLine3Start, gDebugLine3End, 2);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine3Start, Times(x, 0.25f)), Plus(gDebugLine3Start, Times(x, 0.25f)), 2);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine3Start, Times(y, 0.25f)), Plus(gDebugLine3Start, Times(y, 0.25f)), 2);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine3Start, Times(z, 0.25f)), Plus(gDebugLine3Start, Times(z, 0.25f)), 2);
-        DebugDraw__Line_801BDA74(gDebugLine4Start, gDebugLine4End, 2);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine4Start, Times(x, 0.25f)), Plus(gDebugLine4Start, Times(x, 0.25f)), 2);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine4Start, Times(y, 0.25f)), Plus(gDebugLine4Start, Times(y, 0.25f)), 2);
-        DebugDraw__Line_801BDA74(Minus(gDebugLine4Start, Times(z, 0.25f)), Plus(gDebugLine4Start, Times(z, 0.25f)), 2);
+        DebugDraw__Line(gDebugLine1Start, gDebugLine1End, 1);
+        DebugDraw__Line(Minus(gDebugLine1Start, Times(x, 0.25f)), Plus(gDebugLine1Start, Times(x, 0.25f)), 2);
+        DebugDraw__Line(Minus(gDebugLine1Start, Times(y, 0.25f)), Plus(gDebugLine1Start, Times(y, 0.25f)), 2);
+        DebugDraw__Line(Minus(gDebugLine1Start, Times(z, 0.25f)), Plus(gDebugLine1Start, Times(z, 0.25f)), 2);
+        DebugDraw__Line(gDebugLine2Start, gDebugLine2End, 0);
+        DebugDraw__Line(Minus(gDebugLine2Start, Times(x, 0.25f)), Plus(gDebugLine2Start, Times(x, 0.25f)), 2);
+        DebugDraw__Line(Minus(gDebugLine2Start, Times(y, 0.25f)), Plus(gDebugLine2Start, Times(y, 0.25f)), 2);
+        DebugDraw__Line(Minus(gDebugLine2Start, Times(z, 0.25f)), Plus(gDebugLine2Start, Times(z, 0.25f)), 2);
+        DebugDraw__Line(gDebugLine3Start, gDebugLine3End, 2);
+        DebugDraw__Line(Minus(gDebugLine3Start, Times(x, 0.25f)), Plus(gDebugLine3Start, Times(x, 0.25f)), 2);
+        DebugDraw__Line(Minus(gDebugLine3Start, Times(y, 0.25f)), Plus(gDebugLine3Start, Times(y, 0.25f)), 2);
+        DebugDraw__Line(Minus(gDebugLine3Start, Times(z, 0.25f)), Plus(gDebugLine3Start, Times(z, 0.25f)), 2);
+        DebugDraw__Line(gDebugLine4Start, gDebugLine4End, 2);
+        DebugDraw__Line(Minus(gDebugLine4Start, Times(x, 0.25f)), Plus(gDebugLine4Start, Times(x, 0.25f)), 2);
+        DebugDraw__Line(Minus(gDebugLine4Start, Times(y, 0.25f)), Plus(gDebugLine4Start, Times(y, 0.25f)), 2);
+        DebugDraw__Line(Minus(gDebugLine4Start, Times(z, 0.25f)), Plus(gDebugLine4Start, Times(z, 0.25f)), 2);
         SplinePath* rail = Rail(&tracker);
         if (!rail) return;
         SplinePath* path = rail;        // the rail, then the other one of the pair
@@ -443,16 +443,16 @@ void AvatarBoardState::Step(F32 dt)
             Vec3f point, dir;
             point = rail->EvaluateAtDistance(gRailDebugDistance);
             dir = rail->GetTangentAtDistance(gRailDebugDistance);
-            DebugDraw__Line_801BDA74(point, Plus(point, dir), 0);
-            DebugDraw__Point_801BDB48(point, 0, 0.1f);
+            DebugDraw__Line(point, Plus(point, dir), 0);
+            DebugDraw__Point(point, 0, 0.1f);
         }
         path = (SplinePath*)Rail__GetOtherPath(rail);
         {
             Vec3f point, dir;
             point = path->EvaluateAtDistance(gRailDebugDistance);
             dir = path->GetTangentAtDistance(gRailDebugDistance);
-            DebugDraw__Line_801BDA74(point, Plus(point, dir), 0);
-            DebugDraw__Point_801BDB48(point, 0, 0.1f);
+            DebugDraw__Line(point, Plus(point, dir), 0);
+            DebugDraw__Point(point, 0, 0.1f);
         }
         if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_LEFT)) gRailDebugSpeed *= 0.95f;
         if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_RIGHT)) gRailDebugSpeed *= 1.05f;

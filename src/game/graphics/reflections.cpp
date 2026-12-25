@@ -128,9 +128,9 @@ extern "C" void ReflectionMgr__RenderEntry(Reflection* r, Scene* scene)
     view->SetFov(angleY * kRadToDeg);
     view->SetAspect(tanf(angleX * 0.5f) / tanf(angleY * 0.5f));
     TexBind__BeginRenderTarget(r->texture, 0);
-    Instance__Hide_80275DE0(r->instance);
+    RenderInstance__Hide(r->instance);
     Scene__Render(scene, 1);
-    Instance__Show_80275DD0(r->instance);
+    RenderInstance__Show(r->instance);
     TexBind__CopyFramebuffer();
     *scene = saved;
 }

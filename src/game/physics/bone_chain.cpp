@@ -341,9 +341,9 @@ extern "C" void BoneChain__DebugDraw(BoneChain* self, int firstColor, int withLi
         place.SetPos(self->links[i - 1].pos);
         DebugDraw__BoxTransformed(def->box.lo, def->box.hi, place, color);
         if (withLinks) {
-            DebugDraw__Line_801BDA74(self->links[i - 1].pos, self->links[i].pos, color);
-            DebugDraw__Point_801BDB48(self->links[i - 1].pos, color, 0.05f);
-            DebugDraw__Point_801BDB48(self->links[i].pos, color, 0.05f);
+            DebugDraw__Line(self->links[i - 1].pos, self->links[i].pos, color);
+            DebugDraw__Point(self->links[i - 1].pos, color, 0.05f);
+            DebugDraw__Point(self->links[i].pos, color, 0.05f);
         }
     }
 }

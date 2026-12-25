@@ -319,7 +319,7 @@ void ObbMeshPair__CollectCrossings(ObbMeshPair* self)
 // Not in retail, see collision_mgr.cpp: the limits are those of ClipLine and of an edge, the size is that of a point of the debug drawing.
 void ObbMeshPair__Dropped3(const Vec3f* p, float t, int color)
 {
-    if (t > -kFarT && t < kFarT && t <= 1.0f && t >= 0.0f) DebugDraw__Point_801BDB48(*p, color, 0.02f);
+    if (t > -kFarT && t < kFarT && t <= 1.0f && t >= 0.0f) DebugDraw__Point(*p, color, 0.02f);
 }
 // Not in retail, see collision_mgr.cpp: the same limits.
 int ObbMeshPair__Dropped4(float t) { return t > -kFarT && t < kFarT && t <= 1.0f && t >= 0.0f; }

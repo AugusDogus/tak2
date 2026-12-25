@@ -4909,10 +4909,10 @@ address	name	origin	evidence
 801BD5C4	Instance__InitFromModel	descriptive	sets up an Instance from a ModelRef (model or LOD set)
 801BD8DC	Instance__InitFromEffect	descriptive	sets up an Instance that draws a RenderEffect
 801BDA3C	Instance__Release	descriptive	calls RenderInstance__FreeInstanceData and RenderInstance__ReleaseRuntimeData
-801BDA74	DebugDraw__Line_801BDA74	descriptive	queues a line in a DebugColor
+801BDA74	DebugDraw__Line	descriptive	queues a line in a DebugColor
 801BDAC0	DebugDraw__LineRgb	descriptive, from dbzsagas-decomp (same engine)	
-801BDB48	DebugDraw__Point_801BDB48	descriptive	looks the colour up and calls fn_802B58C0(point, size, colour), which is empty in this build
-801BDB9C	DebugDraw__Sphere_801BDB9C	descriptive	looks the colour up and draws the wireframe sphere fn_802B58C4
+801BDB48	DebugDraw__Point	descriptive	looks the colour up and calls DebugDraw__QueuePoint, which is empty in this build
+801BDB9C	DebugDraw__Sphere	descriptive	looks the colour up and calls DebugDraw__QueueSphere
 801BDBF0	DebugDraw__Box	descriptive	12 edges of a box with optional rotation and offset
 801BDE90	DebugDraw__BoxTransformed	descriptive	12 edges of a box transformed by an Mtx44
 801BE0E0	DebugDraw__Vector	descriptive, from dbzsagas-decomp (same engine)	
@@ -7281,8 +7281,8 @@ address	name	origin	evidence
 80275C04	Database__CopyInstanceStates	descriptive	Saves or restores the first word (type, state, flags) of every instance of the level
 80275CBC	Database__GetInstanceId	descriptive	returns Instance::id for an instance of the level, else 0
 80275D48	Database__FindInstanceById	descriptive	finds the instance of the level with an id
-80275DD0	Instance__Show_80275DD0	descriptive	Clears the hidden flag; Instance__ShowByName calls it
-80275DE0	Instance__Hide_80275DE0	descriptive	Sets the hidden flag; Instance__HideByName calls it
+80275DD0	RenderInstance__Show	descriptive	clears kInstanceHidden; Instance__Show, the script function, is another one
+80275DE0	RenderInstance__Hide	descriptive	sets kInstanceHidden; Instance__Hide, the script function, is another one
 80275DF0	RenderInstance__ReleaseRuntimeData	descriptive, from dbzsagas-decomp (same engine)	
 80275E7C	RenderInstance__SelectLod	descriptive	Gives the level of detail, its opacity and the models for a view distance
 8027606C	Instance__GetModel	descriptive	Database__GetReferencedObject for level 0, the first model of the instance
@@ -8161,8 +8161,8 @@ address	name	origin	evidence
 802B557C	Model__DrawShadowBatches	descriptive	draws only the batches with flag 0x20, called while lbl_803D6D1C.active (shadow pass)
 802B56C4	DebugDraw__Flush	descriptive	draws all queued debug lines and sets the count to 0
 802B5854	DebugDraw__QueueLine	descriptive, from dbzsagas-decomp (same engine)	
-802B58C0	DebugDraw__Point_802B58C0	descriptive	empty; its caller fn_801BDB48 passes a position, a size and a colour
-802B58C4	DebugDraw__Sphere_802B58C4	descriptive	queues six vertical circles and the equator around a centre
+802B58C0	DebugDraw__QueuePoint	descriptive	empty; its caller DebugDraw__Point passes a position, a size and a colour, as DebugDraw__Sphere does to DebugDraw__QueueSphere
+802B58C4	DebugDraw__QueueSphere	descriptive	queues six vertical circles and the equator around a centre
 802B5C64	DebugDraw__Capsule	descriptive	queues the outline of a capsule between two points; falls back to the sphere if they coincide
 802B6C9C	View__InitOffscreen	descriptive, from dbzsagas-decomp (same engine)	
 802B6DBC	View__Apply	descriptive, from dbzsagas-decomp (same engine)	

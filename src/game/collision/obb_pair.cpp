@@ -119,7 +119,7 @@ void OrientedBox__DebugDraw(ObbShape* self, int color)
 {
     Vec3f corners[8];
     GetCorners(self, corners);
-    for (unsigned i = 0; i < 12; i++) DebugDraw__Line_801BDA74(corners[kBoxEdges[i].a], corners[kBoxEdges[i].b], color);
+    for (unsigned i = 0; i < 12; i++) DebugDraw__Line(corners[kBoxEdges[i].a], corners[kBoxEdges[i].b], color);
 }
 
 // Not in retail, see collision_mgr.cpp: by the 1/8 the middle of the eight corners.
@@ -392,6 +392,6 @@ void ObbObbPair__GetContact(ObbObbPair* self, Vec3f* pos, Vec3f* normal)
 void ObbObbPair__Dropped2(const ObbObbPair* self, int color)
 {
     Vec3f normal(0.0f, 1.0f, 0.0f);
-    DebugDraw__Point_801BDB48(self->pos, color, 0.02f);
+    DebugDraw__Point(self->pos, color, 0.02f);
     DebugDraw__Vector(self->pos, normal, color, 1.0f);
 }

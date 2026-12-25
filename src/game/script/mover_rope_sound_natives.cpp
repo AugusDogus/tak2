@@ -43,15 +43,15 @@ void Mover__SetPlayerDisplace(ts_Actor* ts, int thread) {
     ((CMover*)ts->actorInfo.actor)->playerDisplace = displace;
 }
 
-void Instance__Show(ts_Actor* ts, int thread) { Instance__Show_80275DD0((Instance*)ts_PopInt(ts, thread)); }
+void Instance__Show(ts_Actor* ts, int thread) { RenderInstance__Show((Instance*)ts_PopInt(ts, thread)); }
 
-void Instance__Hide(ts_Actor* ts, int thread) { Instance__Hide_80275DE0((Instance*)ts_PopInt(ts, thread)); }
+void Instance__Hide(ts_Actor* ts, int thread) { RenderInstance__Hide((Instance*)ts_PopInt(ts, thread)); }
 
 void Instance__ShowByName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     Instance* instance = LoadContext__FindInstanceByName(&gDataPath, name, 0, 0);
-    if (instance) Instance__Show_80275DD0(instance);
+    if (instance) RenderInstance__Show(instance);
     if (owned && name) delete[] name;
 }
 
@@ -59,7 +59,7 @@ void Instance__HideByName(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     Instance* instance = LoadContext__FindInstanceByName(&gDataPath, name, 0, 0);
-    if (instance) Instance__Hide_80275DE0(instance);
+    if (instance) RenderInstance__Hide(instance);
     if (owned && name) delete[] name;
 }
 

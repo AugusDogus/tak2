@@ -179,7 +179,7 @@ void BezierPath__DroppedDrawSegment(BezierPath* self, int segment)
     Vec3f from = *s->from;
     for (float u = 0.125f; u <= 1.0f; u += 0.125f) {
         Vec3f to = self->EvaluateAtDistance(s->start + s->length * u);
-        DebugDraw__Line_801BDA74(from, to, kDebugYellow);
+        DebugDraw__Line(from, to, kDebugYellow);
         from = to;
     }
 }
@@ -196,6 +196,6 @@ void BezierPath::DebugDrawCurve(float step)
             if (Path__IsClosed(this)) to = EvaluateAtDistance(0.0f);
             else to = EvaluateAtDistance(CPath__GetLength(this));
         }
-        DebugDraw__Line_801BDA74(from, to, kDebugYellow);
+        DebugDraw__Line(from, to, kDebugYellow);
     }
 }

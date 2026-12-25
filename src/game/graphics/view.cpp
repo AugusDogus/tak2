@@ -273,10 +273,10 @@ void DebugDraw__QueueLine(const Vec3f* from, const Vec3f* to, const Color* color
 }
 
 // Would draw a point.
-void DebugDraw__Point_802B58C0(const Vec3f* pos, float size, const Color* color) {}
+void DebugDraw__QueuePoint(const Vec3f* pos, float size, const Color* color) {}
 
 // Wireframe sphere: six vertical circles and the equator.
-void DebugDraw__Sphere_802B58C4(const Vec3f* center, float radius, const Color* color)
+void DebugDraw__QueueSphere(const Vec3f* center, float radius, const Color* color)
 {
     PORT_TEMP0(Mtx44, ring);
     Vec3f points[12];
@@ -311,7 +311,7 @@ void DebugDraw__Capsule(const Vec3f* from, const Vec3f* to, float radius, const 
     PORT_TEMP(Vec3f, mid)((*from + *to) * 0.5f);
     Vec3f dir = *to - *from;
     if (!Normalize(dir)) {
-        DebugDraw__Sphere_802B58C4(&mid, radius, color);
+        DebugDraw__QueueSphere(&mid, radius, color);
         return;
     }
     // A side axis from the two larger components of the direction.

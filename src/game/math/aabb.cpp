@@ -137,16 +137,16 @@ extern "C" void AABB__DebugDraw(const Aabb* box)
     c[6].y = hi->y;
     c[7] = c[6];
     c[7].z = box->lo.z;
-    DebugDraw__Line_801BDA74(c[0], c[1], color);
-    DebugDraw__Line_801BDA74(c[1], c[2], color);
-    DebugDraw__Line_801BDA74(c[2], c[3], color);
-    DebugDraw__Line_801BDA74(c[3], c[0], color);
-    DebugDraw__Line_801BDA74(c[4], c[5], color);
-    DebugDraw__Line_801BDA74(c[5], c[6], color);
-    DebugDraw__Line_801BDA74(c[6], c[7], color);
-    DebugDraw__Line_801BDA74(c[7], c[4], color);
-    DebugDraw__Line_801BDA74(c[0], c[4], color);
-    DebugDraw__Line_801BDA74(c[1], c[5], color);
-    DebugDraw__Line_801BDA74(c[2], c[6], color);
-    DebugDraw__Line_801BDA74(c[3], c[7], color);
+    DebugDraw__Line(c[0], c[1], color);
+    DebugDraw__Line(c[1], c[2], color);
+    DebugDraw__Line(c[2], c[3], color);
+    DebugDraw__Line(c[3], c[0], color);
+    DebugDraw__Line(c[4], c[5], color);
+    DebugDraw__Line(c[5], c[6], color);
+    DebugDraw__Line(c[6], c[7], color);
+    DebugDraw__Line(c[7], c[4], color);
+    DebugDraw__Line(c[0], c[4], color);
+    DebugDraw__Line(c[1], c[5], color);
+    DebugDraw__Line(c[2], c[6], color);
+    DebugDraw__Line(c[3], c[7], color);
 }

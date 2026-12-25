@@ -78,7 +78,7 @@ void MeshFaces__DebugDrawEdges(MeshFaces* self, int color)
     if (MeshFaces__BuildVertices(self) && MeshFaces__BuildEdges(self)) {
         for (int i = 0, n = self->edges->count; i < n; i++) {
             MeshEdge& edge = (*self->edges)[i];
-            DebugDraw__Line_801BDA74((*self->vertices)[edge.a].pos, (*self->vertices)[edge.b].pos, color);
+            DebugDraw__Line((*self->vertices)[edge.a].pos, (*self->vertices)[edge.b].pos, color);
         }
     }
 }

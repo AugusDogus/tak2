@@ -402,7 +402,7 @@ extern "C" void Scene__UpdatePartitionVolumes(Scene* scene, int useFrustum)
         int inside = volume->box->Contains(scene->pos);
         if (gSceneMgr.partitionMode == kPartitions_Probe) {
             inside = volume->box->Contains(gSceneMgr.probe);
-            DebugDraw__Point_801BDB48(gSceneMgr.probe, kDebugWhite, 0.2f);
+            DebugDraw__Point(gSceneMgr.probe, kDebugWhite, 0.2f);
         }
         if (inside) {
             PartitionVolume__SetActive(volume, 1);

@@ -412,8 +412,8 @@ void Attacher__SetEnabled(U32 id, int enable)
     else self->flags |= kAttacherDisabled;
     switch (self->flags & kAttacherKindMask) {
     case kAttacherInstance:
-        if (enable) Instance__Show_80275DD0(&self->instance->inst);
-        else Instance__Hide_80275DE0(&self->instance->inst);
+        if (enable) RenderInstance__Show(&self->instance->inst);
+        else RenderInstance__Hide(&self->instance->inst);
         break;
     case kAttacherEmitter:
         if (enable) {

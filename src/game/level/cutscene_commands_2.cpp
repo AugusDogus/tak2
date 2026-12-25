@@ -197,8 +197,8 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
     self->actor->pos = self->world.Pos();
     self->actor->OnMoved();
     const Vec3f& scale = self->scale;
-    if (scale.x == 0.0f || scale.y == 0.0f || scale.z == 0.0f) Instance__Hide_80275DE0(self->actor->ts);
-    else if (self->flags & kCommandFlag_Shown) Instance__Show_80275DD0(self->actor->ts);
+    if (scale.x == 0.0f || scale.y == 0.0f || scale.z == 0.0f) RenderInstance__Hide(self->actor->ts);
+    else if (self->flags & kCommandFlag_Shown) RenderInstance__Show(self->actor->ts);
     if (IsType(self->actor, kClass_Simple)) CSimple__SetAlpha((CSimple*)self->actor, self->alpha);
     if (IsType(self->actor, kClass_Avatar)) ((CAvatar*)self->actor)->yaw = Yaw(self->actor->ts->mtx.Fwd());
     if ((self->flags & (kCommandFlag_Animated | kCommandFlag_AnimationLoops)) == kCommandFlag_Animated) {

@@ -5,7 +5,7 @@
 
 extern "C" {
 // Line.
-void DebugDraw__Line_801BDA74(const Vec3f& a, const Vec3f& b, int color) {
+void DebugDraw__Line(const Vec3f& a, const Vec3f& b, int color) {
     Color c;
     DebugDraw__GetColor(color, &c);
     DebugDraw__QueueLine(&a, &b, &c);
@@ -25,17 +25,17 @@ void DebugDraw__LineRgb(const Vec3f& a, const Vec3f& b, const Vec3f& rgb) {
 float DebugDraw__Dropped3(float value) { return value * 255.0f; }
 
 // Point.
-void DebugDraw__Point_801BDB48(const Vec3f& p, int color, float size) {
+void DebugDraw__Point(const Vec3f& p, int color, float size) {
     Color c;
     DebugDraw__GetColor(color, &c);
-    DebugDraw__Point_802B58C0(&p, size, &c);
+    DebugDraw__QueuePoint(&p, size, &c);
 }
 
 // Sphere.
-void DebugDraw__Sphere_801BDB9C(const Vec3f& center, int color, float radius) {
+void DebugDraw__Sphere(const Vec3f& center, int color, float radius) {
     Color c;
     DebugDraw__GetColor(color, &c);
-    DebugDraw__Sphere_802B58C4(&center, radius, &c);
+    DebugDraw__QueueSphere(&center, radius, &c);
 }
 
 // Corner i of a box: bit 0 is x, bit 1 is y, bit 2 is z. Macros, because an inline function would address the corners
@@ -51,18 +51,18 @@ void DebugDraw__Sphere_801BDB9C(const Vec3f& center, int color, float radius) {
     c[7].Set(hi.x, hi.y, hi.z)
 
 #define DRAW_BOX_EDGES(c, color) \
-    DebugDraw__Line_801BDA74(c[0], c[1], color); \
-    DebugDraw__Line_801BDA74(c[1], c[3], color); \
-    DebugDraw__Line_801BDA74(c[3], c[2], color); \
-    DebugDraw__Line_801BDA74(c[2], c[0], color); \
-    DebugDraw__Line_801BDA74(c[4], c[5], color); \
-    DebugDraw__Line_801BDA74(c[5], c[7], color); \
-    DebugDraw__Line_801BDA74(c[7], c[6], color); \
-    DebugDraw__Line_801BDA74(c[6], c[4], color); \
-    DebugDraw__Line_801BDA74(c[0], c[4], color); \
-    DebugDraw__Line_801BDA74(c[1], c[5], color); \
-    DebugDraw__Line_801BDA74(c[2], c[6], color); \
-    DebugDraw__Line_801BDA74(c[3], c[7], color)
+    DebugDraw__Line(c[0], c[1], color); \
+    DebugDraw__Line(c[1], c[3], color); \
+    DebugDraw__Line(c[3], c[2], color); \
+    DebugDraw__Line(c[2], c[0], color); \
+    DebugDraw__Line(c[4], c[5], color); \
+    DebugDraw__Line(c[5], c[7], color); \
+    DebugDraw__Line(c[7], c[6], color); \
+    DebugDraw__Line(c[6], c[4], color); \
+    DebugDraw__Line(c[0], c[4], color); \
+    DebugDraw__Line(c[1], c[5], color); \
+    DebugDraw__Line(c[2], c[6], color); \
+    DebugDraw__Line(c[3], c[7], color)
 
 // Box, turned by `rot` and then moved by `offset`; either may be null.
 void DebugDraw__Box(const Vec3f& lo, const Vec3f& hi, const Mtx33* rot, const Vec3f* offset, int color) {
@@ -88,8 +88,8 @@ void DebugDraw__BoxTransformed(const Vec3f& lo, const Vec3f& hi, const Mtx44& mt
 // Line from p along dir * scale with a point at its end.
 void DebugDraw__Vector(const Vec3f& p, const Vec3f& dir, int color, float scale) {
     Vec3f end = p + dir * scale;
-    DebugDraw__Line_801BDA74(p, end, color);
-    DebugDraw__Point_801BDB48(end, color, 0.05f);
+    DebugDraw__Line(p, end, color);
+    DebugDraw__Point(end, color, 0.05f);
 }
 
 // Point of a surface: its normal forwards and backwards, each `size` long, and in the plane a cross in a square of
@@ -109,14 +109,14 @@ void DebugDraw__SurfacePoint(const Vec3f& p, const Vec3f& normal, int frontColor
     u *= size;
     n = normal * size;
     v *= size;
-    DebugDraw__Line_801BDA74(p, p + n, frontColor);
-    DebugDraw__Line_801BDA74(p, p - n, backColor);
-    DebugDraw__Line_801BDA74(p - u, p + u, planeColor);
-    DebugDraw__Line_801BDA74(p - v, p + v, planeColor);
-    DebugDraw__Line_801BDA74(p - v - u, p - v + u, planeColor);
-    DebugDraw__Line_801BDA74(p + v - u, p + v + u, planeColor);
-    DebugDraw__Line_801BDA74(p - v - u, p + v - u, planeColor);
-    DebugDraw__Line_801BDA74(p - v + u, p + v + u, planeColor);
+    DebugDraw__Line(p, p + n, frontColor);
+    DebugDraw__Line(p, p - n, backColor);
+    DebugDraw__Line(p - u, p + u, planeColor);
+    DebugDraw__Line(p - v, p + v, planeColor);
+    DebugDraw__Line(p - v - u, p - v + u, planeColor);
+    DebugDraw__Line(p + v - u, p + v + u, planeColor);
+    DebugDraw__Line(p - v - u, p + v - u, planeColor);
+    DebugDraw__Line(p - v + u, p + v + u, planeColor);
 }
 
 // Dropped by the linker of the original, which kept its constants. The code is a guess.

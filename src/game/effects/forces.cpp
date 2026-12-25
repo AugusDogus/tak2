@@ -458,7 +458,7 @@ extern "C" void WindMgr__Update()
             if (gDrawForces) {
                 Vec3f center;
                 CopyTo(center, force->localPos);
-                DebugDraw__Sphere_801BDB9C(center, kDebugWhite, force->radius);
+                DebugDraw__Sphere(center, kDebugWhite, force->radius);
             }
             // The gust waits for delayLeft, then blows for durationLeft. Every wait and every blow is varied by a quarter.
             if (force->delayLeft != 0.0f) {
@@ -486,7 +486,7 @@ extern "C" void WindMgr__Update()
             break;
         case kForceField: {
             ForceField* force = (ForceField*)entry;
-            if (gDrawForces) DebugDraw__Sphere_801BDB9C(*force->center, kDebugWhite, force->radius);
+            if (gDrawForces) DebugDraw__Sphere(*force->center, kDebugWhite, force->radius);
             if (force->lifetime != 0.0f) {
                 force->lifetime -= dt;
                 if (force->lifetime <= 0.0f) {

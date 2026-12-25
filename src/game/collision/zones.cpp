@@ -74,8 +74,8 @@ int ZoneSphere::Contains(const Vec3f& p) { return DistSq(p, center) < radius * r
 
 void ZoneSphere::DebugDraw()
 {
-    if (IsActive()) DebugDraw__Sphere_801BDB9C(center, 0, radius);
-    else DebugDraw__Sphere_801BDB9C(center, 2, radius);
+    if (IsActive()) DebugDraw__Sphere(center, 0, radius);
+    else DebugDraw__Sphere(center, 2, radius);
 }
 
 // ---- ZoneBox ----

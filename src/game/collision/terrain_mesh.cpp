@@ -155,7 +155,7 @@ int MeshShape__AddHitEdge(MeshShape* mesh, const Vec3f* a, const Vec3f* b, HitEd
     if (!edge) return 0;
     edge->a = *a;
     edge->b = *b;
-    DebugDraw__Line_801BDA74(*a, *b, kDebugGreen);
+    DebugDraw__Line(*a, *b, kDebugGreen);
     return 1;
 }
 
@@ -210,9 +210,9 @@ void MeshShape__DebugDrawTriangles(MeshShape* mesh)
     for (unsigned i = 0; i < mesh->suspectCount; i++) {
         TerrainTriangle* t = mesh->suspects[i].triangle;
         unsigned faults = mesh->suspects[i].faults;
-        DebugDraw__Line_801BDA74(t->P0(), t->P1(), kEdgeColors[(faults >> 2) & 3]);
-        DebugDraw__Line_801BDA74(t->P1(), t->P2(), kEdgeColors[(faults >> 4) & 3]);
-        DebugDraw__Line_801BDA74(t->P2(), t->P0(), kEdgeColors[(faults >> 6) & 3]);
+        DebugDraw__Line(t->P0(), t->P1(), kEdgeColors[(faults >> 2) & 3]);
+        DebugDraw__Line(t->P1(), t->P2(), kEdgeColors[(faults >> 4) & 3]);
+        DebugDraw__Line(t->P2(), t->P0(), kEdgeColors[(faults >> 6) & 3]);
         Vec3f center = (t->P0() + t->P1() + t->P2()) * (1.0f / 3.0f);
         Vec3f normal = t->Normal();
         DebugDraw__Vector(center, normal, kNormalColors[faults & 3], 0.75f);

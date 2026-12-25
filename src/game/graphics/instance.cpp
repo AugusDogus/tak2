@@ -85,10 +85,10 @@ Instance* Database__FindInstanceById(int id)
 }
 
 // Shows an instance.
-void Instance__Show_80275DD0(Instance* self) { self->flags &= ~kInstanceHidden; }
+void RenderInstance__Show(Instance* self) { self->flags &= ~kInstanceHidden; }
 
 // Hides an instance.
-void Instance__Hide_80275DE0(Instance* self) { self->flags |= kInstanceHidden; }
+void RenderInstance__Hide(Instance* self) { self->flags |= kInstanceHidden; }
 
 // Deletes the light set and clears the data of the levels of detail.
 void RenderInstance__ReleaseRuntimeData(Instance* self)

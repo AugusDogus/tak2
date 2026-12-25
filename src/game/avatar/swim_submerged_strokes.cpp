@@ -125,14 +125,14 @@ void AvatarSwimSubmerged::DebugDraw()
     Vec3f b;
     a.Set(pos->x + 0.5f, pos->y, pos->z);
     b.Set(pos->x - 0.5f, pos->y, pos->z);
-    DebugDraw__Line_801BDA74(a, b, yellow);
+    DebugDraw__Line(a, b, yellow);
     a.Set(pos->x, pos->y + 0.5f, pos->z);
     b.Set(pos->x, pos->y - 0.5f, pos->z);
-    DebugDraw__Line_801BDA74(a, b, yellow);
+    DebugDraw__Line(a, b, yellow);
     a.Set(pos->x, pos->y, pos->z + 0.5f);
     // The locals keep the order of the stores.
     float x = pos->x;
     float y = pos->y;
     b.Set(x, y, pos->z - 0.5f);
-    DebugDraw__Line_801BDA74(a, b, yellow);
+    DebugDraw__Line(a, b, yellow);
 }

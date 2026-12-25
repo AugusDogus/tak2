@@ -124,8 +124,8 @@ extern "C" int CutsceneCommand__SetHidden(CutsceneCommand* self, int hide)
         if (IsType(self->actor, kClass_Simple)) CSimple__HideShadow((CSimple*)self->actor, hide);
         break;
     case kCommand_Instance:
-        if (hide) Instance__Hide_80275DE0(self->instance);
-        else Instance__Show_80275DD0(self->instance);
+        if (hide) RenderInstance__Hide(self->instance);
+        else RenderInstance__Show(self->instance);
         break;
     case kCommand_ParticleEmitter:
         if (hide) Emitter__Deactivate((U32)self->handle);

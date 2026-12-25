@@ -187,9 +187,9 @@ void CActor::PostUpdate()
         Vec3f x(1.0f, 0.0f, 0.0f);
         Vec3f y(0.0f, 1.0f, 0.0f);
         Vec3f z(0.0f, 0.0f, 1.0f);
-        DebugDraw__Line_801BDA74(pos, x * Rot() + pos, 0);
-        DebugDraw__Line_801BDA74(pos, y * Rot() + pos, 1);
-        DebugDraw__Line_801BDA74(pos, z * Rot() + pos, 2);
+        DebugDraw__Line(pos, x * Rot() + pos, 0);
+        DebugDraw__Line(pos, y * Rot() + pos, 1);
+        DebugDraw__Line(pos, z * Rot() + pos, 2);
         DebugDraw__BoxTransformed(ts->box.lo, ts->box.hi, gIdentityMatrix, 6);
     }
 }

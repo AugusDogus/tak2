@@ -908,9 +908,9 @@ void SecondaryModel__DebugDraw(SecondaryModel* self)
     unsigned i;
     for (i = 0; i < self->def->vertCount; i++) {
         if (self->verts[i].bone) {
-            DebugDraw__Sphere_801BDB9C(self->verts[i].refs->Pos(), 4, 0.025f);
+            DebugDraw__Sphere(self->verts[i].refs->Pos(), 4, 0.025f);
         } else if (self->def->verts[i].flags & kClothVertexFixed) {
-            DebugDraw__Sphere_801BDB9C(self->verts[i].refs->Pos(), 0, 0.025f);
+            DebugDraw__Sphere(self->verts[i].refs->Pos(), 0, 0.025f);
         }
     }
     for (i = 0; i < self->def->triCount; i++) {
@@ -918,10 +918,10 @@ void SecondaryModel__DebugDraw(SecondaryModel* self)
                     self->verts[self->def->tris[i].c].next, 6, 0.025f, 0.5f);
     }
     for (i = 0; i < self->def->linkCount; i++) {
-        DebugDraw__Line_801BDA74(self->verts[self->def->links[i].a].next, self->verts[self->def->links[i].b].next, 1);
+        DebugDraw__Line(self->verts[self->def->links[i].a].next, self->verts[self->def->links[i].b].next, 1);
     }
     for (i = 0; i < self->def->pointCount; i++) {
-        DebugDraw__Sphere_801BDB9C(self->verts[self->def->points[i]].next, 2, 0.025f);
+        DebugDraw__Sphere(self->verts[self->def->points[i]].next, 2, 0.025f);
     }
 }
 
