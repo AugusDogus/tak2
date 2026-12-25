@@ -974,3 +974,13 @@ _sn_stat_g	lbl_803D1244
 __PADFixBits	lbl_80405E58
 __VIVersion	lbl_80405520
 __PADVersion	lbl_80405580
+S	lbl_803BD120
+YUVTables	lbl_803BD160
+clamp_ytable	lbl_803B43A0
+clamp_a4	lbl_803B53E0
+clamp_b	lbl_803B7040
+clamp_g	lbl_803B6420
+clamp_r	lbl_803B5800
+mono16	lbl_803BC520
+mono32	lbl_803BCD20
+ytable	lbl_803B3B60

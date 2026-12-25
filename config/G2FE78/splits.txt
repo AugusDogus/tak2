@@ -28280,3 +28280,20 @@ dolphin/gx/GXTransform.c:
 dolphin/gx/GXPerf.c:
 	.text       start:0x80323D84 end:0x80324848
 	.data       start:0x803AFE40 end:0x803AFF88
+bink/src/sdk/decode/ngc/ngcsnd.c:
+	.text       start:0x80328F14 end:0x8032A238
+	.rodata     start:0x8038BBB0 end:0x8038BBF8
+	.data       start:0x803B0108 end:0x803B0110
+
+bink/src/sdk/decode/ngc/ngcfile.c:
+	.text       start:0x8032D020 end:0x8032DAF4
+
+bink/src/sdk/decode/ngc/ngcrgb.c:
+	.text       start:0x8033985C end:0x8033C75C
+
+bink/src/sdk/decode/ngc/ngcyuy2.c:
+	.text       start:0x8033C75C end:0x8033D08C
+
+bink/src/sdk/decode/ngc/binkngc.c:
+	.text       start:0x8034394C end:0x80343B08
+	.data       start:0x803BE5D8 end:0x803BE5E0
