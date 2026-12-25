@@ -159,200 +159,310 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92200000,a3=0x92210000,a4=0x92220000,a5=2048 PPC_POKE=0x9200000c=0x92100000,0x92100054=0x800000,0x92000004=0x100000,0x92000094=0x403f458c,0x92000098=0x3ef0aa18,0x9200001c=0x00000000,0x92000020=0x00000000,0x92000024=0x3e852d17,0x92000038=0x3ff9d495,0x9200003c=0xbf448f14,0x92000040=0x3fa99fda,0x92000010=0xc091103b,0x92000014=0xbf698e07,0x92000018=0x401d9cfe,0x92000084=0x00000000,0x803d5ff8=0x3f800000,0x803d5ffc=0x00000000,0x803d6000=0x00000000,0x803d6004=0x00000000,0x803d6008=0x00000000,0x803d600c=0x3f800000,0x803d6010=0x00000000,0x803d6014=0x00000000,0x803d6018=0x00000000,0x803d601c=0x00000000,0x803d6020=0x3f800000,0x803d6024=0x00000000,0x803d6028=0x00000000,0x803d602c=0x00000000,0x803d6030=0x00000000,0x803d6034=0x3f800000,0x803d5fb8=0x3f800000,0x803d5fbc=0x00000000,0x803d5fc0=0x00000000,0x803d5fc4=0x00000000,0x803d5fc8=0x00000000,0x803d5fcc=0x3f800000,0x803d5fd0=0x00000000,0x803d5fd4=0x00000000,0x803d5fd8=0x00000000,0x803d5fdc=0x00000000,0x803d5fe0=0x3f800000,0x803d5fe4=0x00000000,0x803d5fe8=0x00000000,0x803d5fec=0x00000000,0x803d5ff0=0x00000000,0x803d5ff4=0x3f800000,0x803d6148=0x3e1290ae,0x803d614c=0xbfd6e92b,0x803d6150=0x4031ff8d
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92200000,a3=0x92210000,a4=0x92220000,a5=2048 PPC_POKE=0x9200000c=0x92100000,0x92100054=0x3f800000,0x92000004=0x6,0x92000094=0x3ffe111a,0x92000098=0x4027af2d,0x9200001c=0x00000000,0x92000020=0xbf9b6b1d,0x92000024=0x3f72440d,0x92000038=0xbfb1240b,0x9200003c=0xbfd0f729,0x92000040=0x3fe69654,0x92000010=0xbeeb8873,0x92000014=0xc08b2993,0x92000018=0x409d13af,0x92000084=0x00000000,0x803d5ff8=0xbff2db87,0x803d5ffc=0x3f670b26,0x803d6000=0x3f1b38fd,0x803d6004=0xbfb503dc,0x803d6008=0xbff85d37,0x803d600c=0xbf347dd4,0x803d6010=0x3d191dd7,0x803d6014=0xbe337042,0x803d6018=0xbfcb3f1e,0x803d601c=0xbe3677e2,0x803d6020=0xbe87a952,0x803d6024=0xbed93a05,0x803d6028=0xbfd55e53,0x803d602c=0xbf0bedf1,0x803d6030=0x3cfbe1ce,0x803d6034=0xbf95fa2c,0x803d5fb8=0xbfa7ac57,0x803d5fbc=0x3fd95846,0x803d5fc0=0xbfd3e7dc,0x803d5fc4=0x3ec9becf,0x803d5fc8=0xbf8e61f3,0x803d5fcc=0xbfab3de9,0x803d5fd0=0x3fef5d94,0x803d5fd4=0xbff57af0,0x803d5fd8=0x3fae42d5,0x803d5fdc=0xbf891a47,0x803d5fe0=0xbf4372cf,0x803d5fe4=0xbfcff982,0x803d5fe8=0xbef5b169,0x803d5fec=0xbfec5079,0x803d5ff0=0x3e86c04b,0x803d5ff4=0xbfd5dc46,0x803d6148=0xbfe31fb1,0x803d614c=0xbf369785,0x803d6150=0xbfca0a46
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92200000,a3=0x92210000,a4=0x92220000,a5=2048 PPC_POKE=0x9200000c=0x92100000,0x92100054=0x801000,0x92000004=0x4,0x92000094=0x3f4de75f,0x92000098=0x403b1f50,0x9200001c=0x00000000,0x92000020=0x3fc6f1a5,0x92000024=0x3ee049a0,0x92000038=0x3f036c26,0x9200003c=0x00000000,0x92000040=0x3fa04a60,0x92000010=0xc01ae430,0x92000014=0x4048457a,0x92000018=0xbfa4394a,0x92000084=0x00000000,0x803d5ff8=0x3fb5452e,0x803d5ffc=0xbeeaeaf8,0x803d6000=0xbf16c6ce,0x803d6004=0x3f11cfc0,0x803d6008=0x3e61160f,0x803d600c=0xbfed63ba,0x803d6010=0xbf6765e0,0x803d6014=0xbf850fe8,0x803d6018=0x3fe53631,0x803d601c=0x3ff6d3aa,0x803d6020=0x3fa65378,0x803d6024=0x3ff8b746,0x803d6028=0x3f7f6508,0x803d602c=0xbff52dae,0x803d6030=0x3e696e9a,0x803d6034=0x3fac1206,0x803d5fb8=0x3f800000,0x803d5fbc=0x00000000,0x803d5fc0=0x00000000,0x803d5fc4=0x00000000,0x803d5fc8=0x00000000,0x803d5fcc=0x00000000,0x803d5fd0=0x00000000,0x803d5fd4=0x00000000,0x803d5fd8=0x00000000,0x803d5fdc=0x00000000,0x803d5fe0=0x3f800000,0x803d5fe4=0x00000000,0x803d5fe8=0x00000000,0x803d5fec=0x00000000,0x803d5ff0=0x00000000,0x803d5ff4=0x3f800000,0x803d6148=0x40064af5,0x803d614c=0x3fac3535,0x803d6150=0xc01de064
-// fn_8029618C: corners of a sprite quad. p+0x94/+0x98 = half width / height, p+0x1c facing direction, p+0x38 Euler angles,
-// p+0x4 flags, p->xc->x54 bits 0x00c00000 = orientation mode (0 / 0xc00000 camera facing, 0x400000 and 0x800000 axis locked).
-// Two half-diagonals are rotated by the chosen matrix (fn_8020EFEC) and added to / subtracted from the centre (p+0x10, or the
-// animated centre from fn_802926DC): *centre = c, quad[0..3] = c + d0, c + d1, c - d0, c - d1. With flag 0x800 the axis-locked modes
-// also transform the global offset lbl_803D6148 into *aux.
+// fn_8029618C: corners of a sprite quad from its size, its direction and the camera.
 #include "math/vec.h"
-#include "game/fcmp.h"
-#define F(T, p, off) PORT_F(T, p, off)
+struct M4;
+struct Def { char pad[0x54]; U32 flags; };
+struct Sprite {
+    U32 id;
+    U32 flags;
+    S32 kind;
+    GP(Def) def;
+    Vec3f pos;
+    Vec3f vel;
+    char pad28[0x38 - 0x28];
+    Vec3f rot;
+    char pad44[0x64 - 0x44];
+    Vec3f normal;
+    char pad70[0x84 - 0x70];
+    F32 f84;
+    char pad88[0x94 - 0x88];
+    Vec2f size;
+};
 extern "C" {
-extern F32 lbl_803D5FF8[];   // camera matrix (Mtx44)
-extern F32 lbl_803D5FB8[];   // view rotation (Mtx44)
-extern F32 lbl_803D6148[];   // offset vector
-extern F32 lbl_80383D00[], lbl_80383D04[], lbl_80383D08[];
-extern F32 lbl_80406F68;
+extern M4 lbl_803D5FF8;      // camera matrix
+extern M4 lbl_803D5FB8;      // view matrix
+extern Vec3f lbl_803D6148;   // offset
+extern F32 lbl_80406F68;     // pi
 float fn_8018C24C(float y, float x);   // atan2f
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
-void fn_8000FBA0(F32* dst, F32* src);   // in a2=16
-void fn_8020EFEC(F32* m, F32* src, F32* dst, int n);   // in a1=16 a2=6 out a3=6
-void fn_8020EE2C(F32* m, char* q, int a, int b, int c);   // out a1=16
-char* fn_802926DC(char* p);
+float fn_8018D424(float);    // sinf
+float fn_8018D25C(float);    // cosf
+M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+void fn_8020EFEC(M4* m, Vec3f* src, Vec3f* dst, int n);
+int fn_8020EE2C(M4* m, Vec3f* v, int a, int b, int c);
+Vec3f* fn_802926DC(Sprite*);
 }
-#define K0 lbl_80383D00[0]
-#define KH lbl_80383D04[0]
-#define K1 lbl_80383D08[0]
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    M4 operator*(const M4& b) const
+    {
+        PORT_TEMP0(M4, r);
+        r.Mul(*this, b);
+        return r;
+    }
+    // rotation by Euler angles: Z * (X * Y)
+    void SetEuler(const Vec3f& a)
+    {
+        PORT_TEMP0(M4, tx);
+        M4& x = tx;
+        PORT_TEMP0(M4, y);
+        PORT_TEMP0(M4, z);
+        PORT_TEMP0(M4, t);
+        x.SetRotX(a.x);
+        y.SetRotY(a.y);
+        z.SetRotZ(a.z);
+        t.Mul(x, y);
+        Mul(z, t);
+    }
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+};
+static inline float Atan2(float y, float x)
+{
+    if (x == 0.0f) {
+        if (y == 0.0f) return 0.0f;
+        if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(y, x);
+}
+// Returns the result by value as well; the unused copy is in the retail code.
+static inline Vec3f RotateTo(Vec3f& d, const Vec3f& v, const M4& A)
+{
+    d.Set(v.x * A.m[0][0] + v.y * A.m[1][0] + v.z * A.m[2][0],
+          v.x * A.m[0][1] + v.y * A.m[1][1] + v.z * A.m[2][1],
+          v.x * A.m[0][2] + v.y * A.m[1][2] + v.z * A.m[2][2]);
+    return d;
+}
+static inline void AddTo(Vec3f& a, const Vec3f& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+static inline void SubFrom(Vec3f& a, const Vec3f& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; }
+static inline float X(const Vec3f& s) { return s.x; }
+static inline float Y(const Vec3f& s) { return s.y; }
+static inline float Z(const Vec3f& s) { return s.z; }
+static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(X(v) * X(v) + Z(v) * Z(v)); }
+static inline float X(const Vec2f& s) { return s.x; }
+static inline float Y(const Vec2f& s) { return s.y; }
+static inline float Yaw(const Vec3f& v) { return Atan2(-Z(v), X(v)); }
+static inline float Pitch(const Vec3f& v) { return Atan2(Y(v), LenXZ(v)); }
 
-struct M44 { F32 m[16]; };
-static inline float Atan2(float y, float x) {
-    if (x != K0) return fn_8018C24C(y, x);
-    if (y == K0) return K0;
-    if (OLe(y, K0)) return -lbl_80406F68 * KH;
-    return lbl_80406F68 * KH;
-}
-static inline void Ident(M44& r) {
-    for (int i = 0; i < 16; i++) r.m[i] = K0;
-    r.m[0] = r.m[5] = r.m[10] = r.m[15] = K1;
-}
-static inline void RotX(M44& r, float a) {
-    float s = fn_8018D424(a), c = fn_8018D25C(a);
-    Ident(r); r.m[5] = c; r.m[6] = s; r.m[9] = -s; r.m[10] = c;
-}
-static inline void RotY(M44& r, float a) {
-    float s = fn_8018D424(a), c = fn_8018D25C(a);
-    Ident(r); r.m[0] = c; r.m[2] = -s; r.m[8] = s; r.m[10] = c;
-}
-static inline void RotZ(M44& r, float a) {
-    float s = fn_8018D424(a), c = fn_8018D25C(a);
-    Ident(r); r.m[0] = c; r.m[1] = s; r.m[4] = -s; r.m[5] = c;
-}
-// affine product a * b (rows 0-2 rotate, row 3 translates; w column fixed)
-static inline void Mul(M44& r, const M44& a, const M44& b) {
-    for (int i = 0; i < 4; i++) {
-        for (int j = 0; j < 3; j++)
-            r.m[i * 4 + j] = a.m[i * 4 + 1] * b.m[4 + j] + a.m[i * 4] * b.m[j] + a.m[i * 4 + 2] * b.m[8 + j];
-        r.m[i * 4 + 3] = K0;
-    }
-    for (int j = 0; j < 3; j++) r.m[12 + j] = r.m[12 + j] + b.m[12 + j];
-    r.m[15] = K1;
-}
-static inline void Ld(M44& r, const F32* g) { for (int i = 0; i < 16; i++) r.m[i] = g[i]; }
-// direction times the 3x3 part of the view rotation
-static inline Vec3f ViewDir(const F32* B, float x, float y, float z) {
-    return Vec3f(z * B[8] + (x * B[0] + y * B[4]), z * B[9] + (x * B[1] + y * B[5]), z * B[10] + (x * B[2] + y * B[6]));
-}
-// M = Rot * M through the copy helper, as the original does
-static inline void PreMul(M44& M, const M44& R) {
-    PORT_TEMP0(M44, t);   // passed to fn_8000FBA0: guest memory on the host
-    Mul(t, R, M);
-    fn_8000FBA0(M.m, t.m);
-}
-
-extern "C" void fn_8029618C(char* p, F32* centre, F32* quad, F32* aux, int flags) {
-    float w = F(F32, p, 0x94), h = F(F32, p, 0x98);
-    float c[6];
-    float d[6];
-    PORT_TEMP0(M44, M);   // M.m reaches fn_8000FBA0 / fn_8020EFEC through PreMul: guest memory on the host
-    unsigned mode = F(U32, F(char*, p, 0xc), 0x54) & 0x00c00000;
-    if (mode == 0 || mode == 0xc00000) {
-        c[0] = -w; c[1] = h; c[2] = K0;
-        c[3] = w; c[4] = h; c[5] = K0;
-        U32 fl = F(U32, p, 4);
-        if (fl & 4) {
-            Ld(M, lbl_803D5FF8);
-            Vec3f t = ViewDir(lbl_803D5FB8, F(F32, p, 0x1c), F(F32, p, 0x20), F(F32, p, 0x24));
-            float a = Atan2(t.y, t.x);
-            if (a != K0) { M44 R; RotZ(R, a); PreMul(M, R); }
-            fn_8020EFEC(M.m, c, d, 2);
-        } else if (fl & 2) {
-            Ld(M, lbl_803D5FF8);
-            M44 R; RotZ(R, F(F32, p, 0x40));
-            PreMul(M, R);
-            fn_8020EFEC(M.m, c, d, 2);
-        } else {
-            fn_8020EFEC(lbl_803D5FF8, c, d, 2);
-        }
-    } else {
-        c[0] = -w; c[1] = K0; c[2] = -h;
-        c[3] = w; c[4] = K0; c[5] = -h;
-        U32 fl = F(U32, p, 4);
-        if (mode == 0x400000) {
-            if (fl & 4) {
-                float vx = F(F32, p, 0x1c);
-                float vy = F(F32, p, 0x20);
-                float vz = F(F32, p, 0x24);
-                if (vx == K0 && vy == K0 && vz == K0) {
-                    Ident(M);
-                } else {
-                    RotY(M, Atan2(-F(F32, p, 0x24), vx));
-                    float len = fn_8018CF54(F(F32, p, 0x1c) * F(F32, p, 0x1c) + F(F32, p, 0x24) * F(F32, p, 0x24));
-                    M44 R; RotZ(R, Atan2(F(F32, p, 0x20), len));
-                    PreMul(M, R);
-                    Vec3f t = ViewDir(lbl_803D5FB8, F(F32, p, 0x1c), F(F32, p, 0x20), F(F32, p, 0x24));
-                    if (!OGe(t.z, K0)) t.z = -t.z;
-                    M44 R2; RotX(R2, Atan2(t.x, t.z));
-                    PreMul(M, R2);
-                }
-            } else if (fl & 0x100000) {
-                fn_8020EE2C(M.m, p + 0x64, 1, 2, -1);
-                if (F(U32, p, 4) & 2) {
-                    M44 X;
-                    M44 Y;
-                    M44 Z;
-                    M44 T1;
-                    M44 T2;
-                    M44 T3;
-                    RotX(X, F(F32, p, 0x38));
-                    RotY(Y, F(F32, p, 0x3c));
-                    RotZ(Z, F(F32, p, 0x40));
-                    Mul(T1, X, Y);
-                    M44 A;
-                    fn_8000FBA0(A.m, T1.m);
-                    Mul(T2, Z, A);
-                    M44 B;
-                    fn_8000FBA0(B.m, T2.m);
-                    Mul(T3, B, M);
-                    M44 C;
-                    fn_8000FBA0(C.m, T3.m);
-                    M = C;
-                }
-            } else if (fl & 2) {
-                M44 X;
-                M44 Y;
-                M44 Z;
-                M44 T1;
-                M44 T2;
-                RotX(X, F(F32, p, 0x38));
-                RotY(Y, F(F32, p, 0x3c));
-                RotZ(Z, F(F32, p, 0x40));
-                Mul(T1, X, Y);
-                M44 A;
-                fn_8000FBA0(A.m, T1.m);
-                Mul(T2, Z, A);
-                fn_8000FBA0(M.m, T2.m);
-            } else {
-                Ident(M);
+extern "C" void fn_8029618C(Sprite* o, Vec3f* centre, Vec3f* quad, Vec3f* aux, int opt)
+{
+    Vec3f src[2];
+    Def* def = o->def;
+    Vec3f dst[2];
+    switch (def->flags & 0xc00000) {
+    case 0:
+    case 0xc00000: {
+        src[0].Set(-X(o->size), Y(o->size), 0.0f);
+        src[1].Set(X(o->size), Y(o->size), 0.0f);
+        if (o->flags & 4) {
+            PORT_TEMP(M4, m)(lbl_803D5FF8);
+            Vec3f d;
+            RotateTo(d, o->vel, lbl_803D5FB8);
+            float a = Atan2(d.y, d.x);
+            if (a != 0.0f) {
+                PORT_TEMP0(M4, t);
+                M4& r = t;
+                r.SetRotZ(a);
+                m.Mul(r, m);
             }
+            fn_8020EFEC(&m, src, dst, 2);
+        } else if (o->flags & 2) {
+            PORT_TEMP(M4, m)(lbl_803D5FF8);
+            float a = Z(o->rot);
+            PORT_TEMP0(M4, t);
+            M4& r = t;
+            r.SetRotZ(a);
+            m.Mul(r, m);
+            fn_8020EFEC(&m, src, dst, 2);
         } else {
-            if (fl & 4) {
-                float vx = F(F32, p, 0x1c);
-                float vy = F(F32, p, 0x20);
-                float vz = F(F32, p, 0x24);
-                if (vx == K0 && vy == K0 && vz == K0) {
-                    RotY(M, F(F32, p, 0x3c));
-                } else {
-                    float a = Atan2(-F(F32, p, 0x24), vx);
-                    F(F32, p, 0x3c) = a;
-                    RotY(M, a);
-                    float len = fn_8018CF54(F(F32, p, 0x1c) * F(F32, p, 0x1c) + F(F32, p, 0x24) * F(F32, p, 0x24));
-                    M44 R; RotZ(R, Atan2(F(F32, p, 0x20), len));
-                    PreMul(M, R);
-                }
-            } else if (fl & 0x200002) {
-                RotY(M, F(F32, p, 0x3c));
+            fn_8020EFEC(&lbl_803D5FF8, src, dst, 2);
+        }
+        break;
+    }
+    case 0x400000: {
+        PORT_TEMP0(M4, m);
+        src[0].Set(-X(o->size), 0.0f, -Y(o->size));
+        src[1].Set(X(o->size), 0.0f, -Y(o->size));
+        if (o->flags & 4) {
+            if (X(o->vel) == 0.0f && Y(o->vel) == 0.0f && Z(o->vel) == 0.0f) {
+                m.SetIdentity();
             } else {
-                Ident(M);
+                m.SetRotY(Yaw(o->vel));
+                {
+                    float a = Pitch(o->vel);
+                    PORT_TEMP0(M4, t);
+                    M4& r = t;
+                    r.SetRotZ(a);
+                    m.Mul(r, m);
+                }
+                Vec3f d;
+                RotateTo(d, o->vel, lbl_803D5FB8);
+                if (!(d.z >= 0.0f)) d.z = -d.z;
+                float a = Atan2(d.x, d.z);
+                PORT_TEMP0(M4, t);
+                M4& r = t;
+                r.SetRotX(a);
+                m.Mul(r, m);
             }
+        } else if (o->flags & 0x100000) {
+            fn_8020EE2C(&m, &o->normal, 1, 2, -1);
+            if (o->flags & 2) {
+                PORT_TEMP0(M4, e);
+                e.SetEuler(o->rot);
+                m = e * m;
+            }
+        } else if (o->flags & 2) {
+            m.SetEuler(o->rot);
+        } else {
+            m.SetIdentity();
         }
-        fn_8020EFEC(M.m, c, d, 2);
-        if (flags & 0x800) {
-            const F32* v = lbl_803D6148;
-            aux[0] = v[2] * M.m[8] + (v[0] * M.m[0] + v[1] * M.m[4]) + M.m[12];
-            aux[1] = v[2] * M.m[9] + (v[0] * M.m[1] + v[1] * M.m[5]) + M.m[13];
-            aux[2] = v[2] * M.m[10] + (v[0] * M.m[2] + v[1] * M.m[6]) + M.m[14];
+        fn_8020EFEC(&m, src, dst, 2);
+        if (opt & 0x800) *aux = m.Transform(lbl_803D6148);
+        break;
+    }
+    case 0x800000: {
+        PORT_TEMP0(M4, m);
+        src[0].Set(-X(o->size), 0.0f, -Y(o->size));
+        src[1].Set(X(o->size), 0.0f, -Y(o->size));
+        if (o->flags & 4) {
+            if (X(o->vel) == 0.0f && Y(o->vel) == 0.0f && Z(o->vel) == 0.0f) {
+                m.SetRotY(o->rot.y);
+            } else {
+                o->rot.y = Yaw(o->vel);
+                m.SetRotY(o->rot.y);
+                float a = Pitch(o->vel);
+                PORT_TEMP0(M4, t);
+                M4& r = t;
+                r.SetRotZ(a);
+                m.Mul(r, m);
+            }
+        } else if (o->flags & 0x200002) {
+            m.SetRotY(o->rot.y);
+        } else {
+            m.SetIdentity();
         }
+        fn_8020EFEC(&m, src, dst, 2);
+        if (opt & 0x800) *aux = m.Transform(lbl_803D6148);
+        break;
     }
-    const F32* cen = (F(F32, p, 0x84) == K0) ? &F(F32, p, 0x10) : (const F32*)fn_802926DC(p);
-    for (int k = 0; k < 3; k++) {
-        centre[k] = cen[k];
-        quad[k] = cen[k]; quad[3 + k] = cen[k]; quad[6 + k] = cen[k]; quad[9 + k] = cen[k];
     }
-    for (int k = 0; k < 3; k++) {
-        quad[k] = quad[k] + d[k];
-        quad[3 + k] = quad[3 + k] + d[3 + k];
-        quad[6 + k] = quad[6 + k] - d[k];
-        quad[9 + k] = quad[9 + k] - d[3 + k];
-    }
+    Vec3f* pos;
+    if (o->f84 == 0.0f) pos = &o->pos;
+    else pos = fn_802926DC(o);
+    *centre = *pos;
+    quad[0] = *pos;
+    quad[1] = *pos;
+    quad[2] = *pos;
+    quad[3] = *pos;
+    AddTo(quad[0], dst[0]);
+    AddTo(quad[1], dst[1]);
+    SubFrom(quad[2], dst[0]);
+    SubFrom(quad[3], dst[1]);
 }

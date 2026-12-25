@@ -3,70 +3,73 @@
 // ppcdiff-run: PPC_POKE=a1+0x7ac=0,a1+0x5fc=0x4100 PPC_RET=fn_80190D44=0,fn_80190C20=1
 // ppcdiff-run: PPC_POKE=a1+0x7ac=0x92100000,0x92100014=0x92100100,0x92100114=0,a1+0x5fc=0x4100 PPC_RET=fn_80190D44=0 PPC_RETSEQ=fn_80190C20=1/1/0
 // ppcdiff-run: PPC_POKE=a1+0x7ac=0x92100000,0x92100014=0,a1+0x5fc=0 PPC_RET=fn_80190D44=0,fn_80190C20=0 PPC_SEEDSTUB=1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void AddY(Vec3f& v, float y) { v.y += y; }
+// Tint/animation pair taken from a model (fn_802760C4).
+struct Desc { S32 a, b; };
+struct Debris;
+// One piece of a breakable prop: its model, the debris object made from it and its offset from the prop.
+struct Piece { GP(char) model; GP(Debris) obj; Vec3f off; GP(Piece) next; };
+struct Prop {
+    char pad0[0x34]; Vec3f pos; Mtx33 rot; char pad64[0x130]; char snd194[0x438]; char kind[0x32];
+    char effect[0x64]; char sound[0xfa]; S32 f75c; S32 f760; S32 f764; char pad768[0x2c]; F32 f794;
+    char pad798[0x14]; GP(Piece) pieces; S32 f7b0;
+};
+struct PropKind { char name[0x32]; char sound[0x32]; F32 volume; };
 extern "C" {
-extern char lbl_803A0280[];              // prop kind table (0x68-byte entries: name, +0x32 sound name, +0x64 volume)
-extern char lbl_8034BB90[];              // ""
-extern GP(char) const lbl_80405778;               // object manager
+extern PropKind lbl_803A0280[7];
+extern GP(char) lbl_80405778;               // object manager
 extern char lbl_803D5340[];              // message hub
-void fn_800922E4(void*, float);
-char* fn_800A08A0(char*, S32*, Vec3f*, F32*, Vec3f*, Vec3f*, U32, U32, float, float);   // in a2=2 a3=3 a4=9 a5=3 a6=3
+int fn_800922E4(Prop*, float);
+Debris* fn_800A08A0(void*, Desc*, Vec3f*, Mtx33*, Vec3f*, Vec3f*, float, int, int, float);
 int fn_80190C20(const char*, const char*);      // strcmp
 int fn_80190D44(const char*, const char*);
-void* fn_801BB8D8(int);                  // new
-int fn_801C0A78(const char*, Vec3f*, int, int);        // in a2=3   (sound by name at a position)
-void fn_801C0BD0(char*, char*, char*, float, float);
-void fn_801CA6EC(void*, int, void*, void*, void*);     // post a message
-void fn_8020B34C(char*);
-void fn_80253E94(char*, char*);
-void fn_802760C4(char*, S32*);           // out a2=2
-void fn_8028D774(const char*, Vec3f*, Vec3f*, int, int, int, float, float, float, float, int, int, int, int);   // in a2=3 a3=3
+int fn_801C0A78(const char*, Vec3f*, int, int);        // sound by name at a position
+int fn_801C0BD0(const char*, Prop*, int, float, float);
+void fn_801CA6EC(char*, int, Prop*, Prop*, char*);     // post a message
+void fn_8020B34C(Prop*);
+void fn_80253E94(char*, Debris*);
+void fn_802760C4(char*, Desc*);
+int fn_8028D774(const char*, Vec3f*, Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
 }
-// Breaks a prop (p) apart: every piece on its list (p+0x7ac: {model, object out, offset vec, .., next at +0x14}) has
-// its offset turned by the prop's matrix and becomes a debris object there (fn_800A08A0, registered with the object
-// manager); the break effect (name at p+0x5fe) plays one unit above the prop, the break sound is either the prop's
-// own (p+0x662) or the one of its kind in lbl_803A0280; then the prop is retired and message 0x2005c is posted.
-extern "C" void fn_8008D518(char* p)
+// Breaks a prop apart: every piece on its list has its offset turned by the prop's matrix and becomes a debris
+// object there, registered with the object manager; the break effect plays one unit above the prop, the break sound
+// is either the prop's own or the one of its kind; then the prop is retired and message 0x2005c is posted.
+extern "C" void fn_8008D518(Prop* p)
 {
+    PORT_TEMP0(Vec3f, at);
     PORT_TEMP(Vec3f, zero)(0.0f, 0.0f, 0.0f);
-    for (char* n = F(GP(char), p, 0x7ac); n != 0; n = F(GP(char), n, 0x14)) {
-        const F32* M = &F(F32, p, 0x40);
-        float ox = F(F32, n, 8), oy = F(F32, n, 0xc), oz = F(F32, n, 0x10);
-        float x = oz * M[6] + (ox * M[0] + oy * M[3]);
-        float y = oz * M[7] + (ox * M[1] + oy * M[4]);
-        float z = oz * M[8] + (ox * M[2] + oy * M[5]);
-        F(F32, n, 8) = x;
-        F(F32, n, 0x10) = z;
-        F(F32, n, 0xc) = y;
-        PORT_TEMP0(S32, desc[2]);
-        fn_802760C4(F(GP(char), n, 0), desc);
-        char* mem = (char*)fn_801BB8D8(0x37c);
-        PORT_TEMP(Vec3f, at)(F(F32, p, 0x34) + F(F32, n, 8), F(F32, p, 0x38) + F(F32, n, 0xc), F(F32, p, 0x3c) + F(F32, n, 0x10));
-        char* obj = fn_800A08A0(mem, desc, &at, &F(F32, p, 0x40), &zero, &zero, F(U32, p, 0x760), F(U32, p, 0x764), F(F32, p, 0x794), 2.0f);
-        F(GP(char), n, 4) = obj;
-        fn_80253E94(lbl_80405778, obj);
+    for (Piece* n = p->pieces; n; n = n->next) {
+        n->off = n->off * p->rot;
+        PORT_TEMP0(Desc, desc);
+        fn_802760C4(n->model, &desc);
+        void* mem = ::operator new(0x37c);
+        PORT_TEMP(Vec3f, q)(p->pos + n->off);
+        n->obj = fn_800A08A0(mem, &desc, &q, &p->rot, &zero, &zero, p->f794, p->f760, p->f764, 2.0f);
+        fn_80253E94(lbl_80405778, n->obj);
     }
-    if (F(U8, p, 0x5fe) != 0) {
-        PORT_TEMP(Vec3f, up)(0.0f, 1.0f, 0.0f);
-        PORT_TEMP(Vec3f, at)(F(F32, p, 0x34), F(F32, p, 0x38) + 1.0f, F(F32, p, 0x3c));
-        fn_8028D774(p + 0x5fe, &at, &up, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
+    if (p->effect[0]) {
+        PORT_TEMP0(Vec3f, up); Zero(up); SetY(up, 1.0f);
+        at = p->pos;
+        AddY(at, 1.0f);
+        fn_8028D774(p->effect, &at, &up, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
-    if (fn_80190D44(p + 0x662, lbl_8034BB90) == 0) {
+    if (fn_80190D44(p->sound, "") == 0) {
         for (unsigned i = 0; i <= 6; i++) {
-            char* e = lbl_803A0280 + i * 0x68;
-            if (fn_80190C20(e, p + 0x5cc) == 0) {
-                fn_801C0BD0(e + 0x32, p, 0, F(F32, e, 0x64), 0.0f);
+            if (fn_80190C20(lbl_803A0280[i].name, p->kind) == 0) {
+                fn_801C0BD0(lbl_803A0280[i].sound, p, 0, lbl_803A0280[i].volume, 0.0f);
                 break;
             }
         }
     } else {
-        fn_801C0A78(p + 0x662, (Vec3f*)(p + 0x34), 0, 0);
+        fn_801C0A78(p->sound, &p->pos, 0, 0);
     }
     fn_800922E4(p, 0.0f);
-    F(S32, p, 0x75c) = 0;
-    F(S32, p, 0x7b0) = 0;
+    p->f7b0 = 0;
+    p->f75c = 0;
     fn_8020B34C(p);
-    fn_801CA6EC(lbl_803D5340, 0x2005c, p, p, p + 0x194);
+    fn_801CA6EC(lbl_803D5340, 0x2005c, p, p, p->snd194);
 }

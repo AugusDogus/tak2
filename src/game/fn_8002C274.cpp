@@ -1,11 +1,16 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-extern "C" { extern F32 lbl_80347448[]; }
-#define VEC_ONE lbl_80347448[0]
 #include "math/vec.h"
-#include "game/array.h"
+#include "game/alloc.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#else
 extern "C" {
-extern F32 lbl_8034744C[];         // 1e-7: |normal.y| threshold
+void* memset(void*, int, unsigned);
+void* memcpy(void*, const void*, ...);
+void* memmove(void*, const void*, unsigned);
+}
+#endif
+extern "C" {
 extern Mtx33 lbl_803D6148;           // default orientation (first row used)
 char* fn_801D5FBC(void*, void*, int);   // script object argument
 int fn_802AB650(void*, void*);
@@ -14,23 +19,83 @@ int fn_80190D44(const char*, const char*);   // case-insensitive compare
 void fn_802AD37C(void*, int);
 }
 
-struct Blk64 { char b[0x40]; };
-struct ArrRaw { S32 a[6]; };
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 clearOnFree;
+    S32 f14;
+    Array<T>* Init(int n, int clear = 0)
+    {
+        data = n ? PORT_NEW_ARR(T, n) : 0;
+        grow = 8;
+        count = 0;
+        f14 = 0;
+        cap = n;
+        clearOnFree = clear;
+        if (clearOnFree && data) memset(data, 0, n * sizeof(T));
+        return this;
+    }
+    T& operator[](int i) { return data[i]; }
+    int Insert(int i, const T& v)
+    {
+        if (count == cap) {
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
+            if (data) {
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
+            }
+            data = nd;
+            cap = cap + grow;
+            if (clearOnFree) memset((char*)nd + oldSize, 0, newSize - oldSize);
+        }
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
+        count++;
+        return 1;
+    }
+    int Add(const T& v) { return Insert(count, v); }
+};
 
-static inline const Vec3f& Pos(char* o) { return F(Vec3f, o, 0x34); }
+struct Mtx44 { F32 m[16]; };
+struct NodeDef { char p0[0xb0]; char name[1]; };
+struct Node { Mtx44 mtx; char p40[0x98]; GP(NodeDef) def; char pdc[4]; };
+struct Skel { U16 count; char p2[0xe]; GP(Node) nodes; Node* At(int i) { return &nodes[i]; } };
+struct Rot : Mtx33 {
+    Vec3f Row1() const { return Vec3f(m[3], m[4], m[5]); }
+    Vec3f Row2() const { return Vec3f(m[6], m[7], m[8]); }
+    void SetRows(const Vec3f& a, const Vec3f& b, const Vec3f& c)
+    {
+        m[0] = a.x; m[1] = a.y; m[2] = a.z;
+        m[3] = b.x; m[4] = b.y; m[5] = b.z;
+        m[6] = c.x; m[7] = c.y; m[8] = c.z;
+    }
+};
+struct Mtx4 {
+    F32 m[16];
+    Vec3f Row1() const { return Vec3f(m[4], m[5], m[6]); }
+    Vec3f Row2() const { return Vec3f(m[8], m[9], m[10]); }
+};
+struct Model { char p0[0xc]; GP(Skel) skel; Mtx4 mtx; };
+struct Obj { char p0[0x34]; Vec3f pos; Rot rot; char p64[0x1c]; GP(Model) model; };
+struct Thread { char p0[0xc8]; GP(Obj) self; };
 
-// Reflect direction v across the plane with unit normal n: v - 2 (v.n) n (built through the
-// original's projection temporaries).
-static inline Vec3f Reflect(Vec3f v, const Vec3f& n) {
-    v.Normalize();
-    Vec3f t = v * n;
-    float k = t.Ref().Sum();
-    Vec3f pn = n * k;
-    Vec3f in = v - pn;
-    Vec3f in2 = in + in;
-    Vec3f r = in2 - v;
-    return r;
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
 }
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
 
 // Script: mirror object `src` across the plane of `plane` (position, and the first two basis
 // rows) onto this entity, then remap its skeleton entries by name from src's skeleton.
@@ -45,72 +110,51 @@ static inline Vec3f Reflect(Vec3f v, const Vec3f& n) {
 // ppcdiff-run: PPC_ARGS=a1=0x92F00000 PPC_POKE=0x92F000c8=0x920c0000,0x92000034=0xbfd1dd34,0x92000038=0x3dd8bea1,0x9200003c=0xbf5ddb1e,0x92080034=0xc034df23,0x92080038=0xc03545ac,0x9208003c=0xbfa96814,0x92080058=0x00000000,0x9208005c=0x3f800000,0x92080060=0x00000000,0x92000080=0x92100000,0x92100020=0xbef69aff,0x92100024=0x3ec52479,0x92100028=0x3f69bc58,0x92100030=0xbdd827ca,0x92100034=0x3f5fc13e,0x92100038=0x3f79e020,0x9210000c=0x92200000,0x92200000=0x00020000,0x92200010=0x92300000,0x923000d8=0x92310000,0x923001b8=0x92310100,0x92300000=0xf47aebdd,0x92300004=0xf979d04a,0x92300008=0x5d58c705,0x9230000c=0x149e259b,0x92300010=0x38703800,0x92300014=0x1a26f889,0x92300018=0x3a12917c,0x9230001c=0x78572976,0x92300020=0x325b55dd,0x92300024=0x5675f6ad,0x92300028=0x3451d013,0x9230002c=0x7b8f2ab5,0x92300030=0x9fc2d0a1,0x92300034=0xfc394724,0x92300038=0xe67a9b75,0x9230003c=0x9c3a23cd,0x923000e0=0xd726c86b,0x923000e4=0x007d1034,0x923000e8=0x7abec539,0x923000ec=0xe8c14743,0x923000f0=0xa72991b9,0x923000f4=0x5810d60e,0x923000f8=0xccb573d9,0x923000fc=0xa4a45eff,0x92300100=0x15b40aeb,0x92300104=0xd5ab8b4d,0x92300108=0xa91c2439,0x9230010c=0x1eb20109,0x92300110=0xe8e72789,0x92300114=0x63771407,0x92300118=0xc8450070,0x9230011c=0xb6246771,0x920c0080=0x92500000,0x9250000c=0,0x92600000=0x00020000,0x92600010=0x92700000,0x927000d8=0x92710000,0x927001b8=0x92710100 PPC_RET=fn_802AB650=0 PPC_RETSEQ=fn_801D5FBC=0x92000000/0x92080000,fn_80190D44=1
 // ppcdiff-run: PPC_ARGS=a1=0x92F00000 PPC_POKE=0x92F000c8=0x920c0000,0x92000034=0x3fc01b9e,0x92000038=0xbe06f781,0x9200003c=0xbff6e534,0x92080034=0x3fde0e57,0x92080038=0xbf80a075,0x9208003c=0x3fe70852,0x92080058=0x00000000,0x9208005c=0x3f800000,0x92080060=0x00000000,0x92000080=0x92100000,0x92100020=0x3f717d10,0x92100024=0xbe5552a1,0x92100028=0xbe49f5b5,0x92100030=0x3f64c294,0x92100034=0x3ee6319f,0x92100038=0xbf28f548,0x9210000c=0x92200000,0x92200000=0x00000000,0x92200010=0x92300000,0x920c0080=0x92500000,0x9250000c=0x92600000,0x92600000=0x00020000,0x92600010=0x92700000,0x927000d8=0x92710000,0x927001b8=0x92710100 PPC_RET=fn_802AB650=0 PPC_RETSEQ=fn_801D5FBC=0x92000000/0x92080000,fn_80190D44=1
 extern "C" void fn_8002C274(char* a, void* b) {
-    char* src = fn_801D5FBC(a, b, 0);
-    char* plane = fn_801D5FBC(a, b, 0);
+    Obj* src = (Obj*)fn_801D5FBC(a, b, 0);
+    Obj* plane = (Obj*)fn_801D5FBC(a, b, 0);
     Array<S32>* remap = (Array<S32>*)fn_802AB650(a, b);
-    char* dst = F(GP(char), a, 0xc8);
-    Vec3f P;
-    P = Pos(plane);
-    const Mtx33& PM = F(Mtx33, plane, 0x40);
-    Vec3f N = Vec3f(PM.m[6], PM.m[7], PM.m[8]);
-    Vec3f d = Pos(src) - P;
-    Vec3f t = d * N;
-    float k = t.Ref().Sum();
-    Vec3f v = N * k;
-    Vec3f in = d - v;
-    Vec3f vv = d - in;
-    Vec3f v2 = vv + vv;
-    Vec3f np = Pos(src) - v2;
-    F(Vec3f, dst, 0x34) = np;
+    Obj* dst = ((Thread*)a)->self;
+    Vec3f P = plane->pos;
+    Vec3f N = plane->rot.Row2();
+    Vec3f d = src->pos - P;
+    Vec3f in = d - N * Dot(d, N);
+    dst->pos = src->pos - (d - in) * 2.0f;
 
-    char* sc = F(GP(char), src, 0x80) + 0x10;
-    Vec3f A = Reflect(F(Vec3f, sc, 0x20), N);
-    Vec3f B;
-    B = *(Vec3f*)&lbl_803D6148;
-    if (!(__builtin_fabsf(N.y) < lbl_8034744C[0])) {
-        B = Reflect(F(Vec3f, sc, 0x10), N);
+    Vec3f v = src->model->mtx.Row2();
+    v.Normalize();
+    in = v - N * Dot(v, N);
+    Vec3f A = in * 2.0f - v;
+    Vec3f B = *(Vec3f*)&lbl_803D6148;
+    if (!(__builtin_fabsf(N.y) < 1e-7f)) {
+        Vec3f u = src->model->mtx.Row1();
+        u.Normalize();
+        in = u - N * Dot(u, N);
+        B = in * 2.0f - u;
     }
-    Vec3f C(B.y * A.z - A.y * B.z, B.z * A.x - A.z * B.x, B.x * A.y - A.x * B.y);
-    F(Vec3f, dst, 0x40) = C;
-    F(Vec3f, dst, 0x4c) = B;
-    F(Vec3f, dst, 0x58) = A;
+    Vec3f C = Cross(B, A);
+    dst->rot.SetRows(C, B, A);
 
-    char* s1 = F(GP(char), F(GP(char), src, 0x80), 0xc);
-    if (s1 && F(GP(char), F(GP(char), dst, 0x80), 0xc)) {
+    if (src->model->skel && dst->model->skel) {
         if (!remap) {
-            int n = F(U16, F(GP(char), F(GP(char), src, 0x80), 0xc), 0);
-            ArrRaw* raw = PORT_NEW(ArrRaw);
-            remap = (Array<S32>*)raw;
-            remap->data = n ? PORT_NEW_ARR(S32, n) : 0;
-            remap->grow = 8;
-            remap->clearOnFree = 0;
-            remap->f14 = 0;
-            remap->count = 0;
-            remap->cap = n;
-            char* e2 = F(GP(char), F(GP(char), F(GP(char), dst, 0x80), 0xc), 0x10);
-            for (int j = 0; j < F(U16, F(GP(char), F(GP(char), dst, 0x80), 0xc), 0); j++) {
-                char* e1 = F(GP(char), F(GP(char), F(GP(char), src, 0x80), 0xc), 0x10);
-                int kk = 0;
-                while (kk < F(U16, F(GP(char), F(GP(char), src, 0x80), 0xc), 0) &&
-                       fn_80190D44(F(GP(char), e1, 0xd8) + 0xb0, F(GP(char), e2, 0xd8) + 0xb0)) {
-                    kk++;
-                    e1 += 0xe0;
+            remap = PORT_NEW(Array<S32>)->Init(src->model->skel->count);
+            Node* e = dst->model->skel->nodes;
+            for (int j = 0; j < dst->model->skel->count; j++, e++) {
+                Node* s = src->model->skel->nodes;
+                S32 k = 0;
+                while (k < src->model->skel->count && fn_80190D44(s->def->name, e->def->name)) {
+                    k++;
+                    s++;
                 }
-                if (kk == F(U16, F(GP(char), F(GP(char), src, 0x80), 0xc), 0)) kk = -1;
-                if (j == 0) kk = j;
-                remap->Add(kk);
-                if (kk == -1) fn_802AD37C(e2, 0);
-                e2 += 0xe0;
+                if (k == src->model->skel->count) k = -1;
+                if (j == 0) k = j;
+                remap->Add(k);
+                if (k == -1) fn_802AD37C(e, 0);
             }
         }
-        char* ents = F(GP(char), F(GP(char), F(GP(char), dst, 0x80), 0xc), 0x10);
-        for (int j = 0; j < F(U16, F(GP(char), F(GP(char), dst, 0x80), 0xc), 0); j++) {
-            int idx = remap->data[j];
-            if (idx != -1) {
-                char* from = F(GP(char), F(GP(char), F(GP(char), src, 0x80), 0xc), 0x10) + idx * 0xe0;
-                *(Blk64*)ents = *(Blk64*)from;
-            }
-            ents += 0xe0;
+        Node* e = dst->model->skel->nodes;
+        for (int j = 0; j < dst->model->skel->count; j++, e++) {
+            int k = (*remap)[j];
+            if (k != -1) e->mtx = src->model->skel->At(k)->mtx;
         }
     }
     fn_802AB564(a, b, remap);

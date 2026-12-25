@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_VRET=0 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=0x92700000,a4=0x92780000,a5=0x92800000 PPC_POKE=a3+0=0x92710000,0x803C5D5C=0x10,0x803C5D60=0x10,a2+0=0x10,a2+0x80=0x92610000,0x926100f0=0x92620000,a1+0x80=0x92900000,0x929000fc=0x92910000,a1+0x740=1,a1+0x750=0,0x92620008=0,a1+0x1fc=0x41,a2+0x1e0=8
 // ppcdiff-run: PPC_VRET=0 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=0x92700000,a4=0x92780000,a5=0x92800000 PPC_POKE=a3+0=0x92710000,0x803C5D5C=0x10,0x803C5D60=0x10,a2+0=0x10,a2+0x80=0x92610000,0x926100f0=0x92620000,a1+0x80=0x92900000,0x929000fc=0x92910000,a1+0x740=1,a1+0x750=0,0x92620008=0,a1+0x1fc=0x42,a2+0x1e0=8
 // ppcdiff-run: PPC_VRET=0 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=0x92700000,a4=0x92780000,a5=0x92800000 PPC_POKE=a3+0=0x92710000,0x803C5D5C=0x10,0x803C5D60=0x10,a2+0=0x10,a2+0x80=0x92610000,0x926100f0=0x92620000,a1+0x80=0x92900000,0x929000fc=0x92910000,a1+0x740=1,a1+0x750=1,0x92620008=22017,a1+0x1fc=0x41
@@ -42,106 +41,99 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=5
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_FEWVALS=6 PPC_RANDDATA=1
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-#include "game/vtab.h"
+#include "port/types.h"
 #include "math/vec.h"
-extern "C" {
-extern S32 lbl_803C5D5C[];       // {value, mask} pair for the pad/animation match
-extern char lbl_803558F0[];
-float fn_8018CF54(float);        // sqrt
-void fn_802AB940(void*, int, const char*, int);
-void fn_80207C04(char*, char*, char*, char*, char*, float, float, int, int, int);
-void fn_8008FAFC(char*, int);
-void fn_8008F3E8(char*);
-void fn_8008E2D4(char*, Vec3f*);
-void fn_8008E868(char*);
-void fn_8008D7F0(char*, Vec3f*);
-void fn_8020B464(char*, int, int, char*);
-}
+#include "game/vtab.h"
+struct TypeId { S32 value, mask; };
+struct Bone { char pad0[0x48]; Vec3f push; void SetPush(const Vec3f& v) { push = v; } char pad54[0x18]; };
+struct Chain { char pad0[8]; S32 count; char padc[0x30]; GP(Bone) bones; };
+struct ChainRef { GP(Chain) chain; };
+struct AnimState { char pad0[4]; U8 flags; char pad5[5]; S16 id; };
+struct Model { char pad0[0xf0]; GP(AnimState) cur; char padf4[8]; GP(AnimState) state; };
 struct Anim { char pad[0x48]; VS1(a) virtual int Busy(); };
-
+struct AnimRef { GP(Anim) anim; };
+struct Actor {
+    S32 type; char pad4[0x30]; Vec3f pos; char pad40[0x40]; GP(Model) model; char pad84[0x1c]; GP(ChainRef) chain;
+    char pada4[0x13c]; S32 f1e0; char pad1e4[0x18]; S32 state; char pad200[0x4fc];
+    S32 f6fc; S32 f700; char pad704[0x20]; S32 f724; char pad728[0x18]; S32 f740; S32 f744;
+    S32 f748; S32 f74c; S32 f750; char pad754[0x60]; S32 hp;
+    int InState(int s) const { return state == s; }
+    Vec3f From(const Vec3f& p) const { return pos - p; }
+    Vec3f To(const Vec3f& p) const { return p - pos; }
+    int Is(const TypeId& t) const { return (type & t.mask) == t.value; }
+};
+extern "C" {
+extern TypeId lbl_803C5D5C[];       // message/actor type
+void fn_802AB940(Model*, int, const char*, int);
+int fn_80207C04(Actor*, Actor*, AnimRef*, char*, Vec3f*, float, float, int, int, int);
+void fn_8008FAFC(Actor*, int);
+void fn_8008F3E8(Actor*);
+void fn_8008E2D4(Actor*, Vec3f*);
+void fn_8008E868(Actor*);
+void fn_8008D7F0(Actor*, Vec3f*);
+void fn_8020B464(Actor*, int, int, Actor*);
+}
 // Per-frame hit-reaction handler (self+0x740 hit pending, +0x750 reaction kind, +0x7b4 stun counter, +0x6fc/+0x700
 // reaction mode): pushes the hit direction into the chain records or picks the follow-up behaviour, then falls
 // through to the base handler fn_80207C04 unless a pending hit was consumed.
-extern "C" int fn_8008C35C(char* self, char* a1, char* a2, char* a3, char* a4, float f1, float f2, int a5, int a6, int a7) {
-    Anim* an = F(Anim*, a2, 0);
-    if (an != 0 && an->Busy() == 0) {
-        int pending = F(int, self, 0x740);
+extern "C" int fn_8008C35C(Actor* self, Actor* o, AnimRef* ar, char* a3, Vec3f* dir, float f1, float f2, int a5, int a6, int a7)
+{
+    Vec3f d;
+    if (ar->anim && !ar->anim->Busy()) {
         int match = 0;
-        if (pending != 0) {
-            if ((F(int, a1, 0) & lbl_803C5D5C[1]) == lbl_803C5D5C[0]) {
-                int m = F(short, F(char*, F(char*, a1, 0x80), 0xf0), 0xa);
-                switch (F(int, self, 0x750)) {
-                case 0:
-                    if (F(int, a1, 0x1e0) & 8) match = 1;
-                    break;
-                case 1:
-                    if ((unsigned)(m - 0x5600) <= 1) match = 1;
-                    break;
-                case 2:
-                    if ((unsigned)(m - 0x4400) <= 1) match = 1;
-                    break;
-                case 3:
-                    if (m == 0x3f00) match = 1;
-                    break;
-                case 4:
-                    if (m == 0x3e04) match = 1;
-                    break;
-                case 6:
-                    if ((unsigned)(m - 0x3e05) <= 1) match = 1;
-                    break;
-                case 7:
-                    if (m == 0x6b00 || m == 0x6c00) match = 1;
-                    break;
-                default:
-                    break;
+        if (self->f740) {
+            if (o->Is(lbl_803C5D5C[0])) {
+                int m = o->model->cur->id;
+                switch (self->f750) {
+                case 0: if (o->f1e0 & 8) match = 1; break;
+                case 1: if (m == 0x5600 || m == 0x5601) match = 1; break;
+                case 2: if (m == 0x4400 || m == 0x4401) match = 1; break;
+                case 3: if (m == 0x3f00) match = 1; break;
+                case 4: if (m == 0x3e04) match = 1; break;
+                case 6: if (m == 0x3e05 || m == 0x3e06) match = 1; break;
+                case 7: if (m == 0x6b00 || m == 0x6c00) match = 1; break;
                 }
             }
         }
-        if (pending != 0 && match != 0 && F(int, self, 0x1fc) == 0x41) {
-            F(int, self, 0x724) = 1;
-            F(int, self, 0x740) = 0;
-            unsigned char saved = F(unsigned char, F(char*, F(char*, self, 0x80), 0xfc), 4);
-            F(unsigned char, F(char*, F(char*, self, 0x80), 0xfc), 4) = saved | 2;
-            fn_802AB940(F(void*, self, 0x80), 3, lbl_803558F0, F(int, self, 0x7b4));
-            F(unsigned char, F(char*, F(char*, self, 0x80), 0xfc), 4) = saved;
-            fn_80207C04(self, a1, a2, a3, a4, f1, f2, a5, a6, a7);
+        if (self->f740 && match && self->state == 0x41) {
+            self->f740 = 0;
+            self->f724 = 1;
+            U8 saved = self->model->state->flags;
+            self->model->state->flags |= 2;
+            fn_802AB940(self->model, 3, "iHits", self->hp);
+            self->model->state->flags = saved;
+            fn_80207C04(self, o, ar, a3, dir, f1, f2, a5, a6, a7);
             return 1;
         }
-        if (F(int, self, 0x724) != 0 || match != 0) {
-            if (pending != 0) F(int, self, 0x7b4) = 1;
-            if (F(int, self, 0x6fc) != 0) {
-                char* L = F(char*, self, 0xa0);
-                if (L != 0) {
-                    char* M = F(char*, L, 0);
-                    if (M != 0) {
-                        Vec3f v = *(Vec3f*)a4 * -250.0f;
-                        for (int i = 1; i < F(int, M, 8); i++) F(Vec3f, F(char*, M, 0x3c) + i * 0x6c, 0x48) = v;
-                    }
+        if (self->f724 || match) {
+            if (self->f740) self->hp = 1;
+            if (self->f6fc) {
+                if (self->chain && self->chain->chain) {
+                    Chain* c = self->chain->chain;
+                    Vec3f v = *dir;
+                    v *= -250.0f;
+                    for (int i = 1; i < c->count; i++) c->bones[i].SetPush(v);
                 }
-                F(int, self, 0x7b4) = F(int, self, 0x7b4) - 1;
-                if (F(int, self, 0x7b4) > 0) {
-                    if (F(int, self, 0x6fc) != 0) fn_8008FAFC(self, 3);
-                } else {
-                    if (F(int, self, 0x6fc) != 0) fn_8008FAFC(self, 6);
-                    Vec3f d(F(float, self, 0x34) - F(float, a1, 0x34), F(float, self, 0x38) - F(float, a1, 0x38),
-                            F(float, self, 0x3c) - F(float, a1, 0x3c));
+                self->hp--;
+                if (self->hp <= 0) {
+                    if (self->f6fc) fn_8008FAFC(self, 6);
+                    d = self->From(o->pos);
                     d.Normalize();
                     d *= 1.5f;
                     fn_8008E2D4(self, &d);
+                } else {
+                    if (self->f6fc) fn_8008FAFC(self, 3);
                 }
-            } else if (F(int, self, 0x700) != 0) {
-                if (F(int, self, 0x7b4) > 0) fn_8008F3E8(self);
-                F(int, self, 0x7b4) = F(int, self, 0x7b4) - 1;
+            } else if (self->f700) {
+                if (self->hp > 0) fn_8008F3E8(self);
+                self->hp--;
             } else {
-                F(int, self, 0x74c) = F(int, self, 0x74c) + 1;
-                if (F(int, self, 0x74c) >= F(int, self, 0x748)) {
-                    Vec3f d(F(float, self, 0x34) - F(float, a1, 0x34), F(float, self, 0x38) - F(float, a1, 0x38),
-                            F(float, self, 0x3c) - F(float, a1, 0x3c));
+                self->f74c++;
+                if (self->f74c >= self->f748) {
+                    d = self->From(o->pos);
                     d.Normalize();
                     d *= 1.5f;
-                    int k = F(int, self, 0x1fc);
-                    if (k == 0xd9 || k == 0xda) fn_8008E868(self);
+                    if (self->InState(0xd9) || self->InState(0xda)) fn_8008E868(self);
                     else fn_8008D7F0(self, &d);
                 } else {
                     fn_8020B464(self, 0x200a3, 0, self);
@@ -149,7 +141,7 @@ extern "C" int fn_8008C35C(char* self, char* a1, char* a2, char* a3, char* a4, f
             }
         }
     }
-    if (F(int, self, 0x1fc) != 0x41 || F(int, self, 0x740) == 0)
-        fn_80207C04(self, a1, a2, a3, a4, f1, f2, a5, a6, a7);
+    if (self->state != 0x41 || !self->f740)
+        fn_80207C04(self, o, ar, a3, dir, f1, f2, a5, a6, a7);
     return 1;
 }

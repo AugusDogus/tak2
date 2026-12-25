@@ -1,44 +1,5 @@
 // ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-extern "C" {
-extern GP(char) lbl_80404F64;               // game globals (+0x3a0: level state)
-extern GP(char) lbl_80404EDC;               // front-end state (+0xf0: player count - 1)
-extern char lbl_80399460[];              // level table, 0x34-byte entries (flags at +0)
-extern GP(void) lbl_80404EA0;               // texture bank
-extern S32 lbl_80404ECC[2];               // widget ids
-extern S32 lbl_80404F00;
-void* fn_801BB8D8(int);                  // new
-void fn_8005241C(int, int);
-}
-
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(GP(char), o, vo), (d) + 4)
-// Sprite widget (0x19c bytes, vptr at +0x198): entries 0x10 Init, 0x38 Refresh, 0xa0 SetPos, 0xc0, 0xe0 SetScale,
-// 0x100 SetColor4, 0x190 SetFlags, 0x1d0, 0x210.
-#define W0(o, d) VFN(void, (char*), o, 0x198, d)(VTHIS(o, 0x198, d))
-#define W2(o, d, a, b) VFN(void, (char*, float, float), o, 0x198, d)(VTHIS(o, 0x198, d), a, b)
-static inline void Init(char* o, void* t, int id, int a, int b, int c) { VFN(void, (char*, void*, int, int, int, int), o, 0x198, 0x10)(VTHIS(o, 0x198, 0x10), t, id, a, b, c); }
-static inline void Color(char* o, float r, float g, float b, float a) { VFN(void, (char*, float, float, float, float), o, 0x198, 0x100)(VTHIS(o, 0x198, 0x100), r, g, b, a); }
-static inline void Flags(char* o, int f) { VFN(void, (char*, int), o, 0x198, 0x190)(VTHIS(o, 0x198, 0x190), f); }
-static inline float V65(char* o) { return VFN(float, (char*), o, 0x198, 0x210)(VTHIS(o, 0x198, 0x210)); }
-
-extern "C" char* fn_802D208C(void*);     // sprite widget ctor
-
-// Per-page HUD slot record in lbl_803C6B10 (0x24 bytes each).
-struct Rec {
-    GP(char) w[2];
-    F32 f8;
-    S32 pad;
-    S32 c10, c14, c18, c1c;
-    F32 f20;
-};
-extern Rec lbl_803C6B10[];
-
-#define LV() F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4)
-#define FL() F(U32, lbl_80399460, LV() * 0x34)
-
 // ppcdiff-run: PPC_VFARGS=930000a0:2,930000c0:2,930000e0:2,93000100:4 PPC_ARGS=a1=0,a2=1 PPC_RET=fn_802D208C=0x92500000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80399460=0x0,0x80404EDC=0x92320000,0x923200f0=0,0x80404F00=0,0x92500198=0x92510000,0x92510010=0,0x92510014=0x93000010,0x92510038=0,0x9251003c=0x93000038,0x925100a0=0,0x925100a4=0x930000a0,0x925100c0=0,0x925100c4=0x930000c0,0x925100e0=0,0x925100e4=0x930000e0,0x92510100=0,0x92510104=0x93000100,0x92510190=0,0x92510194=0x93000190,0x925101d0=0,0x925101d4=0x930001d0,0x92510210=0,0x92510214=0x93000210
 // ppcdiff-run: PPC_VFARGS=930000a0:2,930000c0:2,930000e0:2,93000100:4 PPC_ARGS=a1=0,a2=1 PPC_RET=fn_802D208C=0x92500000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80399460=0x0,0x80404EDC=0x92320000,0x923200f0=0,0x80404F00=1,0x92500198=0x92510000,0x92510010=0,0x92510014=0x93000010,0x92510038=0,0x9251003c=0x93000038,0x925100a0=0,0x925100a4=0x930000a0,0x925100c0=0,0x925100c4=0x930000c0,0x925100e0=0,0x925100e4=0x930000e0,0x92510100=0,0x92510104=0x93000100,0x92510190=0,0x92510194=0x93000190,0x925101d0=0,0x925101d4=0x930001d0,0x92510210=0,0x92510214=0x93000210
 // ppcdiff-run: PPC_VFARGS=930000a0:2,930000c0:2,930000e0:2,93000100:4 PPC_ARGS=a1=0,a2=1 PPC_RET=fn_802D208C=0x92500000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80399460=0x10,0x80404EDC=0x92320000,0x923200f0=0,0x80404F00=0,0x92500198=0x92510000,0x92510010=0,0x92510014=0x93000010,0x92510038=0,0x9251003c=0x93000038,0x925100a0=0,0x925100a4=0x930000a0,0x925100c0=0,0x925100c4=0x930000c0,0x925100e0=0,0x925100e4=0x930000e0,0x92510100=0,0x92510104=0x93000100,0x92510190=0,0x92510194=0x93000190,0x925101d0=0,0x925101d4=0x930001d0,0x92510210=0,0x92510214=0x93000210
@@ -63,59 +24,110 @@ extern Rec lbl_803C6B10[];
 // ppcdiff-run: PPC_VFARGS=930000a0:2,930000c0:2,930000e0:2,93000100:4 PPC_ARGS=a1=1,a2=1 PPC_RET=fn_802D208C=0x92500000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80399460=0x80,0x80404EDC=0x92320000,0x923200f0=0,0x80404F00=0,0x92500198=0x92510000,0x92510010=0,0x92510014=0x93000010,0x92510038=0,0x9251003c=0x93000038,0x925100a0=0,0x925100a4=0x930000a0,0x925100c0=0,0x925100c4=0x930000c0,0x925100e0=0,0x925100e4=0x930000e0,0x92510100=0,0x92510104=0x93000100,0x92510190=0,0x92510194=0x93000190,0x925101d0=0,0x925101d4=0x930001d0,0x92510210=0,0x92510214=0x93000210
 // ppcdiff-run: PPC_VFARGS=930000a0:2,930000c0:2,930000e0:2,93000100:4 PPC_ARGS=a1=1,a2=1 PPC_RET=fn_802D208C=0x92500000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=28,0x80399460=0x0,0x80404EDC=0x92320000,0x923200f0=0,0x80404F00=0,0x92500198=0x92510000,0x92510010=0,0x92510014=0x93000010,0x92510038=0,0x9251003c=0x93000038,0x925100a0=0,0x925100a4=0x930000a0,0x925100c0=0,0x925100c4=0x930000c0,0x925100e0=0,0x925100e4=0x930000e0,0x92510100=0,0x92510104=0x93000100,0x92510190=0,0x92510194=0x93000190,0x925101d0=0,0x925101d4=0x930001d0,0x92510210=0,0x92510214=0x93000210
 // ppcdiff-run: PPC_VFARGS=930000a0:2,930000c0:2,930000e0:2,93000100:4 PPC_ARGS=a1=0,a2=0 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80399460=0x0,0x80404EDC=0x92320000,0x923200f0=0,0x80404F00=0,0x92500198=0x92510000
-// Build the two HUD sprites of record `idx` (positions depend on the level's flags), or clear
-// the record's state when disabled or in level 0x1c.
-extern "C" void fn_80051CB0(int idx, int enable) {
-    if (enable != 0 && LV() != 0x1c) {
-        for (int i = 0; i < 2; i++) {
-            char* o = fn_802D208C(fn_801BB8D8(0x19c));
-            lbl_803C6B10[idx].w[i] = o;
-            Init(o, lbl_80404EA0, lbl_80404ECC[i], 0, 1, 1);
-            W2(lbl_803C6B10[idx].w[i], 0xe0, 0.5f, 0.5f);
-            Color(lbl_803C6B10[idx].w[i], 1.0f, 1.0f, 1.0f, 0.7f);
-            W2(lbl_803C6B10[idx].w[i], 0xc0, 0.7f, 0.7f);
-            W0(lbl_803C6B10[idx].w[i], 0x1d0);
-            Flags(lbl_803C6B10[idx].w[i], 0x1100 + i * 0x100);
+#include "port/types.h"
+struct Page {                            // sprite widget
+    char data[0x198];
+    virtual void s0();
+    virtual void SetFrame(void*, int, int, int, int);   // vtable +0x10
+    virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void Draw();   // vtable +0x38
+    virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16();
+    virtual void s17(); virtual void s18();
+    virtual void SetPos(float, float);   // vtable +0xa0
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void SetScale(float, float);   // vtable +0xc0
+    virtual void SetPivot(float, float);   // vtable +0xc8
+    virtual void SetAngle(float);   // vtable +0xd0
+    virtual void s26();
+    virtual void SetAlign(float, float);   // vtable +0xe0
+    virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void SetColor(float, float, float, float);   // vtable +0x100
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36();
+    virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41();
+    virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46();
+    virtual void s47(); virtual void s48();
+    virtual void SetLayer(int);   // vtable +0x190
+    virtual void s50();
+    virtual void Show();   // vtable +0x1a0
+    virtual void s52();
+    virtual void Hide();   // vtable +0x1b0
+    virtual void s54(); virtual void s55(); virtual void s56();
+    virtual void Update();   // vtable +0x1d0
+    virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62();
+    virtual void s63(); virtual void s64();
+    virtual float Width();   // vtable +0x210
+};
+struct Entry { GP(Page) p[2]; F32 width; S32 xc; S32 on; S32 used; S32 active; S32 flag; F32 timer; };
+struct LevelInfo { char pad[0x20]; U32 flags; char pad2[0x10]; };
+struct Level { S32 f0; S32 id; };
+struct Globals { char p0[0x3a0]; GP(Level) level; };
+struct Options { char p0[0xf0]; S32 split; };
+extern "C" {
+extern Entry lbl_803C6B10[];
+extern LevelInfo lbl_80399440[];         // level table
+extern GP(Globals) lbl_80404F64;         // game globals
+extern GP(Options) lbl_80404EDC;         // front-end state
+extern GP(void) lbl_80404EA0;            // texture bank
+extern S32 lbl_80404ECC[2];              // widget ids
+extern S32 lbl_80404F00;
+void* fn_801BB8D8(int);                  // new
+Page* fn_802D208C(void*);                // Page constructor
+void fn_8005241C(int, int);
+}
+static inline int Has(U32 f, U32 m) { return f & m; }
+static inline int TwoViews(Globals* g, Options* o) {
+    int r = 0;
+    U32 f = lbl_80399440[g->level->id].flags;
+    if ((f & 0x10) || (o->split && (f & 0x40))) r = 1;
+    return r;
+}
+static inline int SplitLevel(Globals* g) {
+    int r = 0;
+    U32 f = lbl_80399440[g->level->id].flags;
+    if (Has(f, 0x20) || Has(f, 0x2000)) r = 1;
+    return r;
+}
+
+// Build the two HUD sprites of gauge entry i (positions depend on the level's flags), or clear
+// the entry's state when disabled or in level 0x1c.
+extern "C" void fn_80051CB0(int i, int enable) {
+    if (enable && lbl_80404F64->level->id != 0x1c) {
+        for (int j = 0; j < 2; j++) {
+            lbl_803C6B10[i].p[j] = fn_802D208C(fn_801BB8D8(0x19c));
+            lbl_803C6B10[i].p[j]->SetFrame(lbl_80404EA0, lbl_80404ECC[j], 0, 1, 1);
+            lbl_803C6B10[i].p[j]->SetAlign(0.5f, 0.5f);
+            lbl_803C6B10[i].p[j]->SetColor(1.0f, 1.0f, 1.0f, 0.7f);
+            lbl_803C6B10[i].p[j]->SetScale(0.7f, 0.7f);
+            lbl_803C6B10[i].p[j]->Update();
+            lbl_803C6B10[i].p[j]->SetLayer(0x1100 + j * 0x100);
             float x, y;
-            if (idx == 0) {
+            if (i == 0) {
                 x = 58.0f;
                 y = 80.0f;
-                int c1 = 0;
-                if (FL() & 0x10) c1 = 1;
-                else if (F(S32, lbl_80404EDC, 0xf0) != 0 && (FL() & 0x40)) c1 = 1;
-                if (c1) {
-                    int c2 = 0;
-                    if (FL() & 0x20) c2 = 1;
-                else if (FL() & 0x2000) c2 = 1;
-                    if (c2 && !(FL() & 0x2000)) y += 5.0f;
-                }
+                if (TwoViews(lbl_80404F64, lbl_80404EDC) && SplitLevel(lbl_80404F64) && !(lbl_80399440[lbl_80404F64->level->id].flags & 0x2000)) y += 5.0f;
+            } else if (SplitLevel(lbl_80404F64) && !(lbl_80399440[lbl_80404F64->level->id].flags & 0x2000)) {
+                x = 58.0f;
+                y = 320.0f;
             } else {
-                int c2 = 0;
-                if (FL() & 0x20) c2 = 1;
-                else if (FL() & 0x2000) c2 = 1;
-                if (c2 && !(FL() & 0x2000)) {
-                    x = 58.0f;
-                    y = 320.0f;
-                } else {
-                    x = 582.0f;
-                    y = 85.0f;
-                }
+                x = 582.0f;
+                y = 85.0f;
             }
-            if (FL() & 0x80) y += 30.0f;
-            W2(lbl_803C6B10[idx].w[i], 0xa0, x, y);
-            W0(lbl_803C6B10[idx].w[i], 0x38);
-            lbl_803C6B10[idx].f8 = V65(lbl_803C6B10[idx].w[i]);
+            if (lbl_80399440[lbl_80404F64->level->id].flags & 0x80) y += 30.0f;
+            lbl_803C6B10[i].p[j]->SetPos(x, y);
+            lbl_803C6B10[i].p[j]->Draw();
+            lbl_803C6B10[i].width = lbl_803C6B10[i].p[j]->Width();
         }
-        lbl_803C6B10[idx].f20 = 0.0f;
-        lbl_803C6B10[idx].c14 = 1;
-        lbl_803C6B10[idx].c10 = 1;
-        lbl_803C6B10[idx].c1c = 1;
-        if (lbl_80404F00 != 0) {
-            lbl_803C6B10[idx].c18 = 1;
-            fn_8005241C(idx, 1);
+        lbl_803C6B10[i].used = 1;
+        lbl_803C6B10[i].on = 1;
+        lbl_803C6B10[i].timer = 0.0f;
+        lbl_803C6B10[i].flag = 1;
+        if (lbl_80404F00) {
+            lbl_803C6B10[i].active = 1;
+            fn_8005241C(i, 1);
         }
     } else {
-        lbl_803C6B10[idx].c10 = 0;
-        lbl_803C6B10[idx].c14 = 0;
+        lbl_803C6B10[i].used = 0;
+        lbl_803C6B10[i].on = 0;
     }
 }

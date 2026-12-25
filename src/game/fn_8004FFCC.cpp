@@ -1,29 +1,3 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-extern "C" {
-// gptr=lbl_80404EDC
-extern GP(char) lbl_80404F64;               // game globals (+0x3a0 level state, +0x3dc players, +0x3e4 count)
-extern GP(char) lbl_80404EDC;               // front-end state
-extern char lbl_80399440[];              // level table, 0x34-byte entries from +0x20
-extern S32 lbl_804050E8;
-int fn_8010F17C(char*);
-}
-
-// HUD sprite (vptr +0x198): vtable entries 0x38 Refresh, 0xa0 SetPos, 0xc0 Scale, 0xc8, 0xd0 (one float), 0x100 SetColor4,
-// 0x1a0 Show, 0x1b0 Hide, 0x2a0 SetUV.
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(GP(char), o, vo), (d) + 4)
-#define H0(o, d) VFN(void, (char*), o, 0x198, d)(VTHIS(o, 0x198, d))
-#define H1(o, d, a) VFN(void, (char*, float), o, 0x198, d)(VTHIS(o, 0x198, d), a)
-#define H2(o, d, a, b) VFN(void, (char*, float, float), o, 0x198, d)(VTHIS(o, 0x198, d), a, b)
-#define H4(o, d, a, b, c, e) VFN(void, (char*, float, float, float, float), o, 0x198, d)(VTHIS(o, 0x198, d), a, b, c, e)
-struct Globals { char pad[0x3dc]; GP(char) players[2]; U32 count; char* Get(unsigned i) { return i < count ? players[i] : 0; } };
-struct Rec { GP(char) w[6]; };
-extern "C" Rec lbl_803BF7B8[];
-
-#define R lbl_803BF7B8[i]
-#define EACH(d) do { H0(R.w[0], d); H0(R.w[1], d); H0(R.w[2], d); H0(R.w[3], d); H0(R.w[4], d); H0(R.w[5], d); } while (0)
-
 // ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
 // ppcdiff-run: PPC_ARGS=a1=0,f1=0.5 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
 // ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
@@ -54,60 +28,121 @@ extern "C" Rec lbl_803BF7B8[];
 // ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x803bf7e0=0
 // ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x803bf7e4=0
 // ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003e4=0
+#include "port/types.h"
+struct Page {                            // sprite widget
+    char data[0x198];
+    virtual void s0();
+    virtual void SetFrame(void*, int, int, int, int);   // vtable +0x10
+    virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void Draw();   // vtable +0x38
+    virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16();
+    virtual void s17(); virtual void s18();
+    virtual void SetPos(float, float);   // vtable +0xa0
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void SetScale(float, float);   // vtable +0xc0
+    virtual void SetPivot(float, float);   // vtable +0xc8
+    virtual void SetAngle(float);   // vtable +0xd0
+    virtual void s26();
+    virtual void SetAlign(float, float);   // vtable +0xe0
+    virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void SetColor(float, float, float, float);   // vtable +0x100
+    virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36();
+    virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41();
+    virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46();
+    virtual void s47(); virtual void s48();
+    virtual void SetLayer(int);   // vtable +0x190
+    virtual void s50();
+    virtual void Show();   // vtable +0x1a0
+    virtual void s52();
+    virtual void Hide();   // vtable +0x1b0
+    virtual void s54(); virtual void s55(); virtual void s56();
+    virtual void Update();   // vtable +0x1d0
+    virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62();
+    virtual void s63(); virtual void s64();
+    virtual float Width();   // vtable +0x210
+    virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69(); virtual void s70();
+    virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74(); virtual void s75();
+    virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79(); virtual void s80();
+    virtual void s81(); virtual void s82();
+    virtual void SetUV(float, float, float, float);   // vtable +0x2a0
+};
+struct Rec {
+    GP(Page) w[6];
+    void Draw() { if (w[0]) { w[0]->Draw(); w[1]->Draw(); w[2]->Draw(); w[3]->Draw(); w[4]->Draw(); w[5]->Draw(); } }
+    void Show() { if (w[0]) { w[0]->Show(); w[1]->Show(); w[2]->Show(); w[3]->Show(); w[4]->Show(); w[5]->Show(); } }
+    void Hide() { if (w[0]) { w[0]->Hide(); w[1]->Hide(); w[2]->Hide(); w[3]->Hide(); w[4]->Hide(); w[5]->Hide(); } }
+};
+struct LevelInfo { char pad[0x20]; U32 flags; char pad2[0x10]; };
+struct Level { S32 f0; S32 id; };
+struct Globals {
+    char p0[0x3a0]; GP(Level) level; char p3a4[0x38]; GP(char) players[2]; U32 count;
+    char* Get(unsigned i) { return i < count ? players[i] : 0; }
+    int World() { return level->id; }
+};
+struct Options { char p0[0xf0]; S32 split; };
+extern "C" {
+extern Rec lbl_803BF7B8[];
+extern LevelInfo lbl_80399440[];         // level table
+extern GP(Globals) lbl_80404F64;         // game globals
+extern GP(Options) lbl_80404EDC;         // front-end state
+extern S32 lbl_804050E8;
+int fn_8010F17C(char*);
+}
+
 // Level-intro HUD (six sprites per player): hide when disabled, else show, fade by t and place.
-extern "C" void fn_8004FFCC(int i, float t) {
-    unsigned fl = F(U32, lbl_80399440, 0x20 + F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) * 0x34);
-    int c1 = 0;
-    if (fl & 0x10) c1 = 1;
-    else if (F(S32, lbl_80404EDC, 0xf0) != 0 && (fl & 0x40)) c1 = 1;
+extern "C" void fn_8004FFCC(float t, int i) {
+    Options* o = lbl_80404EDC;
     float d = 1.0f;
-    if (c1) d = 2.0f;
+    int fl = lbl_80399440[lbl_80404F64->World()].flags;
+    int wide = 0;
+    if ((fl & 0x10) || (o->split && (fl & 0x40))) wide = 1;
+    if (wide) d = 2.0f;
     float x = 0.0f;
     if (i == 1) x = 240.0f;
-    if (lbl_804050E8 != 0 || fn_8010F17C(((Globals*)lbl_80404F64)->Get(i)) == 0) {
-        if (R.w[0]) EACH(0x1b0);
-        if (R.w[0]) EACH(0x38);
+    if (lbl_804050E8 || !fn_8010F17C(lbl_80404F64->Get(i))) {
+        lbl_803BF7B8[i].Hide();
+        lbl_803BF7B8[i].Draw();
         return;
     }
-    if (R.w[0]) EACH(0x1a0);
-    if (R.w[0] && R.w[1] && R.w[2] && R.w[3] && R.w[4] && R.w[5]) {
-        float y = x + 330.0f / d;
-        H2(R.w[0], 0xa0, 600.0f, y);
-        H2(R.w[5], 0xa0, 599.0f, y - 135.0f / d);
+    lbl_803BF7B8[i].Show();
+    if (lbl_803BF7B8[i].w[0] && lbl_803BF7B8[i].w[1] && lbl_803BF7B8[i].w[2] && lbl_803BF7B8[i].w[3] && lbl_803BF7B8[i].w[4] && lbl_803BF7B8[i].w[5]) {
+        lbl_803BF7B8[i].w[0]->SetPos(600.0f, x + 330.0f / d);
+        lbl_803BF7B8[i].w[5]->SetPos(599.0f, x + 330.0f / d - 135.0f / d);
         if (t > 0.5f) {
-            float c = (t - 0.5f) + (t - 0.5f);
-            H4(R.w[1], 0x100, 1.0f, 1.0f, 1.0f, 1.0f);
-            H4(R.w[1], 0x2a0, 0.0f, 0.0f, 1.0f - c, 1.0f);
-            H2(R.w[1], 0xc0, 1.6f / d, 1.2f / d);
-            H2(R.w[1], 0xc8, 0.906f, 0.781f);
-            H1(R.w[1], 0xd0, 90.0f);
-            H2(R.w[1], 0xa0, 3.0f / d + 600.0f, y + 3.0f / d);
-            H0(R.w[3], 0x1a0);
-            if (t >= 1.0f) H0(R.w[4], 0x1a0);
-            else H0(R.w[4], 0x1b0);
-            H4(R.w[2], 0x100, 1.0f, 1.0f, 1.0f, 1.0f);
-            H4(R.w[2], 0x2a0, 1.0f - c, 0.0f, 1.0f, 1.0f);
-            H2(R.w[2], 0xc0, 1.6f / d, 1.2f / d);
-            H2(R.w[2], 0xc8, 0.906f, 0.781f);
-            H1(R.w[2], 0xd0, 90.0f);
-            H2(R.w[2], 0xa0, 3.0f / d + 600.0f, x + 330.0f / d + 3.0f / d);
+            float c = (t - 0.5f) * 2.0f;
+            lbl_803BF7B8[i].w[1]->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+            lbl_803BF7B8[i].w[1]->SetUV(0.0f, 0.0f, 1.0f - c, 1.0f);
+            lbl_803BF7B8[i].w[1]->SetScale(1.6f / d, 1.2f / d);
+            lbl_803BF7B8[i].w[1]->SetPivot(0.906f, 0.781f);
+            lbl_803BF7B8[i].w[1]->SetAngle(90.0f);
+            lbl_803BF7B8[i].w[1]->SetPos(600.0f + 3.0f / d, x + 330.0f / d + 3.0f / d);
+            lbl_803BF7B8[i].w[3]->Show();
+            if (t >= 1.0f) lbl_803BF7B8[i].w[4]->Show();
+            else lbl_803BF7B8[i].w[4]->Hide();
+            lbl_803BF7B8[i].w[2]->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+            lbl_803BF7B8[i].w[2]->SetUV(1.0f - c, 0.0f, 1.0f, 1.0f);
+            lbl_803BF7B8[i].w[2]->SetScale(1.6f / d, 1.2f / d);
+            lbl_803BF7B8[i].w[2]->SetPivot(0.906f, 0.781f);
+            lbl_803BF7B8[i].w[2]->SetAngle(90.0f);
+            lbl_803BF7B8[i].w[2]->SetPos(600.0f + 3.0f / d, x + 330.0f / d + 3.0f / d);
         } else {
-            float c = t + t;
-            H4(R.w[2], 0x2a0, 1.0f, 0.0f, 1.0f, 1.0f);
-            H2(R.w[2], 0xc0, 1.6f / d, 1.2f / d);
-            H2(R.w[2], 0xc8, 0.906f, 0.781f);
-            H1(R.w[2], 0xd0, 90.0f);
-            H2(R.w[2], 0xa0, 3.0f / d + 600.0f, y + 3.0f / d);
-            if (t == 0.5f) H0(R.w[3], 0x1a0);
-            else H0(R.w[3], 0x1b0);
-            H0(R.w[4], 0x1b0);
-            H4(R.w[1], 0x100, 1.0f, 1.0f, 1.0f, 1.0f);
-            H4(R.w[1], 0x2a0, 1.0f - c, 0.0f, 1.0f, 1.0f);
-            H2(R.w[1], 0xc0, 1.6f / d, 1.2f / d);
-            H2(R.w[1], 0xc8, 0.906f, 0.781f);
-            H1(R.w[1], 0xd0, 90.0f);
-            H2(R.w[1], 0xa0, 3.0f / d + 600.0f, x + 330.0f / d + 3.0f / d);
+            float c = t * 2.0f;
+            lbl_803BF7B8[i].w[2]->SetUV(1.0f, 0.0f, 1.0f, 1.0f);
+            lbl_803BF7B8[i].w[2]->SetScale(1.6f / d, 1.2f / d);
+            lbl_803BF7B8[i].w[2]->SetPivot(0.906f, 0.781f);
+            lbl_803BF7B8[i].w[2]->SetAngle(90.0f);
+            lbl_803BF7B8[i].w[2]->SetPos(600.0f + 3.0f / d, x + 330.0f / d + 3.0f / d);
+            if (t == 0.5f) lbl_803BF7B8[i].w[3]->Show();
+            else lbl_803BF7B8[i].w[3]->Hide();
+            lbl_803BF7B8[i].w[4]->Hide();
+            lbl_803BF7B8[i].w[1]->SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+            lbl_803BF7B8[i].w[1]->SetUV(1.0f - c, 0.0f, 1.0f, 1.0f);
+            lbl_803BF7B8[i].w[1]->SetScale(1.6f / d, 1.2f / d);
+            lbl_803BF7B8[i].w[1]->SetPivot(0.906f, 0.781f);
+            lbl_803BF7B8[i].w[1]->SetAngle(90.0f);
+            lbl_803BF7B8[i].w[1]->SetPos(600.0f + 3.0f / d, x + 330.0f / d + 3.0f / d);
         }
-        if (R.w[0]) EACH(0x38);
+        lbl_803BF7B8[i].Draw();
     }
 }

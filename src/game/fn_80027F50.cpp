@@ -1,61 +1,78 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
 float fn_802AB6B8(void*, void*);
 char* fn_801D5FBC(void*, void*, int);
 float fn_8018D424(float);               // sinf
 float fn_8018D25C(float);               // cosf
-extern float lbl_803472E8[], lbl_803472EC[];
 }
 
-static inline void Mul(Mtx33& M, const Mtx33& R) {
-    Mtx33 T;
-    T.m[0] = M.m[0] * R.m[0] + M.m[1] * R.m[3] + M.m[2] * R.m[6];
-    T.m[1] = M.m[0] * R.m[1] + M.m[1] * R.m[4] + M.m[2] * R.m[7];
-    T.m[2] = M.m[0] * R.m[2] + M.m[1] * R.m[5] + M.m[2] * R.m[8];
-    T.m[3] = M.m[3] * R.m[0] + M.m[4] * R.m[3] + M.m[5] * R.m[6];
-    T.m[4] = M.m[3] * R.m[1] + M.m[4] * R.m[4] + M.m[5] * R.m[7];
-    T.m[5] = M.m[3] * R.m[2] + M.m[4] * R.m[5] + M.m[5] * R.m[8];
-    T.m[6] = M.m[6] * R.m[0] + M.m[7] * R.m[3] + M.m[8] * R.m[6];
-    T.m[7] = M.m[6] * R.m[1] + M.m[7] * R.m[4] + M.m[8] * R.m[7];
-    T.m[8] = M.m[6] * R.m[2] + M.m[7] * R.m[5] + M.m[8] * R.m[8];
-    M.m[0] = T.m[0];
-    M.m[1] = T.m[1];
-    M.m[2] = T.m[2];
-    M.m[3] = T.m[3];
-    M.m[4] = T.m[4];
-    M.m[5] = T.m[5];
-    M.m[6] = T.m[6];
-    M.m[7] = T.m[7];
-    M.m[8] = T.m[8];
-}
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetRotX(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
+    }
+    void SetRotZ(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = s; m[2] = 0.0f;
+        m[3] = -s; m[4] = c; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    void SetRotY(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    // *this = *this * r
+    void Mul(const M33& r) {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+};
+
+struct Actor {
+    char p0[0x40];
+    M33 rot;             // +0x40
+    char p64[0x7f0];
+    Vec3f ang;           // +0x854
+};
 
 // Script (object, rx, ry, rz): set the object's rotation (+0x854 angles, +0x40 matrix) to
 // RotZ(rz) * RotX(rx) * RotY(ry).
 extern "C" void fn_80027F50(char* a, void* b) {
-    Mtx33 R;
-    char* o = fn_801D5FBC(a, b, 0);
-    Vec3f* ang = &F(Vec3f, o, 0x854);
-    Mtx33& M = F(Mtx33, o, 0x40);
-    ang->x = fn_802AB6B8(a, b);
-    ang->y = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
-    ang->z = z;
-    float s = fn_8018D424(z);
-    float c = fn_8018D25C(z);
-    float zero = lbl_803472E8[0];
-    float one = lbl_803472EC[0];
-    M.m[0] = c; M.m[1] = s; M.m[3] = -s; M.m[4] = c;
-    M.m[2] = zero; M.m[5] = zero; M.m[6] = zero; M.m[7] = zero; M.m[8] = one;
-    s = fn_8018D424(ang->x);
-    c = fn_8018D25C(ang->x);
-    R.m[0] = one; R.m[4] = c; R.m[8] = c; R.m[7] = -s; R.m[1] = zero; R.m[5] = s;
-    R.m[2] = zero; R.m[3] = zero; R.m[6] = zero;
-    Mul(M, R);
-    s = fn_8018D424(ang->y);
-    c = fn_8018D25C(ang->y);
-    R.m[0] = c; R.m[4] = one; R.m[7] = zero; R.m[1] = zero; R.m[2] = -s; R.m[8] = c;
-    R.m[3] = zero; R.m[5] = zero; R.m[6] = s;
-    Mul(M, R);
+    Actor* o = (Actor*)fn_801D5FBC(a, b, 0);
+    Vec3f& v = o->ang;
+    v.x = fn_802AB6B8(a, b);
+    v.y = fn_802AB6B8(a, b);
+    v.z = fn_802AB6B8(a, b);
+    o->rot.SetRotZ(v.z);
+    M33 t;
+    M33& r = t;
+    r.SetRotX(v.x);
+    o->rot.Mul(r);
+    r.SetRotY(v.y);
+    o->rot.Mul(r);
 }

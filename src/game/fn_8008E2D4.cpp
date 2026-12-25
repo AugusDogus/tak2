@@ -1,110 +1,107 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" float lbl_80355968[];
-#define VEC_ONE lbl_80355968[0]
+#include "port/types.h"
 #include "math/vec.h"
-extern "C" {
-extern F32 lbl_8035596C[];
-extern F32 lbl_80355970[];
-extern F32 lbl_80355974[];
-extern F32 lbl_80355978[];
-extern F32 lbl_8035597C[];
-extern F32 lbl_80355980[];
-extern F32 lbl_80355984[];
-extern char lbl_8034BB90[];
-extern char lbl_803A0280[];
-extern char lbl_803D5340[];
-extern char* const lbl_8040572C;
-extern char* const lbl_80405778;
-void fn_802760C4(char*, void*);  // out a2=2 (resource handle pair)
-char* fn_801BB8D8(int);
-char* fn_800A08A0(char*, void*, Vec3f*, Mtx33*, Vec3f*, Vec3f*, int, int, float, float);  // in a2=2
-void fn_80253E94(char*, char*);
-void fn_800A09C4(char*, char*);
-void fn_8028D774(char*, Vec3f*, Vec3f*, int, int, int, float, float, float, float, int, int, int, int);
-int fn_80190D44(char*, char*);
-int fn_80190C20(char*, char*);
-void fn_801C0BD0(char*, char*, int, float, float);
-void fn_801C0A78(char*, Vec3f*, int, int);
-void fn_8008F3E8(char*);
-void fn_800922E4(char*, float);
-void fn_801CA8D4(char*, int, void*, char*, int);
-void fn_80215348(float, float, float, float, float, char*, Vec3f*);  // in a2=3
-void fn_8020B34C(char*);
-void fn_801CA6EC(char*, int, char*, char*, char*);
-}
-struct Rec {
-    S32 type, id;
-    Vec3f pos, w;
-    S32 flag;
-    Rec() { type = 0; id = -1; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline void AddY(Vec3f& v, float y) { v.y += y; }
+// Tint/animation pair taken from a model (fn_802760C4).
+struct Desc { S32 a, b; };
+struct Debris;
+struct Camera;
+// One piece of a breakable prop: its model, the debris object made from it and its offset from the prop.
+struct Piece { GP(char) model; GP(Debris) obj; Vec3f off; GP(Piece) next; };
+struct Prop {
+    char pad0[0x34]; Vec3f pos; Mtx33 rot; char pad64[0x130]; char snd194[0x438]; char kind[0x32];
+    char effect[0x32]; char material[0x32]; char sound[0xa2]; S32 f704; char pad708[0x4c]; S32 f754; S32 f758;
+    S32 f75c; S32 f760; S32 f764; char pad768[0x20]; F32 blastRadius; F32 blastPower; char pad790[4]; F32 f794;
+    char pad798[0x14]; GP(Piece) pieces; S32 f7b0;
 };
-struct Ent { char name[0x32]; char name2[0x32]; F32 f; };
-#define V(o) F(Vec3f, p, o)
-
-// Launch the queued debris pieces of an object (rotate each into the object's frame, spawn its
-// effect object at position + offset), then the impact effect, name-table lookup and sounds.
-extern "C" void fn_8008E2D4(char* p, Vec3f* q) {
-    char* n;
-    for (n = F(char*, p, 0x7ac); n; n = F(char*, n, 0x14)) {
-        Vec3f* v = &F(Vec3f, n, 8);
-        *v = *v * F(Mtx33, p, 0x40);
-        Vec3f d = *v;
+struct PropKind { char name[0x32]; char sound[0x32]; F32 volume; };
+// Blast message: who set it off, where, inner and outer radius, power.
+struct Blast {
+    S32 kind, who;
+    Vec3f pos;
+    F32 half, radius, power;
+    S32 on;
+    Blast() { kind = 0; who = -1; }
+};
+extern "C" {
+extern PropKind lbl_803A0280[7];
+extern GP(char) lbl_80405778;               // object manager
+extern GP(Camera) lbl_8040572C;          // camera manager
+extern char lbl_803D5340[];              // message hub
+void fn_8008F3E8(Prop*);
+int fn_800922E4(Prop*, float);
+Debris* fn_800A08A0(void*, Desc*, Vec3f*, Mtx33*, Vec3f*, Vec3f*, float, int, int, float);
+int fn_800A09C4(Debris*, char*);
+int fn_80190C20(const char*, const char*);      // strcmp
+int fn_80190D44(const char*, const char*);
+int fn_801C0A78(const char*, Vec3f*, int, int);        // sound by name at a position
+int fn_801C0BD0(const char*, Prop*, int, float, float);
+void fn_801CA6EC(char*, int, Prop*, Prop*, char*);     // post a message
+void fn_801CA8D4(char*, int, Blast*, Prop*);
+void fn_80215348(float, float, float, float, float, Camera*, Vec3f);   // camera shake
+void fn_8020B34C(Prop*);
+void fn_80253E94(char*, Debris*);
+void fn_802760C4(char*, Desc*);
+int fn_8028D774(const char*, Vec3f*, Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
+}
+// Launches the pieces of a broken prop: each one is turned into the prop's frame and becomes a debris object thrown
+// out along its offset (x6, 1 up) plus `push`. Then the break effect and sound, an optional blast message and the
+// "broken" notification.
+extern "C" void fn_8008E2D4(Prop* p, Vec3f* push)
+{
+    PORT_TEMP0(Vec3f, at);
+    for (Piece* n = p->pieces; n; n = n->next) {
+        PORT_TEMP0(Vec3f, d);
+        PORT_TEMP0(Vec3f, side);
+        n->off = n->off * p->rot;
+        d = n->off;
         d.Normalize();
-        Vec3f vel = d * lbl_8035596C[0];
-        d *= lbl_8035596C[0];
-        d.y = d.y + VEC_ONE;
-        d = d + *q;
-        char dummy[8];   // handle of the piece resource, filled by fn_802760C4
-        fn_802760C4(F(char*, n, 0), dummy);
-        char* mem = fn_801BB8D8(0x37c);
-        Vec3f pos = V(0x34) + *v;
-        char* o = fn_800A08A0(mem, dummy, &pos, &F(Mtx33, p, 0x40), &d, &vel, F(int, p, 0x760),
-                              F(int, p, 0x764), F(float, p, 0x794), lbl_80355970[0]);
-        F(char*, n, 4) = o;
-        fn_80253E94(lbl_80405778, o);
-        if (F(unsigned char, p, 0x630)) fn_800A09C4(F(char*, n, 4), p + 0x630);
+        side = d * 6.0f;
+        d *= 6.0f;
+        d.y += 1.0f;
+        d += *push;
+        PORT_TEMP0(Desc, desc);
+        fn_802760C4(n->model, &desc);
+        void* mem = ::operator new(0x37c);
+        PORT_TEMP(Vec3f, q)(p->pos + n->off);
+        n->obj = fn_800A08A0(mem, &desc, &q, &p->rot, &d, &side, p->f794, p->f760, p->f764, 0.5f);
+        fn_80253E94(lbl_80405778, n->obj);
+        if (p->material[0]) fn_800A09C4(n->obj, p->material);
     }
-    if (F(unsigned char, p, 0x5fe)) {
-        Vec3f up;
-        float k = lbl_80355974[0];
-        up.x = k; up.y = k; up.z = k;
-        up.y = VEC_ONE;
-        Vec3f pos = V(0x34);
-        pos.y = pos.y + VEC_ONE;
-        fn_8028D774(p + 0x5fe, &pos, &up, 0, 0, 0, k, VEC_ONE, VEC_ONE, VEC_ONE, 0, -1, 0, 0);
+    if (p->effect[0]) {
+        PORT_TEMP0(Vec3f, up); Zero(up); SetY(up, 1.0f);
+        at = p->pos;
+        AddY(at, 1.0f);
+        fn_8028D774(p->effect, &at, &up, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
-    char* name = p + 0x662;
-    char* tail = p + 0x194;
-    if (fn_80190D44(name, lbl_8034BB90) == 0) {
+    if (fn_80190D44(p->sound, "") == 0) {
         for (unsigned i = 0; i <= 6; i++) {
-            Ent* e = &((Ent*)lbl_803A0280)[i];
-            if (fn_80190C20(e->name, p + 0x5cc) == 0) {
-                fn_801C0BD0(e->name2, p, 0, e->f, lbl_80355974[0]);
+            if (fn_80190C20(lbl_803A0280[i].name, p->kind) == 0) {
+                fn_801C0BD0(lbl_803A0280[i].sound, p, 0, lbl_803A0280[i].volume, 0.0f);
                 break;
             }
         }
     } else {
-        fn_801C0A78(name, &V(0x34), 0, 0);
+        fn_801C0A78(p->sound, &p->pos, 0, 0);
     }
-    if (F(int, p, 0x754)) fn_8008F3E8(p);
-    fn_800922E4(p, lbl_80355974[0]);
-    F(int, p, 0x7b0) = 0;
-    F(int, p, 0x75c) = 0;
-    if (F(int, p, 0x704)) {
-        Rec r;
-        r.pos = V(0x34);
-        float a = F(float, p, 0x788);
-        float h = lbl_80355970[0];
-        r.type = 4;
-        r.w = Vec3f(a * h, a, F(float, p, 0x78c));
-        r.flag = 1;
-        fn_801CA8D4(lbl_803D5340, 0xb0015, &r, p, 1);
-        Vec3f e = V(0x34);
-        fn_80215348(h, lbl_80355978[0], lbl_8035597C[0], lbl_80355980[0], lbl_80355984[0], lbl_8040572C, &e);
+    if (p->f754) fn_8008F3E8(p);
+    fn_800922E4(p, 0.0f);
+    p->f7b0 = 0;
+    p->f75c = 0;
+    if (p->f704) {
+        PORT_TEMP0(Blast, b);
+        b.kind = 4;
+        b.pos = p->pos;
+        b.half = p->blastRadius * 0.5f;
+        b.radius = p->blastRadius;
+        b.power = p->blastPower;
+        b.on = 1;
+        fn_801CA8D4(lbl_803D5340, 0xb0015, &b, p);
+        fn_80215348(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, lbl_8040572C, p->pos);
     }
     fn_8020B34C(p);
-    fn_801CA6EC(lbl_803D5340, 0x2005c, p, p, tail);
+    fn_801CA6EC(lbl_803D5340, 0x2005c, p, p, p->snd194);
 }

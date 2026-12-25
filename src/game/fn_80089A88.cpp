@@ -48,309 +48,370 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E04=5,fn_80190C20=1,fn_801E1E58=0x92700000,fn_800875B8=195 PPC_RETF=fn_801E1E30=0.5 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0,0x92500080=0x92620000,0x92500030=0x92630000,0x92630060=0,0x92630064=0x1111,0x92630210=0,0x92630214=0x2222,0x92630218=0,0x9263021c=0x3333,0x92630220=0,0x92630224=0x4444,0x92500194=0,0x925001b8=0,0x92500010=0x400,0x92500740=0,0x92500724=0,0x92500728=0,0x92500730=0,0x92500710=0,0x92700000=0x41414141,0x92700004=0,0x92500264=1,0x803A0558=0x41,0x803A058c=3,0x803A0594=-1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E04=5,fn_80190C20=1,fn_801E1E58=0,fn_800875B8=195 PPC_RETF=fn_801E1E30=0.5 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0,0x92500080=0x92620000,0x92500030=0x92630000,0x92630060=0,0x92630064=0x1111,0x92630210=0,0x92630214=0x2222,0x92630218=0,0x9263021c=0x3333,0x92630220=0,0x92630224=0x4444,0x92500194=0,0x925001b8=0,0x92500010=0x400,0x92500740=0,0x92500724=0,0x92500728=0,0x92500730=0,0x92500710=0,0x92700000=0x41414141,0x92700004=0,0x92500264=1,0x803A0558=0x41,0x803A058c=-1,0x803A0594=-1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E04=5,fn_80190C20=1,fn_801E1E58=0,fn_800875B8=195 PPC_RETF=fn_801E1E30=0.5 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0,0x92500080=0x92620000,0x92500030=0x92630000,0x92630060=0,0x92630064=0x1111,0x92630210=0,0x92630214=0x2222,0x92630218=0,0x9263021c=0x3333,0x92630220=0,0x92630224=0x4444,0x92500194=0,0x925001b8=0,0x92500010=0x400,0x92500740=0,0x92500724=0,0x92500728=0,0x92500730=0,0x92500710=0,0x92700000=0x41414141,0x92700004=0,0x92500264=1,0x803A0558=0x41,0x803A058c=3,0x803A0594=-1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
 #include "game/vtab.h"
+struct Flags {
+    U32 v;
+    Flags() {}
+    Flags(unsigned x) : v(x) {}
+    Flags(const Flags& o) : v(o.v) {}
+    Flags operator~() const { Flags r(~v); return r; }
+    void operator|=(const Flags& o) { v |= o.v; }
+    void operator&=(const Flags& o) { v &= o.v; }
+};
+struct Model { char pad0[0x104]; U32 flags; };
+// Object base: vptr at +0x30.
+struct ObjBase {
+    char pad0[0x10]; Flags flags; char pad14[0x1c];
+    VS8(a) VS3(a2) virtual void Hide(int);
+    VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) VS5(h)
+    virtual void InitLogJam(); virtual void InitRr2(); virtual void InitRr3();
+};
+struct Exploder : ObjBase {
+    char pad34[0x4c]; GP(Model) model; char pad84[0xa4]; S32 f128; char pad12c[8]; Flags f134; char pad138[0x5c];
+    char handle[0x24]; char name[0x44]; S32 kind; char pad200[0x64]; S32 custom; char pad268[0x188];
+    S32 f3f0; char pad3f4[0x10c]; S32 f500; char pad504[0x30]; F32 f534; char pad538[0x94];
+    char baseName[0x32], baseEmitter[0x32], pieceEmitter[0x32], soundName[0x32], respawnSoundName[0x32], partfxName[0x32];
+    S32 subType, pinata, bush, f704, f708, f70c, f710, f714, f718, f71c, f720, f724, f728, f72c, f730, f734, f738, f73c;
+    S32 f740, f744, f748, f74c, f750, f754, f758, f75c, f760, f764; char pad768[0x20]; F32 f788, f78c, f790, f794;
+    S32 f798, f79c; F32 f7a0, f7a4; S32 f7a8; GP(void) pieces; S32 f7b0, hits;
+    int Known() const
+    {
+        int known = 0;
+        if (custom || kind == 0xba || kind == 0xbb || kind == 0x41 || kind == 0xd3 || kind == 0xd4 || kind == 0xd5) known = 1;
+        return known;
+    }
+};
+struct SpawnType { char name[0x34]; S32 id; };
+struct World { S32 f0, level; };
+struct Game { char pad0[0x3a0]; GP(World) world; };
 extern "C" {
-extern char lbl_80351BB0[], lbl_80355404[], lbl_80355414[], lbl_80355420[], lbl_8035542C[], lbl_8035543C[], lbl_8035544C[], lbl_8035545C[], lbl_80355474[], lbl_80355488[], lbl_80355494[], lbl_803554A4[], lbl_803554B4[], lbl_803554BC[], lbl_803554D0[], lbl_803554E4[], lbl_803554F8[], lbl_8035550C[], lbl_80355528[], lbl_80355540[], lbl_80355550[], lbl_80355568[], lbl_80355580[], lbl_8035558C[], lbl_80355598[], lbl_803555A8[], lbl_803555BC[], lbl_803555C8[], lbl_803555D8[], lbl_803555E8[], lbl_803555FC[], lbl_8035560C[], lbl_8035561C[], lbl_8035562C[], lbl_80355638[], lbl_8035564C[], lbl_80355658[], lbl_80355664[], lbl_80355674[], lbl_80355684[], lbl_80355698[], lbl_803556A0[], lbl_803556B8[], lbl_803556C4[], lbl_803556D8[], lbl_803556F8[], lbl_80355708[], lbl_80355710[], lbl_8035571C[], lbl_80355724[], lbl_80355734[], lbl_80355744[], lbl_803A0558[], lbl_803A0718[], lbl_803A0724[], lbl_803A0730[], lbl_803A0740[], lbl_803A0750[], lbl_803A075C[], lbl_803A0768[], lbl_803A0778[], lbl_803A0790[], lbl_803A07A0[], lbl_803D5340[], lbl_803D55F4[], lbl_80405008[], lbl_80405014[], lbl_80405020[], lbl_80405024[], lbl_80405030[], lbl_80405034[], lbl_80405040[], lbl_80405048[], lbl_8040504C[];
-extern const F32 lbl_80355758[], lbl_8035575C[], lbl_80355760[], lbl_80355764[], lbl_80355768[], lbl_8035576C[], lbl_80355770[], lbl_80355774[];
-extern GP(char) lbl_80404F64;
-extern int lbl_80405BDC, lbl_80405C04, lbl_80405C0C;
-extern U32 lbl_80407070;
+extern char lbl_803D5340[];              // message hub
+extern char lbl_803D55F4[];              // level settings
+extern SpawnType lbl_803A0558[];         // spawn types, ends at id -1
+extern char lbl_803A0718[], lbl_803A0724[], lbl_803A0730[], lbl_803A0740[], lbl_803A0750[], lbl_803A075C[], lbl_803A0768[];
+extern char lbl_803A0778[], lbl_803A0790[], lbl_803A07A0[];
+extern char lbl_80405008[4], lbl_80405014[4], lbl_80405020[4], lbl_80405024[5], lbl_80405030[4], lbl_80405034[5], lbl_80405040[8], lbl_80405048[4], lbl_8040504C[5];
+extern GP(Game) lbl_80404F64;
+extern Flags lbl_80405BDC, lbl_80405C04;
+extern Flags lbl_80405C0C;
+extern const S32 lbl_80407070;
 void fn_801CA53C(char*, char*, int);
-int fn_801E4564(char*);
-void fn_801E3D78(char*, int);
+int fn_801E4564(Exploder*);
+void fn_801E3D78(Exploder*, int);
 void fn_801E1DFC(char*);
 void fn_801E1E00(char*, const char*);
-const char* fn_801E1E58(char*, const char*, const char*);   // config string
-float fn_801E1E30(char*, const char*, const char*);         // config float
-int fn_801E1E04(char*, const char*, const char*);           // config byte
-int fn_80190C20(const char*, const char*);                  // strcmp
-void fn_80207D58(char*, const char*, int);
-void fn_80092600(char*);
-void fn_801D5974(char*, const char*, int);
-void fn_80204A04(char*);
+char* fn_801E1E58(char*, const char*, const char*);        // setting string
+float fn_801E1E30(char*, const char*, const char*);        // setting float
+int fn_801E1E04(char*, const char*, const char*);          // setting int
+int fn_80190C20(const char*, const char*);                 // strcmp
+int fn_80207D58(Exploder*, const char*, int);
+void fn_80092600(Exploder*);
+void fn_801D5974(Model*, const char*, int);
+void fn_80204A04(Exploder*);
 void* memset(void*, int, unsigned);
-char* fn_80190DEC(char*, const char*);                      // strcpy
+char* fn_80190DEC(char*, const char*);                     // strcpy
 int fn_800875B8(char*);
-void fn_8008BA90(char*, char*);
-void fn_8008BBC0(char*, char*);
+void fn_8008BA90(char*, GP(void)*);
+void fn_8008BBC0(char*, GP(void)*);
 }
-// Character object: vptr at +0x30; slot 11 (+0x60) and slots 65/66/67 (+0x210/+0x218/+0x220) are the mode hooks.
-struct Chr {
-    char pad[0x30];
-    VS8(a) VS3(a2) virtual void Hook11(int);
-    VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) VS5(h)
-    virtual void Hook65(); virtual void Hook66(); virtual void Hook67();
-};
-#define STR(k) fn_801E1E58(cfg, k, k)
-#define BYTE(k) fn_801E1E04(cfg, k, k)
-#define FLT(k) fn_801E1E30(cfg, k, k)
-static inline int IsOn(int b) { return b == 1; }
-static inline int IsOnOrAll(int b) { return b == 1 || b == 0x7fffffff; }
+#define STR(k) fn_801E1E58(lbl_803D55F4, k, k)
+#define INT(k) fn_801E1E04(lbl_803D55F4, k, k)
+#define FLT(k) fn_801E1E30(lbl_803D55F4, k, k)
+#define SET_ON(m, k) { int v = INT(k); if (v == 1 || v == 0x7fffffff) m = 1; else m = 0; }
 
-// Character reset from its configuration (either the config tables when self[0x264] is set, or the built-in per-type defaults for the
-// types 0xba, 0xbb, 0x41, 0xd3, 0xd4, 0xd5): sets the behaviour flags, copies the six name strings and finishes with the mode setup.
-extern "C" int fn_80089A88(char* self) {
-    const char *nA = 0, *nB = 0, *nC = 0, *nD = 0, *nE = 0, *nF = 0;
-    fn_801CA53C(lbl_803D5340, self + 0x194, 0x20000);
-    int one = 1;
-    if (!fn_801E4564(self)) return 0;
-    F(unsigned, self, 0x128) = lbl_80407070;
-    F(unsigned, self, 0x10) = F(unsigned, self, 0x10) & ~lbl_80405BDC;
-    fn_801E3D78(self, 1);
-    F(const char*, self, 0x75c) = nF;
-    F(float, self, 0x790) = lbl_80355758[0];
-    F(unsigned, self, 0x10) = F(unsigned, self, 0x10) | lbl_80405C04;
-    F(int, self, 0x3f0) = 3;
-    F(int, self, 0x134) = lbl_80405C0C;
-    int known = 0;
-    if (F(int, self, 0x264) != 0) known = 1;
-    else {
-        int t = F(int, self, 0x1fc);
-        if (t == 0xba || t == 0xbb || t == 0x41 || t == 0xd3 || t == 0xd4 || t == 0xd5) known = 1;
-    }
-    if (!known) return 0;
-    const char* nameG = 0;
-    const char* nameH = 0;
-    if (F(int, self, 0x264) != 0) {
-        char* cfg = lbl_803D55F4;
-        F(int, self, 0x7b4) = 1;
-        fn_801E1DFC(cfg);
-        fn_801E1E00(cfg, lbl_80355404);
-        nA = STR(lbl_80355414);
-        nB = STR(lbl_80355420);
-        nC = STR(lbl_8035542C);
-        nD = STR(lbl_8035543C);
-        F(int, self, 0x760) = IsOn(BYTE(lbl_8035544C));
-        F(int, self, 0x764) = IsOn(BYTE(lbl_8035545C));
-        F(int, self, 0x744) = IsOn(BYTE(lbl_80355474));
-        const char* s = STR(lbl_80355488);
-        F(int, self, 0x6f8) = 0;
+// Setup of a breakable object, either from its "exploder_info" settings (custom) or with the built-in values of the
+// known kinds: behaviour flags, names of the base, pieces, emitters and sounds, then the list of its pieces.
+extern "C" int fn_80089A88(Exploder* o)
+{
+    char* base = 0;
+    char* baseFx = 0;
+    char* pieceFx = 0;
+    char* sound = 0;
+    char* respawnSound = 0;
+    char* respawnFx = 0;
+    fn_801CA53C(lbl_803D5340, o->handle, 0x20000);
+    if (!fn_801E4564(o)) return 0;
+    o->f128 = lbl_80407070;
+    o->flags &= ~lbl_80405BDC;
+    fn_801E3D78(o, 1);
+    o->f75c = 0;
+    o->f790 = 0.0f;
+    o->flags |= lbl_80405C04;
+    o->f134 = lbl_80405C0C;
+    o->f3f0 = 3;
+    if (!o->Known()) return 0;
+    if (o->custom) {
+        o->hits = 1;
+        fn_801E1DFC(lbl_803D55F4);
+        fn_801E1E00(lbl_803D55F4, "exploder_info");
+        sound = STR("sound_name");
+        base = STR("base_piece");
+        baseFx = STR("base_emitter");
+        pieceFx = STR("piece_emitter");
+        o->f760 = INT("Pieces_Collide") == 1;
+        o->f764 = INT("Pieces_Apply_Lighting") == 1;
+        o->f744 = INT("bUseAsPieceEffect") == 1;
+        char* s = STR("sub_type");
+        o->subType = 0;
         if (s) {
-            if (fn_80190C20(s, lbl_80355494) == 0) {
-                F(int, self, 0x6f8) = 1;
-                fn_80207D58(self, lbl_80351BB0, 1);
-                ((Chr*)self)->Hook65();
-            } else if (fn_80190C20(s, lbl_803554A4) == 0) {
-                F(int, self, 0x6f8) = 2;
-                fn_80207D58(self, lbl_803554B4, 1);
-                ((Chr*)self)->Hook65();
-            } else if (fn_80190C20(s, lbl_803554BC) == 0) {
-                F(int, self, 0x6f8) = 3;
-                fn_80207D58(self, lbl_803554B4, 1);
-                ((Chr*)self)->Hook66();
-            } else if (fn_80190C20(s, lbl_803554D0) == 0) {
-                F(int, self, 0x6f8) = 4;
-                fn_80207D58(self, lbl_803554B4, 1);
-                ((Chr*)self)->Hook66();
-            } else if (int k = fn_80190C20(s, lbl_803554E4) == 0 ? 5 : fn_80190C20(s, lbl_803554F8) == 0 ? 6 : 0) {
-                F(int, self, 0x6f8) = k;   // each name compared once, as in the original
-                fn_80207D58(self, lbl_803554B4, 1);
-                ((Chr*)self)->Hook67();
-            } else if (fn_80190C20(s, lbl_8035550C) == 0) {
-                F(int, self, 0x6f8) = 7;
-            } else if (fn_80190C20(s, lbl_80355528) == 0) {
-                F(int, self, 0x6f8) = 8;
+            if (fn_80190C20(s, "RR1 - Log Jam A") == 0) {
+                o->subType = 1;
+                fn_80207D58(o, "Slow", 1);
+                o->InitLogJam();
+            } else if (fn_80190C20(s, "RR1 - Log Jam B") == 0) {
+                o->subType = 2;
+                fn_80207D58(o, "Sand", 1);
+                o->InitLogJam();
+            } else if (fn_80190C20(s, "RR2 - Breakable A") == 0) {
+                o->subType = 3;
+                fn_80207D58(o, "Sand", 1);
+                o->InitRr2();
+            } else if (fn_80190C20(s, "RR2 - Breakable B") == 0) {
+                o->subType = 4;
+                fn_80207D58(o, "Sand", 1);
+                o->InitRr2();
+            } else if (fn_80190C20(s, "RR3 - Breakable A") == 0) {
+                o->subType = 5;
+                fn_80207D58(o, "Sand", 1);
+                o->InitRr3();
+            } else if (fn_80190C20(s, "RR3 - Breakable B") == 0) {
+                o->subType = 6;
+                fn_80207D58(o, "Sand", 1);
+                o->InitRr3();
+            } else if (fn_80190C20(s, "AnmlTmpl - Natural Bridge") == 0) {
+                o->subType = 7;
+            } else if (fn_80190C20(s, "RiftKill - Breakable") == 0) {
+                o->subType = 8;
             }
         }
-        F(int, self, 0x704) = IsOn(BYTE(lbl_80355540));
-        if (F(int, self, 0x704)) {
-            F(float, self, 0x788) = FLT(lbl_80355550);
-            F(float, self, 0x78c) = FLT(lbl_80355568);
+        o->f704 = INT("splash_damage") == 1;
+        if (o->f704) {
+            o->f788 = FLT("exploder_splash_radius");
+            o->f78c = FLT("exploder_splash_damage");
         }
-        F(int, self, 0x718) = IsOn(BYTE(lbl_80355580));
-        F(int, self, 0x708) = IsOnOrAll(BYTE(lbl_8035558C));
-        F(int, self, 0x70c) = IsOnOrAll(BYTE(lbl_80355598));
-        F(int, self, 0x710) = IsOnOrAll(BYTE(lbl_803555A8));
-        F(int, self, 0x714) = IsOnOrAll(BYTE(lbl_803555BC));
-        { int b = BYTE(lbl_803555C8); if (b == 1) F(int, self, 0x73c) = b; }
-        {
-            int b = BYTE(lbl_803555D8);
-            if (IsOnOrAll(b)) {
-                F(int, self, 0x740) = 1;
-                F(int, self, 0x750) = BYTE(lbl_803555E8);
-                int c = BYTE(lbl_803555FC);
-                F(int, self, 0x748) = c;
-                if (c == 0x7fffffff) F(int, self, 0x748) = 1;
-            } else {
-                F(int, self, 0x740) = 0;
-                F(int, self, 0x750) = -1;
-            }
+        o->f718 = INT("Emubreaks") == 1;
+        SET_ON(o->f708, "Rhinobreaks")
+        SET_ON(o->f70c, "Catapultbreaks")
+        SET_ON(o->f710, "CatapultStoneBreaks")
+        SET_ON(o->f714, "Boarbreaks")
+        if (INT("LandingBreaks") == 1) o->f73c = 1;
+        int special = INT("SpecialAttacks");
+        if (special == 1 || special == 0x7fffffff) {
+            o->f740 = 1;
+            o->f750 = INT("SpecialAttackType");
+            o->f748 = INT("hits_to_break");
+            if (o->f748 == 0x7fffffff) o->f748 = 1;
+        } else {
+            o->f740 = 0;
+            o->f750 = -1;
         }
-        if (BYTE(lbl_8035560C) == 1) fn_80092600(self);
-        F(int, self, 0x71c) = IsOn(BYTE(lbl_8035561C));
-        F(int, self, 0x720) = IsOn(BYTE(lbl_8035562C));
-        F(int, self, 0x728) = IsOn(BYTE(lbl_80355638));
-        if (F(int, self, 0x728)) F(int, self, 0x72c) = IsOn(BYTE(lbl_8035564C));
-        {
-            int b = BYTE(lbl_80355658);
-            F(int, self, 0x724) = IsOn(b);
-            if (IsOn(b)) {
-                int c = BYTE(lbl_803555FC);
-                F(int, self, 0x748) = c;
-                if ((unsigned)(c - 1) > 9) F(int, self, 0x748) = b;
-            }
+        if (INT("MovesInWorld") == 1) fn_80092600(o);
+        o->f71c = INT("Thronebreaks") == 1;
+        o->f720 = INT("Riftbreaks") == 1;
+        o->f728 = INT("ProjectileBreaks") == 1;
+        if (o->f728) o->f72c = INT("AcornBreaks") == 1;
+        o->f724 = INT("MeleeBreaks") == 1;
+        if (o->f724) {
+            o->f748 = INT("hits_to_break");
+            if (o->f748 < 1 || o->f748 > 10) o->f748 = 1;
         }
-        F(int, self, 0x738) = IsOn(BYTE(lbl_80355664));
-        {
-            int b = BYTE(lbl_80355674);
-            if (b == 0) {
-                F(int, self, 0x730) = b;
-            } else {
-                F(int, self, 0x734) = 1;
-                F(int, self, 0x730) = 1;
-                int c = BYTE(lbl_80355684);
-                if (c == 0) F(int, self, 0x734) = c;
-            }
+        o->f738 = INT("Avatarbreaks") == 1;
+        if (INT("ExploderBreaks") == 0) {
+            o->f730 = 0;
+        } else {
+            o->f730 = 1;
+            o->f734 = 1;
+            if (INT("TakGrenadeBreaks") == 0) o->f734 = 0;
         }
-        {
-            int b = BYTE(lbl_80355698);
-            F(int, self, 0x6fc) = IsOn(b);
-            if (IsOn(b)) {
-                F(int, self, 0x724) = b;
-                F(int, self, 0x7b4) = BYTE(lbl_803556A0);
-            } else if (F(int, self, 0x728) == 0) {
-                F(int, self, 0x7b4) = 1;
-            }
+        o->pinata = INT("Pinata") == 1;
+        if (o->pinata) {
+            o->f724 = 1;
+            o->hits = INT("pinata_number_of_hits");
+        } else if (!o->f728) {
+            o->hits = 1;
         }
-        {
-            int b = BYTE(lbl_803556B8);
-            F(int, self, 0x700) = IsOn(b);
-            if (IsOn(b)) {
-                F(int, self, 0x724) = b;
-                F(int, self, 0x7b4) = BYTE(lbl_803556C4);
-                fn_801D5974(F(char*, self, 0x80), lbl_803556D8, 0);
-                fn_80204A04(self);
-            } else if (F(int, self, 0x728) == 0) {
-                F(int, self, 0x7b4) = 1;
-            }
+        o->bush = INT("AlchemyBush") == 1;
+        if (o->bush) {
+            o->f724 = 1;
+            o->hits = INT("bush_number_of_hits");
+            fn_801D5974(o->model, "environ\\pickups\\AlchemyBush.adb", 0);
+            fn_80204A04(o);
+        } else if (!o->f728) {
+            o->hits = 1;
         }
-        {
-            float f = FLT(lbl_803556F8);
-            F(float, self, 0x794) = f;
-            if (OLt(f, lbl_8035575C[0]) || !OLe(f, lbl_80355760[0])) F(float, self, 0x794) = lbl_80355764[0];
+        o->f794 = FLT("piece_life_time");
+        if (o->f794 < 0.1f || o->f794 > 10.0f) o->f794 = 1.0f;
+        o->f754 = INT("spawn") == 1;
+        if (o->f754) {
+            char* type = STR("spawn_type");
+            int i;
+            for (i = 0; lbl_803A0558[i].id != -1 && fn_80190C20(lbl_803A0558[i].name, type); i++) {}
+            o->f758 = lbl_803A0558[i].id;
+            if (o->f758 == -1) o->f754 = 0;
         }
-        {
-            int b = BYTE(lbl_80355708);
-            F(int, self, 0x754) = IsOn(b);
-            if (IsOn(b)) {
-                const char* nm = STR(lbl_80355710);
-                int i = 0;
-                for (;; i++) {
-                    char* tb = lbl_803A0558 + i * 0x38;
-                    if (F(int, tb, 0x34) == -1) break;
-                    if (fn_80190C20(tb, nm) == 0) break;
-                }
-                int v = F(int, lbl_803A0558 + i * 0x38, 0x34);
-                F(int, self, 0x758) = v;
-                if (v == -1) F(int, self, 0x754) = 0;
-            }
-        }
-        F(int, self, 0x798) = IsOn(BYTE(lbl_8035571C));
-        if (F(int, self, 0x798)) {
-            F(float, self, 0x7a0) = FLT(lbl_80355724);
-            nF = STR(lbl_80355734);
-            nE = STR(lbl_80355744);
-            F(int, self, 0x7a8) = 0;
-            F(float, self, 0x7a4) = lbl_80355758[0];
-            F(int, self, 0x79c) = 0;
+        o->f798 = INT("respawn") == 1;
+        if (o->f798) {
+            o->f7a0 = FLT("fRespawnTime");
+            respawnFx = STR("respawn_partfx");
+            respawnSound = STR("respawn_sound_name");
+            o->f7a4 = 0.0f;
+            o->f79c = 0;
+            o->f7a8 = 0;
         }
     } else {
-        int t = F(int, self, 0x1fc);
-        float v788 = lbl_80355768[0], v78c = lbl_8035576C[0];
-        switch (t) {
-        case 0xba: {
-            nB = lbl_803A0718;
-            nC = lbl_803A0724;
-            if (F(int, F(char*, lbl_80404F64, 0x3a0), 4) == 6) nC = lbl_803A0740;
-            nA = lbl_803A0730;
-            F(float, self, 0x788) = v788; F(float, self, 0x78c) = v78c;
-            F(int, self, 0x710) = 1;
-            nD = lbl_80405008;
-            F(int, self, 0x704) = 1; F(int, self, 0x724) = 1; F(int, self, 0x71c) = 1; F(int, self, 0x728) = 1;
-            F(int, self, 0x708) = 1; F(int, self, 0x714) = 1; F(int, self, 0x760) = 1; F(int, self, 0x764) = 1;
-            F(int, self, 0x730) = 1; F(int, self, 0x734) = 1; F(int, self, 0x720) = 1; F(int, self, 0x73c) = 1;
-            F(int, self, 0x740) = 1; F(int, self, 0x70c) = 1;
-            fn_80092600(self);
+        switch (o->kind) {
+        case 0xba:
+            base = lbl_803A0718;
+            baseFx = lbl_803A0724;
+            if (lbl_80404F64->world->level == 6) baseFx = lbl_803A0740;
+            sound = lbl_803A0730;
+            pieceFx = lbl_80405008;
+            o->f788 = 5.0f;
+            o->f78c = 0.2f;
+            o->f704 = 1;
+            o->f724 = 1;
+            o->f71c = 1;
+            o->f728 = 1;
+            o->f708 = 1;
+            o->f714 = 1;
+            o->f760 = 1;
+            o->f764 = 1;
+            o->f730 = 1;
+            o->f734 = 1;
+            o->f720 = 1;
+            o->f73c = 1;
+            o->f740 = 1;
+            o->f70c = 1;
+            o->f710 = 1;
+            fn_80092600(o);
             break;
-        }
-        case 0xbb: {
-            nB = lbl_803A0750;
-            nC = lbl_803A075C;
-            nA = lbl_803A0768;
-            F(float, self, 0x788) = v788; F(float, self, 0x78c) = v78c;
-            F(int, self, 0x73c) = 0;
-            nD = lbl_80405014;
-            F(int, self, 0x710) = 1; F(int, self, 0x704) = 1; F(int, self, 0x724) = 1; F(int, self, 0x71c) = 1;
-            F(int, self, 0x728) = 1; F(int, self, 0x708) = 1; F(int, self, 0x714) = 1; F(int, self, 0x760) = 1;
-            F(int, self, 0x764) = 1; F(int, self, 0x730) = 1; F(int, self, 0x734) = 1; F(int, self, 0x720) = 0;
-            F(int, self, 0x740) = 1; F(int, self, 0x70c) = 1;
-            fn_80092600(self);
+        case 0xbb:
+            base = lbl_803A0750;
+            baseFx = lbl_803A075C;
+            sound = lbl_803A0768;
+            pieceFx = lbl_80405014;
+            o->f788 = 5.0f;
+            o->f78c = 0.2f;
+            o->f704 = 1;
+            o->f724 = 1;
+            o->f71c = 1;
+            o->f728 = 1;
+            o->f708 = 1;
+            o->f714 = 1;
+            o->f760 = 1;
+            o->f764 = 1;
+            o->f730 = 1;
+            o->f734 = 1;
+            o->f720 = 0;
+            o->f73c = 0;
+            o->f740 = 1;
+            o->f70c = 1;
+            o->f710 = 1;
+            fn_80092600(o);
             break;
-        }
-        case 0x41: {
-            F(int, self, 0x500) = 0;
-            char* o = F(char*, self, 0x80);
-            F(unsigned, o, 0x104) = F(unsigned, o, 0x104) & 0xefffffff;
-            F(float, self, 0x534) = lbl_80355758[0];
-            fn_80092600(self);
+        case 0x41:
+            o->f500 = 0;
+            o->model->flags &= ~0x10000000;
+            o->f534 = 0.0f;
+            fn_80092600(o);
             break;
-        }
         case 0xd3:
-        case 0xd4: {
-            float f794 = t == 0xd3 ? lbl_80355770[0] : lbl_80355774[0];
-            nB = 0;
-            nC = t == 0xd3 ? lbl_803A0778 : lbl_803A0790;
-            F(float, self, 0x788) = v788;
-            F(float, self, 0x78c) = v78c;
-            nD = t == 0xd3 ? lbl_80405020 : lbl_80405030;
-            F(float, self, 0x794) = f794;
-            nA = t == 0xd3 ? lbl_80405024 : lbl_80405034;
-            F(int, self, 0x710) = 1; F(int, self, 0x704) = 0; F(int, self, 0x724) = 1; F(int, self, 0x71c) = 1;
-            F(int, self, 0x728) = 1; F(int, self, 0x708) = 1; F(int, self, 0x714) = 1; F(int, self, 0x760) = 1;
-            F(int, self, 0x764) = 1; F(int, self, 0x730) = 1; F(int, self, 0x734) = 1; F(int, self, 0x720) = 1;
-            F(int, self, 0x73c) = 1; F(int, self, 0x740) = 1; F(int, self, 0x748) = 0;
-            F(int, self, 0x70c) = 1;
-            ((Chr*)self)->Hook11(1);
+            base = 0;
+            baseFx = lbl_803A0778;
+            pieceFx = lbl_80405020;
+            sound = lbl_80405024;
+            o->f788 = 5.0f;
+            o->f78c = 0.2f;
+            o->f794 = 8.5f;
+            o->f704 = 0;
+            o->f724 = 1;
+            o->f71c = 1;
+            o->f728 = 1;
+            o->f708 = 1;
+            o->f714 = 1;
+            o->f760 = 1;
+            o->f764 = 1;
+            o->f730 = 1;
+            o->f734 = 1;
+            o->f720 = 1;
+            o->f73c = 1;
+            o->f740 = 1;
+            o->f748 = 0;
+            o->f70c = 1;
+            o->f710 = 1;
+            o->Hide(1);
             break;
-        }
-        case 0xd5: {
-            nC = lbl_803A07A0;
-            F(float, self, 0x788) = v788;
-            F(float, self, 0x78c) = v78c;
-            F(int, self, 0x748) = 0;
-            nB = lbl_80405040;
-            F(float, self, 0x794) = lbl_80355774[0];
-            nD = lbl_80405048;
-            F(int, self, 0x710) = 1;
-            nA = lbl_8040504C;
-            F(int, self, 0x704) = 0; F(int, self, 0x724) = 1; F(int, self, 0x71c) = 1; F(int, self, 0x728) = 1;
-            F(int, self, 0x708) = 1; F(int, self, 0x714) = 1; F(int, self, 0x760) = 1; F(int, self, 0x764) = 1;
-            F(int, self, 0x730) = 1; F(int, self, 0x734) = 1; F(int, self, 0x720) = 1; F(int, self, 0x73c) = 1;
-            F(int, self, 0x740) = 1;
-            F(int, self, 0x70c) = 1;
-            ((Chr*)self)->Hook11(1);
+        case 0xd4:
+            base = 0;
+            baseFx = lbl_803A0790;
+            pieceFx = lbl_80405030;
+            sound = lbl_80405034;
+            o->f788 = 5.0f;
+            o->f78c = 0.2f;
+            o->f794 = 2.5f;
+            o->f704 = 0;
+            o->f724 = 1;
+            o->f71c = 1;
+            o->f728 = 1;
+            o->f708 = 1;
+            o->f714 = 1;
+            o->f760 = 1;
+            o->f764 = 1;
+            o->f730 = 1;
+            o->f734 = 1;
+            o->f720 = 1;
+            o->f73c = 1;
+            o->f740 = 1;
+            o->f748 = 0;
+            o->f70c = 1;
+            o->f710 = 1;
+            o->Hide(1);
             break;
-        }
+        case 0xd5:
+            base = lbl_80405040;
+            baseFx = lbl_803A07A0;
+            pieceFx = lbl_80405048;
+            sound = lbl_8040504C;
+            o->f788 = 5.0f;
+            o->f78c = 0.2f;
+            o->f704 = 0;
+            o->f724 = 1;
+            o->f71c = 1;
+            o->f728 = 1;
+            o->f708 = 1;
+            o->f714 = 1;
+            o->f760 = 1;
+            o->f764 = 1;
+            o->f730 = 1;
+            o->f734 = 1;
+            o->f720 = 1;
+            o->f73c = 1;
+            o->f740 = 1;
+            o->f748 = 0;
+            o->f794 = 2.5f;
+            o->f70c = 1;
+            o->f710 = 1;
+            o->Hide(1);
+            break;
         default:
             return 0;
         }
     }
-    char* bA = self + 0x5cc; char* bB = self + 0x5fe; char* bC = self + 0x630;
-    char* bD = self + 0x662; char* bE = self + 0x694; char* bF = self + 0x6c6;
-    memset(bA, 0, 0x32); memset(bB, 0, 0x32); memset(bC, 0, 0x32);
-    memset(bD, 0, 0x32); memset(bE, 0, 0x32); memset(bF, 0, 0x32);
-    if (nB) fn_80190DEC(bA, nB);
-    if (nA) fn_80190DEC(bD, nA);
-    if (nC) fn_80190DEC(bB, nC);
-    if (nD) fn_80190DEC(bC, nD);
-    if (nF) fn_80190DEC(bF, nF);
-    if (nE) fn_80190DEC(bE, nE);
-    if (fn_800875B8(self + 0x1b8) != 0xc3) fn_8008BA90(bA, self + 0x7ac);
-    else fn_8008BBC0(bA, self + 0x7ac);
-    if (F(int, self, 0x740) == 0 && F(int, self, 0x724) == 0 && F(int, self, 0x728) == 0 && F(int, self, 0x730) == 0 && F(int, self, 0x710) == 0)
-        F(unsigned, self, 0x10) = F(unsigned, self, 0x10) | 0x400;
+    memset(o->baseName, 0, sizeof(o->baseName));
+    memset(o->baseEmitter, 0, sizeof(o->baseEmitter));
+    memset(o->pieceEmitter, 0, sizeof(o->pieceEmitter));
+    memset(o->soundName, 0, sizeof(o->soundName));
+    memset(o->respawnSoundName, 0, sizeof(o->respawnSoundName));
+    memset(o->partfxName, 0, sizeof(o->partfxName));
+    if (base) fn_80190DEC(o->baseName, base);
+    if (sound) fn_80190DEC(o->soundName, sound);
+    if (baseFx) fn_80190DEC(o->baseEmitter, baseFx);
+    if (pieceFx) fn_80190DEC(o->pieceEmitter, pieceFx);
+    if (respawnFx) fn_80190DEC(o->partfxName, respawnFx);
+    if (respawnSound) fn_80190DEC(o->respawnSoundName, respawnSound);
+    if (fn_800875B8(o->name) != 0xc3) fn_8008BA90(o->baseName, &o->pieces);
+    else fn_8008BBC0(o->baseName, &o->pieces);
+    if (!o->f740 && !o->f724 && !o->f728 && !o->f730 && !o->f710) o->flags.v |= 0x400;
     return 1;
 }
