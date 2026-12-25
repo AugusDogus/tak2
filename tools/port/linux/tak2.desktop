@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Tak 2: The Staff of Dreams
+Comment=Native port of the GameCube game
+Exec="@APP@/tak2"
+Icon=@ICON@
+Terminal=false
+Categories=Game;ActionGame;
+StartupWMClass=tak2

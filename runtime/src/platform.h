@@ -36,6 +36,13 @@ inline void release_guest(void* p, size_t n) { munmap(p, n); }
 inline void set_env(const char* k, const char* v) { setenv(k, v, 1); }
 inline FILE* pipe_open(const char* cmd, const char* mode) { return popen(cmd, mode); }
 inline void pipe_close(FILE* f) { pclose(f); }
+#ifdef __linux__
+// the player's folder for the app's files of one kind (XDG base directories): var "XDG_DATA_HOME" with fallback ".local/share", and so on; "" without a home
+inline std::string xdg_dir(const char* var, const char* fallback) {
+    if (const char* x = getenv(var)) if (*x == '/') return std::string(x) + "/tak2";
+    const char* home = getenv("HOME"); return home && *home ? std::string(home) + "/" + fallback + "/tak2" : "";
+}
+#endif
 inline void make_dirs(const std::string& path) { std::string cur; for (size_t i = 0; i <= path.size(); i++) { if (i == path.size() || path[i] == '/') { if (!cur.empty()) mkdir(cur.c_str(), 0755); } if (i < path.size()) cur += path[i]; } }
 }
 #endif

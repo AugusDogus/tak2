@@ -60,9 +60,10 @@ def main():
     with open(dp, 'wb') as g:
         g.write(dol)
     link = os.path.join(out, 'game.iso')
-    if os.path.lexists(link):
-        os.remove(link)
-    os.symlink(iso, link)
+    if os.path.realpath(link) != os.path.realpath(iso):   # the image itself may lie there
+        if os.path.lexists(link):
+            os.remove(link)
+        os.symlink(iso, link)
     print('disc OK: %s (G2FE78), main.dol SHA-1 %s' % (os.path.basename(iso), sha))
     print('wrote %s and %s -> %s' % (dp, link, iso))
 

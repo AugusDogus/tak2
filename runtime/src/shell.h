@@ -2,6 +2,7 @@
 // guest-memory typedefs, so everything that touches Aurora lives in shell_aurora.cpp behind this interface.
 #pragma once
 #include <cstddef>
+#include <functional>
 #include <string>
 #include <vector>
 union SDL_Event;   // pause-menu input (shell_aurora.cpp)
@@ -20,6 +21,10 @@ void preset_look(const LookSettings& s); const LookSettings& look_settings(); vo
 bool menu_open(); bool menu_event(const SDL_Event& ev); void menu_toggle_from_pad(); void draw_menu(); void set_menu_state_dir(const std::string& dir);
 bool menu_pad_hold(); void menu_pad_release();   // Game menu: per-pixel <-> original lighting (enhanced picture)
 void preset_quality(int msaa, int aniso);   // before init: multisampling (1,2,4,8) and forced anisotropic filtering (0/1 = game's setting, 2..16)   // initial window size, before init (default 960x720)
+void preset_fullscreen(bool on);   // before init: start in full screen
+void error_box(const std::string& text);   // a message window for a player who has no terminal (works without init)
+// called on the main thread when the player changes a setting in the pause menu or with a key: the key and value of settings.h
+void on_setting(std::function<void(const std::string& key, const std::string& value)> fn);
 bool init(int argc, char** argv, const char* title);   // opens the window (must be called on the main thread)
 bool pump();                                          // process window events; false once the user asked to quit
 unsigned double_presents();   // frames presented twice (should be 0)

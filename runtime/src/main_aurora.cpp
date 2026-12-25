@@ -19,6 +19,7 @@
 #include "verify.h"
 #endif
 #include "shell.h"
+#include "settings.h"
 #include <atomic>
 #include "platform.h"
 #include <algorithm>
@@ -90,6 +91,13 @@ static void print_ov_ring(FILE* f) { unsigned n = g_ov_ringn; fprintf(f, "[ovrin
 static std::function<int(int)> g_sched;   // TAK2_ANCHOR schedule shift (frame -> effective frame)
 int main(int argc, char** argv) {
     install_crash_backtrace();
+    static Settings settings;   // --config FILE: its options come first, those of the command line win
+    std::vector<std::string> argv_all(argv, argv + 1);
+    for (int i = 1; i + 1 < argc; i++) if (std::string(argv[i]) == "--config") { settings.open(argv[i + 1]); for (auto& o : settings.options()) argv_all.push_back(o); break; }
+    argv_all.insert(argv_all.end(), argv + 1, argv + argc);
+    std::vector<char*> argv_ptr; for (auto& a : argv_all) argv_ptr.push_back(a.data()); argv_ptr.push_back(nullptr);
+    argc = (int)argv_all.size(); argv = argv_ptr.data();
+    std::string new_disc; int win_w = 0, win_h = 0;
     std::vector<std::pair<int, std::string>> key_at, key_after;
     bool light_pp = false, light_spec = false, wide_proj_only = false;   // --fps60 (shell::fps60): 60 fps by interpolation (interp.h), enhanced picture only
     std::string look_spec;   // --look "ssao=0.6,bloom=0.4,grade=vivid:0.7,sharpen=0.3" (enhanced Look post-process; strengths 0..1, absent = off)
@@ -97,6 +105,10 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
         if (a == "--dol" && i + 1 < argc) dolp = argv[++i]; else if (a == "--env" && i + 1 < argc) envd = argv[++i]; else if (a == "--iso" && i + 1 < argc) isop = argv[++i];
+        else if (a == "--config" && i + 1 < argc) i++;   // read above
+        else if (a == "--disc" && i + 1 < argc) isop = new_disc = argv[++i];   // --iso, and the settings file remembers it
+        else if (a == "--window-size" && i + 1 < argc) sscanf(argv[++i], "%dx%d", &win_w, &win_h);
+        else if (a == "--fullscreen") shell::preset_fullscreen(true);
         else if (a == "--record" && i + 1 < argc) rec_path = argv[++i]; else if (a == "--replay" && i + 1 < argc) replay_path = argv[++i]; else if (a == "--hash-every" && i + 1 < argc) hash_every = atoi(argv[++i]); else if (a == "--hash-from" && i + 1 < argc) hash_from = atoi(argv[++i]);
         else if (a == "--save-state" && i + 1 < argc) { std::string v = argv[++i]; size_t c = v.rfind(':'); if (c == std::string::npos) { fprintf(stderr, "--save-state FILE:FRAME\n"); return 2; } save_state_path = v.substr(0, c); save_state_frame = atoi(v.c_str() + c + 1); } else if (a == "--load-state" && i + 1 < argc) load_state_path = argv[++i];
         else if (a == "--lighting" && i + 1 < argc) light_pp = std::string(argv[++i]) == "pixel"; else if (a == "--look" && i + 1 < argc) look_spec = argv[++i]; else if (a == "--fps60") shell::set_fps60(true); else if (a == "--wide-projection-only") wide_proj_only = true; else if (a == "--specular") light_spec = true; else if (a == "--wide-effects") wide_effects = true; else if (a == "--no-wide-effects") wide_effects = false; else if (a == "--fps") show_fps = true; else if (a == "--dump-textures") { dump_tex_dir = (i + 1 < argc && argv[i + 1][0] != '-') ? argv[++i] : "textures/dump"; } else if (a == "--textures" && i + 1 < argc) repl_tex_dir = argv[++i]; else if (a == "--aspect" && i + 1 < argc) { std::string v = argv[++i]; int an = 0, ad = 0; if (sscanf(v.c_str(), "%d:%d", &an, &ad) == 2 && ad > 0 && an > ad * 4 / 3) aspect_w = 480 * an / ad; else if (v != "4:3") fprintf(stderr, "--aspect: use 4:3 (default) or a wider ratio such as 16:9, 16:10, 21:9\n"); } else if (a == "--scale" && i + 1 < argc) scale_n = (float)atof(argv[++i]); else if (a == "--msaa" && i + 1 < argc) msaa_n = atoi(argv[++i]); else if (a == "--aniso" && i + 1 < argc) aniso_n = atoi(argv[++i]);
@@ -120,6 +132,8 @@ int main(int argc, char** argv) {
     if (card_dir == "tak2_saves") { const char* home = getenv("HOME"); if (home && *home) {   // default: a per-user folder that survives rebuilding or moving the launcher (--card-dir overrides)
 #ifdef __APPLE__
             card_dir = std::string(home) + (std::string("/Library/Application Support/Tak2/card") + TAK2_FOLDER_TAG + (overrides ? "-experimental" : ""));   // --overrides never writes the player's real card (a save written with overrides ON was corrupt, 2026-10-06)
+#elif defined(__linux__)
+            card_dir = platform::xdg_dir("XDG_DATA_HOME", ".local/share") + (std::string("/card") + TAK2_FOLDER_TAG + (overrides ? "-experimental" : ""));
 #else
             card_dir = std::string(home) + (std::string("/.local/share/tak2/card") + TAK2_FOLDER_TAG + (overrides ? "-experimental" : ""));
 #endif
@@ -128,6 +142,14 @@ int main(int argc, char** argv) {
     if (dolp.empty() || envd.empty() || isop.empty()) { fprintf(stderr, "usage: tak2 --dol main.dol --env DIR --iso disc.iso [--headless] [--frames N] [--seconds S] [--overrides] [--steps N] [--screen-log] [--native-gx] [--gx-log] [--press FRAME:BUTTONS[:HOLD]] [--fmv] [--window (visible window; default is a hidden offscreen one)] [--fast (do not pace to 59.94 Hz, for automated runs)] [--screenshot PATTERN (printf-style, frame number) --shot-frames F1,F2,...]\n"); return 2; }
 
     if (!visible) { platform::set_env("AURORA_HIDDEN", "1"); install_crash_backtrace(); }
+    if (std::string why = Disc::problem(isop, dolp); !why.empty()) {
+        if (settings.active()) why += " Start the game once with \"tak2 --disc PATH/TO/Tak2.iso\" to tell it where the image is.";
+        fprintf(stderr, "tak2: %s\n", why.c_str()); shell::error_box(why); return 1;
+    }
+    if (settings.active()) {
+        if (!new_disc.empty()) { settings.set("disc", std::filesystem::absolute(new_disc).string()); settings.save_if_changed(); }
+        shell::on_setting([](const std::string& k, const std::string& v) { settings.set(k, v); settings.save_if_changed(); });
+    }
     if (msaa_n <= 0) msaa_n = visible ? 4 : 1;       // windowed default: 4x MSAA + 16x anisotropic (offscreen test runs keep 1 / the game's setting so shots stay comparable)
     if (aniso_n < 0) aniso_n = visible ? 16 : 0;
     if (!headless) shell::preset_quality(msaa_n, aniso_n);
@@ -138,7 +160,8 @@ int main(int argc, char** argv) {
                 else { float f = (float)atof(val.c_str()); if (k == "ssao") ls.ssao = f; else if (k == "bloom") ls.bloom = f; else if (k == "sharpen") ls.sharpen = f; } }
             q = e + 1; }
         shell::preset_look(ls); fprintf(stderr, "[look] ssao %.2f bloom %.2f grade %s %.2f sharpen %.2f\n", ls.ssao, ls.bloom, ls.grade_mode == 1 ? "vivid" : ls.grade_mode == 2 ? "warm" : "natural", ls.grade, ls.sharpen); }   // --lighting pixel [--specular]: enhanced per-pixel lighting (default: the original per-vertex lighting)
-    if (!headless && (aspect_w > 640 || getenv("TAK2_WINDOW_SIZE"))) shell::preset_window(getenv("TAK2_WINDOW_SIZE") ? atoi(getenv("TAK2_WINDOW_SIZE")) : 720 * aspect_w / 480, getenv("TAK2_WINDOW_SIZE") && strchr(getenv("TAK2_WINDOW_SIZE"), 'x') ? atoi(strchr(getenv("TAK2_WINDOW_SIZE"), 'x') + 1) : 720);
+    if (!headless && win_h > 0 && !getenv("TAK2_WINDOW_SIZE")) shell::preset_window(aspect_w > 640 ? win_h * aspect_w / 480 : win_w, win_h);
+    else if (!headless && (aspect_w > 640 || getenv("TAK2_WINDOW_SIZE"))) shell::preset_window(getenv("TAK2_WINDOW_SIZE") ? atoi(getenv("TAK2_WINDOW_SIZE")) : 720 * aspect_w / 480, getenv("TAK2_WINDOW_SIZE") && strchr(getenv("TAK2_WINDOW_SIZE"), 'x') ? atoi(strchr(getenv("TAK2_WINDOW_SIZE"), 'x') + 1) : 720);
     if (!headless && !shell::init(argc, argv, "Tak 2")) { fprintf(stderr, "window init failed\n"); return 1; }
 #ifdef TAK2_MOBILE
     touch = true;
@@ -269,13 +292,15 @@ int main(int argc, char** argv) {
                 if (nm.find('.') == std::string::npos && !nm.empty()) full = std::string("data_gcn/fmv/") + (char)tolower(nm[0]) + "/" + nm + ".bik";   // the game's own naming (see the DVD log: data_gcn/fmv/t/thq.bik)
                 int ent = g.disc.entry(full);
                 if (ent < 0) { fprintf(stderr, "movie %s: not on the disc\n", nm.c_str()); continue; }
-                std::string dir = "/tmp/tak2_fmv/"; system("mkdir -p /tmp/tak2_fmv");
+                static const std::string dir = "/tmp/tak2_fmv-" + std::to_string(getpid()) + "/"; platform::make_dirs(dir);   // its own folder: two running games do not share it
                 std::string out = dir + full.substr(full.find_last_of("/\\") + 1);
-                { FILE* f = fopen(out.c_str(), "wb"); auto data = g.disc.read(ent, 0, g.disc.ents()[ent].b); fwrite(data.data(), 1, data.size(), f); fclose(f); }
+                { FILE* f = fopen(out.c_str(), "wb"); if (!f) { fprintf(stderr, "[movie] cannot write %s; the movie is skipped\n", out.c_str()); continue; }
+                  auto data = g.disc.read(ent, 0, g.disc.ents()[ent].b); fwrite(data.data(), 1, data.size(), f); fclose(f); }
                 std::unique_lock<std::mutex> lk(g_movie_m);
                 shell::audio_hold(true);   // before this thread blocks: otherwise the ring drains while the renderer thread is still getting to the movie (a counted underrun)
                 movie_req = out; movie_pending = true; g_movie_cv.notify_all();
                 g_movie_cv.wait(lk, [&] { return !movie_pending; }); g.os.audio_resync();
+                { std::error_code ec; std::filesystem::remove(out, ec); std::filesystem::remove(dir, ec); }
                 lk.unlock(); g.gx.resync(); lk.lock();   // the player drew through the renderer directly: re-establish the game's GX state
             }
             movie_names.clear();
@@ -339,6 +364,8 @@ int main(int argc, char** argv) {
     std::string state_dir; { const char* sd = getenv("TAK2_STATE_DIR"); const char* home = getenv("HOME"); if (sd && *sd) state_dir = sd; else if (home && *home) {
 #ifdef __APPLE__
             state_dir = std::string(home) + (std::string("/Library/Application Support/Tak2/states") + TAK2_FOLDER_TAG + (overrides ? "-experimental" : ""));   // same for save states
+#elif defined(__linux__)
+            state_dir = platform::xdg_dir("XDG_DATA_HOME", ".local/share") + (std::string("/states") + TAK2_FOLDER_TAG + (overrides ? "-experimental" : ""));
 #else
             state_dir = std::string(home) + (std::string("/.local/share/tak2/states") + TAK2_FOLDER_TAG + (overrides ? "-experimental" : ""));
 #endif
@@ -777,5 +804,8 @@ int main(int argc, char** argv) {
     if (getenv("TAK2_HLECOUNTS")) { for (auto& kv : g.os.hle_counts) fprintf(stderr, "hle %08X %-28s %llu\n", kv.first, kv.second.first.c_str(), (unsigned long long)kv.second.second); }
     if (getenv("TAK2_DVDLOG")) { auto& d = g.os.dvdlog(); fprintf(stderr, "dvd log (%zu entries, last 60):\n", d.size()); for (size_t i = d.size() > 60 ? d.size() - 60 : 0; i < d.size(); i++) fprintf(stderr, "  %s %s %d %X\n", d[i].kind.c_str(), d[i].name.c_str(), d[i].a, d[i].b); }
     if (!g.os.console.empty()) fprintf(stderr, "guest console:\n%s", g.os.console.c_str());
-    return status.rfind("HALT", 0) == 0 ? 1 : 0;
+    if (status.rfind("HALT", 0) == 0) {
+        const char* log = getenv("TAK2_LOG_FILE"); std::string t = "The game stopped because of an error: " + status + ". What was saved to the memory card or a save state is kept." + (log ? std::string(" Details: ") + log : "");
+        fprintf(stderr, "tak2: %s\n", t.c_str()); if (visible) shell::error_box(t); return 1; }
+    return 0;
 }

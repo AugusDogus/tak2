@@ -6,6 +6,18 @@ Disc::~Disc() { if (f_) fclose(f_); }
 
 static u32 be32(const u8* p) { return (u32)p[0] << 24 | (u32)p[1] << 16 | (u32)p[2] << 8 | p[3]; }
 
+std::string Disc::problem(const std::string& path, const std::string& dol) {
+    struct File { FILE* f; explicit File(const std::string& p) : f(fopen(p.c_str(), "rb")) {} ~File() { if (f) fclose(f); } };
+    File img(path); if (!img.f) return "The disc image " + path + " is not there or cannot be read.";
+    u8 h[0x440]; if (fread(h, 1, sizeof h, img.f) != sizeof h || be32(h + 0x1C) != 0xC2339F3Du) return path + " is not a GameCube disc image (.rvz, .ciso and .gcz files have to be converted to .iso first, for example with Dolphin).";
+    if (std::string((const char*)h, 6) != "G2FE78") return path + " is another disc (" + std::string((const char*)h, 6) + "). The game needs Tak 2: The Staff of Dreams, USA (G2FE78).";
+    File d(dol); if (!d.f) return "The file " + dol + " is missing. Build the app again.";
+    std::vector<u8> a(1 << 16), b(1 << 16); fseeko(img.f, be32(h + 0x420), SEEK_SET);
+    for (size_t n; (n = fread(a.data(), 1, a.size(), d.f)) > 0;)
+        if (fread(b.data(), 1, n, img.f) != n || !std::equal(a.begin(), a.begin() + (long)n, b.begin())) return path + " is damaged, or a revision of the game that this app was not built from.";
+    return "";
+}
+
 bool Disc::open(const std::string& path) {
     f_ = fopen(path.c_str(), "rb");
     if (!f_) return false;

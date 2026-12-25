@@ -4,6 +4,7 @@
 #include "platform.h"
 #include <aurora/aurora.h>
 #include <aurora/event.h>
+#include <aurora/gfx.h>
 #include <aurora/imgui.h>
 #include <dolphin/gx.h>
 #include <dolphin/pad.h>
@@ -16,6 +17,7 @@
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_audio.h>
 #include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_messagebox.h>
 #include <cmath>
 #include <SDL3/SDL_audio.h>
 #include <SDL3/SDL_timer.h>
@@ -32,11 +34,23 @@
 #include <cstdlib>
 
 namespace {
+#ifdef __APPLE__
+const char* const kPictureKeys = "F9 / Cmd+G"; const char* const kQuitLabel = "Quit to Launcher";
+#else
+const char* const kPictureKeys = "F9 / Ctrl+G"; const char* const kQuitLabel = "Quit";
+#endif
+bool g_starting = false;   // inside shell::init: a fatal error means that no window could be opened
 void log_cb(AuroraLogLevel level, const char* module, const char* message, unsigned int) {
     static const char* names[] = {"DEBUG", "INFO", "WARNING", "ERROR", "FATAL"};
     // the game probes its save files (Tak2a/b/c.sav) on every card scan; a missing one is the normal "no save yet" answer, not an error
     if (level == LOG_ERROR && module && strcmp(module, "aurora::card") == 0 && message && strncmp(message, "Failed to open file", 18) == 0) level = LOG_INFO;
     fprintf(level >= LOG_ERROR ? stderr : stdout, "[%s: %s;%s]\n", names[level], module, message);
+#ifndef __APPLE__
+    if (level == LOG_FATAL && g_starting) {
+        ::shell::error_box(std::string("Tak 2 cannot start: ") + message + "\nIt needs a graphics card with a Vulkan driver.");
+        fflush(stdout); _Exit(1);
+    }
+#endif
     if (level == LOG_FATAL) { fflush(stdout); abort(); }
 }
 bool g_paused = false, g_quit = false;
@@ -116,6 +130,7 @@ void key_event(const SDL_Event& ev) {
     case SDL_SCANCODE_S: if (cmd) g_state_req = 1; note_req(1); break;
     case SDL_SCANCODE_L: if (cmd) g_state_req = 2; note_req(2); break;
     case SDL_SCANCODE_F9: ::shell::toggle_picture(); break;
+    case SDL_SCANCODE_F11: ::shell::toggle_fullscreen(); break;
     case SDL_SCANCODE_G: if (cmd) ::shell::toggle_picture(); break;
     case SDL_SCANCODE_LEFTBRACKET: if (cmd) slot_step(-1); break;
     case SDL_SCANCODE_RIGHTBRACKET: if (cmd) slot_step(1); break;
@@ -139,7 +154,7 @@ void inject_key(const std::string& name) {
     if (k.rfind("SHOT_", 0) == 0) { const char* d = getenv("TAK2_WINDOW_SHOTS"); if (d) { aurora_request_screenshot((std::string("window:") + d + "/" + k.substr(5) + ".png").c_str()); fprintf(stderr, "[statekey] window shot %s\n", k.c_str()); } return; }   // test: capture the window (game + overlays)
     if (k.rfind("CMD_", 0) == 0) { mod = SDL_KMOD_GUI; k = k.substr(4); }
     if (k == "F5") sc = SDL_SCANCODE_F5; else if (k == "F6") sc = SDL_SCANCODE_F6; else if (k == "F7") sc = SDL_SCANCODE_F7; else if (k == "F8") sc = SDL_SCANCODE_F8;
-    else if (k == "S") sc = SDL_SCANCODE_S; else if (k == "L") sc = SDL_SCANCODE_L; else if (k == "G") sc = SDL_SCANCODE_G; else if (k == "F9") sc = SDL_SCANCODE_F9; else if (k == "ESC") sc = SDL_SCANCODE_ESCAPE; else if (k == "UP") sc = SDL_SCANCODE_UP; else if (k == "DOWN") sc = SDL_SCANCODE_DOWN; else if (k == "ENTER") sc = SDL_SCANCODE_RETURN; else if (k.size() == 1 && k[0] >= '1' && k[0] <= '8') sc = (SDL_Scancode)(SDL_SCANCODE_1 + (k[0] - '1'));
+    else if (k == "S") sc = SDL_SCANCODE_S; else if (k == "L") sc = SDL_SCANCODE_L; else if (k == "G") sc = SDL_SCANCODE_G; else if (k == "F9") sc = SDL_SCANCODE_F9; else if (k == "F11") sc = SDL_SCANCODE_F11; else if (k == "ESC") sc = SDL_SCANCODE_ESCAPE; else if (k == "UP") sc = SDL_SCANCODE_UP; else if (k == "DOWN") sc = SDL_SCANCODE_DOWN; else if (k == "ENTER") sc = SDL_SCANCODE_RETURN; else if (k.size() == 1 && k[0] >= '1' && k[0] <= '8') sc = (SDL_Scancode)(SDL_SCANCODE_1 + (k[0] - '1'));
     if (sc == SDL_SCANCODE_UNKNOWN) { fprintf(stderr, "[statekey] unknown key %s\n", name.c_str()); return; }
     for (int down = 1; down >= 0; down--) { SDL_Event ev{}; ev.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP; ev.key.scancode = sc; ev.key.mod = mod; ev.key.down = down; ev.key.repeat = false; SDL_PushEvent(&ev); }
     fprintf(stderr, "[statekey] injected %s t=%.0f ms\n", name.c_str(), ms_since_start());
@@ -150,6 +165,11 @@ int take_state_request(int* slot) { int r = g_state_req.exchange(0); if (slot) *
 void set_hud_timed(const std::string& text, double seconds) { std::lock_guard<std::mutex> lk(g_hudm); g_hud = text; g_hud_timed = true; g_hud_until = std::chrono::steady_clock::now() + std::chrono::milliseconds((long)(seconds * 1000)); }
 static int g_efb_w = 640;   // logical frame buffer width (set_display)
 static SDL_Window* g_sdl_window = nullptr;
+static bool g_pre_fullscreen = false; static std::function<void(const std::string&, const std::string&)> g_on_setting;
+void preset_fullscreen(bool on) { g_pre_fullscreen = on; }
+void on_setting(std::function<void(const std::string&, const std::string&)> fn) { g_on_setting = std::move(fn); }
+static void setting(const char* key, const std::string& value) { if (g_on_setting) g_on_setting(key, value); }
+void error_box(const std::string& text) { if (!getenv("AURORA_HIDDEN")) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Tak 2", text.c_str(), nullptr); }
 static int g_pre_w = 0, g_pre_h = 0, g_pre_msaa = 1, g_pre_aniso = 0;
 void preset_quality(int msaa, int aniso) { g_pre_msaa = msaa; g_pre_aniso = aniso; }
 // enhanced lighting (2026-10-12): the game's GX lights, colours, attenuation, material and ambient evaluated per pixel instead of per vertex (Aurora shader
@@ -168,8 +188,20 @@ bool init(int argc, char** argv, const char* title) {
     cfg.msaa = g_pre_msaa > 1 ? g_pre_msaa : 1; cfg.maxTextureAnisotropy = 16;
     cfg.windowWidth = g_pre_w ? g_pre_w : 960; cfg.windowHeight = g_pre_h ? g_pre_h : 720;
     cfg.mem1Size = 0; cfg.mem2Size = 0;   // the game's memory is the runtime's own guest reservation, not Aurora's
-    AuroraInfo info = aurora_initialize(argc, argv, &cfg);
+    cfg.startFullscreen = g_pre_fullscreen;
+#ifdef __linux__
+    // Aurora's own files: controller and keyboard bindings are settings, the compiled pipelines a cache. The app id joins the window to tak2.desktop (icon, name)
+    const std::string conf = platform::xdg_dir("XDG_CONFIG_HOME", ".config"), cache = platform::xdg_dir("XDG_CACHE_HOME", ".cache");
+    if (!conf.empty()) { platform::make_dirs(conf); platform::make_dirs(cache); cfg.userPath = conf.c_str(); cfg.cachePath = cache.c_str(); }
+    SDL_SetHint(SDL_HINT_APP_ID, "tak2"); SDL_SetHint(SDL_HINT_APP_NAME, title);
+#endif
+    g_starting = true; AuroraInfo info = aurora_initialize(argc, argv, &cfg); g_starting = false;
     if (info.window == nullptr) return false;
+#ifdef __linux__
+    // A Wayland compositor stops taking pictures from a window that is out of sight, and with vsync the renderer then waits for it and the game hangs. Without
+    // vsync Vulkan's mailbox mode replaces the waiting picture: no waiting and no tearing either; the frame loop keeps the 59.94 Hz itself.
+    if (const char* vd = SDL_GetCurrentVideoDriver()) if (!strcmp(vd, "wayland")) aurora_enable_vsync(false);
+#endif
     g_sdl_window = (SDL_Window*)info.window;
 #ifdef __APPLE__
     mac_count_drawables();   // on-screen frame counter (presented handlers), see [present]
@@ -260,6 +292,13 @@ bool present(int frame, const std::vector<unsigned char>* gx, bool keep_efb, lon
         if (g_touch) draw_touch_overlay();
         draw_hud();
         draw_menu();
+#ifdef __linux__
+        {   // the mouse has no use in the game: out of sight 2 s after its last move
+            static ImVec2 at; static auto moved = std::chrono::steady_clock::now(); const ImVec2 m = ImGui::GetIO().MousePos;
+            if (m.x != at.x || m.y != at.y || menu_open()) { at = m; moved = std::chrono::steady_clock::now(); }
+            if (std::chrono::steady_clock::now() - moved > std::chrono::seconds(2)) ImGui::SetMouseCursor(ImGuiMouseCursor_None);
+        }
+#endif
         aurora_end_frame();
         return true;
     }
@@ -288,17 +327,17 @@ bool play_movie(const std::string& file, const std::string& ffmpeg, bool realtim
     struct Hold { Hold() { audio_hold(true); } ~Hold() { audio_hold(false); } } hold_guard;
     // dimensions and frame rate from ffmpeg's banner
     int w = 0, h = 0; double fps = 30;
-    { std::string cmd = "\"" + ffmpeg + "\" -hide_banner -i \"" + file + "\" 2>&1"; FILE* p = platform::pipe_open(cmd.c_str(), "r"); if (!p) return false; std::string all; char b[512]; while (fgets(b, sizeof b, p)) all += b; platform::pipe_close(p);
+    { std::string cmd = "\"" + ffmpeg + "\" -nostdin -hide_banner -i \"" + file + "\" 2>&1"; FILE* p = platform::pipe_open(cmd.c_str(), "r"); if (!p) return false; std::string all; char b[512]; while (fgets(b, sizeof b, p)) all += b; platform::pipe_close(p);
       std::smatch m; if (std::regex_search(all, m, std::regex("Video:[^\\n]*?, (\\d+)x(\\d+)"))) { w = atoi(m[1].str().c_str()); h = atoi(m[2].str().c_str()); }
       if (std::regex_search(all, m, std::regex("([0-9.]+) fps"))) fps = atof(m[1].str().c_str()); }
     if (w <= 0 || h <= 0 || (w & 3) || (h & 3)) { fprintf(stderr, "[movie] FAILED %s: cannot read the movie with \"%s\" (ffmpeg missing or not executable): the movie is skipped\n", file.c_str(), ffmpeg.c_str()); return false; }
-    FILE* vp = platform::pipe_open(("\"" + ffmpeg + "\" -loglevel quiet -i \"" + file + "\" -an -f rawvideo -pix_fmt rgba -").c_str(), "r");
+    FILE* vp = platform::pipe_open(("\"" + ffmpeg + "\" -nostdin -loglevel quiet -i \"" + file + "\" -an -f rawvideo -pix_fmt rgba -").c_str(), "r");
     if (!vp) return false;
     SDL_AudioStream* as = nullptr; FILE* ap = nullptr; std::thread at; bool stop_audio = false; unsigned long long audio_bytes = 0;
     if (realtime) {
         SDL_InitSubSystem(SDL_INIT_AUDIO); SDL_AudioSpec spec; spec.format = SDL_AUDIO_S16; spec.channels = 2; spec.freq = 48000;
         as = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr); if (as && getenv("TAK2_AUDIO_MUTE")) SDL_SetAudioStreamGain(as, 0.f);
-        ap = platform::pipe_open(("\"" + ffmpeg + "\" -loglevel quiet -i \"" + file + "\" -vn -f s16le -ar 48000 -ac 2 -").c_str(), "r");
+        ap = platform::pipe_open(("\"" + ffmpeg + "\" -nostdin -loglevel quiet -i \"" + file + "\" -vn -f s16le -ar 48000 -ac 2 -").c_str(), "r");
         if (as && ap) { SDL_ResumeAudioStreamDevice(as); at = std::thread([&] { std::vector<unsigned char> buf(16384); size_t n; while (!stop_audio && (n = fread(buf.data(), 1, buf.size(), ap)) > 0) { audio_bytes += n; SDL_PutAudioStreamData(as, buf.data(), (int)n); while (!stop_audio && SDL_GetAudioStreamQueued(as) > 48000 * 4) SDL_Delay(5); } }); }
     }
     std::vector<unsigned char> rgba((size_t)w * h * 4), gc;
@@ -473,7 +512,11 @@ bool paused() { return g_paused; }
 // or --scale N, forced anisotropic filtering); original = the console's 640x480 internal frame and the game's own texture filtering. MSAA is fixed
 // when Aurora creates its pipelines, so it stays as launched in both.
 static float g_launch_scale = 0.f; static bool g_picture_original = false;
-void toggle_fullscreen() { if (g_sdl_window) SDL_SetWindowFullscreen(g_sdl_window, (SDL_GetWindowFlags(g_sdl_window) & SDL_WINDOW_FULLSCREEN) == 0); }
+void toggle_fullscreen() {
+    if (!g_sdl_window) return;
+    const bool on = (SDL_GetWindowFlags(g_sdl_window) & SDL_WINDOW_FULLSCREEN) == 0;
+    if (SDL_SetWindowFullscreen(g_sdl_window, on)) setting("fullscreen", on ? "on" : "off"); else fprintf(stderr, "[window] cannot switch full screen: %s\n", SDL_GetError());
+}
 void request_state(int what) { g_state_req = what; note_req(what); }   // 1 save / 2 load the current slot, as F5 / F8
 void toggle_picture() {
     g_picture_original = !g_picture_original;
@@ -488,7 +531,7 @@ bool lighting_specular() { return g_light_spec; }
 void toggle_specular() { g_light_spec = !g_light_spec; if (!g_picture_original) aurora_set_lighting(g_light_pp, g_light_pp && g_light_spec); set_hud_timed(std::string("Specular highlights: ") + (g_light_spec ? "on" : "off"), 2.0); }
 void toggle_lighting() {   // Game menu "Lighting: Original / Per-pixel" (enhanced picture only)
     g_light_pp = !g_light_pp; if (!g_picture_original) aurora_set_lighting(g_light_pp, g_light_pp && g_light_spec);
-    set_hud_timed(g_picture_original ? std::string("Lighting: ") + (g_light_pp ? "per-pixel" : "original") + " (applies to the enhanced picture, F9 / Cmd+G)" : std::string("Lighting: ") + (g_light_pp ? "per-pixel" : "original"), 2.0); }
+    set_hud_timed(g_picture_original ? std::string("Lighting: ") + (g_light_pp ? "per-pixel" : "original") + " (applies to the enhanced picture, " + kPictureKeys + ")" : std::string("Lighting: ") + (g_light_pp ? "per-pixel" : "original"), 2.0); }
 void set_display(int efb_width, float scale) {
     g_launch_scale = scale > 0.f ? scale : 0.f;
     if (efb_width > 640) g_efb_w = efb_width;
@@ -523,7 +566,7 @@ float next_lvl(float v) { return v <= 0.f ? 0.3f : v < 0.4f ? 0.6f : v < 0.75f ?
 std::vector<MItem> menu_items() {
     std::vector<MItem> v;
     switch (g_menu_page) {
-    case P_MAIN: v = {{"Resume", "", 1, true}, {"Save State", "", 2, true}, {"Load State", "", 3, true}, {"Settings", "", 4, true}, {"Quit to Launcher", "", 5, true}}; break;
+    case P_MAIN: v = {{"Resume", "", 1, true}, {"Save State", "", 2, true}, {"Load State", "", 3, true}, {"Settings", "", 4, true}, {kQuitLabel, "", 5, true}}; break;
     case P_SAVE: case P_LOAD:
         for (int n = 1; n <= 8; n++) { std::string inf = slot_info(n); v.push_back({"Slot " + std::to_string(n), inf.empty() ? "empty" : inf, (g_menu_page == P_SAVE ? 100 : 200) + n, g_menu_page == P_SAVE || !inf.empty()}); }
         v.push_back({"Back", "", 9, true}); break;
@@ -533,7 +576,7 @@ std::vector<MItem> menu_items() {
              {"Ambient occlusion", lvl(shell::look_settings().ssao), 305, true}, {"Bloom", lvl(shell::look_settings().bloom), 306, true},
              {"Colour", shell::look_settings().grade <= 0.f ? "Off" : shell::look_settings().grade_mode == 1 ? "Vivid" : shell::look_settings().grade_mode == 2 ? "Warm" : "Natural", 307, true},
              {"Sharpening", lvl(shell::look_settings().sharpen), 308, true}, {"Frame rate", shell::fps60() ? "60 (smooth)" : "30 (original)", 309, true}, {"Fullscreen", g_sdl_window && (SDL_GetWindowFlags(g_sdl_window) & SDL_WINDOW_FULLSCREEN) ? "On" : "Off", 304, true}, {"Back", "", 9, true}}; break;
-    case P_QUIT: v = {{"Quit to the launcher", "", 501, true}, {"Cancel", "", 9, true}}; break;
+    case P_QUIT: v = {{kQuitLabel, "", 501, true}, {"Cancel", "", 9, true}}; break;
     }
     return v;
 }
@@ -550,13 +593,16 @@ void menu_activate(int id) {
     else if (id == 9) menu_go(P_MAIN);
     else if (id > 100 && id <= 108) { g_state_slot = id - 100; menu_set(false); g_state_req = 1; note_req(1); }   // the save runs at the next retrace (the emulation must run again for it)
     else if (id > 200 && id <= 208) { g_state_slot = id - 200; menu_set(false); g_state_req = 2; note_req(2); }
-    else if (id == 309) { shell::set_fps60(!shell::fps60()); shell::set_hud_timed(shell::fps60() ? "Frame rate: 60 (smooth: camera and objects interpolated)" : "Frame rate: 30 (original)", 2.0); }
+    else if (id == 309) { shell::set_fps60(!shell::fps60()); shell::setting("framerate", shell::fps60() ? "60" : "30"); shell::set_hud_timed(shell::fps60() ? "Frame rate: 60 (smooth: camera and objects interpolated)" : "Frame rate: 30 (original)", 2.0); }
     else if (id >= 305 && id <= 308) { auto ls = shell::look_settings();
         if (id == 305) ls.ssao = next_lvl(ls.ssao); else if (id == 306) ls.bloom = next_lvl(ls.bloom); else if (id == 308) ls.sharpen = next_lvl(ls.sharpen);
         else { if (ls.grade <= 0.f) { ls.grade = 0.7f; ls.grade_mode = 0; } else if (ls.grade_mode < 2) ls.grade_mode++; else ls.grade = 0.f; }   // Off -> Natural -> Vivid -> Warm -> Off
-        shell::set_look_settings(ls); }
-    else if (id == 301) shell::toggle_picture(); else if (id == 302) shell::toggle_lighting(); else if (id == 303) shell::toggle_specular(); else if (id == 304) shell::toggle_fullscreen();
-    else if (id == 501) { fprintf(stderr, "[menu] quit to the launcher\n"); g_quit = true; }
+        shell::set_look_settings(ls);
+        auto num = [](float v) { char b[16]; snprintf(b, sizeof b, "%.1f", v); return std::string(v > 0.f ? b : "off"); };
+        shell::setting("occlusion", num(ls.ssao)); shell::setting("bloom", num(ls.bloom)); shell::setting("sharpening", num(ls.sharpen));
+        shell::setting("colour", ls.grade > 0.f ? std::string(ls.grade_mode == 1 ? "vivid:" : ls.grade_mode == 2 ? "warm:" : "natural:") + num(ls.grade) : "off"); }
+    else if (id == 301) shell::toggle_picture(); else if (id == 302) { shell::toggle_lighting(); shell::setting("lighting", shell::lighting_per_pixel() ? "pixel" : "original"); } else if (id == 303) { shell::toggle_specular(); shell::setting("specular", shell::lighting_specular() ? "on" : "off"); } else if (id == 304) shell::toggle_fullscreen();
+    else if (id == 501) { fprintf(stderr, "[menu] quit\n"); g_quit = true; }
 }
 void menu_move(int d) { auto v = menu_items(); int n = (int)v.size(); for (int k = 0; k < n; k++) { g_menu_sel = (g_menu_sel + d + n) % n; if (v[g_menu_sel].enabled) break; } }
 void menu_choose() { auto v = menu_items(); if (g_menu_sel >= 0 && g_menu_sel < (int)v.size() && v[g_menu_sel].enabled) menu_activate(v[g_menu_sel].id); }

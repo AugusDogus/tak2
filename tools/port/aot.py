@@ -145,11 +145,15 @@ for fn in fns:
     cur.append((fn, g)); done.append(fn)
     if len(cur) >= per: files.append(cur); cur = []
 if cur: files.append(cur)
-for f in os.listdir(out):
-    if f.startswith('aot_') and f.endswith('.cpp'): os.remove(os.path.join(out, f))
+written = set()
+def write(name, text):   # leaves an unchanged file alone, so a second build compiles nothing
+    p = os.path.join(out, name); written.add(name)
+    if not os.path.exists(p) or open(p).read() != text: open(p, 'w').write(text)
 hdr = '#define PPC_AOT_TU 1\n#include "ppc_exec.h"\n#define AOT_DIV(a) do { c.pc = (a); c.aot_div = true; return; } while (0)\n#define AOT_RET do { if (c.lr != ret0) { c.pc = c.lr & ~3u; c.aot_div = true; } return; } while (0)\n'
 for i, grp in enumerate(files):
-    open('%s/aot_g%04d.cpp' % (out, i), 'w').write(hdr + '\n'.join(g for fn, g in grp) + '\n')
+    write('aot_g%04d.cpp' % i, hdr + '\n'.join(g for fn, g in grp) + '\n')
 tab = ['#include "ppc.h"'] + ['void aot_%08X(Cpu&);' % fn for fn in done] + ['void install_aot(Cpu& cpu) {'] + ['    cpu.set_aot(0x%08Xu, aot_%08X);' % (fn, fn) for fn in done] + ['}', 'int aot_count() { return %d; }' % len(done)]
-open(out + '/aot_table.cpp', 'w').write('\n'.join(tab) + '\n')
+write('aot_table.cpp', '\n'.join(tab) + '\n')
+for f in os.listdir(out):
+    if f.startswith('aot_') and f.endswith('.cpp') and f not in written: os.remove(os.path.join(out, f))
 print('translated %d functions into %d files (%d skipped)' % (len(done), len(files), skipped))

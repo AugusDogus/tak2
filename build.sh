@@ -1,19 +1,22 @@
 #!/bin/bash
-# build.sh PATH/TO/YOUR/Tak2.iso : build the macOS app from your own disc, in one command.
+# build.sh PATH/TO/YOUR/Tak2.iso : build the app for this computer (macOS or Linux) from your own disc, in one command.
+#   ./build.sh PATH/TO/Tak2.iso             macOS: ~/Applications/Tak 2.app    Linux: build/port/linux/tak2
+#   ./build.sh PATH/TO/Tak2.iso --install   Linux: also copy the app to ~/.local (without the disc image: install what is already built)
 #
 #   1. checks the disc is Tak 2: The Staff of Dreams, GameCube USA (G2FE78) and its main.dol has SHA-1 ef623a8c...,
 #      writes orig/G2FE78/sys/main.dol and links orig/G2FE78/game.iso to your image (tools/setup/check_disc.py)
 #   2. Python venv with ninja + cmake (.venv)
 #   3. Aurora (the GX/VI/PAD/CARD layer on WebGPU) at the pinned upstream commit + patches/aurora/*.patch (deps/aurora)
 #   4. runtime tables from the DOL (tools/port/export_env.py -> build/port/env)
-#   5. the decompiled functions the app runs natively, converted for the host (tools/port/gen_overrides.py -> runtime/generated)
-#   6. ahead-of-time translation of every game function to C++ (tools/port/aot.py -> runtime/aot, runtime/aot_full)
-#   7. the runtime (cmake target tak2_aot) and the app bundle (tools/port/make_app.sh)
+#   5. ahead-of-time translation of every game function to C++ (tools/port/aot.py -> runtime/aot, runtime/aot_full)
+#   6. the runtime (cmake target tak2_aot) and the app (macOS: tools/port/make_app.sh, Linux: tools/port/linux)
+# The app runs the translated code of the disc alone: it does not depend on the decompiled sources in src/.
 #
-# Everything generated from the disc stays in gitignored folders (orig/, build/, deps/, runtime/generated, runtime/aot*).
-# Options (environment):  TAK2_APP=PATH (default ~/Applications/Tak 2.app)   TAK2_JOBS=N (default: performance cores)
-#                         TAK2_FFMPEG=FILE (an ffmpeg with the Bink decoder to bundle for the movies; default: ffmpeg on the PATH)
-#                         TAK2_NO_APP=1 (stop after building build/port/app_stage)
+# Everything generated from the disc stays in gitignored folders (orig/, build/, deps/, runtime/aot*).
+# Options (environment):  TAK2_JOBS=N (parallel compiles)
+#   macOS:  TAK2_APP=PATH (default ~/Applications/Tak 2.app)   TAK2_NO_APP=1 (stop after building build/port/app_stage)
+#           TAK2_FFMPEG=FILE (an ffmpeg with the Bink decoder to bundle for the movies; default: ffmpeg on the PATH)
+#   Linux:  TAK2_PREFIX=DIR (where --install puts the app; default ~/.local)   CC, CXX (default: clang if there is one, else gcc)
 set -euo pipefail
 cd "$(dirname "$0")"
 R="$PWD"
@@ -23,27 +26,69 @@ AURORA_REV=77997d4591df5196bd81e5cc758a430864111988
 step() { printf '\n==> %s\n' "$*"; }
 die() { printf 'build.sh: %s\n' "$*" >&2; exit 1; }
 
-[ $# -ge 1 ] || die "usage: ./build.sh PATH/TO/Tak2.iso   (your own GameCube USA disc image, G2FE78)"
-ISO="$1"
+ISO=""; INSTALL=""
+for a in "$@"; do case "$a" in
+  --install) INSTALL=1;;
+  -*) die "unknown option $a (usage: ./build.sh PATH/TO/Tak2.iso [--install])";;
+  *) [ -z "$ISO" ] || die "one disc image, please (got \"$ISO\" and \"$a\"; a path with spaces needs quotes)"; ISO="$a";;
+esac; done
+OS="$(uname -s)"
+[ -z "$INSTALL" ] || [ "$OS" = Linux ] || die "--install is for Linux; on macOS the app goes to ~/Applications by itself (TAK2_APP=PATH changes that)"
+[ -z "$INSTALL" ] || [ -n "$ISO" ] || exec tools/port/linux/install.sh
+[ -n "$ISO" ] || die "usage: ./build.sh PATH/TO/Tak2.iso [--install]   (your own GameCube USA disc image, G2FE78)"
 
 step "checking the machine"
-[ "$(uname -s)" = Darwin ] || die "macOS only"
-[ "$(uname -m)" = arm64 ] || die "Apple Silicon (arm64) only"
+CMAKE_ARGS=()
+if [ "$OS" = Darwin ]; then
+[ "$(uname -m)" = arm64 ] || die "on macOS: Apple Silicon (arm64) only"
 MAJ=$(sw_vers -productVersion | cut -d. -f1); [ "$MAJ" -ge 13 ] || die "macOS 13 or newer needed (found $(sw_vers -productVersion))"
 for t in python3 git clang++ swiftc codesign sips iconutil; do command -v $t >/dev/null || die "missing $t (install the Xcode Command Line Tools: xcode-select --install; Python 3.10+ from python.org or Homebrew)"; done
 python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' || die "Python 3.10 or newer needed (found $(python3 --version))"
 JOBS="${TAK2_JOBS:-$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.ncpu)}"
 echo "macOS $(sw_vers -productVersion) arm64, $(python3 --version), $JOBS jobs"
+elif [ "$OS" = Linux ]; then
+  echo "needed: Python 3.10 or newer with venv, git, a C++20 compiler (clang or gcc), SDL3 or what it takes to build it, a Vulkan driver,"
+  echo "        the internet for the first build, 4 GB of memory and 4 GB of disk space; for the movies an ffmpeg with the Bink decoder"
+  MISSING=()
+  python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null || MISSING+=("Python 3.10 or newer (package python3 or python)")
+  python3 -c 'import venv, ensurepip' 2>/dev/null || MISSING+=("Python's venv and ensurepip modules (Debian, Ubuntu: python3-venv)")
+  command -v git >/dev/null || MISSING+=("git")
+  if [ -z "${CXX:-}" ]; then
+    if command -v clang++ >/dev/null && command -v clang >/dev/null; then export CC=clang CXX=clang++
+    elif command -v g++ >/dev/null && command -v gcc >/dev/null; then export CC=gcc CXX=g++; fi
+  fi
+  if [ -z "${CXX:-}" ] || ! command -v "$CXX" >/dev/null; then MISSING+=("a C++ compiler (clang, or gcc with g++)")
+  elif ! printf '#include <concepts>\n#include <span>\nint main() { return 0; }\n' | "$CXX" -std=c++20 -x c++ -fsyntax-only - 2>/dev/null; then MISSING+=("a compiler with C++20 (found $("$CXX" --version | head -1))"); fi
+  if ! command -v pkg-config >/dev/null; then MISSING+=("pkg-config")
+  elif pkg-config --atleast-version=3.4 sdl3; then SDL="SDL $(pkg-config --modversion sdl3) of the system"; CMAKE_ARGS+=(-DAURORA_SDL3_PROVIDER=system)
+  else   # Aurora builds SDL itself; without these headers that SDL could open no window or play no sound
+    SDL="SDL built from source"; CMAKE_ARGS+=(-DAURORA_SDL3_PROVIDER=vendor); NOPC=()
+    for pc in wayland-client wayland-egl wayland-cursor wayland-scanner xkbcommon egl x11 xext xcursor xi xfixes xrandr xscrnsaver; do pkg-config --exists $pc || NOPC+=("$pc"); done
+    pkg-config --exists libpulse || pkg-config --exists libpipewire-0.3 || pkg-config --exists alsa || NOPC+=("one of libpulse, libpipewire-0.3, alsa")
+    [ ${#NOPC[@]} = 0 ] || MISSING+=("SDL 3.4 or newer with its headers (packages sdl3, SDL3-devel, libsdl3-dev), or the development packages to build it: ${NOPC[*]} (names as pkg-config knows them)")
+  fi
+  if [ ${#MISSING[@]} != 0 ]; then echo "missing:"; printf '  - %s\n' "${MISSING[@]}"; die "install what is missing and start again; nothing was changed"; fi
+  { ldconfig -p 2>/dev/null || /sbin/ldconfig -p 2>/dev/null || echo libvulkan.so.1; } | grep 'libvulkan\.so\.1' >/dev/null || echo "note: no Vulkan loader found (libvulkan.so.1); the app builds without it but needs it to start"
+  FF="$(command -v ffmpeg || true)"
+  if [ -n "$FF" ] && "$FF" -hide_banner -decoders 2>/dev/null < /dev/null | grep binkvideo >/dev/null; then MOVIES="$FF"; else MOVIES="none: no ffmpeg with the Bink decoder on the PATH; the game skips its movies until there is one"; fi
+  RAM=$(awk '/MemAvailable/ {print int($2 / 1048576)}' /proc/meminfo)   # one compile per GB of free memory at most
+  JOBS=$(nproc); [ "$JOBS" -le "$RAM" ] || JOBS=$RAM; [ "$JOBS" -ge 1 ] || JOBS=1
+  JOBS="${TAK2_JOBS:-$JOBS}"
+  # abseil and fmt change their library names with almost every release: linked from the system, the app would stop to start after an update
+  CMAKE_ARGS+=(-DCMAKE_DISABLE_FIND_PACKAGE_absl=ON -DCMAKE_DISABLE_FIND_PACKAGE_fmt=ON)
+  echo "found:  $(uname -m), $(python3 --version), $("$CXX" --version | head -1), $SDL; $JOBS jobs"
+  echo "movies: $MOVIES"
+else die "macOS or Linux only (this is $OS)"; fi
 
-step "1/7 checking your disc"
+step "1/6 checking your disc"
 python3 tools/setup/check_disc.py "$ISO" --out orig/G2FE78
 
-step "2/7 Python tools (.venv: ninja, cmake)"
+step "2/6 Python tools (.venv: ninja, cmake)"
 [ -x .venv/bin/python ] || python3 -m venv .venv
 .venv/bin/python -m pip install -q --disable-pip-version-check ninja cmake
 export PATH="$R/.venv/bin:$PATH"
 
-step "3/7 Aurora $AURORA_REV + patches/aurora"
+step "3/6 Aurora $AURORA_REV + patches/aurora"
 A=deps/aurora
 if [ ! -d "$A/.git" ]; then mkdir -p deps; git clone -q "$AURORA_URL" "$A"; fi
 if [ "$(git -C "$A" rev-parse HEAD)" != "$AURORA_REV" ] || [ ! -f "$A/.tak2_patched" ]; then
@@ -53,35 +98,39 @@ if [ "$(git -C "$A" rev-parse HEAD)" != "$AURORA_REV" ] || [ ! -f "$A/.tak2_patc
   touch "$A/.tak2_patched"
 fi
 
-step "4/7 runtime tables (build/port/env)"
+step "4/6 runtime tables (build/port/env)"
 python3 tools/port/export_env.py build/port/env
 
-step "5/7 native functions for the host (runtime/generated)"
+step "5/6 ahead-of-time translation (runtime/aot, runtime/aot_full)"
+rm -rf runtime/generated   # functions built from src/ (tools/port/gen_overrides.py): the app has none
 mkdir -p build/port
-sed 's/^/fn_/' runtime/overrides_app.txt > build/port/app_units.txt
-# hybrid_scan: source transform (xform), type repairs (autofix) and host-safety checks per unit -> build/port/hybrid_scan.tsv
-SCAN_JOBS="$JOBS" python3 tools/port/hybrid_scan.py --list build/port/app_units.txt
-echo "$(grep -vc $'\tok\t' build/port/hybrid_scan.tsv || true) functions not convertible here (they run translated instead; see build/port/hybrid_scan.tsv)"
-python3 tools/port/gen_overrides.py --list build/port/hybrid_scan.tsv > build/port/gen_overrides.log 2>&1 || { tail -20 build/port/gen_overrides.log; die "gen_overrides failed"; }
-tail -1 build/port/gen_overrides.log
-
-step "6/7 ahead-of-time translation (runtime/aot, runtime/aot_full)"
 python3 tools/port/aot.py docs/port/aot_list.txt --out runtime/aot --per-file 6 > build/port/aot.log
 cut -d' ' -f1 build/port/env/funcs.tsv > build/port/aot_all.txt
 python3 tools/port/aot.py build/port/aot_all.txt --out runtime/aot_full --per-file 8 --max-size 0x10000 >> build/port/aot.log
 
-step "7/7 runtime and app (cmake target tak2_aot; this is the long step)"
-cmake -S runtime -B build/port/rt -G Ninja -DCMAKE_BUILD_TYPE=Release -DTAK2_AURORA=ON -DAURORA_DIR="$R/$A" > build/port/cmake.log 2>&1 || { tail -30 build/port/cmake.log; die "cmake configure failed"; }
+step "6/6 runtime and app (cmake target tak2_aot; this is the long step)"
+cmake -S runtime -B build/port/rt -G Ninja -DCMAKE_BUILD_TYPE=Release -DTAK2_AURORA=ON -DAURORA_DIR="$R/$A" ${CMAKE_ARGS[@]+"${CMAKE_ARGS[@]}"} > build/port/cmake.log 2>&1 || { tail -30 build/port/cmake.log; die "cmake configure failed"; }
 echo "compiling (progress: tail -f build/port/build.log)"
 if ! cmake --build build/port/rt --target tak2_aot -j "$JOBS" > build/port/build.log 2>&1 || [ ! -x build/port/rt/tak2_aot_new ]; then
   grep -E "error|FAILED" -A3 build/port/build.log | head -40; die "runtime build failed (build/port/build.log)"
 fi
 
+if [ "$OS" = Linux ]; then
+  ST=build/port/linux; rm -rf "$ST"; mkdir -p "$ST"
+  cp build/port/rt/tak2_aot_new "$ST/tak2-game"; cp -R build/port/env "$ST/env"; cp orig/G2FE78/sys/main.dol "$ST/main.dol"
+  ln -s "$(readlink -f orig/G2FE78/game.iso)" "$ST/game.iso"
+  cp tools/port/linux/tak2.sh "$ST/tak2"; cp tools/port/linux/tak2.svg LICENSE THIRD_PARTY.md "$ST/"
+  sed -e "s|@APP@|$R/$ST|" -e "s|@ICON@|$R/$ST/tak2.svg|" tools/port/linux/tak2.desktop > "$ST/tak2.desktop"
+  echo "done. Start it: $ST/tak2"
+  if [ -n "$INSTALL" ]; then tools/port/linux/install.sh; else echo "Put it into the desktop's menu: ./build.sh --install (copies it to ~/.local)"; fi
+  exit 0
+fi
+
 ST=build/port/app_stage; rm -rf "$ST"; mkdir -p "$ST/runtime"
-cp build/port/rt/tak2_aot_new "$ST/tak2"; cp -R build/port/env "$ST/env"; cp runtime/overrides_app.txt "$ST/runtime/overrides_enabled.txt"
+cp build/port/rt/tak2_aot_new "$ST/tak2"; cp -R build/port/env "$ST/env"; : > "$ST/runtime/overrides_enabled.txt"   # no host functions
 FF="${TAK2_FFMPEG:-$(command -v ffmpeg || true)}"
 if [ -n "$FF" ] && "$FF" -hide_banner -decoders 2>/dev/null > build/port/ffmpeg_decoders.txt; grep -q binkvideo build/port/ffmpeg_decoders.txt 2>/dev/null; then cp "$FF" "$ST/ffmpeg"; echo "movies: bundling $FF"
 else echo "movies: no ffmpeg with the Bink decoder found (brew install ffmpeg, or TAK2_FFMPEG=FILE); the game skips its FMVs"; fi
 [ -n "${TAK2_NO_APP:-}" ] && { echo "built $ST (TAK2_NO_APP set: no app)"; exit 0; }
-tools/port/make_app.sh "$ST" --overrides
+tools/port/make_app.sh "$ST"
 echo "done. Start it from Finder or: open \"${TAK2_APP:-$HOME/Applications/Tak 2.app}\""
