@@ -28,11 +28,16 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/actor_base.h`, `actor_sound.h`, `actor_list.h`, `protagonist.h` | parts of `actor.h`: `CActor`; `CActorSoundEmitter`; `ActorList`; `CProtagonist` and `ActorInterface`. The unit `actors` includes them one by one, for the order of the vtables |
 | `game/query_aabb.h`, `collision_mgr.h` | parts of `query.h`: `CQuery` and `CQueryAabb`; `CCollisionMgr` |
 | `game/surface_types.h`, `surface_pairs.h`, `surface_map.h` | names of the surface types; tables for pairs of them; the surfaces of the level geometry |
-| `game/simple.h`, `floater.h` | `CSimple`; `PathFollower`, `CFloater`, `CMover`, `CFighter`, `CEnemy` |
+| `game/simple.h`, `floater.h`, `fighter.h`, `enemy_class.h` | `CSimple`; `PathFollower`, `CFloater`, `CMover`; `CFighter`; `CEnemy` |
 | `game/enemy.h` | states, weapons and pieces of `CEnemy`, `EnemyGroup`, helpers of the files about enemies |
 | `game/rigid_body.h`, `vehicle.h`, `chain.h` | `CRigidBody`, `ProtagonistGroup`; wheels and axles; bone chains, ropes, cloth, `MeshLOD` |
 | `game/weapons.h`, `missile.h` | weapon definitions, `Weapon`, `WeaponInventory`; `CWeapon`, `CMissile` |
-| `game/devices.h`, `pickups.h`, `floating_body.h` | teeters, trampolines, triggers, plants, `CCatapult`; `CPickup`, `CExploder`; `FloatingBody` |
+| `game/devices.h` | includes the next three rows in the order in which the original defines their classes, which is that of their vtables in `game`, backwards |
+| `game/trigger_box.h`, `vol_trigger.h`, `plant.h`, `exploder.h`, `device.h`, `napalm.h` | triggers and volumes; plants; breakable objects and their pieces; shrines and totems; napalm |
+| `game/zipline.h`, `trampoline.h`, `teeter.h`, `suspension_bridge.h`, `rope.h` | what an avatar slides, jumps, stands and climbs on; `ZiplineChain` |
+| `game/power_cannon.h`, `catapult.h`, `nutcracker.h`, `bee_swarm.h`, `river_things.h` | things to ride; bees; driftwood, tipping discs and Woodies on the river |
+| `game/tuning_table.h`, `tuning.h`, `wheel_surfaces.h` | tables of tuning values, `TuningTableOf`; the tyre tables |
+| `game/pickups.h`, `floating_body.h` | `CPickup` and its table; `FloatingBody` |
 | `game/avatar.h`, `avatar_modes.h` | `CAvatar`, its inventory and tuning; its modes and states |
 | `game/snowboard.h` | tricks, rail states, animations and sounds of the snowboard ride |
 | `game/camera.h` | cameras, `CCameraMgr`, `View`, `Frustum`, `Scene` |
@@ -42,7 +47,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/gx.h` | constants, display lists and vertex descriptions of the graphics library |
 | `game/random.h` | `Random`, a generator of its own |
 | `game/scene.h` | `SceneMgr`, `SceneNode`, `RenderStats`, `PooledFrustum`; needs `camera.h` and `gfx.h` |
-| `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, ground shadows, napalm |
+| `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, ground shadows |
 | `game/screen_ripples.h`, `impact.h` | the full screen ripple effect; listeners for the impacts of rigid bodies, `CollPartRecord` |
 | `game/water_waves.h` | what disturbs a water pool: floaters and wave generators |
 | `game/text.h`, `widgets.h` | `MenuItem`, `TextItem`, fonts; window frames, button hints, scroll bars |
@@ -61,7 +66,7 @@ every file that sees it. Include them in the units and where a file needs one, n
 
 `vtab.h` (dummy virtual slots) describes a class in private terms: do not use them in new code.
 
-Some headers are split because one class holds another by value: `CFighter` (`floater.h`) holds a `WeaponInventory`, `CMissile` holds a
+Some headers are split because one class holds another by value: `CFighter` (`fighter.h`) holds a `WeaponInventory`, `CMissile` holds a
 `BallisticPath` (`floater.h`). To avoid cycles, `weapons.h` must not include `floater.h`, `actor.h` must not include `rigid_body.h`,
 `avatar_modes.h` must not include `devices.h`, and `model.h` must not include `gfx.h`.
 
