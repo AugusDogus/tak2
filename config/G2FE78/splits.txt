@@ -12728,6 +12728,7 @@ game/fn_80187FD8.cpp:
 
 game/fn_80188004.cpp:
 	.text       start:0x80188004 end:0x80188030
+
 libc/strtoul.c:
 	.text       start:0x8019079C end:0x8019096C
 
@@ -12780,12 +12781,6 @@ libc/vfprintf.c:
 dolphin/base/PPCArch.c:
 	.text       start:0x80196DFC end:0x80196F10
 
-dolphin/ai/ai.c:
-	.text       start:0x801A9A54 end:0x801AA348
-	.data       start:0x803A6890 end:0x803A68D4
-	.bss        start:0x803D33F0 end:0x803D3420
-	.sdata      start:0x804055A0 end:0x804055A8
-	.sbss       start:0x80405EB0 end:0x80405F00
 dolphin/dvd/dvdfs.c:
 	.text       start:0x8019E060 end:0x8019E988
 	.data       start:0x803A5668 end:0x803A5A58
@@ -12798,6 +12793,13 @@ dolphin/dvd/dvd.c:
 	.bss        start:0x803D2DA0 end:0x803D2E38
 	.sdata      start:0x804054A8 end:0x804054C8
 	.sbss       start:0x80405D38 end:0x80405D90
+
+dolphin/ai/ai.c:
+	.text       start:0x801A9A54 end:0x801AA348
+	.data       start:0x803A6890 end:0x803A68D4
+	.bss        start:0x803D33F0 end:0x803D3420
+	.sdata      start:0x804055A0 end:0x804055A8
+	.sbss       start:0x80405EB0 end:0x80405F00
 
 game/fn_801AA348.cpp:
 	.text       start:0x801AA348 end:0x801AA34C
@@ -27931,6 +27933,20 @@ game/fn_8030B8F8.cpp:
 
 game/fn_8030B924.cpp:
 	.text       start:0x8030B924 end:0x8030B950
+
+dolphin/ar/ar.c:
+	.text       start:0x8030E2F4 end:0x8030FDD4
+	.data       start:0x803AA390 end:0x803AA3D8
+	.sdata      start:0x80405A30 end:0x80405A38
+	.sbss       start:0x80406130 end:0x80406150
+	.sdata2     start:0x80407270 end:0x80407290
+
+dolphin/ar/arq.c:
+	.text       start:0x8030FDD4 end:0x80310170
+	.data       start:0x803AA3D8 end:0x803AA420
+	.sdata      start:0x80405A38 end:0x80405A40
+	.sbss       start:0x80406150 end:0x80406180
+
 dolphin/ax/AX.c:
 	.text       start:0x80310170 end:0x803101E0
 	.data       start:0x803AA420 end:0x803AA468
@@ -27987,18 +28003,6 @@ dolphin/axfx/reverb_std.c:
 dolphin/axfx/axfx.c:
 	.text       start:0x80313A18 end:0x80313A74
 	.sdata      start:0x80405A50 end:0x80405A58
-dolphin/ar/ar.c:
-	.text       start:0x8030E2F4 end:0x8030FDD4
-	.data       start:0x803AA390 end:0x803AA3D8
-	.sdata      start:0x80405A30 end:0x80405A38
-	.sbss       start:0x80406130 end:0x80406150
-	.sdata2     start:0x80407270 end:0x80407290
-
-dolphin/ar/arq.c:
-	.text       start:0x8030FDD4 end:0x80310170
-	.data       start:0x803AA3D8 end:0x803AA420
-	.sdata      start:0x80405A38 end:0x80405A40
-	.sbss       start:0x80406150 end:0x80406180
 
 dolphin/mix/mix.c:
 	.text       start:0x80313A74 end:0x80315BD4
@@ -28019,6 +28023,7 @@ dolphin/dsp/dsp_task.c:
 	.text       start:0x80315E74 end:0x803166F8
 	.data       start:0x803AEA90 end:0x803AEBD0
 	.sbss       start:0x80406270 end:0x80406298
+
 dolphin/card/CARDBios.c:
 	.text       start:0x803166F8 end:0x80317A30
 	.data       start:0x803AEBD0 end:0x803AEC28
@@ -28041,6 +28046,7 @@ dolphin/card/CARDMount.c:
 
 dolphin/card/CARDFormat.c:
 	.text       start:0x80319AF8 end:0x8031A2E8
+
 dolphin/card/CARDOpen.c:
 	.text       start:0x8031A2E8 end:0x8031A8D4
 
