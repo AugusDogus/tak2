@@ -48,7 +48,7 @@ void AvatarUpdraftFan::Init()
 {
     Functor* press = &on_104;
     Functor* release = &on_114;
-    Functor* stick = &on_F4;
+    StickFunctor* stick = &on_F4;
     AvatarInputMap& map = inputs;
     map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = press;
     map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = release;

@@ -28,16 +28,22 @@ template <class T> struct FunctorA : Functor {
     virtual void Call();
 };
 
+// Base of the handlers of the stick, which take its position (descriptive name).
+struct StickFunctor {
+    // vtable pointer at 0x00
+    virtual void Call(F32 x, F32 y);
+};
+
 // Handler in the last entry (57) of the event table.
-template <class T> struct FunctorB : Functor {
-    typedef void (T::*Method)();
+template <class T> struct FunctorB : StickFunctor {
+    typedef void (T::*Method)(F32 x, F32 y);
     T* owner;     // 0x04
     Method fn;    // 0x08
 
     FunctorB() {}
     FunctorB(T* o, Method f) { owner = o; fn = f; }
     void Init(T* o, Method f) { owner = o; fn = f; }
-    virtual void Call();
+    virtual void Call(F32 x, F32 y);
 };
 
 // Handler registered by name for an animation event. Call does nothing if the owner or the method is null.

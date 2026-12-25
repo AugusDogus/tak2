@@ -5,11 +5,6 @@
 #include "game/world.h"
 #include "game/inline/avatar_helpers.h"
 
-// The handler of the stick takes its position.
-struct StickHandler {
-    virtual void Call(float x, float y);
-};
-
 enum { PRESSED = 0, RELEASED = 1, HELD = 2 };
 
 const AvatarButton kAvatarButtons[19] = {
@@ -55,13 +50,13 @@ void AvatarInput__Update(AvatarInput* self)
                 ControllerMap__IsHeld(Pad(self), kAvatarButtons[i].action, kAvatarButtons[i].ignoreShift) != 0)
                 self->map->handlers[i][HELD]->Call();
         }
-        StickHandler* stick = (StickHandler*)self->map->stick;
+        StickFunctor* stick = self->map->stick;
         if (stick != 0) {
             ControllerMap* pad = Pad(self);
             stick->Call(pad->stickX, pad->stickY);
         }
     } else {
-        StickHandler* stick = (StickHandler*)self->map->stick;
+        StickFunctor* stick = self->map->stick;
         if (stick != 0) stick->Call(0.0f, 0.0f);
     }
 }

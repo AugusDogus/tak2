@@ -67,7 +67,7 @@ enum AvatarInputEvent {
 // an empty entry is ignored.
 struct AvatarInputMap {
     GP(Functor) handlers[19][3];        // by AvatarInputId and AvatarInputEvent
-    GP(Functor) stick;                  // 0xE4, called with the stick position (x, y)
+    GP(StickFunctor) stick;             // 0xE4
 
     AvatarInputMap();                                   // 0x80119EA8, all null
 };
@@ -209,7 +209,7 @@ public:
     virtual ActorInterface* GetIgnoredInterface();                              // slot 19, 0x801546BC
 
     void On_80154BA0() asm("AvatarZiplineState__OnLetGo");
-    void On_80154BCC() asm("AvatarZiplineState__OnStick");
+    void On_80154BCC(F32 x, F32 y) asm("AvatarZiplineState__OnStick");
 };
 SIZE_CHECK(AvatarZiplineState, 0x11C);
 
@@ -288,7 +288,7 @@ public:
     void On_80145D9C() asm("AvatarRopeState__StartSwing");
     void On_801825BC() asm("AvatarRopeState__StopReleased");
     void On_80145DC4() asm("AvatarRopeState__OnButtonB");
-    void On_80146380() asm("AvatarRopeState__Climb");
+    void On_80146380(F32 x, F32 y) asm("AvatarRopeState__Climb");
     void On_80145DFC() asm("fn_80145DFC");
     void On_80145E00() asm("fn_80145E00");
 };
@@ -490,7 +490,7 @@ public:
     virtual void DebugDraw();                                         // slot 27, 0x8013DE38
     virtual const U32* GetGroundLayers();                               // slot 28, 0x80182620
 
-    void On_8013DE5C() asm("AvatarRoamState__OnStick");
+    void On_8013DE5C(F32 x, F32 y) asm("AvatarRoamState__OnStick");
 };
 SIZE_CHECK(AvatarRoamState, 0x110);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -820,7 +820,7 @@ public:
     void On_801475E8() asm("AvatarInteractState__OnYReleased");
     void On_80147678() asm("AvatarInteractState__OnYPressed");
     void On_801476C8() asm("AvatarInteractState__Cancel");
-    void On_801477F4() asm("AvatarInteractState__OnStick");
+    void On_801477F4(F32 x, F32 y) asm("AvatarInteractState__OnStick");
     void ComputeSmoothTransition() asm("ComputeSmoothTransition_80148234");
     void SmoothTransition() asm("SmoothTransition_80148510");
     void SmoothTransitionFinish() asm("SmoothTransitionFinish_80148648");
@@ -1036,7 +1036,7 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8010AB7C
     virtual int Save(void* data, int save);                                 // slot 26, 0x8010AB84
 
-    void OnStick() asm("AvatarRoamGoTo__OnStick");
+    void OnStick(F32 x, F32 y) asm("AvatarRoamGoTo__OnStick");
     void ComputeGoal() asm("AvatarRoamGoTo__ComputeGoal");
 };
 SIZE_CHECK(AvatarRoamGoTo, 0x178);
@@ -1090,7 +1090,7 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8013EA68
     virtual int Save(void* data, int save);                                 // slot 26, 0x8013EA70
 
-    void On_8013E82C() asm("AvatarRoamTransform__OnStick");
+    void On_8013E82C(F32 x, F32 y) asm("AvatarRoamTransform__OnStick");
     void On_8013E620() asm("AvatarRoamTransform__OnButton");
 };
 SIZE_CHECK(AvatarRoamTransform, 0x138);
@@ -1142,7 +1142,7 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x80161C00
     virtual int Save(void* data, int save);                                 // slot 26, 0x80161C08
 
-    void On_801618D0() asm("AvatarRoamSquirrel__OnStick");
+    void On_801618D0(F32 x, F32 y) asm("AvatarRoamSquirrel__OnStick");
     void On_80160B14() asm("fn_80160B14");
     void On_80160A28() asm("AvatarRoamSquirrel__StartAttack");
     void On_80160AC0() asm("AvatarRoamSquirrel__EndAttack");
@@ -1220,7 +1220,7 @@ public:
     virtual void AfterSteps();                                              // slot 11, 0x801579A0
     virtual int AllowsCameraPitch();                                          // slot 23, 0x801827A8
 
-    void On_80157B38() asm("AvatarUpdraftSquirrel__Stick");
+    void On_80157B38(F32 x, F32 y) asm("AvatarUpdraftSquirrel__Stick");
     void On_80157384() asm("AvatarUpdraftSquirrel__FlapPressed");
     void On_80157404() asm("AvatarUpdraftSquirrel__FlapReleased");
 };
@@ -1274,7 +1274,7 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8015A854
     virtual int Save(void* data, int save);                                 // slot 26, 0x8015A85C
 
-    void OnStick() asm("AvatarRoamBear__Stick");
+    void OnStick(F32 x, F32 y) asm("AvatarRoamBear__Stick");
     void OnJump() asm("AvatarRoamBear__Jump");
     void OnAttack() asm("AvatarRoamBear__Attack");
     void OnPushBlock() asm("AvatarRoamBear__PushBlock");
@@ -1308,7 +1308,7 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8015ADD4
     virtual int Save(void* data, int save);                                 // slot 26, 0x8015ADDC
 
-    void OnStick() asm("AvatarRoamBoar__Stick");
+    void OnStick(F32 x, F32 y) asm("AvatarRoamBoar__Stick");
     void OnJump() asm("AvatarRoamBoar__Jump");
     void OnAttack() asm("AvatarRoamBoar__Attack");
     void OnAttack2() asm("AvatarRoamBoar__Attack2");
@@ -1372,7 +1372,7 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x801606F0
     virtual int Save(void* data, int save);                                 // slot 26, 0x801606F8
 
-    void On_8015FEA0() asm("AvatarRoamFrog__OnStick");
+    void On_8015FEA0(F32 x, F32 y) asm("AvatarRoamFrog__OnStick");
     void On_8015E1B0() asm("AvatarRoamFrog__OnJumpPressed");
     void On_8015E2A8() asm("AvatarRoamFrog__OnTonguePressed");
     void On_8015E29C() asm("AvatarRoamFrog__OnTongueReleased");
@@ -1420,7 +1420,7 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8017D508
     virtual int Save(void* data, int save);                                 // slot 26, 0x8017D510
 
-    void OnStick() asm("AvatarRoamGuardian__OnStick");
+    void OnStick(F32 x, F32 y) asm("AvatarRoamGuardian__OnStick");
     void OnThrow() asm("AvatarRoamGuardian__Throw");
     void OnCatch() asm("AvatarRoamGuardian__StartCatch");
     void OnEndCatch() asm("AvatarRoamGuardian__EndCatch");
@@ -1464,7 +1464,7 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x8015DE98
     virtual int Save(void* data, int save);                                 // slot 26, 0x8015DEA0
 
-    void OnStick() asm("AvatarRoamChicken__Stick");
+    void OnStick(F32 x, F32 y) asm("AvatarRoamChicken__Stick");
     void OnDropEgg() asm("AvatarRoamChicken__DropEgg");
     void OnFlap() asm("AvatarRoamChicken__Flap");
     void OnFlapReleased() asm("AvatarRoamChicken__FlapReleased");
@@ -1511,7 +1511,7 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x80156E20
     virtual int Save(void* data, int save);                                 // slot 26, 0x80156E28
 
-    void On_80156AD4() asm("AvatarUpdraftChicken__Stick");
+    void On_80156AD4(F32 x, F32 y) asm("AvatarUpdraftChicken__Stick");
     void On_801565DC() asm("AvatarUpdraftChicken__FlapPressed");
     void On_801566A4() asm("AvatarUpdraftChicken__FlapReleased");
 };
@@ -1586,7 +1586,7 @@ public:
     void On_80163C28() asm("AvatarRoamFlea__Cancel");
     void On_80163DAC() asm("AvatarRoamFlea__ThrowOrBite");
     void On_80163EFC() asm("AvatarRoamFlea__LetGo");
-    void On_80163F9C() asm("AvatarRoamFlea__OnStick");
+    void On_80163F9C(F32 x, F32 y) asm("AvatarRoamFlea__OnStick");
 };
 SIZE_CHECK(AvatarRoamFlea, 0x508);
 OFFSET_CHECK(AvatarRoamFlea, anchor, 0x1A8);
@@ -1624,7 +1624,7 @@ public:
     virtual void HandleEvent(int id, void* data, CActor* sender) {}           // slot 21, 0x80005028
 
     void On_80004BDC() asm("AvatarRoamTelescope__OnLeave");
-    void On_80004C00() asm("AvatarRoamTelescope__OnStick");
+    void On_80004C00(F32 x, F32 y) asm("AvatarRoamTelescope__OnStick");
 };
 SIZE_CHECK(AvatarRoamTelescope, 0x174);
 
@@ -1917,7 +1917,7 @@ public:
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x8011F11C
     virtual int AllowsCameraPitch();                                          // slot 23, 0x80182950
 
-    void On_8011EFE4() asm("AvatarUpdraftFan__OnStick");
+    void On_8011EFE4(F32 x, F32 y) asm("AvatarUpdraftFan__OnStick");
     void On_8011E8A0() asm("AvatarUpdraftFan__OnThrust");
     void On_8011E8AC() asm("AvatarUpdraftFan__OnThrustEnd");
 };
@@ -1967,7 +1967,7 @@ public:
     virtual void BeginStep(F32 dt);                                         // slot 8, 0x8017C23C
     virtual int AllowsCameraPitch();                                          // slot 23, 0x80182958
 
-    void On_8017BCDC() asm("AvatarArenaUpdraft__OnStick");
+    void On_8017BCDC(F32 x, F32 y) asm("AvatarArenaUpdraft__OnStick");
     void On_8017B55C() asm("AvatarArenaUpdraft__ThrustOn");
     void On_8017B568() asm("AvatarArenaUpdraft__ThrustOff");
     void On_8017B558() asm("AvatarArenaUpdraft__IgnoreInput");
@@ -2157,7 +2157,7 @@ public:
     virtual void EndStep(F32 dt);                                           // slot 10, 0x8014B608
     virtual void AfterSteps();                                              // slot 11, 0x8014BF64
 
-    void On_8014B714() asm("AvatarSwimSurface__OnStick");
+    void On_8014B714(F32 x, F32 y) asm("AvatarSwimSurface__OnStick");
     void On_8014BB00() asm("AvatarSwimSurface__StartJump");
     void On_8014BC38() asm("AvatarSwimSurface__StartDive");
     void On_8014BC48() asm("AvatarSwimSurface__TryPickUp");
@@ -2205,7 +2205,7 @@ public:
     virtual void Step(F32 dt);                                              // slot 9, 0x8012421C
     virtual void DebugDraw();                                         // slot 27, 0x801242FC
 
-    void On_80123E18() asm("AvatarSwimSubmerged__OnStick");
+    void On_80123E18(F32 x, F32 y) asm("AvatarSwimSubmerged__OnStick");
     void On_80182964() asm("AvatarSwimSubmerged__OnSwimPressed");
     void On_80182970() asm("AvatarSwimSubmerged__OnSwimReleased");
     void On_80123E8C() asm("AvatarSwimSubmerged__StartStroke");
@@ -2348,7 +2348,7 @@ public:
     void On_80120BB4() asm("AvatarRideState__LeaveRhinoOrCatapult");
     void On_80121EB4() asm("AvatarRideState__UnusedHandlerA");
     void On_80121EB8() asm("AvatarRideState__UnusedHandlerB");
-    void On_80121818() asm("AvatarRideState__OnStick");
+    void On_80121818(F32 x, F32 y) asm("AvatarRideState__OnStick");
 };
 SIZE_CHECK(AvatarRideState, 0x1A4);
 
@@ -2614,7 +2614,7 @@ public:
     virtual void Touch(CActor* other, Contact* contact);                    // slot 18, 0x8016A8A4
     virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21, 0x8016A964
 
-    void On_80169D38() asm("AvatarFloatKayakState__Steer");
+    void On_80169D38(F32 x, F32 y) asm("AvatarFloatKayakState__Steer");
     void On_801696F8() asm("AvatarFloatKayakState__JumpPressed");
     void On_80169998() asm("AvatarFloatKayakState__JumpReleased");
     void On_80169B04() asm("AvatarFloatKayakState__DuckPressed");
@@ -2734,7 +2734,7 @@ public:
     virtual void AvatarLedgeState_v30();                                    // slot 30, 0x80124644
     virtual int Attach();                                     // slot 31, 0x80125838
 
-    void On_8012590C() asm("AvatarLedgeState__HandleStick");
+    void On_8012590C(F32 x, F32 y) asm("AvatarLedgeState__HandleStick");
     void On_80125B1C() asm("AvatarLedgeState__ClimbUp");
     void On_80125BB4() asm("AvatarLedgeState__UnusedHandlerA");
     void On_80125BB8() asm("AvatarLedgeState__UnusedHandlerB");
@@ -2964,7 +2964,7 @@ public:
     virtual void AvatarBoardState_v30();                                    // slot 30, 0x8016BF34
     virtual void AvatarBoardState_v31();                                    // slot 31, 0x8017697C
 
-    void On_801772D8() asm("AvatarBoardState__OnStick");
+    void On_801772D8(F32 x, F32 y) asm("AvatarBoardState__OnStick");
     void On_801774A8() asm("AvatarBoardState__OnJumpButton");
     void On_801775EC() asm("AvatarBoardState__IgnoreB");
     void On_801775F0() asm("AvatarBoardState__IgnoreInput10Pressed");

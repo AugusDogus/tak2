@@ -6,7 +6,7 @@
 #include "game/lazy_value.h"
 
 template <class T> inline void FunctorA<T>::Call() { (owner->*fn)(); }
-template <class T> inline void FunctorB<T>::Call() { (owner->*fn)(); }
+template <class T> inline void FunctorB<T>::Call(F32 x, F32 y) { (owner->*fn)(x, y); }
 template <class T> inline void EventFunctor<T>::Call()
 {
     if (owner && fn) (owner->*fn)();

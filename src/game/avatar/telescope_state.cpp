@@ -32,7 +32,7 @@ enum { INPUT_B = 0, INPUT_A = 4, INPUT_X = 5 };
 enum { INPUT_PRESSED = 0 };
 
 // B, A and X leave the telescope, the stick turns it.
-static inline void BindInputs(AvatarInputMap& inputs, Functor* leave, Functor* turn)
+static inline void BindInputs(AvatarInputMap& inputs, Functor* leave, StickFunctor* turn)
 {
     inputs.handlers[INPUT_B][INPUT_PRESSED] = leave;
     inputs.handlers[INPUT_A][INPUT_PRESSED] = leave;
