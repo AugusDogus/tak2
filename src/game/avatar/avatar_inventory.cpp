@@ -4,7 +4,6 @@
 #include "game/engine.h"
 #include "game/events.h"
 #include "game/level.h"
-#include "game/offset.h"
 #include "game/pickups.h"
 #include "game/script.h"
 #include "game/texture.h"
@@ -393,57 +392,31 @@ int AvatarInventory__PayJuju(AvatarInventory* self, int always, float amount)
 }
 }
 
-// Changes of an amount for AvatarInventory__AddJuju and AvatarInventory__TakeJuju. `offset` is that of the slot in bytes. The
-// writes to the parameters at the end keep the compiler from putting in their constants.
-static inline F32* Amounts(AvatarInventory* self) { return &self->slots[0].amount; }
-static inline F32* Maxima(AvatarInventory* self) { return &self->slots[0].max; }
-static inline void AddTo(AvatarInventory* self, int offset, float amount, int raiseMax, int item)
-{
-    float now = OFF(F32, Amounts(self), offset) + amount;
-    OFF(F32, Amounts(self), offset) = now;
-    float max = OFF(F32, Maxima(self), offset);
-    if (now > max) {
-        if (raiseMax) {
-            float limit = kMaxJuju;
-            float raised = max + (now - max);
-            OFF(F32, Maxima(self), offset) = raised;
-            if (raised > limit) {
-                OFF(F32, self->slots, offset) = limit;
-                OFF(F32, Maxima(self), offset) = limit;
-            }
-        }
-        if (Amounts(self)[item * 3] > Maxima(self)[item * 3]) Amounts(self)[item * 3] = Maxima(self)[item * 3];
-    }
-    offset = -1;
-}
+// Changes of an amount for AvatarInventory__AddJuju and AvatarInventory__TakeJuju. The writes to `item` at the end keep the
+// compiler from putting in its value.
 static inline void Collect(AvatarInventory* self, int item, float amount, int raiseMax)
 {
-    AddTo(self, item * sizeof(AvatarItemSlot), amount, raiseMax, item);
-    PlayPickupEffects(self, item);
-    item = -1;
-}
-static inline void TakeFrom(AvatarInventory* self, int offset, float amount)
-{
-    float now = OFF(F32, Amounts(self), offset);
-    if (now < amount) OFF(F32, Amounts(self), offset) = 0.0f;
-    else OFF(F32, Amounts(self), offset) = now - amount;
-    offset = -1;
-}
-static inline void LowerMax(AvatarInventory* self, int item, float amount)
-{
-    float max = Maxima(self)[item * 3];
-    if (max > kNormalMaxJuju) {
-        max = max - amount;
-        Maxima(self)[item * 3] = max;
-        if (max < kNormalMaxJuju) Maxima(self)[item * 3] = kNormalMaxJuju;
+    self->slots[item].amount += amount;
+    if (self->slots[item].amount > self->slots[item].max) {
+        if (raiseMax) {
+            float limit = kMaxJuju;             // the constant in its place gives another order of loads
+            self->slots[item].max += self->slots[item].amount - self->slots[item].max;
+            if (self->slots[item].max > limit) self->slots[item].max = self->slots[item].amount = limit;
+        }
+        if (self->slots[item].amount > self->slots[item].max) self->slots[item].amount = self->slots[item].max;
     }
+    PlayPickupEffects(self, item);
     item = -1;
 }
 static inline void Spend(AvatarInventory* self, int item, float amount)
 {
     PlayUseEffects(self, item);
-    TakeFrom(self, item * sizeof(AvatarItemSlot), amount);
-    LowerMax(self, item, amount);
+    if (self->slots[item].amount < amount) self->slots[item].amount = 0.0f;
+    else self->slots[item].amount -= amount;
+    if (self->slots[item].max > kNormalMaxJuju) {
+        self->slots[item].max -= amount;
+        if (self->slots[item].max < kNormalMaxJuju) self->slots[item].max = kNormalMaxJuju;
+    }
     item = -1;
 }
 

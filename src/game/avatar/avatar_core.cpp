@@ -6,7 +6,6 @@
 #include "game/effect.h"
 #include "game/files.h"
 #include "game/level.h"
-#include "game/offset.h"
 #include "game/pickups.h"
 #include "game/query.h"
 #include "game/save.h"
@@ -140,7 +139,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     } else {
         alternative[0] = 0;
     }
-    OFF(CAvatar*, self->ts, 0x100) = self;          // ts_Actor::self
+    self->ts->self = self;
     REGISTER_FUNCTION(ShowBoneWeapon);
     REGISTER_FUNCTION(SetAnimationRate);
     REGISTER_FUNCTION(ShowSnowboard);
