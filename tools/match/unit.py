@@ -104,6 +104,16 @@ class Retail:
         return found
 
 
+def disassemble(code: bytes, labels: Dict[int, str]) -> List[str]:
+    with tempfile.NamedTemporaryFile(suffix=".bin") as f:
+        f.write(code)
+        f.flush()
+        command = [ROOT / "build/binutils/powerpc-eabi-objdump", "-D", "-z", "-EB", "-b", "binary", "-m", "powerpc:750", f.name]
+        text = subprocess.run(command, capture_output=True, text=True, check=True).stdout
+    lines = re.findall(r"(?m)^\s*([0-9a-f]+):\t(?:[0-9a-f]{2} ){4}\s*(.*)$", text)
+    return [f"{line.replace(chr(9), ' ')}{'   # ' + labels[int(at, 16)] if int(at, 16) in labels else ''}" for at, line in lines]
+
+
 def cut_symbols(boundaries: List[int]) -> int:
     """Divide the objects in symbols.txt that run over the end of a source file; dtk refuses to split there."""
     path = CONFIG / "symbols.txt"
@@ -408,10 +418,10 @@ class Report:
             for b, n in sorted(wrong.items())[:count]:
                 lines.append(f"  {n} uses in equal functions want offset 0 at 0x{b:08X}")
             lines += [f"    unit +0x{value:06X}  {name}" for value, name in sorted(mine.items())[:40]]
-        placed = {base + value for value in mine}
+        spans = [(base + value, base + value + max(size, 1)) for name, value, size, info, _, shndx in unit.symbols if shndx == index and info & 15 != 3]
         missing = [
             a for a in sorted(self.uses)
-            if a not in placed and base <= a < end and a in self.retail.by_address and self.retail.symbols[self.retail.by_address[a]][0] == section
+            if not any(start <= a < stop for start, stop in spans) and base <= a < end and a in self.retail.by_address and self.retail.symbols[self.retail.by_address[a]][0] == section
         ]
         lines += [f"  retail 0x{a:08X}  {self.retail.by_address[a]}{user(a)}" for a in missing[: count * 3]]
         if section in self.certain and ours > end - base:
@@ -460,6 +470,29 @@ class Report:
             rows = path.read_text(encoding="utf-8").splitlines()
             path.write_text("".join(f"{row}\n" for row in sorted({*rows, *(f"{a}\t{b}" for a, b in new.items())})), encoding="utf-8")
         return [f"splits.txt: {name}.cpp instead of {len(parts)} parts", *(line.rstrip() for line in lines), f"cxx_names.tsv: {len(new)} names added"]
+
+    def diff(self, name: str) -> List[str]:
+        """Instructions of one function, ours and retail's, with the relocated fields left out on both sides."""
+        unit, code = self.unit, self.unit.elf.contents[self.unit.text]
+        pair = next(((a, b) for a, b in self.pairs if a and b and name in (a[2], b[2])), None)
+        if pair is None:
+            return [f"{name} is not in both the unit and retail"]
+        ours, theirs = pair
+        entries = {e[0] & ~3: e for e in unit.relocations.get(unit.text, []) if ours[0] <= e[0] < ours[0] + ours[1]}
+        labels = {
+            at - ours[0]: (unit.symbols[e[2]][0] or f"{unit.sections[unit.symbols[e[2]][5]]}") + (f"+0x{unit.symbols[e[2]][1] + e[3]:X}" if e[3] else "")
+            for at, e in entries.items() if e[1] != REL14
+        }
+        mine = disassemble(code[ours[0] : ours[0] + ours[1]], labels)
+        real = disassemble(self.retail.dol.read(theirs[0], theirs[1]), {})
+        plain = [re.sub(r"\s*(#.*|0x[0-9a-f]+|-?\d+\(r|-?\d+$).*", "", line) for line in mine], [re.sub(r"\s*(#.*|0x[0-9a-f]+|-?\d+\(r|-?\d+$).*", "", line) for line in real]
+        lines = [f"--- {theirs[2]}: retail (-), unit (+)"]
+        for tag, i, i2, j, j2 in difflib.SequenceMatcher(None, plain[1], plain[0], autojunk=False).get_opcodes():
+            if tag == "equal":
+                lines += [f"  {4 * k:5X}  {real[k]}" for k in range(i, i2)] if i2 - i < 8 else [f"  {4 * k:5X}  {real[k]}" for k in range(i, i + 3)] + ["        ..."] + [f"  {4 * k:5X}  {real[k]}" for k in range(i2 - 3, i2)]
+                continue
+            lines += [f"- {4 * k:5X}  {real[k]}" for k in range(i, i2)] + [f"+ {4 * k:5X}  {mine[k]}" for k in range(j, j2)]
+        return lines
 
     def foreign(self, count: int) -> List[str]:
         """Constants and variables that the unit still takes from elsewhere by an address name."""
@@ -513,6 +546,8 @@ def check(retail: Retail, name: str, args: argparse.Namespace) -> Tuple[bool, Li
         certain[section] = (int(address, 16), int(address, 16) + unit.size(section))
     report = Report(retail, unit, ranges, certain)
     lines = [f"{name}: {'converted' if ".text" in certain else 'not converted'}; {len(report.theirs) - len(report.bad)} of {len(report.theirs)} functions equal"]
+    if args.diff:
+        return False, report.diff(args.diff)
     limit = args.count * 4
     lines += [f"  {text}" for text in report.bad[:limit]]
     if len(report.bad) > limit:
@@ -534,6 +569,7 @@ def main() -> int:
     parser.add_argument("-n", dest="count", type=int, default=6, help="differences to print for each section (default 6)")
     parser.add_argument("--object", type=Path, help="compare this object instead of compiling the unit")
     parser.add_argument("--section", action="append", help="only this data section")
+    parser.add_argument("--diff", metavar="FUNCTION", help="print only the instructions of this function that differ")
     parser.add_argument("--dump", action="store_true", help="print retail's and the unit's data side by side in full")
     parser.add_argument("--at", action="append", metavar="SECTION=ADDRESS", help="place of a section that no code gives away")
     parser.add_argument("--convert", action="store_true", help="if all is equal, replace the parts by the unit in splits.txt and add its names to cxx_names.tsv")

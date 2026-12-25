@@ -2,43 +2,42 @@
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/gfx.h"
-#include "game/offset.h"
+#include "game/inline/render_effect.h"
 #include "game/ring.h"
 #include "game/water.h"
 
 extern "C" {
-extern RingRef<WorldSpaceDistortion> gDistortions;      // the live distortions, owned
-extern S32 gDistortionsReady;                                // the system is initialized
 extern S32 gDebugDistortion[];                              // debug: draw the discs in one colour, without the captured screen
 extern char gPerlinNoise[];                             // state of the noise generator
-extern Mtx44 kDistortionTextureMatrix;                              // identity, the texture matrix of the discs
-extern S32 gDistortionMaxColorReady, gDistortionMinColorReady;                  // guards of the next two
-extern Vec4f kDistortionMaxColor;                              // highest colour, 255
-extern Vec4f kDistortionMinColor;                              // lowest colour, 0
-extern char RenderEffect__vtable[], RenderNode__vtable[], WorldSpaceDistortion__vtable[];    // vtables of RenderEffect, RenderNode and this
 
 short CaptureScreenTexture(int, int, float) asm("TextureMgr__CaptureScreenTexture");
+}
 
+static RingRef<WorldSpaceDistortion> distortions(8, 8, 0, 1);     // the live distortions, owned
+static S32 distortionsReady;                                // the system is initialized
+static Mtx44 textureMatrix;                                 // identity, the texture matrix of the discs
+
+extern "C" {
 void Distort__InitializeSystem()
 {
-    kDistortionTextureMatrix.SetIdentity();
-    gDistortionsReady = 1;
+    textureMatrix.SetIdentity();
+    distortionsReady = 1;
 }
 
 // Shuts the system down: destroys the live distortions.
 void Distort__ShutdownSystem()
 {
-    if (gDistortionsReady) {
-        gDistortionsReady = 0;
-        gDistortions.Clear();
-        gDistortions.r->Free();
+    if (distortionsReady) {
+        distortionsReady = 0;
+        distortions.Clear();
+        distortions.r->Free();
     }
 }
 
 static inline void Register(WorldSpaceDistortion* distortion)
 {
     WorldSpaceDistortion* p = distortion;
-    gDistortions.r->Add(p);
+    distortions.r->Add(p);
 }
 
 // Creates a distortion around pos, a disc with the axis dir. The colours are those at the center, at keyRadius and at the
@@ -48,7 +47,7 @@ WorldSpaceDistortion* Distort__Create(const Vec3f* pos, const Vec3f* dir, int se
                                   float twist, WaterSignal* wave, const Vec4f* color0, const Vec4f* color1,
                                   const Vec4f* color2, float twistPeriod, float twistPhase, int looping, float spin, float pull)
 {
-    WorldSpaceDistortion* distortion = WorldSpaceDistortion__ctor((WorldSpaceDistortion*)Heap_New(sizeof(WorldSpaceDistortion)), pos, dir,
+    WorldSpaceDistortion* distortion = new WorldSpaceDistortion(pos, dir,
         segments, rings, scaleY, keyRadius, radius, attack, hold, decay, phaseScale, randomPhase, twist, wave, color0, color1,
         color2, twistPeriod, twistPhase, looping, spin, pull);
     Register(distortion);
@@ -59,119 +58,89 @@ WorldSpaceDistortion* Distort__Create(const Vec3f* pos, const Vec3f* dir, int se
 // Updates every distortion and destroys those that have ended.
 void Distort__UpdateAll(Mtx44* view)
 {
-    if (!gDistortionsReady) return;
+    if (!distortionsReady) return;
     float dt = gTime.dt;
-    for (int i = gDistortions.r->count - 1; i >= 0; i--) {
-        if (!WorldSpaceDistortion__Update(gDistortions.At(i), dt, view)) gDistortions.Delete(i);
+    for (int i = distortions.r->count - 1; i >= 0; i--) {
+        if (!WorldSpaceDistortion__Update(distortions.At(i), dt, view)) distortions.Delete(i);
     }
 }
 
 void Distort__SetEffectTransform(WorldSpaceDistortion* self, const Vec3f* pos, const Vec3f* dir)
 {
-    if (!gDistortionsReady) return;
+    if (!distortionsReady) return;
     self->pos = *pos;
     self->dir = *dir;
 }
 
-// The constructor of RenderNode. The bounds are large enough to be always visible.
-static inline void ConstructRenderNode(RenderNode* self, const char* name)
-{
-    OFF(char*, self, 0) = RenderNode__vtable;
-    self->instance = (Instance*)MemAlloc(sizeof(Instance), 8);
-    self->instanceInfo = (InstanceInfo*)MemAlloc(sizeof(InstanceInfo), 8);
-    Vec3f& lo = self->box.lo;
-    int end = 0;
-    strncpy(self->name, name, sizeof(self->name) - 1);
-    self->name[sizeof(self->name) - 1] = end;
-    self->center.Set(0.0f, 0.0f, 0.0f);
-    self->radius = 100000.0f;
-    lo = self->center - self->radius;
-    self->box.hi = self->center + self->radius;
-    Instance__InitFromEffect(self, self->instance, self->instanceInfo, 1);
-    self->instance->flags |= 0x1408;
-    self->instance->state |= 1;
-    self->instance->mtx.SetIdentity();
-    Instance__InitBounds(self->instance);
-    SceneMgr__AttachInstance(self->instance, 0, 0);
 }
 
-// Constructor. The arguments are explained at Distort__Create; `looping` is stored but never read, see self->looping.
-WorldSpaceDistortion* WorldSpaceDistortion__ctor(WorldSpaceDistortion* self, const Vec3f* pos, const Vec3f* dir, int segments, int rings,
-                                  float scaleY, float keyRadius, float radius, float attack, float hold, float decay,
-                                  float phaseScale, int randomPhase, float twist, WaterSignal* wave, const Vec4f* color0,
-                                  const Vec4f* color1, const Vec4f* color2, float twistPeriod, float twistPhase, int looping,
-                                  float spin, float pull)
+// Constructor. The arguments are explained at Distort__Create; `looping` is stored but never read, see this->looping.
+WorldSpaceDistortion::WorldSpaceDistortion(const Vec3f* pos, const Vec3f* dir, int segments, int rings, float scaleY,
+    float keyRadius, float radius, float attack, float hold, float decay, float phaseScale, int randomPhase, float twist,
+    WaterSignal* wave, const Vec4f* color0, const Vec4f* color1, const Vec4f* color2, float twistPeriod, float twistPhase,
+    int looping, float spin, float pull)
+    : RenderNode("WorldSpaceDistortion")
 {
-    ConstructRenderNode(self, "WorldSpaceDistortion");
-    OFF(char*, self, 0) = WorldSpaceDistortion__vtable;
-    self->pos = *pos;
-    self->dir = *dir;
-    self->attack = attack;
-    self->hold = hold;
-    self->decay = decay;
-    self->segments = segments;
-    self->rings = rings;
-    self->scaleY = scaleY;
-    self->keyRadius = keyRadius;
-    self->outerRadius = radius;
-    self->wave = wave;
-    self->phaseScale = phaseScale;
-    self->randomAngles = randomPhase;
-    self->colors[0] = *color0;
-    self->colors[1] = *color1;
-    self->colors[2] = *color2;
-    self->twist = twist;
-    self->twistPeriod = twistPeriod;
-    self->twistPhase = twistPhase;
-    self->spin = spin;
-    self->pull = pull;
-    self->loopingArg = looping;
-    self->alphas[0] = color0->w;
-    self->alphas[1] = color1->w;
-    self->alphas[2] = color2->w;
-    if (self->attack == 0.0f && self->hold == 0.0f && self->decay == 0.0f) self->looping = 1;
-    else self->looping = 0;
-    self->level = 1.0f;
-    self->time = 0.0f;
-    self->age = 0.0f;
-    self->vertexCount = self->segments * (self->rings + 1);
-    self->model = new ProcModel;
-    ProcModel__AllocateGeometry(self->model, 0);
+    this->pos = *pos;
+    this->dir = *dir;
+    this->attack = attack;
+    this->hold = hold;
+    this->decay = decay;
+    this->segments = segments;
+    this->rings = rings;
+    this->scaleY = scaleY;
+    this->keyRadius = keyRadius;
+    this->outerRadius = radius;
+    this->wave = wave;
+    this->phaseScale = phaseScale;
+    this->randomAngles = randomPhase;
+    this->innerColor = *color0;
+    this->keyColor = *color1;
+    this->outerColor = *color2;
+    this->twist = twist;
+    this->twistPeriod = twistPeriod;
+    this->twistPhase = twistPhase;
+    this->spin = spin;
+    this->pull = pull;
+    this->loopingArg = looping;
+    this->alphas[0] = color0->w;
+    this->alphas[1] = color1->w;
+    this->alphas[2] = color2->w;
+    if (this->attack == 0.0f && this->hold == 0.0f && this->decay == 0.0f) this->looping = 1;
+    else this->looping = 0;
+    this->level = 1.0f;
+    this->time = 0.0f;
+    this->age = 0.0f;
+    this->vertexCount = this->segments * (this->rings + 1);
+    this->model = new ProcModel;
+    ProcModel__AllocateGeometry(this->model, 0);
     U32 texCoordSizes[8];
     memset(texCoordSizes, 0, sizeof(texCoordSizes));
     texCoordSizes[0] = 2;
-    self->vertices = new WaterVertices;
-    VertexBufferRef__Create(self->vertices, self->vertexCount, 9, texCoordSizes);
-    ProcModel__SetVertices(self->model, self->vertices);
-    if (self->randomAngles) {
-        self->angles = new F32[self->vertexCount];
-        for (int i = 0; i < self->vertexCount; i++) self->angles[i] = Random__Float() * kTwoPi;
+    this->vertices = new WaterVertices;
+    VertexBufferRef__Create(this->vertices, this->vertexCount, 9, texCoordSizes);
+    ProcModel__SetVertices(this->model, this->vertices);
+    if (this->randomAngles) {
+        this->angles = new F32[this->vertexCount];
+        for (int i = 0; i < this->vertexCount; i++) this->angles[i] = Random__Float() * kTwoPi;
     } else {
-        self->angles = 0;
+        this->angles = 0;
     }
-    WorldSpaceDistortion__BuildStrips(self);
-    return self;
+    WorldSpaceDistortion__BuildStrips(this);
 }
 
-// Destructor, with those of RenderNode and RenderEffect. As a member it would emit a second destructor of RenderNode.
-void WorldSpaceDistortion__dtor(WorldSpaceDistortion* self, int flags)
+WorldSpaceDistortion::~WorldSpaceDistortion()
 {
-    OFF(char*, self, 0) = WorldSpaceDistortion__vtable;
-    delete self->wave;
-    if (self->model) delete self->model;
-    self->model = 0;
-    if (self->vertices) delete (WaterVertices*)self->vertices;
-    self->vertices = 0;
-    if (self->angles) delete[] self->angles;
-    self->angles = 0;
-    OFF(char*, self, 0) = RenderNode__vtable;
-    SceneMgr__DetachInstance(self->instance, 0);
-    MemFree(self->instance);
-    MemFree(self->instanceInfo);
-    OFF(char*, self, 0) = RenderEffect__vtable;
-    if (flags & 1) Heap_Delete(self);
+    delete wave;
+    if (model) delete model;
+    model = 0;
+    if (vertices) delete (WaterVertices*)vertices;
+    vertices = 0;
+    if (angles) delete[] angles;
+    angles = 0;
 }
 
+extern "C" {
 // Advances the time and the level (up in attack, 1 in hold, down in decay) and rebuilds the vertices. Returns 0 once the
 // decay is over.
 int WorldSpaceDistortion__Update(WorldSpaceDistortion* self, float dt, Mtx44* view)
@@ -299,14 +268,8 @@ extern "C" {
 // shifted.
 void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view)
 {
-    if (!gDistortionMaxColorReady) {
-        kDistortionMaxColor.Set(255.0f, 255.0f, 255.0f, 255.0f);
-        gDistortionMaxColorReady = 1;
-    }
-    if (!gDistortionMinColorReady) {
-        kDistortionMinColor.Set(0.0f, 0.0f, 0.0f, 0.0f);
-        gDistortionMinColorReady = 1;
-    }
+    static Vec4f maxColor(255.0f, 255.0f, 255.0f, 255.0f);
+    static Vec4f minColor(0.0f, 0.0f, 0.0f, 0.0f);
     VertexBufferRef__BeginWrite(self->vertices);
     float step = self->outerRadius / (float)self->rings;
     float radius = 0.0f;
@@ -317,14 +280,14 @@ void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view
         if (!(radius >= self->keyRadius)) {
             float t = radius / self->keyRadius;
             fade = 1.0f;
-            color = (self->colors[1] - self->colors[0]) * t + self->colors[0];
+            color = (self->keyColor - self->innerColor) * t + self->innerColor;
             alpha = (self->alphas[1] - self->alphas[0]) * t + self->alphas[0];
         } else {
             float lo = 0.0f, hi = 1.0f;
             fade = (radius - self->keyRadius) / (self->outerRadius - self->keyRadius);
             if (!(fade >= lo)) fade = lo;
             else if (!(fade <= hi)) fade = hi;
-            color = (self->colors[2] - self->colors[1]) * fade + self->colors[1];
+            color = (self->outerColor - self->keyColor) * fade + self->keyColor;
             alpha = (self->alphas[2] - self->alphas[1]) * fade + self->alphas[1];
             fade = 1.0f - fade;
         }
@@ -334,7 +297,7 @@ void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view
         Vec4f white(128.0f, 128.0f, 128.0f, 0.0f);
         Vec4f tint = (color - white) * self->level + white;
         float opacity = alpha * self->level;
-        color = MinN(MaxN(tint, kDistortionMinColor), kDistortionMaxColor);
+        color = MinN(MaxN(tint, minColor), maxColor);
         alpha = MinN(MaxN(opacity, 0.0f), 128.0f);
         U32 packed = PackColor(color, alpha);
         if (gDebugDistortion[0]) packed = 0x80000080;
@@ -390,7 +353,7 @@ void WorldSpaceDistortion__BuildVertices(WorldSpaceDistortion* self, Mtx44* view
 void WorldSpaceDistortion__DrawMesh(WorldSpaceDistortion* self, short texture, Mtx44* mtx)
 {
     ProcModel__SetLayer(self->model, 0, texture, 3, 0, 0, 1, kBlend_Alpha);
-    ProcModel__DrawWithTextureMatrices(self->model, mtx, &gViewMatrix, &kDistortionTextureMatrix, 0);
+    ProcModel__DrawWithTextureMatrices(self->model, mtx, &gViewMatrix, &textureMatrix, 0);
 }
 
 // Adds a triangle strip for the space between each two rings.
@@ -409,29 +372,11 @@ void WorldSpaceDistortion__BuildStrips(WorldSpaceDistortion* self)
     }
     if (indices) delete[] indices;
 }
-
-static inline void ConstructList(RingRef<WorldSpaceDistortion>& list, int capacity, int own)
-{
-    list.r = new Array<WorldSpaceDistortion*>(capacity, capacity, 0);
-    list.owns = own;
-}
-
-// Static construction and destruction of the list, as the compiler writes it.
-void Distort__ConstructOrDestroyStatics(int construct, int priority)
-{
-    if (priority == 0xffff) {
-        if (construct) {
-            ConstructList(gDistortions, 8, 1);
-        } else {
-            gDistortions.~RingRef<WorldSpaceDistortion>();
-        }
-    }
-}
 }
 
 // Draws the disc with a copy of the screen as its texture, without depth writes. With the debug flag on, `depthWrite` is
 // restored to a value that was never set.
-void WorldSpaceDistortion::Draw(Instance* inst, Mtx44* mtx, float distance)
+inline void WorldSpaceDistortion::Draw(Instance* inst, Mtx44* mtx, float distance)
 {
     short texture;
     int depthWrite;
@@ -451,12 +396,4 @@ void WorldSpaceDistortion::Draw(Instance* inst, Mtx44* mtx, float distance)
     RenderState__Change(kRenderState_DepthTest, 1);
     RenderState__Change(kRenderState_AlphaTest, 1);
     RenderState__Change(kRenderState_BlendMode, kBlend_Alpha);
-}
-
-extern "C" {
-// Entry of the constructor table.
-void Distort__ConstructStatics() { Distort__ConstructOrDestroyStatics(1, 0xffff); }
-
-// Entry of the destructor table.
-void Distort__DestroyStatics() { Distort__ConstructOrDestroyStatics(0, 0xffff); }
 }

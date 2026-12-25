@@ -472,6 +472,8 @@ struct RenderNode : RenderBounds {
     Instance* instance;          // 0x40
     InstanceInfo* instanceInfo;  // 0x44
 
+    RenderNode() {}
+    RenderNode(const char* name);   // game/inline/render_effect.h
     virtual ~RenderNode();
 };
 SIZE_CHECK(RenderNode, 0x48);
@@ -487,7 +489,7 @@ struct WorldSpaceDistortion : RenderNode {
     F32 level;                   // 0x7C, 0..1
     S32 segments, rings;         // 0x80, segments * (rings + 1) vertices
     F32 scaleY;                  // 0x88, of the disc
-    F32 keyRadius;               // 0x8C, where the colour is colors[1]; the shift fades out beyond it
+    F32 keyRadius;               // 0x8C, where the colour is keyColor; the shift fades out beyond it
     F32 outerRadius;             // 0x90, of the last ring
     WaterSignal* wave;           // 0x94, moves the rings, owned
     F32 phaseScale;              // 0x98, of the phase of each vertex: its radius or its random angle
@@ -498,7 +500,7 @@ struct WorldSpaceDistortion : RenderNode {
     VertexBufferRef* vertices;   // 0xAC
     S32 vertexCount;             // 0xB0
     S32 unk_B4;
-    Vec4f colors[3];             // 0xB8, at the centre, at keyRadius and at the edge
+    Vec4f innerColor, keyColor, outerColor;     // 0xB8, at the centre, at keyRadius and at the edge
     F32 alphas[3];               // 0xE8
     F32 twist;                   // 0xF4, how far the rings swing, in turns
     F32 twistPeriod;             // 0xF8, 0: they do not swing
@@ -507,6 +509,10 @@ struct WorldSpaceDistortion : RenderNode {
     F32 pull;                    // 0x104, how far the centre is moved against dir
     S32 loopingArg;              // 0x108, argument of the constructor, never read
 
+    WorldSpaceDistortion(const Vec3f* pos, const Vec3f* dir, int segments, int rings, float scaleY, float keyRadius, float radius,
+        float attack, float hold, float decay, float phaseScale, int randomPhase, float twist, WaterSignal* wave,
+        const Vec4f* color0, const Vec4f* color1, const Vec4f* color2, float twistPeriod, float twistPhase, int looping,
+        float spin, float pull);
     virtual ~WorldSpaceDistortion();
     virtual void Draw(Instance* inst, Mtx44* mtx, float distance);
 };
@@ -516,7 +522,7 @@ OFFSET_CHECK(WorldSpaceDistortion, time, 0x74);
 OFFSET_CHECK(WorldSpaceDistortion, segments, 0x80);
 OFFSET_CHECK(WorldSpaceDistortion, wave, 0x94);
 OFFSET_CHECK(WorldSpaceDistortion, angles, 0xA4);
-OFFSET_CHECK(WorldSpaceDistortion, colors, 0xB8);
+OFFSET_CHECK(WorldSpaceDistortion, innerColor, 0xB8);
 OFFSET_CHECK(WorldSpaceDistortion, alphas, 0xE8);
 OFFSET_CHECK(WorldSpaceDistortion, loopingArg, 0x108);
 

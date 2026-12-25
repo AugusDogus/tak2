@@ -360,7 +360,8 @@ def own_data(
     ranges: Dict[str, Tuple[int, int]],
     obj_name: str,
 ) -> bytes:
-    """Do for a whole source file what SN's linker did: keep one copy of each function, and none that nothing uses."""
+    """Do for a whole source file what SN's linker did. Of each function it kept the first copy, and none that nothing uses.
+    It kept all data, also the copies of a vtable, but everything refers to the first one."""
     elf = Elf(data)
     sections = [elf.name(i) if i else "" for i in range(elf.shnum)]
     stray = [n for n, h in zip(sections, elf.sections) if n.startswith(".gnu.linkonce.") and h[5]]
@@ -384,9 +385,10 @@ def own_data(
     last = sorted((symbols[name][1], name) for name in symbols if in_unit(text, name))[-count:] if count else []
     constructors = dict(zip(CONSTRUCTORS, (name for _, name in last)))
 
+    elsewhere: Dict[int, int] = {}  # vtable of this file -> the undefined symbol for the first copy
     dropped: Dict[int, Tuple[int, int]] = {}  # symbol -> its range in .text
     unnamed: Dict[int, Tuple[int, int]] = {}
-    for index, symbol in enumerate(table):
+    for index, symbol in enumerate(list(table)):
         st_name, value, size, info, _, shndx = symbol
         name = strtab[st_name : strtab.index(b"\0", st_name)].decode()
         if not name:
@@ -406,6 +408,9 @@ def own_data(
         if in_unit(shndx, known):
             symbol[3] = (STB_GLOBAL << 4) | (info & 15)
         elif info >> 4 == 0 and known in symbols:
+            if name.startswith("_vt."):
+                elsewhere[index] = len(table)
+                table.append([symbol[0], 0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0])
             symbol[0] = 0  # mwld would take it for the global of that name
 
     def inside(at: int, span: Tuple[int, int]) -> bool:
@@ -432,6 +437,11 @@ def own_data(
         if not unused:
             break
         dropped.update(unused)
+
+    for entries in relocations.values():
+        for entry in entries:
+            if entry[1] >> 8 in elsewhere:
+                entry[1] = elsewhere[entry[1] >> 8] << 8 | entry[1] & 0xFF
 
     # Cut the dropped functions out. SN's assembler keeps a relocation for every branch, so that nothing else has to change.
     starts = {start: index for index, (start, _) in dropped.items()}
