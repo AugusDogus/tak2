@@ -46,9 +46,15 @@ template <class T> struct FunctorB : StickFunctor {
     virtual void Call(F32 x, F32 y);
 };
 
+// Base of the methods that scripts call, which take the number of the calling thread (descriptive name).
+struct ScriptMethod {
+    // vtable pointer at 0x00
+    virtual void Call(int thread);
+};
+
 // Handler registered by name for an animation event. Call does nothing if the owner or the method is null.
-template <class T> struct EventFunctor : Functor {
-    typedef void (T::*Method)();
+template <class T> struct EventFunctor : ScriptMethod {
+    typedef void (T::*Method)(int thread);
     T* owner;     // 0x04
     Method fn;    // 0x08
 
@@ -59,7 +65,7 @@ template <class T> struct EventFunctor : Functor {
         fn = f;
         return this;
     }
-    virtual void Call();
+    virtual void Call(int thread);
 };
 #endif
 #endif

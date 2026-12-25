@@ -86,10 +86,7 @@ struct AvatarItemUse {
 SIZE_CHECK(AvatarItemUse, 0x10);
 
 #ifdef UNIT_COPIES       // see game/unit.h
-// Script callback of AvatarRegisterScriptMethod. The functor gets the thread number, which its method ignores.
-struct ScriptMethod {
-    virtual void Call(int thread);
-};
+// Script callback of AvatarRegisterScriptMethod.
 extern "C" inline void MemberFunctorCallback(ts_Actor* ts, int thread, ScriptMethod* method)
 {
     if (method) method->Call(thread);
@@ -821,16 +818,16 @@ public:
     void On_80147678() asm("AvatarInteractState__OnYPressed");
     void On_801476C8() asm("AvatarInteractState__Cancel");
     void On_801477F4(F32 x, F32 y) asm("AvatarInteractState__OnStick");
-    void ComputeSmoothTransition() asm("ComputeSmoothTransition_80148234");
-    void SmoothTransition() asm("SmoothTransition_80148510");
-    void SmoothTransitionFinish() asm("SmoothTransitionFinish_80148648");
-    void SetPickupObjectVisibility() asm("SetPickupObjectVisibility_801486A4");
-    void ShowPlaceObject() asm("ShowPlaceObject_80148760");
-    void DoActionPickup() asm("DoActionPickup_80148810");
-    void PickupObject() asm("PickupObject_80148834");
-    void SetCamera() asm("SetCamera_80148FE8");
-    void GremlinAttack() asm("GremlinAttack_8014900C");
-    void StumbleToTarget() asm("StumbleToTarget_80149434");
+    void ComputeSmoothTransition(int thread) asm("ComputeSmoothTransition_80148234");
+    void SmoothTransition(int thread) asm("SmoothTransition_80148510");
+    void SmoothTransitionFinish(int thread) asm("SmoothTransitionFinish_80148648");
+    void SetPickupObjectVisibility(int thread) asm("SetPickupObjectVisibility_801486A4");
+    void ShowPlaceObject(int thread) asm("ShowPlaceObject_80148760");
+    void DoActionPickup(int thread) asm("DoActionPickup_80148810");
+    void PickupObject(int thread) asm("PickupObject_80148834");
+    void SetCamera(int thread) asm("SetCamera_80148FE8");
+    void GremlinAttack(int thread) asm("GremlinAttack_8014900C");
+    void StumbleToTarget(int thread) asm("StumbleToTarget_80149434");
 };
 SIZE_CHECK(AvatarInteractState, 0x244);
 OFFSET_CHECK(AvatarInteractState, savedCameraMode, 0xEC);
@@ -1064,10 +1061,10 @@ public:
     virtual int GetSaveSize();                                              // slot 25, 0x80129B40
     virtual int Save(void* data, int save);                                 // slot 26, 0x80129B48
 
-    void WallSplatFreeze() asm("WallSplatFreeze");
-    void WallSplatRepel() asm("WallSplatRepel");
-    void BeginProneGetup() asm("BeginProneGetup");
-    void EndProneGetup() asm("EndProneGetup");
+    void WallSplatFreeze(int thread) asm("WallSplatFreeze");
+    void WallSplatRepel(int thread) asm("WallSplatRepel");
+    void BeginProneGetup(int thread) asm("BeginProneGetup");
+    void EndProneGetup(int thread) asm("EndProneGetup");
 };
 SIZE_CHECK(AvatarRoamWallSplat, 0x154);
 
@@ -1846,10 +1843,10 @@ public:
     void OnUseChooseAnimal() asm("AvatarModeRoam__UseChooseAnimal");
     void OnStartLook() asm("AvatarModeRoam__StartLook");
     void OnSendUseEvent() asm("AvatarModeRoam__SendUseEvent");
-    void TrackFeet() asm("TrackFeet_801398A4");
-    void GetProneOrientation() asm("GetProneOrientation");
-    void GetWallOrientation() asm("GetWallOrientation");
-    void OverrideZVel() asm("OverrideZVel_80139A34");
+    void TrackFeet(int thread) asm("TrackFeet_801398A4");
+    void GetProneOrientation(int thread) asm("GetProneOrientation");
+    void GetWallOrientation(int thread) asm("GetWallOrientation");
+    void OverrideZVel(int thread) asm("OverrideZVel_80139A34");
     void ComputeGroundHit() asm("AvatarModeRoam__ComputeGroundHit");
     void ComputeIsOnGround() asm("AvatarModeRoam__ComputeIsOnGround");
     void ComputeFloorHeight() asm("AvatarModeRoam__ComputeFloorHeight");
@@ -2163,8 +2160,8 @@ public:
     void On_8014BC48() asm("AvatarSwimSurface__TryPickUp");
     void On_8014BCE8() asm("fn_8014BCE8");
     void On_8014BCEC() asm("fn_8014BCEC");
-    void CompleteSurfaceStroke() asm("CompleteSurfaceStroke");
-    void CompleteJump() asm("CompleteJump");
+    void CompleteSurfaceStroke(int thread) asm("CompleteSurfaceStroke");
+    void CompleteJump(int thread) asm("CompleteJump");
 };
 SIZE_CHECK(AvatarSwimSurface, 0x25C);
 
@@ -2213,9 +2210,9 @@ public:
     void On_80124038() asm("AvatarSwimSubmerged__StartKick");
     void On_80124098() asm("AvatarSwimSubmerged__StartGlide");
     void On_8012425C() asm("AvatarSwimSubmerged__TryPickUp");
-    void CompleteStroke() asm("CompleteStroke");
-    void MidDive() asm("MidDive");
-    void CompleteDive() asm("CompleteDive");
+    void CompleteStroke(int thread) asm("CompleteStroke");
+    void MidDive(int thread) asm("MidDive");
+    void CompleteDive(int thread) asm("CompleteDive");
 };
 SIZE_CHECK(AvatarSwimSubmerged, 0x1E4);
 #ifdef UNIT_COPIES       // see game/unit.h
@@ -2969,10 +2966,10 @@ public:
     void On_801775EC() asm("AvatarBoardState__IgnoreB");
     void On_801775F0() asm("AvatarBoardState__IgnoreInput10Pressed");
     void On_801775F4() asm("AvatarBoardState__IgnoreInput10Released");
-    void BoardWallSplatFreeze() asm("BoardWallSplatFreeze");
-    void BoardWallSplatRepel() asm("BoardWallSplatRepel");
-    void GetBoardProneOrientation() asm("GetBoardProneOrientation");
-    void GetBoardWallOrientation() asm("GetBoardWallOrientation");
+    void BoardWallSplatFreeze(int thread) asm("BoardWallSplatFreeze");
+    void BoardWallSplatRepel(int thread) asm("BoardWallSplatRepel");
+    void GetBoardProneOrientation(int thread) asm("GetBoardProneOrientation");
+    void GetBoardWallOrientation(int thread) asm("GetBoardWallOrientation");
 };
 SIZE_CHECK(AvatarBoardState, 0xD04);
 OFFSET_CHECK(AvatarBoardState, groundPoints, 0xC4C);

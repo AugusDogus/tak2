@@ -11,7 +11,7 @@
 #include "game/inline/helpers.h"
 
 extern "C" {
-void RegisterMethod(CAvatar* avatar, Functor* handler, const char* name, int) asm("AvatarRegisterScriptMethod");
+void RegisterMethod(CAvatar* avatar, ScriptMethod* handler, const char* name, int) asm("AvatarRegisterScriptMethod");
 }
 
 static inline Weapon* CurrentWeapon(AvatarWeapons* self) { return (Weapon*)WeaponInventory__GetCurrent(&self->inventory, 1); }

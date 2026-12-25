@@ -61,7 +61,7 @@ struct AvatarTuning {
 
     AvatarTuning();                                     // 0x8011C8FC
     ~AvatarTuning();                                    // 0x8011C9EC
-    void UpdateCollision() asm("UpdateCollision_8011D3C0");
+    void UpdateCollision(int thread) asm("UpdateCollision_8011D3C0");
 
     void MinBounds(Vec3f& lo, Vec3f& hi) const
     {

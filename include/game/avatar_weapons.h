@@ -33,11 +33,11 @@ struct AvatarWeapons {
     GP(CAvatar) avatar;                 // 0x3E0
 
     AvatarWeapons(CAvatar* avatar);                     // 0x8011D7C0
-    void NewWeapon() asm("NewWeapon");
-    void WeaponHide() asm("WeaponHide");
-    void WeaponShow() asm("WeaponShow");
-    void WeaponLaunch() asm("WeaponLaunch");
-    void WeaponEnableCollision() asm("WeaponEnableCollision");
+    void NewWeapon(int thread) asm("NewWeapon");
+    void WeaponHide(int thread) asm("WeaponHide");
+    void WeaponShow(int thread) asm("WeaponShow");
+    void WeaponLaunch(int thread) asm("WeaponLaunch");
+    void WeaponEnableCollision(int thread) asm("WeaponEnableCollision");
 };
 SIZE_CHECK(AvatarWeapons, 0x3E4);
 OFFSET_CHECK(AvatarWeapons, hand, 0x3A4);

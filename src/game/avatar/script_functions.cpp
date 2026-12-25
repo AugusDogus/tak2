@@ -27,7 +27,7 @@ int AvatarRegisterScriptFunction(CAvatar* self, void* function, const char* name
 }
 
 // The same for a method, called through a functor.
-int AvatarRegisterScriptMethod(CAvatar* self, Functor* method, const char* name, int unused)
+int AvatarRegisterScriptMethod(CAvatar* self, ScriptMethod* method, const char* name, int unused)
 {
     ts_RegisterNative((void*)MemberFunctorCallback, name, (int)method);
 }

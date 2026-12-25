@@ -7,9 +7,9 @@
 
 template <class T> inline void FunctorA<T>::Call() { (owner->*fn)(); }
 template <class T> inline void FunctorB<T>::Call(F32 x, F32 y) { (owner->*fn)(x, y); }
-template <class T> inline void EventFunctor<T>::Call()
+template <class T> inline void EventFunctor<T>::Call(int thread)
 {
-    if (owner && fn) (owner->*fn)();
+    if (owner && fn) (owner->*fn)(thread);
 }
 template <class T, class V> inline void LazyValue<T, V>::Set(const void* v)
 {

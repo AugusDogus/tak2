@@ -3532,7 +3532,7 @@ int CAvatar__GetSurfaceType(CAvatar* self, const Vec3f& point, const Vec3f& dir,
 ActorInterface* CAvatar__GetIgnoredInterface(CAvatar* self);
 void CAvatar__ComputeNoCollide(CAvatar* self);
 int AvatarRegisterScriptFunction(CAvatar* self, void* function, const char* name, void* owner, int unused);
-int AvatarRegisterScriptMethod(CAvatar* self, Functor* method, const char* name, int unused);
+int AvatarRegisterScriptMethod(CAvatar* self, ScriptMethod* method, const char* name, int unused);
 void AvatarPushInt(CAvatar* self, int value, int thread);
 int AvatarPopInt(CAvatar* self, int thread);
 float AvatarPopFloat(CAvatar* self, int thread);
