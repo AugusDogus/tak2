@@ -9884,6 +9884,7 @@ address	name	origin	evidence
 803798E0	RigidBodyInterface__vtable	descriptive	vtable
 80379B90	RowTable__vtable	descriptive	vtable
 80379BC0	RowTableBase__vtable	descriptive	vtable
+8037A2E0	RayMeshPair__vtable	descriptive	vtable
 8037AE18	VarRealUnit__vtable	descriptive	vtable
 8037AEA8	VariableBase__vtable	descriptive	vtable
 8037B8C0	SurfaceRecord__vtable	descriptive	vtable
@@ -10388,10 +10389,11 @@ address	name	origin	evidence
 803D49A0	gHeapMutex	descriptive	
 803D49B8	gFrameStartTimes	descriptive	times of the last 15 frames
 803D49F4	gProfilerStack	descriptive	
+803D4A40	gUnusedList	descriptive	list constructed at start and never filled
 803D4A50	gSoundOcclusion	descriptive	the CollisionSoundOcclusion of the 3D and environment players
 803D525C	gTime	descriptive	
-803D52A8	gBindUnitName	descriptive	unit name built by CConsole__BindFloat
-803D52E8	gRealTypeName	descriptive	text returned by VarReal::GetTypeName
+803D52A8	gBindUnitName	descriptive	unitName in CConsole__BindFloat: the unit name that it builds
+803D52E8	gRealTypeName	descriptive	typeName in VarReal::GetTypeName, the text that it returns
 803D5328	gEventNames	descriptive	the EventNameRegistry
 803D5340	gEvents	descriptive	
 803D53E4	gDataPath	descriptive	
@@ -10969,7 +10971,7 @@ address	name	origin	evidence
 80405F64	gProfilerSectionCount	descriptive	sections registered
 80405F68	gProfilerRunning	descriptive	
 80405F6C	gProfilerDepth	descriptive	
-80405F74	gFoundModelRef	descriptive	result of Model__FindLoaded
+80405F74	gFoundModelRef	descriptive	found in Model__FindLoaded, its result
 80405F7C	gLoadedModelRef	descriptive	result of Model__LoadFromDirectory, a static of that function
 80405F84	gUnpackCount	descriptive	counts unpacked blocks, a static of Compress__UnpackBlock
 80405F88	gRandomSeed	descriptive	State of the random numbers

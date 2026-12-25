@@ -159,3 +159,5 @@ section	start	end	unit	confidence
 .sdata	0x804055D0	0x804055D8	rigid_body	high
 .data	0x803A9718	0x803A9850	world_effects	high
 .sdata2	0x80407108	0x8040711C	world_effects	high
+.bss	0x803D4A40	0x803D52A8	debug_draw	high
+.sbss	0x80405F74	0x80405F7C	debug_draw	high

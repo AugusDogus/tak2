@@ -41,15 +41,8 @@ inline void Clock::Reset()
 
 inline LineToTerrain::LineToTerrain() {}
 
-inline CollisionPair::~CollisionPair() {}
-
-// If the pair is the kept hit of its ray, the ray gets back the hit and the limit from before.
-inline RayMeshPair::~RayMeshPair()
-{
-    if (best.triangle) RayObbPair::Unlink(ray, this, prevHit, prevLimit);
-    if (hits) PoolDelete(hits);
-    walk.parts.walk.found.Release();
-}
+// The destructor of RayMeshPair.
+#include "game/inline/collision_pairs.h"
 
 // ---- The global objects ----
 

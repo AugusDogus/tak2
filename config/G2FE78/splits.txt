@@ -1338,32 +1338,12 @@ game/units/runtime.cpp:
 	.sbss       start:0x80405F1C end:0x80405F70
 	.sdata2     start:0x80406F50 end:0x80406F5C
 
-game/engine/context_switch.cpp:
-	.text       start:0x801BD470 end:0x801BD5C4
-
-game/models/instance_setup.cpp:
-	.text       start:0x801BD5C4 end:0x801BDA74
-
-game/graphics/debug_draw.cpp:
-	.text       start:0x801BDA74 end:0x801BF4E4
-
-game/files/file.cpp:
-	.text       start:0x801BF4E4 end:0x801BFEA8
-
-game/math/hash.cpp:
-	.text       start:0x801BFEA8 end:0x801C0190
-
-game/files/registered_objects.cpp:
-	.text       start:0x801C0190 end:0x801C040C
-
-game/files/path_names.cpp:
-	.text       start:0x801C040C end:0x801C0580
-
-game/sound/sfx.cpp:
-	.text       start:0x801C0580 end:0x801C0FE0
-
-game/sound/collision_sound_occlusion.cpp:
-	.text       start:0x801C0FE0 end:0x801C1794
+game/units/debug_draw.cpp:
+	.text       start:0x801BD470 end:0x801C1794
+	.rodata     start:0x8037A130 end:0x8037A358
+	.sdata      start:0x80405680 end:0x804056A0
+	.sbss       start:0x80405F74 end:0x80405F7C
+	.bss        start:0x803D4A40 end:0x803D52A8
 
 game/units/console.cpp:
 	.text       start:0x801C1794 end:0x801C6F7C

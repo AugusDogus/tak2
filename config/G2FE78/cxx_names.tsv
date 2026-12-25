@@ -3076,6 +3076,7 @@ __13ButtonHintBar	ButtonHintBar__Construct
 __13CRiverFloater	CRiverFloater__ctor
 __13ControllerMap	ControllerMap__ctor
 __13GeneralCamera	GeneralCamera__ctor
+__13LineToTerrain	LineToTerrain__ctor
 __13LoadingScreen	fn_800557E0
 __13MenuListEntryi	MenuListEntry__ctor
 __13NapalmManager	NapalmManager__ctor
@@ -3375,7 +3376,7 @@ _vt.11OrbitCamera	OrbitCamera__vtable
 _vt.11PathManager	lbl_80382E08
 _vt.11ProbeEntity	CStageEntity__vtable
 _vt.11RayAabbPair	RayAabbPair__vtable
-_vt.11RayMeshPair	lbl_8037A2E0
+_vt.11RayMeshPair	RayMeshPair__vtable
 _vt.11Sfx2DPlayer	lbl_80382538
 _vt.11Sfx3DPlayer	lbl_80382490
 _vt.11SoundDriver	lbl_803828B0

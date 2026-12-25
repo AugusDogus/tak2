@@ -1,4 +1,4 @@
-#include "game/sound.h"
+#include "game/sound_occlusion.h"
 #include "game/inline/variables.h"
 #include "game/inline/sound_driver.h"
 #include "game/inline/new.h"
