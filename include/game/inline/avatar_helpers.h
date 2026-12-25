@@ -72,8 +72,6 @@ enum SwimCommand {
     SWIM_DIVE = 3           // from the surface
 };
 
-enum { INTERACT_PICK_UP = 9 };
-
 // Animations of the avatar; the high byte is the class.
 enum {
     ANIM_CLASS_MASK = 0xFF00,

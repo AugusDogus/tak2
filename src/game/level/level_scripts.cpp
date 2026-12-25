@@ -50,7 +50,7 @@ void Day2__Start() {
     CWorld* world = gWorld;
     CAvatar* avatar = 0;
     if (world->numPlayers) avatar = world->players[0];
-    AvatarInteractState__Start(&((AvatarModeInteract*)(AvatarMode*)avatar->modes[AVATAR_MODE_INTERACT])->state, 0x14);
+    AvatarInteractState__Start(&((AvatarModeInteract*)(AvatarMode*)avatar->modes[AVATAR_MODE_INTERACT])->state, AVATAR_INTERACT_DAY_2);
 }
 
 void Day2__LowerBearPlatform() {

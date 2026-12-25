@@ -3052,7 +3052,7 @@ address	name	origin	evidence
 80130904	AvatarModeRoam__StartInteraction6	descriptive	handler: starts interaction 6
 80130930	AvatarModeRoam__TurnDevice	descriptive	handler: puts the hand item away and starts interaction 7
 80130978	AvatarModeRoam__SendUseEvent	descriptive	sends CAvatar::useEvent to all receivers and clears it
-801309CC	AvatarModeRoam__StartInteraction15	descriptive	starts interaction 15
+801309CC	AvatarModeRoam__StopBesideActor	descriptive	starts interaction 15, called for event 0xD5 when the avatar stands beside the sender
 801309F8	AvatarModeRoam__StartAtPartner	descriptive	starts interaction 16 with the partner
 80130A3C	AvatarModeRoam__StartOnNose	descriptive	starts interaction 17 with the partner
 80130A80	AvatarModeRoam__StartCostumeChange	descriptive	starts interaction step 18, which spawns the effect CostumeChange and plays costume_change
@@ -3523,6 +3523,7 @@ address	name	origin	evidence
 8015AD0C	AvatarRoamBoar__AfterSteps	descriptive	AvatarRoamBoar::AfterSteps
 8015AD54	AvatarRoamBoar__End	descriptive	AvatarRoamBoar::End
 8015ADB0	AvatarRoamBoar__OnStick	descriptive	stick handler, passes x and y to the common one fn_8013DE5C
+8015ADD0	AvatarRoamBoar__EmptyAfterSteps	descriptive	empty, called at the end of AvatarRoamBoar::AfterSteps
 8015ADD4	AvatarRoamBoar__GetSaveSize	descriptive	AvatarRoamBoar::GetSaveSize
 8015ADDC	AvatarRoamBoar__Save	descriptive	AvatarRoamBoar::Save
 8015AE54	AvatarRoamBoomDust__ctor	descriptive	constructor of AvatarRoamBoomDust
@@ -3570,6 +3571,7 @@ address	name	origin	evidence
 8015F2AC	AvatarRoamFrog__AfterSteps	descriptive	name of the method in the source
 8015FE34	AvatarRoamFrog__End	descriptive	name of the method in the source
 8015FEA0	AvatarRoamFrog__OnStick	descriptive	stick handler, passes the stick on unless the tongue is out
+8015FEE8	AvatarRoamFrog__EmptyAfterSteps	descriptive	empty, called at the end of AvatarRoamFrog::AfterSteps
 8015FEEC	AvatarRoamFrog__CollectTonguePoints	descriptive	fills marks from the named points FrogTongueGrapnel and FrogTongueSwing
 80160494	AvatarRoamFrog__FindTonguePoint	descriptive	index of the best point within 15 units and 45 degrees, -1 for none
 801606F0	AvatarRoamFrog__GetSaveSize	descriptive	name of the method in the source

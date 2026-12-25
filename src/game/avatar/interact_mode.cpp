@@ -16,40 +16,6 @@
 #include "math/geom.h"
 #include "game/inline/avatar_helpers.h"
 
-// AvatarInteractState::step
-enum InteractStep {
-    INTERACT_TAKE_TOUCHED = 1,          // a pickup that was touched
-    INTERACT_TAKE_TOUCHED_2 = 2,
-    INTERACT_STEP_3 = 3,
-    INTERACT_USE_SHRINE = 4,
-    INTERACT_STEP_5 = 5,
-    INTERACT_STEP_6 = 6,
-    INTERACT_TURN_DEVICE = 7,           // the device follows the animation
-    INTERACT_STEP_8 = 8,
-    INTERACT_PICK_UP_InteractMode = 9,               // a pickup in reach, with the action button
-    INTERACT_STEP_10 = 10,
-    INTERACT_STEP_11 = 11,
-    INTERACT_STUMBLE = 12,              // to a point, StumbleToTarget
-    INTERACT_TREADMILL = 13,            // on the partner, whose texture moves while the avatar walks
-    INTERACT_STOP = 14,                 // ends the move
-    INTERACT_STEP_15 = 15,
-    INTERACT_AT_PARTNER = 16,           // at the position of the partner
-    INTERACT_ON_NOSE = 17,              // on the bone "nose" of the partner
-    INTERACT_CHANGE_COSTUME = 18,
-    INTERACT_BOUNCE_OFF = 19,           // thrown back
-    INTERACT_DAY_2 = 20,
-    INTERACT_RIFT = 21,                 // flies into a rift
-    INTERACT_LISTEN = 22                // to a voice-over, with black bars
-};
-
-// AvatarItemDef::flags that decide how the thing in the hand is put down.
-enum HandItemFlags {
-    HAND_ITEM_CARRIED = 0x4,            // a pickup that lies on the ground when it is put down
-    HAND_ITEM_THROWN = 0x20,            // leaves the hand as a missile
-    HAND_ITEM_IN_HAND = 0x40,           // the pickup shows up again at the hand
-    HAND_ITEM_SPECIAL = 0x4000          // sets CPickup::unk_63C
-};
-
 extern "C" {
 extern Vec3f kUpVector;              // (0, 1, 0)
 }
@@ -109,8 +75,8 @@ void AvatarModeInteract::End()
 {
     AvatarInteractState* s = &state;
     if (!s->active) s->step = 0;
-    if (s->step == INTERACT_RIFT && kind) ResetScale(avatar);
-    AvatarInteractState__Start(&state, INTERACT_STOP);
+    if (s->step == AVATAR_INTERACT_RIFT && kind) ResetScale(avatar);
+    AvatarInteractState__Start(&state, AVATAR_INTERACT_STOP);
     CAvatar__SetNoCollideActor(avatar, 0);
     avatar->ignoreActor = 0;
     Partner(this) = 0;
@@ -164,7 +130,7 @@ void AvatarInteractState::Init()
     map.stick = &onStick;
 }
 
-// Starts a move, or ends the one that runs (INTERACT_STOP). The mode takes control in the next frame.
+// Starts a move, or ends the one that runs (AVATAR_INTERACT_STOP). The mode takes control in the next frame.
 extern "C" int AvatarInteractState__Start(AvatarInteractState* self, int step)
 {
     switch (step) {
@@ -174,11 +140,11 @@ extern "C" int AvatarInteractState__Start(AvatarInteractState* self, int step)
         self->active = 1;
         self->step = step;
         return 1;
-    case INTERACT_RIFT:
+    case AVATAR_INTERACT_RIFT:
         self->step = step;
         self->active = 1;
         return 1;
-    case INTERACT_STOP:
+    case AVATAR_INTERACT_STOP:
         self->step = 0;
         self->active = 0;
         return 1;
@@ -215,72 +181,72 @@ void AvatarInteractState::Begin()
     canEnd = 0;
     HintTable__Show(&gGame->hints, 0, 0.0f, 0);
     switch (step) {
-    case INTERACT_TAKE_TOUCHED:
+    case AVATAR_INTERACT_TAKE_TOUCHED:
         Play(this, 0xD00);
         animation = 0xD00;
         avatar->carried = avatar->nearestPickup;
         break;
-    case INTERACT_TAKE_TOUCHED_2:
+    case AVATAR_INTERACT_TAKE_TOUCHED_2:
         Play(this, 0xD01);
         animation = 0xD01;
         avatar->carried = avatar->nearestPickup;
         break;
-    case INTERACT_STUMBLE:
+    case AVATAR_INTERACT_STUMBLE:
         Play(this, 0x2800);
         animation = 0x2800;
         break;
-    case INTERACT_PICK_UP_InteractMode:
+    case AVATAR_INTERACT_PICK_UP:
         Play(this, 0x1A00);
         animation = 0x1A00;
         avatar->carried = avatar->nearestPickup;
         CPickup__NotifyTaken((CPickup*)avatar->carried);
         break;
-    case INTERACT_USE_SHRINE:
+    case AVATAR_INTERACT_USE_SHRINE:
         HintTable__Show(&gGame->hints, 0, 0.0f, 0);
         Play(this, 0xE00);
         animation = 0xE00;
         break;
-    case INTERACT_STEP_5:
+    case AVATAR_INTERACT_UNUSED_5:
         Play(this, 0xF00);
         animation = 0xF00;
         break;
-    case INTERACT_STEP_11:
+    case AVATAR_INTERACT_UNUSED_11:
         Play(this, 0x2400);
         animation = 0x2400;
         break;
-    case INTERACT_STEP_6:
+    case AVATAR_INTERACT_UNUSED_6:
         Play(this, 0x500);
         animation = 0x500;
         break;
-    case INTERACT_TURN_DEVICE:
+    case AVATAR_INTERACT_TURN_DEVICE:
         SetLook(avatar, 43.9f, 91.6f);
         avatar->unk_64F0.Set(53.4f, 11.4f, -122.2f);
         Play(this, 0x1000);
         break;
-    case INTERACT_STEP_8:
+    case AVATAR_INTERACT_UNUSED_8:
         Play(this, 0x1600);
         animation = 0x1600;
         AvatarInventory__ClearHand(avatar->inventory, 0);
         break;
-    case INTERACT_STEP_10:
+    case AVATAR_INTERACT_STICK_FORWARD:
         Play(this, 0x2000);
         animation = 0;
         break;
-    case INTERACT_TREADMILL:
+    case AVATAR_INTERACT_TREADMILL:
         Play(this, 0x3400);
         animation = 0;
         break;
-    case INTERACT_STEP_15:
+    case AVATAR_INTERACT_BESIDE_ACTOR:
         Play(this, 0x6000);
         animation = 0x6000;
         break;
-    case INTERACT_AT_PARTNER:
+    case AVATAR_INTERACT_AT_PARTNER:
         Play(this, 0x6100);
         animation = 0x6100;
         avatar->pos = Partner(mode)->pos;
         AlignToPartner(this);
         break;
-    case INTERACT_ON_NOSE:
+    case AVATAR_INTERACT_ON_NOSE:
         Play(this, 0x200);
         animation = 0;
         CAvatar__AdjustHealth(avatar, 0.05f - avatar->health);    // leaves almost no health
@@ -288,7 +254,7 @@ void AvatarInteractState::Begin()
         avatar->pos = CActor__GetBoneStartPos(Partner(mode), bone);
         AlignToPartner(this);
         break;
-    case INTERACT_CHANGE_COSTUME: {
+    case AVATAR_INTERACT_CHANGE_COSTUME: {
         Play(this, 0x7800);
         CActor__SetLightSource(avatar, 0);
         avatar->ts->scriptFlags &= ~0x2000;
@@ -306,15 +272,15 @@ void AvatarInteractState::Begin()
         GeneralCamera__SetUp(camera, kUpVector);
         break;
     }
-    case INTERACT_BOUNCE_OFF:
+    case AVATAR_INTERACT_BOUNCE_OFF:
         Play(this, 0x7400);
         animation = 0x7400;
         break;
-    case INTERACT_DAY_2:
+    case AVATAR_INTERACT_DAY_2:
         Play(this, 0x7500);
         animation = 0x7500;
         break;
-    case INTERACT_RIFT:
+    case AVATAR_INTERACT_RIFT:
         if (mode->kind == 0) {
             Play(this, 0x7700);
             break;
@@ -331,7 +297,7 @@ void AvatarInteractState::Begin()
             distance = LenSqXZ(mode->goal - avatar->pos);
         }
         break;
-    case INTERACT_LISTEN:
+    case AVATAR_INTERACT_LISTEN:
         Play(this, 0x7900);
         CutscenePlayer__AddBars((CutscenePlayer*)gGame->cutscenePlayer);
         break;
@@ -344,11 +310,11 @@ void AvatarInteractState::OnYReleased()
     switch (step) {
     case 1: case 2: case 3: case 4: case 5:
         break;
-    case INTERACT_STEP_6:
+    case AVATAR_INTERACT_UNUSED_6:
         CAvatar__StartAnimation(avatar, 0x501, 1, 1, 0, 1);
         animation = 0x501;
         break;
-    case INTERACT_TURN_DEVICE:
+    case AVATAR_INTERACT_TURN_DEVICE:
         CAvatar__StartAnimation(avatar, 0x1001, 1, 1, 0, 1);
         animation = 0x1001;
         break;
@@ -367,7 +333,7 @@ void AvatarInteractState::OnYPressed()
         break;
     case 10: case 11: case 12: case 13: case 15:
         break;
-    case INTERACT_STEP_3: case INTERACT_PICK_UP_InteractMode:
+    case AVATAR_INTERACT_UNUSED_3: case AVATAR_INTERACT_PICK_UP:
         if (canEnd) active = 0;
         break;
     }
@@ -380,17 +346,17 @@ void AvatarInteractState::Cancel()
     case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 11: case 12:
     case 15: case 16: case 17: case 18: case 19: case 20: case 21:
         break;
-    case INTERACT_STEP_10:
+    case AVATAR_INTERACT_STICK_FORWARD:
         active = 0;
         CAvatar__StartAnimation(avatar, 0x300, 1, 1, 0, 1);
         AddY(avatar->pos, 0.25f);
         break;
-    case INTERACT_TREADMILL:
+    case AVATAR_INTERACT_TREADMILL:
         AvatarInteractState__StopWalking(this);
         active = 0;
         CAvatar__StartAnimation(avatar, 0x300, 1, 1, 0, 1);
         break;
-    case INTERACT_LISTEN:
+    case AVATAR_INTERACT_LISTEN:
         active = 0;
         CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x15B, 0, 0, 0);
         CutscenePlayer__RemoveBars((CutscenePlayer*)gGame->cutscenePlayer);
@@ -405,7 +371,7 @@ void AvatarInteractState::Cancel()
 void AvatarInteractState::OnStick(float x, float y)
 {
     switch (step) {
-    case INTERACT_STEP_10: {
+    case AVATAR_INTERACT_STICK_FORWARD: {
         CAvatar* avatar = this->avatar;
         int current = AnimationLabel(avatar);
         int next;
@@ -420,7 +386,7 @@ void AvatarInteractState::OnStick(float x, float y)
         CAvatar__StartAnimation(avatar, next, 1, 0, 0, 1);
         break;
     }
-    case INTERACT_TREADMILL:
+    case AVATAR_INTERACT_TREADMILL:
         if (y > 0.25f) AvatarInteractState__StartWalking(this);
         else AvatarInteractState__StopWalking(this);
         break;
@@ -430,10 +396,10 @@ void AvatarInteractState::OnStick(float x, float y)
 void AvatarInteractState::End()
 {
     switch (step) {
-    case INTERACT_TREADMILL:
+    case AVATAR_INTERACT_TREADMILL:
         AvatarInteractState__StopWalking(this);
         break;
-    case INTERACT_RIFT:
+    case AVATAR_INTERACT_RIFT:
         ResetScale(avatar);
         break;
     }
@@ -462,7 +428,7 @@ static inline void SendAnimationAngle(AvatarInteractState* self)
 void AvatarInteractState::AfterSteps()
 {
     switch (step) {
-    case INTERACT_CHANGE_COSTUME:
+    case AVATAR_INTERACT_CHANGE_COSTUME:
         if (!costumeChanged) {
             // Turns to 20 degrees beside the camera, a full turn per second.
             float heading = Yaw(avatar->camera->pos - avatar->pos) - kDegToRad * 20.0f;
@@ -475,10 +441,10 @@ void AvatarInteractState::AfterSteps()
             costumeChanged = 1;
         }
         break;
-    case INTERACT_TURN_DEVICE:
+    case AVATAR_INTERACT_TURN_DEVICE:
         SendAnimationAngle(this);
         break;
-    case INTERACT_LISTEN:
+    case AVATAR_INTERACT_LISTEN:
         timer -= gTime.dt;
         if (timer <= 0.0f) {
             timer = 0.0f;
@@ -495,7 +461,7 @@ void AvatarInteractState::AfterSteps()
     }
     if (animation && (S16)ts_GetCurrentScript((ts_Actor*)avatar->ts, TS_THREAD_ANIM) != animation) {
         switch (step) {
-        case INTERACT_TAKE_TOUCHED: case INTERACT_TAKE_TOUCHED_2:
+        case AVATAR_INTERACT_TAKE_TOUCHED: case AVATAR_INTERACT_TAKE_TOUCHED_2:
             if (mode->kind == PICKUP_TIKI) CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0xEB, 0, 0, 0);
             else if (mode->kind == PICKUP_BOLA_HEAD) CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0xEC, 0, 0, 0);
             break;
@@ -513,7 +479,7 @@ void AvatarInteractState::FollowSupport()
 {
     Vec3f next, d, unusedA, unusedB;    // the last two only take room on the stack
     switch (step) {
-    case INTERACT_RIFT: {
+    case AVATAR_INTERACT_RIFT: {
         AvatarModeInteract* m = mode;
         CAvatar* a = avatar;
         next = a->pos + m->goalVelocity * gTime.dt;
@@ -531,11 +497,11 @@ void AvatarInteractState::FollowSupport()
         }
         break;
     }
-    case INTERACT_TURN_DEVICE:
+    case AVATAR_INTERACT_TURN_DEVICE:
         SendAnimationAngle(this);
         avatar->usedDevice->PostUpdate();
         break;
-    case INTERACT_ON_NOSE:
+    case AVATAR_INTERACT_ON_NOSE:
         avatar->pos = CActor__GetBoneStartPos(Partner(mode), bone);
         AlignToPartner(this);
         break;
@@ -670,11 +636,11 @@ void AvatarInteractState::PickupObject(int thread)
         case HAND_RELEASE: {
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
             int flags = HandItemFlagsOf(avatar->inventory);
-            if (flags & HAND_ITEM_THROWN) {
+            if (flags & AVATAR_ITEM_THROWN) {
                 { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection_InteractMode(avatar, zero); }
                 avatar->weapons.hasTarget = 0;
                 AvatarWeapons__LaunchNow(&avatar->weapons);
-            } else if (flags & HAND_ITEM_IN_HAND) {
+            } else if (flags & AVATAR_ITEM_RELEASED) {
                 Vec3f& pos = avatar->carried->pos;
                 pos = AvatarWeapons__GetWeaponPos(&avatar->weapons);
                 avatar->carried->Hide(0);
@@ -685,7 +651,7 @@ void AvatarInteractState::PickupObject(int thread)
         case HAND_PUT_DOWN: {
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
             int flags = HandItemFlagsOf(avatar->inventory);
-            if (flags & HAND_ITEM_CARRIED) {
+            if (flags & AVATAR_ITEM_STAYS_CARRIED) {
                 CPickup* pickup = (CPickup*)(CActor*)avatar->carried;
                 Vec3f offset(-0.2f, 0.0f, 0.3f);
                 Vec3f pos = AvatarWeapons__GetWeaponPos(&avatar->weapons) + offset * avatar->rot;
@@ -696,7 +662,7 @@ void AvatarInteractState::PickupObject(int thread)
                 pickup->OnMoved();
                 pickup->UpdateInstanceMatrix();
                 IgnoreActor(pickup, CollisionOf(avatar));
-            } else if (flags & HAND_ITEM_THROWN) {
+            } else if (flags & AVATAR_ITEM_THROWN) {
                 CActor__MarkForDeath(avatar->carried, 0.0f);
                 AvatarInventory__ClearHand(avatar->inventory, 1);
             }
@@ -708,10 +674,10 @@ void AvatarInteractState::PickupObject(int thread)
     } else {
         switch (phase) {
         case HAND_BEGIN:
-            if (HandItemFlagsOf(avatar->inventory) & HAND_ITEM_CARRIED) {
+            if (HandItemFlagsOf(avatar->inventory) & AVATAR_ITEM_STAYS_CARRIED) {
                 CPickup* pickup = new CPickup(Pickup__KindFromInventoryId(avatar->inventory->handItem), AvatarWeapons__GetWeaponPos(&avatar->weapons), -2);
                 CPickup__SetStationary(pickup, 0);
-                if (HandItemFlagsOf(avatar->inventory) & HAND_ITEM_SPECIAL) pickup->unk_63C = 1;
+                if (HandItemFlagsOf(avatar->inventory) & AVATAR_ITEM_SPECIAL) pickup->unk_63C = 1;
                 avatar->carried = pickup;
                 AvatarInventory__ClearHand(avatar->inventory, 0);
             }
@@ -721,11 +687,11 @@ void AvatarInteractState::PickupObject(int thread)
         case HAND_RELEASE: {
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
             int flags = HandItemFlagsOf(avatar->inventory);
-            if (flags & HAND_ITEM_THROWN) {
+            if (flags & AVATAR_ITEM_THROWN) {
                 { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection_InteractMode(avatar, zero); }
                 avatar->weapons.hasTarget = 0;
                 AvatarWeapons__LaunchNow(&avatar->weapons);
-            } else if (flags & HAND_ITEM_IN_HAND) {
+            } else if (flags & AVATAR_ITEM_RELEASED) {
                 AvatarInventory__ClearHand(avatar->inventory, 0);
             }
             break;
@@ -733,7 +699,7 @@ void AvatarInteractState::PickupObject(int thread)
         case HAND_PUT_DOWN: {
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
             int flags = HandItemFlagsOf(avatar->inventory);
-            if (flags & HAND_ITEM_CARRIED) {
+            if (flags & AVATAR_ITEM_STAYS_CARRIED) {
                 CPickup* pickup = new CPickup(Pickup__KindFromInventoryId(avatar->inventory->handItem), AvatarWeapons__GetWeaponPos(&avatar->weapons), -2);
                 Vec3f offset(0.0f, 0.0f, -0.2f);
                 Vec3f pos = AvatarWeapons__GetWeaponPos(&avatar->weapons) + offset * avatar->rot;
@@ -744,7 +710,7 @@ void AvatarInteractState::PickupObject(int thread)
                 pickup->OnMoved();
                 pickup->UpdateInstanceMatrix();
                 IgnoreActor(pickup, CollisionOf(avatar));
-            } else if (flags & HAND_ITEM_THROWN) {
+            } else if (flags & AVATAR_ITEM_THROWN) {
                 AvatarInventory__ClearHand(avatar->inventory, 1);
             }
             break;
@@ -868,7 +834,7 @@ ActorInterface* AvatarInteractState::GetIgnoredInterface()
 void AvatarInteractState::Step(F32 dt)
 {
     avatar->rot.SetRotY(avatar->yaw);
-    if (step == INTERACT_BOUNCE_OFF) {
+    if (step == AVATAR_INTERACT_BOUNCE_OFF) {
         avatar->vel.y = -avatar->tuning.Gravity * dt + avatar->stepVel.y;
         avatar->pos = avatar->stepPos + avatar->vel * dt;
     }

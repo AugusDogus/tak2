@@ -275,14 +275,14 @@ void AvatarModeRoam::StartFlea()
 
 // The next functions start an interaction, which takes over from the roam mode.
 void AvatarModeRoam::TakeTouched() { AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_TAKE_TOUCHED); }
-void AvatarModeRoam::StartInteraction3() { AvatarInteractState__Start(&avatar->interactMode.state, 3); }
+void AvatarModeRoam::StartInteraction3() { AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_UNUSED_3); }
 void AvatarModeRoam::StartUseShrine()
 {
     AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_USE_SHRINE);
 }
-void AvatarModeRoam::StartInteraction5() { AvatarInteractState__Start(&avatar->interactMode.state, 5); }
-void AvatarModeRoam::StartInteraction11() { AvatarInteractState__Start(&avatar->interactMode.state, 11); }
-void AvatarModeRoam::StartInteraction6() { AvatarInteractState__Start(&avatar->interactMode.state, 6); }
+void AvatarModeRoam::StartInteraction5() { AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_UNUSED_5); }
+void AvatarModeRoam::StartInteraction11() { AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_UNUSED_11); }
+void AvatarModeRoam::StartInteraction6() { AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_UNUSED_6); }
 
 void AvatarModeRoam::TurnDevice()
 {
@@ -301,7 +301,7 @@ void AvatarModeRoam::SendUseEvent()
     }
 }
 
-void AvatarModeRoam__StartInteraction15(AvatarModeRoam* self) { AvatarInteractState__Start(&self->avatar->interactMode.state, 15); }
+void AvatarModeRoam__StopBesideActor(AvatarModeRoam* self) { AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_BESIDE_ACTOR); }
 
 void AvatarModeRoam__StartAtPartner(AvatarModeRoam* self, CActor* partner)
 {
@@ -319,7 +319,7 @@ void AvatarModeRoam__StartCostumeChange(AvatarModeRoam* self)
 {
     AvatarInteractState__Start(&self->avatar->interactMode.state, AVATAR_INTERACT_CHANGE_COSTUME);
 }
-void AvatarModeRoam::StartInteraction8() { AvatarInteractState__Start(&avatar->interactMode.state, 8); }
+void AvatarModeRoam::StartInteraction8() { AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_UNUSED_8); }
 
 // Steers the falling avatar to a goal if it can still get there.
 void AvatarModeRoam__StartGoTo(AvatarModeRoam* self, Vec3f* goal, float minDrop, float speed, float slack)

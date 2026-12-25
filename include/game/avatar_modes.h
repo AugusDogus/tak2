@@ -746,21 +746,29 @@ public:
 SIZE_CHECK(AvatarRoamBoomDust, 0x4D4);
 OFFSET_CHECK(AvatarRoamBoomDust, longBox, 0x130);
 
-// The scripted moves, AvatarInteractState::step (descriptive names).
+// The scripted moves, AvatarInteractState::step (descriptive names). Nothing starts the UNUSED ones.
 enum AvatarInteractStep {
     AVATAR_INTERACT_NONE = 0,
     AVATAR_INTERACT_TAKE_TOUCHED = 1,       // a pickup that was touched
     AVATAR_INTERACT_TAKE_TOUCHED_2 = 2,
+    AVATAR_INTERACT_UNUSED_3 = 3,
     AVATAR_INTERACT_USE_SHRINE = 4,
-    AVATAR_INTERACT_TURN_DEVICE = 7,        // the device follows the animation
+    AVATAR_INTERACT_UNUSED_5 = 5,
+    AVATAR_INTERACT_UNUSED_6 = 6,
+    AVATAR_INTERACT_TURN_DEVICE = 7,        // the device follows the animation; only the unbound handler onTurnDevice starts it
+    AVATAR_INTERACT_UNUSED_8 = 8,           // empties the hand
     AVATAR_INTERACT_PICK_UP = 9,            // a pickup in reach, with the action button
-    AVATAR_INTERACT_STUMBLE = 12,           // to AvatarModeInteract::goal
+    AVATAR_INTERACT_STICK_FORWARD = 10,     // event 0x57: another animation while the stick is pushed forward, A ends it
+    AVATAR_INTERACT_UNUSED_11 = 11,
+    AVATAR_INTERACT_STUMBLE = 12,           // to AvatarModeInteract::goal, with the script function StumbleToTarget
     AVATAR_INTERACT_TREADMILL = 13,         // on the partner, whose texture moves while the avatar walks
-    AVATAR_INTERACT_STOP = 14,
+    AVATAR_INTERACT_STOP = 14,              // ends the move
+    AVATAR_INTERACT_BESIDE_ACTOR = 15,      // event 0xD5: stops beside the sender
     AVATAR_INTERACT_AT_PARTNER = 16,        // stands where the partner is
     AVATAR_INTERACT_ON_NOSE = 17,           // hangs on the bone "nose" of the partner
     AVATAR_INTERACT_CHANGE_COSTUME = 18,
     AVATAR_INTERACT_BOUNCE_OFF = 19,        // thrown back
+    AVATAR_INTERACT_DAY_2 = 20,             // the script function Day2__Start
     AVATAR_INTERACT_RIFT = 21,              // flies into a rift
     AVATAR_INTERACT_LISTEN = 22             // to a voice-over, with black bars
 };

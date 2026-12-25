@@ -203,7 +203,7 @@ void AvatarRoamFrog::AfterSteps()
 {
     AvatarModeRoam__AfterSteps(mode);
     AvatarItemUse__AfterSteps(&animalForm, 1.0f);
-    fn_8015FEE8(this);
+    AvatarRoamFrog__EmptyAfterSteps(this);
     if (tonguePhase == TONGUE_IDLE) return;
     float speed, limit;
     switch (tonguePhase) {
@@ -344,7 +344,7 @@ void AvatarRoamFrog::OnStick(float x, float y)
     }
 }
 
-void fn_8015FEE8(AvatarRoamFrog* self) {}
+void AvatarRoamFrog__EmptyAfterSteps(AvatarRoamFrog* self) {}
 
 // Collects the named points of the level for the tongue. "FrogTongueGrapnel..." is one to be pulled to, "FrogTongueSwing<key>" one to
 // swing on. "FrogTongueSwingDir<key>" gives the direction of that swing, the distance to "FrogTongueSwingGnd<key>" its range.

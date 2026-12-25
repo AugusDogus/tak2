@@ -76,7 +76,7 @@ void RiftWorld_LaunchTakIntoRift(ts_Actor* ts, int thread) {
     dir.Normalize();
     avatar->interactMode.goalVelocity = dir * speed;
     avatar->interactMode.kind = kind;
-    AvatarInteractState__Start(&avatar->interactMode.state, 21);
+    AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_RIFT);
     Vec3f& pos = avatar->pos;
     pos.y += 0.1f;
 }

@@ -257,7 +257,7 @@ void AvatarSwimSurface::TryPickUp()
     if (!CAvatar__FindTarget(avatar, kClass_Pickup, -1, &avatar->nearestPickup, 1.5f, Rad(90.0f), 0, 1.0f)) return;
     avatar = this->avatar;
     if (((CPickup*)(CActor*)avatar->nearestPickup)->info->flags & kPickupTakenByButton)
-        AvatarInteractState__Start(&avatar->interactMode.state, INTERACT_PICK_UP);
+        AvatarInteractState__Start(&avatar->interactMode.state, AVATAR_INTERACT_PICK_UP);
 }
 
 void AvatarSwimSurface::UnusedHandlerA() {}

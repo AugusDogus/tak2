@@ -359,7 +359,7 @@ static inline void SetPickupKind(AvatarModeInteract* interact, int kind)
 }
 static inline void Follow(AvatarModeInteract* interact, CActor* leader)
 {
-    Start(interact, 13);
+    Start(interact, AVATAR_INTERACT_TREADMILL);
     interact->partner = leader;
 }
 static inline AvatarModeRoam* Roam(CAvatar* self) { return (AvatarModeRoam*)self->modes[AVATAR_MODE_ROAM]; }
@@ -531,7 +531,7 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
                 PersistentData__AddValue(&gGame->persistentData, "bolahead", "", Level(), 1);
                 break;
             }
-            Start(&self->interactMode, 1);
+            Start(&self->interactMode, AVATAR_INTERACT_TAKE_TOUCHED);
             SetPickupKind(&self->interactMode, pickup->kind);
             AvatarInventory__TakeCarried(self->inventory);
             self->nearestPickup = 0;
@@ -740,7 +740,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         }
         break;
     case 0x57:
-        Start(&interactMode, 10);
+        Start(&interactMode, AVATAR_INTERACT_STICK_FORWARD);
         CAvatar__StartAnimation(this, 0x102, 1, 1, 0, 1);
         break;
     case 0x8D: {                        // stands where the actor `data` is and follows it
@@ -754,7 +754,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
     case 0x75:                          // walks to the point `data`
         interactMode.goal = *(Vec3f*)data;
         interactMode.goalSpeed = 6.0f;
-        Start(&interactMode, 12);
+        Start(&interactMode, AVATAR_INTERACT_STUMBLE);
         CAvatar__StartAnimation(this, 0x2800, 1, 1, 0, 1);
         break;
     case EVENT_GAIN_HEALTH: {
@@ -810,7 +810,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
                         ZeroVec(vel);
                         ZeroVec(angVel);
                         CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | 0xD6, 0, this, Handler(sender));
-                        AvatarModeRoam__StartInteraction15((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]);
+                        AvatarModeRoam__StopBesideActor((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]);
                     }
                 }
             }
@@ -905,7 +905,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
             HintTable__Show(&gGame->hints, hint, 6.0f, 1);
             if (power >= 1 && power <= 8) {
                 VoiceOverDB__Play(&gVoiceOver, gPowerLevelVoiceOvers[power - 1], 1);
-                Start(&interactMode, 22);
+                Start(&interactMode, AVATAR_INTERACT_LISTEN);
             }
         }
         break;

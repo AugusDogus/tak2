@@ -89,7 +89,7 @@ void AvatarRoamBoar::AfterSteps()
 {
     AvatarModeRoam__AfterSteps(mode);
     AvatarItemUse__AfterSteps(&animalForm, 1.0f);
-    fn_8015ADD0(this);
+    AvatarRoamBoar__EmptyAfterSteps(this);
 }
 
 void AvatarRoamBoar::End()
@@ -107,7 +107,7 @@ void AvatarRoamBoar::End()
 // The stick (x, y).
 void AvatarRoamBoar::OnStick(float x, float y) { AvatarRoamState__OnStick(this, x, y); }
 
-void fn_8015ADD0(AvatarRoamBoar* self) {}
+void AvatarRoamBoar__EmptyAfterSteps(AvatarRoamBoar* self) {}
 
 int AvatarRoamBoar::GetSaveSize() { return 16; }
 

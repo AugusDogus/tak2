@@ -18,7 +18,6 @@
 #include "game/inline/helpers.h"
 
 // Moves of AvatarInteractState.
-enum { kInteractRiftKill = 21 };
 
 // The shapes near the avatar, for its bone chains.
 struct AvatarNearbyShapes : Colliders {
@@ -154,7 +153,7 @@ void CAvatar::OnTouched(CActor* other, Contact* contact)
         interactMode.goalVelocity *= 6.5f;
         interactMode.kind = 0;
         AddY(pos, 0.1f);
-        AvatarInteractState__Start(&interactMode.state, kInteractRiftKill);
+        AvatarInteractState__Start(&interactMode.state, AVATAR_INTERACT_RIFT);
         CActor__MarkForDeath(this, 3.5f);
         if (camera->stack.CurrentId() == kStickCam) ((StickCamera*)CameraStack__Find(&camera->stack, kStickCam))->eyeLocked = 1;
     }
