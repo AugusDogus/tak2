@@ -541,6 +541,7 @@ def borrow_data(
     # A global variable that symbols.txt knows is retail's as well, once its contents are compared.
     relocated = {(h[7], offset) for i, h in enumerate(elf.sections) if h[1] == SHT_RELA for offset, _, _ in struct.iter_unpack(">IIi", elf.contents[i])}
     changed = False
+    globals_at: Dict[Place, int] = {}  # those with contents -> retail address
     for off in range(0, len(symtab), 16):
         st_name, value, size, info, shndx = struct.unpack_from(">IIIBxH", symtab, off)
         name = strtab[st_name : strtab.index(b"\0", st_name)].decode()
@@ -554,6 +555,7 @@ def borrow_data(
             for at in range(0, size, 4):
                 if ours[at : at + 4] != theirs[at : at + 4] and (shndx, value + at) not in relocated:
                     fail(f"{name}+{at:#x} is {ours[at:at + 4].hex()}, retail has {theirs[at:at + 4].hex()}")
+            globals_at[(shndx, value)] = address
         struct.pack_into(">IIBBH", symtab, off + 4, 0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0)
         changed = True
     if not owned:
@@ -617,6 +619,9 @@ def borrow_data(
     for place, known in addresses.items():
         if not known:
             fail(f"retail never completes the address of {where(place)}")
+    # Tables of pointers may be used by other files only
+    for place, address in globals_at.items():
+        addresses.setdefault(place, [address])
 
     # Follow pointers inside located objects; they may lead to objects no code uses.
     contents = {i: bytearray(elf.contents[i]) for i in owned}
@@ -658,6 +663,7 @@ def borrow_data(
                         if section == names[i] and name.startswith("lbl_")) for i in owned}
     # The variables at the start of .sbss all have names
     named = {i: sorted((address, name) for name, (section, address) in symbols.items() if section == names[i]) for i in owned}
+    starts = {i: {address for address, _ in pairs} for i, pairs in named.items()}
     # A static that is named like its retail counterpart would confuse mwld, which looks names up.
     for off in range(0, len(symtab), 16):
         if struct.unpack_from(">H", symtab, off + 14)[0] in owned and symtab[off + 12] >> 4 == 0:
@@ -669,7 +675,8 @@ def borrow_data(
         # Any copy serves the upper half; they share it.
         target = addresses[place][0] if kind == R_PPC_ADDR16_HA else address_of(kind, place, field)
         choices = labels[place[0]]
-        if not choices or target < choices[0][0]:
+        # A label may lie far before the place, in a unit that owns its data and does not export the label
+        if not choices or target < choices[0][0] or target in starts[place[0]]:
             choices = named[place[0]]
         at = bisect.bisect_right(choices, (target, "~")) - 1
         if at < 0:

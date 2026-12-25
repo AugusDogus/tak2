@@ -127,6 +127,27 @@ class BorrowedGlobals(unittest.TestCase):
         part = Object(sn_sda.borrow_data(compile_source(source), symbols, base, dol, "test"))
         self.assertEqual(set(part.targets(".text")), {"gCount"})
 
+    def test_a_name_at_the_place_goes_before_a_label_far_away(self):
+        base, place = 0x8040CCE0, 0x80405BA4
+        source = "int get() { static int count; return ++count; }"
+        symbols = {"get__Fv": (".text", TEXT), "gCount": (".sbss", place), "lbl_80405B00": (".sbss", 0x80405B00)}
+        dol = FakeDol({TEXT: struct.pack(">I", place - base & 0xFFFF) * 16})
+        part = Object(sn_sda.borrow_data(compile_source(source), symbols, base, dol, "test"))
+        self.assertEqual(set(part.targets(".text")), {"gCount"})
+
+    def test_pointers_of_a_table_that_only_other_parts_use_are_followed(self):
+        source = 'extern "C" { const char* gNames[3] = { "abc", "de", 0 }; } int get() { return 1; }'
+        symbols = {"get__Fv": (".text", TEXT), "gNames": (".data", 0x80390000), "lbl_80390000": (".data", 0x80390000),
+                   "lbl_80350000": (".rodata", 0x80350000)}
+
+        def borrow(text):
+            dol = FakeDol({TEXT: bytes(0x100), 0x80390000: struct.pack(">3I", 0x80350000, 0x80350004, 0), 0x80350000: text})
+            return Object(sn_sda.borrow_data(compile_source(source), symbols, 0x8040CCE0, dol, "test"))
+
+        self.assertEqual(borrow(b"abc\0de\0\0").content(".data"), b"")
+        with self.assertRaisesRegex(SystemExit, r"differs from retail at 0x80350004"):
+            borrow(b"abc\0xy\0\0")
+
 
 @unittest.skipUnless(COMPILER.is_dir() and WIBO.is_file(), "the compiler is not installed (ninja gets it)")
 class OwnData(unittest.TestCase):
