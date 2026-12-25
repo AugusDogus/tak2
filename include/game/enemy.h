@@ -1,6 +1,6 @@
 #ifndef GAME_ENEMY_H
 #define GAME_ENEMY_H
-// What the files about CEnemy (game/floater.h) share: the values of its members, its pieces, and the group of enemies with the
+// What the files about CEnemy (game/enemy_class.h) share: the values of its members, its pieces, and the group of enemies with the
 // same iGroupID. All names here are descriptive.
 #include "port/types.h"
 #include "math/color.h"
@@ -70,16 +70,6 @@ enum EnemyStateFlags {
 enum EnemyCast {
     ENEMY_CAST_SHIELD = 0,
     ENEMY_CAST_REVIVE = 3
-};
-
-// CEnemy::phasingState. CEnemy__StartPhasing takes the opaque, the half transparent and the invisible one.
-enum EnemyPhasing {
-    ENEMY_OPAQUE = 0,
-    ENEMY_TO_HALF = 1,
-    ENEMY_HALF = 2,
-    ENEMY_TO_INVISIBLE = 3,
-    ENEMY_INVISIBLE = 4,
-    ENEMY_TO_OPAQUE = 5
 };
 
 // Animations of an avatar that hits something, CEnemy::targetAnim. What comes off the victim flies to the side that fits the blow.

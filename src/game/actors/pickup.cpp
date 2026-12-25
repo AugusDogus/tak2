@@ -17,9 +17,6 @@
 #include "game/world.h"
 #include "game/inline/helpers.h"
 
-// ts_Actor::scriptFlags of a mover, set and cleared with CMover::onGround.
-enum { kScriptOnGround_Pickup = 0x10000000 };
-
 enum {
     kPickupTypes = 54,                  // rows of the table, with "none"
     kPickupKinds = 24,
@@ -545,7 +542,7 @@ void CPickup__SetStationary(CPickup* self, int stationary)
         float gravity = self->defaultGravity;
         self->onGround = stationary;
         self->gravity = gravity;
-        self->ts->scriptFlags &= ~kScriptOnGround_Pickup;
+        self->ts->scriptFlags &= ~TS_ON_GROUND;
     }
 }
 }
@@ -644,10 +641,10 @@ extern "C" {
 // It was taken: sends the event of the table, plays the effects, and removes it or hides it until it comes back.
 void CPickup__OnTaken(CPickup* self, CActor* taker)
 {
-    if (self->info->flags & (kPickupSendEvent | kPickupSendEventToTaker)) {
+    if (self->info->flags & (kPickupSendEvent | kPickupSendEventToScript)) {
         if (self->info->flags & kPickupSendEvent)
             CEventDispatcher__Send(&gEvents, self->info->event, (void*)self->info->eventData, self, 0);
-        if (self->info->flags & kPickupSendEventToTaker)
+        if (self->info->flags & kPickupSendEventToScript)
             self->CSimple::HandleEvent(self->info->event, (void*)self->info->eventData, taker);
     }
     if (self->info->flags & kPickupRemove) CActor__MarkForDeath(self, 0.0f);

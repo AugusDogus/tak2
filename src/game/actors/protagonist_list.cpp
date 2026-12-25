@@ -6,7 +6,8 @@
 #include "game/simple.h"
 #include "game/inline/protagonists.h"
 
-// Result bits of CProtagonist::ResolveContact. Any other bits are only passed on.
+// Result bits of CProtagonist::ResolveContact. The same as kContactMoved, kContactEndStep and kContactTooLate, but as constants: those are read
+// from memory. Any other bits are only passed on.
 enum {
     kResolvedAgain = 1,     // it was moved, so the contacts have to be found again
     kResolvedAccept = 2,    // the step ends here

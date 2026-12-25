@@ -15,11 +15,11 @@
 #include "game/weapons.h"
 #include "game/world.h"
 
-// CExploder::specialAttackType, what breaks it. The types without a name go by the animation of the avatar.
+// CExploder::specialAttackType, what breaks it. The types without a name go by the animation of the avatar, 0 by bit 8 of its hitFlags.
 enum {
     kSpecial3 = 3,              // an animation, or an area attack of kind 0x2D
     kSpecialAreaAttack = 5,     // an area attack of kind 0x2E
-    kSpecialCatapultStone = 8
+    kSpecialCannonShot = 8      // the small shot of a power cannon
 };
 
 extern "C" {
@@ -57,7 +57,7 @@ void CExploder::OnTouched(CActor* other, Contact* contact)
             return;
         case kWeaponCannonSmall:
             if (!specialAttacks) return;
-            if (specialAttackType != kSpecialCatapultStone) return;
+            if (specialAttackType != kSpecialCannonShot) return;
             CExploder__Break(this, kZeroVector);
             return;
         default: {
@@ -141,7 +141,7 @@ static inline void SetScriptHits(CExploder* self)
 
 static inline Vec3f From(const CActor* actor, const Vec3f& point) { return actor->pos - point; }
 
-// Hit by a weapon. Only a melee weapon counts, or the special attack that the settings ask for.
+// Hit by a weapon. Only a melee weapon counts, and without meleeBreaks only in the special attack that the settings ask for.
 int CExploder::HitByWeapon(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel,
     S32* result, int contact)
 {
@@ -336,7 +336,7 @@ void CExploder::HandleEvent(int id, void* data, CActor* sender)
         if (!exploderBreaks) return;
         if (breakPending) return;
         int breaks = 1;
-        if (!takGrenadeBreaks && blast->kind == 2) breaks = blast->owner != 0x2A && blast->owner != 0x2B;
+        if (!takGrenadeBreaks && blast->kind == 2) breaks = blast->owner != kWeaponThwarkShot && blast->owner != kWeaponThwarkCharged;
         if (!breaks) return;
         Vec3f size = Size(ts->GetBox(0.0f));
         float reach = ShortestSide(size);
@@ -495,7 +495,7 @@ void CExploder__Break(CExploder* self, const Vec3f& push)
     SendBroken(self);
 }
 
-// Breaks a pinata: the pieces fly outwards faster and fade sooner.
+// Breaks a pinata: the pieces fly outwards faster and fade in a quarter of the time.
 void CExploder__BreakPinata(CExploder* self, const Vec3f& push)
 {
     Vec3f at;

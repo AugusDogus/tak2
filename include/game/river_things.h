@@ -37,7 +37,7 @@ public:
     AvatarFloatTuning floatTuning;  // 0x8EC
     S32 unk_998;
     S32 unk_99C;
-    S32 dieWanted;                  // 0x9A0
+    S32 dieWanted;                  // 0x9A0, dies at the next crash (RR2_MarkAllWoodiesAsWeak)
     S32 onRiver;                    // 0x9A4
     GP(RiverRunWoodyTuning) tuning; // 0x9A8
     AvatarVoice voice;              // 0x9AC
@@ -74,7 +74,7 @@ class CRiverFloater : public CSimple {
 public:
     FloatingBody body;              // 0x40C
     AvatarFloatTuning tuning;       // 0x530
-    F32 lifeTime;                   // 0x5DC, then it sinks
+    F32 lifeTime;                   // 0x5DC, then it sinks for 4 seconds and is removed
     F32 age;                        // 0x5E0
     S32 unk_5E4;
     S32 collides;                   // 0x5E8, setting river_floaters_collide of the exploder that made it; nothing reads it

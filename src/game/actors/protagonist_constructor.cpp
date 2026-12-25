@@ -18,7 +18,7 @@ const S32 kContactIgnored = 0;
 const S32 kContactMoved = 1;
 const S32 kContactEndStep = 2;
 const S32 kContactTooLate = 4;
-const S32 kContactMovedEndStep = 3;
+const S32 kContactResolved = 3;
 const S32 kContactEndStep2 = 2;
 
 CProtagonist::CProtagonist(const TypeId& id) : CActor(id)

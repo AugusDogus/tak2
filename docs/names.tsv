@@ -1435,8 +1435,8 @@ address	name	origin	evidence
 8007A1C0	Missile__ImpactDreamBob	descriptive	onImpact hook of weapon 0x29: spawns DreamBobBust in the levels ST1N1, ST1N2 and ST1N3 when no actor was hit
 8007A24C	Missile__ImpactExplode	descriptive	onImpact hook of the exploding weapons: sends EVENT_BLAST, makes a splash in water, shakes the camera
 8007A440	Missile__LaunchSendEvent	descriptive	onLaunch hook of weapon 0x27 (bolas): only sends event 0x100CA with the missile as data
-8007A47C	Missile__LaunchPest	descriptive	onLaunch hook of weapon 0x56: random wanderOffset of length 3 before the lift is scaled in, in the frame of the owner
-8007A6EC	Missile__LaunchPiranha	descriptive	onLaunch hook of weapon 0x55 (model pirahna.dbl): random upward wanderOffset of length 6 in the frame of the owner
+8007A47C	Missile__LaunchPest	descriptive	onLaunch hook of weapon 0x56: sets wanderDirection to a random direction, mostly up and forward, in the frame of the owner
+8007A6EC	Missile__LaunchPiranha	descriptive	onLaunch hook of weapon 0x55 (model pirahna.dbl): sets wanderDirection to a random direction up and forward, length 6, in the frame of the owner
 8007A948	Missile__LaunchWithLight	descriptive	onLaunch hook of the darts and light shots: makes the trail light; darts also take life and damage from the owner's AI script
 8007B054	Merv__FireTripleShot	descriptive	Called by 800CAAE4 after the MERVExp effect; gathers enemies with event 0x200D1 and launches three missiles of weapon 0x25
 8007C0F8	CMissile__ImpactRemoveLight	descriptive	onImpact of darts and fireballs in the weapon table; removes and deletes trailLight
@@ -1463,7 +1463,7 @@ address	name	origin	evidence
 8007FB0C	CMissile__Deflect	descriptive	What a blocked missile does by weapon type; returns 1 if it flies on
 8007FDD0	CMissile__FindPrey	descriptive	Used by the piranha; sends TargetSearch with event 0x2012E and stores the answer as target
 8007FF94	CMissile__ImpactPiranha	descriptive	onImpact of weapon 0x55; lowers the attacker count of the target
-8007FFC0	CMissile__AlertEnemiesAhead	descriptive	Sends TargetSearch with event 0x2012F, range half the distance to the owning avatar
+8007FFC0	CMissile__BurnEnemiesNear	descriptive	Sends event 0x2012F with a TargetSearch, range half the distance to the owning avatar; CEnemy::HandleEvent calls SetOnFire for an enemy that near, without a test of the cone
 80080204	CMissile__GetRecordSize	descriptive	returns 112, the size of the part of the save record that CMissile adds
 8008020C	CMissile__GetSaveSize	descriptive	slot 22: own part plus the size of CWeapon
 80080248	CMissile__SaveRestore	descriptive	slot 23: saves or restores the record, relinks owner and carried pickup, makes shadow and trail again
@@ -1496,7 +1496,7 @@ address	name	origin	evidence
 80083D64	CWeapon__Setup	descriptive	slot 48: model, box, mass and inertia
 800842E0	CWeapon__Launch	descriptive	sets rotation, position, velocity and spin, then slots 17 and 20
 800843D8	CWeapon__BeginStep	descriptive	name of the method in the source; slot 25
-8008462C	Actor__PlaySound3D	descriptive	plays a named sound at the actor with a volume
+8008462C	Actor__PlaySound3D	descriptive	plays a named sound at the actor; its volume argument is not used
 8008465C	CWeapon__GetRecordSize	descriptive	returns 16, the part of the save record that CWeapon adds
 80084664	CWeapon__GetSaveSize	descriptive	slot 22: own part plus the size of CRigidBody
 800846A0	CWeapon__SaveRestore	descriptive	name of the method in the source; slot 23: saves or restores surface type and weapon type, returns the record size
@@ -1632,7 +1632,7 @@ address	name	origin	evidence
 80093CFC	CFighter__RemoveChaser	descriptive	Decrements the count at 0x7C4 while it is positive; called by the missile code (fn_8007ED08, fn_8007FF94) when a piranha drops its target
 80093D14	CFighter__IsDead	descriptive	Slot 65, returns 0; fn_8007ED08 drops a target for which it returns true
 80093D1C	CFighter__OnPiranhaBite	descriptive	Slot 66: sends itself event 0x2000F; fn_8007ED08 calls it once a second when it is within 2 units of its target
-80093D64	CFighter__SetOnFire	descriptive	CFighter::Fighter_v67, empty
+80093D64	CFighter__SetOnFire	descriptive	slot 67, empty; CEnemy overrides it
 80093D68	Script__RegisterCommonNatives	descriptive	Only calls ts_RegisterNative, 451 times, each with a native and its own name. It is called at startup just before fn_8002F9E4, which registers the other natives.
 800967CC	CheckActorValid	original: registered for scripts	
 8009686C	GetEnvActorPosition	original: registered for scripts	
@@ -1743,7 +1743,7 @@ address	name	origin	evidence
 8009BDE0	CPickup__Disable	descriptive	called by the native Pickup__Disable with the alpha
 8009BE7C	CPickup__Enable	descriptive	called by the native Pickup__Enable, undoes Disable
 8009BF00	Pickup__SpawnFeather	descriptive	launches a feather, the kind can depend on the health of the first player
-8009C0C0	CPickup__OnLifeEnd	descriptive	empty, called when the life ends and unk_63C is set
+8009C0C0	CPickup__OnLifeEnd	descriptive	empty, called when the life ends and exclusive is set
 8009C0C4	CPickup__SetDeathTimer	descriptive	called by the native Pickup__SetDeathTimer, sets lifeLeft and blinkTime
 8009C134	CPickup__FindUnlockableId	descriptive	looks up pickup_ID_String in the table of unlockables
 8009C194	CPickup__GetTypeName	descriptive	returns "Pickup"
@@ -5761,7 +5761,7 @@ address	name	origin	evidence
 801E4E8C	CMover__UpdateEnvActive	descriptive	name of the method in the source; UpdateEnvActive: activates a mover that falls freely, otherwise calls the version of CSimple
 801E4F50	CMover__MoveToPos	descriptive	Slot 56: with negative gravity moves on x and z only, else the version of CFloater
 801E4F90	CMover__PreUpdate	descriptive	name of the method in the source; PreUpdate: base call, support, collision mask when ballistic changed
-801E4FF0	CMover__BeginStep	descriptive	BeginStep: version of CFloater, then clears landingEventPending
+801E4FF0	CMover__BeginStep	descriptive	BeginStep: version of CFloater, then clears wallTouches
 801E5030	CMover__AvoidWalls	descriptive	three ray feelers along the step; returns the acceleration that pushes it back from the deepest hit, used when keepAwayFromWall is set
 801E580C	CMover__Move	descriptive	Move: sums the accelerations, then follows the ballistic path or integrates the velocity
 801E5BBC	CMover__EndStep	descriptive	EndStep: end of a step, advances the ballistic time and handles its end
@@ -5807,11 +5807,11 @@ address	name	origin	evidence
 801FA078	MoverNavigator__Update	descriptive	one step of the state machine; Mover__Navigate returns its result to the script
 801FAA04	MoverNavigator__UpdateTarget	descriptive	computes the goal, leads a moving target, chooses a detour around obstacles
 801FB248	MoverNavigator__ProbeDirection	descriptive	casts up to three segments at a yaw, records tested and blocked bits, returns 1 if free
-801FBFEC	MoverNavigator__SetDetour	descriptive	puts targetPos at a yaw and distance from the owner and sets the detour flags
+801FBFEC	MoverNavigator__SetDetour	descriptive	puts the waypoint at a yaw and distance from the owner and sets the detour flags
 801FC19C	MoverNavigator__IsCliffAhead	descriptive	rotates probe by the owner's matrix and calls the cliff test with it
 801FC230	MoverNavigator__IsCliffInDirection	descriptive	downward ray at the length of probe along the direction; 1 if there is no ground or it is more than stepUpHeight lower
 801FCC18	MoverNavigator__ProbeDistance	descriptive	distance plus 1.25 times the half length of the box minus the radius, at most 4
-801FCC98	Mover__CompactStateList	descriptive, from dbzsagas-decomp (same engine)	
+801FCC98	MoverNavigator__CollectIgnored	descriptive	fills MoverNavigator::ignore with the target and auxIgnore without gaps; the rays of MoverNavigator__ProbeDirection ignore these actors
 801FCD24	MoverNavigator__Serialize	descriptive	copies the navigator to or from a record, with owner and target as save keys
 801FCE74	PathFollower__ctor	descriptive	stores the PathFollower vtable and sets the defaults
 801FCF3C	PathFollower__dtor	descriptive	slot 0; deletes the two owned paths
@@ -6308,8 +6308,8 @@ address	name	origin	evidence
 8023B800	CActor__StartAnimationById	descriptive	looks the animation up with AnimationTable__GetById and calls Instance__StartAnimation
 8023B864	CActor__StopAnimationById	descriptive	removes the animation of a player if it is the one with this number, or any one for a negative number
 8023B8C8	CActor__StartAnimation	descriptive	
-8023B958	CActor__FindBoneId	descriptive	wrong name: gives the number of the bone with a name and says whether it exists, no matrix
-8023B99C	CActor__GetBoneIdByName	descriptive	wrong name: returns the number of the bone with a name, 0xFF for none
+8023B958	CActor__FindBoneId	descriptive	gives the number of the bone with a name, 0xFF for none, and returns whether it exists
+8023B99C	CActor__GetBoneIdByName	descriptive	returns the number of the bone with a name, 0xFF for none
 8023B9D0	CActor__GetBoneById	descriptive	returns Skeleton__GetBoneById of the actor's skeleton
 8023B9F8	CActor__GetBoneByName	descriptive	looks the name up and returns the Bone, or 0
 8023BA5C	CActor__GetBoneEndModelPos	descriptive	returns the result of Skeleton__GetBoneModelOffsetPosition: BoneDef::end in posed model space
@@ -6319,7 +6319,7 @@ address	name	origin	evidence
 8023BC20	CActor__GetBoneParentRotation	descriptive	3x3 part of Skeleton__GetBoneWorldRotation, which reads the parent bone
 8023BCA4	CActor__GetBoneModelMatrix	descriptive	fn_802AF3BC on the skeleton: bind * world of the bone
 8023BCCC	CActor__GetBoneModelRotation	descriptive	3x3 part of the matrix that 8023BCA4 gives
-8023BD50	CActor__ShowBone	descriptive	calls Bone__SetHidden, whose nonzero argument shows the bone; 0xFF is ignored
+8023BD50	CActor__ShowBone	descriptive	calls Bone__SetVisible; 0xFF is ignored
 8023BD8C	CActor__IsBoneRenderable	descriptive	Bone__IsRenderable of the bone, 0 for 0xFF
 8023BDC4	CActor__SetFrameFraction	descriptive	Animation__SetFrameFraction on players[i]
 8023BDF4	CActor__SetFrameFraction1	descriptive	the same, always on players[1]
@@ -6352,7 +6352,7 @@ address	name	origin	evidence
 8023D5E4	CActor__LoadModelSlot	descriptive	finds or loads a model by name and puts it into a slot; called by Actor__LoadModelGeometry
 8023D6B0	CActor__ClearModelSlots	descriptive	releases the runtime data and empties the three slots
 8023D758	CActor__GetCollisionInterface	descriptive	name of the method in the source; StageEntity_v01: volumes or box, 0 for the partner actor
-8023D804	CActor__DebugDraw	descriptive	StageEntity_v03: draws the volumes or the box
+8023D804	CActor__DebugDraw	descriptive	slot 3: draws the volumes or the box
 8023D8B8	CActor__GetTypeName	descriptive	returns "Actor"
 8023D8C4	CActor__EnablePointLighting	descriptive	called by Actor__EnablePointLighting, changes lightMask
 8023D904	CActor__Hide	descriptive	Hide: sets or clears kInstanceHidden, forces an animation step when shown
@@ -6581,7 +6581,7 @@ address	name	origin	evidence
 80259880	CProtagonist__SetUseVolumes	descriptive	slot 37, stores useVolumes
 80259888	CProtagonist__OnParentChanged	descriptive	name of the method in the source; empty default of slot 38
 8025988C	CProtagonist__OnPendingParentDropped	descriptive	name of the method in the source; empty default of slot 39
-80259890	CProtagonist__OnPendingParentReplaced	descriptive	slot 40: a change of the parent that had not taken effect was replaced; Attachment__SetParent calls it, also to cancel a change
+80259890	CProtagonist__OnPendingParentReplaced	descriptive	empty default of slot 40; Attachment__SetParent calls it when a pending change of the parent is replaced by another
 80259894	CProtagonist__GetVelocity	descriptive	slot 41, returns the address of vel
 8025989C	CProtagonist__OnParentRemoved	descriptive	name of the method in the source; empty default of slot 43
 802598A0	CProtagonist__OnParentMoved	descriptive	name of the method in the source

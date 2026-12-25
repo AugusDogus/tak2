@@ -391,7 +391,8 @@ extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CActor* from, float 
 }
 
 // Steers the mover back to its path, to a point ahead that is farther along the path the nearer the mover is. mode 1 always goes forward,
-// mode 2 always backward, another one the way it faces. *back tells that it goes backward, *done that it is within 1 of the path.
+// mode 2 always backward, another one the way it faces. *back tells that it goes backward, *done that it is within 1 of the path, follows it
+// already or has none.
 extern "C" void CMover__ReturnToPath(CMover* self, float speed, int mode, S32* back, S32* done)
 {
     Path* path = self->path;

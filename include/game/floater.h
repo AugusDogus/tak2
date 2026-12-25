@@ -1,6 +1,6 @@
 #ifndef GAME_FLOATER_H
 #define GAME_FLOATER_H
-// Actors that move: CFloater along paths and to points, CMover on the ground, CFighter with weapons, CEnemy with an AI.
+// Actors that move: CFloater along paths and to points, CMover on the ground. CFighter is in fighter.h, CEnemy in enemy_class.h.
 #include "port/types.h"
 #include "math/vec.h"
 #include "math/quat.h"
@@ -195,13 +195,13 @@ struct MoverNavigator {
     F32 radius;                     // 0x34, near enough to the target
     F32 radiusSq;                   // 0x38
     GP(CActor) auxIgnore[2];        // 0x3C, Mover__SetNavigateAuxIgnore
-    GP(CActor) ignore[3];           // 0x44, target and auxIgnore without gaps (Mover__CompactStateList)
+    GP(CActor) ignore[3];           // 0x44, target and auxIgnore without gaps (MoverNavigator__CollectIgnored)
     F32 speed;                      // 0x50
     F32 turnSpeed;                  // 0x54
     char unk_58[4];
     S32 moveAnim;                   // 0x5C
-    S32 turnRightAnim;              // 0x60
-    S32 turnLeftAnim;               // 0x64
+    S32 turnLeftAnim;               // 0x60, for a growing yaw
+    S32 turnRightAnim;              // 0x64
     S32 blocked;                    // 0x68, directions in which something is in the way, bits of MoverNavigator__ProbeDirection
     S32 probed;                     // 0x6C, directions that were tested
     Vec3f probe;                    // 0x70, in front of the owner
@@ -240,7 +240,7 @@ public:
     S32 playerDisplace;             // 0x510, Mover__SetPlayerDisplace: avatars can push it
     S32 noDisplace;                 // 0x514, never pushed out of others
     S32 wallTouches;                // 0x518, steep walls ahead that it touched in this step, then it sends itself event 0x2D
-    S32 oldBallistic;               // 0x51C, ballistic.active before the last change
+    S32 oldBallistic;               // 0x51C, ballistic.active when the collision mask was last updated for it
     S32 limitBallisticRange;        // 0x520, removed when it flies too far from the start
     F32 groundY;                    // 0x524, -100000 when there is none
     F32 stepUpHeight;               // 0x528, Mover__SetStepupHeight, level setting mover_step_up

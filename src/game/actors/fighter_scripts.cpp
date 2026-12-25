@@ -2,7 +2,7 @@
 //
 // The natives that fire only store the target and the power in the fighter; the shot leaves in its next update
 // (CFighter__FireWeapon: fighter, target or 0, whether to lob, power). The power is a factor of the
-// speed of the weapon.
+// speed of the weapon. "Arguments" gives them in the order in which they are popped, the last one of the call first.
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/engine.h"
@@ -184,7 +184,7 @@ void Fighter__WeaponSelected(ts_Actor* ts, int thread) {
     ts_PushInt(ts, thread, WeaponInventory__GetCurrent(&self->weapons, 1) ? 1 : 0);
 }
 
-// This and the next four set CFighter::weaponPart, the place that shots leave from. The argument is 0 for bone 0.
+// This and the next four set CFighter::weaponPart, the place that shots leave from. The argument is 0 for the left hand.
 void Fighter__SetWeaponHand(ts_Actor* ts, int thread) {
     int hand = ts_PopInt(ts, thread) != 0;
     CFighter__SetWeaponHand(Fighter(ts), hand);
@@ -234,7 +234,8 @@ void Fighter__FireWeaponSpreadArc(ts_Actor* ts, int thread) {
     CFighter__FireWeapon(self, &aim, kFireStraight, power);
 }
 
-// The argument is the TargetSearch of an event: the piranha offers itself as the target.
+// The argument is the TargetSearch of an event: the fighter offers itself as the prey of a
+// piranha, unless maxPiranhas chase it already.
 void Fighter__PiranhaSearchForPrey(ts_Actor* ts, int thread) {
     CFighter* self = Fighter(ts);
     TargetSearch* search = (TargetSearch*)ts_PopInt(ts, thread);

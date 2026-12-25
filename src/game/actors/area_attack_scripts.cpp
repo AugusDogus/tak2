@@ -1,4 +1,5 @@
 // Script natives for attacks that reach everything around a point: blasts, area attacks, the search for targets, and lightning.
+// "Arguments" gives them in the order in which they are popped, the last one of the call first.
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
@@ -13,7 +14,6 @@
 #include "game/world.h"
 
 enum {
-    kWeaponLightning = 0x62,        // WeaponDef::type
     kSpecialAttack2D = 0x2D,        // AreaAttackEvent::kind that the victims tell apart
     kMaxLightningTargets = 10
 };
@@ -191,11 +191,11 @@ void HitCheckAttackEnemyRadius(ts_Actor* ts, int thread) {
 }
 }
 
-// Asks an actor whether it can be a target; it may clear the answer.
 static inline void SetMass(CRigidBody* body, float mass) {
     body->mass = mass;
     body->invMass = 1.0f / mass;
 }
+// Asks an actor whether it can be a target; it may clear the answer.
 static inline bool IsTarget(ts_Actor* ts, CActor* actor) {
     int ok = 1;
     {
@@ -283,7 +283,7 @@ void ThwarkThrowTargetCheck(ts_Actor* ts, int thread) {
     }
 }
 
-// Lets lightning strike the targets nearest to a point. Arguments: avatar, number of strikes, x, y, z, range, arc in degrees.
+// Lets lightning (kWeaponSkull) strike the targets nearest to a point. Arguments: avatar, number of strikes, x, y, z, range, arc in degrees.
 // The missiles start 5 units above their targets. Without a target two strike on the left and on the right of the avatar.
 void LightningStrike(ts_Actor* ts, int thread) {
     CAvatar* avatar = (CAvatar*)ts_PopInt(ts, thread);
@@ -350,8 +350,8 @@ void LightningStrike(ts_Actor* ts, int thread) {
     if (found) {
         for (i = 0; i < count; i++) {
             if (!targets[i].actor) continue;
-            WeaponInventory__Add(&avatar->weapons.inventory, kWeaponLightning);
-            weapon = WeaponInventory__Select(&avatar->weapons.inventory, kWeaponLightning);
+            WeaponInventory__Add(&avatar->weapons.inventory, kWeaponSkull);
+            weapon = WeaponInventory__Select(&avatar->weapons.inventory, kWeaponSkull);
             def = weapon->def;
             pos = targets[i].actor->pos;
             pos.y += 5.0f;
@@ -364,16 +364,16 @@ void LightningStrike(ts_Actor* ts, int thread) {
     } else {
         WeaponInventory* weapons = &avatar->weapons.inventory;
         Vec3f* from = &avatar->pos;
-        WeaponInventory__Add(weapons, kWeaponLightning);
-        weapon = WeaponInventory__Select(weapons, kWeaponLightning);
+        WeaponInventory__Add(weapons, kWeaponSkull);
+        weapon = WeaponInventory__Select(weapons, kWeaponSkull);
         def = weapon->def;
         pos = *from;
         pos.y += 5.0f;
         MathUtil__OffsetPointXZByAngle((avatar->yaw + 1.57f) * kRadToDeg, 1.5f, from, &pos);
         CMissile* missile = ProjectileWeaponDef__FireMissile((ProjectileWeaponDef*)def, &rot, &pos, &vel, angVel, avatar, weapon, 0, 0);
         if (missile) missile->target = 0;
-        WeaponInventory__Add(weapons, kWeaponLightning);
-        weapon = WeaponInventory__Select(weapons, kWeaponLightning);
+        WeaponInventory__Add(weapons, kWeaponSkull);
+        weapon = WeaponInventory__Select(weapons, kWeaponSkull);
         def = weapon->def;
         pos = *from;
         pos.y += 5.0f;

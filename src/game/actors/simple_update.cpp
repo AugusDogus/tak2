@@ -12,11 +12,6 @@
 #include "game/world.h"
 
 enum { kNoMaterial = 0xFFFF };
-extern "C" {
-// sqrtf as an ordinary call, not the built-in function: CSimple__UpdateInstanceBounds needs it.
-float SquareRoot(float) asm("sqrtf");
-}
-
 static inline int IsNonZero(const Vec3f& v)
 {
     int r = 0;
@@ -277,14 +272,16 @@ const Vec3f* CSimple__Dropped10(CSimple* self, const CActor* target, float speed
     return &aim;
 }
 
+#include "math/plain_calls.h"
 // Updates the bounding sphere and box of the instance.
 void CSimple__UpdateInstanceBounds(CSimple* self)
 {
     float box = LenSq(self->box.box.hi);
     float radius = self->boundingRadius * LargestSide(self->scale);
-    self->ts->radius = SquareRoot(Max(box, radius * radius));
+    self->ts->radius = sqrtf(Max(box, radius * radius));
     self->ts->UpdateBounds();
 }
+#include "math/plain_calls_end.h"
 
 // The linker dropped the function here, only the vtable of its query is left. The body is a guess: whether something is in the volumes.
 int CSimple__Dropped11(CSimple* self)

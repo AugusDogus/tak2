@@ -15,12 +15,6 @@
 #include "game/inline/helpers.h"
 #include "game/inline/missile.h"
 
-// CEnemy::phasingState
-enum {
-    kPhasingTransparent = 2,
-    kPhasingInvisible = 4
-};
-
 extern "C" {
 GP(CActor) gNextMissileOwner = 0;        // owner of the next missile, when it is not the one that fires
 extern GP(GroundShadowMgr) gShadows;
@@ -106,7 +100,7 @@ void CMissile__Init(CMissile* self, ModelRef* model, const MissileBodyDef* body,
     self->waterHeight = 0.0f;
     self->trailLight = 0;
     self->hasOwnDamage = 0;
-    self->stopSpin = 0;
+    self->skipThink = 0;
     self->skipImpact = 0;
     self->dead = 0;
     self->hit = 0;
@@ -115,7 +109,7 @@ void CMissile__Init(CMissile* self, ModelRef* model, const MissileBodyDef* body,
     self->inWater = 0;
     if (self->chains) BoneChainSet__ResetAll(self->chains);
     self->includeMask = Inverted(kLayer00000020.Plus(kLayer00000001));
-    if (WeaponType(self) == -1 || WeaponType(self) == 0x4C) self->passLayers = kLayer00001000.Plus(kLayer00000020);
+    if (WeaponType(self) == -1 || WeaponType(self) == kWeaponSpiderAnglerShot) self->passLayers = kLayer00001000.Plus(kLayer00000020);
     else self->passLayers = kLayer00001000;
     self->excludeMask = self->passLayers;
     if (self->def->onLaunch) self->def->onLaunch(self);
@@ -149,7 +143,8 @@ static inline void SetImpact(CMissile* self, Vec3f* point, Vec3f* normal, CActor
 }
 
 // The missile hits an actor or, if the target has none, the level. An actor is told about the hit and decides whether the
-// missile ends. The level stops it, unless it is slower than the breakSpeed of its definition: then it bounces.
+// missile ends. The level stops it, unless the breakSpeed of its definition is not reached: then it bounces. The speed that is compared
+// is that of its spin at the point, along the normal, and at most 1.5.
 void CMissile__HitTarget(CMissile* self, ActorInterface* target, Vec3f* point, Vec3f* normal, Contact* contact)
 {
     if (self->def->flags & kWeaponIgnoreHits) return;
@@ -161,7 +156,7 @@ void CMissile__HitTarget(CMissile* self, ActorInterface* target, Vec3f* point, V
         if (WeaponType(self) == kWeaponShot59 && IsType(actor, kClass_Missile) && HasType(actor, kWeaponShot59)) return;
         if (WeaponType(self) == kWeaponSkull && IsType(actor, kClass_Missile) && HasType(actor, kWeaponSkull)) return;
         if (IsType(actor, kClass_Enemy) &&
-            (((CEnemy*)actor)->phasingState == kPhasingInvisible || ((CEnemy*)actor)->phasingState == kPhasingTransparent))
+            (((CEnemy*)actor)->phasingState == ENEMY_INVISIBLE || ((CEnemy*)actor)->phasingState == ENEMY_HALF))
             return;
         if (WeaponType(self) == kWeaponMagicSphere && !IsType(actor, kClass_Avatar) && !IsType(actor, kClass_Fighter)) return;
         if (IsType(actor, kClass_Mover)) {
@@ -215,7 +210,7 @@ void CMissile::BeginStep()
 {
     CWeapon::BeginStep();
     impactPending = 0;
-    if (def->onThink && !stopSpin) def->onThink(this, &nextPuffTime);
+    if (def->onThink && !skipThink) def->onThink(this, &nextPuffTime);
     if (def->flags & kWeaponSpin) {
         Bone* bone = (Bone*)Skeleton__GetBoneById(ts->skeleton, spinBone);
         Vec3f rate;
@@ -320,7 +315,7 @@ ActorInterface* CMissile::GetIgnoredInterface()
     return Interface(actor);
 }
 
-// Impact of weapon 0x1D, whose owner is an enemy: brings the partner of the enemy back if it is hidden.
+// Impact of kWeaponGunkShot, whose owner is an enemy: brings the partner of the enemy back if it is hidden.
 void Missile__ImpactRestorePartner(CMissile* self, Vec3f*, Vec3f*, CActor*)
 {
     CActor* partner = (CActor*)CEnemy__GetPartner((CEnemy*)(CActor*)self->owner);
@@ -331,7 +326,7 @@ void Missile__ImpactRestorePartner(CMissile* self, Vec3f*, Vec3f*, CActor*)
     }
 }
 
-// Impact of weapon 0x29: an effect in the dream levels, unless the missile hit an actor.
+// Impact of kWeaponThwarkThrow: an effect in the dream levels, unless the missile hit an actor.
 void Missile__ImpactDreamBob(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     if (hit == 0) {
@@ -376,7 +371,7 @@ void Missile__ImpactExplode(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
     CCameraMgr__ShakeFrom(0.6f, 0.25f, 20.0f, 3.0f, 15.0f, gCameraMgr, self->pos);
 }
 
-// Launch of the bolas of weapon 0x27: tells the avatars.
+// Launch of kWeaponGrapnelBola: tells the avatars.
 void Missile__LaunchSendEvent(CMissile* self)
 {
     CEventDispatcher__Send(&gEvents, EVENT_TO_AVATARS | 0xCA, self, self, 0);
@@ -384,7 +379,7 @@ void Missile__LaunchSendEvent(CMissile* self)
 
 #define RANDOM(lo, hi) RandRange(&gRandom.seed, lo, hi)
 
-// Launch of the pests of weapon 0x56: a random direction, mostly up and forward, in the frame of the owner.
+// Launch of a pest: a random direction, mostly up and forward, in the frame of the owner.
 void Missile__LaunchPest(CMissile* self)
 {
     Vec3f dir(0.0f, 0.0f, 0.0f);
@@ -401,7 +396,7 @@ void Missile__LaunchPest(CMissile* self)
     self->nextPuffTime = 0.0f;
 }
 
-// Launch of the piranhas of weapon 0x55: a random direction up and forward in the frame of the owner.
+// Launch of a piranha: a random direction up and forward in the frame of the owner.
 void Missile__LaunchPiranha(CMissile* self)
 {
     Vec3f dir(0.0f, 0.0f, 0.0f);

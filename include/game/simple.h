@@ -203,8 +203,8 @@ extern S32 gEventWeaponHit;        // 0x2000F: hit by a weapon, sent to itself
 extern S32 gEventHitLanded;        // 0x30037: hit by a weapon, sent to the attacker
 extern S32 gEventTouched;        // 0x20027: touched another actor, sent to itself
 extern S32 gEventTouchedBy;        // 0x20061: the same, sent to the other actor
-extern S32 gEventProtagonistOn;        // 0x200BE: an actor got onto the sender
-extern S32 gEventProtagonistOff;        // 0x200BF: and left it
+extern S32 gEventProtagonistOn;        // 0x200BE: the sender got onto the receiver
+extern S32 gEventProtagonistOff;        // 0x200BF: the sender left the receiver
 extern S32 gIgnoredActorEvents;        // EVENT_TO_ACTORS: added to CActor::deathEvents of an actor that another one points to
 extern S32 gEventNumberMask;        // 0xFFFF: mask of the number in an id
 extern char gModelPath[0x64];           // directory of the models, set by CSimple__SetModelPath, may be empty

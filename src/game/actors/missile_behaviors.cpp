@@ -97,7 +97,7 @@ extern "C" void CMissile__Dropped2(CMissile* self, Vec3f* point, Vec3f*, CActor*
     }
 }
 
-// The triple shot of an enemy that was turned into a bomb (MERV): takes a weapon of type 0x25 and fires three missiles from
+// The triple shot of an enemy that was turned into a bomb (MERV): takes a kWeaponMervShot and fires three missiles from
 // pos at up to three enemies around it, the second and third at least 25 degrees away from the first. Shots without an enemy
 // go 120 degrees from the first one, opposite to the two others, or, with no enemy at all, in three directions 120 degrees
 // apart, turned by a random angle.
@@ -337,7 +337,7 @@ extern "C" void CMissile__BounceOff(CMissile* self, Vec3f* point, Vec3f* normal,
     self->impactPending = 0;
     self->weapon->deflected = 0;
     self->startTime = self->endTime = gTime.time;
-    self->stopSpin = 1;
+    self->skipThink = 1;
     self->skipImpact = 0;
     self->endTime += 0.5f;
     self->OnMoved();
@@ -487,7 +487,7 @@ extern "C" void CMissile__ThinkBolas(CMissile* self, F32*)
     PushLocal(self, drag);
 }
 
-// onThink of missile type 0x62: drifts to its target without changing its height.
+// onThink of kWeaponSkull: drifts to its target without changing its height.
 extern "C" void CMissile__ThinkDriftToTarget(CMissile* self, F32*)
 {
     if (!self->target) return;
@@ -530,7 +530,7 @@ extern "C" void TargetSearch__Consider(TargetSearch* search, CActor* actor)
     search->bestDistanceSq = distanceSq;
 }
 
-// onThink of missile type 0x56: stays 4 units in front of its owner and sends event 0x12F to the enemies.
+// onThink of a pest: stays 4 units in front of its owner and 1 above, and sets the enemies near it on fire with event 0x12F.
 extern "C" void CMissile__ThinkHoverBeforeOwner(CMissile* self, F32*)
 {
     float push = 50.0f, damp = -40.0f;
@@ -548,7 +548,7 @@ extern "C" void CMissile__ThinkHoverBeforeOwner(CMissile* self, F32*)
     Vec3f drag = v * damp;
     drag = MulRows(drag, self->Rot());
     PushLocal(self, drag);
-    CMissile__AlertEnemiesAhead(self);
+    CMissile__BurnEnemiesNear(self);
 }
 
 // onThink of a piranha. For 0.75 seconds it is pushed in the direction of the launch. Then it hunts its prey and bites it once a
@@ -660,7 +660,7 @@ extern "C" void CMissile__StopFlySound(CMissile* self)
 }
 
 // The missile hit something, or its time is over. A blocked missile may go on, see CMissile__Deflect; otherwise it shows its
-// effect, tells a carried pickup and its holder with event 0x50, calls onImpact and is removed.
+// effect (only if the definition has no blockEffect), tells a carried pickup and its holder with event 0x50, calls onImpact and is removed.
 extern "C" void CMissile__Impact(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     int type = self->weapon->def->type;
@@ -761,8 +761,9 @@ extern "C" void CMissile__ImpactPiranha(CMissile* self, Vec3f*, Vec3f*, CActor*)
     if (self->target) CFighter__RemoveChaser((CFighter*)self->target);
 }
 
-// Sends event 0x12F to the enemies: those closer to the missile than half its distance to the avatar react to it.
-extern "C" void CMissile__AlertEnemiesAhead(CMissile* self)
+// Sends event 0x12F to the enemies: those closer to the missile than half its distance to the avatar catch fire, in all directions, since they do
+// not test the cone.
+extern "C" void CMissile__BurnEnemiesNear(CMissile* self)
 {
     CActor* owner = self->owner;
     if (!IsType(owner, kClass_Avatar)) return;

@@ -87,7 +87,7 @@ public:
     virtual Vec3f* GetPosition() { return &pos; }                                           // slot 10, position
     virtual void Hide(int hide);                                       // slot 11
     virtual void UpdateModel();                                               // slot 12, model after all movement
-    virtual void AdvanceAnimation(int force, int fixedStep);                       // slot 13, animation step
+    virtual void AdvanceAnimation(int force, int realTime);                       // slot 13, animation step
     virtual void PreUpdate() {}                                            // slot 14, before the movement
     virtual void Step(F32 dt) {}                                       // slot 15, one step of the movement
     virtual void PostUpdate();                                               // slot 16, after the movement

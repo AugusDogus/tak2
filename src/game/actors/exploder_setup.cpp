@@ -17,9 +17,7 @@ struct SpawnTypeName {
 };
 
 enum {
-    kSettingMissing = 0x7FFFFFFF,       // Attr__ReadInt without settings to read
-    kCategory00000400 = 0x400,          // in CStageEntity::category: set if no weapon, blast or special attack breaks it
-    kScriptFlag10000000 = 0x10000000    // ts_Actor::scriptFlags
+    kCategory00000400 = 0x400           // kLayer00000400 in CStageEntity::category: set if no weapon, blast or special attack breaks it
 };
 
 extern "C" {
@@ -132,11 +130,11 @@ static S32 gUnusedTak1Level = 0;       // nothing uses it either, the name is a 
 #define READ_INT(key) Attr__ReadInt(&gAttrReader, key, key)
 #define READ_FLOAT(key) Attr__ReadFloat(&gAttrReader, key, key)
 
-// A switch that is also on when there are no settings to read.
+// A switch that is also on when the setting is missing.
 #define READ_SWITCH(member, key)                                                                                         \
     {                                                                                                                    \
         int value = READ_INT(key);                                                                                       \
-        if (value == 1 || value == kSettingMissing) member = 1;                                                          \
+        if (value == 1 || value == kNoIntSetting) member = 1;                                                          \
         else member = 0;                                                                                                 \
     }
 
@@ -275,11 +273,11 @@ int CExploder::Setup()
         READ_SWITCH(boarBreaks, "Boarbreaks")
         if (READ_INT("LandingBreaks") == 1) landingBreaks = 1;
         int special = READ_INT("SpecialAttacks");
-        if (special == 1 || special == kSettingMissing) {
+        if (special == 1 || special == kNoIntSetting) {
             specialAttacks = 1;
             specialAttackType = READ_INT("SpecialAttackType");
             hitsToBreak = READ_INT("hits_to_break");
-            if (hitsToBreak == kSettingMissing) hitsToBreak = 1;
+            if (hitsToBreak == kNoIntSetting) hitsToBreak = 1;
         } else {
             specialAttacks = 0;
             specialAttackType = -1;
@@ -390,7 +388,7 @@ int CExploder::Setup()
             break;
         case ACTOR_TARGET_DUMMY:
             onGround = 0;
-            ts->scriptFlags &= ~kScriptFlag10000000;
+            ts->scriptFlags &= ~TS_ON_GROUND;
             gravity = 0.0f;
             CExploder__SetMovesInWorld(this);
             break;

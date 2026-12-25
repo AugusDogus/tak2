@@ -7,13 +7,13 @@
 
 static inline void SetTarget(MoverNavigator* nav, CActor* target) {
     nav->target = target;
-    Mover__CompactStateList(nav);
+    MoverNavigator__CollectIgnored(nav);
 }
 // Mover__SetNavigateAuxIgnore needs this access for its code; SetAuxIgnore gives another order of registers.
 static inline CActor*& Slot(CActor** actors, int i) { return actors[i]; }
 static inline void SetAuxIgnore(MoverNavigator* nav, int i, CActor* actor) {
     nav->auxIgnore[i] = actor;
-    Mover__CompactStateList(nav);
+    MoverNavigator__CollectIgnored(nav);
 }
 
 extern "C" {
@@ -26,8 +26,8 @@ void Mover__InitNavigate(ts_Actor* ts, int thread) {
     int stopAtTarget = ts_PopInt(ts, thread) != 0;
     float radius = ts_PopFloat(ts, thread);
     int moveWhileTurning = ts_PopInt(ts, thread) != 0;
-    int turnLeftAnim = ts_PopInt(ts, thread);
     int turnRightAnim = ts_PopInt(ts, thread);
+    int turnLeftAnim = ts_PopInt(ts, thread);
     int moveAnim = ts_PopInt(ts, thread);
     float turnSpeed = ts_PopFloat(ts, thread);
     float speed = ts_PopFloat(ts, thread);
@@ -37,10 +37,10 @@ void Mover__InitNavigate(ts_Actor* ts, int thread) {
     CMover* mover = SelfMover(ts);
     CMover__EnsureNavigator(mover);
     if (target)
-        MoverNavigator__InitToActor(mover->navigator, target, speed, turnSpeed, moveAnim, turnRightAnim, turnLeftAnim, moveWhileTurning,
+        MoverNavigator__InitToActor(mover->navigator, target, speed, turnSpeed, moveAnim, turnLeftAnim, turnRightAnim, moveWhileTurning,
             radius, stopAtTarget, keepDistance, avoidObstacles, leadTarget);
     else
-        MoverNavigator__InitToPoint(mover->navigator, x, z, speed, moveAnim, turnSpeed, turnRightAnim, turnLeftAnim, moveWhileTurning,
+        MoverNavigator__InitToPoint(mover->navigator, x, z, speed, moveAnim, turnSpeed, turnLeftAnim, turnRightAnim, moveWhileTurning,
             radius, stopAtTarget, keepDistance, avoidObstacles, leadTarget);
 }
 
@@ -51,7 +51,7 @@ void Mover__SetNavigateAuxIgnore(ts_Actor* ts, int thread) {
     MoverNavigator* nav = SelfMover(ts)->navigator;
     if (nav) {
         Slot(nav->auxIgnore, i) = actor;
-        Mover__CompactStateList(nav);
+        MoverNavigator__CollectIgnored(nav);
     }
 }
 
@@ -75,7 +75,7 @@ void Mover__Navigate(ts_Actor* ts, int thread) {
 }
 
 // Pushes 1 if the mover can go straight to an actor, or to the point (x, z) if there is none. The probes are as long as the
-// distance plus 1.25 times the radius of the mover less the given radius, but not above 4. One more actor can be ignored.
+// distance plus 1.25 times half the length of the mover less the given radius, but not above 4. One more actor can be ignored.
 void Mover__IsPathClear(ts_Actor* ts, int thread) {
     Vec3f to;
     Vec3f* p = &to;

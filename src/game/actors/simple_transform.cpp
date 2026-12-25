@@ -147,9 +147,9 @@ void CSimple__RotateToXAngle(CSimple* self, float angle, float seconds, float de
     }
 }
 
-// Turns to an angle about x with a given speed, 0 for at once. When maxSeconds is above 0 and the turn would take less time,
+// Turns to an angle about x with a given speed, 0 for at once. When minSeconds is above 0 and the turn would take less time,
 // it takes this time instead.
-void CSimple__RotateToXAngleRotVel(CSimple* self, float angle, float speed, float delay, float maxSeconds)
+void CSimple__RotateToXAngleRotVel(CSimple* self, float angle, float speed, float delay, float minSeconds)
 {
     angle = WrapPi(angle);
     if (self->angles.x != angle) {
@@ -160,8 +160,8 @@ void CSimple__RotateToXAngleRotVel(CSimple* self, float angle, float speed, floa
             CSimple__SetAngleX(self, angle);
         } else {
             float d = AngleTo(self->angles.x, angle);
-            if (maxSeconds > 0.0f) {
-                if (Abs(d / speed) < maxSeconds) speed = Abs(d / maxSeconds);
+            if (minSeconds > 0.0f) {
+                if (Abs(d / speed) < minSeconds) speed = Abs(d / minSeconds);
             }
             if (d < 0.0f) self->angVel.x = -speed;
             else self->angVel.x = speed;
@@ -193,7 +193,7 @@ void CSimple__RotateToYAngle(CSimple* self, float angle, float seconds, float de
     }
 }
 
-void CSimple__RotateToYAngleRotVel(CSimple* self, float angle, float speed, float delay, float maxSeconds)
+void CSimple__RotateToYAngleRotVel(CSimple* self, float angle, float speed, float delay, float minSeconds)
 {
     angle = WrapPi(angle);
     Vec3f& angles = self->angles;
@@ -207,7 +207,7 @@ void CSimple__RotateToYAngleRotVel(CSimple* self, float angle, float speed, floa
             float d = AngleTo(angles.y, angle);
             Vec3f& angVel = self->angVel;
             Vec3f& target = self->targetAngles;
-            if (maxSeconds > 0.0f && Abs(d / speed) < maxSeconds) speed = Abs(d / maxSeconds);
+            if (minSeconds > 0.0f && Abs(d / speed) < minSeconds) speed = Abs(d / minSeconds);
             if (d < 0.0f) angVel.y = -speed;
             else angVel.y = speed;
             target.y = angle;
@@ -238,7 +238,7 @@ void CSimple__RotateToZAngle(CSimple* self, float angle, float seconds, float de
     }
 }
 
-void CSimple__RotateToZAngleRotVel(CSimple* self, float angle, float speed, float delay, float maxSeconds)
+void CSimple__RotateToZAngleRotVel(CSimple* self, float angle, float speed, float delay, float minSeconds)
 {
     angle = WrapPi(angle);
     Vec3f& angles = self->angles;
@@ -252,7 +252,7 @@ void CSimple__RotateToZAngleRotVel(CSimple* self, float angle, float speed, floa
             float d = AngleTo(angles.z, angle);
             Vec3f& angVel = self->angVel;
             Vec3f& target = self->targetAngles;
-            if (maxSeconds > 0.0f && Abs(d / speed) < maxSeconds) speed = Abs(d / maxSeconds);
+            if (minSeconds > 0.0f && Abs(d / speed) < minSeconds) speed = Abs(d / minSeconds);
             if (d < 0.0f) angVel.z = -speed;
             else angVel.z = speed;
             target.z = angle;

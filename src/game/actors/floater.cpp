@@ -3,8 +3,7 @@
 #include "game/floater.h"
 #include "game/path.h"
 
-// FloaterMove::axes
-enum { kAxisX = 1, kAxisY = 2, kAxisZ = 4, kAxesAll = kAxisX | kAxisY | kAxisZ };
+enum { kAxesAll = MOVE_AXIS_X | MOVE_AXIS_Y | MOVE_AXIS_Z };     // FloaterMove::axes
 
 // CFloater::requestedVel of an axis without a request.
 #define NO_REQUEST 3.39e38f
@@ -98,20 +97,20 @@ int CFloater__MoveToPosOnAxes(CFloater* self, Vec3f* to, float seconds, int axes
         Vec3f way;
         ZeroVec(way);
         Vec3f d = *to - self->CActor::pos;
-        if (axes & kAxisX) SetX(way, d.x);
-        if (axes & kAxisY) SetY(way, d.y);
-        if (axes & kAxisZ) SetZ(way, d.z);
+        if (axes & MOVE_AXIS_X) SetX(way, d.x);
+        if (axes & MOVE_AXIS_Y) SetY(way, d.y);
+        if (axes & MOVE_AXIS_Z) SetZ(way, d.z);
         seconds = way.Length() / self->moveSpeed;
     }
     Vec3f way;
     ZeroVec(way);
-    if (axes & kAxisX) SetX(way, self->CActor::pos.x - to->x);
-    if (axes & kAxisY) SetY(way, self->CActor::pos.y - to->y);
-    if (axes & kAxisZ) SetZ(way, self->CActor::pos.z - to->z);
+    if (axes & MOVE_AXIS_X) SetX(way, self->CActor::pos.x - to->x);
+    if (axes & MOVE_AXIS_Y) SetY(way, self->CActor::pos.y - to->y);
+    if (axes & MOVE_AXIS_Z) SetZ(way, self->CActor::pos.z - to->z);
     if (way.Length() < 0.01f) {
-        if (axes & kAxisX) self->CActor::pos.x = to->x;
-        if (axes & kAxisY) self->CActor::pos.y = to->y;
-        if (axes & kAxisZ) self->CActor::pos.z = to->z;
+        if (axes & MOVE_AXIS_X) self->CActor::pos.x = to->x;
+        if (axes & MOVE_AXIS_Y) self->CActor::pos.y = to->y;
+        if (axes & MOVE_AXIS_Z) self->CActor::pos.z = to->z;
         CFloater__SetMovingToPos(self, 0);
     } else {
         self->move->from = self->CActor::pos;
@@ -121,9 +120,9 @@ int CFloater__MoveToPosOnAxes(CFloater* self, Vec3f* to, float seconds, int axes
         self->move->startVel.Set(0.0f, 0.0f, 0.0f);
         self->move->endVel.Set(0.0f, 0.0f, 0.0f);
         Vec3f vel = (self->move->to - self->move->from) * (1.0f / seconds);
-        if (axes & kAxisX) self->vel.x = vel.x;
-        if (axes & kAxisY) self->vel.y = vel.y;
-        if (axes & kAxisZ) self->vel.z = vel.z;
+        if (axes & MOVE_AXIS_X) self->vel.x = vel.x;
+        if (axes & MOVE_AXIS_Y) self->vel.y = vel.y;
+        if (axes & MOVE_AXIS_Z) self->vel.z = vel.z;
         CFloater__SetMovingToPos(self, 1);
     }
 }
@@ -160,9 +159,9 @@ void CFloater__SetMovingToPos(CFloater* self, int moving) {
         int axes = kAxesAll;
         FloaterMove* move = self->move;
         if (move) axes = move->axes;
-        if (axes & kAxisX) self->vel.x = 0.0f;
-        if (axes & kAxisY) self->vel.y = 0.0f;
-        if (axes & kAxisZ) self->vel.z = 0.0f;
+        if (axes & MOVE_AXIS_X) self->vel.x = 0.0f;
+        if (axes & MOVE_AXIS_Y) self->vel.y = 0.0f;
+        if (axes & MOVE_AXIS_Z) self->vel.z = 0.0f;
     }
     self->movingToPos = moving;
 }
@@ -267,29 +266,29 @@ void CFloater__UpdateMovement(CFloater* self, float dt) {
         self->move->time = self->move->oldTime + dt;
         float t = Clamp(self->move->time / self->move->duration, 0.0f, 1.0f);
         if (self->move->smooth == 0) {
-            if (self->move->axes & kAxisX) self->CActor::pos.x = self->move->from.x + (self->move->to.x - self->move->from.x) * t;
-            if (self->move->axes & kAxisY) self->CActor::pos.y = self->move->from.y + (self->move->to.y - self->move->from.y) * t;
-            if (self->move->axes & kAxisZ) self->CActor::pos.z = self->move->from.z + (self->move->to.z - self->move->from.z) * t;
+            if (self->move->axes & MOVE_AXIS_X) self->CActor::pos.x = self->move->from.x + (self->move->to.x - self->move->from.x) * t;
+            if (self->move->axes & MOVE_AXIS_Y) self->CActor::pos.y = self->move->from.y + (self->move->to.y - self->move->from.y) * t;
+            if (self->move->axes & MOVE_AXIS_Z) self->CActor::pos.z = self->move->from.z + (self->move->to.z - self->move->from.z) * t;
         } else if (self->move->smooth == 1) {
-            MOVE_ON_CURVE(kAxisX, x)
-            MOVE_ON_CURVE(kAxisY, y)
-            MOVE_ON_CURVE(kAxisZ, z)
+            MOVE_ON_CURVE(MOVE_AXIS_X, x)
+            MOVE_ON_CURVE(MOVE_AXIS_Y, y)
+            MOVE_ON_CURVE(MOVE_AXIS_Z, z)
         }
         Vec3f drift = Self(self->oldPos) + Self(self->vel) * dt;
-        if (!(self->move->axes & kAxisX)) self->CActor::pos.x = drift.x;
-        if (!(self->move->axes & kAxisY)) self->CActor::pos.y = drift.y;
-        if (!(self->move->axes & kAxisZ)) self->CActor::pos.z = drift.z;
+        if (!(self->move->axes & MOVE_AXIS_X)) self->CActor::pos.x = drift.x;
+        if (!(self->move->axes & MOVE_AXIS_Y)) self->CActor::pos.y = drift.y;
+        if (!(self->move->axes & MOVE_AXIS_Z)) self->CActor::pos.z = drift.z;
         if (self->move->time >= self->move->duration) {
             CFloater__SetMovingToPos(self, 0);
-            if (self->move->axes & kAxisX) {
+            if (self->move->axes & MOVE_AXIS_X) {
                 Self(self->vel).x = self->move->endVel.x;
                 self->CActor::pos.x = self->move->to.x;
             }
-            if (self->move->axes & kAxisY) {
+            if (self->move->axes & MOVE_AXIS_Y) {
                 Self(self->vel).y = self->move->endVel.y;
                 self->CActor::pos.y = self->move->to.y;
             }
-            if (self->move->axes & kAxisZ) {
+            if (self->move->axes & MOVE_AXIS_Z) {
                 Self(self->vel).z = self->move->endVel.z;
                 self->CActor::pos.z = self->move->to.z;
             }

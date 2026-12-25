@@ -597,8 +597,8 @@ void CSimple__ReadAIParameters(CSimple* self)
     }
 }
 
-// Reads the target: a named point or instance of the level, and the vertical speed or the height of the way there. Without
-// both of these there is no target.
+// Reads the target: a named point or instance of the level, and the vertical speed or the height of the way there. With
+// neither of these there is no target.
 int CSimple__ReadTarget(CSimple* self)
 {
     self->hasTarget = 0;

@@ -373,7 +373,7 @@ int MeleeWeapon::TestHit(CActor* owner, RayHit* hit, RingRef<CActor>* ignore)
         if (found) {
             if (def->type != kWeaponJaguar && IsType(hit->actor, kClass_Enemy)) {
                 int phasing = ((CEnemy*)(CActor*)hit->actor)->phasingState;
-                if (phasing == 4 || phasing == 2) found = 0;
+                if (phasing == ENEMY_INVISIBLE || phasing == ENEMY_HALF) found = 0;
             }
         }
         if (found) {

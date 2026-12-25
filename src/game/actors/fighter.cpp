@@ -24,7 +24,7 @@ struct FighterRecord {
     unsigned weaponEnabled : 1; // 0x1C
     unsigned disableOnHit : 1;
     unsigned firePending : 1;
-    unsigned fireStraightUp : 1;
+    unsigned fireLob : 1;
     unsigned hasFireTarget : 1;
 };
 SIZE_CHECK(FighterRecord, 0x20);
@@ -47,7 +47,7 @@ CFighter::CFighter(const TypeId& id) : CMover(id), weapons(0), hitActors(8, 8)
     emitter = 0;
 }
 
-// Missiles that are still in flight lose their owner.
+// Its missiles that are still in flight are removed.
 CFighter::~CFighter()
 {
     if (emitter) {
@@ -130,13 +130,13 @@ void CFighter::UpdateModel()
                 dir = fireTarget - CFighter__GetWeaponPos(this);
                 dir.Normalize();
                 aim = &dir;
-                if (fireStraightUp) dir.Set(0.0f, 1.0f, 0.0f);
+                if (fireLob) dir.Set(0.0f, 1.0f, 0.0f);
                 // Only a weapon with gravity is told the target.
                 if (!(__builtin_fabsf(weapon->def->gravity) < 1e-7f)) target = &fireTarget;
             }
         }
         weapon->Update(this, weaponPart, weaponEnabled, aim, (short)(gTime.dt * (float)kScriptTicksPerSecond), &firePending, firePower, target,
-                       fireStraightUp == 0);
+                       fireLob == 0);
         if (firePending) {
             weapons.current = kWeaponNone;
             firePending = 0;
@@ -194,7 +194,7 @@ void CFighter::PreUpdate()
 }
 
 extern "C" {
-// Adds a weapon of this type, or one more shot of it.
+// Adds a weapon of this type, or fills up the one that it has.
 void CFighter__AddWeapon(CFighter* self, int type) { WeaponInventory__Add(&self->weapons, type); }
 
 // Selects the weapon of this type and returns it, 0 if the fighter does not have it.
@@ -214,7 +214,8 @@ void CFighter__EnableWeapon(CFighter* self, int enable)
 }
 
 // Fires the selected weapon in the next update. target may be 0; power is a factor of the speed of the weapon.
-void CFighter__FireWeapon(CFighter* self, Vec3f* target, int straightUp, float power)
+// With lob the shot starts straight up; if the weapon has gravity it then gets the horizontal speed that takes it to the target.
+void CFighter__FireWeapon(CFighter* self, Vec3f* target, int lob, float power)
 {
     if (target) {
         self->fireTarget = *target;
@@ -225,7 +226,7 @@ void CFighter__FireWeapon(CFighter* self, Vec3f* target, int straightUp, float p
     }
     self->firePower = power;
     self->firePending = 1;
-    self->fireStraightUp = straightUp;
+    self->fireLob = lob;
 }
 
 // Position of the part that holds the weapon.
@@ -261,7 +262,7 @@ int CFighter::SaveRestore(void* data, int save)
         record->weaponEnabled = weaponEnabled;
         record->disableOnHit = disableOnHit;
         record->firePending = firePending;
-        record->fireStraightUp = fireStraightUp;
+        record->fireLob = fireLob;
         record->fireTarget = fireTarget;
         record->hasFireTarget = hasFireTarget;
     } else {
@@ -270,7 +271,7 @@ int CFighter::SaveRestore(void* data, int save)
         weaponEnabled = record->weaponEnabled;
         disableOnHit = record->disableOnHit;
         firePending = record->firePending;
-        fireStraightUp = record->fireStraightUp;
+        fireLob = record->fireLob;
         fireTarget = record->fireTarget;
         hasFireTarget = record->hasFireTarget;
         WeaponInventory__Select(&weapons, record->weaponType);

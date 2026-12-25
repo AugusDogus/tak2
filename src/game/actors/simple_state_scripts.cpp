@@ -111,10 +111,9 @@ void Simple__AddShadow(ts_Actor* ts, int thread) {
     CSimple__AddShadow(SelfSimple(ts), width, length);
 }
 
-// The argument is inverted: a nonzero value shows the shadow.
 void Simple__HideShadow(ts_Actor* ts, int thread) {
-    int show = ts_PopInt(ts, thread) != 0;
-    CSimple__HideShadow(SelfSimple(ts), show);
+    int hide = ts_PopInt(ts, thread) != 0;
+    CSimple__HideShadow(SelfSimple(ts), hide);
 }
 
 void Simple__SetShadowAlpha(ts_Actor* ts, int thread) {

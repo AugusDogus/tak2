@@ -103,7 +103,8 @@ void Floater__RequestZVelocity(ts_Actor* ts, int thread) {
     SelfFloater(ts)->requestedVel.z = speed;
 }
 
-// Puts a floater on the path with a name. A setting of 0 (speeds, delay) or 0x7FFFFFFF (switches) leaves the old value.
+// Puts a floater on the path with a name. A setting of kNoSetting (speeds, delay) or kNoIntSetting (switches)
+// leaves the old value.
 void Floater__InitPathInfo(ts_Actor* ts, int thread) {
     int owned;
     int calcIn3D = ts_PopInt(ts, thread);

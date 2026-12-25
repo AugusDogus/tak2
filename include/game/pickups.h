@@ -44,23 +44,23 @@ enum PickupKind {
 
 // PickupType::flags, the ones whose effect is known.
 enum PickupFlags {
-    kPickupTakenByButton = 0x1,         // under water: taken with the button
+    kPickupTakenByButton = 0x1,         // a swimmer takes it with the button
     kPickupEmitter = 0x2,               // runs its emitter
     kPickupTakenByTouch = 0x4,
     kPickupHeld = 0x8,                  // the avatar takes it into the hand
     kPickupSendEvent = 0x10,            // the event goes to every receiver of its group
-    kPickupSendEventToTaker = 0x20,     // the event goes to the handler of the actor that takes it
+    kPickupSendEventToScript = 0x20,     // the event goes to the script of the pickup, with the taker as its sender
     kPickupMoves = 0x40,                // not stationary, and collides like any mover
     kPickupRemove = 0x100,              // removed when taken
     kPickupStaysMovable = 0x200,        // not made stationary when it lands
     kPickupNotUnderWater = 0x800,       // not taken while it is in the water
-    kPickupGroundOffset = 0x1000,       // the box is lowered by the height of the model
+    kPickupGroundOffset = 0x1000,       // model and box are moved so that the bottom of the model is at its position
     kPickupBob = 0x2000,                // moves up and down with gPickupBobCurve
     kPickupShadow = 0x4000,
     kPickupNeedsGround = 0x8000,        // taken only by an avatar on the ground
     kPickupBreakable = 0x10000,         // goes off when a blast reaches it
-    kPickupWheelA = 0x20000,            // an item for one of the rows of the item wheel
-    kPickupWheelB = 0x40000,
+    kPickupWheelB = 0x20000,            // an item for row B or A of the item wheel; no pickup has them
+    kPickupWheelA = 0x40000,
     kPickup_100000 = 0x100000,
     kPickupNoSplash = 0x200000,
     kPickupRespawnOnReset = 0x400000,   // comes back at once when everything is reset
@@ -99,7 +99,7 @@ struct PickupType {
     F32 scale[3];                   // 0x40, of the collision box
     S32 weaponType;                 // 0x4C, weapon definition used when it goes off
     F32 respawnTime;                // 0x50, 0: stays away
-    S32 maxTakes;                   // 0x54, removed after so many, 0: no limit
+    S32 maxTakes;                   // 0x54, removed when it is taken once more than that, 0: no limit
     F32 magnetDelay;                // 0x58
     F32 amount;                     // 0x5C
 };

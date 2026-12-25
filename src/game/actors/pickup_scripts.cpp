@@ -1,4 +1,5 @@
 // Script natives of the pickups: creating, launching, hiding and removing them.
+// "Arguments" gives them in the order in which they are popped, the last one of the call first.
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/engine.h"

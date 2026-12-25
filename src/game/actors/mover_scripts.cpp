@@ -49,7 +49,7 @@ void Mover__AvoidPit(ts_Actor* ts, int thread) {
     ts_PushInt(ts, thread, CMover__AvoidPit(SelfMover(ts), Flags(ignoredLayers), radius, drop));
 }
 
-// Pushes a mask: bits 16 to 20 for probes from -60 to 60 degrees that are blocked. The height is above the feet.
+// Pushes a mask: bits 16 to 20 for probes from -60 to 60 degrees that are blocked. The height is above the bottom of the box.
 void Mover__AvoidObstacle(ts_Actor* ts, int thread) {
     float height = ts_PopFloat(ts, thread);
     float length = ts_PopFloat(ts, thread);

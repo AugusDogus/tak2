@@ -1,4 +1,4 @@
-// CWeapon, the rigid body of a missile: box, mass and inertia, launch, lift and damping.
+// CWeapon, the rigid body of a missile: box, mass and inertia, launch, gravity and damping.
 #include "game/functions.h"
 #include "game/missile.h"
 #include "game/model.h"

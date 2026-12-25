@@ -63,7 +63,7 @@ extern TypeId kClass_Terrain[], kClass_Query[], kClass_QueryAabb[], kClass_Query
 #define kLayer00000040 kLayer00000040
 #define kLayer00000080 kLayer00000080
 #define kLayer00000200 kLayer00000200
-#define kLayer00000400 kLayer00000400     // pickups
+#define kLayer00000400 kLayer00000400     // pickups, and exploders that no weapon, blast or special attack breaks; the clubs of the avatar do not hit it
 #define kLayer00000800 kLayer00000800     // enemies
 #define kLayer00001000 kLayer00001000
 #define kLayer0A000000 kLayer0A000000     // kLayerAvatars | kLayer02000000

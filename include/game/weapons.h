@@ -107,7 +107,7 @@ enum WeaponId {
     kWeaponFortressGrenade = 0x5F,
     kWeaponFortressFlameThrower = 0x60,
     kWeaponFortressMissile = 0x61,
-    kWeaponSkull = 0x62,                // kills at once
+    kWeaponSkull = 0x62,                // the lightning of LightningStrike, kills at once
     kWeaponSarlac = 0x63,
     kWeaponSlakShot = 0x64,
     kWeaponSlakShot2 = 0x65,
@@ -332,7 +332,7 @@ public:
     F32 unk_08;                     // set to 0, never read
     S32 deflected;                  // 0x0C, the last missile hit an actor that blocks it
     char boneName[0x20];            // 0x10, for the part that goes by a name; the length is a guess
-    GP(Instance) model;             // 0x30, hidden (bit 0 of its state) while the weapon is not in use
+    GP(Instance) model;             // 0x30, kInstanceHidden while the weapon is not in use
     GP(BoneChainSet) chains;        // 0x34
     U32 emitter;                    // 0x38, id of an Emitter
     Vec3f chainVelocity;            // 0x3C

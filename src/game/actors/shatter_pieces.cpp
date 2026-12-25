@@ -20,7 +20,7 @@ int CShatterPieces::CreateInstance(ModelRef* model)
     int created = CProtagonist::CreateInstance(model);
     maxStep = 1.0f;
     light.baseAmbient = SceneLights__GetAmbientColor();
-    CActor__SetLightSource(this, 1);       // light from the floor
+    CActor__SetLightSource(this, kLightFloor);
     CShatterPieces__InitBody(this);
     CRigidBody__ActorFromState(this);          // pos and rot from the state of the body
     OnMoved();
@@ -117,10 +117,10 @@ static inline U16 HitMaterial(const RayShape* ray, PooledListChunk* hits)
     return 0xffff;
 }
 
-// Gives the piece the light of the ground below it. The material of the ground is its colour, RGB 565.
+// Gives the piece the light of the ground below it. The material of the ground is its colour: 5, 6 and 5 bits, red in the low ones.
 void CShatterPieces__UpdateGroundLight(CShatterPieces* self)
 {
-    if (self->applyLighting == 1 && !(self->ts->flags & kInstanceUnlit) && self->light.source == 1) {
+    if (self->applyLighting == 1 && !(self->ts->flags & kInstanceUnlit) && self->light.source == kLightFloor) {
         gCollision->pool.Rewind();
         CQueryXZ query;
         query.includeMask = kLayerWorld;

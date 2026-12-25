@@ -16,7 +16,7 @@ public:
     S32 weaponEnabled;              // 0x780, Fighter__EnableWeapon
     S32 disableOnHit;               // 0x784, a hit turns the weapon off
     F32 firePower;                  // 0x788
-    S32 fireStraightUp;             // 0x78C
+    S32 fireLob;                    // 0x78C, in a high arc: launched upwards, lands at the target
     S32 firePending;                // 0x790, shoots in the next update
     Vec3f fireTarget;               // 0x794
     S32 hasFireTarget;              // 0x7A0

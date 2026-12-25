@@ -89,7 +89,7 @@ inline ProjectileWeaponDef* ProjectileWeapon::GetDef() { return (ProjectileWeapo
 // A thrown or fired object in flight. The type name is original, the C by analogy.
 class CMissile : public CWeapon {
 public:
-    Vec3f wanderDirection;          // 0x350, a pest or piranha flies that way: the launch direction, then the way to a random point
+    Vec3f wanderDirection;          // 0x350, a piranha flies that way: the launch direction, then the way to a random point; also set for a pest, which does not use it
     F32 wanderTime;                 // 0x35C
     F32 endTime;                    // 0x360
     F32 startTime;                  // 0x364
@@ -119,7 +119,7 @@ public:
     S32 hit;                        // 0x450, set for the rest of the frame
     S32 checkWater;                 // 0x454
     S32 inWater;                    // 0x458
-    S32 stopSpin;                   // 0x45C
+    S32 skipThink;                  // 0x45C, do not call MissileDef::onThink: it has bounced off somebody
     S32 skipImpact;                 // 0x460, do not call MissileDef::onImpact
     S32 sound;                      // 0x464, handle of the flying sound
     U8 spinBone;                    // 0x468, 0xFF: none
@@ -148,7 +148,8 @@ OFFSET_CHECK(CMissile, waterHeight, 0x41C);
 OFFSET_CHECK(CMissile, impactActor, 0x448);
 OFFSET_CHECK(CMissile, spinAngles, 0x46C);
 
-// Request sent with messages 0x2012E and 0x2012F: actors in the cone offer themselves as the target.
+// A search for targets in a cone, the data of the events 0x200E2 (bolas), 0x2012E (piranhas) and EVENT_FIND_PREY: actors offer themselves with
+// TargetSearch__Consider. With 0x2012F (pests) only position and bestDistanceSq count: enemies that near catch fire.
 struct TargetSearch {
     Vec3f position;
     F32 heading;                    // 0x0C

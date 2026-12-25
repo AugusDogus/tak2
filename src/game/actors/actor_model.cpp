@@ -136,7 +136,7 @@ int CActor__IsBoneRenderable(CActor* self, int bone)
     return Bone__IsRenderable(CActor__GetBoneById(self, bone));
 }
 
-// Sets the place in an animation that is controlled by the game, 0 to 1.
+// Moves the animation of a player to a place from 0 to 1, if it is one that loops.
 void CActor__SetFrameFraction(CActor* self, int player, float fraction)
 {
     AnimPlayer__SetFrameFraction(&self->ts->players[player], fraction);
@@ -397,12 +397,12 @@ static inline void Animate(AnimMixer* mixer, int ticks, int force, int seen)
 
 void CActor::UpdateModel() { CActor::AdvanceAnimation(0, 0); }
 
-// Runs the animation scripts and the animation for one frame, in 1/300 s, and updates the bounds. With fixedStep the frame has
+// Runs the animation scripts and the animation for one frame, in 1/300 s, and updates the bounds. With realTime the frame has
 // its real length, whatever the speed of the game. The first return leaves the profiler section open.
-void CActor::AdvanceAnimation(int force, int fixedStep)
+void CActor::AdvanceAnimation(int force, int realTime)
 {
     short ticks;
-    if (fixedStep) ticks = (int)(RealFrameTime() * 300.0f + 0.5f);
+    if (realTime) ticks = (int)(RealFrameTime() * 300.0f + 0.5f);
     else ticks = (int)(gTime.dt * 300.0f + 0.5f);
     Profiler__Start(PROFILE_STAGE_CHAIN_PREP);
     if (forceUpdate) {

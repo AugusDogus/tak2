@@ -148,7 +148,7 @@ enum EventId {
 // Data of EVENT_FIND_NEAREST_AVATAR.
 struct FindNearestEvent {
     Vec3f pos;
-    F32 range;            // 0x0C, squared distance: only avatars closer than this answer
+    F32 range;            // 0x0C, squared distance of found; the first avatar answers at any distance, the others only if they are closer
     GP(CActor) found;     // 0x10
 };
 

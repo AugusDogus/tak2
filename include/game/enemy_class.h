@@ -27,6 +27,16 @@ enum EnemyKind {
     ENEMY_HAPPY = 11
 };
 
+// CEnemy::phasingState. CEnemy__StartPhasing takes the opaque, the half transparent and the invisible one.
+enum EnemyPhasing {
+    ENEMY_OPAQUE = 0,
+    ENEMY_TO_HALF = 1,
+    ENEMY_HALF = 2,
+    ENEMY_TO_INVISIBLE = 3,
+    ENEMY_INVISIBLE = 4,
+    ENEMY_TO_OPAQUE = 5
+};
+
 // The last hit that an enemy took (descriptive name).
 struct EnemyHit {
     GP(CActor) by;
@@ -83,7 +93,7 @@ public:
     S32 phasingBehavior;            // 0x88C, iPhasingBehavior, -1 without phasing
     F32 respawnTime;                // 0x890, fRespawnTime
     S32 gunkHits;                   // 0x894, iGunkHits, or the number of helpers
-    S32 phasingState;               // 0x898, 2 half transparent, 4 invisible
+    S32 phasingState;               // 0x898, EnemyPhasing
     GP(CEnemy) helpers[3];          // 0x89C
     char patrolPath[0x34];          // 0x8A8, sPatrolPath
     U32 effects[2];                 // 0x8DC, ids of Emitters

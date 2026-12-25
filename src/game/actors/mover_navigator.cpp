@@ -44,29 +44,29 @@ MoverNavigator::MoverNavigator(CMover* mover)
     target = 0;
     targetPoint = 0;
     memset(auxIgnore, 0, sizeof(auxIgnore));
-    Mover__CompactStateList(this);
+    MoverNavigator__CollectIgnored(this);
     probe.Set(0.0f, 0.0f, LenXZ(owner->box.box.hi) + BoxCenter(mover).z + 0.5f);
 }
 
 // Starts to walk to an actor.
-extern "C" void MoverNavigator__InitToActor(MoverNavigator* nav, CActor* target, float speed, float turnSpeed, int moveAnim, int turnRightAnim,
-    int turnLeftAnim, int moveWhileTurning, float radius, int stopAtRadius, int snapToRadius, int avoidObstacles, int leadTarget)
+extern "C" void MoverNavigator__InitToActor(MoverNavigator* nav, CActor* target, float speed, float turnSpeed, int moveAnim, int turnLeftAnim,
+    int turnRightAnim, int moveWhileTurning, float radius, int stopAtRadius, int snapToRadius, int avoidObstacles, int leadTarget)
 {
-    MoverNavigator__InitToPoint(nav, target->pos.x, target->pos.z, speed, moveAnim, turnSpeed, turnRightAnim, turnLeftAnim, moveWhileTurning, radius,
+    MoverNavigator__InitToPoint(nav, target->pos.x, target->pos.z, speed, moveAnim, turnSpeed, turnLeftAnim, turnRightAnim, moveWhileTurning, radius,
         stopAtRadius, snapToRadius, avoidObstacles, leadTarget);
     nav->target = target;
-    Mover__CompactStateList(nav);
+    MoverNavigator__CollectIgnored(nav);
 }
 
 // Starts to walk to a point. An owner that is within 0.05 of it on both axes is put there and has arrived.
-extern "C" void MoverNavigator__InitToPoint(MoverNavigator* nav, float x, float z, float speed, int moveAnim, float turnSpeed, int turnRightAnim,
-    int turnLeftAnim, int moveWhileTurning, float radius, int stopAtRadius, int snapToRadius, int avoidObstacles, int leadTarget)
+extern "C" void MoverNavigator__InitToPoint(MoverNavigator* nav, float x, float z, float speed, int moveAnim, float turnSpeed, int turnLeftAnim,
+    int turnRightAnim, int moveWhileTurning, float radius, int stopAtRadius, int snapToRadius, int avoidObstacles, int leadTarget)
 {
     nav->target = 0;
     nav->targetPoint = 0;
     ZeroVec(nav->targetAdjust);
     nav->targetPos.Set(x, 0.0f, z);
-    Mover__CompactStateList(nav);
+    MoverNavigator__CollectIgnored(nav);
     nav->stopAtRadius = stopAtRadius;
     nav->snapToRadius = snapToRadius;
     nav->radius = radius;
@@ -77,8 +77,8 @@ extern "C" void MoverNavigator__InitToPoint(MoverNavigator* nav, float x, float 
     nav->speed = OWNER(nav)->moveSpeed;
     nav->turnSpeed = turnSpeed;
     nav->moveAnim = moveAnim;
-    nav->turnRightAnim = turnRightAnim;
     nav->turnLeftAnim = turnLeftAnim;
+    nav->turnRightAnim = turnRightAnim;
     nav->moveWhileTurning = moveWhileTurning;
     nav->avoidObstacles = avoidObstacles;
     nav->leadTarget = leadTarget;
@@ -132,8 +132,8 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
         } else {
             nav->owner->vel = kZeroVector;
             CSimple__RotateToYAngleRotVel(nav->owner, yaw, nav->turnSpeed, 0.0f, 0.0f);
-            int anim = nav->turnLeftAnim;
-            if (nav->owner->angVel.y > 0.0f) anim = nav->turnRightAnim;
+            int anim = nav->turnRightAnim;
+            if (nav->owner->angVel.y > 0.0f) anim = nav->turnLeftAnim;
             if (anim != -1) CActor__StartAnimation(nav->owner, (U16)anim, 1, 0, 0);
             if (nav->moveWhileTurning) {
                 nav->state = NAVIGATE_START;
@@ -418,7 +418,7 @@ extern "C" float MoverNavigator__ProbeDistance(CSimple* actor, float dist, float
 }
 
 // Collects the actors that the rays ignore: the target, then the ones in auxIgnore. The rest of the list is 0.
-extern "C" void Mover__CompactStateList(MoverNavigator* nav)
+extern "C" void MoverNavigator__CollectIgnored(MoverNavigator* nav)
 {
     int count = 0;
     if (nav->target) {

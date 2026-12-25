@@ -22,7 +22,7 @@ extern const S32 kContactIgnored, kContactMoved, kContactEndStep, kContactTooLat
 #define kContactMoved kContactMoved      // 1: the actor was moved out of the contact
 #define kContactEndStep kContactEndStep    // 2: the time step ends with this contact
 #define kContactTooLate kContactTooLate    // 4: the step went too far, it is repeated with a shorter time
-#define kContactMovedEndStep kContactResolved // 3
+#define kContactResolved kContactResolved   // 3: kContactMoved and kContactEndStep
 #define kContactEndStep2 kContactEndStep2   // 2 once more
 }
 
@@ -82,7 +82,7 @@ public:
     virtual void UpdateReach(F32 dt);                                   // slot 42, sets reach for the time dt
     // What it stands on goes away. parent is the CProtagonist* that the removed actor stood on itself, or 0.
     virtual void OnParentRemoved(int parent) {}                               // slot 43
-    virtual void OnParentMoved() {}                                         // slot 44, called for it and those that stand on it
+    virtual void OnParentMoved() {}                                         // slot 44, what it stands on, directly or not, has moved
 
     ObbShape* Shape() { return &box; }
 };

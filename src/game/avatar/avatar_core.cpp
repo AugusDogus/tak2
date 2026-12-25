@@ -458,10 +458,10 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
             AvatarInventory__AddJuju(self->inventory, 1, 200.0f);
             CAvatar__AdjustHealth(self, 0.025f);
         }
-        if (pickup->info->flags & kPickupWheelA) {
+        if (pickup->info->flags & kPickupWheelB) {
             done = 1;
             AvatarInventory__AddItemB(self->inventory, pickup->id);
-        } else if (pickup->info->flags & kPickupWheelB) {
+        } else if (pickup->info->flags & kPickupWheelA) {
             done = 1;
             AvatarInventory__AddItemA(self->inventory, pickup->id);
         }
@@ -507,7 +507,7 @@ void CAvatar__TakePickup(CAvatar* self, PickupTouch* touch, CActor* sender)
                 *taken = 0;
                 return;
             }
-            if (!Has(pickup, kPickupWheelA) && !Has(pickup, kPickupWheelB)) {
+            if (!Has(pickup, kPickupWheelB) && !Has(pickup, kPickupWheelA)) {
                 if (!AvatarInventory__AddItem(self->inventory, pickup->info->inventoryId, pickup->id, 1.0f)) {
                     *taken = 0;
                     return;

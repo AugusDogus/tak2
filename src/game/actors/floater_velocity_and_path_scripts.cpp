@@ -114,7 +114,7 @@ void Floater__MoveToYPos(ts_Actor* ts, int thread) {
     Vec3f to;
     CFloater* self = SelfFloater(ts);
     to.y = ts_PopFloat(ts, thread);
-    CFloater__MoveToPosOnAxes(self, &to, 0.0f, 2);
+    CFloater__MoveToPosOnAxes(self, &to, 0.0f, MOVE_AXIS_Y);
 }
 
 // Pops the point, the seconds, and 1 to start at rest or 0 to start with the velocity it has. The move ends at rest.
