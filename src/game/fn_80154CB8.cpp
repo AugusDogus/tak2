@@ -1,8 +1,3 @@
-// ppcdiff: vfill=3 vstk=0   (virtual calls returning Vec3f: the stub fills the return slot; slot contents before the call differ by layout)
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+8=0x92610000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+8=0x92610000,0x92610034=0x3f800000,0x92610038=0x40000000,0x9261003c=0xc0400000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000,a1+8=0x92610000,0x92610034=0xc0800000,0x92610038=0x40000000,0x9261003c=0x40400000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -26,7 +21,7 @@ struct ItemUse {
 };
 extern "C" {
 void fn_8026BB30(Rail*, int);
-int fn_8028D774(const char* name, Vec3f* pos, Vec3f* dir, int, int, float, float, int, float, float, int, int, int, int);  // spawn effect
+int ParticleEffect_Spawn(const char* name, Vec3f* pos, Vec3f* dir, int, int, float, float, int, float, float, int, int, int, int);  // spawn effect
 void fn_801BDB48(Vec3f*, int, float);
 }
 static inline Vec3f& Self(Vec3f& v) { return v; }
@@ -60,14 +55,14 @@ extern "C" int fn_80154CB8(ItemUse* s)
         // tangents with x and z exchanged, as the marker effect wants them
         PORT_TEMP(Vec3f, a)(s->rail->Tangent(t));
         Swap(a.z, a.x);
-        fn_8028D774("WarpMast", &p, &a, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        ParticleEffect_Spawn("WarpMast", &p, &a, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         PORT_TEMP(Vec3f, b)(s->rail->Tangent(t + 2.0f));
         Swap(b.z, b.x);
-        fn_8028D774("WarpMast", &q, &b, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        ParticleEffect_Spawn("WarpMast", &q, &b, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         PORT_TEMP(Vec3f, r)(s->rail->Point(t - 2.0f));
         PORT_TEMP(Vec3f, c)(s->rail->Tangent(t - 2.0f));
         Swap(c.z, c.x);
-        fn_8028D774("WarpMast", &r, &c, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        ParticleEffect_Spawn("WarpMast", &r, &c, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         s->rail->Slot9(0.25f);
         fn_801BDB48(&p, 6, 0.2f);
         fn_801BDB48(&q, 6, 0.2f);

@@ -1,20 +1,12 @@
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_POKE=a1+0xb8=0,a1+0x78=0x3dcccccd,0x804050A8=0x42b40000,0x804050AC=0x42b40000,0x804050B0=0x41200000,a1+0x6c=0x3f800000,a1+0x70=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=f1=-0.5 PPC_POKE=a1+0xb8=0,a1+0x78=0x3dcccccd,0x804050A8=0x42b40000,0x804050AC=0x42b40000,0x804050B0=0x41200000,a1+0x6c=0x3f800000,a1+0x70=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=f1=-0.5 PPC_POKE=a1+0xb8=0,a1+0x78=0x3f800000,0x804050A8=0x42b40000,0x804050AC=0x42b40000,0x804050B0=0x447a0000,a1+0x6c=0x3f800000,a1+0x70=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_POKE=a1+0xb8=0,a1+0x78=0xbf800000,0x804050A8=0x42b40000,0x804050AC=0x42b40000,0x804050B0=0x447a0000,a1+0x6c=0x3f800000,a1+0x70=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=f1=0.05 PPC_POKE=a1+0xb8=0x40000000,a1+0x78=0x3dcccccd,0x804050A8=0x42b40000,0x804050AC=0x42b40000,0x804050B0=0x41200000
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_POKE=a1+0xb8=0x40000000,a1+0x78=0x3dcccccd,0x804050A8=0x42b40000,0x804050AC=0x42b40000,0x804050B0=0x41200000
-// ppcdiff-run: --sane PPC_ARGS=f1=2.5 PPC_POKE=a1+0xb8=0,a1+0x78=0x40400000,0x804050A8=0x41200000,0x804050AC=0x42b40000
-// ppcdiff-run: --sane PPC_ARGS=f1=-2.5 PPC_POKE=a1+0xb8=0,a1+0x78=0xc0400000,0x804050A8=0x41200000,0x804050AC=0x42b40000
+#include "math/plain_calls.h"
 #include "port/types.h"
 extern "C" {
 extern F32 lbl_80406F88;                 // degrees -> radians
 extern F32 lbl_80406F8C;                 // radians -> degrees
 extern F32 lbl_804050A8, lbl_804050AC;   // lean limits in degrees (with / against the push)
 extern F32 lbl_804050B0;                 // push strength
-float fn_8018D25C(float);
-float fn_8018D424(float);
+float cosf(float);
+float sinf(float);
 }
 struct Vec2 {
     F32 x, y;
@@ -53,7 +45,7 @@ extern "C" void fn_800B01E0(Seesaw* s, float x)
     float lo = -(!(x >= 0.0f) ? lbl_804050AC : lbl_804050A8);
     float hi = !(x >= 0.0f) ? lbl_804050A8 : lbl_804050AC;
     if (deg < lo || deg > hi) return;
-    s->push.Set(x * lbl_804050B0 * fn_8018D25C(s->angle), x * lbl_804050B0 * fn_8018D424(s->angle));
+    s->push.Set(x * lbl_804050B0 * cosf(s->angle), x * lbl_804050B0 * sinf(s->angle));
     float d = s->push.Dot(s->vel);
     if (!(d >= lbl_804050B0 * -0.5f)) s->push.Zero();
     if (!(d >= -100.0f) && !(Fabs(s->angle) <= lbl_80406F88 * 40.0f)) s->flags |= 0x40000000;

@@ -6,13 +6,13 @@ extern "C" S32 lbl_804050A0;
 extern "C" S8 lbl_803A1360[][6];
 extern "C" GP(char) lbl_803A1378[];
 extern "C" void fn_800AFCD8(char*);
-extern "C" int fn_801C0C2C(char*, Vec3f*, float, float, int);
+extern "C" int Sound__Play3DWithSourceAndVolumePitch(char*, Vec3f*, float, float, int);
 extern "C" void fn_800AE500(Obj* p)
 {
     fn_800AFCD8((char*)p + 0x410);
     if (p->kind != -1) {
         Box* b = &p->box;
         Vec3f m = b->Center();
-        fn_801C0C2C(lbl_803A1378[p->kind], &m, 1.0f, (float)lbl_803A1360[lbl_804050A0][p->kind], 0);
+        Sound__Play3DWithSourceAndVolumePitch(lbl_803A1378[p->kind], &m, 1.0f, (float)lbl_803A1360[lbl_804050A0][p->kind], 0);
     }
 }

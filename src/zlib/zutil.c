@@ -207,8 +207,8 @@ void  zcfree (voidpf opaque, voidpf ptr)
 #ifdef TAK2
 /* game: allocate through the engine heap (8-byte aligned), zero filled */
 #  define MY_ZCALLOC
-extern voidpf fn_801BA0CC OF((unsigned size, int align));
-extern void fn_801BAC74 OF((voidpf ptr));
+extern voidpf MemAlloc OF((unsigned size, int align));
+extern void MemFree OF((voidpf ptr));
 extern void *memset OF((void *s, int c, unsigned n));
 
 voidpf zcalloc (opaque, items, size)
@@ -217,7 +217,7 @@ voidpf zcalloc (opaque, items, size)
     unsigned size;
 {
     unsigned n = items * size;
-    voidpf p = fn_801BA0CC(n, 8);
+    voidpf p = MemAlloc(n, 8);
     memset(p, 0, n);
     return p;
 }
@@ -226,7 +226,7 @@ void  zcfree (opaque, ptr)
     voidpf opaque;
     voidpf ptr;
 {
-    fn_801BAC74(ptr);
+    MemFree(ptr);
 }
 #endif /* TAK2 */
 

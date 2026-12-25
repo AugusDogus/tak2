@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "math/vec.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 extern "C" int fn_8020E6CC(const M4*, M4*);     // inverse
 struct M4 {
     F32 m[4][4];
@@ -71,7 +71,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     Vec3f Transform(const Vec3f& v) const
     {
@@ -94,8 +94,8 @@ struct Emit {
 extern "C" {
 Emit* fn_8028435C(void);
 Vec3f fn_8023BF5C(Obj*, int);
-Vec3f fn_8023BE98(Obj*, int);
-int fn_80293088(void*, Vec3f*, const char*, int, int, int, int, int, int);
+Vec3f CActor_GetBonePos(Obj*, int);
+int ParticleEmitter_Create(void*, Vec3f*, const char*, int, int, int, int, int, int);
 void fn_8028734C(Emit*);
 }
 extern "C" int fn_80286054(void* o, Obj* obj, Node* b, float f, float t)
@@ -103,14 +103,14 @@ extern "C" int fn_80286054(void* o, Obj* obj, Node* b, float f, float t)
     Emit* n = fn_8028435C();
     if (n) {
         Vec3f p0 = fn_8023BF5C(obj, b->index);
-        Vec3f p1 = fn_8023BE98(obj, b->index);
+        Vec3f p1 = CActor_GetBonePos(obj, b->index);
         n->pos = p0 + (p1 - p0) * t;
         n->node = b;
         PORT_TEMP0(M4, w);
         w.Mul(b->world, obj->model->m);
         w.Invert();
         n->local = w.Transform(n->pos);
-        n->fx = fn_80293088(o, &n->pos, obj->name, 0, 0, 0, 0, 0, -1);
+        n->fx = ParticleEmitter_Create(o, &n->pos, obj->name, 0, 0, 0, 0, 0, -1);
         if (n->fx) {
             n->obj = obj;
             n->kind = 2;

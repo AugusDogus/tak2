@@ -60,9 +60,9 @@ struct EntityId {
     EntityId& operator=(const EntityId& o) { a = o.a; b = o.b; c = o.c; d = o.d; return *this; }
 };
 extern "C" {
-extern char lbl_80381640[], lbl_8037FD48[], lbl_8037FD18[], lbl_8037FC78[], lbl_8037FCA8[], lbl_8037FCE8[];
-extern EntityId lbl_803C5C5C, lbl_803C5C6C;
-extern Bits lbl_80405BBC, lbl_80405BEC, lbl_80405BC0, lbl_80405BC4;
+extern char CStageEntity__vtable[], lbl_8037FD48[], lbl_8037FD18[], lbl_8037FC78[], lbl_8037FCA8[], lbl_8037FCE8[];
+extern EntityId lbl_803C5C5C, kClass_40000000;
+extern Bits kLayerNone, kLayerAll, lbl_80405BC0, lbl_80405BC4;
 }
 // Intrusive doubly linked list that can own its nodes.
 struct ListBase {
@@ -85,14 +85,14 @@ struct Entity {
     GP(void) vt;
     Entity(const EntityId& i)
     {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
         f10.Clear(); f14.Clear(); f18.Clear(); f1c.Clear(); f20.Clear();
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -136,7 +136,7 @@ struct Filter {
 };
 struct BodiesBase : Entity, Owner {
     GP(Counter) ids;
-    BodiesBase(Counter* c) : Entity(lbl_803C5C6C)
+    BodiesBase(Counter* c) : Entity(kClass_40000000)
     {
         vt2 = lbl_8037FC78;
         vt = lbl_8037FCA8;
@@ -174,4 +174,4 @@ inline World::World() : parts(&ids), bodies(&ids)
     fn_8021D368(this);
 }
 // Constructor of the collision world.
-extern "C" World* fn_8021B728(World* o) { return new (o) World; }
+extern "C" World* CCollisionMgr_ctor(World* o) { return new (o) World; }

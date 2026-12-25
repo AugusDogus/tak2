@@ -20,12 +20,12 @@ struct O {
 };
 struct G { char pad[0x2a0]; S32 tables[1]; };
 extern "C" {
-extern G lbl_803D62B4;
-Tb* fn_80275B34(int, int);
+extern G gParticleSystem;
+Tb* dblGetItem(int, int);
 int fn_8028E9B0(int, int, int, int, int, int, float, float, float, float, float, int, int, int, int, int, int, int);
 }
 extern "C" int fn_80295820(O* o) {
-    Tb* t = fn_80275B34(lbl_803D62B4.tables[o->i4], o->i8);
+    Tb* t = dblGetItem(gParticleSystem.tables[o->i4], o->i8);
     Rec* r = t->r;
     for (int i = 0; i < t->n; i++, r++) {
         float tm = r->f4;

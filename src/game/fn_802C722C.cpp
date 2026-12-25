@@ -29,7 +29,7 @@ struct W { char d[0x2c];
     virtual void s26();
     virtual void A();
 };
-extern "C" void fn_802C722C(W* w, int a)
+extern "C" void UiAnimator__Restart(W* w, int a)
 {
     w->A();
     w->B(a);

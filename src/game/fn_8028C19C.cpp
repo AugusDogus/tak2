@@ -14,11 +14,11 @@ struct Emit { S32 a, b; char pad[0x108]; };
 struct Event { char pad[0x70]; };
 struct IList { GP(Rec) head; GP(Rec) tail; S32 count; S32 links; };
 struct List { GP(char) head; GP(char) tail; S32 count; };
-char* fn_801BA0CC(int, int);
+char* MemAlloc(int, int);
 void fn_801B7878(IList*, int, int);
 void fn_801B7890(IList*, void*, int, int);
 void fn_801BBAB8(List*, int);
-void fn_801BBACC(List*, void*, int, int);
+void SList__LinkArray(List*, void*, int, int);
 }
 struct Ring {
     GP(void) data;
@@ -72,63 +72,63 @@ struct Mgr {
     char pad568[0x60c - 0x568];
 };
 extern "C" {
-extern Mgr lbl_803D62B4;
+extern Mgr gParticleSystem;
 extern S32 lbl_803D6F44[5];
 }
 // Initialises the particle manager: record, emitter and event pools, group lists and rings.
 extern "C" int fn_8028C19C(int nRec, int nEmit, int nEvent)
 {
     int i;
-    memset(&lbl_803D62B4, 0, sizeof(Mgr));
+    memset(&gParticleSystem, 0, sizeof(Mgr));
     for (i = 0; i < 5; i++) lbl_803D6F44[i] = 0;
     for (i = 0; i < 20; i++) {
-        lbl_803D62B4.slots[i] = 0;
-        lbl_803D62B4.state[i] = 0;
+        gParticleSystem.slots[i] = 0;
+        gParticleSystem.state[i] = 0;
     }
-    lbl_803D62B4.h528 = -0x7000;
-    lbl_803D62B4.w524 = 0;
-    lbl_803D62B4.rings[0] = new Ring;
-    lbl_803D62B4.rings[1] = new Ring;
-    lbl_803D62B4.rings[2] = new Ring;
-    lbl_803D62B4.rings[3] = new Ring;
-    lbl_803D62B4.rings[4] = new Ring;
-    lbl_803D62B4.sizes[0] = 0;
-    lbl_803D62B4.sizes[1] = 0;
-    lbl_803D62B4.sizes[2] = 0;
-    lbl_803D62B4.sizes[3] = 0;
-    lbl_803D62B4.sizes[4] = 0;
+    gParticleSystem.h528 = -0x7000;
+    gParticleSystem.w524 = 0;
+    gParticleSystem.rings[0] = new Ring;
+    gParticleSystem.rings[1] = new Ring;
+    gParticleSystem.rings[2] = new Ring;
+    gParticleSystem.rings[3] = new Ring;
+    gParticleSystem.rings[4] = new Ring;
+    gParticleSystem.sizes[0] = 0;
+    gParticleSystem.sizes[1] = 0;
+    gParticleSystem.sizes[2] = 0;
+    gParticleSystem.sizes[3] = 0;
+    gParticleSystem.sizes[4] = 0;
     if (!nRec) return 1;
-    lbl_803D62B4.nRec = nRec;
-    lbl_803D62B4.recs = (Rec*)fn_801BA0CC(nRec * sizeof(Rec), 8);
-    fn_801B7878(&lbl_803D62B4.freeRecs, 0xc4, 0xc0);
-    fn_801B7890(&lbl_803D62B4.freeRecs, lbl_803D62B4.recs, lbl_803D62B4.nRec, sizeof(Rec));
+    gParticleSystem.nRec = nRec;
+    gParticleSystem.recs = (Rec*)MemAlloc(nRec * sizeof(Rec), 8);
+    fn_801B7878(&gParticleSystem.freeRecs, 0xc4, 0xc0);
+    fn_801B7890(&gParticleSystem.freeRecs, gParticleSystem.recs, gParticleSystem.nRec, sizeof(Rec));
     for (i = 0; i < 20; i++) {
-        fn_801B7878(&lbl_803D62B4.active[i], 0xc4, 0xc0);
-        fn_801B7878(&lbl_803D62B4.timed[i], 0xc4, 0xc0);
+        fn_801B7878(&gParticleSystem.active[i], 0xc4, 0xc0);
+        fn_801B7878(&gParticleSystem.timed[i], 0xc4, 0xc0);
     }
-    lbl_803D62B4.nEmit = nEmit;
-    lbl_803D62B4.emits = (Emit*)fn_801BA0CC(nEmit * sizeof(Emit), 8);
-    fn_801BBAB8(&lbl_803D62B4.freeEmits, 0xb4);
-    fn_801BBACC(&lbl_803D62B4.freeEmits, lbl_803D62B4.emits, lbl_803D62B4.nEmit, sizeof(Emit));
-    fn_801BBAB8(&lbl_803D62B4.usedEmits, 0xb4);
-    lbl_803D62B4.nEvent = nEvent;
-    lbl_803D62B4.events = (Event*)fn_801BA0CC(nEvent * sizeof(Event), 8);
-    fn_801BBAB8(&lbl_803D62B4.freeEvents, 0);
-    fn_801BBACC(&lbl_803D62B4.freeEvents, lbl_803D62B4.events, lbl_803D62B4.nEvent, sizeof(Event));
-    fn_801BBAB8(&lbl_803D62B4.usedEvents, 0);
-    lbl_803D62B4.order = (GP(Rec)*)fn_801BA0CC(lbl_803D62B4.nRec * 4, 8);
-    Rec* r = lbl_803D62B4.recs;
-    for (i = 0; i < lbl_803D62B4.nRec; i++, r++) {
+    gParticleSystem.nEmit = nEmit;
+    gParticleSystem.emits = (Emit*)MemAlloc(nEmit * sizeof(Emit), 8);
+    fn_801BBAB8(&gParticleSystem.freeEmits, 0xb4);
+    SList__LinkArray(&gParticleSystem.freeEmits, gParticleSystem.emits, gParticleSystem.nEmit, sizeof(Emit));
+    fn_801BBAB8(&gParticleSystem.usedEmits, 0xb4);
+    gParticleSystem.nEvent = nEvent;
+    gParticleSystem.events = (Event*)MemAlloc(nEvent * sizeof(Event), 8);
+    fn_801BBAB8(&gParticleSystem.freeEvents, 0);
+    SList__LinkArray(&gParticleSystem.freeEvents, gParticleSystem.events, gParticleSystem.nEvent, sizeof(Event));
+    fn_801BBAB8(&gParticleSystem.usedEvents, 0);
+    gParticleSystem.order = (GP(Rec)*)MemAlloc(gParticleSystem.nRec * 4, 8);
+    Rec* r = gParticleSystem.recs;
+    for (i = 0; i < gParticleSystem.nRec; i++, r++) {
         r->b = 0;
         r->a = 0;
     }
-    Emit* e = lbl_803D62B4.emits;
-    for (i = 0; i < lbl_803D62B4.nEmit; i++, e++) {
+    Emit* e = gParticleSystem.emits;
+    for (i = 0; i < gParticleSystem.nEmit; i++, e++) {
         e->b = 0;
         e->a = 0;
     }
-    lbl_803D62B4.enabled = 1;
-    lbl_803D62B4.w530 = 0;
-    lbl_803D62B4.paused = 0;
+    gParticleSystem.enabled = 1;
+    gParticleSystem.w530 = 0;
+    gParticleSystem.paused = 0;
     return 1;
 }

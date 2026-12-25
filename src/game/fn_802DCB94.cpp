@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Wave { F32 f0, f4; char name[0x20]; };
@@ -65,21 +62,21 @@ struct List { S32 count; };
 extern "C" {
 void fn_802DD8BC(List*, Config*);
 Field* fn_802DDAD0(List*, Config*, int);
-int fn_802DF080(List*, char*);
-char* fn_80190DEC(char*, const char*);
+int MaterialLayer__ParseTevMode(List*, char*);
 char* strcpy(char*, const char*);
-char* fn_80191044(char*, char*, int);
-int fn_80191110(char*, const char*);
+char* strcpy(char*, const char*);
+char* strncpy(char*, char*, int);
+int strstr(char*, const char*);
 int fn_8029AEA0(char*, int, int);
-float fn_8018D424(float);
-float fn_8018D25C(float);
-int fn_802DC9E8(List*, Field*);
+float sinf(float);
+float cosf(float);
+int Water__AddSurface(List*, Field*);
 extern float lbl_80406F8C;
 }
 static inline void SinCos(float a, float& s, float& c)
 {
-    s = fn_8018D424(a);
-    c = fn_8018D25C(a);
+    s = sinf(a);
+    c = cosf(a);
 }
 struct M4 {
     F32 m[4][4];
@@ -130,20 +127,20 @@ extern "C" int fn_802DCB94(List* list, Template* t, char* name, int ix, int iz)
     list->count = 0;
     int i;
     for (i = 0; i < 5; i++) {
-        if (fn_802DF080(list, t->entries[i].name) != -1) {
+        if (MaterialLayer__ParseTevMode(list, t->entries[i].name) != -1) {
             c.stages[list->count].id = t->entries[i].id;
-            fn_80190DEC(c.stages[list->count].target, t->entries[i].target);
+            strcpy(c.stages[list->count].target, t->entries[i].target);
             c.stages[list->count].f4c = t->entries[i].f68;
             c.stages[list->count].f50 = t->entries[i].f6c;
             c.stages[list->count].fe0 = t->entries[i].f70;
             c.stages[list->count].fe4 = t->entries[i].f74;
-            fn_80190DEC(c.stages[list->count].name, t->entries[i].name);
-            fn_80190DEC(c.stages[list->count].kind, t->entries[i].kind);
+            strcpy(c.stages[list->count].name, t->entries[i].name);
+            strcpy(c.stages[list->count].kind, t->entries[i].kind);
             list->count++;
         }
     }
     i = 0;
-    int mode = fn_80191110(t->tex, "lava") == 0 ? 4 : 0;
+    int mode = strstr(t->tex, "lava") == 0 ? 4 : 0;
     for (; i < 5 - list->count; i++) {
         c.stages[list->count + i].id = mode;
         strcpy(c.stages[list->count + i].target, "DEFAULT");
@@ -169,12 +166,12 @@ extern "C" int fn_802DCB94(List* list, Template* t, char* name, int ix, int iz)
     c.stages[0].wb8.f0 = 0.5f;
     c.stages[0].wb8.f4 = 0.4f;
     strcpy(c.stages[0].wb8.name, "NONE");
-    fn_80190DEC(c.tex, t->tex);
+    strcpy(c.tex, t->tex);
     c.count = list->count;
     Field* f = fn_802DDAD0(list, &c, 1);
     if (!f) return 0;
     f->v44 = list->count;
     fn_8029AEA0(f->body, 0, 0);
-    fn_80191044(f->info->name, name, 0x20);
-    return fn_802DC9E8(list, f);
+    strncpy(f->info->name, name, 0x20);
+    return Water__AddSurface(list, f);
 }

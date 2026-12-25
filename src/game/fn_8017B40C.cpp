@@ -1,10 +1,8 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0x14
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0x15
 #include "port/types.h"
 struct Level { S32 m0; S32 type; };
 struct Game { char pad0[0x3a0]; GP(Level) level; };
 extern "C" {
-extern GP(Game) lbl_80404F64;
+extern GP(Game) gWorld;
 extern char lbl_8036C370[];               // vtable of this component
 extern char lbl_8036C478[], lbl_8036C460[];   // vtables of the two event handler classes
 extern const F32 lbl_80406F74;            // pi/4
@@ -55,6 +53,6 @@ extern "C" State* fn_8017B40C(State* p, int a, char* b)
     p->m18c = 5.0f;
     p->m1b4 = lbl_80406F74;
     p->m1b8 = 0.0f;
-    p->flag = lbl_80404F64->level->type == 0x14;
+    p->flag = gWorld->level->type == 0x14;
     return p;
 }

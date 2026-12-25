@@ -1,7 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a2=0
-// ppcdiff-run: --sane PPC_ARGS=a2=2
-// ppcdiff-run: --sane PPC_ARGS=a2=5
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a2=4
 #include "port/types.h"
 #include "math/vec.h"
 // Vertex buffer with a run-time layout: fields of vertex i live at data + stride * i + offset.

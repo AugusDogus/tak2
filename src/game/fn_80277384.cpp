@@ -3,26 +3,26 @@ struct A { U16 h0; };
 struct B { char p0, p1; U16 h2; S32 i4; };
 struct C { char pad[0x9c]; S32 i9c; };
 extern "C" {
-extern char lbl_803D6AD4[];
-void fn_80275A18(A*);
-int fn_80273A7C(B*);
-int fn_80274FA8(int, int, int);
-C* fn_80275B34(A*, int);
+extern char gScriptSystem[];
+void Database__FixupPointerArray(A*);
+int Database__GetObjectName(B*);
+int Database__FindInCurrentFile(int, int, int);
+C* dblGetItem(A*, int);
 void fn_80276F5C(C*, A*, int, int);
-int fn_802A52FC(char*);
+int IdGenerator__Allocate(char*);
 }
-extern "C" int fn_80277384(A* a, B* b, GP(A)* o1, S32* o2) {
-    fn_80275A18(a);
-    int r27 = fn_80274FA8(0x22, fn_80273A7C(b), 0);
+extern "C" int Database__LoadChunk96(A* a, B* b, GP(A)* o1, S32* o2) {
+    Database__FixupPointerArray(a);
+    int r27 = Database__FindInCurrentFile(0x22, Database__GetObjectName(b), 0);
     if (!r27) {
-        r27 = fn_80274FA8(0x23, fn_80273A7C(b), 0);
-        if (!r27) r27 = fn_80274FA8(0x28, fn_80273A7C(b), 0);
+        r27 = Database__FindInCurrentFile(0x23, Database__GetObjectName(b), 0);
+        if (!r27) r27 = Database__FindInCurrentFile(0x28, Database__GetObjectName(b), 0);
     }
-    int r26 = fn_80274FA8(0x62, fn_80273A7C(b), 0);
+    int r26 = Database__FindInCurrentFile(0x62, Database__GetObjectName(b), 0);
     for (unsigned short i = 0; i < a->h0; i++) {
-        C* c = fn_80275B34(a, i);
+        C* c = dblGetItem(a, i);
         fn_80276F5C(c, a, r27, r26);
-        c->i9c = fn_802A52FC(lbl_803D6AD4);
+        c->i9c = IdGenerator__Allocate(gScriptSystem);
     }
     b->h2 &= ~1;
     *o1 = a;

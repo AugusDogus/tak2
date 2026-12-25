@@ -1,17 +1,14 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_8018E650=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 struct Props;
 extern "C" {
-int fn_8018E650(char*, const char*, ...);
-void fn_801CDC88(Props*, S32*, const char*, int, int, int, int);
-void fn_801CDDE0(Props*, void*, const char*, float, float, float, int);
-void fn_801CDC3C(Props*, F32*, const char*, float, float, float, int);
-void fn_801CDD8C(Props*, Vec3f*, const char*, float, float, float, float, float, float, float, float, float, int);
-void fn_801CDCD0(Props*, S32*, const char*, int, int);
-void fn_801CDD18(Props*, char*, const char*, const char*, int, int);
+int sprintf(char*, const char*, ...);
+void DataVarInt(Props*, S32*, const char*, int, int, int, int);
+void DynamicBoneChainParams__RegisterRealVariable(Props*, void*, const char*, float, float, float, int);
+void CTuningSet_BindFloat(Props*, F32*, const char*, float, float, float, int);
+void TuningTable__AddVector(Props*, Vec3f*, const char*, float, float, float, float, float, float, float, float, float, int);
+void DataVarBool(Props*, S32*, const char*, int, int);
+void TuningTable__AddString(Props*, char*, const char*, const char*, int, int);
 }
 struct Point {
     S32 id;
@@ -51,15 +48,15 @@ struct Props {
 };
 // The entries both kinds of sheet share.
 #define SHARED(rate, damping, gravity, interactive, boxParent, boxPos, boxRot, boxSize, scale) \
-fn_801CDC3C(o, rate, "IterationRate", 300.0f, 0.0f, 3000.0f, -1); \
-fn_801CDC3C(o, damping, "GlobalDamping", 0.97f, 0.0f, 1.0f, -1); \
-fn_801CDD8C(o, gravity, "Gravity", 0.0f, -9.81f, 0.0f, -50.0f, -50.0f, -50.0f, 50.0f, 50.0f, 50.0f, -1); \
-fn_801CDCD0(o, interactive, "InteractiveBox", 0, -1); \
-fn_801CDD18(o, boxParent, "BoxParent", "", 16, -1); \
-fn_801CDD8C(o, boxPos, "BoxLocation", 0.0f, 0.0f, 0.0f, -0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, -1); \
-fn_801CDD8C(o, boxRot, "BoxOrientation", 0.0f, 0.0f, 0.0f, -1.58f, -1.58f, -1.58f, 1.58f, 1.58f, 1.58f, -1); \
-fn_801CDD8C(o, boxSize, "BoxSize", 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f, -1); \
-fn_801CDC3C(o, scale, "ConstraintScale", 1.0f, 0.0f, 2.0f, -1);
+CTuningSet_BindFloat(o, rate, "IterationRate", 300.0f, 0.0f, 3000.0f, -1); \
+CTuningSet_BindFloat(o, damping, "GlobalDamping", 0.97f, 0.0f, 1.0f, -1); \
+TuningTable__AddVector(o, gravity, "Gravity", 0.0f, -9.81f, 0.0f, -50.0f, -50.0f, -50.0f, 50.0f, 50.0f, 50.0f, -1); \
+DataVarBool(o, interactive, "InteractiveBox", 0, -1); \
+TuningTable__AddString(o, boxParent, "BoxParent", "", 16, -1); \
+TuningTable__AddVector(o, boxPos, "BoxLocation", 0.0f, 0.0f, 0.0f, -0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, -1); \
+TuningTable__AddVector(o, boxRot, "BoxOrientation", 0.0f, 0.0f, 0.0f, -1.58f, -1.58f, -1.58f, 1.58f, 1.58f, 1.58f, -1); \
+TuningTable__AddVector(o, boxSize, "BoxSize", 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f, -1); \
+CTuningSet_BindFloat(o, scale, "ConstraintScale", 1.0f, 0.0f, 2.0f, -1);
 extern "C" void fn_8025A364(Props* o)
 {
     if (o->names) delete[] o->names;
@@ -67,17 +64,17 @@ extern "C" void fn_8025A364(Props* o)
     if (c) {
         char name[100];
         for (int i = 0; i < c->count; i++) {
-            fn_8018E650(name, "ControlMask%d", i);
-            if (c->points[i].mask == 0) fn_801CDC88(o, &c->points[i].mask, name, 4, 0, 31, -1);
-            else fn_801CDC88(o, &c->points[i].mask, name, c->points[i].mask, 0, 31, -1);
-            fn_8018E650(name, "Mass%d", i);
-            fn_801CDDE0(o, &c->points[i].mass, name, 1.0f, 0.0f, 100.0f, -1);
-            fn_8018E650(name, "NaturalFrequency%d", i);
-            fn_801CDC3C(o, &c->points[i].frequency, name, 6.0f, 0.0f, 50.0f, -1);
-            fn_8018E650(name, "DampingFactor%d", i);
-            fn_801CDC3C(o, &c->points[i].damping, name, 1.0f, 0.0f, 3.0f, -1);
-            fn_8018E650(name, "DragCoefficient%d", i);
-            fn_801CDC3C(o, &c->points[i].drag, name, 0.0f, 0.0f, 5.0f, -1);
+            sprintf(name, "ControlMask%d", i);
+            if (c->points[i].mask == 0) DataVarInt(o, &c->points[i].mask, name, 4, 0, 31, -1);
+            else DataVarInt(o, &c->points[i].mask, name, c->points[i].mask, 0, 31, -1);
+            sprintf(name, "Mass%d", i);
+            DynamicBoneChainParams__RegisterRealVariable(o, &c->points[i].mass, name, 1.0f, 0.0f, 100.0f, -1);
+            sprintf(name, "NaturalFrequency%d", i);
+            CTuningSet_BindFloat(o, &c->points[i].frequency, name, 6.0f, 0.0f, 50.0f, -1);
+            sprintf(name, "DampingFactor%d", i);
+            CTuningSet_BindFloat(o, &c->points[i].damping, name, 1.0f, 0.0f, 3.0f, -1);
+            sprintf(name, "DragCoefficient%d", i);
+            CTuningSet_BindFloat(o, &c->points[i].drag, name, 0.0f, 0.0f, 5.0f, -1);
         }
         SHARED(&c->rate, &c->damping, &c->gravity, &c->interactive, c->boxParent, &c->boxPos, &c->boxRot, &c->boxSize, &c->scale);
     } else {

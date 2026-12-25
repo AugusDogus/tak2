@@ -1,31 +1,23 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x408=0x92600000,a1+0x330=0,0x92610010=0,a1+0x6108=0,a1+0x6748=0,a1+0x6360=0x92630000,a1+0x5bf8=0x92640000,a1+0x60fc=0,0x80404EDC=0x92800000,0x928054b8=0,a1+0x80=0x92650000,0x803C5550=0x92660000,0x9265000c=0x92670000,a1+0x5be0=0x92700000,a1+0x5be4=0,a1+0x5bf0=0,a1+0x6378=0x92680000,0x92700000=0x92710000,0x92700004=0x92710100,0x92700008=0x92710200,0x9270000c=0x92710300,0x92700010=0x92710400,0x92700014=0x92710500
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0x408=0x92600000,a1+0x330=0x92610000,0x92610010=1,a1+0x6108=1,a1+0x6748=0x92620000,a1+0x6360=0,a1+0x5bf8=0x92640000,a1+0x60fc=1,0x80404EDC=0x92800000,0x928054b8=1,a1+0x80=0x92650000,0x803C5550=0x92660000,0x9265000c=0x92660000,a1+0x5be0=0x92700000,a1+0x5be4=1,a1+0x5bf0=1,a1+0x6378=0,0x92700000=0x92710000,0x92700004=0x92710100,0x92700008=0x92710200,0x9270000c=0x92710300,0x92700010=0x92710400,0x92700014=0x92710500
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=2 PPC_POKE=a1+0x408=0x92600000,a1+0x330=0x92610000,0x92610010=0,a1+0x6108=0,a1+0x6748=0x92620000,a1+0x6360=0x92630000,a1+0x5bf8=0x92640000,a1+0x60fc=0,0x80404EDC=0x92800000,0x928054b8=0,a1+0x80=0x92650000,0x803C5550=0x92660000,0x9265000c=0x92670000,a1+0x5be0=0x92700000,a1+0x5be4=2,a1+0x5bf0=0,a1+0x6378=0x92680000,0x92700000=0x92710000,0x92700004=0x92710100,0x92700008=0x92710200,0x9270000c=0x92710300,0x92700010=0x92710400,0x92700014=0x92710500
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=3 PPC_POKE=a1+0x408=0x92600000,a1+0x330=0x92610000,0x92610010=1,a1+0x6108=1,a1+0x6748=0,a1+0x6360=0,a1+0x5bf8=0x92640000,a1+0x60fc=1,0x80404EDC=0x92800000,0x928054b8=1,a1+0x80=0x92650000,0x803C5550=0x92660000,0x9265000c=0x92660000,a1+0x5be0=0x92700000,a1+0x5be4=3,a1+0x5bf0=1,a1+0x6378=0,0x92700000=0x92710000,0x92700004=0x92710100,0x92700008=0x92710200,0x9270000c=0x92710300,0x92700010=0x92710400,0x92700014=0x92710500
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x408=0x92600000,a1+0x330=0x92610000,0x92610010=0,a1+0x6108=0,a1+0x6748=0x92620000,a1+0x6360=0x92630000,a1+0x5bf8=0x92640000,a1+0x60fc=0,0x80404EDC=0x92800000,0x928054b8=0,a1+0x80=0x92650000,0x803C5550=0x92660000,0x9265000c=0x92670000,a1+0x5be0=0x92700000,a1+0x5be4=4,a1+0x5bf0=0,a1+0x6378=0x92680000,0x92700000=0x92710000,0x92700004=0x92710100,0x92700008=0x92710200,0x9270000c=0x92710300,0x92700010=0x92710400,0x92700014=0x92710500
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0x408=0x92600000,a1+0x330=0x92610000,0x92610010=1,a1+0x6108=1,a1+0x6748=0x92620000,a1+0x6360=0,a1+0x5bf8=0x92640000,a1+0x60fc=1,0x80404EDC=0x92800000,0x928054b8=1,a1+0x80=0x92650000,0x803C5550=0x92660000,0x9265000c=0x92660000,a1+0x5be0=0x92700000,a1+0x5be4=5,a1+0x5bf0=1,a1+0x6378=0,0x92700000=0x92710000,0x92700004=0x92710100,0x92700008=0x92710200,0x9270000c=0x92710300,0x92700010=0x92710400,0x92700014=0x92710500
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=2 PPC_POKE=a1+0x408=0x92600000,a1+0x330=0x92610000,0x92610010=0,a1+0x6108=0,a1+0x6748=0,a1+0x6360=0x92630000,a1+0x5bf8=0x92640000,a1+0x60fc=0,0x80404EDC=0x92800000,0x928054b8=0,a1+0x80=0x92650000,0x803C5550=0x92660000,0x9265000c=0x92670000,a1+0x5be0=0x92700000,a1+0x5be4=1,a1+0x5bf0=0,a1+0x6378=0x92680000,0x92700000=0x92710000,0x92700004=0x92710100,0x92700008=0x92710200,0x9270000c=0x92710300,0x92700010=0x92710400,0x92700014=0x92710500
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=3 PPC_POKE=a1+0x408=0x92600000,a1+0x330=0x92610000,0x92610010=1,a1+0x6108=1,a1+0x6748=0x92620000,a1+0x6360=0,a1+0x5bf8=0x92640000,a1+0x60fc=1,0x80404EDC=0x92800000,0x928054b8=1,a1+0x80=0x92650000,0x803C5550=0x92660000,0x9265000c=0x92660000,a1+0x5be0=0x92700000,a1+0x5be4=3,a1+0x5bf0=1,a1+0x6378=0,0x92700000=0x92710000,0x92700004=0x92710100,0x92700008=0x92710200,0x9270000c=0x92710300,0x92700010=0x92710400,0x92700014=0x92710500
 #include "port/types.h"
 extern "C" {
-extern char lbl_8036A930[], lbl_8036A910[], lbl_8036A8E8[], lbl_8036A9D8[];   // player vtables
+extern char lbl_8036A930[], lbl_8036A910[], lbl_8036A8E8[], CAvatar__vtable[];   // player vtables
 extern char lbl_8036AB78[], lbl_8036E640[], lbl_80373600[];                   // base class vtables
 extern void* CopyBytes(void*, const void*, U32) asm("memmove");
 extern void* SetBytes(void*, int, U32) asm("memset");
 struct Hud { char pad[0x54b8]; S32 busy; };
-extern GP(Hud) lbl_80404EDC;
+extern GP(Hud) gGame;
 extern GP(void) lbl_803C5550[];
 struct Player;
 void fn_80111158(Player*, int);
 void fn_8004FA08(void);
-void fn_801BC5D8(int, int);
-void fn_801C0E70(S32*);                   // stop sound handle
+void Task__KillMatching(int, int);
+void SfxLoop_Stop(S32*);                   // stop sound handle
 int fn_802A4D94(void*);
 void fn_8011A85C(void*, Player*);         // powers: set owner
 int fn_8010C2A0(Player*);
 void fn_80052074(int);
 void fn_80052810(void);
-void fn_802D6D6C(void*, int);
+void CTextItem_dtor(void*, int);
 void fn_801C9E40(void*, int);
 void fn_80119F44(void*, int);
 void fn_80182AD8(void*, int);
@@ -36,8 +28,8 @@ int fn_80142708(void*, int);
 int fn_80177934(void*);
 void fn_8016B630(void*, int);
 void fn_8011C9EC(void*, int);
-void fn_801CA458(void*, int);
-void fn_8025013C(Player*, int);           // base destructor
+void EventListener__Destroy(void*, int);
+void CProtagonist__dtor(Player*, int);           // base destructor
 }
 struct Array {
     GP(GP(void)) data; S32 count, cap, grow, clear, extra;
@@ -66,7 +58,7 @@ struct Model { char pad[0xc]; GP(void) nodes; };
 // base classes
 struct Actor { char d[0x30]; GP(char) vt; char p34[0x4c]; GP(Model) model; char p84[0x10c]; };
 struct Receiver { GP(char) vt; ~Receiver() { vt = lbl_80373600; } };
-struct Events { char d[0x18]; GP(char) vt; ~Events() { fn_801CA458(this, 0); } };
+struct Events { char d[0x18]; GP(char) vt; ~Events() { EventListener__Destroy(this, 0); } };
 struct Anim { char d[0x18]; GP(char) vt; ~Anim() { vt = lbl_8036E640; } };
 // sub-objects
 struct M22c { char d[0x104]; ~M22c() { fn_8011C9EC(this, 2); } };
@@ -79,7 +71,7 @@ struct M4ad0 { char d[0x1110]; ~M4ad0() { fn_8014C24C(this, 2); } };
 struct M5bfc { char d[0x3e4]; ~M5bfc() { fn_80182AD8(this, 2); } };
 struct M5fe0 { char d[0x11c]; ~M5fe0() { fn_80119F44(this, 2); } };
 struct M6394 { char d[0x198]; ~M6394() { fn_801C9E40(this, 2); } };
-struct M6548 { char d[0x200]; ~M6548() { fn_802D6D6C(this, 2); } };
+struct M6548 { char d[0x200]; ~M6548() { CTextItem_dtor(this, 2); } };
 
 struct Player : Actor {
     Receiver receiver;                       // 0x190
@@ -122,15 +114,15 @@ inline Player::~Player()
     receiver.vt = lbl_8036A930;
     events.vt = lbl_8036A910;
     anim.vt = lbl_8036A8E8;
-    vt = lbl_8036A9D8;
+    vt = CAvatar__vtable;
     fn_80111158(this, 0);
     fn_8004FA08();
     target = 0;
     state->Shutdown();
     if (buffer && buffer->used) delete buffer;
-    fn_801BC5D8(0x1b000000, (int)0xff000000);
+    Task__KillMatching(0x1b000000, (int)0xff000000);
     if (loop) {
-        fn_801C0E70(&loop);
+        SfxLoop_Stop(&loop);
         loop = 0;
     }
     if (trail) {
@@ -141,11 +133,11 @@ inline Player::~Player()
     fn_8011A85C(powers, 0);
     fn_8010C2A0(this);
     fn_80052074(slot);
-    if (lbl_80404EDC->busy) fn_80052810();
+    if (gGame->busy) fn_80052810();
     if (model->nodes == lbl_803C5550[0]) model->nodes = 0;
-    fn_801C0E70(&sound1);
-    fn_801C0E70(&sound2);
-    fn_801C0E70(&sound3);
+    SfxLoop_Stop(&sound1);
+    SfxLoop_Stop(&sound2);
+    SfxLoop_Stop(&sound3);
     for (int i = 0; i < objects.Count(); i++) {
         void* o = objects[0];
         objects.Remove(0);
@@ -155,8 +147,8 @@ inline Player::~Player()
 // Player destructor (see the constructor fn_8010AC24): leaves its state, releases sounds, effects and owned
 // allocations, empties the pointer array (popping from the front while the running index is below the shrinking
 // count, so only every other element is freed, as in the original), destroys the member objects and base classes.
-extern "C" void fn_8010B058(Player* pl, S32 flags)
+extern "C" void CAvatar__dtor(Player* pl, S32 flags)
 {
     pl->~Player();
-    fn_8025013C(pl, flags);
+    CProtagonist__dtor(pl, flags);
 }

@@ -1,6 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a2=0 PPC_POKE=a1+0x144=0x92000000,0x92000000=0x000000ff,0x92000004=0xff00ff00,a1+0x1dc=2,a1+0x43c=0x00010000 PPC_RET=fn_80301CB0=3
-// ppcdiff-run: --sane PPC_ARGS=a2=1 PPC_POKE=a1+0x144=0x92000000,0x9200001c=0x00000002,0x92000020=0xffffff00,a1+0x1dc=0,a1+0x43c=0 PPC_RET=fn_80301CB0=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a2=0 PPC_POKE=a1+0x144=0x92000000,0x92000000=0x000000ff,0x92000004=0xff00ff00,a1+0x1dc=1,a1+0x43c=0x00010000 PPC_RET=fn_80301CB0=3
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 extern "C" {

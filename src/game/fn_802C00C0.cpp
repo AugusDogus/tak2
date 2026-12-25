@@ -1,9 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_802B8728=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_802C15D8=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 struct Tex {
     GP(char) image;                         // +0x00
     GP(char) tlut;                          // +0x04
@@ -35,21 +30,21 @@ struct Range {
     }
 };
 extern "C" {
-extern GP(char) lbl_804058EC;               // range table
+extern GP(char) gGfxState244;               // range table
 int fn_802B874C(void);
 int fn_802B871C(void);
 int fn_802B8728(void);
-Range* fn_802C15D8(char*, int);          // range containing id
+Range* TexBind__FindBlock(char*, int);          // range containing id
 }
 // Texture slot for id (honours the redirect when active).
 static inline Tex* GetTex(int id)
 {
-    char* table = lbl_804058EC;
+    char* table = gGfxState244;
     if (fn_802B874C()) {
         fn_802B871C();
         if (id == fn_802B8728()) id = fn_802B871C();
     }
-    Range* r = fn_802C15D8(table, id);
+    Range* r = TexBind__FindBlock(table, id);
     if (!r) return 0;
     return r->Get(id);
 }
@@ -59,7 +54,7 @@ extern S32 lbl_804060C0;
 extern GP(Tex) lbl_803DAFA0[];              // texture bound per unit
 void fn_802C0538(Tex*);                  // release GX objects
 void fn_802C06E0(Tex*, int, int);        // build GX object for a unit
-void fn_80323820(char*, int);            // GXLoadTexObj
+void GXCallDisplayList(char*, int);            // GXLoadTexObj
 }
 // Bind texture id to unit (map); returns the next free unit (two units for a paletted one).
 extern "C" int fn_802C00C0(unsigned short id, int unit, int map)
@@ -80,7 +75,7 @@ extern "C" int fn_802C00C0(unsigned short id, int unit, int map)
     if (!t->texObj[unit]) fn_802C06E0(t, unit, map);
     lbl_803DAFA0[unit] = t;
     t->map[unit] = map;
-    fn_80323820(t->texObj[unit], t->region[unit]);
+    GXCallDisplayList(t->texObj[unit], t->region[unit]);
     unit++;
     if (t->owned & 4) unit++;
     return unit;

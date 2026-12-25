@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" void* memset(void* p, int c, unsigned n);
 // Initialises the two 8-byte headers of the record and links them.
-extern "C" void fn_80266F74(int unused, char* p)
+extern "C" void SfxEnvPlayer__InitSourceLists(int unused, char* p)
 {
     memset(p, 0, 8);
     char* q = p + 8;

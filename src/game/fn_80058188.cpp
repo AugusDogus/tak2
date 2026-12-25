@@ -130,15 +130,15 @@ struct Text {
 struct Banner { S32 on; F32 showAt; F32 scrollAt; F32 y; F32 height; GP(Text) text; };
 struct Clock { char p[0x24]; F32 now; };
 extern "C" {
-extern Clock lbl_803D525C;              // frame timer
+extern Clock gTime;              // frame timer
 extern F32 lbl_803D5280[];            // game time
 extern char lbl_803500E8[];             // banner text
 extern float lbl_80350340[], lbl_80350344[], lbl_80350348[], lbl_8035034C[], lbl_80350350[], lbl_80350354[];
 extern float lbl_80350358[], lbl_8035035C[], lbl_80350360[], lbl_80350364[];
-void* fn_801BB8D8(unsigned int);        // operator new
-Text* fn_802D6D08(void*);               // text ctor
-float fn_802D2388(void);                // screen width
-float fn_802D23D4(void);                // screen height
+void* Heap_New(unsigned int);        // operator new
+Text* CTextItem_ctor(void*);               // text ctor
+float GetScreenWidthF(void);                // screen width
+float GetScreenHeightF(void);                // screen height
 void fn_8005812C(Banner*);
 }
 
@@ -156,6 +156,6 @@ extern "C" void fn_80058188(Banner* b, float dt) {
         if (lbl_803D5280[0] <= b->showAt) return;
         b->y = dt * lbl_80350360[0] + y;
     }
-    b->text->SetPos(fn_802D2388() * lbl_80350364[0], fn_802D23D4() - b->y);
+    b->text->SetPos(GetScreenWidthF() * lbl_80350364[0], GetScreenHeightF() - b->y);
     b->text->Draw();
 }

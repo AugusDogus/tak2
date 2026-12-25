@@ -1,8 +1,8 @@
 #include "port/types.h"
-extern "C" { int fn_802AB650(void*, void*); void* fn_802AB73C(void*, void*, S32*); void fn_801BBA44(void*); }
-extern "C" void fn_801DEFA4(void* a, void* b) {
+extern "C" { int ts_PopInt(void*, void*); void* ts_PopString(void*, void*, S32*); void Heap_DeleteArray(void*); }
+extern "C" void ScriptPrintIntConsole(void* a, void* b) {
     int k;
-    fn_802AB650(a, b);
-    void* r = fn_802AB73C(a, b, &k);
-    if (k && r) fn_801BBA44(r);
+    ts_PopInt(a, b);
+    void* r = ts_PopString(a, b, &k);
+    if (k && r) Heap_DeleteArray(r);
 }

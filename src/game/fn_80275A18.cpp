@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct T { U16 count; U16 flags; S32 off[1]; };
-extern "C" void fn_80275A18(T* t)
+extern "C" void Database__FixupPointerArray(T* t)
 {
     if ((t->flags & 1) == 0) return;
     t->flags |= 4;

@@ -1,16 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_802CF198=0x102 PPC_POKE=a1+0x1a1bc=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x102 PPC_POKE=a1+0x1a1bc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x103 PPC_POKE=a1+0x1a1bc=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x103 PPC_POKE=a1+0x1a1bc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x104 PPC_POKE=a1+0x1a1bc=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x104 PPC_POKE=a1+0x1a1bc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x105 PPC_POKE=a1+0x1a1bc=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x105 PPC_POKE=a1+0x1a1bc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x107 PPC_POKE=a1+0x1a1bc=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x107 PPC_POKE=a1+0x1a1bc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x999
-// ppcdiff-run: PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Wd {
     char data[0x198];
@@ -187,7 +175,7 @@ struct Wd {
 extern "C" {
 extern char lbl_8034CCC0[];
 int fn_802CF198(void*);                 // focused button
-int fn_801C09A4(const char*, float, int, float);   // play sound
+int Sfx_Play2D(const char*, float, int, float);   // play sound
 }
 
 // Options screen "right": switch the focused option on or turn its volume up a step (max 1).
@@ -196,7 +184,7 @@ extern "C" void fn_8004C15C(Wd* w) {
     case 0x102:
         if (F(int, w, 0x1a1bc)) {
             w->Toggle();
-            fn_801C09A4(lbl_8034CCC0, 1.0f, 0, 2.0f);
+            Sfx_Play2D(lbl_8034CCC0, 1.0f, 0, 2.0f);
         }
         break;
     case 0x103:
@@ -206,7 +194,7 @@ extern "C" void fn_8004C15C(Wd* w) {
             F(float, w, 0x1a1d8) = 1.0f;
         } else {
             w->VolumeChanged();
-            fn_801C09A4(lbl_8034CCC0, 1.0f, 0, 2.0f);
+            Sfx_Play2D(lbl_8034CCC0, 1.0f, 0, 2.0f);
         }
         break;
     case 0x104:
@@ -221,13 +209,13 @@ extern "C" void fn_8004C15C(Wd* w) {
     case 0x105:
         if (F(int, w, 0x1a1c0)) {
             w->ToggleRumble(0);
-            fn_801C09A4(lbl_8034CCC0, 1.0f, 0, 2.0f);
+            Sfx_Play2D(lbl_8034CCC0, 1.0f, 0, 2.0f);
         }
         break;
     case 0x107:
         if (F(int, w, 0x1a1c4)) {
             w->ToggleRumble(1);
-            fn_801C09A4(lbl_8034CCC0, 1.0f, 0, 2.0f);
+            Sfx_Play2D(lbl_8034CCC0, 1.0f, 0, 2.0f);
         }
         break;
     }

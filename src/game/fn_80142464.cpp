@@ -1,17 +1,10 @@
-// ppcdiff-run: --sane PPC_POKE=0x80405F20=0x92000000,0x92000000=0x92100000,0x92100000=0x92200000,0x92200538=1
-// ppcdiff-run: --sane PPC_POKE=0x80405F20=0x92000000,0x92000000=0x92100000,0x92100000=0x92200000,0x92200538=0,0x92200500=0,0x9220008c=1,0x92200090=5,0x92200080=0x92300000,0x92300104=0 PPC_AFTER=fn_801BC144#2:0x92200500=1
-// ppcdiff-run: --sane PPC_POKE=0x80405F20=0x92000000,0x92000000=0x92100000,0x92100000=0x92200000,0x92200538=0,0x92200500=0,0x9220008c=1,0x92200090=5,0x92200080=0x92300000,0x92300104=0x20 PPC_AFTER=fn_801BC144#1:0x92200500=1
-// ppcdiff-run: --sane PPC_POKE=0x80405F20=0x92000000,0x92000000=0x92100000,0x92100000=0x92200000,0x92200538=0,0x92200500=0,0x9220008c=1,0x92200090=0
-// ppcdiff-run: --sane PPC_POKE=0x80405F20=0x92000000,0x92000000=0x92100000,0x92100000=0x92200000,0x92200538=0,0x92200500=1,0x9220008c=0,0x92200080=0x92300000,0x92300104=0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=0x80405F20=0x92000000,0x92000000=0x92100000,0x92100000=0x92200000,0x92200538=0,0x92200500=1,0x9220008c=0,0x92200080=0x92300000,0x92300104=0x20
-// ppcdiff-plain: off the task context chain (lbl_80405F20) is random
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
 extern GP(GP(char)) lbl_80405F20;        // current task (its argument block at +0)
 void fn_801BC144(int);                   // yield
-void fn_801BC1C4(void);                  // end task
+void Task__Exit(void);                  // end task
 void fn_8020B4F8(void*);                 // stop the animation blend
 void fn_802066D8(void* o, float f);      // set the animation speed
 }
@@ -34,7 +27,7 @@ extern "C" void fn_80142464(void)
     char* pl = F(GP(char), args, 0);
     Vec3f v(F(F32, args, 4), F(F32, args, 8), F(F32, args, 0xc));
     if (F(S32, pl, 0x538) == 1) {
-        fn_801BC1C4();
+        Task__Exit();
         return;
     }
     Vec3f* vel = &F(Vec3f, pl, 0x64);
@@ -54,5 +47,5 @@ extern "C" void fn_80142464(void)
         fn_8020B4F8(pl);
         fn_802066D8(pl, 0.0f);
     }
-    fn_801BC1C4();
+    Task__Exit();
 }

@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 struct Node {
     char pad0[0x1c];

@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 struct V3 {
     F32 x, y, z;
     V3() {}

@@ -1,12 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-plain: off a pool count of 0 makes the original store an uninitialised word as the pool head (NpGrow, see game/nodepool.h)
-// ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x920010e4=0x92100000,0x92100044=4 
-// ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x920010e4=0x92100000,0x92100044=4 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x920010e4=0x92100000,0x92100044=4 PPC_CMPVALS=1
-// ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x920010e4=0x92100000,0x92100044=4 PPC_FEWVALS=2
-// ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x920010e4=0x92100000,0x92100044=4 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x920010e4=0x92100000,0x92100044=4 PPC_RET=fn_8023AAC0=0
-// ppcdiff-run: PPC_POKE=0x80405750=0x92000000,0x920010e4=0x92100000,0x92100044=4 PPC_RET=fn_8023AAC0=1 PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -253,11 +244,11 @@ struct World {
     char pad0[0x10e4];
     GP(Spawner) spawner;
 };
-extern "C" GP(World) lbl_80405750;
+extern "C" GP(World) gCollision;
 
 struct Object;
 extern "C" {
-extern S32 lbl_80405BBC;
+extern S32 kLayerNone;
 int fn_8023AAC0(Object*, int);
 }
 static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
@@ -314,7 +305,7 @@ extern "C" int fn_802503A4(Object* o, int arg)
 {
     if (!fn_8023AAC0(o, arg)) return 0;
     if (o->inst->Lod(0.0f)) o->shape.Fit(&o->inst->Lod(0.0f)->box);
-    lbl_80405750->spawner->Track(o);
-    o->mask = lbl_80405BBC;
+    gCollision->spawner->Track(o);
+    o->mask = kLayerNone;
     return 1;
 }

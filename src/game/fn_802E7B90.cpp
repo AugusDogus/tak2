@@ -13,8 +13,8 @@ struct O {
 extern "C" {
 char* fn_80256CD0(Src*, int);
 char* fn_80256D14(Src*, int);
-int fn_80190E70(char*);
-int fn_80190DEC(char*, char*);
+int strlen(char*);
+int strcpy(char*, char*);
 void* __builtin_vec_new(unsigned);
 }
 extern "C" void fn_802E7B90(O* o) {
@@ -27,16 +27,16 @@ extern "C" void fn_802E7B90(O* o) {
         char* s = fn_80256CD0(o->p0, i);
         if (s) {
             GP(char)* names = o->p1c;
-            names[i] = (char*)__builtin_vec_new(fn_80190E70(s) + 1);
-            fn_80190DEC(o->p1c[i], s);
+            names[i] = (char*)__builtin_vec_new(strlen(s) + 1);
+            strcpy(o->p1c[i], s);
         }
     }
     for (i = 0; i < o->i18; i++) {
         char* s = fn_80256D14(o->p0, i);
         if (s) {
             GP(char)* names = o->p20;
-            names[i] = (char*)__builtin_vec_new(fn_80190E70(s) + 1);
-            fn_80190DEC(o->p20[i], s);
+            names[i] = (char*)__builtin_vec_new(strlen(s) + 1);
+            strcpy(o->p20[i], s);
         }
     }
     o->i10 = 0;

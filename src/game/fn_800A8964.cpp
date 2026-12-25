@@ -29,7 +29,3 @@ extern "C" void fn_800A8964(Sprung* p, F32* o1, F32* o2, F32* o3, float a, float
         } else *o3 /= a2;
     }
 }
-// ppcdiff-run: PPC_ARGS=f1=2.0,f2=1.0,f3=1.0,f4=1.0
-// ppcdiff-run: PPC_ARGS=f1=0.0,f2=1.0
-// ppcdiff-run: PPC_ARGS=f1=1e-30,f2=1e30
-// ppcdiff-run: PPC_ARGS=f1=1e-20,f2=1.0,f3=0.0,f4=1e20

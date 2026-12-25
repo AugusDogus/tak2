@@ -7,4 +7,4 @@ struct L : SList {
         if (!tail) tail = n;
     }
 };
-extern "C" void fn_801BBC00(L* l, char* n) { l->Push(n); }
+extern "C" void SList__PushFront(L* l, char* n) { l->Push(n); }

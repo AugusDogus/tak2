@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_801161E0(int, int);
+void AvatarAdjustHealth(int, int);
 }
-extern "C" void fn_80182EF8(int a, int b, int c) { fn_801161E0(c, b); }
+extern "C" void ScriptThunk_AvatarAdjustHealth(int a, int b, int c) { AvatarAdjustHealth(c, b); }

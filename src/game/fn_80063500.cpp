@@ -5,7 +5,7 @@ extern "C" {
 extern char lbl_8034CCB4[], lbl_8034C650[], lbl_8034C63C[];
 void fn_80064074(char*, int);
 int fn_8006339C(char*, int);
-int fn_801C09A4(char*, float, int, float);
+int Sfx_Play2D(char*, float, int, float);
 void fn_80062AE8(char*);
 }
 // Inventory page: lower the count on the current tab (not below 0; buzz at 0, click otherwise)
@@ -21,10 +21,10 @@ extern "C" void fn_80063500(char* p)
     Cnt* c = (Cnt*)p;
     c->cnt[c->tab]--;
     if (c->cnt[c->tab] < 0) {
-        fn_801C09A4(lbl_8034CCB4, 1.0f, 0, 0.0f);
+        Sfx_Play2D(lbl_8034CCB4, 1.0f, 0, 0.0f);
         c->cnt[c->tab] = 0;
     } else {
-        fn_801C09A4(lbl_8034C63C, 1.0f, 0, 0.0f);
+        Sfx_Play2D(lbl_8034C63C, 1.0f, 0, 0.0f);
     }
     fn_80062AE8(p);
 }

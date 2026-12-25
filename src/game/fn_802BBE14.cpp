@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a2=1
 #include "port/types.h"
 struct TevGen { S32 type, src, mtx; U8 norm; S32 post; };
 struct TevStage {
@@ -24,14 +23,14 @@ struct Layer { U16 id; U8 op, b3, b4, b5, b6, flags; char pad[0x20]; };
 struct Key { S32 x0; U8 count, pad5; Layer l[1]; };
 struct Sys { char pad[0x34]; S32 f34; };
 extern "C" {
-void fn_802BC868(TevState*);
-void fn_802BC950(TevState*);
-extern GP(Sys) lbl_804058E4;
-int fn_802C0240(int);
+void TevMaterial__InitDefaults(TevState*);
+void TevMaterial__BuildDisplayList(TevState*);
+extern GP(Sys) gGfxContext;
+int TexBind__IsPaletteAllocated(int);
 }
 extern "C" TevState* fn_802BBE14(TevState* o, Key* p, int flag, int d)
 {
-    fn_802BC868(o); int n = 0; int hdr = 0, ok = 0, k = 0; TevStage* s = o->st; Layer* e = p->l; int a = 0xa, b = 5; int count = p->count;
+    TevMaterial__InitDefaults(o); int n = 0; int hdr = 0, ok = 0, k = 0; TevStage* s = o->st; Layer* e = p->l; int a = 0xa, b = 5; int count = p->count;
     if (count == 0) {
         s->coord = 0xff; s->map = 0xff; s->color = 4;
         s->gen.type = 0; s->gen.src = 1; s->gen.mtx = 4;
@@ -47,7 +46,7 @@ extern "C" TevState* fn_802BBE14(TevState* o, Key* p, int flag, int d)
             if ((e->flags & 2) && flag) { s->gen.type = k; s->gen.src = 0; s->gen.mtx = 1; }
             else { s->gen.type = k; s->gen.src = 1; s->gen.mtx = 4 + hdr++; }
             int c = 8;
-            if (fn_802C0240(e->id)) {
+            if (TexBind__IsPaletteAllocated(e->id)) {
                 TevStage* t = s++; s->gen = t->gen; t->coord = k; t->map = ok; t->color = 4;
                 t->swapRas = 0; t->swapTex = 0;
                 t->ca = 0xf; t->cb = 0xf; t->cc = 0xf; t->cd = c;
@@ -114,7 +113,7 @@ extern "C" TevState* fn_802BBE14(TevState* o, Key* p, int flag, int d)
     s->gen.type = k; s->gen.src = 1; s->gen.mtx = 4;
     s->swapRas = 0; s->ca = 0xf; s->cb = 0xf; s->cc = 0xf; s->cd = 0; s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = 0; s->swapTex = 0x1c; s->aa = 7; s->ab = 0; s->ac = 6; s->ad = 7; s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = 0;
     n++; o->nStages = n; o->nChans = k; o->nTex = 1;
-    o->dlSize0 = lbl_804058E4->f34; o->dlSize1 = d;
-    fn_802BC950(o);
+    o->dlSize0 = gGfxContext->f34; o->dlSize1 = d;
+    TevMaterial__BuildDisplayList(o);
     return o;
 }

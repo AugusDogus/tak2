@@ -8,7 +8,7 @@ extern VArray lbl_803A9550[];            // texture coordinates
 extern S32 lbl_804058D4;                 // current texture coordinate
 }
 // Enable vertex array kind (0 position, 1 colour, 2, 3 current texture coordinate).
-extern "C" void fn_802B8D7C(int kind)
+extern "C" void VertexStream__Enable(int kind)
 {
     switch (kind) {
     case 0: lbl_803A94FC.enabled = 1; break;

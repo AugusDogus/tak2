@@ -11,7 +11,7 @@ extern S32 lbl_80404E74;
 extern S32 lbl_803D52A4[];
 extern LightMgr lbl_803D617C;
 int fn_80274C38(void*, int);
-int fn_801BAC74(void*);                // free
+int MemFree(void*);                // free
 void fn_8003AD7C(char*);                // free the commands
 void fn_80033B54(void*, int);           // record destructor
 void fn_8028B11C(void);
@@ -29,7 +29,7 @@ extern "C" int fn_8003AC08(char* p, int full) {
     if (F(void*, p, 0x40)) fn_80274C38(F(void*, p, 0x40), 0);
     if (F(void*, p, 0x44)) fn_80274C38(F(void*, p, 0x44), 0);
     if (F(void*, p, 0x48)) fn_80274C38(F(void*, p, 0x48), 0);
-    if (F(void*, p, 0x4)) fn_801BAC74(F(void*, p, 0x4));
+    if (F(void*, p, 0x4)) MemFree(F(void*, p, 0x4));
     F(int, p, 0xc) = 0;
     F(int, p, 0x40) = 0;
     F(int, p, 0x44) = 0;

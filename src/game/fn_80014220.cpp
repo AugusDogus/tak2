@@ -3,4 +3,4 @@
 extern "C" {
 void fn_80093B44(int);
 }
-extern "C" void fn_80014220(char* p) { fn_80093B44(F(int, p, 0xc8)); }
+extern "C" void Fighter__SetWeaponSrlacTenticle(char* p) { fn_80093B44(F(int, p, 0xc8)); }

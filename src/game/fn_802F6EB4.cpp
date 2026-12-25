@@ -36,7 +36,7 @@ struct O { char pad[0x1c]; GP(PList) l; };
 extern "C" {
 int fn_802F702C(O*, int);
 X* fn_802F6648(void*, O*, int, float);
-void fn_802F66F0(X*, int);
+void LevelObjectList__DestroyAll(X*, int);
 void* __builtin_new(unsigned);
 }
 extern "C" int fn_802F6EB4(O* o, int a, float f) {
@@ -47,7 +47,7 @@ extern "C" int fn_802F6EB4(O* o, int a, float f) {
     PList* l = o->l;
     X* v = x;
     if (!l->Add(v)) {
-        if (x) fn_802F66F0(x, 3);
+        if (x) LevelObjectList__DestroyAll(x, 3);
         return -1;
     }
     return o->l->count - 1;

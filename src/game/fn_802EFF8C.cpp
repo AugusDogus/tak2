@@ -1,9 +1,9 @@
 #include "port/types.h"
-extern "C" { void fn_802EEE10(void* o, int a, int b); void fn_802EED58(void* o, int a, int b); }
+extern "C" { void LeafSystem__DetachInstances(void* o, int a, int b); void fn_802EED58(void* o, int a, int b); }
 struct N { char pad[0x1c]; S32 c1c, c20, c24; GP(N) prev; GP(N) next; };
 struct L { GP(N) head; GP(N) tail; S32 pad; S32 count; };
 struct O { char pad[0x254]; L l; };
-extern "C" void fn_802EFF8C(O* o, N* n) {
+extern "C" void LeafSystem__DestroyCluster(O* o, N* n) {
     if (n) {
         L* l = &o->l;
         if (l->head == n) l->head = n->next;
@@ -13,7 +13,7 @@ extern "C" void fn_802EFF8C(O* o, N* n) {
         n->prev = 0;
         n->next = 0;
         l->count = l->count - 1;
-        if (n->c1c) fn_802EEE10(o, n->c20, n->c24);
+        if (n->c1c) LeafSystem__DetachInstances(o, n->c20, n->c24);
         fn_802EED58(o, n->c20, n->c24);
         delete n;
     }

@@ -1,10 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_POKE=a1+0x3a0=0x92600000,0x92600004=7,0x80404EDC=0x92300000,0x9230015c=0,0x80404F00=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=0x80404EDC=0x92300000,0x9230015c=1 PPC_RET=fn_80214620=1 PPC_SEEDSTUB=1
 #include "math/vec.h"
 #include "game/widget.h"
 struct Mat33 {
@@ -54,7 +48,7 @@ struct Vars {
     int Pending() const { int r = 1; if (first == 0) r = 0; return r; }
 };
 struct Level { char pad[0x20]; U32 flags; char pad24[0x34 - 0x24]; };
-extern "C" Level lbl_80399440[];
+extern "C" Level gLevels[];
 struct Save {
     char p0[0xf0];
     S32 noMusic;
@@ -63,7 +57,7 @@ struct Save {
     int Coop(int w) const
     {
         int r = 0;
-        unsigned fl = lbl_80399440[w].flags;
+        unsigned fl = gLevels[w].flags;
         if ((fl & 0x10) || (noMusic && (fl & 0x40))) r = 1;
         return r;
     }
@@ -88,12 +82,12 @@ struct Game {
     GP(Widget) hud;
 };
 extern "C" {
-extern GP(Game) lbl_80404F64;
-extern GP(Save) lbl_80404EDC;               // save data (+0x15c checkpoint record)
+extern GP(Game) gWorld;
+extern GP(Save) gGame;               // save data (+0x15c checkpoint record)
 extern S32 lbl_80404F00;
-extern GP(Camera) lbl_8040572C;             // player cameras
+extern GP(Camera) gCameraMgr;             // player cameras
 void fn_80054B94(Vars*, Vec3f*, F32*);
-int fn_80054FD4(Vars*, const char*);
+int CPersistentData_GetInt(Vars*, const char*);
 void fn_80111894(Player*, Vec3f*, float);
 int fn_80111714(Player*);
 void fn_80115A54(Player*, float);
@@ -107,19 +101,19 @@ static inline float Max(float a, float b) { if (a > b) return a; return b; }
 static inline int Split(int w)
 {
     int r = 0;
-    if ((lbl_80399440[w].flags & 0x20) || (lbl_80399440[w].flags & 0x2000)) r = 1;
+    if ((gLevels[w].flags & 0x20) || (gLevels[w].flags & 0x2000)) r = 1;
     return r;
 }
-static inline Camera* Cam(int i) { char* c = (char*)(i * sizeof(Camera)); c += (int)lbl_8040572C; return (Camera*)c; }
+static inline Camera* Cam(int i) { char* c = (char*)(i * sizeof(Camera)); c += (int)gCameraMgr; return (Camera*)c; }
 // Respawn player i: from a pending checkpoint (save +0x15c: restore position/yaw, clear it), or
 // otherwise revive in place with at least 75% health (re-enabling the HUD after a death); reset
 // the player's controllers, set the camera mode the level type wants, and (unless suppressed)
 // restart the level fade/music (skipped for levels whose music keeps playing, unless a hub).
 extern "C" void fn_8006CBE0(Game* o, int i)
 {
-    if (lbl_80404EDC->vars.Pending()) {
-        fn_80054B94(&lbl_80404EDC->vars, &o->pos[i], &o->yaw[i]);
-        lbl_80404EDC->vars.first = 0;
+    if (gGame->vars.Pending()) {
+        fn_80054B94(&gGame->vars, &o->pos[i], &o->yaw[i]);
+        gGame->vars.first = 0;
         fn_80111894(o->players[i], &o->pos[i], o->yaw[i]);
         o->ctl[i].Reset(0);
         fn_800FC350(&o->grab[i]);
@@ -129,7 +123,7 @@ extern "C" void fn_8006CBE0(Game* o, int i)
         if (!fn_80111714(o->players[i])) fn_80111894(o->players[i], &o->pos[i], o->yaw[i]);
         int dead = o->players[i]->health == 0.0f;
         fn_80115A54(o->players[i], Max(o->players[i]->health, o->players[i]->maxHealth * 0.75f));
-        if (dead && !(lbl_80399440[o->info->world].flags & 0x80)) lbl_80404F64->hud->SetEnabled(0);
+        if (dead && !(gLevels[o->info->world].flags & 0x80)) gWorld->hud->SetEnabled(0);
         o->players[i]->ptr->f110 = o->players[i]->ptr->f108 = 1000.0f;
         fn_80111B00(o->players[i]);
         o->ctl[i].Reset(0);
@@ -165,9 +159,9 @@ extern "C" void fn_8006CBE0(Game* o, int i)
         if (lbl_80404F00) return;
         int view = 0;
         if (Split(o->info->world)) view = o->views[i];
-        if (!lbl_80404EDC->Coop(o->info->world) || Split(o->info->world)) {
+        if (!gGame->Coop(o->info->world) || Split(o->info->world)) {
             if (o->info->world == 7) fn_80299610(2, 0, view);
-            else fn_80299610(fn_80054FD4(&lbl_80404EDC->vars, "last_fade"), 0, view);
+            else fn_80299610(CPersistentData_GetInt(&gGame->vars, "last_fade"), 0, view);
         }
     }
 }

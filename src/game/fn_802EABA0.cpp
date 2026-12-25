@@ -5,8 +5,8 @@ extern "C" {
 extern const F32 lbl_80406F88;
 float fn_8020CAB0(void);
 float fn_802EB94C(O*, Vec3f*, Vec3f*); // out a3=3
-float fn_8018D424(float);
-float fn_8018D25C(float);
+float sinf(float);
+float cosf(float);
 int fn_802EAE90(O*, Vec3f*, Vec3f*, Vec3f*, Vec3f*);
 }
 static inline float X(const Vec3f& v) { return v.x; }
@@ -24,7 +24,7 @@ extern "C" void fn_802EABA0(O* o, Vec3f* p, float t)
     float x = p->x;
     PORT_TEMP(Vec3f, q)(x, fn_802EB94C(o, p, &n) + o->f20, p->z);
     t *= lbl_80406F88;
-    Vec3f d(fn_8018D424(t), 0.0f, fn_8018D25C(t));
+    Vec3f d(sinf(t), 0.0f, cosf(t));
     PORT_TEMP(Vec3f, w)(Cross(n, d));
     PORT_TEMP(Vec3f, u)(Cross(w, n));
     fn_802EAE90(o, &q, &w, &n, &u);

@@ -1,14 +1,12 @@
 #include "port/types.h"
-// ppcdiff-sweep: poke=0x923000f4 PPC_RET=fn_802AB650=0 PPC_POKE=0x80404EDC=0x92300000,0x80404F64=0x92400000,0x924003e4=2,0x924003dc=0x92500000
-// ppcdiff-run: PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
-int fn_802AB650(void*, void*);
+extern GP(char) gWorld;
+extern GP(char) gGame;
+int ts_PopInt(void*, void*);
 }
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -84,7 +82,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     // *this = scale(k) * *this
     void PreScale(float k)
@@ -99,10 +97,10 @@ struct Globals { char pad[0x3dc]; GP(char) players[2]; U32 count; char* Get(unsi
 struct State { char p0[0xf4]; S32 form[2]; };
 
 // Script (player): rescale the player's model for its current animal form (+0xf4[i]).
-extern "C" void fn_8001FDC4(char* a, void* b) {
-    unsigned i = fn_802AB650(a, b);
-    char* p = ((Globals*)lbl_80404F64)->Get(i);
-    switch (((State*)lbl_80404EDC)->form[i]) {
+extern "C" void DinkyPhoenix__CheckAvatarForScaling(char* a, void* b) {
+    unsigned i = ts_PopInt(a, b);
+    char* p = ((Globals*)gWorld)->Get(i);
+    switch (((State*)gGame)->form[i]) {
     case 3: F(M4, F(char*, p, 0x80), 0x10).PreScale(0.8f); break;
     case 2: F(M4, F(char*, p, 0x80), 0x10).PreScale(1.2f); break;
     case 4: F(M4, F(char*, p, 0x80), 0x10).PreScale(1.1f); break;

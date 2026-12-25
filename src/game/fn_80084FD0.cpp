@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 #ifdef TAK2_HOST
 typedef __SIZE_TYPE__ SizeT;
@@ -86,10 +83,10 @@ struct Flags { U32 v; Flags() {} Flags(const Flags& o) : v(o.v) {}
 struct Ray;
 extern "C" {
 extern Id16 lbl_803C5CBC;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BC0, lbl_80405BFC, lbl_80405C00, lbl_80405C0C;
-float fn_8018D424(float);                      // sinf
-float fn_8018D25C(float);                      // cosf
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80368728[], lbl_80344E68[], lbl_80344E50[];
+extern Flags kLayerNone, kLayerAll, kLayer20000000, lbl_80405BC0, lbl_80405BFC, lbl_80405C00, lbl_80405C0C;
+float sinf(float);                      // sinf
+float cosf(float);                      // cosf
+extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80368728[], lbl_80344E68[], lbl_80344E50[];
 }
 struct StageEntity {
     Id16 id;
@@ -99,13 +96,13 @@ struct StageEntity {
     GP(void) f2c;
     GP(char) vt;
     StageEntity(const Id16& i) {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -122,7 +119,7 @@ struct Targets : Chunk {
     S32 count; S32 f1c; GP(GP(Obj)) ids;
 };
 struct QueryVt : StageEntity {
-    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+    QueryVt(const Id16& i) : StageEntity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -131,7 +128,7 @@ struct Query : QueryVt {
     S32 owns;
     Mark mark;
     Query(const Id16& i) : QueryVt(i) {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         targets = 0;
         owns = 0;
         f24 = 1;
@@ -196,8 +193,8 @@ static inline void Delete(Result* n)
 }
 struct Engine;
 extern "C" {
-extern GP(Engine) lbl_80405750;
-void fn_8021D378(Engine*, Result*, Pool*, Query*);
+extern GP(Engine) gCollision;
+void CCollisionMgr_Cast(Engine*, Result*, Pool*, Query*);
 }
 struct Engine {
     S32 f0;
@@ -207,7 +204,7 @@ struct Engine {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -238,11 +235,11 @@ struct Mat3 {
     void SetEuler(const Vec3f& ang)
     {
         float a0 = ang.x;
-        float s0 = fn_8018D424(a0), c0 = fn_8018D25C(a0);
+        float s0 = sinf(a0), c0 = cosf(a0);
         float a1 = ang.y;
-        float s1 = fn_8018D424(a1), c1 = fn_8018D25C(a1);
+        float s1 = sinf(a1), c1 = cosf(a1);
         float a2 = ang.z;
-        float s2 = fn_8018D424(a2), c2 = fn_8018D25C(a2);
+        float s2 = sinf(a2), c2 = cosf(a2);
         m[0] = c1 * c2;
         m[1] = s2;
         m[2] = -s1 * c2;
@@ -393,17 +390,17 @@ struct Owner {
 };
 struct Clock { char p0[0x1c]; F32 dt; };
 extern "C" {
-extern Clock lbl_803D525C;
+extern Clock gTime;
 int fn_80084CB0(Weapon*);
 Vec3f fn_80086178(Weapon*, Owner*, int, U8*);   // muzzle point, bone index to *a5; out a1=3 a5=1
 void fn_8023BCCC(Owner*, int, Mat3*);    // bone matrix (3x3); out a3=12
 void fn_8020CDD8(Mat3*);                 // orthonormalise
-void fn_80239DD0(Chain*, float);
-int fn_80289EA8(int, int);
+void BoneChainSet__SetTimeScale(Chain*, float);
+int WindMgr__CollectActive(int, int);
 void fn_80289F10(int, int);
 void fn_80239E6C(Chain*, Vec3f*, Vec3f*, int);   // bounds of the chain; out a2=3 a3=3
-void fn_80239E04(Chain*, void*);   // ign a2=0 a2=3 (word 0 = Collected::f0 is never written; word 3 = pointer to its buffer, stale stack while count (word 1, compared) is 0)
-void fn_80239CBC(Chain*);
+void BoneChainSet__SetUpdateMode(Chain*, void*);   // ign a2=0 a2=3 (word 0 = Collected::f0 is never written; word 3 = pointer to its buffer, stale stack while count (word 1, compared) is 0)
+void BoneChainSet__ResetAll(Chain*);
 int fn_802B0D6C(Anim*, int, int);
 }
 // Muzzle update of weapon w held by o: returns 0 while the model is hidden or when the hand bone is degenerate.
@@ -418,8 +415,8 @@ extern "C" int fn_80084FD0(Weapon* w, Owner* o, int part, Mat3* M, Mat3* M2, Vec
     PORT_TEMP0(U8, bone);
     if (bones) *start = fn_80086178(w, o, part, &bone);
     else *start = o->pos;
-    if (w->def->flags & 0x100) w->scale += w->scale * w->def->rate * lbl_803D525C.dt;
-    else w->scale += w->def->rate * lbl_803D525C.dt;
+    if (w->def->flags & 0x100) w->scale += w->scale * w->def->rate * gTime.dt;
+    else w->scale += w->def->rate * gTime.dt;
     if (!(w->def->flags & 0x80) && w->scale > 1.0f) w->scale = 1.0f;
     Mat3 E;
     E.SetIdentity();
@@ -443,18 +440,18 @@ extern "C" int fn_80084FD0(Weapon* w, Owner* o, int part, Mat3* M, Mat3* M2, Vec
         if (w->track) w->vel = w->chain->root->Vel(6);
         PORT_TEMP0(Vec3f, lo);
         PORT_TEMP0(Vec3f, hi);
-        fn_80239DD0(w->chain, lbl_803D525C.dt);
-        if (fn_80289EA8(0, 0x10)) fn_80289F10(0, 0);
+        BoneChainSet__SetTimeScale(w->chain, gTime.dt);
+        if (WindMgr__CollectActive(0, 0x10)) fn_80289F10(0, 0);
         fn_80239E6C(w->chain, &lo, &hi, 0);
         PORT_TEMP0(BoxQuery, q);
         q.shape.Set(lo, hi);
-        lbl_80405750->pool.Rewind();
+        gCollision->pool.Rewind();
         q.f1c = lbl_80405BC0 | lbl_80405BFC | lbl_80405C00 | lbl_80405C0C;
         PORT_TEMP0(Collected<50>, objs);
-        objs.Collect(lbl_80405750->Find(&q));
-        fn_80239E04(w->chain, &objs);
+        objs.Collect(gCollision->Find(&q));
+        BoneChainSet__SetUpdateMode(w->chain, &objs);
         if (w->reset) {
-            fn_80239CBC(w->chain);
+            BoneChainSet__ResetAll(w->chain);
             w->reset = 0;
         }
         q.Destroy(2);
@@ -469,15 +466,3 @@ extern "C" int fn_80084FD0(Weapon* w, Owner* o, int part, Mat3* M, Mat3* M2, Vec
     }
     return 1;
 }
-// ppcdiff-run: PPC_RET=fn_80084CB0=0 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,0x92600030=0x3f800000,a1+0x4c=0x3f000000,0x803D5278=0x3d4ccccd,0x92600040=0,a2+0x80=0x92700000,0x9270000c=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_80084CB0=0 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,0x92600030=0x3f800000,a1+0x4c=0x3f000000,0x803D5278=0x3d4ccccd,0x92600040=0,a2+0x80=0x92700000,0x9270000c=0,0x92600014=0x3f000000,0x92600018=0x3e800000,0x9260001c=0x3f800000
-// ppcdiff-run: PPC_RET=fn_80084CB0=0 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,0x92600030=0x3f800000,a1+0x4c=0x3f000000,0x803D5278=0x3d4ccccd,0x92600040=0x100,a2+0x80=0x92700000,0x9270000c=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_80084CB0=0 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,0x92600030=0x3f800000,a1+0x4c=0x3f000000,0x803D5278=0x3d4ccccd,0x92600040=0x100,a2+0x80=0x92700000,0x9270000c=0,0x92600014=0x3f000000,0x92600018=0x3e800000,0x9260001c=0x3f800000
-// ppcdiff-run: PPC_RET=fn_80084CB0=0 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,0x92600030=0x3f800000,a1+0x4c=0x3f000000,0x803D5278=0x3d4ccccd,0x92600040=0x80,a2+0x80=0x92700000,0x9270000c=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_80084CB0=0 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,0x92600030=0x3f800000,a1+0x4c=0x3f000000,0x803D5278=0x3d4ccccd,0x92600040=0x80,a2+0x80=0x92700000,0x9270000c=0,0x92600014=0x3f000000,0x92600018=0x3e800000,0x9260001c=0x3f800000
-// ppcdiff-run: PPC_RET=fn_80084CB0=0 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,0x92600030=0x3f800000,a1+0x4c=0x3f000000,0x803D5278=0x3d4ccccd,0x92600040=0x4000,a2+0x80=0x92700000,0x9270000c=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_80084CB0=0 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,0x92600030=0x3f800000,a1+0x4c=0x3f000000,0x803D5278=0x3d4ccccd,0x92600040=0x4000,a2+0x80=0x92700000,0x9270000c=0,0x92600014=0x3f000000,0x92600018=0x3e800000,0x9260001c=0x3f800000
-// ppcdiff-run: PPC_RET=fn_80084CB0=0 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,0x92600030=0x3f800000,a1+0x4c=0x3f000000,0x803D5278=0x3d4ccccd,0x92600040=0x4180,a2+0x80=0x92700000,0x9270000c=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_80084CB0=0 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,0x92600030=0x3f800000,a1+0x4c=0x3f000000,0x803D5278=0x3d4ccccd,0x92600040=0x4180,a2+0x80=0x92700000,0x9270000c=0,0x92600014=0x3f000000,0x92600018=0x3e800000,0x9260001c=0x3f800000
-// ppcdiff-run: PPC_RET=fn_80084CB0=0 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,0x92600030=0x3f800000,a1+0x4c=0x3f000000,0x803D5278=0x3d4ccccd,0x92600040=0,a2+0x80=0x92700000,0x9270000c=1 PPC_AFTER=fn_8023BCCC:a3+0=0;fn_8023BCCC:a3+0x10=0;fn_8023BCCC:a3+0x20=0
-// ppcdiff-run: PPC_RET=fn_80084CB0=1

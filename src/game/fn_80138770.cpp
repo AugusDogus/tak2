@@ -1,23 +1,3 @@
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e0=0x77,0x9200002c=0,0x924001b8=0xc PPC_RET=fn_802AFFB4=8
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e0=0x77,0x9200002c=0,0x924001b8=0xc,0x92106188=0,0x9210618c=0
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e0=0x77,0x9200002c=0,0x924001b8=3
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e0=0x77,0x9200002c=0x92500000 PPC_RET=fn_80083270=1
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e0=0x77,0x9200002c=0x92500000 PPC_RET=fn_80083270=0
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e0=0x77,0x9200002c=0,0x9230000a=0x3000000
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e0=0x77,0x9200002c=0,0x9230000a=0x2000000
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e0=0x77,0x92100210=3
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e4=0x77
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e4=0x77,0x92100210=5
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038ec=0x77,0x924001b8=0
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038ec=0x77,0x924001b8=1
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038ec=0x77,0x92100210=5
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x55,a1+0x2970=0,0x920038e0=0x55
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x55,a1+0x2970=0,0x920038e4=0x55
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=0,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e0=0x77
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=0,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e0=0x77,0x92106188=0,0x9210618c=0
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=0,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0,0x920038e4=0x77
-// ppcdiff-run: PPC_POKE=0x803D5298=1,0x80404F64=0x92000000,a1+0=0x92100000,0x92100210=0,0x92100080=0x92200000,0x922000f0=0x92300000,0x92105bf8=0x92400000,a1+0x2824=1,a1+0x282c=0x77,a1+0x296c=0x77,a1+0x2970=0x42c80000,0x920038e0=0x77
 #include "port/types.h"
 #include "math/vec.h"
 struct Player;
@@ -35,12 +15,12 @@ struct Comp {
     void Tick(float dt) { timer -= dt; }
 };
 extern "C" {
-extern Clock lbl_803D525C;
-extern Globals* lbl_80404F64;
+extern Clock gTime;
+extern Globals* gWorld;
 int fn_80083270(char* o, Vec3f* p);
 void fn_80115880(Player*, float);          // change the player's health by an amount
 int fn_80115E5C(Player*, const char*, float);    // play an animation on the player
-int fn_801187FC(Player*, int, int, int, int, int);   // hit reaction
+int CAvatar_StartAnimation(Player*, int, int, int, int, int);   // hit reaction
 void fn_80138A7C(Comp*);
 void fn_80138B2C(Comp*);
 void fn_8028741C(char*, int);            // effect on/off
@@ -54,20 +34,20 @@ int fn_802AFFB4(char*);
 // fn_80138B2C for the drain surface.
 extern "C" void fn_80138770(Comp* s)
 {
-    if (!lbl_803D525C.running) return;
+    if (!gTime.running) return;
     int prev = s->cur;
     if (s->onSurface) {
         if (s->surface != prev) {
             s->cur = s->surface;
             s->timer = 0.0f;
         }
-        s->Tick(lbl_803D525C.dt);
+        s->Tick(gTime.dt);
         if (!(s->timer > 0.0f)) {
-            if (s->cur == lbl_80404F64->fire) {
+            if (s->cur == gWorld->fire) {
                 if (s->player->life <= 2) {
-                    if (lbl_80404F64->level) {
+                    if (gWorld->level) {
                         PORT_TEMP(Vec3f, p)(s->player->pos);
-                        if (fn_80083270(lbl_80404F64->level, &p) == 1) goto out;
+                        if (fn_80083270(gWorld->level, &p) == 1) goto out;
                     }
                     if (s->player->model->skin->kind != 0x300 && s->player->model->skin->kind != 0x200) {
                         float div;
@@ -75,33 +55,33 @@ extern "C" void fn_80138770(Comp* s)
                             div = 20.0f;
                             if (fn_802AFFB4(s->player->model->anim) == 8) fn_80115E5C(s->player, "hit_grunt", 1.0f);
                         } else {
-                            fn_801187FC(s->player, 0x2300, 0, 1, 0, 1);
+                            CAvatar_StartAnimation(s->player, 0x2300, 0, 1, 0, 1);
                             div = 1.0f;
                         }
-                        fn_80115880(s->player, -1.0f / div * lbl_803D525C.dt);
+                        fn_80115880(s->player, -1.0f / div * gTime.dt);
                         if (s->player->burnA) fn_8028741C(s->player->burnA, 1);
                         if (s->player->burnB) fn_8028741C(s->player->burnB, 1);
                     }
                 }
-            } else if (s->cur == lbl_80404F64->tar) {
+            } else if (s->cur == gWorld->tar) {
                 if (s->player->life <= 2) {
-                    fn_80115880(s->player, lbl_803D525C.dt * -10.0f);
+                    fn_80115880(s->player, gTime.dt * -10.0f);
                     fn_80138A7C(s);
                     fn_80115E5C(s->player, "hit_grunt", 1.0f);
                 }
-            } else if (s->cur == lbl_80404F64->thorn) {
+            } else if (s->cur == gWorld->thorn) {
                 if (s->player->life <= 2 && !s->player->motion->Busy()) {
-                    fn_801187FC(s->player, 0x2300, 0, 1, 0, 1);
-                    fn_80115880(s->player, lbl_803D525C.dt * -0.33333334f);
+                    CAvatar_StartAnimation(s->player, 0x2300, 0, 1, 0, 1);
+                    fn_80115880(s->player, gTime.dt * -0.33333334f);
                 }
             } else s->timer = 3.39e38f;
         }
     } else s->cur = -1;
 out:
     if (s->cur != prev) {
-        if (prev == lbl_80404F64->fire) {
+        if (prev == gWorld->fire) {
             if (s->player->burnA) fn_8028741C(s->player->burnA, 0);
             if (s->player->burnB) fn_8028741C(s->player->burnB, 0);
-        } else if (prev == lbl_80404F64->tar) fn_80138B2C(s);
+        } else if (prev == gWorld->tar) fn_80138B2C(s);
     }
 }

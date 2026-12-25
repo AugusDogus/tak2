@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_VRET=1 PPC_FEWVALS=2
 // out a2=0
 #include "math/vec.h"
 #include "game/alloc.h"
@@ -95,9 +93,9 @@ struct Volume {
 };
 struct Part { char pad[0x10c]; GP(Part) next; };
 extern "C" {
-void fn_802305E0(Part*, TriArray*, Vec3f*, Vec3f*);
-void fn_80230664(Part*, TriArray*, Rect*);
-void fn_802378E0(Rect*, Box3*);
+void TerrainQuadtree__QueryLine(Part*, TriArray*, Vec3f*, Vec3f*);
+void TerrainQuadtree__QueryRect(Part*, TriArray*, Rect*);
+void Rect__SetFromAabbXZ(Rect*, Box3*);
 }
 inline void Volume::Flatten()
 {
@@ -107,7 +105,7 @@ inline void Volume::Flatten()
         rect.SetSegment(org, dir);
         break;
     case 2:
-        fn_802378E0(&rect, &box);
+        Rect__SetFromAabbXZ(&rect, &box);
         break;
     }
 }
@@ -122,10 +120,10 @@ struct Collector {
         if (!tris) return false;
         tris->Clear();
         if (v->kind == 1) {
-            for (; p; p = p->next) fn_802305E0(p, tris, &v->org, &v->dir);
+            for (; p; p = p->next) TerrainQuadtree__QueryLine(p, tris, &v->org, &v->dir);
         } else {
             v->Flatten();
-            for (; p; p = p->next) fn_80230664(p, tris, &v->rect);
+            for (; p; p = p->next) TerrainQuadtree__QueryRect(p, tris, &v->rect);
         }
         cursor = -1;
         return true;

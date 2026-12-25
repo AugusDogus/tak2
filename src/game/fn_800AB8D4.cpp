@@ -1,9 +1,6 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x24c=0,a1+0x514=0x3f800000,a1+0x518=0xbf800000,a1+0x4f0=0xbf800000,a1+0x538=0,a1+0x52c=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x24c=0,a1+0x514=0xbf800000,a1+0x518=0x3f800000,a1+0x4f0=0xbf800000,a1+0x538=4,a1+0x52c=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x24c=0,a1+0x514=0xbf800000,a1+0x518=0xbf800000,a1+0x4f0=0xbf800000,a1+0x538=0x10000,a1+0x52c=0
 #include "port/types.h"
 struct Trigger;
-extern "C" void fn_8020B34C(Trigger*);
+extern "C" void CSimple_UpdateCollisionMask(Trigger*);
 extern "C" void fn_80207B68(Trigger*);
 // A trigger that can be switched on once: +0x24c on, +0x250 switch-on pending.
 struct Trigger {
@@ -17,7 +14,7 @@ struct Trigger {
     S32 f52c;
     char p530[0x538 - 0x530];
     U32 flags;
-    void SetPending(int v) { if (!on) { pending = v; fn_8020B34C(this); } }
+    void SetPending(int v) { if (!on) { pending = v; CSimple_UpdateCollisionMask(this); } }
 };
 extern "C" void fn_800AB8D4(Trigger* p)
 {

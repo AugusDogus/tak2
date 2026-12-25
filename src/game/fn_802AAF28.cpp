@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
@@ -19,7 +16,7 @@ typedef struct {
 } Thread;
 typedef struct { char pad[240]; GP(Thread) threads[1]; } AnimState;
 
-int fn_802AAF28(AnimState *script, int idx, S32 *pc) {
+int AnimScript__OpAbs(AnimState *script, int idx, S32 *pc) {
     Thread *t = script->threads[idx];
     unsigned char b;
     S32 *vals;

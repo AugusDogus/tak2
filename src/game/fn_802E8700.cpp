@@ -6,9 +6,9 @@ struct N { char pad[0x168]; GP(X) x; char pad2[4]; GP(N) prev; GP(N) next; };
 struct L { GP(N) head; GP(N) tail; S32 a8; S32 count; };
 struct O { char pad[0x10]; L l; };
 extern "C" {
-void fn_8029B3C8(N*, int);
+void SceneMgr__DetachInstance(N*, int);
 int fn_801BDA3C(N*);
-int fn_801BAC74(void*);
+int MemFree(void*);
 }
 extern "C" void fn_802E8700(O* o, N* n) {
     L* l = &o->l;
@@ -20,7 +20,7 @@ extern "C" void fn_802E8700(O* o, N* n) {
     n->prev = (N*)z;
     n->next = (N*)z;
     l->count = l->count - 1;
-    fn_8029B3C8(n, 0);
+    SceneMgr__DetachInstance(n, 0);
     fn_801BDA3C(n);
     X* x = n->x;
     if (x) {
@@ -50,5 +50,5 @@ extern "C" void fn_802E8700(O* o, N* n) {
             delete x;
         }
     }
-    fn_801BAC74(n);
+    MemFree(n);
 }

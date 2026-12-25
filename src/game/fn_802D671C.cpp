@@ -7,7 +7,7 @@ struct O {
     VS7(f1)
     virtual int s10();
 };
-extern "C" void fn_802D671C(O* o)
+extern "C" void EzString__ShrinkToFit(O* o)
 {
     o->s2(o->s10());
 }

@@ -1,17 +1,16 @@
 #include "port/types.h"
-// ppcdiff: vfill=0 vstk=0
 #define F(T, p, off) PORT_F(T, p, off)
 extern "C" {
-void fn_802D2124(void*, int);            // sprite destructor
-void fn_802D6D6C(void*, int);            // text widget destructor
+void CMenuItem_dtor(void*, int);            // sprite destructor
+void CTextItem_dtor(void*, int);            // text widget destructor
 void fn_802D9C94(void* p, int a);        // list widget destructor
 }
 // Member layout, so that g++ itself generates the member destruction (the item array is destroyed element by
 // element through the vtable).
 struct WBase { char d[0x198]; virtual ~WBase(); };
 struct Item : WBase { char rest[0x540 - 0x19c]; };
-struct MSprite { char d[0x19c]; ~MSprite() { fn_802D2124(this, 2); } };
-struct MText { char d[0x1ec]; ~MText() { fn_802D6D6C(this, 2); } };
+struct MSprite { char d[0x19c]; ~MSprite() { CMenuItem_dtor(this, 2); } };
+struct MText { char d[0x1ec]; ~MText() { CTextItem_dtor(this, 2); } };
 struct MList { char d[0x2d70]; ~MList() { fn_802D9C94(this, 2); } };
 struct Grp { MSprite s; Item items[12]; };
 struct Screen {
@@ -53,5 +52,5 @@ struct Screen {
 extern "C" void fn_80181060(Screen* w, int flags)
 {
     w->~Screen();
-    fn_802D2124(w, flags);
+    CMenuItem_dtor(w, flags);
 }

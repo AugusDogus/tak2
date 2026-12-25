@@ -1,6 +1,6 @@
 #include "port/types.h"
 // Moves the entry after p (head of the group list when p is 0) in the doubly linked list (+0x10 prev, +0x14 next, +0xc group).
-extern "C" void fn_8023E690(char* o, char* p)
+extern "C" void ActorNode__InsertAfter(char* o, char* p)
 {
     char* pr = PORT_F(char*, o, 0x10);
     if (pr) PORT_F(S32, pr, 0x14) = PORT_F(S32, o, 0x14);

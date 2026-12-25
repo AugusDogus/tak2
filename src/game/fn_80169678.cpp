@@ -8,12 +8,12 @@ struct Obj {
 };
 struct A { GP(Obj) o; };
 extern "C" {
-int fn_801187FC(Obj* o, int a, int b, int c, int d, int e);
+int CAvatar_StartAnimation(Obj* o, int a, int b, int c, int d, int e);
 void fn_8010F108(Obj* o, int a);
 extern const F32 lbl_803655B0[];
 void fn_80169678(A* self) {
     self->o->v11(0);
-    fn_801187FC(self->o, 0x3700, 1, 1, 0, 1);
+    CAvatar_StartAnimation(self->o, 0x3700, 1, 1, 0, 1);
     *(F32*)((char*)self->o + 0x224) = lbl_803655B0[0];
     fn_8010F108(self->o, 1);
 }

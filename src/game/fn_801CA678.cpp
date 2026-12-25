@@ -2,7 +2,7 @@
 struct LNode { char pad[8]; GP(LNode) next; GP(LNode) prev; };
 struct LList { char pad[4]; GP(LNode) tail; };
 // Append n to the list's tail (n->next = 0, n->prev = old tail).
-extern "C" void fn_801CA678(LList* l, LNode* n)
+extern "C" void EventDispatcher__LinkListener(LList* l, LNode* n)
 {
     n->next = 0;
     n->prev = l->tail;

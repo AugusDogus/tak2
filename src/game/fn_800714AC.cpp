@@ -12,44 +12,44 @@ struct Layout {
     char pad70[0x98 - 0x70]; int a; int b;
 };
 extern "C" {
-extern Heap* lbl_804055C0;
-extern char* lbl_80404EDC;
-extern int lbl_803C64B8[];
+extern Heap* gGfx;
+extern char* gGame;
+extern int gRequestedLevel[];
 extern int lbl_803D6AD8[];
-extern Fade lbl_803D525C;
+extern Fade gTime;
 extern char lbl_8034F20C[];
 extern char lbl_80353C4C[];
 extern char lbl_80353C54[];
 extern char lbl_80353C5C[];
-void fn_8029955C(void);
+void LoadIdleCallback(void);
 void fn_800729BC(char*, char*, char*);
 void fn_80275C04(char*, int);
-char* fn_8021467C(char*, int);
-int fn_80054FD4(char*, char*);
-int fn_800552DC(char*, const char*);
+char* CameraList_Find(char*, int);
+int CPersistentData_GetInt(char*, char*);
+int PersistentData__TallyDataByNameImpl(char*, const char*);
 void fn_800711F0(char*, int);
-void fn_80071210(char*, Blk*);
+void SaveGame__CopySharedDataToRecords(char*, Blk*);
 void fn_80073B24(char*, int);
 }
 struct Globals { char pad0[0x3dc]; char* players[2]; unsigned count; char* Get(unsigned i) { return i < count ? players[i] : 0; } };
-extern "C" Gl* lbl_80404F64;
+extern "C" Gl* gWorld;
 #define L F(Layout*, o, 0x20)
 #define D F(char*, o, 0x18)
 // Fill the save record: global state, player data, world settings, fade state, the player's
 // position, the collectible kind, a timestamp block and the volumes (the three strings are referenced from a data table too, so extern).
 extern "C" void fn_800714AC(char* o)
 {
-    fn_8029955C();
-    lbl_80404F64->Save(D + L->off0, 1);
-    fn_8029955C();
+    LoadIdleCallback();
+    gWorld->Save(D + L->off0, 1);
+    LoadIdleCallback();
     L->magic = 0x68;
     fn_800729BC(o, D + L->off1, D + L->off2);
     fn_80275C04(D + L->off3, 1);
-    L->level = lbl_803C64B8[0];
+    L->level = gRequestedLevel[0];
     L->lang = lbl_803D6AD8[0];
-    fn_8029955C();
+    LoadIdleCallback();
     FadeRec* r = (FadeRec*)(D + L->off4);
-    Fade* f = &lbl_803D525C;
+    Fade* f = &gTime;
     r->i0 = f->i0;
     r->i1 = f->i1;
     r->i2 = f->i2;
@@ -67,31 +67,31 @@ extern "C" void fn_800714AC(char* o)
     r->f7 = f->f7;
     r->steps = f->steps;
     r->on = f->on;
-    fn_8029955C();
-    char* p = ((Globals*)lbl_80404F64)->Get(0);
-    char* q = fn_8021467C(F(char*, p, 0x5bc4) + 0x70, 10);
+    LoadIdleCallback();
+    char* p = ((Globals*)gWorld)->Get(0);
+    char* q = CameraList_Find(F(char*, p, 0x5bc4) + 0x70, 10);
     L->pos = F(V3i, q, 0x30);
-    int k = fn_80054FD4(lbl_80404EDC + 0x15c, lbl_8034F20C);
+    int k = CPersistentData_GetInt(gGame + 0x15c, lbl_8034F20C);
     L->coll = k;
     switch (k) {
     case 0:
-        fn_800711F0(o, fn_800552DC(lbl_80404EDC + 0x15c, lbl_80353C4C));
+        fn_800711F0(o, PersistentData__TallyDataByNameImpl(gGame + 0x15c, lbl_80353C4C));
         break;
     case 1:
-        fn_800711F0(o, fn_800552DC(lbl_80404EDC + 0x15c, lbl_80353C54));
+        fn_800711F0(o, PersistentData__TallyDataByNameImpl(gGame + 0x15c, lbl_80353C54));
         break;
     case 2:
-        fn_800711F0(o, fn_800552DC(lbl_80404EDC + 0x15c, lbl_80353C5C));
+        fn_800711F0(o, PersistentData__TallyDataByNameImpl(gGame + 0x15c, lbl_80353C5C));
         break;
     }
-    Blk t = lbl_804055C0->Stamp();
-    fn_80071210(o, &t);
-    char* s = lbl_80404EDC + 0x114;
+    Blk t = gGfx->Stamp();
+    SaveGame__CopySharedDataToRecords(o, &t);
+    char* s = gGame + 0x114;
     L->a = F(int, s, 0x30);
     L->b = F(int, s, 0x34);
     L->vol1 = F(float, s, 0x2c);
     L->vol0 = F(float, s, 0x28);
-    fn_8029955C();
-    fn_80073B24(o, lbl_803C64B8[0]);
-    fn_8029955C();
+    LoadIdleCallback();
+    fn_80073B24(o, gRequestedLevel[0]);
+    LoadIdleCallback();
 }

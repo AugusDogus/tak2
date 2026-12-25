@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" int fn_801CDE70(S32* r)
+extern "C" int Rand__Next(S32* r)
 {
     int s = *r * 0x343fd + 0x269ec3;
     *r = s;

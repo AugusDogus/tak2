@@ -128,23 +128,23 @@ struct Wd {
 };
 extern "C" {
 extern S32 lbl_80404E94;
-extern GP(char) lbl_80405788;              // sound system
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(char) gSound;              // sound system
+extern GP(char) gWorld;              // game globals
 extern const F32 lbl_8034D288[];
 extern const F32 lbl_8034D28C[];
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 int fn_802602B8(void*, float);
-void fn_80260484(void*);
+void StreamQueue__Kill(void*);
 }
 
 // Leave the memory card screen (unless a save is running): fade out, stop the cue, hide, and
 // close the level's menu in level type 7.
 extern "C" void fn_80044C60(Wd* w) {
     if (lbl_80404E94) return;
-    fn_802CDD90((char*)w + 0x17400, lbl_8034D288[0], 0);
-    fn_802602B8(lbl_80405788 + 0xcc, lbl_8034D28C[0]);
-    fn_80260484(lbl_80405788 + 0xcc);
+    BaseMenu_Transition((char*)w + 0x17400, lbl_8034D288[0], 0);
+    fn_802602B8(gSound + 0xcc, lbl_8034D28C[0]);
+    StreamQueue__Kill(gSound + 0xcc);
     w->Hide();
-    char* g = lbl_80404F64;
+    char* g = gWorld;
     if (F(int, F(char*, g, 0x3a0), 0x20) == 7) F(Wd*, g, 0x388c)->Close();
 }

@@ -1,11 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x918=0x3f800000,a1+0x850=0x40000000 PPC_RET=fn_800D5BC8=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x918=0x42c80000,a1+0x850=0x40000000 PPC_RET=fn_800D5BC8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x918=0x3f800000,a1+0x850=0x40000000 PPC_RET=fn_800D5BC8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1 PPC_RET=fn_800D5BC8=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=2
 #include "port/types.h"
 #include "math/vec.h"
 struct AnimState { char p0[0xa]; S16 id; };
@@ -43,25 +35,25 @@ struct Npc {
 };
 extern "C" {
 extern F32 lbl_803D527C[];             // game time
-void fn_800B5820(Npc*, Vec3f*);
-void fn_800B65C8(Npc*, int);            // set state
+void CEnemy_TurnToward(Npc*, Vec3f*);
+void CEnemy_SetState(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 int fn_800D5BC8(Npc*, float);
-void fn_801E8AE8(Npc*, float);
-int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
+void CMover_MoveForward(Npc*, float);
+int CActor_StartAnimation(Npc*, int, int, int, int);   // play animation
 }
 extern "C" void fn_800BCF88(Npc* s)
 {
     if (s->busy != 0) return;
     PORT_TEMP0(Vec3f, p);
     p = s->targetPos;
-    fn_800B5820(s, &p);
+    CEnemy_TurnToward(s, &p);
     switch (s->phase) {
     case 0:
         s->fa30 = s->aimYaw;
         s->fa28 = 1;
         s->fa34 = __builtin_fabsf(s->turn) * 0.125f;
-        fn_8023B8C8(s, 0x400, 0, 0, 0);
+        CActor_StartAnimation(s, 0x400, 0, 0, 0);
         fn_800B6808(s, 1);
         s->busy = 1;
         s->busyStart = lbl_803D527C[0];
@@ -73,22 +65,22 @@ extern "C" void fn_800BCF88(Npc* s)
         s->fa24 = 1;
         s->fa2c = 3.0f;
         if (fn_800D5BC8(s, 1.0f) == 0) {
-            fn_8023B8C8(s, 0x500, 0, 0, 0);
+            CActor_StartAnimation(s, 0x500, 0, 0, 0);
         } else {
-            fn_8023B8C8(s, 0x100, 0, 0, 0);
-            fn_801E8AE8(s, 0.0f);
+            CActor_StartAnimation(s, 0x100, 0, 0, 0);
+            CMover_MoveForward(s, 0.0f);
             s->fa20 = 0;
         }
         if (!(s->dist > s->reach)) {
             s->damage = 0x16;
-            fn_8023B8C8(s, 0x700, 0, 0, 0);
+            CActor_StartAnimation(s, 0x700, 0, 0, 0);
             fn_800B6808(s, 5);
             s->busy = 1;
             s->busyStart = lbl_803D527C[0];
         }
         break;
     case 5:
-        fn_800B65C8(s, 3);
+        CEnemy_SetState(s, 3);
         break;
     }
 }

@@ -8,13 +8,13 @@ struct S { GP(Pl) pl; char p4[0x130]; U32 flags; };
 struct Vel : Vec3f { void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
 struct Task { GP(Ob) ob; F32 x, y, z;
  };
-extern "C" void fn_801B74A0(float, float, const Vec3f&, Vec3f*);
+extern "C" void MathUtil__OffsetPointXZByAngle(float, float, const Vec3f&, Vec3f*);
 extern "C" GP(Task)* fn_801BBF5C(void (*)(void), int, int, int, int, int, int);
-extern "C" void fn_801420D4(S* p) {
+extern "C" void MoveSheepFromTarget(S* p) {
     p->flags = (p->flags & ~1) | 0x10;
     Vec3f o;
     Vel v; v.Zero();
-    fn_801B74A0(p->pl->yaw * lbl_80406F8C, 0.5f, v, &o);
+    MathUtil__OffsetPointXZByAngle(p->pl->yaw * lbl_80406F8C, 0.5f, v, &o);
     p->pl->held->f534 = -20.0f;
     p->pl->held->f4f4 = 0;
     GP(Task)* r = fn_801BBF5C(fn_80142464, 0, 0x1b000004, 1, 0x1000, 0xc0, 0);

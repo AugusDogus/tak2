@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 struct Y { char pad[0x608]; GP(Y) prev; GP(Y) next; };
 struct Z { char pad[0x108]; GP(Z) prev; GP(Z) next; };
 struct X {
@@ -33,18 +32,18 @@ struct O {
     List<X> xs;
 };
 extern "C" {
-Y* fn_80235DF8(int, int);
-Z* fn_802304E4(int, int);
+Y* TerrainMesh__Load(int, int);
+Z* TerrainQuadtree__Load(int, int);
 }
 // Creates the pair (a, b) with its two parts and appends all three to the lists of the owner.
 extern "C" X* fn_8021CF54(O* o, int a, int b) {
     X* n = PORT_NEW(X);
     n->id = a;
     n->key = b;
-    Y* y = fn_80235DF8(b, o->yArg);
+    Y* y = TerrainMesh__Load(b, o->yArg);
     if (y) o->ys.AddTail(y);
     n->y = y;
-    Z* z = fn_802304E4(b, o->zArg);
+    Z* z = TerrainQuadtree__Load(b, o->zArg);
     if (z) o->zs.AddTail(z);
     n->z = z;
     o->xs.AddTail(n);

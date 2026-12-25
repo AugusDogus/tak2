@@ -21,7 +21,7 @@ struct Set {
     GP(Listener) at[32];
 };
 // Deliver (mask, a, b) to one listener, or when none is given to every listener of the set covered by mask.
-extern "C" void fn_801CA6EC(Set* set, int mask, int a, int b, Listener* only)
+extern "C" void CEventDispatcher_Send(Set* set, int mask, int a, int b, Listener* only)
 {
     if (only) {
         only->Handle(mask, a, b);

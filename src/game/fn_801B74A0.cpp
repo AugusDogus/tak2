@@ -7,13 +7,13 @@ typedef struct {
     F32 z;
 } Point;
 extern const F32 lbl_80406F88;
-float fn_8018D424(float angle);
-float fn_8018D25C(float angle);
+float sinf(float angle);
+float cosf(float angle);
 }
-extern "C" void fn_801B74A0(float angle, float distance, Point *src, Point *dst) {
+extern "C" void MathUtil__OffsetPointXZByAngle(float angle, float distance, Point *src, Point *dst) {
     float rad = angle * lbl_80406F88;
-    float s = fn_8018D424(rad);
-    float c = fn_8018D25C(rad);
+    float s = sinf(rad);
+    float c = cosf(rad);
     dst->x = src->x + distance * s;
     dst->z = src->z + distance * c;
 }

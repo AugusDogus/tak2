@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" float lbl_80406F88;
-extern "C" float fn_8018D25C(float);
-extern "C" float fn_8018D424(float);
+extern "C" float cosf(float);
+extern "C" float sinf(float);
 struct Mtx44 {
     F32 m[16];
     void SetIdentity() {
@@ -14,7 +14,7 @@ struct Mtx44 {
 extern "C" void fn_802F562C(Mtx44* o, float fov, float aspect, float n, float f) {
     o->SetIdentity();
     float half = fov * lbl_80406F88 * 0.5f;
-    float t = fn_8018D25C(half) / fn_8018D424(half);
+    float t = cosf(half) / sinf(half);
     o->m[0] = t / aspect;
     o->m[5] = t;
     o->m[10] = (n + f) / (n - f);

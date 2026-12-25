@@ -1,6 +1,6 @@
 #include "port/types.h"
 // Advances the sequence number of the owner (+0) when it equals the cached one; clears the cache.
-extern "C" void fn_80237AF8(char* o)
+extern "C" void CollideStack__ReleaseMarker(char* o)
 {
     char* q = PORT_F(char*, o, 0);
     if (q) {

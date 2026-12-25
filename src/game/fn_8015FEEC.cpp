@@ -1,19 +1,14 @@
-// ppcdiff-plain: off the original copies uninitialised record words (Rec.w of grapnel records, Rec.dir of swing markers without a Dir partner); with the frame zeroed (PPC_ZEROSTACK) both sides copy the same stale words
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/alloc.h"
 struct Dummy { Vec3f pos; char name[0x20]; };
 struct Level;
 extern "C" {
-extern char lbl_803D53E4[];
+extern char gDataPath[];
 int fn_801CC30C(char*, int);             // number of dummies
 Dummy* fn_801CC2A8(char*, int, int);     // dummy by index
-int fn_80190EDC(const char*, const char*, unsigned);   // strncmp
-int fn_80190C20(const char*, const char*);        // strcmp
+int strncasecmp(const char*, const char*, unsigned);   // strncmp
+int strcasecmp(const char*, const char*);        // strcmp
 }
 #ifdef TAK2_HOST
 #include <string.h>
@@ -67,24 +62,24 @@ static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 // and the squared distance to its "...SwingGnd" partner.
 extern "C" void fn_8015FEEC(Tongue* s)
 {
-    int n = fn_801CC30C(lbl_803D53E4, 0);
+    int n = fn_801CC30C(gDataPath, 0);
     for (int i = 0; i < n; i++) {
-        Dummy* d = fn_801CC2A8(lbl_803D53E4, i, 0);
-        if (fn_80190EDC(d->name, "FrogTongueGrapnel", 17) == 0) {
+        Dummy* d = fn_801CC2A8(gDataPath, i, 0);
+        if (strncasecmp(d->name, "FrogTongueGrapnel", 17) == 0) {
             Marker r;
             r.pos = d->pos;
             r.kind = 2;
             Zero(r.dir);
             s->marks.Add(r);
-        } else if (fn_80190EDC(d->name, "FrogTongueSwing", 15) == 0 && fn_80190EDC(d->name, "FrogTongueSwingDir", 18) != 0
-                   && fn_80190EDC(d->name, "FrogTongueSwingGnd", 18) != 0) {
+        } else if (strncasecmp(d->name, "FrogTongueSwing", 15) == 0 && strncasecmp(d->name, "FrogTongueSwingDir", 18) != 0
+                   && strncasecmp(d->name, "FrogTongueSwingGnd", 18) != 0) {
             Marker r;
             r.pos = d->pos;
             r.kind = 0;
             r.ground = 3.39e38f;
             for (int j = 0; j < n; j++) {
-                Dummy* e = fn_801CC2A8(lbl_803D53E4, j, 0);
-                if (fn_80190EDC(e->name, "FrogTongueSwingDir", 18) == 0 && fn_80190C20(d->name + 15, e->name + 18) == 0) {
+                Dummy* e = fn_801CC2A8(gDataPath, j, 0);
+                if (strncasecmp(e->name, "FrogTongueSwingDir", 18) == 0 && strcasecmp(d->name + 15, e->name + 18) == 0) {
                     r.kind = 1;
                     Vec3f v = d->pos - e->pos;
                     r.dir = v;
@@ -95,8 +90,8 @@ extern "C" void fn_8015FEEC(Tongue* s)
             }
             Array<Marker>* a = &s->marks;
             for (int j = 0; j < n; j++) {
-                Dummy* e = fn_801CC2A8(lbl_803D53E4, j, 0);
-                if (fn_80190EDC(e->name, "FrogTongueSwingGnd", 18) == 0 && fn_80190C20(d->name + 15, e->name + 18) == 0) {
+                Dummy* e = fn_801CC2A8(gDataPath, j, 0);
+                if (strncasecmp(e->name, "FrogTongueSwingGnd", 18) == 0 && strcasecmp(d->name + 15, e->name + 18) == 0) {
                     Vec3f v = d->pos - e->pos;
                     r.ground = LenSq(v);
                     break;

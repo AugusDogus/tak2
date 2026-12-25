@@ -5,20 +5,20 @@ struct Rec;
 struct Sprite { char pad[0x10]; GP(TexSet) tex; GP(Rec) set; U32 idx; S32 w, h; };
 extern "C" {
 extern char lbl_80384FE0[];              // "1000"
-TexSet* fn_80274F60(int, const char*, Rec*, int);   // find entry
+TexSet* dblFindSection(int, const char*, Rec*, int);   // find entry
 unsigned short fn_802B7F44(TexSet*, int);    // texture id of entry
-int fn_802BF53C(unsigned short, int);    // texture flag set
-int fn_802BFB58(unsigned short);         // width
-int fn_802BFBEC(unsigned short);         // height
+int TexBind__TestFlags(unsigned short, int);    // texture flag set
+int TexBind__GetWidth(unsigned short);         // width
+int TexBind__GetHeight(unsigned short);         // height
 }
 // Sprite texture: image idx of the set (0x12345678 = none, 64x64); size from the image (swapped
 // when rotated) or from the frame rectangles.
-extern "C" void fn_802D2DE0(Sprite* s, Rec* set, unsigned idx)
+extern "C" void Sphere__SetTexture(Sprite* s, Rec* set, unsigned idx)
 {
     if (set) {
         if (s->set != set) {
-            s->tex = fn_80274F60(0x82, lbl_80384FE0, set, 0);
-            if (!s->tex) s->tex = fn_80274F60(0x86, lbl_80384FE0, set, 0);
+            s->tex = dblFindSection(0x82, lbl_80384FE0, set, 0);
+            if (!s->tex) s->tex = dblFindSection(0x86, lbl_80384FE0, set, 0);
         }
     }
     if (!set) {
@@ -43,12 +43,12 @@ extern "C" void fn_802D2DE0(Sprite* s, Rec* set, unsigned idx)
     }
     if (!t->nFrames) {
         unsigned short id = fn_802B7F44(t, idx);
-        if (fn_802BF53C(id, 8)) {
-            s->w = fn_802BFBEC(id);
-            s->h = fn_802BFB58(id);
+        if (TexBind__TestFlags(id, 8)) {
+            s->w = TexBind__GetHeight(id);
+            s->h = TexBind__GetWidth(id);
         } else {
-            s->w = fn_802BFB58(id);
-            s->h = fn_802BFBEC(id);
+            s->w = TexBind__GetWidth(id);
+            s->h = TexBind__GetHeight(id);
         }
         return;
     }

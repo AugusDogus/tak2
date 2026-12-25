@@ -34,7 +34,7 @@ struct W { char d[0x2c];
 };
 struct O { char pad[0x10]; unsigned char b10; char pad1[0xb]; GP(O) lnk; S32 i20; };
 extern "C" { extern GP(O) lbl_80405920; extern F32 lbl_80384FAC[]; }
-extern "C" void fn_802C728C(W* w, int flag)
+extern "C" void UiAnimator__Start(W* w, int flag)
 {
     O* o = (O*)w;
     if (o->i20) {

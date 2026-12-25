@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_80115564(int, int);
+void ShowSnowboard(int, int);
 }
-extern "C" void fn_80182D6C(int a, int b, int c) { fn_80115564(c, b); }
+extern "C" void ScriptThunk_ShowSnowboard(int a, int b, int c) { ShowSnowboard(c, b); }

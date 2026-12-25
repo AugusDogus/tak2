@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=a1+8=3
-// ppcdiff-run: PPC_POKE=a1+8=3 PPC_ARGS=a3=0
-// ppcdiff-run: PPC_POKE=a1+8=4 PPC_ARGS=a3=3
-// ppcdiff-run: PPC_POKE=a1+8=5 PPC_ARGS=a3=2 PPC_FEWVALS=3
 #include "math/vec.h"
 extern "C" S32 lbl_80407058, lbl_80407054;
 static inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }

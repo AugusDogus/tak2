@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 struct N { char a[8]; GP(N) next; };
 struct L { char a[4]; GP(N) head; };
-extern "C" N* fn_802CC69C(L* l, int k)
+extern "C" N* EzNode__GetChildAt(L* l, int k)
 {
     N* n = l->head;
     int c = k;

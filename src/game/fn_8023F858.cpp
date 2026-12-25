@@ -1,12 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_802AD408=1,fn_80240344=1 PPC_POKE=a1+0xc=0x91400000,0x91400034=0x91401000,0x914010d8=0x91402000,a1+8=4,a1+0=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_802AD408=1,fn_80240344=1 PPC_POKE=a1+0xc=0x91400000,0x91400034=0x91401000,0x914010d8=0x91402000,a1+8=4,a1+0=0
-// ppcdiff-run: PPC_CMPVALS=1 PPC_RET=fn_802AD408=1,fn_80240344=1 PPC_POKE=a1+0xc=0x91400000,0x91400034=0x91401000,0x914010d8=0x91402000,a1+8=4,a1+0=0
-// ppcdiff-run: PPC_RANDDATA=1 PPC_RET=fn_802AD408=1,fn_80240344=1 PPC_POKE=a1+0xc=0x91400000,0x91400034=0x91401000,0x914010d8=0x91402000,a1+8=4,a1+0=0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_802AD408=1,fn_80240344=1 PPC_POKE=a1+0xc=0x91400000,0x91400034=0x91401000,0x914010d8=0x91402000,a1+8=4,a1+0=0x91410000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_802AD408=1,fn_80240344=1 PPC_POKE=a1+0xc=0x91400000,0x91400034=0x91401000,0x914010d8=0x91402000,a1+8=4,a1+0=0x91410000
-// ppcdiff-run: PPC_CMPVALS=1 PPC_RET=fn_802AD408=1,fn_80240344=1 PPC_POKE=a1+0xc=0x91400000,0x91400034=0x91401000,0x914010d8=0x91402000,a1+8=4,a1+0=0x91410000
-// ppcdiff-run: PPC_RANDDATA=1 PPC_RET=fn_802AD408=1,fn_80240344=1 PPC_POKE=a1+0xc=0x91400000,0x91400034=0x91401000,0x914010d8=0x91402000,a1+8=4,a1+0=0x91410000
 #include "math/vec.h"
 struct M33 {
     F32 m[9];
@@ -42,7 +34,7 @@ struct M33 {
     }
 };
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -111,7 +103,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     M4 operator*(const M4& b) const
     {
@@ -194,16 +186,16 @@ struct Chain {
     F32 scale;            // 0x18
 };
 extern "C" {
-int fn_802AD408(Node*);
+int Bone__IsRenderable(Node*);
 int fn_80240344(Chain* o, F32* scale, M4* S, M33* N, M4* Q);  // out a2=1 a3=16 a4=9 a5=16
 void fn_80240DCC(Chain* o, int k, M33* N, M33* L);  // in a3=9 out a4=9
-int fn_802AD814(Node*, M4*);
+int Bone__SetTransformMatrix(Node*, M4*);
 void fn_802AEC24(Node*, M4*);
 }
 // Poses the scene nodes of the chain from the simulated link positions, then does the same for the next chain.
 extern "C" void fn_8023F858(Chain* o)
 {
-    if (!fn_802AD408(o->links[1].node)) return;
+    if (!Bone__IsRenderable(o->links[1].node)) return;
     PORT_TEMP0(M33, N);
     PORT_TEMP0(M4, S);
     PORT_TEMP0(M4, Q);
@@ -214,7 +206,7 @@ extern "C" void fn_8023F858(Chain* o)
     A.Set(L * o->scale);
     A.SetPos(o->links[0].pos * Q);
     A = o->links[1].node->bone->bind.InverseMul(A * S);
-    fn_802AD814(o->links[1].node, &A);
+    Bone__SetTransformMatrix(o->links[1].node, &A);
     o->scale *= 0.03125f * (float)o->links[1].node->scale;
     float inv = 1.0f / o->scale;
     for (int i = 2; i < o->count; i++) {

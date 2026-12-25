@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 struct P { S32 a; S32 b; };
 struct O { P p[27]; S32 vd8; };
-extern "C" void fn_802C1438(O* o)
+extern "C" void VertexDescList__Clear(O* o)
 {
     int i = 27;
     int ff = 0xff;

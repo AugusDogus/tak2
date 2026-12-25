@@ -3,8 +3,8 @@
 struct V3 { F32 x, y, z; V3 operator=(const V3& o) { float a = o.x, b = o.y, c = o.z; x = a; y = b; z = c; return *this; } };
 struct V2 { F32 x, y; V2() {} V2(float ax, float ay) { x = ax; y = ay; } };
 extern "C" {
-extern GP(char) lbl_80405780;
-int fn_801CE3A8(char*, int, int);
+extern GP(char) gSurfaces;
+int CSurfaceTable_FindType(char*, int, int);
 }
 // Initialise from the definition record (copies its parameters; resolves the effect name).
 extern "C" void fn_80080664(char* o, char* d)
@@ -16,7 +16,7 @@ extern "C" void fn_80080664(char* o, char* d)
     F(V3, o, 0x64) = F(V3, d, 0x18);
     F(float, o, 0xe0) = F(float, d, 0x98);
     F(float, o, 0x70) = F(float, d, 0x40);
-    F(int, o, 0x74) = fn_801CE3A8(lbl_80405780, F(int, d, 0x44), -1);
+    F(int, o, 0x74) = CSurfaceTable_FindType(gSurfaces, F(int, d, 0x44), -1);
     F(float, o, 0x78) = F(float, d, 0x48);
     F(float, o, 0x7c) = F(float, d, 0x4c);
     F(float, o, 0x80) = F(float, d, 0x50);

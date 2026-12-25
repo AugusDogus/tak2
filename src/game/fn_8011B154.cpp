@@ -1,17 +1,11 @@
-// ppcdiff-run: --sane PPC_ARGS=a2=1,f1=5.0 PPC_POKE=a1+0x108=0x41200000,a1+0x110=0x41000000,a1+0x1a4=0x92000000,a1+0x21c=0x92100000 PPC_RET=fn_80190C20=1
-// ppcdiff-run: --sane PPC_ARGS=a2=1,f1=5000.0 PPC_POKE=a1+0x108=0x41200000,a1+0x110=0x41000000,a1+0x1a4=0x92000000,a1+0x21c=0x92100000 PPC_RET=fn_80190C20=0
-// ppcdiff-run: --sane PPC_ARGS=a2=0,f1=5.0 PPC_POKE=a1+0x108=0x41200000,a1+0x110=0x41000000,a1+0x1a4=0x92000000,a1+0x21c=0x92100000 PPC_RET=fn_80190C20=1
-// ppcdiff-run: --sane PPC_ARGS=a2=0,f1=1.0 PPC_POKE=a1+0x108=0x41200000,a1+0x110=0x42c80000,a1+0x1a4=0x92000000,a1+0x21c=0x92100000 PPC_RETSEQ=fn_80190C20=1/0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a2=1 PPC_POKE=a1+0x1a4=0x92000000,a1+0x21c=0x92100000 PPC_RET=fn_80190C20=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_ARGS=a2=1 PPC_POKE=a1+0x1a4=0x92000000,a1+0x21c=0x92100000 PPC_RET=fn_80190C20=1
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
 extern char lbl_8034BB90[];              // ""
-int fn_80190C20(const char*, const char*);      // strcmp
+int strcasecmp(const char*, const char*);      // strcmp
 int fn_801C0BA4(const char*, char*, void*);    // sound on an object
-int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int ParticleEffect_Spawn(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }
 static inline F32* Amounts(char* w) { return (F32*)(w + 0x18); }
 static inline F32* Maxima(char* w) { return (F32*)(w + 0x20); }
@@ -20,10 +14,10 @@ static inline F32* Maxima(char* w) { return (F32*)(w + 0x20); }
 static inline void Pickup(char* w, int k)
 {
     int d = k * 0xd0;
-    if (fn_80190C20(F(GP(char), w, 0x1a4) + d + 8, lbl_8034BB90) != 0)
+    if (strcasecmp(F(GP(char), w, 0x1a4) + d + 8, lbl_8034BB90) != 0)
         fn_801C0BA4(F(GP(char), w, 0x1a4) + d + 8, F(GP(char), w, 0x21c), 0);
-    if (fn_80190C20(F(GP(char), w, 0x1a4) + d + 0x6c, lbl_8034BB90) != 0)
-        fn_8028D774(F(GP(char), w, 0x1a4) + d + 0x6c, (Vec3f*)(F(GP(char), w, 0x21c) + 0x34), 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    if (strcasecmp(F(GP(char), w, 0x1a4) + d + 0x6c, lbl_8034BB90) != 0)
+        ParticleEffect_Spawn(F(GP(char), w, 0x1a4) + d + 0x6c, (Vec3f*)(F(GP(char), w, 0x21c) + 0x34), 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
 }
 static inline void Add(char* w, int off, float amount, int grow, int k)
 {

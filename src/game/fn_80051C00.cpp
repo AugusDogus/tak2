@@ -4,7 +4,7 @@ extern "C" {
 extern GP(Page) lbl_80404EB8;
 extern GP(void) lbl_80404EBC;
 extern GP(Page) lbl_803C66E8[];
-int fn_8029F9D8(void*);                // free icon
+int EffectHandle__Release(void*);                // free icon
 }
 #define SAFE_DELETE(p) if (p) { delete (p); (p) = 0; }
 
@@ -14,7 +14,7 @@ extern "C" void fn_80051C00(void) {
     for (int i = 0; i < 7; i++) SAFE_DELETE(lbl_803C66E8[i]);
     lbl_80404EB8 = 0;
     if (lbl_80404EBC) {
-        fn_8029F9D8(lbl_80404EBC);
+        EffectHandle__Release(lbl_80404EBC);
         lbl_80404EBC = 0;
     }
 }

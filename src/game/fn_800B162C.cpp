@@ -9,7 +9,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 #endif
 extern "C" {
 extern char lbl_803671C0[], lbl_803671A0[], lbl_803670D0[], lbl_80367268[];   // vtables of the swarm class and its bases
-int fn_801E4310(void*);                   // base constructor
+int CMover__ctor(void*);                   // base constructor
 }
 struct Mote {               // one particle: effect handle, position, the point it is tied to, velocity
     GP(char) fx;
@@ -42,7 +42,7 @@ struct Base {
     char p1b0[0x4ac - 0x1b0];
     GP(char) vt4ac;
     char p4b0[0x5cc - 0x4b0];
-    Base() { fn_801E4310(this); vt190 = lbl_803671C0; vt1ac = lbl_803671A0; vt4ac = lbl_803670D0; vt30 = lbl_80367268; }
+    Base() { CMover__ctor(this); vt190 = lbl_803671C0; vt1ac = lbl_803671A0; vt4ac = lbl_803670D0; vt30 = lbl_80367268; }
 };
 // The particle swarm: room for 8 particles, at most 35 of them within 2 units.
 struct Swarm : Base {

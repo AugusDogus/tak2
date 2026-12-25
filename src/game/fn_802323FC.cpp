@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Pool {

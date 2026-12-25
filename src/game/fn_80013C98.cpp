@@ -2,8 +2,8 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
 void fn_80093A50(void* self, Vec3f* target, int mode, float time);  // move to
 }
 struct Rot {                             // object +0x40 rotation matrix
@@ -26,11 +26,11 @@ static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) {
 
 // Script (steps, width, time): move the caller to a point 50 units ahead along its flattened
 // facing, shifted sideways by steps * width.
-extern "C" void fn_80013C98(char* a, void* b) {
+extern "C" void Fighter__FireWeaponSpread(char* a, void* b) {
     char* self = F(char*, a, 0xc8);
-    int n = fn_802AB650(a, b);
-    float w = fn_802AB6B8(a, b);
-    float t = fn_802AB6B8(a, b);
+    int n = ts_PopInt(a, b);
+    float w = ts_PopFloat(a, b);
+    float t = ts_PopFloat(a, b);
     Vec3f up(0.0f, 1.0f, 0.0f);
     Vec3f pos = F(Vec3f, self, 0x34);
     Vec3f fwd = ((Rot*)(self + 0x40))->Fwd();

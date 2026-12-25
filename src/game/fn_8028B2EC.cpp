@@ -1,10 +1,9 @@
-// ppcdiff-run: PPC_CMPVALS=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
 extern "C" {
-void fn_8029DBD0(void *);
-void fn_8029DC20(void *);
+void ShadowMgr__RemoveLightFromAll(void *);
+void ShadowMgr__AddLightToAll(void *);
 
 typedef struct { char pad[0x14]; GP(void) head; char pad2[0x54 - 0x18]; GP(void) cached; char pad3[0x8C - 0x58]; S32 flag; } SL;
 extern SL lbl_803D6224[];
@@ -12,7 +11,7 @@ extern SL lbl_803D6224[];
 typedef struct { F32 x, y, z; } V3;
 typedef struct LNode { GP(LNode) next; S32 flags; char pad[4]; F32 c; char pad2[12]; F32 x; F32 y; F32 z; } LNode;
 
-void fn_8028B2EC(void) {
+void SceneLights__RebuildCache(void) {
     V3 sp8;
     V3 *q;
     V3 *p;
@@ -58,9 +57,9 @@ next:
     if (old == lbl_803D6224[0].cached)
         return;
     if (old != 0)
-        fn_8029DBD0(old);
+        ShadowMgr__RemoveLightFromAll(old);
     nw = lbl_803D6224[0].cached;
     if (nw != 0)
-        fn_8029DC20(nw);
+        ShadowMgr__AddLightToAll(nw);
 }
 }

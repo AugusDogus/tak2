@@ -1,9 +1,9 @@
 extern "C" {
 extern char lbl_80385E90[];
 int fn_802CD674(void*);
-int fn_802D6D08(void*);
+int CTextItem_ctor(void*);
 int fn_802C8158(void*);
-void fn_802D2230(void*, void*);
+void CMenuItem_AddChild(void*, void*);
 }
 extern "C" char* fn_802D04E0(char* o)
 {
@@ -12,9 +12,9 @@ extern "C" char* fn_802D04E0(char* o)
     char* b = o + 0x5e6c;
     char* c = o + 0x1a0;
     *(char**)(o + 0x198) = lbl_80385E90;
-    fn_802D6D08(a);
+    CTextItem_ctor(a);
     fn_802C8158(b);
-    fn_802D2230(c, a);
-    fn_802D2230(c, b);
+    CMenuItem_AddChild(c, a);
+    CMenuItem_AddChild(c, b);
     return o;
 }

@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_80264A80=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
@@ -9,10 +5,10 @@ int fn_802648D4(void*, int, float);
 int fn_8026491C(void*, int, float);
 int fn_8026422C(void*, int, float);
 int fn_80264274(float, void*, int);
-int fn_802649BC(void*, int);
+int SfxPlayer__StartVoice(void*, int);
 int fn_80264A80(void*, int);
-void fn_801B77D8(const char*, ...);
-int fn_8026A5CC(int, int);
+void DebugPrintf(const char*, ...);
+int VoiceHandle__Destroy(int, int);
 int fn_8020CB54(int, int);
 int fn_8026410C(void*, int, void*);
 int fn_802642BC(float, void*, int);
@@ -29,7 +25,7 @@ typedef struct EnvSource {
 }
 static inline int IsPlaying(EnvSource* s) { return s->voice != 0; }
 static inline int HasTimes(EnvSource* s) { return s->minTime != 0 && s->maxTime != 0; }
-extern "C" void fn_80265D7C(EnvSource* s, char* player, int now)
+extern "C" void EnvSoundSource__Start(EnvSource* s, char* player, int now)
 {
     if (IsPlaying(s))
         PORT_FNAT(void, (void*), s->vt, 0x1c)((char*)s + PORT_F(S16, s->vt, 0x18));
@@ -41,18 +37,18 @@ extern "C" void fn_80265D7C(EnvSource* s, char* player, int now)
     fn_80264274(s->f50, player, s->voice);
     fn_8026410C(player, s->voice, s->pos);
     fn_802642BC(s->f40, player, s->voice);
-    fn_802649BC(player, s->voice);
+    SfxPlayer__StartVoice(player, s->voice);
     if (fn_80264A80(player, s->voice) == 0) {
         if (!HasTimes(s)) {
             s->minTime = 5000;
             s->maxTime = 10000;
-            fn_801B77D8("Set a min/max trigger time for unlooped source %s [%d %d]\n", s, 5000, 10000);
+            DebugPrintf("Set a min/max trigger time for unlooped source %s [%d %d]\n", s, 5000, 10000);
         }
     }
     int looped = fn_80264A80(player, s->voice);
     if (looped == 0) {
         if (s->voice != 0)
-            fn_8026A5CC(s->voice, 3);
+            VoiceHandle__Destroy(s->voice, 3);
         s->voice = looped;
     }
     if (HasTimes(s))

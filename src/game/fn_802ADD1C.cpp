@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct Vec3 {
     F32 x, y, z;
     Vec3() {}
@@ -83,7 +83,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     // *this = scale(v) * *this
     void PreScale(const Vec3& v)
@@ -127,14 +127,14 @@ struct Quat {
 struct Track { char pad[0x94]; Vec3 pivot; char pada0[0xca - 0xa0]; U8 euler, b0, b1, b2, t0, t1; };
 struct Bone { char pad[0xd0]; GP(char) skel; char pad2[4]; GP(Track) info; };
 extern "C" {
-char* fn_802AD9D8(char* skel, int idx);
+char* Skeleton__GetBoneById(char* skel, int idx);
 void* fn_802AD9C0(char* o);
 void fn_8020F814(void* anim, void* v);
 void fn_8020F138(Quat* q);
 void fn_8020FC30(Quat* a, void* b, float t, Quat* out);
 void fn_8020F41C(Quat* a, Quat* b, Quat* out);
 void fn_8020FA64(Quat* q, M4* m);
-int fn_802AD814(Bone* o, M4* m);
+int Bone__SetTransformMatrix(Bone* o, M4* m);
 }
 extern "C" void fn_802ADD1C(Bone* o)
 {
@@ -144,7 +144,7 @@ extern "C" void fn_802ADD1C(Bone* o)
     Quat q;
     PORT_TEMP0(M4, T);
     PORT_TEMP0(M4, M);
-    fn_8020F814(fn_802AD9C0(fn_802AD9D8(o->skel, b->t0)), v);
+    fn_8020F814(fn_802AD9C0(Skeleton__GetBoneById(o->skel, b->t0)), v);
     if (b->euler) {
         float fx = (float)(int)b->b0, fy = (float)(int)b->b1, fz = (float)(int)b->b2;
         float x = v[0] * 0.01f, y = v[1] * 0.01f, z = v[2] * 0.01f;
@@ -158,7 +158,7 @@ extern "C" void fn_802ADD1C(Bone* o)
         if (b->b1 && b->t1) {
             Quat p = q;
             Quat r;
-            fn_8020F814(fn_802AD9C0(fn_802AD9D8(o->skel, b->t1)), v);
+            fn_8020F814(fn_802AD9C0(Skeleton__GetBoneById(o->skel, b->t1)), v);
             fn_8020F138(&tmp);
             fn_8020FC30(&tmp, v, (float)(int)b->b1 * 0.01f, &r);
             fn_8020F41C(&p, &r, &q);
@@ -173,5 +173,5 @@ extern "C" void fn_802ADD1C(Bone* o)
     T.SetTranslate(c.x, c.y, c.z);
     M.Mul(M, T);
     M.PreTranslate(-c);
-    fn_802AD814(o, &M);
+    Bone__SetTransformMatrix(o, &M);
 }

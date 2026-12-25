@@ -2,8 +2,8 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 float fn_80206BD8(void*);
-void fn_802AB5A4(void*, void*, float);
+void ts_PushFloat(void*, void*, float);
 }
 
 // Script: returns fn_80206BD8 of the caller.
-extern "C" void fn_80011CF4(char* a, void* b) { fn_802AB5A4(a, b, fn_80206BD8(F(void*, a, 0xc8))); }
+extern "C" void Simple__GetAlpha(char* a, void* b) { ts_PushFloat(a, b, fn_80206BD8(F(void*, a, 0xc8))); }

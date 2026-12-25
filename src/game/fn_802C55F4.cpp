@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-void fn_802C55F4(void *arg0, void *arg1) {
+void SpatialGrid__AddToCellList(void *arg0, void *arg1) {
     int i;
 
     for (i = 0; i < PORT_F(S32, arg0, 4); i++) {

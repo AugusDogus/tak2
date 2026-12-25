@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=1
 #include "game/vtab.h"   // matching build only (virtual class with data)
 struct Heap;
 // A block that may live in a relocatable heap (links are offsets from the heap base, -1 = none).

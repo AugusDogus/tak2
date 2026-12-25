@@ -7,7 +7,7 @@ struct O {
     VS3(c)
     virtual void s14(float x, float y);
 };
-extern "C" void fn_802C6E10(O* o, float a, float b, float c)
+extern "C" void UiAnimator__SetHoldRange(O* o, float a, float b, float c)
 {
     o->s14(a, b);
     o->s10(a, c);

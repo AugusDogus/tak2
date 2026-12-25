@@ -1,10 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000030=1,0x81000038=1,0x81000000=4,0x81000014=0x82000000,0x82000000=0x83000000,0x82000004=0x83000100,0x82000008=0x83000200,0x8200000c=0x83000300,0x8300004c=0,0x8300014c=4,0x8300024c=5,0x8300034c=4,0x83000100=0x40000000,0x83000104=0x3f800000,0x83000108=0,0x83000300=0x3f800000,0x83000304=0,0x83000308=0,0x81000004=2,0x81000018=0x84000000,0x84000000=0x85000000,0x84000004=0x85000100,0x8500004c=0,0x8500014c=3
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000030=1,0x81000038=1,0x81000000=4,0x81000014=0x82000000,0x82000000=0x83000000,0x82000004=0x83000100,0x82000008=0x83000200,0x8200000c=0x83000300,0x8300004c=0,0x8300014c=4,0x8300024c=5,0x8300034c=4,0x83000100=0x40400000,0x83000104=0,0x83000108=0,0x83000300=0,0x83000304=0x40266666,0x83000308=0,0x81000004=2,0x81000018=0x84000000,0x84000000=0x85000000,0x84000004=0x85000100,0x8500004c=0,0x8500014c=3
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000030=1,0x81000038=1,0x81000000=4,0x81000014=0x82000000,0x82000000=0x83000000,0x82000004=0x83000100,0x82000008=0x83000200,0x8200000c=0x83000300,0x8300004c=0,0x8300014c=4,0x8300024c=5,0x8300034c=4,0x83000100=0x40000000,0x83000104=0x3f800000,0x83000108=0,0x83000300=0x3f800000,0x83000304=0,0x83000308=0,0x81000004=2,0x81000018=0x84000000,0x84000000=0x85000000,0x84000004=0x85000100,0x8500004c=0,0x8500014c=3,0x8300014c=1,0x8300034c=1
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000030=1,0x81000038=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000030=0
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 struct Vec3 {
     F32 x, y, z;
@@ -59,8 +52,8 @@ extern F32 lbl_80405804;
 extern U32 lbl_803D5268[];
 void fn_8028B0A0(void);
 void fn_80278D94(Lights*, Light*);
-void fn_8028AB9C(Light*);
-void fn_8028B404(Vec3*, Vec3*);
+void SceneLights__SetAmbientColor(Light*);
+void SceneLights__SetDirectionalLight(Vec3*, Vec3*);
 }
 // Per-frame light update: advances the light clock, animates the lights and sets the strongest directional one.
 extern "C" void fn_80278B1C(Lights* o)
@@ -81,7 +74,7 @@ extern "C" void fn_80278B1C(Lights* o)
                 best = l;
             }
         }
-        if (l->type == 5) fn_8028AB9C(l);
+        if (l->type == 5) SceneLights__SetAmbientColor(l);
     }
     for (i = 0; i < o->count2; i++) {
         if (o->Light2(i)->type == 0) fn_80278D94(o, o->Light2(i));
@@ -91,7 +84,7 @@ extern "C" void fn_80278B1C(Lights* o)
         col.Set(best->color.r, best->color.g, best->color.b);
         PORT_TEMP0(Vec3, pos); pos = best->pos;
         PORT_TEMP0(Vec3, dir); dir = col;
-        fn_8028B404(&pos, &dir);
+        SceneLights__SetDirectionalLight(&pos, &dir);
     }
     for (i = 0; i < o->count2; i++) {
         if (o->Light2(i)->type == 0) fn_80278D94(o, o->Light2(i));

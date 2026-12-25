@@ -3,8 +3,8 @@
 // Pointer array inlines (data +0, count +4, capacity +8, growth +0xc, clear-new-slots flag +0x10), as expanded by g++ 2.95 in the
 // scene code: ArrAdd appends (growing with memcpy/memset), Wrap normalises a ring index. Needs the F() field macro and port/types.h.
 extern "C" {
-void* fn_801BB95C(int);     // new[]
-void fn_801BB9E0(void*);    // delete
+void* Heap_NewArray(int);     // new[]
+void Heap_Delete(void*);    // delete
 #ifndef TAK2_HOST   // the host build takes them from <string.h> (gm.h)
 void* memcpy(void*, const void*, ...);
 void* memmove(void*, const void*, unsigned);
@@ -17,11 +17,11 @@ static inline bool ArrAdd(char* a, char* v) {
     if (n == F(int, a, 8)) {
         int oldb = n * 4;
         int newb = (n + F(int, a, 0xc)) * 4;
-        char* nd = (char*)fn_801BB95C(newb);
+        char* nd = (char*)Heap_NewArray(newb);
         if (nd == 0) return false;
         if (F(char*, a, 0) != 0) {
             memcpy(nd, F(char*, a, 0), oldb);
-            if (F(char*, a, 0) != 0) fn_801BB9E0(F(char*, a, 0));
+            if (F(char*, a, 0) != 0) Heap_Delete(F(char*, a, 0));
         }
         int cap = F(int, a, 8) + F(int, a, 0xc);
         int clr = F(int, a, 0x10);

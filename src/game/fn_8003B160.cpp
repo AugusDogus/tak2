@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
 struct LightMgr {
@@ -60,8 +56,8 @@ static inline int ModeId(CamMode* m) {
 }
 struct Globals { char pad[0x3dc]; GP(char) players[2]; U32 count; };
 extern "C" {
-extern GP(char) lbl_80404F64;              // game globals
-extern GP(Cam) lbl_8040572C;              // spawn point table (0xe0-byte entries)
+extern GP(char) gWorld;              // game globals
+extern GP(Cam) gCameraMgr;              // spawn point table (0xe0-byte entries)
 extern LightMgr lbl_803D617C;
 extern char lbl_8034BB90[];             // ""
 extern char lbl_8034BD74[];             // "cutscene.cut"
@@ -72,26 +68,26 @@ extern F32 lbl_8034BD9C[];      // 0.0
 extern const F32 lbl_8034BDA0[];      // 2.8
 extern GP(void) lbl_80404E74;
 extern S32 lbl_80405684;
-extern Clock lbl_803D525C;
+extern Clock gTime;
 int fn_801B914C(void*, int, int, int, S32*);  // file loaded?
-int fn_801B91B0(void*, int);           // release file request
+int FileHandle__Close(void*, int);           // release file request
 void fn_80273A2C(void);
 void fn_802739E4(int);
-void* fn_80273BEC(const char*, void*, void*, int, int, int);   // load resource group
+void* Database__LoadFromMemory(const char*, void*, void*, int, int, int);   // load resource group
 void fn_80273A54(void);
-void* fn_8021467C(void*, int);
+void* CameraList_Find(void*, int);
 Vec3f* fn_80217598(void*);
-char* fn_8029AC10(int);                 // camera
+char* SceneMgr__FindSceneByType(int);                 // camera
 int fn_8013D230(void*);                 // state id
-int fn_80274F60(int, const char*, void*, S32*);
+int dblFindSection(int, const char*, void*, S32*);
 void fn_8003AAE8(void);                 // collect curve libraries
 void fn_802752B8(int);
 int fn_8003B6A0(Cutscene*);
 void fn_8003B564(Cutscene*, int);
-int fn_8029989C(int);
+int Fade__IsFadingOut(int);
 int fn_80299838(int);
 void fn_8003C25C(Cutscene*);
-int fn_80190C20(const char*, const char*);   // strcmp
+int strcasecmp(const char*, const char*);   // strcmp
 }
 static inline char* PlayerOf(char* g, unsigned i) {
     Globals* G = (Globals*)g;
@@ -108,24 +104,24 @@ extern "C" int fn_8003B160(Cutscene* p) {
     int size;
     if (!fn_801B914C(p->file, 0, 0, 0, &size)) return 0;
     p->flags &= ~0x400;
-    fn_801B91B0(p->file, 0);
+    FileHandle__Close(p->file, 0);
     p->file = 0;
     fn_80273A2C();
     fn_802739E4(4);
-    p->group = fn_80273BEC(lbl_8034BD74, p->data, p->size, 0, 0, 0);
+    p->group = Database__LoadFromMemory(lbl_8034BD74, p->data, p->size, 0, 0, 0);
     fn_80273A54();
     if (!p->group) goto fail;
     p->data = 0;
     p->movie = lbl_8034BB90[0];
     if (lbl_803D617C.AmbientOn()) p->flags |= 0x200;
     if (!(p->flags & 0x21000)) {
-        p->oldMode = ModeId(lbl_8040572C[p->camera].mode);
-        p->oldPos = *fn_80217598(fn_8021467C(lbl_8040572C[p->camera].Modes(), 4));
-        p->oldF14 = F(F32, fn_8029AC10(0), 0x14);
-        p->oldF18 = F(F32, fn_8029AC10(0), 0x18);
+        p->oldMode = ModeId(gCameraMgr[p->camera].mode);
+        p->oldPos = *fn_80217598(CameraList_Find(gCameraMgr[p->camera].Modes(), 4));
+        p->oldF14 = F(F32, SceneMgr__FindSceneByType(0), 0x14);
+        p->oldF18 = F(F32, SceneMgr__FindSceneByType(0), 0x18);
     }
     {
-        char* g = lbl_80404F64;
+        char* g = gWorld;
         p->flags &= ~0x20000;
         p->playerPos = F(Vec3f, PlayerOf(g, 0), 0x34);
         p->playerYaw = F(F32, PlayerOf(g, 0), 0x36c);
@@ -155,9 +151,9 @@ extern "C" int fn_8003B160(Cutscene* p) {
     }
     {
         int unused;
-        p->script = fn_80274F60(0x403, lbl_8034BD84, p->group, &unused);
+        p->script = dblFindSection(0x403, lbl_8034BD84, p->group, &unused);
     }
-    if (fn_80274F60(0x100, lbl_8034BD84, p->group, 0)) lbl_80404E74 = p->group;
+    if (dblFindSection(0x100, lbl_8034BD84, p->group, 0)) lbl_80404E74 = p->group;
     fn_8003AAE8();
     if (p->flags & 0x2000) {
         fn_802752B8(1);
@@ -170,13 +166,13 @@ extern "C" int fn_8003B160(Cutscene* p) {
     }
     fn_802752B8(0);
     lbl_80405684 = 0;
-    lbl_803D525C.limit = 100000;
-    if (fn_8029989C(0) || fn_80299838(0)) p->flags |= 1;
-    if ((p->flags & 1) && !fn_8029989C(0) && !fn_80299838(0)) {
+    gTime.limit = 100000;
+    if (Fade__IsFadingOut(0) || fn_80299838(0)) p->flags |= 1;
+    if ((p->flags & 1) && !Fade__IsFadingOut(0) && !fn_80299838(0)) {
         fn_8003C25C(p);
         p->flags |= 4;
     }
     p->time = p->start;
-    if (!fn_80190C20(p->name, lbl_8034BD8C)) p->time = lbl_8034BDA0[0];
+    if (!strcasecmp(p->name, lbl_8034BD8C)) p->time = lbl_8034BDA0[0];
     return 1;
 }

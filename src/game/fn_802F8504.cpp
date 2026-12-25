@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 extern "C" {
 void* memset(void*, int, unsigned);
 void fn_802EA61C(void*, int);  // destructor of the member at +0xc
@@ -53,14 +51,14 @@ template <class T> struct RingRef {
 struct Mesh { char pad[0x18]; virtual ~Mesh(); };
 struct VertBuf;
 extern "C" {
-void fn_802C0BD8(VertBuf*, int);  // deleting destructor
+void SwooshStreak__DestroyResource(VertBuf*, int);  // deleting destructor
 extern S32 lbl_804060F8;
 extern RingRef<Ripple> lbl_803E749C[], lbl_803E74A4[], lbl_803E748C[], lbl_803E7494[];
 extern GP(Mesh) lbl_804060E0;
 extern GP(VertBuf) lbl_804060E4;
 extern GP(F32) lbl_804060F0;
 }
-static inline void Destroy(VertBuf* p) { if (p) fn_802C0BD8(p, 3); }
+static inline void Destroy(VertBuf* p) { if (p) SwooshStreak__DestroyResource(p, 3); }
 extern "C" void fn_802F8504() {
     if (!lbl_804060F8) return;
     lbl_804060F8 = 0;

@@ -1,1 +1,1 @@
-extern "C" void fn_8001BE10(void) {}
+extern "C" void Game__EndDemo(void) {}

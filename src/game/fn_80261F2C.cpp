@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" { extern char lbl_803A8A04[]; }
 // Loads the five-float record selected by +0x37c into +0x4c8 and clears the byte at +0x4c4.
-extern "C" void fn_80261F2C(char* o)
+extern "C" void SoundDriver__LoadReverbPreset(char* o)
 {
     int i = PORT_F(S32, o, 0x37c);
     PORT_F(char, o, 0x4c4) = 0;

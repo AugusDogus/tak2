@@ -15,7 +15,7 @@ struct Ov {
     virtual void s52(S32* p);
 };
 struct O : Ov { S32 v14; char a[0x74]; GP(S32) v8c; GP(S32) v90; S32 v94; };
-extern "C" void fn_802C9F10(O* o)
+extern "C" void BaseMenu__Activate(O* o)
 {
     o->v14 = o->v14 + 1;
     o->s33();

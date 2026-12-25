@@ -3,7 +3,7 @@
 
 extern "C" {
 typedef struct { char pad[0x18]; S32 limit; S32 count; GP(S32) table; } SurfacePairMap;
-int fn_80256D58(SurfacePairMap *self, int a, int b) {
+int SurfacePairMap__GetCompactPairIndex(SurfacePairMap *self, int a, int b) {
     int t;
     if (a > b) {
         t = a;

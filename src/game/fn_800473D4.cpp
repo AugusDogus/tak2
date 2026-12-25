@@ -125,48 +125,48 @@ struct Card {
     virtual int Check(int);         // vtable +0x10
 };
 extern "C" {
-extern GP(Card) lbl_804055C0;
-extern GP(char) lbl_80404EDC;              // HUD
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(Card) gGfx;
+extern GP(char) gGame;              // HUD
+extern GP(char) gWorld;              // game globals
 struct CardState { char pad[0x28]; S32 saved; };
 extern CardState lbl_803C64B4;
 struct Timer { S32 a, b, c; U32 ms; };
-extern Timer lbl_803D525C;              // frame timer
+extern Timer gTime;              // frame timer
 extern char lbl_8034D1C4[];
 void fn_801BC144(int);                  // yield
 int fn_80071C78(void*);                 // load the save
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 void fn_80070A64(void*);
 char* fn_802D84AC(void*);
-const char* fn_802D6284(const char*, ...);   // format into a static buffer
-void fn_802CED68(void*, const char*);   // dialog text
+const char* CMenuItem_Printf(const char*, ...);   // format into a static buffer
+void BaseMenu_SetMessage(void*, const char*);   // dialog text
 }
 
 // Memory card action "load game": wait up to 1.5 s for the card, load, show "Loading Successful!" for 1 s.
 extern "C" void fn_800473D4(Wd* w) {
     float t = 1.5f;
     w->Status("Loading Game", lbl_8034D1C4);
-    int r = lbl_804055C0->Check(0);
+    int r = gGfx->Check(0);
     while (t > 0.0f && !r) {
         fn_801BC144(0);
-        t -= (float)lbl_803D525C.ms * 0.001f;
-        r = lbl_804055C0->Check(0);
+        t -= (float)gTime.ms * 0.001f;
+        r = gGfx->Check(0);
     }
     lbl_803C64B4.saved = 0;
-    r = fn_80071C78(F(void*, lbl_80404EDC, 0x54a4));
-    if (!r && !(r = lbl_804055C0->Check(0))) {
+    r = fn_80071C78(F(void*, gGame, 0x54a4));
+    if (!r && !(r = gGfx->Check(0))) {
         lbl_803C64B4.saved = 1;
-        fn_802CDD90((char*)w + 0x19c, 0.0f, 0);
+        BaseMenu_Transition((char*)w + 0x19c, 0.0f, 0);
         w->Status("Loading Game", "Loading Successful!");
         t = 1.0f;
         while (t > 0.0f) {
             fn_801BC144(0);
-            t -= (float)lbl_803D525C.ms * 0.001f;
+            t -= (float)gTime.ms * 0.001f;
         }
-        fn_802CDD90((char*)w + 0x19c, 0.0f, 0);
-        fn_80070A64(lbl_80404F64);
+        BaseMenu_Transition((char*)w + 0x19c, 0.0f, 0);
+        fn_80070A64(gWorld);
         return;
     }
     w->Fail(r);
-    fn_802CED68((char*)w + 0xc8f4, fn_802D6284("%s  : %s", "Load Failed", fn_802D84AC((char*)w + 0x12574)));
+    BaseMenu_SetMessage((char*)w + 0xc8f4, CMenuItem_Printf("%s  : %s", "Load Failed", fn_802D84AC((char*)w + 0x12574)));
 }

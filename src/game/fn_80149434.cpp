@@ -1,16 +1,16 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-extern S32 lbl_80405BBC;
+extern S32 kLayerNone;
 struct Mode { S32 v; };
-extern Mode lbl_80405BEC;
+extern Mode kLayerAll;
 extern F32 lbl_803D5278[];
 extern F32 lbl_80406F68;       // pi
 extern F32 lbl_80406F6C;       // 2 pi
-void fn_801B77D8(const char*, ...);
-float fn_8018C24C(float, float);
+void DebugPrintf(const char*, ...);
+float atan2f(float, float);
 struct Pl;
-int fn_801187FC(Pl*, int, int, int, int, int);
+int CAvatar_StartAnimation(Pl*, int, int, int, int, int);
 }
 static inline float Yaw(const Vec3f& v) {
     float x = v.x, z = v.z;
@@ -19,7 +19,7 @@ static inline float Yaw(const Vec3f& v) {
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float WrapPi(float a) {
     if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
@@ -62,25 +62,25 @@ struct S { GP(Pl) pl; char p4[0xf4]; S32 state; char pfc[0x20]; GP(Target) targe
 
 // Move an object (+0) toward its target's position (+0x11c object, +0x24c): ease the target's
 // speed (+0x258) toward 2, step the velocity (+0x64) and either snap onto the target (when the step
-// would overshoot) and fire fn_801187FC, or advance and turn the heading (+0x36c) toward travel.
-extern "C" void fn_80149434(S* p, int arg) {
+// would overshoot) and fire CAvatar_StartAnimation, or advance and turn the heading (+0x36c) toward travel.
+extern "C" void StumbleToTarget_80149434(S* p, int arg) {
     float dt = lbl_803D5278[0];
-    p->pl->mode = lbl_80405BBC;
+    p->pl->mode = kLayerNone;
     Vec3f d = p->pl->To(p->target->pos);
     Vec3f dn = d;
     dn.Normalize();
     Vec3f step = dn * p->target->speed * dt;
-    if (step.y < 0.0f) fn_801B77D8("speed.y %f \n", step.y);
+    if (step.y < 0.0f) DebugPrintf("speed.y %f \n", step.y);
     float k = dt * 3.0f;
     p->target->Ease(2.0f, k);
     *(Vec3f*)&p->pl->vel = step;
     if (LenSq(p->pl->vel) > LenSq(d)) {
         p->pl->pos = p->target->pos;
-        p->pl->mode = lbl_80405BEC.v;
+        p->pl->mode = kLayerAll.v;
         p->state = 0;
         p->pl->vel.Zero();
         p->pl->push.Zero();
-        fn_801187FC(p->pl, 0x100, 1, 1, arg, 1);
+        CAvatar_StartAnimation(p->pl, 0x100, 1, 1, arg, 1);
     } else {
         p->pl->pos += p->pl->vel;
         float to = Yaw(dn) + lbl_80406F68;

@@ -1,8 +1,8 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-void fn_8029DBD0(void *light);
-void fn_8029DC20(void *light);
+void ShadowMgr__RemoveLightFromAll(void *light);
+void ShadowMgr__AddLightToAll(void *light);
 extern S32 lbl_803D6280[];
 typedef struct { S32 f0; S32 f4; S32 f8; } InArgs;
 typedef struct {
@@ -18,7 +18,7 @@ typedef struct {
 } LightD;
 }
 // Sets the target pose (position a, direction b) and switches the current pointer to the pose block.
-extern "C" void fn_8028B404(void *a0, F32 *dir) {
+extern "C" void SceneLights__SetDirectionalLight(void *a0, F32 *dir) {
     InArgs *a = (InArgs*)a0;
     S32 *base = lbl_803D6280;
     LightD *L = (LightD*)((char*)base - 92);
@@ -39,10 +39,10 @@ extern "C" void fn_8028B404(void *a0, F32 *dir) {
     if (old == newL)
         return;
     if (old != 0)
-        fn_8029DBD0(old);
+        ShadowMgr__RemoveLightFromAll(old);
     {
         void *new2 = L->light;
         if (new2 != 0)
-            fn_8029DC20(new2);
+            ShadowMgr__AddLightToAll(new2);
     }
 }

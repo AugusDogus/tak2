@@ -111,8 +111,8 @@ struct Spr {
 extern "C" {
 void fn_802D24E4(void*, int, int, int, int, int);
 void fn_802D3130(void*, float, float);
-void fn_802D309C(void*, float, float);
-void fn_802D3004(void*, float, float);
+void CMenuItem_SetSize(void*, float, float);
+void CMenuItem_SetPos(void*, float, float);
 void fn_802D2190(void*, void*);
 void fn_802D31F4(void*, int);
 }
@@ -122,8 +122,8 @@ extern "C" void fn_800602C0(Spr* s, int id)
     char* icon = (char*)s + 0x6c0;
     fn_802D24E4(icon, s->Tex(), id, 0, 1, 1);
     fn_802D3130(icon, 40.0f, 40.0f);
-    fn_802D309C(icon, 0.5f, 0.5f);
-    fn_802D3004(icon, 60.0f, 202.0f);
+    CMenuItem_SetSize(icon, 0.5f, 0.5f);
+    CMenuItem_SetPos(icon, 60.0f, 202.0f);
     fn_802D2190(icon, (char*)s + 0x388);
     fn_802D31F4(icon, 0);
 }

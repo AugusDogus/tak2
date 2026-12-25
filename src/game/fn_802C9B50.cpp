@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
@@ -11,7 +10,7 @@ void fn_802C7780(int, Pair *, int);
 void fn_802C7844(int);
 extern GP(char) lbl_80405928;
 
-void fn_802C9B50(char *arg0) {
+void BaseMenu__Execute(char *arg0) {
     Pair args;
     int recv;
     int carg;

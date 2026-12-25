@@ -1,9 +1,9 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-float fn_802AB6B8(void*, void*);
-char* fn_802AB650(void*, void*);
-void fn_802AB5A4(void*, void*, float);
+float ts_PopFloat(void*, void*);
+char* ts_PopInt(void*, void*);
+void ts_PushFloat(void*, void*, float);
 }
 struct Path {
     char pad[0x14];
@@ -12,13 +12,13 @@ struct Path {
 };
 
 // Script (t, path): point of path at t.
-extern "C" void fn_8001335C(char* a, void* b) {
-    float t = fn_802AB6B8(a, b);
-    Path* p = (Path*)fn_802AB650(a, b);
+extern "C" void GetPathPointFromDistance(char* a, void* b) {
+    float t = ts_PopFloat(a, b);
+    Path* p = (Path*)ts_PopInt(a, b);
     Vec3f v = p->Point(t);
     Vec3f* pv = &v;
     float x = pv->x, y = pv->y, z = pv->z;
-    fn_802AB5A4(a, b, x);
-    fn_802AB5A4(a, b, y);
-    fn_802AB5A4(a, b, z);
+    ts_PushFloat(a, b, x);
+    ts_PushFloat(a, b, y);
+    ts_PushFloat(a, b, z);
 }

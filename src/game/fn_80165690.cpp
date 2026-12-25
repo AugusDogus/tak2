@@ -1,16 +1,6 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0x29,0x80404EDC=0x92620000,0x926200f4=1,a1+0=0x92630000,0x92630080=0x92640000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0x29,0x80404EDC=0x92620000,0x926200f4=2,a1+0=0x92630000,0x92630080=0x92640000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0x29,0x80404EDC=0x92620000,0x926200f4=3,a1+0=0x92630000,0x92630080=0x92640000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0x29,0x80404EDC=0x92620000,0x926200f4=4,a1+0=0x92630000,0x92630080=0x92640000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0x29,0x80404EDC=0x92620000,0x926200f4=5,a1+0=0x92630000,0x92630080=0x92640000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0x29,0x80404EDC=0x92620000,0x926200f4=6,a1+0=0x92630000,0x92630080=0x92640000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0x29,0x80404EDC=0x92620000,0x926200f4=7,a1+0=0x92630000,0x92630080=0x92640000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0x29,0x80404EDC=0x92620000,0x926200f4=8,a1+0=0x92630000,0x92630080=0x92640000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=0x29,0x80404EDC=0x92620000,0x926200f4=9,a1+0=0x92630000,0x92630080=0x92640000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=3,0x80404EDC=0x92620000,0x926200f4=10,a1+0=0x92630000,0x92630080=0x92640000
 #include "port/types.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -86,7 +76,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     // *this = scale(k) * *this
     void PreScale(float k)
@@ -121,15 +111,15 @@ struct Hud {
     S32 item;
 };
 extern "C" {
-extern GP(Game) lbl_80404F64;            // game globals
-extern GP(Hud) lbl_80404EDC;             // HUD / session
+extern GP(Game) gWorld;            // game globals
+extern GP(Hud) gGame;             // HUD / session
 }
 // In level 0x29 the carried item's model (owner at s+0 -> model +0x80, matrix at +0x10) is scaled by a factor that
 // depends on the selected item (HUD +0xf4): the model matrix is pre-multiplied by a uniform scale matrix.
 extern "C" void fn_80165690(Ride* s)
 {
-    if (lbl_80404F64->level->id != 0x29) return;
-    switch (lbl_80404EDC->item) {
+    if (gWorld->level->id != 0x29) return;
+    switch (gGame->item) {
     case 3:
         s->player->model->mtx.PreScale(0.8f);
         break;

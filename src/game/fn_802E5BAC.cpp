@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=a1+0x90=0x91200000,a1+0x94=4,a1+0x98=3
 extern "C" F32 lbl_803D5278[];
 struct Cell { char pad[0xd0]; F32 h; F32 step; F32 vel; F32 k; };
 struct Water {

@@ -4,9 +4,9 @@ struct Ent { S32 id; U32 fl; F32 f8; char a[0xc]; GP(void) p18; S32 v1c; };
 extern "C" {
 extern F32 lbl_80383D40[];
 void fn_802F8504(void);
-int fn_8029F9D8(void* p);
+int EffectHandle__Release(void* p);
 }
-extern "C" void fn_802999C0(Ent* e)
+extern "C" void Fade__Kill(Ent* e)
 {
     float k = lbl_80383D40[0];
     if (e->f8 == k) return;
@@ -16,7 +16,7 @@ extern "C" void fn_802999C0(Ent* e)
     fl = e->fl;
     if (fl & 0x40) {
         if (e->p18) {
-            fn_8029F9D8(e->p18);
+            EffectHandle__Release(e->p18);
             e->p18 = 0;
             e->v1c = 0;
         }

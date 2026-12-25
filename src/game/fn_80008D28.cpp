@@ -1,1 +1,1 @@
-extern "C" void fn_80008D28(void) {}
+extern "C" void Animal__Debug(void) {}

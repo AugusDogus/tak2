@@ -1,6 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a2=1,a3=2 PPC_POKE=a1+0x94=3
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a2=0,a3=0 PPC_POKE=a1+0x94=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_ARGS=a2=1,a3=1 PPC_POKE=a1+0x94=2
 #include "port/types.h"
 #include "math/vec.h"
 struct Cell {

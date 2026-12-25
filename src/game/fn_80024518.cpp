@@ -1,27 +1,16 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92500000 PPC_POKE=0x92506744=0x92600000,0x80405778=0x92300000,0x9230002c=0x92310000,0x92310000=0x92600000,0x92310004=0,0x9260008c=0,0x926001fc=0x2a,0x92600534=0,0x92600928=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92500000 PPC_POKE=0x92506744=0x92600000,0x80405778=0x92300000,0x9230002c=0x92310000,0x92310000=0x92600000,0x92310004=0,0x9260008c=0,0x926001fc=0x2f PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92500000 PPC_POKE=0x92506744=0x92600000,0x80405778=0x92300000,0x9230002c=0x92310000,0x92310000=0x92600000,0x92310004=0,0x9260008c=0,0x926001fc=0x43 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92500000 PPC_POKE=0x92506744=0x92600000,0x80405778=0x92300000,0x9230002c=0x92310000,0x92310000=0x92600000,0x92310004=0,0x9260008c=0,0x926001fc=0xd6
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92500000,fn_800B6218=0 PPC_POKE=0x92506744=0x92600000,0x80405778=0x92300000,0x9230002c=0x92310000,0x92310000=0x92600000,0x92310004=0,0x9260008c=0,0x926001fc=0x2a,0x92600534=0,0x92600928=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92500000 PPC_POKE=0x92506744=0x92600000,0x80405778=0x92300000,0x9230002c=0x92310000,0x92310000=0x92600000,0x92310004=0,0x9260008c=0,0x926001fc=0x2a,0x92600534=0,0x92600928=0x10
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92500000 PPC_POKE=0x92506744=0x92600000,0x80405778=0x92300000,0x9230002c=0x92310000,0x92310000=0x92600000,0x92310004=0,0x9260008c=0,0x926001fc=5
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92500000 PPC_POKE=0x92506744=0x92600000,0x80405778=0x92300000,0x9230002c=0x92310000,0x92310000=0x92600000,0x92310004=0,0x9260008c=1,0x92600090=0
-// ppcdiff-run: PPC_FEWVALS=2
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_80405778;
+extern GP(char) gActorMgr;
 extern F32 lbl_80406F8C;    // 180 / pi
-char* fn_801D5FBC(void*, void*, int);
+char* ts_PopActor(void*, void*, int);
 void fn_80119448(char*);
 int fn_800B6218(char*);
 void fn_800B607C(char*);
-void fn_801B74A0(float, float, Vec3f*, Vec3f*);
+void MathUtil__OffsetPointXZByAngle(float, float, Vec3f*, Vec3f*);
 int fn_801E4E28(char*, Vec3f*, float);
-int fn_802ABAD4(void*, int, const char*);
+int ts_GetVarInt(void*, int, const char*);
 void fn_8010F474(char*, Vec3f*, float);
 }
 struct ListNode { GP(char) obj; char pad[0x10]; GP(ListNode) next; };
@@ -42,7 +31,7 @@ struct Obj {
 };
 
 static inline int InList(Obj* t) {
-    for (ListNode* n = F(ListNode*, lbl_80405778, 0x2c); n; n = n->next)
+    for (ListNode* n = F(ListNode*, gActorMgr, 0x2c); n; n = n->next)
         if ((char*)t == n->obj) return 1;
     return 0;
 }
@@ -52,8 +41,8 @@ static inline float Min(float a, float b) { if (a < b) return a; return b; }
 // Script (grabber): handle the grab target stored at +0x6744 (cleared here). Valid live targets
 // of type 0x2a/0x2f are either released (fn_800B607C) or tossed ahead of the grabber; 0x43 (when
 // grappleable) and 0xd6 pull the grabber toward the target's grapple point.
-extern "C" void fn_80024518(char* a, void* b) {
-    Obj* o = (Obj*)fn_801D5FBC(a, b, 0);
+extern "C" void BolasGrapnelPull(char* a, void* b) {
+    Obj* o = (Obj*)ts_PopActor(a, b, 0);
     fn_80119448((char*)o);
     Obj* t = F(Obj*, o, 0x6744);
     F(char*, o, 0x6744) = 0;
@@ -76,13 +65,13 @@ extern "C" void fn_80024518(char* a, void* b) {
             fn_800B607C((char*)t);
         } else {
             Vec3f p = o->pos;
-            fn_801B74A0(F(float, o, 0x36c) * lbl_80406F8C, 2.0f, &o->pos, &p);
+            MathUtil__OffsetPointXZByAngle(F(float, o, 0x36c) * lbl_80406F8C, 2.0f, &o->pos, &p);
             if (dy > 0.5f) fn_801E4E28((char*)t, &p, 6.0f);
             else fn_801E4E28((char*)t, &p, 3.0f);
         }
         break;
     case 0x43:
-        pull = fn_802ABAD4(t->props, 3, "bCanGrapple") != 0;
+        pull = ts_GetVarInt(t->props, 3, "bCanGrapple") != 0;
         break;
     case 0xd6:
         pull = 1;

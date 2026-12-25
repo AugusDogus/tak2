@@ -8,9 +8,9 @@ struct Globals {
 };
 struct World { char pad[0x20]; U32 flags; char pad2[0x34 - 0x24]; };
 extern "C" {
-extern World lbl_80399440[];
+extern World gLevels[];
 char* fn_8029ABE0(int);
-void fn_802B6F90(void*, float, float, float, float);
+void View__SetViewportRect(void*, float, float, float, float);
 void fn_8029C088(int, int);
 }
 // Set up one or two viewports: split side by side in worlds flagged 0x2000, otherwise stacked;
@@ -18,18 +18,18 @@ void fn_8029C088(int, int);
 extern "C" void fn_80065968(Globals* g, int split)
 {
     if (split) {
-        if (lbl_80399440[g->info->level].flags & 0x2000) {
-            fn_802B6F90(fn_8029ABE0(g->view[0]) + 0xc, 0.0f, 0.0f, 0.5f, 1.0f);
-            fn_802B6F90(fn_8029ABE0(g->view[1]) + 0xc, 0.5f, 0.0f, 0.5f, 1.0f);
+        if (gLevels[g->info->level].flags & 0x2000) {
+            View__SetViewportRect(fn_8029ABE0(g->view[0]) + 0xc, 0.0f, 0.0f, 0.5f, 1.0f);
+            View__SetViewportRect(fn_8029ABE0(g->view[1]) + 0xc, 0.5f, 0.0f, 0.5f, 1.0f);
         } else {
-            fn_802B6F90(fn_8029ABE0(g->view[0]) + 0xc, 0.0f, 0.0f, 1.0f, 0.5f);
-            fn_802B6F90(fn_8029ABE0(g->view[1]) + 0xc, 0.0f, 0.5f, 1.0f, 0.5f);
+            View__SetViewportRect(fn_8029ABE0(g->view[0]) + 0xc, 0.0f, 0.0f, 1.0f, 0.5f);
+            View__SetViewportRect(fn_8029ABE0(g->view[1]) + 0xc, 0.0f, 0.5f, 1.0f, 0.5f);
         }
         g->split = 2;
         g->info->split = 2;
         fn_8029C088(g->view[1], 1);
     } else {
-        fn_802B6F90(fn_8029ABE0(g->view[0]) + 0xc, 0.0f, 0.0f, 1.0f, 1.0f);
+        View__SetViewportRect(fn_8029ABE0(g->view[0]) + 0xc, 0.0f, 0.0f, 1.0f, 1.0f);
         g->split = 1;
         g->info->split = 1;
         fn_8029C088(g->view[1], 0);

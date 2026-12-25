@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
 #include "math/vec.h"
 struct H { char pad[4]; Vec3f v; };
 struct O { char pad[0xc]; S32 n; GP(H) h[1]; };

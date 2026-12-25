@@ -2,10 +2,10 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-char* fn_801D5FBC(void*, void*, int);   // script object argument
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+char* ts_PopActor(void*, void*, int);   // script object argument
 int fn_8011551C(void*);
 int fn_8023BD8C(void*, int);
 void fn_8011E308(void*, int);
@@ -20,12 +20,12 @@ static inline void SetDir(char* o, Vec3f d) { F(Vec3f, o, 0x5fa4) = d; }
 
 // Script (object, x, y, z, t): unless busy, reset the controller; otherwise aim the object along
 // its facing with target (x, y, z) and time t.
-extern "C" void fn_800192EC(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
-    float x = fn_802AB6B8(a, b);
-    float y = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
-    float t = fn_802AB6B8(a, b);
+extern "C" void Avatar__LaunchWeaponAtTarget(char* a, void* b) {
+    char* o = ts_PopActor(a, b, 0);
+    float x = ts_PopFloat(a, b);
+    float y = ts_PopFloat(a, b);
+    float z = ts_PopFloat(a, b);
+    float t = ts_PopFloat(a, b);
     if (!F(int, o, 0x6374) && !fn_8023BD8C(o, fn_8011551C(o))) {
         char* s = o + 0x5bfc;
         int one = 1;

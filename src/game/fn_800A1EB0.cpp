@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_80202138=0
-// ppcdiff-run: PPC_POKE=0x8040507C=0x92100000,0x92100000=0,0x92100608=0
-// ppcdiff-run: PPC_POKE=0x8040507C=0x92100000,0x92100000=0,0x92100608=0,a1+0x264=1,a1+0x404=0,a1+0x24c=0
 #include "math/vec.h"
 #include "game/vtab.h"
 struct Mtx44 {
@@ -89,22 +86,22 @@ extern "C" {
 extern F32 lbl_80406F68;             // pi
 extern F32 lbl_80406F88;             // pi / 180
 extern GP(Shared) lbl_8040507C;      // per-size tables
-extern char lbl_803D55F4[];          // parameter file
+extern char gAttrReader[];          // parameter file
 extern Mtx33 lbl_803D60B8;           // world matrix
 int fn_80202138(Bridge*);
 int fn_80207D58(Bridge*, const char*, int);
-int fn_8018E650(char*, const char*, ...);                 // sprintf
-int fn_8023B958(Bridge*, const char*, U8*);              // in a2=1 ign a2=0 out a3=1
+int sprintf(char*, const char*, ...);                 // sprintf
+int CActor_GetBoneMatrix(Bridge*, const char*, U8*);              // in a2=1 ign a2=0 out a3=1
 void* fn_8023B9D0(Bridge*, int);                          // bone matrix
 void fn_802AE4D8(void*, Mtx44*);
 Vec3f fn_8023BAB8(Bridge* o, int a);
-void fn_8020B34C(Bridge*);
+void CSimple_UpdateCollisionMask(Bridge*);
 void fn_801E1DFC(void*);
-void fn_801E1E00(void*, const char*);                     // select section
-float fn_801E1E30(char*, const char*, const char*);
-float fn_8018D424(float);                                 // sin
-float fn_8018D25C(float);                                 // cos
-float fn_8018C24C(float, float);                          // atan2
+void AttribReader_BeginSection(void*, const char*);                     // select section
+float Attr_ReadFloat(char*, const char*, const char*);
+float sinf(float);                                 // sin
+float cosf(float);                                 // cos
+float atan2f(float, float);                          // atan2
 float fn_800A43A0(Bridge*, int);
 void fn_8025145C(Bridge*, int);
 int fn_8025155C(Bridge*, void*, Box*);                // in a3=6
@@ -124,7 +121,7 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float Heading(const Vec3f& a, const Vec3f& b)
 {
@@ -133,8 +130,8 @@ static inline float Heading(const Vec3f& a, const Vec3f& b)
 }
 static inline void SetRotY(Mtx33& r, float a)
 {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
+    float s = sinf(a);
+    float c = cosf(a);
     r.m[0] = c; r.m[1] = 0.0f; r.m[2] = -s;
     r.m[3] = 0.0f; r.m[4] = 1.0f; r.m[5] = 0.0f;
     r.m[6] = s; r.m[7] = 0.0f; r.m[8] = c;
@@ -152,12 +149,12 @@ extern "C" int fn_800A1EB0(Bridge* o)
     {
         PORT_TEMP0(Name, name);
         for (o->boards = 0; o->boards < 15; o->boards++) {
-            fn_8018E650(name.s, "Board%d", o->boards + 1);
-            fn_8023B958(o, name.s, &fd.bones[o->boards]);
+            sprintf(name.s, "Board%d", o->boards + 1);
+            CActor_GetBoneMatrix(o, name.s, &fd.bones[o->boards]);
             fd.gone[o->boards] = 0;
             if (fd.bones[o->boards] == 0xff) {
-                fn_8018E650(name.s, "MissingBoard%d", o->boards + 1);
-                fn_8023B958(o, name.s, &fd.bones[o->boards]);
+                sprintf(name.s, "MissingBoard%d", o->boards + 1);
+                CActor_GetBoneMatrix(o, name.s, &fd.bones[o->boards]);
                 if (fd.bones[o->boards] != 0xff) {
                     missing++;
                     fd.gone[o->boards] = 1;
@@ -184,7 +181,7 @@ extern "C" int fn_800A1EB0(Bridge* o)
     }
     if (!o->f24c) {
         o->f250 = 1;
-        fn_8020B34C(o);
+        CSimple_UpdateCollisionMask(o);
     }
     Zero(o->vel);
     Zero(o->spin);
@@ -194,16 +191,16 @@ extern "C" int fn_800A1EB0(Bridge* o)
     o->f414 = 0;
     o->slack = 0.0f;
     if (o->fromFile) {
-        fn_801E1DFC(lbl_803D55F4);
-        fn_801E1E00(lbl_803D55F4, "suspension_bridge_info");
+        fn_801E1DFC(gAttrReader);
+        AttribReader_BeginSection(gAttrReader, "suspension_bridge_info");
         if (!o->keepRot) {
-            float v = fn_801E1E30(lbl_803D55F4, "unsupported_key", "y_rotation");
+            float v = Attr_ReadFloat(gAttrReader, "unsupported_key", "y_rotation");
             if (v != 3.39e38f) {
                 SetY(o->ang, v * lbl_80406F88);
                 SetRotY(o->rot, Y(o->ang));
             }
         }
-        float v = fn_801E1E30(lbl_803D55F4, "suspension_bridge_sag", "sag");
+        float v = Attr_ReadFloat(gAttrReader, "suspension_bridge_sag", "sag");
         if (v != 3.39e38f) {
             o->sag = v;
             o->slack = (v - 1.0f) * 20.0f;
@@ -214,7 +211,7 @@ extern "C" int fn_800A1EB0(Bridge* o)
     default: o->length = 15.0f; break;
     case 1: o->length = 21.0f; break;
     }
-    Vec3f d(fn_8018D424(Y(o->ang)) * o->length, 0.0f, fn_8018D25C(Y(o->ang)) * o->length);
+    Vec3f d(sinf(Y(o->ang)) * o->length, 0.0f, cosf(Y(o->ang)) * o->length);
     char unused[6];                  // never touched, but the original frame has room for it
     o->from = o->pos;
     o->to = o->pos + d;

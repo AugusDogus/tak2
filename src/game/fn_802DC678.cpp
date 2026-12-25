@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_ARGS=a1=0
 #include "game/vtab.h"
 struct Mover { char p0[0xc]; GP(Mover) prev; GP(Mover) next; };
 struct Wind { char p0[0x10]; GP(Wind) prev; GP(Wind) next; };

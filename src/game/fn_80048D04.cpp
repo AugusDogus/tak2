@@ -122,8 +122,8 @@ extern char lbl_8034D4FC[];
 void fn_802CEA2C(void*);
 void fn_802CF558(void*, int);
 void fn_802CDFF0(void*, const char*);   // dialog title
-void fn_802CED68(void*, const char*);   // dialog text
-void fn_802CE8B8(void*, const char*, int);   // add button
+void BaseMenu_SetMessage(void*, const char*);   // dialog text
+void BaseMenu_AddItem(void*, const char*, int);   // add button
 void fn_802CF0E8(void*, int);
 }
 
@@ -135,9 +135,9 @@ extern "C" void fn_80048D04(Wd* w, int err) {
         fn_802CEA2C(d);
         fn_802CF558(d, 1);
         fn_802CDFF0(d, lbl_8034DCDC);
-        fn_802CED68(d, lbl_8034DCEC);
-        fn_802CE8B8(d, lbl_8034D4E4, 0x100);
-        fn_802CE8B8(d, lbl_8034D4FC, 0x201);
+        BaseMenu_SetMessage(d, lbl_8034DCEC);
+        BaseMenu_AddItem(d, lbl_8034D4E4, 0x100);
+        BaseMenu_AddItem(d, lbl_8034D4FC, 0x201);
         fn_802CF0E8(d, 0x201);
     }
 }

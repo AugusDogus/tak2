@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_801420C4(int);
+void MoveSheepToTarget(int);
 }
-extern "C" void fn_801826C8(int a, int b, int c) { fn_801420C4(c); }
+extern "C" void ScriptThunk_MoveSheepToTarget(int a, int b, int c) { MoveSheepToTarget(c); }

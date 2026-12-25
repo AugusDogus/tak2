@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
 #include "game/vtab.h"
 struct Ob { char pad[0x60]; VS8(a) virtual unsigned S8(); };   // unsigned: the original converts it with the unsigned magic double
 struct Fade {

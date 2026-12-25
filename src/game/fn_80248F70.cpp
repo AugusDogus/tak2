@@ -1,10 +1,10 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" float fn_8018CF54(float);
+extern "C" float sqrtf(float);
 struct Seg {
     F32 x, y, z;
     // length of the x, y part
-    float Length() const { return fn_8018CF54(x * x + y * y); }
+    float Length() const { return sqrtf(x * x + y * y); }
 };
 struct V3 {
     F32 x, y, z;
@@ -52,8 +52,8 @@ struct O : Base {
     F32 f178;
 };
 extern "C" {
-int fn_8023EB18(O*, int, S32, Seg*);
-float fn_8018CF54(float);
+int BoneChain__CheckParent(O*, int, S32, Seg*);
+float sqrtf(float);
 }
 extern "C" int fn_80248F70(O* o, P* p, int a)
 {
@@ -75,16 +75,16 @@ extern "C" int fn_80248F70(O* o, P* p, int a)
     }
     Seg v;
     o->f14 = 0.0f;
-    if (!fn_8023EB18(o, 1, sel, &v)) return 0;
+    if (!BoneChain__CheckParent(o, 1, sel, &v)) return 0;
     o->j[0].len = v.Length();
     o->j[1].len = o->j[0].len;
     for (int i = 2; i < o->n; i++) {
-        if (!fn_8023EB18(o, i, sel, &v)) return 0;
+        if (!BoneChain__CheckParent(o, i, sel, &v)) return 0;
         o->j[i].len = v.Length();
         o->j[i - 1].len += o->j[i].len;
         o->j[i - 1].len *= 0.5f;
     }
-    o->f14 = fn_8018CF54(o->f14);
+    o->f14 = sqrtf(o->f14);
     o->i74 = 0;
     o->i78 = 0;
     o->b7c = 0;

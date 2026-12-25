@@ -1,7 +1,7 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 // Bilinear sample of a float height grid: w = row stride, res = cells per unit, data at +0x14.
-extern "C" float fn_80003BEC(void *arg0, int arg7, float farg0, float farg1) {
+extern "C" float Bilinear__SampleFloatGrid(void *arg0, int arg7, float farg0, float farg1) {
     float temp_f0;
     float temp_f11;
     float temp_f11_2;

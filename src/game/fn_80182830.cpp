@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_801391A4(int);
+void Footprint(int);
 }
-extern "C" void fn_80182830(int a, int b, int c) { fn_801391A4(c); }
+extern "C" void ScriptThunk_Footprint(int a, int b, int c) { Footprint(c); }

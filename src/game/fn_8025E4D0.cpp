@@ -4,7 +4,7 @@
 extern "C" {
 float fn_8020CA60(void);
 
-float fn_8025E4D0(char *arg0) {
+float SoundDef__RandomPitch(char *arg0) {
     float r = fn_8020CA60();
     int lo = (signed char) arg0[0xA];
     int hi = (signed char) arg0[0xB];

@@ -2,7 +2,7 @@
 struct Mtx44 { F32 m[4][4]; };
 extern "C" {
 extern const float lbl_80384920[], lbl_80384924[];   // 1.0f, 0.0f
-void fn_802B97D8(Mtx44*);                // multiply current matrix
+void MatrixStack__MultMatrix(Mtx44*);                // multiply current matrix
 }
 static inline void Identity(Mtx44* p)
 {
@@ -14,12 +14,12 @@ static inline void Identity(Mtx44* p)
     p->m[3][0] = zero; p->m[3][1] = zero; p->m[3][2] = zero; p->m[3][3] = one;
 }
 // Multiply the current matrix by a translation.
-extern "C" void fn_802B9BC8(float x, float y, float z)
+extern "C" void MatrixStack__Translate(float x, float y, float z)
 {
     Mtx44 m;
     Identity(&m);
     m.m[3][0] = x;
     m.m[3][1] = y;
     m.m[3][2] = z;
-    fn_802B97D8(&m);
+    MatrixStack__MultMatrix(&m);
 }

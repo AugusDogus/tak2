@@ -3,8 +3,8 @@
 extern "C" {
 extern char lbl_80364770[];
 extern F32 lbl_80364D38[], lbl_80364D3C[];
-int fn_801187FC(char*, int, int, int, int, int);   // start a move
-void fn_801150F4(char*, char*, int, int);
+int CAvatar_StartAnimation(char*, int, int, int, int, int);   // start a move
+void CActor_SetAnimScriptVarInt(char*, char*, int, int);
 void fn_8010F2C8(char*, float, float, float, char*);
 void fn_8010F7AC(char*, int);
 }
@@ -24,16 +24,16 @@ extern "C" void fn_80160C38(char* o) {
     char* b = F(GP(char), o, 0);
     if (F(S32, F(GP(char), b, 0x5bf8), 0x1b8) != 10) return;
     if (F(S32, F(GP(char), o, 0xf0), 0x2824)) {
-        fn_801187FC(b, 0x300, 0, 0, 0, 1);
+        CAvatar_StartAnimation(b, 0x300, 0, 0, 0, 1);
         char* q = F(GP(char), o, 0xf0) + 0x128;
         float v = F(F32, q, 0x4dc);
         F(F32, o, 0x1dc) = v;
         F(F32, o, 0x1e0) = v;
         F(F32, o, 0x1e4) = v;
         F(F32, o, 0x1f0) = F(F32, q, 0x4f0);
-        fn_801150F4(F(GP(char), o, 0), lbl_80364770, 1, 0);
+        CActor_SetAnimScriptVarInt(F(GP(char), o, 0), lbl_80364770, 1, 0);
     } else {
-        fn_801187FC(b, 0x5400, 0, 0, 0, 1);
+        CAvatar_StartAnimation(b, 0x5400, 0, 0, 0, 1);
         F(S32, o, 0x1f8) = 1;
         PORT_TEMP0(F32, h);
         char* s = F(GP(char), F(GP(char), o, 0), 0x3c4);

@@ -29,7 +29,7 @@ struct LH {
 extern "C" {
 extern LH lbl_803D40C4; extern LH lbl_803D40D4; extern LH lbl_803D40E4; extern GP(CurNode) lbl_80405F20;
 extern char lbl_80405F38[12] __attribute__((section(".sbss")));
-void fn_801B7784(void*, void*); int fn_801BAC74(void*);
+void fn_801B7784(void*, void*); int MemFree(void*);
 }
 // 0 or 1 without a branch in the caller.
 static inline int On(int f) { int v = 1; if (!f) v = 0; return v; }
@@ -61,7 +61,7 @@ extern "C" void fn_801BC2BC(int flag, float dtA, float dtB) {
     }
     while (lbl_803D40E4.head) {
         lbl_80405F20 = lbl_803D40E4.head;
-        fn_801BAC74(lbl_80405F20->buf);
+        MemFree(lbl_80405F20->buf);
         lbl_80405F20->buf = 0;
         lbl_803D40E4.Remove(lbl_80405F20);
         lbl_803D40D4.AddHead(lbl_80405F20);

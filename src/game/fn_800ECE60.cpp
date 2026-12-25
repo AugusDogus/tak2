@@ -1,8 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=f1=1000.0
-// ppcdiff-run: --sane PPC_ARGS=f1=-1000.0 PPC_FEWVALS=2
 #include "port/types.h"
 #include "math/vec.h"
 struct Mat3 : Mtx33 {

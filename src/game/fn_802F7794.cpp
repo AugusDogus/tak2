@@ -13,7 +13,7 @@ struct V3 {
 struct Src { S32 on, infinite; V3 pos, color; F32 fallStart, fallOff; Src() {} };    // 0x28 bytes
 struct Light { char pad[0x34]; Light() {} };
 struct O;
-extern "C" void fn_802F7E1C(O* o, unsigned i, int on, int infinite, V3* pos, V3* color, float start, float off);
+extern "C" void WorldLighting__SetLight(O* o, unsigned i, int on, int infinite, V3* pos, V3* color, float start, float off);
 // Sky and light settings with their defaults.
 struct O {
     V3 sky; F32 clipNear; F32 clipFar; F32 fogDensity; F32 fogStart; F32 fogEnd; V3 fogColor; V3 shadowColor;
@@ -45,10 +45,10 @@ extern "C" O* fn_802F7794(O* o)
     V3 pos, color;
     pos.Set(783.89795f, 490.066f, 782.696f);
     color.Set(0.48600003f, 0.43200004f, 0.43400002f);
-    fn_802F7E1C(o, 0, 1, 1, &pos, &color, 1.0f, 1.0f);
+    WorldLighting__SetLight(o, 0, 1, 1, &pos, &color, 1.0f, 1.0f);
     pos.Set(-103.772f, 128.638f, -59.1549f);
     color.Set(0.28054905f, 0.24211767f, 0.2959216f);
-    fn_802F7E1C(o, 1, 1, 1, &pos, &color, 4.0f, 6.0f);
+    WorldLighting__SetLight(o, 1, 1, 1, &pos, &color, 4.0f, 6.0f);
     int j = 0;
     for (int i = 0; i < 5; i++) {
         if (j <= 4) {

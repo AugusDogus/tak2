@@ -1,14 +1,14 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404F64;              // game globals
-extern GP(char) lbl_80404EDC;              // globals 2
+extern GP(char) gWorld;              // game globals
+extern GP(char) gGame;              // globals 2
 extern S32 lbl_803D5298[];
-int fn_802AB650(void*, void*);
-void fn_802AB564(void*, void*, int);
-char* fn_802AB73C(void*, void*, S32*);
-int fn_8005383C(void*, const char*);    // level index by name
-extern GP(char) lbl_804055C4;              // controller manager
+int ts_PopInt(void*, void*);
+void ts_PushInt(void*, void*, int);
+char* ts_PopString(void*, void*, S32*);
+int CGameMgr_FindLevel(void*, const char*);    // level index by name
+extern GP(char) gInput;              // controller manager
 }
 
 struct Pad { char pad[0x28]; S32 a3, b3, a0, b0, a1, b1, a2, b2; };
@@ -27,10 +27,10 @@ static inline int Pressed(const S32* ab) {
 
 // Script: 1 if pad 0 is connected and one of its four buttons was just pressed (and input is
 // enabled, lbl_803D5298).
-extern "C" void fn_8001BE80(char* a, void* b) {
+extern "C" void Game__AnyButtonPressed(char* a, void* b) {
     int r = 0;
-    if (((PadMgr*)lbl_804055C4)->Connected(0)) {
-        Pad* p = ((PadMgr*)lbl_804055C4)->Get(0);
+    if (((PadMgr*)gInput)->Connected(0)) {
+        Pad* p = ((PadMgr*)gInput)->Get(0);
         int t0, t1, t2, t3;
         t0 = 0; if (!p->a0) t0 = p->b0 == 1;
         if (t0) goto hit;
@@ -45,5 +45,5 @@ extern "C" void fn_8001BE80(char* a, void* b) {
         }
     }
     if (!lbl_803D5298[0]) r = 0;
-    fn_802AB564(a, b, r);
+    ts_PushInt(a, b, r);
 }

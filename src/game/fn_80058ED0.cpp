@@ -58,10 +58,10 @@ struct Spr {
     virtual void Show2();   // vtable +0x1b0
 };
 extern "C" {
-extern GP(char) lbl_80404F64;
-void fn_802D2230(void*, void*);
-float fn_802D2388();
-float fn_802D23D4();
+extern GP(char) gWorld;
+void CMenuItem_AddChild(void*, void*);
+float GetScreenWidthF();
+float GetScreenHeightF();
 }
 
 // Lay out a four-sprite frame: register and initialise the sprites, then size and place the
@@ -71,18 +71,18 @@ extern "C" void fn_80058ED0(void* parent, Spr* s, float x0, float x1, float y0, 
 {
     for (int i = 0; i < 4; i++) {
         Spr* p = &s[i];
-        fn_802D2230(parent, p);
-        p->Init(F(int, F(char*, lbl_80404F64, 0x388c), 0x19c), 0x12345678, 0, 1, 1);
+        CMenuItem_AddChild(parent, p);
+        p->Init(F(int, F(char*, gWorld, 0x388c), 0x19c), 0x12345678, 0, 1, 1);
         p->SetFlags(0xfff0);
         p->SetUV(u, v, w, 1.0f);
         p->Show2();
     }
-    s[0].SetSize(1.0f, fn_802D23D4() - y0 - (4.8e+02f - y1));
+    s[0].SetSize(1.0f, GetScreenHeightF() - y0 - (4.8e+02f - y1));
     s[0].SetPos(x0, y0);
-    s[1].SetSize(1.0f, fn_802D23D4() - y0 - (4.8e+02f - y1));
+    s[1].SetSize(1.0f, GetScreenHeightF() - y0 - (4.8e+02f - y1));
     s[1].SetPos(x1, y0);
-    s[2].SetSize(fn_802D2388() - x0 - (6.4e+02f - x1), 1.0f);
+    s[2].SetSize(GetScreenWidthF() - x0 - (6.4e+02f - x1), 1.0f);
     s[2].SetPos(x0, y0);
-    s[3].SetSize(fn_802D2388() - x0 - (6.4e+02f - x1), 1.0f);
+    s[3].SetSize(GetScreenWidthF() - x0 - (6.4e+02f - x1), 1.0f);
     s[3].SetPos(x0, y1);
 }

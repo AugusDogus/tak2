@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=1,a2=0xffff
 struct Vec3f { F32 x, y, z; void Set(float a, float b, float c) { x = a; y = b; z = c; } };
 struct Vec2f { F32 x, y; void Set(float a, float b) { x = a; y = b; } };
 extern "C" Vec3f lbl_803DA594[4];          // unit quad corners

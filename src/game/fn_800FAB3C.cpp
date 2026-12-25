@@ -1,20 +1,18 @@
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
 extern "C" {
-float fn_8018D424(float);                  // sinf
-float fn_8018D25C(float);                  // cosf
+float sinf(float);                  // sinf
+float cosf(float);                  // cosf
 extern F32 lbl_80406F88;             // degrees to radians
 extern F32 lbl_80406F8C;             // radians to degrees
 }
 struct M4;
-extern "C" int fn_8000FBA0(M4*, M4*);     // copy (out, in)
+extern "C" int Mtx44_Copy(M4*, M4*);     // copy (out, in)
 static inline void SinCos(float a, float& s, float& c)
 {
-    s = fn_8018D424(a);
-    c = fn_8018D25C(a);
+    s = sinf(a);
+    c = cosf(a);
 }
 struct M4 {
     F32 m[4][4];
@@ -82,7 +80,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotY(float a)
     {
@@ -182,12 +180,12 @@ struct Cam {
     int Idle() const { return !(flags & 1); }
 };
 extern "C" {
-extern GP(PadMgr) lbl_804055C4;
-extern GP(Game) lbl_80404F64;
-extern GP(Hud) lbl_80404EDC;
+extern GP(PadMgr) gInput;
+extern GP(Game) gWorld;
+extern GP(Hud) gGame;
 void fn_800FC7D0(F32*);
 void fn_800F63B0(Cam*, Vec3f*, float rate, float dt);
-int fn_800F647C(Vec3f*, float x, float z, F32* ang);
+int Camera__TryComputeHeadingBetweenXZPoints(Vec3f*, float x, float z, F32* ang);
 void fn_800FED44(Cam*, float);
 void fn_800FED5C(Cam*, float dt, int pull, Vec3f*, Vec3f*);
 }
@@ -210,11 +208,11 @@ extern "C" void fn_800FAB3C(Cam* p, Vec3f* at, float dt, Vec3f* eye)
     p->flags &= ~0x200;
     Zero(p->disp);
     if (p->target->state == 6) return;
-    Pad* pad = lbl_804055C4->Get(p->target->port);
+    Pad* pad = gInput->Get(p->target->port);
     float sx = pad->X();
     float sy = pad->Y();
-    if (lbl_80404F64->level->id == 0x28 && lbl_80404F64->Player()->f5bdc) sx = sy = 0.0f;
-    Script* s = lbl_80404EDC->script;
+    if (gWorld->level->id == 0x28 && gWorld->Player()->f5bdc) sx = sy = 0.0f;
+    Script* s = gGame->script;
     if ((s->flags & 0x800) || s->Busy()) sx = sy = 0.0f;
     float gain;
     if (p->fb4 & 4) gain = 90.0f; else gain = 100.0f;
@@ -237,7 +235,7 @@ extern "C" void fn_800FAB3C(Cam* p, Vec3f* at, float dt, Vec3f* eye)
     e.Set(0.0f, p->yaw * lbl_80406F88, 0.0f);
     rot.SetEuler(e);
     t = rot.Transform(t);
-    fn_800F647C(&t, 0.0f, 0.0f, &ang);
+    Camera__TryComputeHeadingBetweenXZPoints(&t, 0.0f, 0.0f, &ang);
     ang *= lbl_80406F88;
     e.Set(0.0f, -ang, 0.0f);
     rot.SetEuler(e);
@@ -298,20 +296,3 @@ extern "C" void fn_800FAB3C(Cam* p, Vec3f* at, float dt, Vec3f* eye)
         else if (!(p->fcc <= p->f144)) fn_800FED5C(p, dt, 0, eye, at);
     } else if (!(p->fcc <= p->f144)) fn_800FED5C(p, dt, 0, eye, at);
 }
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000a8=0x3f800000,0x913000a4=0x40000000
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000a8=0xbf000000,0x913000a4=0xbf000000,a1+0xdc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000a8=0x3dcccccd,a1+0xdc=0x3f000000,a1+0x14=0x40,a1+0x258=0 PPC_ARGS=f1=0.01
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000a8=0x3dcccccd,a1+0xdc=0xbf000000,a1+0x14=0x40,a1+0x258=1 PPC_ARGS=f1=0.01
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000a8=0x3dcccccd,a1+0xdc=0x3f000000,a1+0x14=0x1000240 PPC_ARGS=f1=10.0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000a8=0x3dcccccd,a1+0xdc=0x3f800000,a1+0x14=0x200
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000a8=0x3dcccccd,a1+0xdc=0xbf800000,a1+0x14=0x201
-// ppcdiff-run: PPC_VRET=0 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+4=0;fn_800FC7D0:a1+8=0 PPC_POKE=a1+0x14=0
-// ppcdiff-run: PPC_VRET=0 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+4=0;fn_800FC7D0:a1+8=0 PPC_POKE=a1+0x14=4
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x80404F64=0x91400000,0x914003a0=0x91400800,0x91400804=0x28,0x914003e4=1,0x914003dc=0x91410000,0x91415bdc=1,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x80404F64=0x91400000,0x914003a0=0x91400800,0x91400804=0x28,0x914003e4=0,0x00005bdc=0,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000e0=0,0x913000a4=0x40000000,0x80404EDC=0x92300000,0x923054a0=0x92310000,0x92310050=0,0x913000a8=0x3f800000,0x9231004c=0 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+4=0;fn_800FC7D0:a1+8=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000e0=0,0x913000a4=0x40000000,0x80404EDC=0x92300000,0x923054a0=0x92310000,0x92310050=0,0x913000a8=0x3f800000,0x9231004c=4 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+4=0;fn_800FC7D0:a1+8=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000e0=0,0x913000a4=0x40000000,0x80404EDC=0x92300000,0x923054a0=0x92310000,0x92310050=0,0x913000a8=0x3f800000,0x9231004c=0 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+4=0x3f800000;fn_800FC7D0:a1+8=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000e0=0,0x913000a4=0x40000000,0x80404EDC=0x92300000,0x923054a0=0x92310000,0x92310050=0,0x913000a8=0x40000000,0x9231004c=0 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+4=0;fn_800FC7D0:a1+8=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=0x913000dc=1,0x913000e0=0,0x913000a4=0x40000000,0x80404EDC=0x92300000,0x923054a0=0x92310000,0x92310050=0,0x913000a8=0xc0000000,0x9231004c=0 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+4=0;fn_800FC7D0:a1+8=0

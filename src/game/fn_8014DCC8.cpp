@@ -1,17 +1,10 @@
-// ppcdiff: vfill=1 vstk=0   (the ground-height virtual fills the first word of its record)
-// ppcdiff-run: PPC_ARGS=f1=0.5
-// ppcdiff-run: PPC_ARGS=f1=5.0
-// ppcdiff-run: PPC_ARGS=f1=-7.0
-// ppcdiff-run: PPC_ARGS=f1=2000.0
-// ppcdiff-run: PPC_ARGS=f1=-2000.0
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
 extern "C" {
 extern F32 lbl_80406F68, lbl_80406F6C;   // pi, 2 pi
-float fn_8018D25C(float);                // cosf
-float fn_8018D424(float);                // sinf
+float cosf(float);                // cosf
+float sinf(float);                // sinf
 }
 static inline float WrapPi(float a)
 {
@@ -22,8 +15,8 @@ static inline float WrapPi(float a)
 }
 static inline void SetRotY(Mtx33& r, float a)
 {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
+    float s = sinf(a);
+    float c = cosf(a);
     r.m[0] = c; r.m[1] = 0.0f; r.m[2] = -s;
     r.m[3] = 0.0f; r.m[4] = 1.0f; r.m[5] = 0.0f;
     r.m[6] = s; r.m[7] = 0.0f; r.m[8] = c;

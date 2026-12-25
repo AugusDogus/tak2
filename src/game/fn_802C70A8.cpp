@@ -7,7 +7,7 @@ struct O {
     VS8(a) VS2(b)
     virtual void s10(float x, float y);
 };
-extern "C" void fn_802C70A8(O* o, P* p, float x, float y)
+extern "C" void UiAnimator__CopyKeysOffset(O* o, P* p, float x, float y)
 {
     if (!p) return;
     N* n = p->v20;

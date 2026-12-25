@@ -11,7 +11,7 @@ struct Slot {
 struct Mixer { U32 n; GP(Skel) skel; GP(Slot) slots; };
 extern "C" {
 void fn_802B0010(Track*, int);
-void fn_802ADA04(Skel*);
+void Bone__UpdateTransform(Skel*);
 }
 extern "C" void fn_802AFA00(Mixer* o)
 {
@@ -42,5 +42,5 @@ extern "C" void fn_802AFA00(Mixer* o)
             else fn_802B0010(&slots[i].t, slots[i].dt);
         }
     }
-    if (any || o->skel->dirty) fn_802ADA04(o->skel);
+    if (any || o->skel->dirty) Bone__UpdateTransform(o->skel);
 }

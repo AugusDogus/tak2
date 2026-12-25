@@ -5,7 +5,7 @@ int fn_802684C0(void* n);
 int fn_80268A04(void* n);
 }
 // Finds the first node (from n, linked by +0x50) that is active and not blocked.
-extern "C" char* fn_80267170(int a, char* n)
+extern "C" char* SoundGroup__NextReclaimCandidate(int a, char* n)
 {
     while (n) {
         if (fn_802684C0(n)) {

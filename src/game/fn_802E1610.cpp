@@ -8,7 +8,7 @@ extern "C" {
 extern const F32 lbl_8038A050[];
 Cell* fn_80308024(Grid*, int, int);
 }
-extern "C" int fn_802E1610(Grid* g, int x, int y, Req* q)
+extern "C" int WaterMesh__TryGetCell(Grid* g, int x, int y, Req* q)
 {
     if (x < 0 || x >= g->w || y < 0 || y >= g->h)
         return 0;

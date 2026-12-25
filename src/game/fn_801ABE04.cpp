@@ -5,11 +5,11 @@ struct P {
 };
 struct O { GP(P) p; };
 extern "C" {
-void fn_801ABE60(void*);
+void GameApp__EndCurrentLoop(void*);
 }
-extern "C" int fn_801ABE04(O* o, P* p)
+extern "C" int GameApp__SetCurrentLoop(O* o, P* p)
 {
-    fn_801ABE60(o);
+    GameApp__EndCurrentLoop(o);
     o->p = p;
     if (p) return p->A();
     return 1;

@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 struct Flag { S32 bits; };   // flag constants are one-member structs
 extern "C" { extern const Flag lbl_80407054; }

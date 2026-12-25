@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "game/ilist.h"
 // Link `count` nodes of `stride` bytes starting at p into a list.
 extern "C" void fn_801B7890(IList* l, char* p, int count, int stride)

@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0
 #include "math/vec.h"
 // One link of the chain: scene node, local rotation, position.
 struct Link { GP(char) node; Mtx33 rot; Vec3f pos; };

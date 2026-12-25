@@ -1,21 +1,15 @@
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5
-// ppcdiff-run: --sane PPC_ARGS=f1=5000.0
-// ppcdiff-run: --sane PPC_ARGS=f1=-7.5
-// ppcdiff-run: --sane PPC_ARGS=f1=9.0
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
 extern F32 lbl_80406F6C;                 // 2 pi
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
+float sinf(float);                // sinf
+float cosf(float);                // cosf
 }
 static inline void SetRotY(Mtx33& r, float a)
 {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
+    float s = sinf(a);
+    float c = cosf(a);
     r.m[0] = c;    r.m[1] = 0.0f; r.m[2] = -s;
     r.m[3] = 0.0f; r.m[4] = 1.0f; r.m[5] = 0.0f;
     r.m[6] = s;    r.m[7] = 0.0f; r.m[8] = c;

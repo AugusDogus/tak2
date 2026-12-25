@@ -117,13 +117,13 @@ struct Ui {
     virtual void Prompt(const char*, const char*, const char*, int, int, UiCb, void*);
 };
 extern "C" {
-extern GP(char) lbl_80404F64;
+extern GP(char) gWorld;
 extern char lbl_80345538[], lbl_80345548[], lbl_80345550[];
 void fn_800682D0(void*, int, int, int);
 void fn_8005CBE4(void*);
 }
-extern "C" void fn_80005990() {
-    char* g = lbl_80404F64;
+extern "C" void RR1LevelEndMenu() {
+    char* g = gWorld;
     Ui* ui = F(Ui*, g, 0x388c);
     fn_800682D0(g, 1, 0, 1);
     ui->Prompt(lbl_80345538, lbl_80345548, lbl_80345550, 0x113, 0x102, fn_8005CBE4, ui);

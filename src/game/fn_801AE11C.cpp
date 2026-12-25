@@ -1,4 +1,4 @@
-extern "C" int fn_801AE11C(int a, int b)
+extern "C" int MemoryCard__TranslateCardResult(int a, int b)
 {
     switch (b) {
     case 0: return 0;

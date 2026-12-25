@@ -70,14 +70,14 @@ struct Water {
     S32 fd0;                    // +0xd0
 };
 extern "C" {
-void* fn_801BA0CC(int, int);
+void* MemAlloc(int, int);
 int fn_801BD8DC(Water*, Part*, void*, int);
 }
 static inline float Max(float a, float b) { if (!(a <= b)) return a; return b; }
 extern "C" int fn_802E4618(Water* o, int p1, int p2)
 {
-    o->part = (Part*)fn_801BA0CC(0xb0, 8);
-    o->buf = fn_801BA0CC(0x40, 8);
+    o->part = (Part*)MemAlloc(0xb0, 8);
+    o->buf = MemAlloc(0x40, 8);
     o->box.lo.Set(0.0f, 0.0f, -1.0f);
     o->box.hi.Set((float)o->w * o->dx, (float)o->h * o->dy, 1.0f);
     o->center = fn_8026FCB8(&o->box);

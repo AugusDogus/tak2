@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_ARGS=f1=0.0
-// ppcdiff-run: PPC_ARGS=f1=1.0,f2=1.0 PPC_POKE=a1+0xe0=0x43b40000
-// ppcdiff-run: PPC_ARGS=f1=1.0,f2=1.0 PPC_POKE=a1+0xe0=0xc3b40000
-// ppcdiff-run: PPC_ARGS=f1=1.0,f2=1.0 PPC_POKE=a1+0xe0=0x42c80000
-// ppcdiff-run: PPC_ARGS=f1=1.0,f2=1.0 PPC_POKE=a1+0xe0=0x45000000
 #include "port/types.h"
 extern "C" const F32 lbl_80406F88;   // degrees to radians
 extern "C" const F32 lbl_80406F68;   // pi

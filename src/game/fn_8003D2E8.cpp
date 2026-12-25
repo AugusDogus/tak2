@@ -27,8 +27,8 @@ struct Pads {
     virtual Device* Get(int pad);               // vtable +0x60
 };
 extern "C" {
-extern GP(Pads) lbl_804055C4;
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(Pads) gInput;
+extern GP(char) gWorld;              // game globals
 int fn_8003CD38(int);                   // player active?
 }
 extern "C" {
@@ -40,14 +40,14 @@ int fn_8006A5AC(void*);
 // alone; a player with a pad is handled by fn_8003D4A0.
 extern "C" int fn_8003D2E8(int player) {
     if (!fn_8003CD38(player)) return 0;
-    if (lbl_804055C4->HasPad(player)) return fn_8003D4A0(player);
-    for (unsigned i = 0; i < lbl_804055C4->Count(); i++) {
-        if (lbl_804055C4->InUse(i)) continue;
-        Device* d = lbl_804055C4->Get(i);
+    if (gInput->HasPad(player)) return fn_8003D4A0(player);
+    for (unsigned i = 0; i < gInput->Count(); i++) {
+        if (gInput->InUse(i)) continue;
+        Device* d = gInput->Get(i);
         if (!d->Connected()) continue;
         if (Pressed(d, 0x68) && !Pressed(d, 0x30) && !Pressed(d, 0x40)) {
-            lbl_804055C4->Assign(player, i);
-            fn_8006A5AC(lbl_80404F64);
+            gInput->Assign(player, i);
+            fn_8006A5AC(gWorld);
             return 1;
         }
     }

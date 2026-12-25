@@ -1,7 +1,7 @@
 #ifndef GAME_SYSGLOB_H
 #define GAME_SYSGLOB_H
 #include "port/types.h"
-// System/arena manager globals at lbl_803A6924 (fn_801B8628..fn_801B88C8).
+// System/arena manager globals at gHeapInfo (App__InitializeRuntime..fn_801B88C8).
 struct SysGlob {
     S32 size;       // arena size
     S32 f4;
@@ -16,8 +16,8 @@ struct SysGlob {
     S32 magic;      // 0x87654321 initialised, 0x12345678 shut down
 };
 #ifndef TAK2_HOST
-extern "C" SysGlob lbl_803A6924;
+extern "C" SysGlob gHeapInfo;
 #else
-#define lbl_803A6924 (*(SysGlob*)GM(0x803A6924))
+#define gHeapInfo (*(SysGlob*)GM(0x803A6924))
 #endif
 #endif

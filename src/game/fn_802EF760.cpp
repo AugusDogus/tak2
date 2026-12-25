@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 struct M4 {
     F32 m[4][4];
@@ -82,7 +81,7 @@ extern "C" {
 float fn_802F149C(float, float, float, float, Vec3f*, U16*);
 void fn_802EEE64(void*, Blob*, int);
 void fn_802F12E4(const Vec3f&, const Vec3f&, M4&);
-void fn_802F4530(State*, int);
+void LeafSystem__InitLeafInstance(State*, int);
 }
 extern "C" void fn_802EF760(void* A, Src* T, Blob* S)
 {
@@ -111,6 +110,6 @@ extern "C" void fn_802EF760(void* A, Src* T, Blob* S)
     fn_802EEE64(A, S, col);
     fn_802F12E4(n, RandUp(), S->m);
     S->m.SetPos(p);
-    fn_802F4530(&S->st, 1);
+    LeafSystem__InitLeafInstance(&S->st, 1);
     S->Bounds();
 }

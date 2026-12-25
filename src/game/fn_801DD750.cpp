@@ -3,4 +3,4 @@
 extern "C" {
 void fn_801E5CE4(int);
 }
-extern "C" void fn_801DD750(char* p) { fn_801E5CE4(F(int, p, 0xc8)); }
+extern "C" void Mover__Dismount(char* p) { fn_801E5CE4(F(int, p, 0xc8)); }

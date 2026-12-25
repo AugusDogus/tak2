@@ -1,7 +1,6 @@
 #include "port/types.h"
 struct Vec2f { F32 x, y; Vec2f() {} Vec2f(float ax, float ay) { x = ax; y = ay; } void Set(float ax, float ay) { x = ax; y = ay; } };
 struct Vec3f { F32 x, y, z; void Set(float ax, float ay, float az) { x = ax; y = ay; z = az; } };
-// ppcdiff-run: PPC_ARGS=a1=1,a2=0xffff
 #ifdef TAK2_HOST
 #include <string.h>
 #include <new>
@@ -21,7 +20,7 @@ extern D lbl_803E3BFC;
 extern Vec3f lbl_803E7434;            // gravity
 extern Vec3f lbl_803E7440;            // down
 extern GP(void) lbl_804060D8;
-A* fn_802E7664(A*);
+A* CollPart__CreateStatics(A*);
 B* fn_802E7918(B*);
 C* fn_802F39B4(C*);
 D* fn_802F3DB4(D*);
@@ -86,7 +85,7 @@ extern "C" void fn_80307698(int init, int prio)
 {
     if (prio != 0xffff) return;
     if (init) {
-        fn_802E7664(&lbl_803E02F4);
+        CollPart__CreateStatics(&lbl_803E02F4);
         fn_802E7918(&lbl_803E0300);
         Vec2f* v = lbl_803E0330;
         v->Set(0.0f, 0.0f);

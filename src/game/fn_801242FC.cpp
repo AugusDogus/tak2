@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0=0x92000000,0x92000030=0x92100000 PPC_VRET=0x92200000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0=0x92000000,0x92000030=0x92100000 PPC_VRET=0x92200000
 #define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
 #include "game/vtab.h"

@@ -56,31 +56,31 @@ extern F32 lbl_80406F88;                 // degrees to radians
 extern F32 lbl_80406F68;                 // pi
 extern Vec3f lbl_803C63DC;               // eye offset
 extern char lbl_803C63F4[];
-extern char lbl_803D5340[];              // message hub
+extern char gEvents[];              // message hub
 extern Vec3f lbl_803D6148;
-extern GP(Hud) lbl_80404EDC;
+extern GP(Hud) gGame;
 void* memset(void*, int, unsigned int);
 void fn_80163C28(Swing*);
 void fn_8010F194(Actor*, Links*);
 void fn_800557AC(char*);
-void fn_8005559C(char*, int, float, int);
-float fn_8018C24C(float, float);         // atan2
-float fn_8018D424(float);                // sin
-float fn_8018D25C(float);                // cos
-int fn_801187FC(Actor*, int, int, int, int, int);
+void CGameMgr_ShowHint(char*, int, float, int);
+float atan2f(float, float);         // atan2
+float sinf(float);                // sin
+float cosf(float);                // cos
+int CAvatar_StartAnimation(Actor*, int, int, int, int, int);
 void fn_80205600(Hook*, float);
 void fn_80205680(Hook*, float);
 void fn_80205704(Hook*, float);
 void fn_8020679C(Hook*, char*);
-int fn_8023B8C8(Hook*, int, int, int, int);
-void fn_801CA6EC(char*, int, int, Actor*, char*);
+int CActor_StartAnimation(Hook*, int, int, int, int);
+void CEventDispatcher_Send(char*, int, int, Actor*, char*);
 int fn_80214620(char*, int);             // camera mode switch
-char* fn_8021467C(char*, int);           // camera mode object by id
+char* CameraList_Find(char*, int);           // camera mode object by id
 Vec3f* fn_80217598(char*);
 void fn_80217548(char*, const Vec3f&);
 int fn_802174F8(char*, const Vec3f&);
 void fn_80217568(char*, const Vec3f&);
-char* fn_80293088(const char*, Vec3f*, int, int, int, int, int, int, int);
+char* ParticleEmitter_Create(const char*, Vec3f*, int, int, int, int, int, int, int);
 Vec3f* fn_80217590(char*);
 Vec3f* fn_80217588(char*);
 }
@@ -113,12 +113,12 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline void SetRotY(Mtx33& r, float a)
 {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
+    float s = sinf(a);
+    float c = cosf(a);
     r.m[0] = c;
     r.m[1] = 0.0f;
     r.m[2] = -s;
@@ -146,19 +146,19 @@ extern "C" void fn_80162004(Swing* p)
     fn_8010F194(p->owner, &p->links);
     p->links.Set(15, 0);
     p->links.Set(16, 0);
-    fn_800557AC(lbl_80404EDC->hint);
-    fn_8005559C(lbl_80404EDC->hint, 0x15, 3.0f, 0);
+    fn_800557AC(gGame->hint);
+    CGameMgr_ShowHint(gGame->hint, 0x15, 3.0f, 0);
     p->start = lbl_803D527C[0] + 15.0f;
     p->f188 = 0;
     p->f184 = 0;
     float yaw = Atan2(-p->owner->cam->cur.rot.m[6], -p->owner->cam->cur.rot.m[8]);
     Vec3f& dir = p->dir;
-    float sn = fn_8018D424(yaw);
-    float cs = fn_8018D25C(yaw);
+    float sn = sinf(yaw);
+    float cs = cosf(yaw);
     dir.Set(sn, 0.0f, cs);
     Zero(p->owner->vel);
     Zero(p->owner->acc);
-    fn_801187FC(p->owner, 0x5d00, 0, 0, 0, 1);
+    CAvatar_StartAnimation(p->owner, 0x5d00, 0, 0, 0, 1);
     p->ctl->mode = 4;
     p->owner->yaw = yaw;
     SetRotY(p->owner->rot, p->owner->yaw);
@@ -169,10 +169,10 @@ extern "C" void fn_80162004(Swing* p)
     Zero(p->hook->vel);
     p->hook->f534 = 0.0f;
     fn_8020679C(p->hook, lbl_803C63F4);
-    fn_8023B8C8(p->hook, 0x100, 0, 0, 0);
-    fn_801CA6EC(lbl_803D5340, 0x2000c, 0, p->owner, p->hook ? p->hook->brain : 0);
+    CActor_StartAnimation(p->hook, 0x100, 0, 0, 0);
+    CEventDispatcher_Send(gEvents, 0x2000c, 0, p->owner, p->hook ? p->hook->brain : 0);
     p->owner->cam->Switch(4);
-    char* view = fn_8021467C(p->owner->cam->modes, 4);
+    char* view = CameraList_Find(p->owner->cam->modes, 4);
     p->savedView = *fn_80217598(view);
     Mtx33 rot;
     SetRotY(rot, yaw);
@@ -180,7 +180,7 @@ extern "C" void fn_80162004(Swing* p)
     fn_80217548(view, eye - p->dir * 0.625f);
     fn_802174F8(view, p->dir);
     fn_80217568(view, lbl_803D6148);
-    p->reticle = fn_80293088("Reticle", &p->aim, 0, 0, 0, 0, 0, 0, -1);
+    p->reticle = ParticleEmitter_Create("Reticle", &p->aim, 0, 0, 0, 0, 0, 0, -1);
     p->aim = *fn_80217590(view) + *fn_80217588(view) * 4.0f;
     p->f1c4 = yaw;
     p->f1c0 = 0.0f;

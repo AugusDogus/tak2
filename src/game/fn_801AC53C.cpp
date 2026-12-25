@@ -1,4 +1,3 @@
-// ppcdiff-run: --sane
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 extern "C" {

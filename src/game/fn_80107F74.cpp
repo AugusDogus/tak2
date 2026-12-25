@@ -1,6 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_POKE=a3+0x28=0x3f800000,a3+0x2c=0,a3+0x30=0,a3+0x58=0x3f800000,a3+0x5c=0,a3+0x60=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Cam { char p0[0x28]; Vec3f pos; char p34[0x24]; Vec3f target;

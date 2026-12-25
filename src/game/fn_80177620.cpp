@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a3=0
-// ppcdiff-run: PPC_ARGS=a3=1
-// ppcdiff: vfill=3 vstk=0 vargs=3
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"

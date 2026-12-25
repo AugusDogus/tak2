@@ -15,7 +15,7 @@ struct O {
 extern "C" {
 extern char lbl_80382418[];
 int fn_802C401C(O*, int, S*);
-int fn_80265600(char*, int);
+int AmbientTrack__Copy(char*, int);
 }
 static inline float Min(float a, float b)
 {
@@ -29,7 +29,7 @@ extern "C" O* fn_802656C0(O* o, int a, S* s, int d, float f1, int e, float f2) {
     o->vp4 = lbl_80382418;
     o->i64 = d;
     o->f68 = f1;
-    fn_80265600(o->sub78, e);
+    AmbientTrack__Copy(o->sub78, e);
     const Vec3f& v = s->v;
     o->f60 = Volume(v);
     float n = Min3(v.x, v.y, v.z);

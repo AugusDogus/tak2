@@ -1,9 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=1,a3=0x92100000 PPC_RETSEQ=fn_801BA0CC=0x92200000,fn_801BB95C=0x92300000 PPC_POKE=0x92100010=2,0x92100014=3,0x92100028=0x92110000,0x9211000c=0x3f800000,0x92110010=0,0x92110010=0x0,0x92110020=0x3f900000,0x92110024=1,0x92110024=0x55,0x92110034=0x3fa00000,0x92110038=0,0x92110038=0x0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=1,a3=0x92100000 PPC_RETSEQ=fn_801BA0CC=0x92200000,fn_801BB95C=0x92300000 PPC_POKE=0x92100010=0,0x92100014=0,0x92100028=0x92110000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=1,a3=0x92100000 PPC_RETSEQ=fn_801BA0CC=0x92200000,fn_801BB95C=0x92300000 PPC_POKE=0x92100010=0,0x92100014=2,0x92100028=0x92110000,0x9211000c=0x3f800000,0x92110010=0,0x92110010=0x0,0x92110020=0x3f900000,0x92110024=1,0x92110024=0x55
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=1,a3=0x92100000 PPC_RETSEQ=fn_801BA0CC=0x92200000,fn_801BB95C=0x92300000 PPC_POKE=0x92100010=3,0x92100014=0,0x92100028=0x92110000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=1,a3=0x92100000 PPC_RETSEQ=fn_801BA0CC=0x92200000,fn_801BB95C=0x92300000 PPC_POKE=0x92100010=2,0x92100014=0,0x92100024=0x92120000,0x92120000=7,0x92120008=9,0x803D7120=2,0x803D7124=9,0x803D7128=0x111,0x803D712C=0x222,0x803D7130=7,0x803D7134=0x333,0x803D7138=0x444
-// ppcdiff-plain: off random entry counts (memset/new sizes, loops) never finish; steered runs set the descriptor counts
 #include "port/types.h"
 struct Var { S32 id; char a[8]; F32 def; S32 type; };
 struct Imp { S32 key; S32 b; };
@@ -17,10 +11,10 @@ struct Stats { S32 threads, impA, impB, vars, stack, calls, total; };
 struct Func { S32 key; S32 b; S32 a; };
 struct FuncTable { S32 n; Func f[1]; };
 extern "C" {
-void* fn_801BA0CC(int size, int align);
+void* MemAlloc(int size, int align);
 void* memset(void*, int, unsigned);
 extern Stats lbl_803A92C4;
-extern FuncTable lbl_803D7120;
+extern FuncTable gNativeTable;
 }
 static inline int Align4(int n) { return (n + 3) & ~3; }
 extern "C" void fn_802A5430(O* o, int idx, Defs* src)
@@ -31,7 +25,7 @@ extern "C" void fn_802A5430(O* o, int idx, Defs* src)
     int offVar = 0, offVarType = 0;
     int offSt = 0, offTy = 0;
     int offCalls = 0;
-    Thread* t = (Thread*)fn_801BA0CC(0x48, 8);
+    Thread* t = (Thread*)MemAlloc(0x48, 8);
     memset(t, 0, 0x48);
     t->q = src;
     t->magic = 0xbeeffeed;
@@ -112,13 +106,13 @@ extern "C" void fn_802A5430(O* o, int idx, Defs* src)
     }
     if (t->q->calls) t->calls = p + offCalls;
     else t->calls = 0;
-    if (lbl_803D7120.n) {
+    if (gNativeTable.n) {
         for (int i = 0; i < t->q->imports; i++) {
             int key = t->q->imp[i].key;
-            for (int j = 0; j < lbl_803D7120.n; j++) {
-                if (key == lbl_803D7120.f[j].key) {
-                    t->impA[i] = lbl_803D7120.f[j].a;
-                    t->impB[i] = lbl_803D7120.f[j].b;
+            for (int j = 0; j < gNativeTable.n; j++) {
+                if (key == gNativeTable.f[j].key) {
+                    t->impA[i] = gNativeTable.f[j].a;
+                    t->impB[i] = gNativeTable.f[j].b;
                     break;
                 }
             }

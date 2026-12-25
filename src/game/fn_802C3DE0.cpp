@@ -18,7 +18,7 @@ typedef struct {
     F32 maxZ;
 } BoundsXZ;
 
-BoundsXZ *fn_802C3DE0(BoundsXZ *out, ZoneSphere *in) {
+BoundsXZ *ZoneSphere__GetBoundsXZ(BoundsXZ *out, ZoneSphere *in) {
     BoundsXZ *o;
     float rad;
     float zzx;

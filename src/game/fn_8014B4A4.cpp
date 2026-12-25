@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92000000,a1+0=0x92100000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0xf0=0x92000000,a1+0=0x92100000
-// ppcdiff-run: PPC_CMPVALS=1 PPC_POKE=a1+0xf0=0x92000000,a1+0=0x92100000
 #include "math/vec.h"
 #include "game/vtab.h"
 struct Player { char p0[0x34]; Vec3f pos; Mtx33 rot; Vec3f vel; };
@@ -24,7 +20,7 @@ void fn_8015124C(char*, char*);                      // copy transform
 void fn_8010F194(Player*, void*);                    // bind the path to the player
 void fn_8010F210(Player*, F32*, F32*);               // out a2=1 a3=1   stick
 void fn_8014B714(Board* s, float sx, float sy);      // steer from the stick
-int fn_801187FC(Player*, int, int, int, int, int);  // set the move mode
+int CAvatar_StartAnimation(Player*, int, int, int, int, int);  // set the move mode
 void fn_8014C078(Board* p);                          // speed update
 }
 // Column form: the vector in the frame of the matrix rows.
@@ -51,6 +47,6 @@ extern "C" void fn_8014B4A4(Board* c)
     fn_8010F210(c->pl, &sx, &sy);
     fn_8014B714(c, sx, sy);
     PORT_F(F32, (Vehicle*)c->vehicle, 0x56c) = 0.0f;
-    fn_801187FC(c->pl, 0x600, 1, 1, 0, 1);
+    CAvatar_StartAnimation(c->pl, 0x600, 1, 1, 0, 1);
     fn_8014C078(c);
 }

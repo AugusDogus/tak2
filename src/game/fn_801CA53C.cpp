@@ -12,7 +12,7 @@ struct Set {
     GP(Slot) at[32];
 };
 // Link slot s into the set under `mask` (masked by the set's own mask): marks each newly covered bucket live and widens the lo/hi range.
-extern "C" void fn_801CA53C(Set* set, Slot* s, unsigned mask)
+extern "C" void CEventDispatcher_Register(Set* set, Slot* s, unsigned mask)
 {
     if (s->owner) return;
     unsigned m = mask & set->all;

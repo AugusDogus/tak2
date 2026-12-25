@@ -8,9 +8,9 @@ struct Heap { char pad[0xc]; virtual int v0(); virtual int Probe(int); virtual v
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Track { S32 pad0; S32 level; S32 pad8; S32 size; char pad10[0x40 - 0x10]; S32 slot; char pad44[0x54 - 0x44]; S32 used; char rest[0xa0 - 0x58]; };
 extern "C" {
-extern GP(Heap) lbl_804055C0;
+extern GP(Heap) gGfx;
 int fn_80071190(char*, int);
-int fn_80071F20(char*, char*, char*);
+int SaveGame__VerifySmallBlockHash(char*, char*, char*);
 int fn_80070F98(char*);
 }
 // Read and check the save header from the card (the level-99 track survives the read), then
@@ -21,14 +21,14 @@ extern "C" int fn_80071FB4(char* o)
     char* hdr = F(char*, o, 0x40);
     int t = fn_80071190(o, 99);
     Track saved = *(Track*)(t * 0xa0 + (char*)tr);
-    int r = lbl_804055C0->Mount(F(int, o, 0x28));
+    int r = gGfx->Mount(F(int, o, 0x28));
     if (r) return r;
-    lbl_804055C0->Probe(0);
-    lbl_804055C0->Unmount(0);
-    r = lbl_804055C0->Read(hdr, 0x1f0, 0);
+    gGfx->Probe(0);
+    gGfx->Unmount(0);
+    r = gGfx->Read(hdr, 0x1f0, 0);
     if (r) return r;
     *(Track*)(t * 0xa0 + (char*)tr) = saved;
-    if (!fn_80071F20(o, hdr, (char*)tr)) return 7;
+    if (!SaveGame__VerifySmallBlockHash(o, hdr, (char*)tr)) return 7;
     t = fn_80071190(o, tr->level);
     F(int, o, 8) = fn_80070F98(o);
     Track* p = tr;

@@ -3,15 +3,15 @@
 #include "game/alloc.h"
 struct M4;
 extern "C" {
-char* fn_801D5FBC(void*, void*, int);          // script object argument
-char* fn_802AB73C(void*, void*, S32*);         // script string argument (own flag out) out a3=1 in a3=0
-float fn_802AB6B8(void*, void*);               // script float argument
+char* ts_PopActor(void*, void*, int);          // script object argument
+char* ts_PopString(void*, void*, S32*);         // script string argument (own flag out) out a3=1 in a3=0
+float ts_PopFloat(void*, void*);               // script float argument
 struct Node* fn_8023B9F8(char*, char*);        // node of an object by name
 int fn_8020EB48(M4*, Vec3f*);                 // matrix -> Euler angles; out a2=3
-float fn_8018D424(float);                      // sinf
-float fn_8018D25C(float);                      // cosf
-void fn_802AD2A8(struct Node*);                // node transform changed
-int fn_8000FBA0(M4*, const M4*);               // out-of-line copy of operator=; out a1=16
+float sinf(float);                      // sinf
+float cosf(float);                      // cosf
+void Bone__MarkTransformDirty(struct Node*);                // node transform changed
+int Mtx44_Copy(M4*, const M4*);               // out-of-line copy of operator=; out a1=16
 }
 static inline float Y(const Vec3f& v) { return v.y; }
 static inline float Z(const Vec3f& v) { return v.z; }
@@ -84,7 +84,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     M4 operator*(const M4& b) const
     {
@@ -102,7 +102,7 @@ struct M4 {
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -110,7 +110,7 @@ struct M4 {
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -118,7 +118,7 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -136,11 +136,11 @@ struct Node {
 
 // Script (object, node name, ang): rotate a node by `ang` about Z around its rest pose:
 // M = T(-t) R^-1 Rz(ang) R T(t), where t and R are the rest translation and orientation.
-extern "C" void fn_800284B8(void* a, void* b) {
-    char* obj = fn_801D5FBC(a, b, 0);
+extern "C" void Planetarium__RotateBoneVelTower(void* a, void* b) {
+    char* obj = ts_PopActor(a, b, 0);
     PORT_TEMP0(S32, own);
-    char* name = fn_802AB73C(a, b, &own);
-    float ang = fn_802AB6B8(a, b);
+    char* name = ts_PopString(a, b, &own);
+    float ang = ts_PopFloat(a, b);
     Node* node = fn_8023B9F8(obj, name);
     PORT_TEMP0(Vec3f, e);
     PORT_TEMP0(M4, r);
@@ -164,6 +164,6 @@ extern "C" void fn_800284B8(void* a, void* b) {
     m = m * r;
     r.SetTranslate(t);
     m = m * r;
-    fn_802AD2A8(node);
+    Bone__MarkTransformDirty(node);
     if (own && name) operator delete[](name);
 }

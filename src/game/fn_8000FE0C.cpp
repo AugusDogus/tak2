@@ -1,117 +1,17 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x1002c/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x10056/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x10065/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x10077/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x100a7/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x100a8/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x100a9/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x100aa/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x100ab/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x100b7/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x100d5/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x100da/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x100fd/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x10102/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x10146/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x10147/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x1015a/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20007/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20008/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20009/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2000b/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2000c/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2000d/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2000e/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20011/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20025/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20026/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2002e/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20031/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20032/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20033/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2003b/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2003f/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20040/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20041/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20043/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20044/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20045/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20046/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2004b/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2004c/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2004d/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2004e/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20051/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20059/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20067/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2006a/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2006b/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2006d/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2006e/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2006f/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2007a/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20083/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2009f/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200a0/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200ae/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200af/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200b0/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200b1/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200c4/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200c5/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200d8/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200e7/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200ea/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200ed/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x200fa/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2011d/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20121/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20122/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x2012c/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x20156/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x30074/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x3008d/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x300c0/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x300c1/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x300c2/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x300cf/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x300d9/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x8002f/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x8003c/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x80063/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x80064/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x8009c/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x800e5/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x800f6/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x8010d/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x8010e/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x80113/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x80114/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x80117/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x8011e/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x8011f/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x80120/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x80125/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x8014b/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x8015d/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0xa0070/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0xa00e6/3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x12345 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern char lbl_803D5340[];           // message dispatcher
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-char* fn_801D5FBC(void*, void*, int);  // script object argument
-void fn_801CA81C(void*, int, void*, void*, void*);
+extern char gEvents[];           // message dispatcher
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+char* ts_PopActor(void*, void*, int);  // script object argument
+void CEventDispatcher_SendTo(void*, int, void*, void*, void*);
 }
 
 // Script: send message arg0 from the caller; the message id decides which further script
 // arguments are read (an int, a float, a pointer and/or a target object).
-extern "C" void fn_8000FE0C(char* a, void* b) {
-    int msg = fn_802AB650(a, b);
+extern "C" void TriggerEvent(char* a, void* b) {
+    int msg = ts_PopInt(a, b);
     void* data = 0;
     char* target = 0;
     float f;
@@ -181,13 +81,13 @@ extern "C" void fn_8000FE0C(char* a, void* b) {
     case 0x200af:
     case 0x200c4:
     case 0x300d9:
-        f = fn_802AB6B8(a, b);
+        f = ts_PopFloat(a, b);
         data = &f;
-        target = fn_801D5FBC(a, b, 0);
+        target = ts_PopActor(a, b, 0);
         break;
     // target (flag 1)
     case 0xa00e6:
-        target = fn_801D5FBC(a, b, 1);
+        target = ts_PopActor(a, b, 1);
         break;
     // target + int argument
     case 0x100ab:
@@ -196,8 +96,8 @@ extern "C" void fn_8000FE0C(char* a, void* b) {
     case 0x20032:
     case 0x200d8:
     case 0x200ea:
-        target = fn_801D5FBC(a, b, 0);
-        i = fn_802AB650(a, b);
+        target = ts_PopActor(a, b, 0);
+        i = ts_PopInt(a, b);
         data = &i;
         break;
     // int argument
@@ -209,7 +109,7 @@ extern "C" void fn_8000FE0C(char* a, void* b) {
     case 0x80063:
     case 0x80064:
     case 0x80125:
-        i = fn_802AB650(a, b);
+        i = ts_PopInt(a, b);
         data = &i;
         break;
     // the caller
@@ -219,16 +119,16 @@ extern "C" void fn_8000FE0C(char* a, void* b) {
     // float argument
     case 0x2006a:
     case 0x2006b:
-        f = fn_802AB6B8(a, b);
+        f = ts_PopFloat(a, b);
         data = &f;
-        target = fn_801D5FBC(a, b, 0);
+        target = ts_PopActor(a, b, 0);
         break;
     // pointer argument
     case 0x2006d:
     case 0x2007a:
     case 0x8010e:
     case 0x8011e:
-        data = PORT_PTR(void, fn_802AB650(a, b));
+        data = PORT_PTR(void, ts_PopInt(a, b));
         break;
     // target
     case 0x100a7:
@@ -272,14 +172,14 @@ extern "C" void fn_8000FE0C(char* a, void* b) {
     case 0x300c1:
     case 0x300c2:
     case 0x300cf:
-        target = fn_801D5FBC(a, b, 0);
+        target = ts_PopActor(a, b, 0);
         break;
     // pointer argument + target
     case 0x30074:
     case 0x3008d:
-        data = PORT_PTR(void, fn_802AB650(a, b));
-        target = fn_801D5FBC(a, b, 0);
+        data = PORT_PTR(void, ts_PopInt(a, b));
+        target = ts_PopActor(a, b, 0);
         break;
     }
-    fn_801CA81C(lbl_803D5340, msg, data, F(char*, a, 0xc8), target);
+    CEventDispatcher_SendTo(gEvents, msg, data, F(char*, a, 0xc8), target);
 }

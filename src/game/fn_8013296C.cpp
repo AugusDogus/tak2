@@ -1,8 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=3
-// ppcdiff-run: --sane PPC_ARGS=f1=0.0,f2=0.0
-// ppcdiff-run: --sane PPC_ARGS=f1=1.0,f2=2.0
-// ppcdiff-run: --sane PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Vec3 : Vec3f { void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };

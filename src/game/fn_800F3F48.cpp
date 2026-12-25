@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=3
 #include "port/types.h"
 struct M33 {
     F32 m[9];

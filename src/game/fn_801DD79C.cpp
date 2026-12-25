@@ -1,17 +1,17 @@
 #include "port/types.h"
 extern "C" {
-char* fn_801D5FBC(void* o, int ch, int stop);
-float fn_802AB6B8(void* o, int ch);
+char* ts_PopActor(void* o, int ch, int stop);
+float ts_PopFloat(void* o, int ch);
 void fn_801E5D38(char* e, F32* v);
 }
 struct V3 { F32 x, y, z; };
 // Passes a channel vector (x first) to fn_801E5D38 for the entry.
-extern "C" void fn_801DD79C(char* o, int ch)
+extern "C" void Mover__SetSeatOffset(char* o, int ch)
 {
-    char* e = fn_801D5FBC(o, ch, 0);
-    float x = fn_802AB6B8(o, ch);
-    float y = fn_802AB6B8(o, ch);
-    float z = fn_802AB6B8(o, ch);
+    char* e = ts_PopActor(o, ch, 0);
+    float x = ts_PopFloat(o, ch);
+    float y = ts_PopFloat(o, ch);
+    float z = ts_PopFloat(o, ch);
     V3 v;
     V3* pv = &v;
     v.x = x;

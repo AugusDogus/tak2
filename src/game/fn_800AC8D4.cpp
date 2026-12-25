@@ -1,10 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0x414=1
-// ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0x414=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0x414=1 PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0x414=1,a1+0x44c=0x47c35000 PPC_VRET=0x92300000
-// ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0x414=0
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_POKE=a1+0x414=2
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"

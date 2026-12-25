@@ -27,8 +27,8 @@ struct O {
     L l;
 };
 extern "C" {
-extern char lbl_803D53E4[];
-void fn_802EAA4C(N*, int);
+extern char gDataPath[];
+void GroundDecalSet__Destroy(N*, int);
 int fn_801CB5D4(char*, Pair*);
 void* memset(void*, int, unsigned);
 }
@@ -38,9 +38,9 @@ extern "C" void fn_802EC018(O* o) {
         N* cur = n;
         n = n->next;
         o->l.Remove(cur);
-        if (cur) fn_802EAA4C(cur, 3);
+        if (cur) GroundDecalSet__Destroy(cur, 3);
     }
-    for (int i = 0; i < o->i4; i++) fn_801CB5D4(lbl_803D53E4, &o->p0[i]);
+    for (int i = 0; i < o->i4; i++) fn_801CB5D4(gDataPath, &o->p0[i]);
     if (o->i10 && o->p0) memset(o->p0, 0, o->i8 * sizeof(Pair));
     o->i4 = 0;
 }

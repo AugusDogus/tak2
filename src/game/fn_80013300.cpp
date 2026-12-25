@@ -1,13 +1,13 @@
 #include "port/types.h"
 extern "C" {
-float fn_802AB6B8(void*, void*);
-char* fn_802AB650(void*, void*);
-float fn_8026BB1C(void*);
-void fn_802AB5A4(void*, void*, float);
+float ts_PopFloat(void*, void*);
+char* ts_PopInt(void*, void*);
+float CPath_GetLength(void*);
+void ts_PushFloat(void*, void*, float);
 }
 
-// Script (f, field): f * fn_8026BB1C(field).
-extern "C" void fn_80013300(char* a, void* b) {
-    float f = fn_802AB6B8(a, b);
-    fn_802AB5A4(a, b, f * fn_8026BB1C((void*)fn_802AB650(a, b)));
+// Script (f, field): f * CPath_GetLength(field).
+extern "C" void GetPathDistanceFromT(char* a, void* b) {
+    float f = ts_PopFloat(a, b);
+    ts_PushFloat(a, b, f * CPath_GetLength((void*)ts_PopInt(a, b)));
 }

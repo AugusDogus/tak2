@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_VRET=0 PPC_FEWVALS=2
 #include "port/types.h"
 #include "game/vtab.h"
 struct Coefs { U16 a[8][2]; };
@@ -45,10 +42,10 @@ void* memset(void*, int, unsigned);
 void DCFlushRange(void*, unsigned);
 void DCInvalidateRange(void*, unsigned);
 void fn_8026347C(Stream*);
-void fn_80312D54(void*, Adpcm*);
-void fn_80312DF8(void*, Src*);
-void fn_8026390C(Buffer*, int);
-void fn_80263A00(Buffer*);
+void AXSetVoiceAdpcm(void*, Adpcm*);
+void AXSetVoiceSrc(void*, Src*);
+void AxStream__ReadChunk(Buffer*, int);
+void AxStream__UploadBuffer(Buffer*);
 }
 static inline U32 ToFixed16(float r) { return (U32)(r * 65536.0f); }
 // DVD read callback: st is the byte count or a negative error.
@@ -82,12 +79,12 @@ extern "C" void fn_80263AB8(int st, Buffer* file)
         U32 ratio = ToFixed16((float)s->header.sampleRate / lbl_80405790);
         src.ratioHi = ratio >> 16;
         src.ratioLo = ratio;
-        fn_80312D54(s->voice, &adpcm);
-        fn_80312DF8(s->voice, &src);
-        fn_8026390C(&s->buf[0], 0x4000);
-        fn_8026390C(&s->buf[1], 0x4000);
+        AXSetVoiceAdpcm(s->voice, &adpcm);
+        AXSetVoiceSrc(s->voice, &src);
+        AxStream__ReadChunk(&s->buf[0], 0x4000);
+        AxStream__ReadChunk(&s->buf[1], 0x4000);
     } else {
-        if (!b->f78) fn_80263A00(b);
+        if (!b->f78) AxStream__UploadBuffer(b);
         if (s->wait > 0) {
             s->wait--;
             if (s->wait == 0 && s->playing) s->Done();

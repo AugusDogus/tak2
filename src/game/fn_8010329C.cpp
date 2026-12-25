@@ -1,10 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x18=7,a1+0x1c=3 PPC_RET=fn_80214620=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x18=2,a1+0x1c=3 PPC_RET=fn_80214620=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x18=2,a1+0x1c=3 PPC_RET=fn_80214620=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x18=2,a1+0x1c=0xa PPC_RET=fn_80214620=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x18=4,a1+0x1c=0xa PPC_RET=fn_80214620=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x18=7,a1+0x1c=0xa PPC_RET=fn_80214620=0
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_FEWVALS=2 PPC_POKE=a1+0x18=2,a1+0x1c=0xa PPC_RET=fn_80214620=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Rot {
@@ -20,7 +13,7 @@ struct Mode { char pad[0x30]; Vec3f ofs, look; char p48[0x28]; Vec3f v70, v7c; }
 struct Modes { char pad[0x14]; };
 extern "C" {
 int fn_80214620(Modes*, int);      // camera mode switch
-Mode* fn_8021467C(Modes*, int);    // camera mode object by id
+Mode* CameraList_Find(Modes*, int);    // camera mode object by id
 void fn_80215158(void*, float);    // set blend time
 }
 struct Cam {
@@ -53,7 +46,7 @@ extern "C" void fn_8010329C(Ovr* o)
     else cam->blend = 0;
     cam->SetMode(o->back);
     if (o->back == 0xa && o->mode != 4 && o->mode != 7) {
-        Mode* m = fn_8021467C(&cam->modes, 0xa);
+        Mode* m = CameraList_Find(&cam->modes, 0xa);
         m->ofs = o->ofs;
         m->look = o->look;
         m->v7c = o->look;

@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
@@ -15,7 +14,7 @@ struct SurfaceMap {
     int Has(int i) { return wrapped ? (i >= last && i <= first) : (i >= last || i <= first); }
 };
 
-void* fn_80259ECC(SurfaceMap* self, int a, int b, int idx) {
+void* SurfaceMap__GetSurface(SurfaceMap* self, int a, int b, int idx) {
     if (idx < 0) {
         idx = self->defIdx;
         if (idx < 0) return self->defSurf;

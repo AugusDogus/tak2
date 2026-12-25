@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 struct P { char a[0x130]; F32 c0[3]; F32 c1[3]; };
 struct O { char a[0xc]; GP(P) p; char b[0x4c]; F32 k; char c[0x44]; U8 rgb[3]; };
-extern "C" int fn_8029264C(O* o, float t)
+extern "C" int Particle__UpdateColor(O* o, float t)
 {
     P* p = o->p;
     float k = o->k;

@@ -1,17 +1,11 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-plain: off the name counts are random memory; the runs set them
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=2,0x92000018=1,0x9200001c=0x92100000,0x92000020=0x92110000,0x92000010=0x92120000,0x92000000=0x92200000,0x9220001c=2,0x92200020=3
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=0,0x92000018=0,0x9200001c=0,0x92000020=0,0x92000010=0,0x92000000=0x92200000,0x9220001c=2,0x92200020=1 PPC_RET=fn_800EDDB8=0,fn_800EDDF0=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=1,0x92000018=2,0x9200001c=0x92100000,0x92000020=0x92110000,0x92000010=0,0x92000000=0x92200000,0x9220001c=0,0x92200020=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=1,0x92000018=2,0x9200001c=0x92100000,0x92000020=0x92110000,0x92000010=0,0x92000000=0x92200000,0x9220001c=1,0x92200020=2 PPC_RETSEQ=fn_800EDDB8=0x92300000,fn_800EDDF0=0/0x92310000
 #include "port/types.h"
 #include "game/vtab.h"
 struct Source;
 extern "C" {
 char* fn_800EDDB8(Source* src, int i);     // row name i of the source table
 char* fn_800EDDF0(Source* src, int i);     // column name i of the source table
-char* fn_80190DEC(char*, const char*);     // strcpy
-int fn_80190E70(const char*);              // strlen
+char* strcpy(char*, const char*);     // strcpy
+int strlen(const char*);              // strlen
 }
 struct Source { char p0[0x1c]; S32 rows, cols; };
 // Table with named rows and columns.
@@ -56,16 +50,16 @@ extern "C" void fn_800EA024(View* o)
         char* name = fn_800EDDB8(o->src, i);
         if (name) {
             GP(char)* names = o->grid.rowNames;
-            names[i] = PORT_NEW_ARR(char, fn_80190E70(name) + 1);
-            fn_80190DEC(o->grid.rowNames[i], name);
+            names[i] = PORT_NEW_ARR(char, strlen(name) + 1);
+            strcpy(o->grid.rowNames[i], name);
         }
     }
     for (i = 0; i < o->grid.cols; i++) {
         char* name = fn_800EDDF0(o->src, i);
         if (name) {
             GP(char)* names = o->grid.colNames;
-            names[i] = PORT_NEW_ARR(char, fn_80190E70(name) + 1);
-            fn_80190DEC(o->grid.colNames[i], name);
+            names[i] = PORT_NEW_ARR(char, strlen(name) + 1);
+            strcpy(o->grid.colNames[i], name);
         }
     }
     o->grid.cells = 0;

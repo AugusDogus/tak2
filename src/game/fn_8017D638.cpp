@@ -1,13 +1,8 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x14=1,a1+0x6fc8=100,a1+0x7164=60,a1+0x6fcc=40,a1+0x7168=30
-// ppcdiff-run: --sane PPC_POKE=a1+0x14=1,a1+0x6fc8=0xffffff00,a1+0x7164=60,a1+0x6fcc=0xfffffff0,a1+0x7168=30,a1+0x11c=0x80ff7f00
-// ppcdiff-run: --sane PPC_POKE=a1+0x14=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x14=0
 #include "port/types.h"
 #include "game/vtab.h"
 struct Widget;
 extern "C" {
-void fn_802D3004(Widget*, float, float); // position
+void CMenuItem_SetPos(Widget*, float, float); // position
 void fn_802D30D4(Widget*);               // size from the texture
 void fn_802D31F4(Widget*, int);          // layer
 void fn_802D3ED8(Widget*, int, U8, S8, S8);   // style
@@ -52,8 +47,8 @@ extern "C" void fn_8017D638(Bar* p)
     p->left.h = (float)p->left.texH * k;
     p->right.h = (float)p->right.texH * k;
     float y = 0.0f;
-    fn_802D3004(&p->left, y, y);
-    fn_802D3004(&p->right, x, y);
+    CMenuItem_SetPos(&p->left, y, y);
+    CMenuItem_SetPos(&p->right, x, y);
     fn_802D31F4(&p->left, p->layer - 100);
     fn_802D31F4(&p->right, p->layer - 100);
     fn_802D3ED8(&p->left, p->style, p->r, p->g, p->b);

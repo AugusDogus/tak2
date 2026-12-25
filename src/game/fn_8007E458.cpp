@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "math/vec.h"
 struct Actor {
     U32 id; char pad4[0x34 - 4]; Vec3f pos;
@@ -14,7 +10,7 @@ struct Seek {
 extern "C" {
 extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2*pi
-float fn_8018C24C(float, float);   // atan2f
+float atan2f(float, float);   // atan2f
 int fn_800D7A8C(Actor*, Actor*);
 }
 static inline float WrapPi(float a)
@@ -31,10 +27,10 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
-static inline float Pitch(const Vec3f& v) { return Atan2(-v.y, fn_8018CF54(v.x * v.x + v.z * v.z)); }
+static inline float Pitch(const Vec3f& v) { return Atan2(-v.y, sqrtf(v.x * v.x + v.z * v.z)); }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 // Target selection: keep `a` when it is closer than the current best (with hysteresis against the
 // current target) and inside the yaw and pitch cones.

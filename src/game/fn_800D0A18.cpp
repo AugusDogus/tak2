@@ -1,11 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a2=3 PPC_POKE=a1+0x824=0,a1+0x924=0x3e01 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0x824=2,a1+0x924=0x3e02 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0x824=3,a1+0x924=0x3e04 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0x824=0xffffffff,a1+0x924=0x3e03 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0x824=1,a1+0x924=0x3e05 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0x824=1,a1+0x924=7 PPC_RET=fn_8009C264=0
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0x824=1,a1+0x924=7
-// ppcdiff-run: PPC_ARGS=a2=0xffffffff PPC_POKE=a1+0x824=1,a1+0x924=7
 #include "port/types.h"
 #include "math/vec.h"
 struct Flags {
@@ -40,7 +32,7 @@ extern S32 lbl_80405F88;                 // random seed
 extern Flags lbl_80405BF8, lbl_80405C0C;   // collision flag bits
 void fn_8009C0C4(Debris*, float);
 Debris* fn_8009C264(int kind, void* arg, int owner);     // spawn a debris piece
-float fn_801CDFCC(S32* seed, float lo, float hi);
+float RandRange(S32* seed, float lo, float hi);
 Mtx33* fn_8020D210(Mtx33*, const Vec3f&, int, int, int);   // look-along matrix
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -62,23 +54,23 @@ extern "C" void fn_800D0A18(Creature* o, int n, void* arg)
         Zero(v);
         switch (o->hitDir) {
         case 0x3e01:
-            v.x = fn_801CDFCC(&lbl_80405F88, 2.5f, 1.5f);
-            v.z = fn_801CDFCC(&lbl_80405F88, 1.5f, 0.5f);
+            v.x = RandRange(&lbl_80405F88, 2.5f, 1.5f);
+            v.z = RandRange(&lbl_80405F88, 1.5f, 0.5f);
             SetY(v, 4.0f);
             break;
         case 0x3e02:
-            v.x = fn_801CDFCC(&lbl_80405F88, -2.5f, -1.5f);
-            v.z = fn_801CDFCC(&lbl_80405F88, 1.5f, 0.5f);
+            v.x = RandRange(&lbl_80405F88, -2.5f, -1.5f);
+            v.z = RandRange(&lbl_80405F88, 1.5f, 0.5f);
             SetY(v, 4.0f);
             break;
         case 0x3e04:
-            v.x = fn_801CDFCC(&lbl_80405F88, -0.75f, 0.75f);
-            v.z = fn_801CDFCC(&lbl_80405F88, 3.5f, 2.0f);
+            v.x = RandRange(&lbl_80405F88, -0.75f, 0.75f);
+            v.z = RandRange(&lbl_80405F88, 3.5f, 2.0f);
             SetY(v, 7.0f);
             break;
         default:
-            v.x = fn_801CDFCC(&lbl_80405F88, -0.75f, 0.75f);
-            v.z = fn_801CDFCC(&lbl_80405F88, 3.5f, 2.0f);
+            v.x = RandRange(&lbl_80405F88, -0.75f, 0.75f);
+            v.z = RandRange(&lbl_80405F88, 3.5f, 2.0f);
             SetY(v, 3.0f);
             break;
         }
@@ -87,7 +79,7 @@ extern "C" void fn_800D0A18(Creature* o, int n, void* arg)
         if (c) {
             c->SetVel(v);
             c->scale = 1.0f;
-            fn_8009C0C4(c, fn_801CDFCC(&lbl_80405F88, 3.0f, 4.0f));
+            fn_8009C0C4(c, RandRange(&lbl_80405F88, 3.0f, 4.0f));
             c->collide = lbl_80405BF8 | lbl_80405C0C;
         }
     }

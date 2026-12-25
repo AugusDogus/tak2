@@ -5,7 +5,7 @@ extern GP(char) lbl_803D61F4[];
 void fn_8028734C(void* n);
 }
 // Runs fn_8028734C on every node with the given id (list linked by +4).
-extern "C" void fn_80284404(int id)
+extern "C" void Attacher__FreeAllForOwner(int id)
 {
     char* n = lbl_803D61F4[0];
     while (n) {

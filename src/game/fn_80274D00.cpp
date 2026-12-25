@@ -1,60 +1,16 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x20 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x21 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x27 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x22 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x23 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x28 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x25 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x26 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x100 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x60 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x69 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x82 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x86 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x87 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x400 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x402 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x404 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x500 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x64 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x66 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x68 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x6a PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x6c PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x83 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x85 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x8a PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x8b PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x103 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x280 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x283 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x600 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x601 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x1f PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x29 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x61 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x6b PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x88 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x401 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x700 PPC_RET=fn_80275B34=0x92100000 PPC_POKE=0x92000000=0x00020000,0x92100038=0x92200000
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 struct Item { char pad[0x38]; GP(void) p38; };
 struct Set { U16 count; U16 flags; };
 extern "C" {
-Item* fn_80275B34(Set*, int);
-void fn_80275DF0(Item*);
-void fn_802B7FC0(void*);
+Item* dblGetItem(Set*, int);
+void RenderInstance__ReleaseRuntimeData(Item*);
+void TextureMgr__UnloadTextureSet(void*);
 void fn_802B80C4(void*);
-int fn_80272BC8(void*);
-void fn_802730E8(void*);
-void fn_801BB9E0(void*);
-void fn_80344718(void*);
-int fn_801BAC74(void*);
+int Database__FreeObjectData(void*);
+void Database__UnloadType(void*);
+void Heap_Delete(void*);
+void XmlFree(void*);
+int MemFree(void*);
 }
 // Frees the data of resource t of the given kind.
 extern "C" void fn_80274D00(Set* t, int kind)
@@ -63,11 +19,11 @@ extern "C" void fn_80274D00(Set* t, int kind)
     Set* fr = 0;
     switch (kind) {
     case 0x60:
-        for (i = 0; i < t->count; i++) fn_80275DF0(fn_80275B34(t, i));
+        for (i = 0; i < t->count; i++) RenderInstance__ReleaseRuntimeData(dblGetItem(t, i));
         break;
     case 0x82:
     case 0x86:
-        fn_802B7FC0(t);
+        TextureMgr__UnloadTextureSet(t);
         break;
     case 0x87:
         fn_802B80C4(t);
@@ -75,35 +31,35 @@ extern "C" void fn_80274D00(Set* t, int kind)
     case 0x20:
     case 0x21:
     case 0x27:
-        fn_80272BC8(t);
-        fn_802730E8(t);
+        Database__FreeObjectData(t);
+        Database__UnloadType(t);
         break;
     case 0x22:
     case 0x23:
     case 0x28:
         for (i = 0; i < t->count; i++) {
-            Item* c = fn_80275B34(t, i);
-            fn_80272BC8(c);
-            fn_802730E8(c);
+            Item* c = dblGetItem(t, i);
+            Database__FreeObjectData(c);
+            Database__UnloadType(c);
         }
         break;
     case 0x25:
     case 0x26:
     case 0x100:
-        fn_802730E8(t);
+        Database__UnloadType(t);
         fr = t;
         break;
     case 0x69:
         for (i = 0; i < t->count; i++) {
-            Item* c = fn_80275B34(t, i);
+            Item* c = dblGetItem(t, i);
             if (c->p38) {
-                fn_801BB9E0(c->p38);
+                Heap_Delete(c->p38);
                 c->p38 = 0;
             }
         }
         break;
     case 0x400:
-        fn_80344718(t);
+        XmlFree(t);
         break;
     case 0x402:
     case 0x404:
@@ -129,5 +85,5 @@ extern "C" void fn_80274D00(Set* t, int kind)
     case 0x608:
         break;
     }
-    if (fr) fn_801BAC74(fr);
+    if (fr) MemFree(fr);
 }

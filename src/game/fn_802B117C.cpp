@@ -7,13 +7,13 @@ struct Ent { GP(Q) q; };
 struct X { char a[4]; GP(void) v4; };
 extern "C" {
 int fn_802B115C(void* o);
-void fn_802AFD4C(void* p, int mask, int v);
+void AnimPose__ResetChannels(void* p, int mask, int v);
 }
 struct Cur { S32 v0; S32 v8; S32 vc; S32 v10; S32 v14c; };
 struct R { char a[8]; S32 v8; S32 vc2; };
 struct G { GP(Cur) c; };
 struct Qd { char a[8]; S32 v8; char b[4]; S32 v10; GP(C) c14; GP(S32) v18; };
-extern "C" void fn_802B117C(X* o, GP(Qd)* pp, int v)
+extern "C" void AnimMixer__RemoveAnimation(X* o, GP(Qd)* pp, int v)
 {
     Qd* q = *pp;
     if (q) {
@@ -22,7 +22,7 @@ extern "C" void fn_802B117C(X* o, GP(Qd)* pp, int v)
             C* c = (*pp)->c14;
             if (c) c->vc = r;
             (*pp)->v8 = r;
-            fn_802AFD4C(o->v4, (*pp)->v10, v);
+            AnimPose__ResetChannels(o->v4, (*pp)->v10, v);
             *(*pp)->v18 = r;
             if (*pp) *pp = (Qd*)r;
         }

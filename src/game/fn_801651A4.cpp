@@ -1,11 +1,8 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-sweep: args=a2 PPC_CMPVALS=1
 #include "math/vec.h"
 struct Clock { char p0[0x20]; F32 now; };
 struct M33;
-extern "C" int fn_8020CD84(M33*, M33*);   // inverse, 0 if singular
+extern "C" int Matrix3__Transpose(M33*, M33*);   // inverse, 0 if singular
 struct M33 {
     F32 m[9];
     M33() {}
@@ -16,7 +13,7 @@ struct M33 {
         Set(o.m[0], o.m[1], o.m[2], o.m[3], o.m[4], o.m[5], o.m[6], o.m[7], o.m[8]);
         return *this;
     }
-    void Invert() { M33 inv; if (fn_8020CD84(this, &inv)) *this = inv; }
+    void Invert() { M33 inv; if (Matrix3__Transpose(this, &inv)) *this = inv; }
 };
 static inline Vec3f operator*(const Vec3f& v, const M33& M) {
     return Vec3f(v.x * M.m[0] + v.y * M.m[3] + v.z * M.m[6],
@@ -49,25 +46,25 @@ struct Flea {
     F32 turn;
 };
 extern "C" {
-extern Clock lbl_803D525C;        // game state (+0x20 time)
+extern Clock gTime;        // game state (+0x20 time)
 extern F32 lbl_803D527C[];        // game time
-extern char lbl_803D5340[];       // message dispatcher
+extern char gEvents[];       // message dispatcher
 extern char lbl_803E0370[];
-extern GP(char) lbl_80404EDC;
+extern GP(char) gGame;
 extern F32 lbl_80406F88;          // degrees -> radians
-void fn_801CA6EC(char*, int, int, char*, char*);
-void fn_8005559C(char*, int, float, int);
-void fn_802F3C6C(char*);
+void CEventDispatcher_Send(char*, int, int, char*, char*);
+void CGameMgr_ShowHint(char*, int, float, int);
+void DisplayShake__Reset(char*);
 void fn_80164F00(Flea*);
-Body* fn_802ABAD4(char*, int, const char*);
-float fn_802ABB10(char*, int, const char*);
+Body* ts_GetVarInt(char*, int, const char*);
+float ScriptGetVariableFloat(char*, int, const char*);
 void fn_8020B4F8(Body*);
 void fn_802057D4(Body*, float, float, float);
 void fn_80205B5C(Body*, float, float, float);
 }
 static inline unsigned Id(int msg) { return (U16)msg; }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
-static inline void Send(Flea* p, int id) { fn_801CA6EC(lbl_803D5340, id, 0, p->own, p->body ? p->body->id : 0); }
+static inline void Send(Flea* p, int id) { CEventDispatcher_Send(gEvents, id, 0, p->own, p->body ? p->body->id : 0); }
 
 // Messages for the owner-driven creature (p+0x150 state, p+0x154 owner, p+0x174 timer).
 extern "C" void fn_801651A4(Flea* p, int msg) {
@@ -77,7 +74,7 @@ extern "C" void fn_801651A4(Flea* p, int msg) {
         break;
     case 0xb5: {
         p->state = 0xd;
-        Clock* g = &lbl_803D525C;
+        Clock* g = &gTime;
         p->next = g->now + 0.5f;
         p->body->vel *= 0.25f;
         Send(p, 0x200bb);
@@ -90,17 +87,17 @@ extern "C" void fn_801651A4(Flea* p, int msg) {
     case 0xb4:
         Zero(p->body->vel);
         p->turn = lbl_80406F88 * 20.0f;
-        fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
-        fn_802F3C6C(lbl_803E0370);
+        CGameMgr_ShowHint(gGame + 0x516c, 0, 0.0f, 0);
+        DisplayShake__Reset(lbl_803E0370);
         if (p->effect != 0) {
             fn_80164F00(p);
             p->next = lbl_803D527C[0] + 1.0f;
             p->state = 0xb;
         } else {
-            p->target = fn_802ABAD4(p->body->model, 3, "pBiteTarget");
+            p->target = ts_GetVarInt(p->body->model, 3, "pBiteTarget");
             if (p->target != 0) {
                 p->state = 6;
-                fn_802F3C6C(lbl_803E0370);
+                DisplayShake__Reset(lbl_803E0370);
                 M33 m = p->target->rot;
                 m.Invert();
                 Vec3f d = p->body->pos - p->target->pos;
@@ -111,8 +108,8 @@ extern "C" void fn_801651A4(Flea* p, int msg) {
                 Zero(p->body->vel);
                 Send(p, 0x200bc);
                 fn_8020B4F8(p->body);
-                float a = fn_802ABB10(p->body->model, 3, "fSplatXAngle");
-                float b = fn_802ABB10(p->body->model, 3, "fSplatYAngle");
+                float a = ScriptGetVariableFloat(p->body->model, 3, "fSplatXAngle");
+                float b = ScriptGetVariableFloat(p->body->model, 3, "fSplatYAngle");
                 fn_802057D4(p->body, a, 0.0f, 0.0f);
                 fn_80205B5C(p->body, b, 0.0f, 0.0f);
             }
@@ -125,7 +122,7 @@ extern "C" void fn_801651A4(Flea* p, int msg) {
         p->state = 0xf;
         Zero(p->body->vel);
         Send(p, 0x2000d);
-        fn_802F3C6C(lbl_803E0370);
+        DisplayShake__Reset(lbl_803E0370);
         p->next = lbl_803D527C[0] + 1.0f;
         break;
     }

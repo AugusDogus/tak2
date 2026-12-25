@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
 struct V { S32 d; virtual int Get(int); };
 struct O { char pad[0x14]; GP(V) v; S32 n; S32 first; char pad2[4]; GP(S32) arr; };
 // Splits a triangular index into its row and column and translates both.

@@ -19,7 +19,7 @@ extern const F32 lbl_80385178[];
 void fn_802D1F1C(void*);
 void fn_802C71CC(void*, int);
 void fn_802C6DA8(void*, float, float);
-void fn_802C722C(void*, int);
+void UiAnimator__Restart(void*, int);
 }
 #define P (F(char*, o, 0x178))
 extern "C" void fn_802CD004(Obj* o, int arg, float t)
@@ -37,21 +37,21 @@ extern "C" void fn_802CD004(Obj* o, int arg, float t)
         float f28 = t * f29;
         fn_802C6DA8(P + 0x124, f28, 1.05f);
         fn_802C6DA8(P + 0x124, t, 1.0f);
-        fn_802C722C(P + 0x124, 0);
+        UiAnimator__Restart(P + 0x124, 0);
         fn_802C71CC(P + 0xf4, 1);
         fn_802C6DA8(P + 0xf4, 0.0f, 0.0f);
         fn_802C6DA8(P + 0xf4, f30, f29);
         fn_802C6DA8(P + 0xf4, f31, 1.1f);
         fn_802C6DA8(P + 0xf4, f28, 0.95f);
         fn_802C6DA8(P + 0xf4, t, 1.0f);
-        fn_802C722C(P + 0xf4, 0);
+        UiAnimator__Restart(P + 0xf4, 0);
         fn_802C6DA8(P + 0x304, 0.0f, 0.0f);
         fn_802C6DA8(P + 0x304, t * 0.2f, 1.0f);
-        fn_802C722C(P + 0x304, 0);
+        UiAnimator__Restart(P + 0x304, 0);
         fn_802C71CC(P + 0x214, 1);
         fn_802C6DA8(P + 0x214, 0.0f, 1.8e+02f);
         fn_802C6DA8(P + 0x214, t * 0.5f, 0.0f);
-        fn_802C722C(P + 0x214, 0);
+        UiAnimator__Restart(P + 0x214, 0);
     }
     o->Go();
 }

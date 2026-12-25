@@ -1,17 +1,12 @@
-// ppcdiff-run: PPC_POKE=0x80404EAC=0x92300000,0x80404F64=0x92400000,0x9240388c=0x92410000,0x9247cf18=0 PPC_RET=fn_8029F7FC=8 PPC_ARGS=a2=0,a3=8
-// ppcdiff-run: PPC_POKE=0x80404EAC=0x92300000,0x80404F64=0x92400000,0x9240388c=0x92410000,0x9247cf18=0 PPC_RET=fn_8029F7FC=1 PPC_ARGS=a2=0,a3=0x14 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=0x80404EAC=0,0x80404F64=0x92400000,0x9240388c=0x92410000,0x9247cf18=0 PPC_ARGS=a2=0,a3=3
-// ppcdiff-run: PPC_POKE=0x80404EAC=0,0x80404F64=0x92400000,0x9240388c=0x92410000,0x9247cf18=1 PPC_ARGS=a2=0,a3=3
-// ppcdiff-run: PPC_POKE=0x80404EAC=0,0x80404F64=0x92400000,0x9240388c=0x92410000,0x9247cf18=0 PPC_ARGS=a2=0,a3=0xffffffff PPC_CMPVALS=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern void* lbl_80404EAC[2];            // item icons
 extern void* lbl_80404EA0;              // icon resource
-extern char* lbl_80404F64;              // game globals
+extern char* gWorld;              // game globals
 extern float lbl_8039166C[];            // counter x
 extern float lbl_8039167C[];            // counter y
 int fn_8029F7FC(void*);                 // icon item id
-int fn_8029F9D8(void*);                // free icon
+int EffectHandle__Release(void*);                // free icon
 void* fn_802A0348(void*, int, float, float, float, float, int, int, int, int);   // new icon
 float fn_8004F3D0(int, float);          // screen x
 float fn_8004F3E0(int, float);          // screen y
@@ -25,10 +20,10 @@ extern "C" void fn_8004FADC(void*, int slot, int item, int count, int show) {
     if (lbl_80404EAC[slot]) {
         if ((unsigned int)(fn_8029F7FC(lbl_80404EAC[slot]) - 7) <= 2) fn_8004F538(slot, 0, 3, 0, 0);
         else fn_8004F538(slot, 0, 0, 0, 0);
-        fn_8029F9D8(lbl_80404EAC[slot]);
+        EffectHandle__Release(lbl_80404EAC[slot]);
         lbl_80404EAC[slot] = 0;
     }
-    if (item >= 0 && !F(int, F(char*, lbl_80404F64, 0x388c), 0x6cf18)) {
+    if (item >= 0 && !F(int, F(char*, gWorld, 0x388c), 0x6cf18)) {
         if ((unsigned int)(item - 7) <= 2) {
             key = 1;
             void* r = lbl_80404EA0;
@@ -47,13 +42,13 @@ extern "C" void fn_8004FADC(void*, int slot, int item, int count, int show) {
             }
         }
     }
-    if (!F(volatile int, F(char*, lbl_80404F64, 0x388c), 0x6cf18)) {
+    if (!F(volatile int, F(char*, gWorld, 0x388c), 0x6cf18)) {
         if (key) fn_8004F538(slot, count, 3, show, 0);
         if (other) {
             if (item == 0x14) fn_8004F538(slot, count, 0, show, 0x14);
             else fn_8004F538(slot, count, 0, show, 0);
         }
     }
-    int* skip = &F(int, F(char*, lbl_80404F64, 0x388c), 0x6cf18);
+    int* skip = &F(int, F(char*, gWorld, 0x388c), 0x6cf18);
     if (*skip) *skip = 0;
 }

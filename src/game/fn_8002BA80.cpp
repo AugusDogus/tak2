@@ -1,14 +1,14 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-char* fn_801D5FBC(void*, void*, int);
-char* fn_802AB73C(void*, void*, int*);
+int ts_PopInt(void*, void*);
+char* ts_PopActor(void*, void*, int);
+char* ts_PopString(void*, void*, int*);
 
 }
 
 // Script (object): set flag 0x02000000 (+0x10).
-extern "C" void fn_8002BA80(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
+extern "C" void Protagonist__SetCategoryNoSupport(char* a, void* b) {
+    char* o = ts_PopActor(a, b, 0);
     F(unsigned, o, 0x10) |= 0x2000000;
 }

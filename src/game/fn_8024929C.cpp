@@ -1,18 +1,10 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_801CD9DC=0,fn_802AF19C=0 PPC_POKE=a1+8=2,a1+0x3c=0x91410000,0x91400028=0x91420000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_801CD9DC=0,fn_802AF19C=0 PPC_POKE=a1+8=2,a1+0x3c=0x91410000,0x91400028=0x91420000
-// ppcdiff-run: PPC_RET=fn_801CD9DC=0,fn_802AF19C=1 PPC_POKE=a1+8=2,a1+0x3c=0x91410000,0x91400028=0x91420000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_801CD9DC=0,fn_802AF19C=1 PPC_POKE=a1+8=2,a1+0x3c=0x91410000,0x91400028=0x91420000
-// ppcdiff-run: PPC_RET=fn_801CD9DC=0x91400000,fn_802AF19C=0 PPC_POKE=a1+8=2,a1+0x3c=0x91410000,0x91400028=0x91420000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_801CD9DC=0x91400000,fn_802AF19C=0 PPC_POKE=a1+8=2,a1+0x3c=0x91410000,0x91400028=0x91420000
-// ppcdiff-run: PPC_RET=fn_801CD9DC=0x91400000,fn_802AF19C=1 PPC_POKE=a1+8=2,a1+0x3c=0x91410000,0x91400028=0x91420000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_801CD9DC=0x91400000,fn_802AF19C=1 PPC_POKE=a1+8=2,a1+0x3c=0x91410000,0x91400028=0x91420000
 #include "math/vec.h"
 struct M4;
 extern "C" {
-int fn_8000FBA0(M4*, M4*);
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
+int Mtx44_Copy(M4*, M4*);
+float sinf(float);   // sinf
+float cosf(float);   // cosf
 int fn_8020E6CC(M4*, M4*);  // inverse
 }
 struct M4 {
@@ -20,8 +12,8 @@ struct M4 {
     M4() {}
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -29,8 +21,8 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -81,12 +73,12 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -145,16 +137,16 @@ struct ChainVars {
     ChainVars() { n = 0; j = 0; }
 };
 extern "C" {
-extern GP(char) lbl_804056D4;  // parameter database
+extern GP(char) gTuning;  // parameter database
 extern char lbl_80381028[];    // vtable of ChainSet
 struct ChainSet;
-ChainSet* fn_801CD9DC(char*, const char*, int);   // find
+ChainSet* TuningTable__FindByName(char*, const char*, int);   // find
 int fn_801CDA94(void*);                         // base constructor
-void fn_801CDB30(void*, const char*, const char*);
+void TuningTable__Load(void*, const char*, const char*);
 void fn_801CDA84(char*, void*);                    // add
-char* fn_80190DEC(char*, const char*);
+char* strcpy(char*, const char*);
 int fn_802AF19C(char*, U8*, const char*);
-int fn_802AD9D8(char*, int);
+int Skeleton__GetBoneById(char*, int);
 }
 struct SetBase { char p0[0x18]; GP(void) vt; char p1c[8]; SetBase() { fn_801CDA94(this); } };
 struct ChainSet0 : SetBase { ChainSet0() { vt = lbl_80381028; } };
@@ -167,12 +159,12 @@ struct ChainSet : ChainSet0 {
 // Saves the chain's settings in the parameter database, or restores them; then rebuilds the root matrix from the Euler angles.
 extern "C" void fn_8024929C(O* o)
 {
-    ChainSet* s = fn_801CD9DC(lbl_804056D4, o->name, 0x58);
+    ChainSet* s = TuningTable__FindByName(gTuning, o->name, 0x58);
     if (!s) {
         s = new ChainSet;
         PORT_F(GP(O), &s->v, 0) = o;
-        fn_801CDB30(s, o->name, "var");
-        fn_801CDA84(lbl_804056D4, s);
+        TuningTable__Load(s, o->name, "var");
+        fn_801CDA84(gTuning, s);
         ChainVars& v = s->v;
         v.n = o->n;
         v.j = (JointVars*)PORT_NEW_ARR(char, o->n * sizeof(JointVars));
@@ -187,7 +179,7 @@ extern "C" void fn_8024929C(O* o)
         v.f44 = o->f44;
         v.v48 = o->v48;
         v.i78 = o->i78;
-        fn_80190DEC(v.bone, o->bone);
+        strcpy(v.bone, o->bone);
         v.pos = o->pos;
         v.rot = o->rot;
         v.scale = o->scale;
@@ -205,7 +197,7 @@ extern "C" void fn_8024929C(O* o)
         o->f44 = v.f44;
         o->v48 = v.v48;
         o->i78 = v.i78;
-        fn_80190DEC(o->bone, v.bone);
+        strcpy(o->bone, v.bone);
         o->pos = v.pos;
         o->rot = v.rot;
         o->scale = v.scale;
@@ -213,7 +205,7 @@ extern "C" void fn_8024929C(O* o)
     }
     PORT_TEMP0(U8, id);
     if (fn_802AF19C(o->model->skel->names, &id, o->bone)) {
-        o->boneId = fn_802AD9D8(o->model->skel->names, id);
+        o->boneId = Skeleton__GetBoneById(o->model->skel->names, id);
         o->local.SetEuler(o->rot);
         o->local.SetPos(o->pos);
     } else {

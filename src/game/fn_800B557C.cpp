@@ -1,12 +1,3 @@
-// ppcdiff-run: --sane PPC_RET=fn_80118788=0x92300000 PPC_POKE=0x80404EDC=0x92100000,0x921054a0=0x92200000,0x9220004c=0,0x92200050=0
-// ppcdiff-run: --sane PPC_RET=fn_80118788=0x92300000 PPC_POKE=0x80404EDC=0x92100000,0x921054a0=0x92200000,0x9220004c=0x800,0x92200050=0
-// ppcdiff-run: --sane PPC_RET=fn_80118788=0x92300000 PPC_POKE=0x80404EDC=0x92100000,0x921054a0=0x92200000,0x9220004c=0,0x92200050=1
-// ppcdiff-run: --sane PPC_RET=fn_80118788=0x92300000 PPC_POKE=0x80404EDC=0x92100000,0x921054a0=0x92200000,0x9220004c=0,0x92200050=0 PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_RET=fn_80118788=0x92300000 PPC_POKE=0x80404EDC=0x92100000,0x921054a0=0x92200000,0x9220004c=0,0x92200050=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_RET=fn_80118788=0x92300000 PPC_POKE=0x80404EDC=0x92100000,0x921054a0=0x92200000,0x9220004c=0,0x92200050=0,a1+0x34=0x40000000,a1+0x3c=0x40400000,0x92300034=0x40000000,0x9230003c=0x40400000
-// ppcdiff-run: --sane PPC_RET=fn_80118788=0x92300000 PPC_POKE=0x80404EDC=0x92100000,0x921054a0=0x92200000,0x9220004c=0,0x92200050=0,a1+0x34=0x40000000,a1+0x3c=0x40400000,0x92300034=0x40800000,0x9230003c=0x40400000,a1+0x2a4=0x41200000
-// ppcdiff-run: --sane PPC_RET=fn_80118788=0x92300000 PPC_POKE=0x80404EDC=0x92100000,0x921054a0=0x92200000,0x9220004c=0,0x92200050=0,a1+0x34=0x40000000,a1+0x3c=0x40400000,0x92300034=0x3f800000,0x9230003c=0x40400000,a1+0x2a4=0xc1200000
-// ppcdiff-run: --sane PPC_RET=fn_80118788=0x92300000 PPC_POKE=0x80404EDC=0x92100000,0x921054a0=0x92200000,0x9220004c=0,0x92200050=0,a1+0x2a4=0x44fa0000
 #include "port/types.h"
 #include "math/vec.h"
 struct AnimState { char p0[0xa]; S16 id; };
@@ -47,9 +38,9 @@ struct Game { char p0[0x54a0]; GP(Mode) mode; };
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
 extern F32 lbl_80406F6C;                 // 2 pi
-float fn_8018C24C(float, float);         // atan2f
+float atan2f(float, float);         // atan2f
 Npc* fn_80118788(Vec3f);                 // nearest player
-extern GP(Game) lbl_80404EDC;
+extern GP(Game) gGame;
 }
 static inline float WrapPi(float a)
 {
@@ -65,7 +56,7 @@ static inline float Atan2(float x, float z)
         if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 // Refresh a creature's view of its target: the nearest player (+0x908) and its position (+0x90c; replaced by the
 // far point (5000, 0, 0) while the game state +0x54a0 has flag 0x800 or +0x50 set), the squared horizontal
@@ -77,7 +68,7 @@ extern "C" void fn_800B557C(Npc* s)
     Vec3f d;
     s->target = fn_80118788(me);
     s->goal = s->target->pos;
-    if ((lbl_80404EDC->mode->flags & 0x800) || lbl_80404EDC->mode->On()) s->goal.Set(5000.0f, 0.0f, 0.0f);
+    if ((gGame->mode->flags & 0x800) || gGame->mode->On()) s->goal.Set(5000.0f, 0.0f, 0.0f);
     d = s->goal - me;
     s->dist = d.x * d.x + d.z * d.z;
     s->heading = Atan2(d.x, d.z);

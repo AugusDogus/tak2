@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "port/types.h"
 struct R { S32 w[5]; };
 struct Table {

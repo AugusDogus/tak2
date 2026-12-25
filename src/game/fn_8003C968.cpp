@@ -6,7 +6,7 @@ int fn_8003C8D8(char*, float);
 int fn_8003C950(char*, float);
 int fn_8003C944(char*, float);
 int fn_8003C960(char*, float);
-void fn_802C6948(float);
+void UiAnimator__UpdateAll(float);
 void fn_802D2420(void);
 void fn_80299120(int);
 void fn_80299188(void);
@@ -24,7 +24,7 @@ extern "C" int fn_8003C968(char* p) {
     case 2: r = fn_8003C944(p, dt); break;
     case 5: r = fn_8003C960(p, dt); break;
     }
-    fn_802C6948(dt);
+    UiAnimator__UpdateAll(dt);
     fn_802D2420();
     fn_80299120(1);
     fn_80299188();

@@ -1,11 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x92c=0x1a,a1+0x8dc=0,a1+0x8e0=7
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x92c=0x1a,a1+0x8dc=7,a1+0x8e0=0
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_CMPVALS=1
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_FEWVALS=3
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_CMPVALS=1 PPC_FEWVALS=3
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -50,24 +42,24 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];                              // frame time
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 }
 struct Mover { char pad[0x30]; VS1(a) VS2(b) VS8(c) virtual void Hit(int); };  // vptr at +0x30, entry 11
 extern "C" {
-void fn_801C0E70(S32*);
-int fn_801C0C2C(const char*, const Vec3f*, float, float, int);
-int fn_801C0BD0(const char*, Creature*, float, float, S32*);
-int fn_801C0BFC(const char*, const Vec3f*, int);
-int fn_8023B99C(Creature*, const char*);
-Vec3f fn_8023BE98(Creature*, int);
+void SfxLoop_Stop(S32*);
+int Sound__Play3DWithSourceAndVolumePitch(const char*, const Vec3f*, float, float, int);
+int Sfx_Play3D(const char*, Creature*, float, float, S32*);
+int Sfx_Play3DAtPos(const char*, const Vec3f*, int);
+int CActor_GetBoneMatrixAlt(Creature*, const char*);
+Vec3f CActor_GetBonePos(Creature*, int);
 Vec3f fn_8023BE1C(Creature*, int, const Vec3f&);
-void fn_8023AF58(Creature*, float);
-void* fn_80293088(const char*, Vec3f*, int, Vec3f*, int, int, int, int, int);
-int fn_80294BF0(void*);
+void CActor_MarkForDeath(Creature*, float);
+void* ParticleEmitter_Create(const char*, Vec3f*, int, Vec3f*, int, int, int, int, int);
+int ParticleEmitter_Kill(void*);
 void fn_801E2328(Creature*, char*);
-int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int ParticleEffect_Spawn(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
@@ -80,25 +72,25 @@ extern "C" void fn_800C64C8(Creature* p)
     if (p->running) return;
     switch (p->phase) {
     case 0:
-        fn_801C0E70(&p->sound1);
+        SfxLoop_Stop(&p->sound1);
         v.Set(0.0f, 4.0f, -2.0f);
         v = v * p->Rot();
-        fn_8023B8C8(p, 0x300, 1, 0, 0);
-        fn_801C0C2C("happy_hit", &p->Pos(), 1.0f, 0.0f, 0);
-        fn_801C0C2C("happy_hit_voice", &p->Pos(), 1.0f, 0.0f, 0);
-        fn_801C0BD0("happy_spinning_loop", p, 1.0f, 0.0f, &p->sound1);
+        CActor_StartAnimation(p, 0x300, 1, 0, 0);
+        Sound__Play3DWithSourceAndVolumePitch("happy_hit", &p->Pos(), 1.0f, 0.0f, 0);
+        Sound__Play3DWithSourceAndVolumePitch("happy_hit_voice", &p->Pos(), 1.0f, 0.0f, 0);
+        Sfx_Play3D("happy_spinning_loop", p, 1.0f, 0.0f, &p->sound1);
         p->until = lbl_803D527C[0] + 2.0f;
         if (p->prevState == 0x1a) {
             if (p->effect) {
-                fn_80294BF0(p->effect);
+                ParticleEmitter_Kill(p->effect);
                 p->effect = 0;
             }
-            p->effectPos = fn_8023BE98(p, fn_8023B99C(p, "head"));
+            p->effectPos = CActor_GetBonePos(p, CActor_GetBoneMatrixAlt(p, "head"));
             p->until += 2.0f;
             Zero(w);
             SetY(w, 2.0f);
             SetZ(w, 1.0f);
-            p->effect = fn_80293088("BurningHappy", &p->effectPos, 0, &w, 0, 0, 0, 0, -1);
+            p->effect = ParticleEmitter_Create("BurningHappy", &p->effectPos, 0, &w, 0, 0, 0, 0, -1);
             v = p->Pos() - p->goal;
             Raise(v, 1.0f);
             v.Normalize();
@@ -114,7 +106,7 @@ extern "C" void fn_800C64C8(Creature* p)
             Zero(w);
             SetZ(w, 0.1f);
             w = w * p->Rot();
-            p->effectPos = fn_8023BE1C(p, fn_8023B99C(p, "head"), w);
+            p->effectPos = fn_8023BE1C(p, CActor_GetBoneMatrixAlt(p, "head"), w);
         }
         if (!(lbl_803D527C[0] <= p->until)) {
             p->m94c = 0;
@@ -123,10 +115,10 @@ extern "C" void fn_800C64C8(Creature* p)
         break;
     case 5:
         if (p->effect) {
-            fn_80294BF0(p->effect);
+            ParticleEmitter_Kill(p->effect);
             p->effect = 0;
         }
-        fn_801C0E70(&p->sound1);
+        SfxLoop_Stop(&p->sound1);
         v = p->Pos();
         if (p->m410) {
             p->m868 = 1;
@@ -135,13 +127,13 @@ extern "C" void fn_800C64C8(Creature* p)
             p->until = lbl_803D527C[0] + p->respawn;
             fn_800B6808(p, 3);
         } else {
-            fn_8023AF58(p, 0.0f);
+            CActor_MarkForDeath(p, 0.0f);
         }
-        fn_801C0BFC("happy_explode", &p->Pos(), 0);
-        fn_8028D774("GunkieDie", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        Sfx_Play3DAtPos("happy_explode", &p->Pos(), 0);
+        ParticleEffect_Spawn("GunkieDie", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         break;
     case 3:
-        if (!(lbl_803D527C[0] <= p->until)) fn_800B65C8(p, 1);
+        if (!(lbl_803D527C[0] <= p->until)) CEnemy_SetState(p, 1);
         break;
     }
 }

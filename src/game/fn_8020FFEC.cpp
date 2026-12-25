@@ -1,8 +1,8 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
+float sinf(float);   // sinf
+float cosf(float);   // cosf
 }
 static inline float X(const Vec3f& v) { return v.x; }
 static inline float Y(const Vec3f& v) { return v.y; }
@@ -19,7 +19,7 @@ static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().S
 // Rotates v about the unit axis by the angle (Rodrigues' formula).
 extern "C" Vec3f fn_8020FFEC(float ang, const Vec3f& v, const Vec3f& axis)
 {
-    float s = fn_8018D424(ang);
-    float c = fn_8018D25C(ang);
+    float s = sinf(ang);
+    float c = cosf(ang);
     return v * c + axis * (1.0f - c) * Dot(axis, v) + Cross(axis, v) * s;
 }

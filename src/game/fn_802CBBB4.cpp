@@ -26,8 +26,8 @@ struct Ov {
     virtual Bp* s54();
 };
 struct O : Ov { char a[0xac]; S32 vc0; };
-extern "C" void fn_802CA160(Ov* o);
-extern "C" void fn_802CBBB4(O* o)
+extern "C" void BaseMenu__Confirm(Ov* o);
+extern "C" void DebugMenu__Confirm(O* o)
 {
     Bp* p = o->s54();
     if (p) {
@@ -36,5 +36,5 @@ extern "C" void fn_802CBBB4(O* o)
             return;
         }
     }
-    fn_802CA160(o);
+    BaseMenu__Confirm(o);
 }

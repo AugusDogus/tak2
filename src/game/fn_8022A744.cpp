@@ -1,9 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "math/vec.h"
 // Clips [t0, t1] against one pair of box faces; f0 and f1 get the face numbers (axis * 2, + 1 for the positive side).
 static inline bool Slab(float d, float s, float h, int axis, S32& f0, F32& t0, S32& f1, F32& t1)

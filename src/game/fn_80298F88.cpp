@@ -8,7 +8,7 @@ extern S lbl_803D6F58;
 extern char lbl_803D6F5C[];
 Ent2* fn_801BBBB8(void* l);
 }
-extern "C" Ent2* fn_80298F88(void)
+extern "C" Ent2* ReflectionMgr__AllocEntry(void)
 {
     Ent2* e = fn_801BBBB8(lbl_803D6F5C);
     if (!e) return 0;

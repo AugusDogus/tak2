@@ -3,13 +3,13 @@ struct A { GP(GP(void)) p0; S32 n; };
 struct Sub { char pad[8]; GP(A) a; };
 struct O { char pad[4]; Sub sub; };
 extern "C" {
-void fn_80246874(char*, int);
+void ProtagonistGroup__Destroy(char*, int);
 void fn_8023DE2C(char*, int);
-void fn_801BBA44(void*);
+void Heap_DeleteArray(void*);
 void __builtin_delete(void*);
 }
-extern "C" void fn_80253B48(char* o, int a) {
-    fn_80246874(o + 0x80, 2);
+extern "C" void Cast__Destroy(char* o, int a) {
+    ProtagonistGroup__Destroy(o + 0x80, 2);
     Sub* sp = (Sub*)(o + 4);
     fn_8023DE2C(o + 0x74, 2);
     fn_8023DE2C(o + 0x68, 2);
@@ -24,7 +24,7 @@ extern "C" void fn_80253B48(char* o, int a) {
         int n = sp->a->n;
         for (int i = 0; i < n; i++) {
             void* e = *(GP(void)*)((long)(char*)sp->a->p0 + (i << 2));   // (long): 32-bit on the console, pointer-sized on the host (was (int): truncated the host pointer)
-            if (e) fn_801BBA44(e);
+            if (e) Heap_DeleteArray(e);
         }
         A* t = sp->a;
         if (t) {

@@ -1,4 +1,4 @@
 #include "port/types.h"
-extern "C" float fn_802AB6B8(char*, int);
-extern "C" char* fn_802AB650(char*, int);
-extern "C" void fn_8009824C(char* p, int i) { float z = fn_802AB6B8(p, i); float y = fn_802AB6B8(p, i); float x = fn_802AB6B8(p, i); char* d = fn_802AB650(p, i) + 0x64; PORT_F(F32, d, 0) = x; PORT_F(F32, d, 4) = y; PORT_F(F32, d, 8) = z; }
+extern "C" float ts_PopFloat(char*, int);
+extern "C" char* ts_PopInt(char*, int);
+extern "C" void CActor__SetVelocity(char* p, int i) { float z = ts_PopFloat(p, i); float y = ts_PopFloat(p, i); float x = ts_PopFloat(p, i); char* d = ts_PopInt(p, i) + 0x64; PORT_F(F32, d, 0) = x; PORT_F(F32, d, 4) = y; PORT_F(F32, d, 8) = z; }

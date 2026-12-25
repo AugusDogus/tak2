@@ -1,22 +1,12 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=0,0x92000000=0 PPC_AFTER=fn_801CEC8C:a1+0=1 PPC_RETSEQ=fn_801CEDE4=5/5/0/5/5/0 PPC_RET=fn_801BB95C=0x92800000,fn_801CE3A8=-1,fn_801CE2C0=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=0,0x92000000=0 PPC_AFTER=fn_801CEC8C:a1+0=1 PPC_RETSEQ=fn_801CEDE4=5/5/0/5/5/0 PPC_RET=fn_801BB95C=0x92800000,fn_801CE3A8=0,fn_801CE2C0=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=0,0x92000000=0 PPC_AFTER=fn_801CEC8C:a1+0=1 PPC_RETSEQ=fn_801CEDE4=5/5/0/5/5/5/0 PPC_RET=fn_801BB95C=0x92800000,fn_801CE3A8=-1,fn_801CE2C0=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=0,0x92000000=0 PPC_AFTER=fn_801CEC8C:a1+0=1 PPC_RETSEQ=fn_801CEDE4=5/5/0/5/5/0 PPC_RET=fn_801BB95C=0x92800000,fn_801CE3A8=-1,fn_801CE2C0=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=0,0x92000000=0 PPC_AFTER=fn_801CEC8C:a1+0=1 PPC_RETSEQ=fn_801CEDE4=5/0 PPC_RET=fn_801BB95C=0,fn_801CE3A8=-1,fn_801CE2C0=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=0,0x92000000=0 PPC_AFTER=fn_801CEC8C:a1+0=0 PPC_RETSEQ=fn_801CEDE4=0 PPC_RET=fn_801BB95C=0x92800000,fn_801CE3A8=-1,fn_801CE2C0=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=0,0x92000000=0 PPC_AFTER=fn_801CEC8C:a1+0=1 PPC_RETSEQ=fn_801CEDE4=0 PPC_RET=fn_801BB95C=0x92800000,fn_801CE3A8=-1,fn_801CE2C0=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=0x92800000
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_801CEDE4=0 PPC_FEWVALS=2
 extern "C" {
 int fn_801CEC8C(void* it, int);
 int fn_801CEDE4(void* it, char* buf, int n);
 void fn_801CEDB0(void* it);
 void fn_801CECC4(void* it, int flags);
-int fn_801CE3A8(void* t, const char* name, int len);
-int fn_801CE2C0(void* t, const char* s, int len);
-void fn_801CE0F0(void* t);
+int CSurfaceTable_FindType(void* t, const char* name, int len);
+int NameList__AddName(void* t, const char* s, int len);
+void NameList__Clear(void* t);
 }
 struct StrTab { S32 count; char vp[4]; GP(char) items; };
 struct Iter {
@@ -43,9 +33,9 @@ extern "C" void fn_801CE17C(StrTab* t, int pa4)
             fn_801CEDB0(&it);
             int len;
             while ((len = fn_801CEDE4(&it, buf, 0x100)) > 0) {
-                if (fn_801CE3A8(t, buf, -1) < 0) {
-                    if (t->count >= n || !fn_801CE2C0(t, buf, len)) {
-                        fn_801CE0F0(t);
+                if (CSurfaceTable_FindType(t, buf, -1) < 0) {
+                    if (t->count >= n || !NameList__AddName(t, buf, len)) {
+                        NameList__Clear(t);
                         fn_801CECC4(&it, 2);
                         return;
                     }

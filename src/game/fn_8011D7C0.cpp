@@ -1,11 +1,9 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_RET=fn_801BB8D8=0x92500000,fn_801BB95C=0x92600000
 #include "port/types.h"
 #include "game/alloc.h"
 extern "C" {
 extern char lbl_8036AE88[];              // vtable of the animation event handlers
 int fn_80086240(char*, int);             // inventory constructor
-void fn_80115048(void*, void*, const char*, int);   // register a named member handler on the player
+void AvatarRegisterScriptMethod(void*, void*, const char*, int);   // register a named member handler on the player
 }
 struct Vec3f {
     F32 x, y, z;
@@ -56,11 +54,11 @@ struct Holder {
     char p3c0[0x18];
     ArrayRef list;
     GP(char) pl;
-    void A() asm("fn_8011E534");
-    void B() asm("fn_8011E5DC");
-    void C() asm("fn_8011E600");
-    void D() asm("fn_8011E624");
-    void E() asm("fn_8011E664");
+    void A() asm("NewWeapon");
+    void B() asm("WeaponHide");
+    void C() asm("WeaponShow");
+    void D() asm("WeaponLaunch");
+    void E() asm("WeaponEnableCollision");
 };
 // Constructor: empty handlers, inventory and list, then the handlers are registered on the owner by name.
 extern "C" Holder* fn_8011D7C0(Holder* o, char* owner)
@@ -79,10 +77,10 @@ extern "C" Holder* fn_8011D7C0(Holder* o, char* owner)
     o->scale = 1.0f;
     o->onNew.owner = o;
     o->onNew.fn = &Holder::A;
-    fn_80115048(o->pl, &o->onNew, "NewWeapon", 0);
-    fn_80115048(o->pl, o->onHide.Set(o, &Holder::B), "WeaponHide", 0);
-    fn_80115048(o->pl, o->onShow.Set(o, &Holder::C), "WeaponShow", 0);
-    fn_80115048(o->pl, o->onLaunch.Set(o, &Holder::D), "WeaponLaunch", 0);
-    fn_80115048(o->pl, o->onCollide.Set(o, &Holder::E), "WeaponEnableCollision", 0);
+    AvatarRegisterScriptMethod(o->pl, &o->onNew, "NewWeapon", 0);
+    AvatarRegisterScriptMethod(o->pl, o->onHide.Set(o, &Holder::B), "WeaponHide", 0);
+    AvatarRegisterScriptMethod(o->pl, o->onShow.Set(o, &Holder::C), "WeaponShow", 0);
+    AvatarRegisterScriptMethod(o->pl, o->onLaunch.Set(o, &Holder::D), "WeaponLaunch", 0);
+    AvatarRegisterScriptMethod(o->pl, o->onCollide.Set(o, &Holder::E), "WeaponEnableCollision", 0);
     return o;
 }

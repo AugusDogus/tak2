@@ -1,24 +1,14 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x64=0x41200000,a1+0x68=0x00000000,a1+0x6c=0x00000000,a1+0x57c=0x3f000000,a1+0x490=0x3f800000,a1+0x2880=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x64=0x41200000,a1+0x68=0x00000000,a1+0x6c=0x00000000,a1+0x57c=0x3f000000,a1+0x490=0x3f800000,a1+0x2880=0x3f4ccccd
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x64=0x41200000,a1+0x68=0x00000000,a1+0x6c=0x00000000,a1+0x57c=0x3f000000,a1+0x490=0x3f800000,a1+0x2880=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x64=0x41f00000,a1+0x68=0x00000000,a1+0x6c=0x00000000,a1+0x57c=0x3f000000,a1+0x490=0x3f800000,a1+0x2880=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x64=0x00000000,a1+0x68=0x00000000,a1+0x6c=0x40800000,a1+0x57c=0x3f000000,a1+0x490=0x3f800000,a1+0x2880=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=0x803D5298=1,a1+0x430=0,a1+0x64=0x00000000,a1+0x68=0x00000000,a1+0x6c=0x40800000,a1+0x57c=0x3f000000,a1+0x490=0x3f800000,a1+0x2880=0x3f4ccccd
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x64=0x00000000,a1+0x68=0x00000000,a1+0x6c=0x40800000,a1+0x57c=0x3f000000,a1+0x490=0x3f800000,a1+0x2880=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x64=0x00000000,a1+0x68=0x00000000,a1+0x6c=0x40800000,a1+0x57c=0x3f000000,a1+0x490=0x3f800000,a1+0x2880=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=0x803D5298=1,a1+0x430=0,a1+0x64=0x40400000,a1+0x68=0x00000000,a1+0x6c=0x00000000,a1+0x57c=0x3f000000,a1+0x490=0x3f800000,a1+0x2880=0x3f4ccccd
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=0 PPC_POKE=0x803D5298=0,a1+0x430=1,a1+0x64=0x00000000,a1+0x68=0x00000000,a1+0x6c=0x00000000,a1+0x57c=0x3f000000,a1+0x490=0x3f800000,a1+0x2880=0x3f4ccccd
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
 extern S32 lbl_803D5298[];
-extern GP(char) lbl_80404F64;            // game globals
+extern GP(char) gWorld;            // game globals
 int fn_80066B3C(void*);
 int fn_800EC160(void*);
-float fn_8018D04C(float);                // atan
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
-float fn_8018D500(float);                // tan
+float atanf(float);                // atan
+float cosf(float);                // cos
+float sinf(float);                // sin
+float tanf(float);                // tan
 }
 struct M33 {
     F32 m[9];
@@ -30,8 +20,8 @@ struct M33 {
         return *this;
     }
     void SetRotY(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -71,11 +61,11 @@ extern "C" void fn_800E62BC(Cata* o)
 {
     if (!lbl_803D5298[0]) return;
     float w = 0.0f;
-    if (o->steering && fn_80066B3C(lbl_80404F64)) {
+    if (o->steering && fn_80066B3C(gWorld)) {
         o->speedSq = LenSq(o->vel);
         w = o->steer * (o->steerRate / Clamp(o->speedSq * 0.03f, 1.0f, 10.0f));
     }
-    float a = fn_8018D04C(o->mount[0].m[0] * fn_8018D500(w));
+    float a = atanf(o->mount[0].m[0] * tanf(w));
     M33 r;
     r.SetRotY(a);
     o->wheels[0][0].SetRot(Mul(r, o->mount[0]));

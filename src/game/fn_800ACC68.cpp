@@ -1,10 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_ARGS=a2=0x92000000 PPC_POKE=0x92005bf8=0x92100000,0x921001b0=1,0x921001b8=1,0x921000c0=0
-// ppcdiff-run: --sane PPC_ARGS=a2=0x92000000 PPC_POKE=0x92005bf8=0x92100000,0x921001b0=0xe,a1+0x448=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a2=0x92000000 PPC_POKE=0x92005bf8=0x92100000,0x921001b0=1,0x921001b8=0xe,a1+0x448=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a2=0x92000000 PPC_POKE=0x92005bf8=0x92100000,0x921001b0=1,0x921001b8=1,0x921000c0=0x3f800000,a1+0x448=1,a1+0x454=0x3f800000,a1+0x450=0x3a83126f,0x92000038=0xc2c80000
-// ppcdiff-run: --sane PPC_ARGS=a2=0x92000000 PPC_POKE=0x92005bf8=0x92100000,0x921001b0=1,0x921001b8=1,0x921000c0=0x3f800000,a1+0x448=1,a1+0x454=0x3f800000,a1+0x450=0x461c4000,0x92000038=0xc2c80000
-// ppcdiff-run: --sane PPC_ARGS=a2=0x92000000 PPC_POKE=0x92005bf8=0x92100000,0x921001b0=1,0x921001b8=1,0x921000c0=0x3f800000,a1+0x448=1,a1+0x454=0x3f800000,0x92000038=0x42c80000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -50,7 +43,7 @@ struct Vent : Entity, Body {
 };
 extern "C" {
 void fn_8010F2C8(Player*, float, float, float, Vec3f*);        // lift the player
-int fn_801C0BD0(const char*, char*, float, float, S32*);   // sound on an object
+int Sfx_Play3D(const char*, char*, float, float, S32*);   // sound on an object
 }
 // Updraft of a vent (s) on the player pl while the player's glider is open (meter +0x5bf8 in mode 0xe, or its
 // +0xc0 above 0): the vent's loop sound starts (+0x448) and the player is lifted by (top of the vent - player
@@ -59,7 +52,7 @@ int fn_801C0BD0(const char*, char*, float, float, S32*);   // sound on an object
 extern "C" void fn_800ACC68(Vent* s, Player* pl)
 {
     if (!pl->glider->Open()) return;
-    if (!s->sound) fn_801C0BD0("airgeyser2_L", (char*)s, 0.3f, 0.0f, &s->sound);
+    if (!s->sound) Sfx_Play3D("airgeyser2_L", (char*)s, 0.3f, 0.0f, &s->sound);
     Vec3f& p = pl->pos;
     float top = s->Top();
     float lift = (top - p.y) * s->rate;

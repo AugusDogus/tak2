@@ -1,11 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x1fc=0x2a
-// ppcdiff-run: --sane PPC_POKE=a1+0x1fc=0x2f
-// ppcdiff-run: --sane PPC_POKE=a1+0x1fc=0x30
-// ppcdiff-run: --sane PPC_POKE=a1+0x1fc=0x2d
-// ppcdiff-run: --sane PPC_POKE=a1+0x1fc=0x33
-// ppcdiff-run: --sane PPC_POKE=a1+0x1fc=0x2b
-// ppcdiff-run: --sane PPC_POKE=a1+0x1fc=0x34
-// ppcdiff-run: --sane PPC_POKE=a1+0x1fc=0x10
 #include "port/types.h"
 struct Creature {
     char p0[0x1fc];

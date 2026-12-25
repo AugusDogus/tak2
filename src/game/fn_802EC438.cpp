@@ -22,8 +22,8 @@ extern "C" {
 extern char lbl_8038B200[];
 extern char lbl_8038B220[];
 void fn_8029FA4C(int);
-int fn_801BAC74(void*);
-void fn_801BBA44(void*);
+int MemFree(void*);
+void Heap_DeleteArray(void*);
 void fn_802EC928(O*);
 }
 struct Base { S32 f0, f4; GP(char) vt; ~Base() { vt = lbl_8038B220; } };
@@ -32,8 +32,8 @@ struct O : Base {
     ~O() {
         vt = lbl_8038B200;
         if (ic) fn_8029FA4C(0x45);
-        if (p10) fn_801BAC74(p10);
-        if (p14) { fn_801BBA44(p14); p14 = 0; }
+        if (p10) MemFree(p10);
+        if (p14) { Heap_DeleteArray(p14); p14 = 0; }
         fn_802EC928(this);
     }
 };

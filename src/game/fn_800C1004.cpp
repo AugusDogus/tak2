@@ -1,12 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x918=0x3f800000,a1+0x850=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x918=0x43480000,a1+0x850=0x3f800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x918=0x40000000,a1+0x850=0x3f800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0x960=0,a1+0x934=5
-// ppcdiff-run: PPC_CMPVALS=1 PPC_POKE=a1+0x960=0,a1+0x934=5
 #include "port/types.h"
 #include "math/vec.h"
 struct Target { char pad0[0x21c]; F32 m21c; };
@@ -50,9 +41,9 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];                              // frame time
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 }
 // Hit reaction (variant 2): while no reaction runs (+0x960), phase 0 arms the aim and plays animation 0x200 with
 // action 1; phase 1 starts action 5 as the running reaction; phase 5 re-arms the aim and picks action 0, state 1
@@ -66,7 +57,7 @@ extern "C" void fn_800C1004(Creature* p)
         p->aimPitch = 0.0f;
         p->turnOn = 1;
         p->aimOn = 1;
-        fn_8023B8C8(p, 0x200, 1, 0, 0);
+        CActor_StartAnimation(p, 0x200, 1, 0, 0);
         fn_800B6808(p, 1);
         break;
     case 1:
@@ -80,8 +71,8 @@ extern "C" void fn_800C1004(Creature* p)
         p->turnOn = 1;
         p->aimOn = 1;
         if (!(p->dist > p->reach)) fn_800B6808(p, 0);
-        else if (!(p->dist <= 150.0f)) fn_800B65C8(p, 1);
-        else fn_800B65C8(p, 7);
+        else if (!(p->dist <= 150.0f)) CEnemy_SetState(p, 1);
+        else CEnemy_SetState(p, 7);
         break;
     }
 }

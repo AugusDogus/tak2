@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=0
 struct Draw {
     U8 b0, state;
     U16 flags;

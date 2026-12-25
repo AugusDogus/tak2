@@ -13,4 +13,4 @@ struct W { char d[0x2c];
     virtual void A(float);
 };
 struct O { char pad[0xc]; F32 f; };
-extern "C" void fn_802C6EB4(W* w, float f) { w->A(((O*)w)->f + f); }
+extern "C" void UiAnimator__AppendKey(W* w, float f) { w->A(((O*)w)->f + f); }

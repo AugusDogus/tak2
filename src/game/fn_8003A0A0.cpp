@@ -5,8 +5,8 @@ extern GP(U16) lbl_80404C38[];  // curve libraries
 extern S32 lbl_80404E70;                // number of libraries
 int fn_8003A9EC(char*);                 // channel of the current token (0: none)
 int fn_80038374(char*, int, int, int);  // read next token of the given kind
-const char* fn_80275B34(void*, int);    // curve i of a library
-int fn_80190C20(const char*, const char*);   // strcmp
+const char* dblGetItem(void*, int);    // curve i of a library
+int strcasecmp(const char*, const char*);   // strcmp
 void fn_801C6F7C(void*, const char*);   // set curve
 void fn_80035030(char*, void*, int);
 }
@@ -27,8 +27,8 @@ extern "C" int fn_8003A0A0(char* p) {
         U16* lib = lbl_80404C38[j];
         int i;
         for (i = 0; i < *lib; i++) {
-            curve = fn_80275B34(lib, i);
-            if (!fn_80190C20(p + 0x1a8, curve)) break;
+            curve = dblGetItem(lib, i);
+            if (!strcasecmp(p + 0x1a8, curve)) break;
             curve = 0;
         }
         if (i < *lib) break;

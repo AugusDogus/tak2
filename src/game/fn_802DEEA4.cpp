@@ -2,18 +2,18 @@
 #include "game/vtab.h"
 extern "C" {
 extern char lbl_80389ED8[];
-int fn_80190DEC(char* d);
-int fn_80190E70(char* s);
-int fn_80190CB4(char* d, char* s);
+int strcpy(char* d);
+int strlen(char* s);
+int strcat(char* d, char* s);
 }
 extern "C" void fn_802DEEA4(int a, int b, char* name, char* out)
 {
     char* o = out;
     char* n = name;
-    fn_80190DEC(o);
-    int len = fn_80190E70(o);
+    strcpy(o);
+    int len = strlen(o);
     if (len > 0) {
-        if (o[len - 1] != 0x5c) fn_80190CB4(o, lbl_80389ED8);
+        if (o[len - 1] != 0x5c) strcat(o, lbl_80389ED8);
     }
-    fn_80190CB4(o, n);
+    strcat(o, n);
 }

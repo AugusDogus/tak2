@@ -64,7 +64,7 @@ struct Page {
 extern "C" {
 extern GP(Page) lbl_80404EB4;              // item picture
 extern GP(void) lbl_80404EA0;              // icon resource
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(char) gWorld;              // game globals
 extern S32 lbl_80404E08;
 extern F32 lbl_8034E670[];
 extern F32 lbl_8034E674[];
@@ -72,8 +72,8 @@ extern F32 lbl_8034E678[];
 extern F32 lbl_8034E67C[];
 extern F32 lbl_8034E680[];
 extern F32 lbl_8034E684[];
-void* fn_801BB8D8(unsigned int);        // operator new
-Page* fn_802D208C(void*);               // page ctor
+void* Heap_New(unsigned int);        // operator new
+Page* CMenuItem_ctor(void*);               // page ctor
 float fn_8004F3D0(int, float);          // screen x
 float fn_8004F3E0(int, float);          // screen y
 void fn_8004F538(int, unsigned short, int, int, unsigned int);   // counter text
@@ -87,10 +87,10 @@ extern "C" void fn_8004FD88(void*, int slot, int frame, int count, const char* m
         lbl_80404EB4->Destroy(3);
         lbl_80404EB4 = 0;
     }
-    Page* p = fn_802D208C(fn_801BB8D8(0x19c));
+    Page* p = CMenuItem_ctor(Heap_New(0x19c));
     lbl_80404EB4 = p;
     p->SetFrame(lbl_80404EA0, frame, 0, 1, 1);
-    if (F(int, F(char*, lbl_80404F64, 0x3a0), 0x4) == 0x17 && lbl_80404E08) {
+    if (F(int, F(char*, gWorld, 0x3a0), 0x4) == 0x17 && lbl_80404E08) {
         lbl_80404EB4->SetPos(fn_8004F3D0(slot, lbl_8034E670[0]) - lbl_8034E674[0], fn_8004F3E0(slot, lbl_8034E678[0]) + lbl_8034E67C[0]);
     } else {
         lbl_80404EB4->SetPos(fn_8004F3D0(slot, lbl_8034E670[0]), fn_8004F3E0(slot, lbl_8034E678[0]) + lbl_8034E674[0]);

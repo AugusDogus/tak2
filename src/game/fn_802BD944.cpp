@@ -6,7 +6,7 @@ extern "C" {
 void* __builtin_new(unsigned);
 void* __builtin_vec_new(unsigned);
 }
-extern "C" int fn_802BD944(O* o, int a) {
+extern "C" int ProcModel__AllocateGeometry(O* o, int a) {
     int z = 0;
     o->i0c = a;
     X* x = (X*)__builtin_new(0x88);

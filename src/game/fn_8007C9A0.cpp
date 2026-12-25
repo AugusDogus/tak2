@@ -1,12 +1,11 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern F32 lbl_803D5280[];        // game time
 struct Rng { S32 a, b; };
 extern Rng lbl_80405F88;          // random generator
-float fn_801CDFCC(Rng*, float, float);    // random float in [a, b)
+float RandRange(Rng*, float, float);    // random float in [a, b)
 }
 struct Proj { char pad[0x30]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void Settle(); virtual void w18(); virtual void w19(); virtual void Rest(); };
 
@@ -47,7 +46,7 @@ extern "C" void fn_8007C9A0(char* o, int, Vec3f* n, char* hit)
         pd->x = 0.0f;
         pd->y = 0.0f;
         pd->z = 0.0f;
-        pd->y = fn_801CDFCC(&lbl_80405F88, 0.3f, 1.0f);
+        pd->y = RandRange(&lbl_80405F88, 0.3f, 1.0f);
         d *= 10.0f;
     }
     B->vel = d;

@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 struct P { U32 n; S32 v4; GP(char) e; };
-extern "C" void fn_802AFBB4(P* p)
+extern "C" void AnimPose__ClearBoneChannels(P* p)
 {
     unsigned n = p->n;
     unsigned i = 0;

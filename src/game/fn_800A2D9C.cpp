@@ -24,7 +24,6 @@ void fn_801C9980(Curve*, Vec3f*, int, float);        // curve point; out a2=3
 // Suspension bridge rails: sample the deck curve at the post parameters, build each rail's own curve
 // (anchor points from the per-size table, inner control points shifted like the deck's and sagging), and store for
 // every post the offset from the deck point to the rail point in the shared table.
-// ppcdiff-plain: off random counts make the original read deck points it never sampled (post count above board count + 1) and overrun its 16-point buffer
 extern "C" void fn_800A2D9C(Bridge* o)
 {
     fn_800A4158(o, &o->deck, 0, o->boards);
@@ -56,15 +55,3 @@ extern "C" void fn_800A2D9C(Bridge* o)
         }
     }
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=9,a1+0x590=2,a1+0x578=0,a1+0x57c=0x92600000,0x80405B8C=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=3,a1+0x590=2,a1+0x578=1,a1+0x57c=0x92600000,0x80405B8C=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=9,a1+0x590=0,a1+0x578=0,a1+0x57c=0x92600000,0x80405B8C=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=9,a1+0x590=10,a1+0x578=1,a1+0x57c=0x92600000,0x80405B8C=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=9,a1+0x590=0,a1+0x578=0,a1+0x57c=0x92600000,0x80405B8C=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=9,a1+0x590=10,a1+0x578=1,a1+0x57c=0x92600000,0x80405B8C=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=3,a1+0x590=4,a1+0x578=0,a1+0x57c=0x92600000,0x80405B8C=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=3,a1+0x590=2,a1+0x578=1,a1+0x57c=0x92600000,0x80405B8C=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=9,a1+0x590=2,a1+0x578=0,a1+0x57c=0x92600000,0x80405B8C=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=3,a1+0x590=4,a1+0x578=1,a1+0x57c=0x92600000,0x80405B8C=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=14,a1+0x590=0,a1+0x578=0,a1+0x57c=0x92600000,0x80405B8C=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x440=14,a1+0x590=15,a1+0x578=1,a1+0x57c=0x92600000,0x80405B8C=0

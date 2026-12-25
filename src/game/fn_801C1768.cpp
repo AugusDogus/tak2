@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_801C1338(int, unsigned int);
+void Sound__ConstructOrDestroyStatics(int, unsigned int);
 }
-extern "C" void fn_801C1768(void) { fn_801C1338(0, 0xffffu); }
+extern "C" void fn_801C1768(void) { Sound__ConstructOrDestroyStatics(0, 0xffffu); }

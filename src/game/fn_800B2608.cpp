@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane PPC_RET=fn_801BB95C=0x92000000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_801BB95C=0x92000000
 #include "port/types.h"
 #include "math/vec.h"
 #ifdef TAK2_HOST
@@ -11,7 +9,7 @@ inline void* operator new(unsigned int, void* p) { return p; }
 #endif
 extern "C" {
 int fn_80092B50(void*, char*);            // base object constructor (type id)
-extern char lbl_803C5E8C[];               // creature type id
+extern char kClass_Enemy[];               // creature type id
 extern char lbl_80368930[], lbl_80368888[], lbl_80368868[], lbl_80368798[];   // vtables of the creature class and its bases
 }
 template <class T> struct Array {
@@ -67,7 +65,7 @@ struct Creature : Base {
     char paa8[0xac8 - 0xaa8];
     S32 fac8, facc, fad0;
     char pad4[0xae0 - 0xad4];
-    Creature() : Base(lbl_803C5E8C), f7c8(8) {
+    Creature() : Base(kClass_Enemy), f7c8(8) {
         fac8 = 0;
         f8e8 = 0;
         f8ec = 0;

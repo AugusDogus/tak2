@@ -61,17 +61,17 @@ extern "C" {
 extern F32 lbl_803851F0[];
 extern F32 lbl_803851F4[];
 extern F32 lbl_803851F8[];
-void fn_802C7000(void*);
+void UiAnimator__ClearKeys(void*);
 void fn_802C71CC(void*, int);
 void fn_802C71EC(void*, int);
 void fn_802C720C(void*, int);
-void fn_802C722C(void*, int);
+void UiAnimator__Restart(void*, int);
 void fn_802C6DA8(void*, float, float);
-float fn_802D2388(void);
+float GetScreenWidthF(void);
 }
 struct O { char pad[0x44]; F32 f44; char pad1[0x18]; F32 f60; char pad2[0x164 - 0x64]; GP(char) p164; };
 #define P (((O*)w)->p164)
-extern "C" void fn_802CDD90(W* w, float f, int mode)
+extern "C" void BaseMenu_Transition(W* w, float f, int mode)
 {
     if (*(S32*)((char*)w + 0x19c)) {
         char* p = P;
@@ -79,36 +79,36 @@ extern "C" void fn_802CDD90(W* w, float f, int mode)
         if (!p) w->A(0);
         switch (mode) {
         case 0:
-            fn_802C7000(P + 0xf4);
+            UiAnimator__ClearKeys(P + 0xf4);
             fn_802C71CC(P + 0xf4, 1);
             fn_802C6DA8(P + 0xf4, lbl_803851F0[0], lbl_803851F4[0]);
             fn_802C6DA8(P + 0xf4, f, lbl_803851F0[0]);
-            fn_802C722C(P + 0xf4, 0);
-            fn_802C7000(P + 0x124);
+            UiAnimator__Restart(P + 0xf4, 0);
+            UiAnimator__ClearKeys(P + 0x124);
             fn_802C71CC(P + 0x124, 1);
             fn_802C6DA8(P + 0x124, lbl_803851F0[0], lbl_803851F4[0]);
             fn_802C6DA8(P + 0x124, f, lbl_803851F0[0]);
-            fn_802C722C(P + 0x124, 0);
-            fn_802C7000(P + 0x304);
+            UiAnimator__Restart(P + 0x124, 0);
+            UiAnimator__ClearKeys(P + 0x304);
             fn_802C71CC(P + 0x304, 1);
             fn_802C6DA8(P + 0x304, lbl_803851F0[0], lbl_803851F4[0]);
             fn_802C6DA8(P + 0x304, f * lbl_803851F8[0], lbl_803851F4[0]);
             fn_802C6DA8(P + 0x304, f, lbl_803851F0[0]);
-            fn_802C722C(P + 0x304, 0);
+            UiAnimator__Restart(P + 0x304, 0);
             break;
         case 1:
-            fn_802C7000(P + 0x1b4);
+            UiAnimator__ClearKeys(P + 0x1b4);
             fn_802C6DA8(P + 0x1b4, lbl_803851F0[0], ((O*)w)->f44);
             char* q = P + 0x1b4;
-            float g = fn_802D2388();
+            float g = GetScreenWidthF();
             fn_802C6DA8(q, f, g + g);
             fn_802C71EC(P + 0x1b4, 1);
-            fn_802C722C(P + 0x1b4, 0);
-            fn_802C7000(P + 0x304);
+            UiAnimator__Restart(P + 0x1b4, 0);
+            UiAnimator__ClearKeys(P + 0x304);
             fn_802C6DA8(P + 0x304, lbl_803851F0[0], ((O*)w)->f60);
             fn_802C6DA8(P + 0x304, f, lbl_803851F0[0]);
             fn_802C720C(P + 0x304, 1);
-            fn_802C722C(P + 0x304, 0);
+            UiAnimator__Restart(P + 0x304, 0);
             break;
         }
     }

@@ -23,7 +23,7 @@ struct V {
     virtual void Get_pad18();
     virtual int Get();
 };
-extern "C" int fn_8025BD14(char* p) {
+extern "C" int Audio__PushLevelScope(char* p) {
     V* v = F(V*, p, 0x180);
     int r;
     if (v) r = v->Get();

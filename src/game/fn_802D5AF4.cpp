@@ -1,8 +1,8 @@
 #include "port/types.h"
 extern "C" {
-void* fn_801BB95C(int);
-int fn_8029F9D8(void*);
-void fn_801BBA44(void*);
+void* Heap_NewArray(int);
+int EffectHandle__Release(void*);
+void Heap_DeleteArray(void*);
 void fn_802D21F8(void*);
 void* memcpy(void*, const void*, ...);
 }
@@ -19,7 +19,7 @@ extern "C" int fn_802D5AF4(O* o, int n)
     } else {
         if (o->data) memcpy(nd, o->data, n * 4);
         for (int i = n; i < o->count; i++) {
-            if (o->data[i]) fn_8029F9D8(o->data[i]);
+            if (o->data[i]) EffectHandle__Release(o->data[i]);
         }
     }
     if (o->data) delete[] o->data;

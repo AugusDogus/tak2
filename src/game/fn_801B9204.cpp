@@ -1,9 +1,9 @@
 #include "port/types.h"
 extern "C" {
-extern S32 lbl_80405624;
+extern S32 gFileError;
 void* fn_801B8B68(int); int fn_801B92D8(void*, S32*, int); int fn_801B7C98(int, int, int, int);
 }
-extern "C" int fn_801B9204(S32* s, int name, S32* err, int flags) {
+extern "C" int FileHandle__OpenPath(S32* s, int name, S32* err, int flags) {
     int ok;
     if (flags & 1) {
         void* path = fn_801B8B68(name);
@@ -16,6 +16,6 @@ extern "C" int fn_801B9204(S32* s, int name, S32* err, int flags) {
         if (h) { ok = 1; s[0] = 1; }
     }
     if (ok) return 1;
-    if (err) *err = lbl_80405624;
+    if (err) *err = gFileError;
     return 0;
 }

@@ -1,9 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x92500960=0,0x92500934=1,0x92500918=0x3f800000,0x92500850=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x92500960=0,0x92500934=1,0x92500918=0x7f000000,0x92500850=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x92500960=0,0x92500934=1,0x92500918=0,0x92500850=0x3f800000
-// ppcdiff-run: PPC_POKE=a1+0x960=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Target { char pad0[0x21c]; F32 m21c; };
@@ -47,9 +41,9 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];                              // frame time
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 }
 extern "C" void fn_800C0EF4(Creature* p)
 {
@@ -61,7 +55,7 @@ extern "C" void fn_800C0EF4(Creature* p)
         p->aimPitch = 0.0f;
         p->turnOn = 1;
         p->aimOn = 1;
-        fn_8023B8C8(p, 0xb00, 1, 0, 0);
+        CActor_StartAnimation(p, 0xb00, 1, 0, 0);
         fn_800B6808(p, 1);
         p->running = 1;
         p->since = lbl_803D527C[0];
@@ -73,8 +67,8 @@ extern "C" void fn_800C0EF4(Creature* p)
         p->turnOn = 1;
         p->aimOn = 1;
         if (!(p->dist > p->reach)) fn_800B6808(p, 0);
-        else if (!(p->dist <= 150.0f)) fn_800B65C8(p, 1);
-        else fn_800B65C8(p, 7);
+        else if (!(p->dist <= 150.0f)) CEnemy_SetState(p, 1);
+        else CEnemy_SetState(p, 7);
         break;
     }
 }

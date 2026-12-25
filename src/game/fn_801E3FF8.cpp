@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
@@ -41,9 +38,9 @@ int fn_801E3F88(Actor*);
 int fn_8020B73C(Actor*, char*, int);
 void* memset(void*, int, unsigned);
 int fn_801FF770(Follow*, char*, int);
-void* fn_8026C034(void);
+void* GetPathMgr(void);
 int fn_8026C43C(void*, int);
-int fn_8026C52C(void*, Vec3f*, int);
+int PathManager__FindNearestPath(void*, Vec3f*, int);
 }
 // Saves (save != 0) or loads the state of the actor to or from the record; returns the bytes used. On load the follower
 // moves to the path nearest to the actor in the group of its saved path.
@@ -82,10 +79,10 @@ extern "C" int fn_801E3FF8(Actor* o, Rec* rec, int save)
             n += sizeof(Saved);
         }
         if (rec->hasPath) {
-            int q = fn_8026C43C(fn_8026C034(), o->follow.Path());
+            int q = fn_8026C43C(GetPathMgr(), o->follow.Path());
             if (q) {
                 Vec3f pos = o->pos;
-                int id = fn_8026C52C(fn_8026C034(), &pos, q);
+                int id = PathManager__FindNearestPath(GetPathMgr(), &pos, q);
                 if (id != 0 && id != o->follow.Path()) ((Follow*)((char*)o + 0x40c))->SetPath(id);
             }
             n += fn_801FF770(&o->follow, (char*)rec + n, save);

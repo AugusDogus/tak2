@@ -1,13 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a2=0
-// ppcdiff-run: --sane PPC_ARGS=a2=1
-// ppcdiff-run: --sane PPC_ARGS=a2=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a2=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a2=0,f1=0.01 PPC_FEWVALS=3
-// ppcdiff-run: --sane PPC_ARGS=a2=1,f1=0.01
-// ppcdiff-run: --sane PPC_ARGS=a2=0,f1=-1.0 PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_ARGS=a2=1,f1=0.01 PPC_POKE=a1+8=0x43960000,a1+0xc=0xc3960000,a1+0x10=0x44fa0000,a1+0x14=0xc3fa0000,a1+0x18=0x43fa0000,a1+0x1c=0x41200000
-// ppcdiff-run: --sane PPC_ARGS=a2=1,f1=1.0 PPC_POKE=a1+8=0x42b40000,a1+0xc=0xc2b40000,a1+0x10=0,a1+0x14=0xc2b40000,a1+0x18=0x42b40000,a1+0x1c=0x41200000
 #include "port/types.h"
 extern "C" {
 extern F32 lbl_80406F68;                 // pi

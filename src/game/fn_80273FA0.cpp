@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
 #include "port/types.h"
 struct Hdr { U16 type; U16 flags; S32 size; };
 typedef int (*Filter)(Hdr*);
@@ -30,36 +29,36 @@ extern "C" {
 extern Loader lbl_803D6DE0;
 extern S32 lbl_80406070;
 extern S32 lbl_804057E0;                 // loading
-extern S32 lbl_803A693C[];               // load heap
-extern GP(char) lbl_80405788;
-Rec* fn_80274B68(const char*, char*);    // new record
+extern S32 gVirtualPool[];               // load heap
+extern GP(char) gSound;
+Rec* Database__CreateHandle(const char*, char*);    // new record
 int fn_80272F08(Rec*, int);
 int fn_80275474(void);                   // open/check file
-int fn_80275938(int, int);
-void fn_8029955C(void);
-int fn_802756BC(GP(char)*);              // next chunk  // out a1=1
+int Database__FinishLoadBuffer(int, int);
+void LoadIdleCallback(void);
+int Database__ReadObjectHeader(GP(char)*);              // next chunk  // out a1=1
 void fn_80275818(char*);
 void fn_801BC144(int);
-void fn_80196E34(void);
-char* fn_80273A7C(Hdr*);
-int fn_80272F38(Rec*, int, char*, int, int, char*, int);   // add entry
+void PPCSync(void);
+char* Database__GetObjectName(Hdr*);
+int Database__RegisterRecord(Rec*, int, char*, int, int, char*, int);   // add entry
 int OSDisableInterrupts(void);
 void OSRestoreInterrupts(int);
 void OSDisableScheduler(void);
 void OSEnableScheduler(void);
-int fn_801BA014(int);                    // select heap, returns the previous one
-char* fn_801BA0CC(int, int);             // aligned alloc
+int MemPool_SetCurrent(int);                    // select heap, returns the previous one
+char* MemAlloc(int, int);             // aligned alloc
 void* Memcpy(void*, const void*, unsigned int) asm("memcpy");   // not expanded inline
 void fn_80275A68(char*);
-Curve* fn_80275B34(CurveTable*, int);
-char* fn_803443CC(char*, int, int);
+Curve* dblGetItem(CurveTable*, int);
+char* XmlParse(char*, int, int);
 int fn_8025BDA4(char*, char*, Hdr*, GP(char)*, S32*);
 int fn_802B78D4(const char*, char*, Hdr*, GP(char)*, S32*);
 int fn_80282280(char*, Hdr*, GP(char)*, S32*);
 int fn_80282384(char*, Hdr*, GP(char)*, S32*);
-int fn_802830C8(char*, Hdr*, GP(char)*, S32*);
-int fn_80277384(char*, Hdr*, GP(char)*, S32*);
-int fn_80283220(char*, Hdr*, GP(char)*, S32*);
+int Database__LoadChunk98(char*, Hdr*, GP(char)*, S32*);
+int Database__LoadChunk96(char*, Hdr*, GP(char)*, S32*);
+int Database__LoadChunk97(char*, Hdr*, GP(char)*, S32*);
 int fn_80283410(char*, Hdr*, GP(char)*, S32*);
 int fn_80283464(char*, Hdr*, GP(char)*, S32*);
 int fn_802834B8(char*, Hdr*, GP(char)*, S32*);
@@ -68,17 +67,17 @@ int fn_80283554(char*, Hdr*, GP(char)*, S32*);
 int fn_8028359C(char*, Hdr*, GP(char)*, S32*);
 int fn_802835E4(char*, Hdr*, GP(char)*, S32*);
 int fn_8028362C(char*, Hdr*, GP(char)*, S32*);
-int fn_8028364C(char*, Hdr*, GP(char)*, S32*);
+int Database__LoadChunk102(char*, Hdr*, GP(char)*, S32*);
 int fn_80283764(char*, Hdr*, GP(char)*, S32*);
 int fn_80283B10(char*, Hdr*, GP(char)*, S32*);
 int fn_802837EC(char*, Hdr*, GP(char)*, S32*);
 int fn_80283874(char*, Hdr*, GP(char)*, S32*);
-int fn_802B7E10(char*, Hdr*, GP(char)*, S32*);
+int TextureMgr__RegisterTextureSet(char*, Hdr*, GP(char)*, S32*);
 int fn_80281598(char*, Hdr*, GP(char)*, S32*);
-int fn_802824D8(char*, Hdr*, GP(char)*, S32*);
-int fn_80282544(char*, Hdr*, GP(char)*, S32*);
+int Database__LoadChunk257(char*, Hdr*, GP(char)*, S32*);
+int Database__LoadChunk259(char*, Hdr*, GP(char)*, S32*);
 int fn_80272530(char*, Hdr*, GP(char)*, S32*);
-int fn_802B81D8(char*, Hdr*, GP(char)*, S32*);
+int Database__LoadChunk103(char*, Hdr*, GP(char)*, S32*);
 int fn_80283B64(char*, Hdr*, GP(char)*, S32*);
 int fn_80283BB8(char*, Hdr*, GP(char)*, S32*);
 int fn_80283C0C(char*, Hdr*, GP(char)*, S32*);
@@ -86,8 +85,8 @@ int fn_80283C60(char*, Hdr*, GP(char)*, S32*);
 int fn_802759C4(char*, Hdr*, GP(char)*, S32*);
 int fn_80283D98(char*, Hdr*, GP(char)*, S32*);
 int fn_80283DEC(char*, Hdr*, GP(char)*, S32*);
-int fn_80284080(char*, Hdr*, GP(char)*, S32*);
-int fn_80284100(char*, Hdr*, GP(char)*, S32*);
+int SceneTree__LoadChunk(char*, Hdr*, GP(char)*, S32*);
+int PartitionVolume__LoadChunk(char*, Hdr*, GP(char)*, S32*);
 int fn_802841AC(char*, Hdr*, GP(char)*, S32*);
 int fn_802774A4(char*, Hdr*, GP(char)*, S32*);
 }
@@ -125,13 +124,13 @@ static inline void Swap(F32& x) { x = SwapF(x); }
 // filter may veto chunks; *outFirst gets the first chunk result.
 extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)* outFirst)
 {
-    Rec* rec = fn_80274B68(name, lbl_803D6DE0.data);
+    Rec* rec = Database__CreateHandle(name, lbl_803D6DE0.data);
     lbl_803D6DE0.first = rec;
     lbl_803D6DE0.rec = rec;
     fn_80272F08(rec, 0xc);
     lbl_80406070 = 0;
     if (!fn_80275474()) {
-        fn_80275938(1, keep);
+        Database__FinishLoadBuffer(1, keep);
         return 0;
     }
     int n = lbl_803D6DE0.chunks;
@@ -141,8 +140,8 @@ extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)*
         GP(char) data;
         GP(char) out;
         S32 size;
-        fn_8029955C();
-        fn_802756BC(&data);
+        LoadIdleCallback();
+        Database__ReadObjectHeader(&data);
         out = 0;
         size = 0;
         if (filter && !filter(&lbl_803D6DE0.hdr)) {
@@ -157,13 +156,13 @@ extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)*
             fn_80282384(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x62:
-            fn_802830C8(data, &lbl_803D6DE0.hdr, &out, &size);
+            Database__LoadChunk98(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x60:
-            fn_80277384(data, &lbl_803D6DE0.hdr, &out, &size);
+            Database__LoadChunk96(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x61:
-            fn_80283220(data, &lbl_803D6DE0.hdr, &out, &size);
+            Database__LoadChunk97(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x203:
             fn_80283410(data, &lbl_803D6DE0.hdr, &out, &size);
@@ -190,7 +189,7 @@ extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)*
             fn_8028362C(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x66:
-            fn_8028364C(data, &lbl_803D6DE0.hdr, &out, &size);
+            Database__LoadChunk102(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x65:
             fn_80283764(data, &lbl_803D6DE0.hdr, &out, &size);
@@ -208,22 +207,22 @@ extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)*
             fn_802B78D4(name, data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x87:
-            fn_802B7E10(data, &lbl_803D6DE0.hdr, &out, &size);
+            TextureMgr__RegisterTextureSet(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x100:
             fn_80281598(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x101:
-            fn_802824D8(data, &lbl_803D6DE0.hdr, &out, &size);
+            Database__LoadChunk257(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x103:
-            fn_80282544(data, &lbl_803D6DE0.hdr, &out, &size);
+            Database__LoadChunk259(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x25: case 0x26:
             fn_80272530(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x67:
-            fn_802B81D8(data, &lbl_803D6DE0.hdr, &out, &size);
+            Database__LoadChunk103(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x206:
             fn_80283B64(data, &lbl_803D6DE0.hdr, &out, &size);
@@ -247,10 +246,10 @@ extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)*
             fn_80283DEC(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x68:
-            fn_80284080(data, &lbl_803D6DE0.hdr, &out, &size);
+            SceneTree__LoadChunk(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x69:
-            fn_80284100(data, &lbl_803D6DE0.hdr, &out, &size);
+            PartitionVolume__LoadChunk(data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x200:
             fn_802841AC(data, &lbl_803D6DE0.hdr, &out, &size);
@@ -272,9 +271,9 @@ extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)*
             int s = OSDisableInterrupts();
             OSDisableScheduler();
             OSRestoreInterrupts(s);
-            int old = fn_801BA014(lbl_803A693C[0]);
-            char* p = fn_801BA0CC(lbl_803D6DE0.hdr.size, 8);
-            fn_801BA014(old);
+            int old = MemPool_SetCurrent(gVirtualPool[0]);
+            char* p = MemAlloc(lbl_803D6DE0.hdr.size, 8);
+            MemPool_SetCurrent(old);
             s = OSDisableInterrupts();
             OSEnableScheduler();
             OSRestoreInterrupts(s);
@@ -292,7 +291,7 @@ extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)*
             fn_80275A68(data);
             CurveTable* t = (CurveTable*)data;
             for (int i = 0; i < t->count; i++) {
-                Curve* e = fn_80275B34(t, i);
+                Curve* e = dblGetItem(t, i);
                 Swap(e->n);
                 Swap(e->a);
                 Swap(e->b);
@@ -307,17 +306,17 @@ extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)*
             break;
         }
         case 0x400:
-            out = fn_803443CC(data, lbl_803D6DE0.hdr.size, 1);
+            out = XmlParse(data, lbl_803D6DE0.hdr.size, 1);
             lbl_803D6DE0.hdr.flags |= 1;
             break;
         case 0x998:
-            rec = fn_80274B68(data, 0);
+            rec = Database__CreateHandle(data, 0);
             lbl_803D6DE0.rec = rec;
             fn_80272F08(rec, 0xc);
             if (lbl_803D6DE0.flags & 4) lbl_803D6DE0.hdr.flags &= ~1;
             break;
         case 0x302:
-            fn_8025BDA4(lbl_80405788, data, &lbl_803D6DE0.hdr, &out, &size);
+            fn_8025BDA4(gSound, data, &lbl_803D6DE0.hdr, &out, &size);
             break;
         case 0x6b: case 0x300: case 0x301: case 0x999:
             break;
@@ -331,7 +330,7 @@ extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)*
             break;
         }
         if (out) {
-            fn_80272F38(rec, 0xc, out, lbl_803D6DE0.hdr.type, 0, fn_80273A7C(&lbl_803D6DE0.hdr), size);
+            Database__RegisterRecord(rec, 0xc, out, lbl_803D6DE0.hdr.type, 0, Database__GetObjectName(&lbl_803D6DE0.hdr), size);
             if (!first) first = out;
         }
         fn_80275818(out);
@@ -341,7 +340,7 @@ extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)*
         }
         if (lbl_803D6DE0.flags & 0x10) fn_801BC144(1);
     }
-    fn_80196E34();
+    PPCSync();
     lbl_804057E0 = 0;
     lbl_803D6DE0.rec = 0;
     int done = 0;
@@ -352,7 +351,7 @@ extern "C" Rec* fn_80273FA0(const char* name, int keep, Filter filter, GP(char)*
         rec->base = 0;
         rec->used = 0;
     }
-    if (!fn_80275938(done, keep)) return 0;
+    if (!Database__FinishLoadBuffer(done, keep)) return 0;
     if (outFirst) *outFirst = first;
     return rec;
 }

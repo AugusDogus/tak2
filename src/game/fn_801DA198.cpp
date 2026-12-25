@@ -1,15 +1,15 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-char* fn_801D5FBC(void* o, int ch, int stop);
+char* ts_PopActor(void* o, int ch, int stop);
 extern S32 lbl_80405708;
 }
 struct Han { VS5(a) virtual char* Get(); };   // slot 5
 // Copies the handle held by the first entry (+0x98) into the second, together with the objects its slot 5 returns; marks the second object with the global mask.
-extern "C" void fn_801DA198(char* o, int ch)
+extern "C" void Simple__IgnoreActorForCollision(char* o, int ch)
 {
-    char* a = fn_801D5FBC(o, ch, 1);
-    char* b = fn_801D5FBC(o, ch, 0);
+    char* a = ts_PopActor(o, ch, 1);
+    char* b = ts_PopActor(o, ch, 0);
     if (a) {
         Han* h = PORT_F(Han*, a, 0x98);
         PORT_F(Han*, b, 0x374) = h;

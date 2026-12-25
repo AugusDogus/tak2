@@ -1,11 +1,11 @@
 #include "port/types.h"
 extern "C" {
-extern GP(char) lbl_804058E4;               // renderer state
+extern GP(char) gGfxContext;               // renderer state
 int fn_802B1C34(int);                    // render state entry value
-void fn_80323820(int, int);              // depth range
+void GXCallDisplayList(int, int);              // depth range
 }
 // Select one of three depth ranges from render state entries 2 (mode) and 1 (flag).
-extern "C" void fn_802BBB10(void)
+extern "C" void RenderState__ApplyCullMode(void)
 {
     int m;
     switch (fn_802B1C34(2)) {
@@ -29,11 +29,11 @@ extern "C" void fn_802BBB10(void)
         m = 2;
         break;
     }
-    char* r = lbl_804058E4;
+    char* r = gGfxContext;
     switch (m) {
-    case 1: fn_80323820(*(S32*)(r + 0x44), *(S32*)(r + 0x48)); break;
-    case 2: fn_80323820(*(S32*)(r + 0x4c), *(S32*)(r + 0x50)); break;
+    case 1: GXCallDisplayList(*(S32*)(r + 0x44), *(S32*)(r + 0x48)); break;
+    case 2: GXCallDisplayList(*(S32*)(r + 0x4c), *(S32*)(r + 0x50)); break;
     case 0:
-    default: fn_80323820(*(S32*)(r + 0x54), *(S32*)(r + 0x58)); break;
+    default: GXCallDisplayList(*(S32*)(r + 0x54), *(S32*)(r + 0x58)); break;
     }
 }

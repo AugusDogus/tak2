@@ -13,7 +13,7 @@ struct Obj {
 extern "C" Obj* lbl_80405920;            // object list
 extern "C" signed char lbl_80405924;     // lowest layer to update
 // Update the objects on layers >= the current one.
-extern "C" void fn_802C6948(float dt)
+extern "C" void UiAnimator__UpdateAll(float dt)
 {
     for (Obj* o = lbl_80405920; o; o = o->next)
         if (o->layer >= lbl_80405924) o->Update(dt);

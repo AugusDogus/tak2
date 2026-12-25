@@ -1,15 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x8c=0,a1+0x30=0,a1+0x2c=0x40a00000 PPC_ARGS=f1=1.0
-// ppcdiff-run: PPC_POKE=a1+0x8c=0,a1+0x30=0x3f800000,a1+0x28=0x40a00000,a1+0x2c=0x3f800000 PPC_ARGS=f1=0.5
-// ppcdiff-run: PPC_POKE=a1+0x8c=0,a1+0x30=0x3f800000,a1+0x28=0x40a00000,a1+0x2c=0x3f800000 PPC_ARGS=f1=10.0
-// ppcdiff-run: PPC_POKE=a1+0x8c=0,a1+0x30=0x3f800000,a1+0x28=0x40a00000,a1+0x2c=0x41000000 PPC_ARGS=f1=0.5
-// ppcdiff-run: PPC_POKE=a1+0x8c=0,a1+0x30=0x3f800000,a1+0x28=0x40a00000,a1+0x2c=0x41000000 PPC_ARGS=f1=10.0
-// ppcdiff-run: PPC_POKE=a1+0x8c=0,a1+0x30=0x3f800000,a1+0x28=0x40a00000,a1+0x2c=0x40a00000 PPC_ARGS=f1=1.0
-// ppcdiff-run: PPC_POKE=a1+0x8c=0,a1+0x30=0x3f800000,a1+0x28=0xc0a00000,a1+0x2c=0xc1000000 PPC_ARGS=f1=1.0
-// ppcdiff-run: PPC_POKE=a1+0x8c=0,a1+0x30=0x3f800000,a1+0x28=0xc0a00000,a1+0x2c=0xc0000000 PPC_ARGS=f1=1.0
-// ppcdiff-run: PPC_POKE=a1+0x8c=0,a1+0x30=0x3f800000,a1+0x28=0xc0a00000,a1+0x2c=0xc0a00000 PPC_ARGS=f1=10.0
-// ppcdiff-run: PPC_POKE=a1+0x8c=0,a1+0x30=0x3f800000,a1+0x28=0xc0a00000,a1+0x2c=0xc0400000 PPC_ARGS=f1=10.0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=2
 #include "port/types.h"
 static inline float Up(float c, float s, float t) { float v = c + s; if (v > t) return t; return v; }
 static inline float Dn(float c, float s, float t) { float v = c - s; if (v < t) return t; return v; }

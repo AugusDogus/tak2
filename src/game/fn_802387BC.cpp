@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 extern "C" { int fn_80238D98(int a, void* n, int b, void* cb, void* o); int fn_80238A54(void); }
 struct N { char pad[0x80]; S32 c80; GP(N) prev; GP(N) next; };
 struct L { GP(N) head; GP(N) tail; S32 pad; S32 count; };

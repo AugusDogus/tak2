@@ -1,24 +1,16 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa7c=0,a1+0x974=0,0x803C5E8C=0x10,0x803C5E90=0xff,a1+0xa38=0x92600000,0x92600000=0x10,0x92600824=1,a1+0xa3c=0x92700000,0x92700000=0x20
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa7c=0,a1+0x974=0,0x803C5E8C=0x10,0x803C5E90=0xff,a1+0xa38=0x92600000,0x92600000=0x20,a1+0xa3c=0x92700000,0x92700000=0x10,0x92700824=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_CMPVALS=1
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_FEWVALS=3
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_CMPVALS=1 PPC_FEWVALS=3
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
 #include "game/vtab.h"
 struct TypeId { U32 value, mask; };
 extern "C" {
-extern TypeId lbl_803C5E8C[];
+extern TypeId kClass_Enemy[];
 extern F32 lbl_803D527C[];               // game time
 void fn_800DA1F0(char*, char*);
-int fn_801C0BFC(const char*, Vec3f*, int);
-int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // in a2=3
+int Sfx_Play3DAtPos(const char*, Vec3f*, int);
+int ParticleEffect_Spawn(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // in a2=3
 void fn_800B6808(char*, int);            // set action
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
+int CActor_StartAnimation(char*, int, int, int, int);   // play animation
 void fn_800D0D1C(char*);
 int fn_800D0928(char*);
 void fn_800D16B4(char*, float);
@@ -27,7 +19,7 @@ void fn_8020B644(char*);
 int fn_800D8010(char*, int);
 int fn_800DA568(char*, int, int);
 void fn_800D2E30(char*, float);
-void fn_8023AF58(char*, float);
+void CActor_MarkForDeath(char*, float);
 }
 struct Body { char pad[0x30]; VS8(a) VS3(b) virtual void s11(int); };
 static inline int IsType(char* o, TypeId* t) { return (F(U32, o, 0) & t->mask) == t->value; }
@@ -52,11 +44,11 @@ extern "C" void fn_800C8AA8(char* p)
         F(F32, p, 0x948) = 0.0f;
         if (F(U32, p, 0x974) & 2) {
             scale = 2.25f;
-            fn_801C0BFC("woody_explode", (Vec3f*)(p + 0x34), 0);
+            Sfx_Play3DAtPos("woody_explode", (Vec3f*)(p + 0x34), 0);
             PORT_TEMP0(Vec3f, pos);
             pos = *(Vec3f*)(p + 0x34);
             AddY(pos, 1.0f);
-            fn_8028D774("wGruntDie", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            ParticleEffect_Spawn("wGruntDie", &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             F(F32, p, 0x948) = scale;
             fn_800B6808(p, 1);
         } else {
@@ -71,12 +63,12 @@ extern "C" void fn_800C8AA8(char* p)
             F(Vec3f, p, 0x64) = v;
             AddY(*(Vec3f*)(p + 0x34), 0.75f);
             char* t = F(GP(char), p, 0xa38);
-            if (t != 0 && IsType(t, lbl_803C5E8C) && F(S32, t, 0x824) == 1) {
+            if (t != 0 && IsType(t, kClass_Enemy) && F(S32, t, 0x824) == 1) {
                 Zero(v);
                 F(Vec3f, p, 0x64) = v;
                 fn_800B6808(p, 1);
             } else {
-                fn_8023B8C8(p, 0x700, 1, 0, 0);
+                CActor_StartAnimation(p, 0x700, 1, 0, 0);
                 fn_800B6808(p, 1);
                 F(S32, p, 0x960) = 1;
                 F(F32, p, 0x964) = lbl_803D527C[0];
@@ -107,7 +99,7 @@ extern "C" void fn_800C8AA8(char* p)
             }
             if (!(F(F32, p, 0x948) <= 2.0f)) fn_800D2E30(p, 3.5f);
             else fn_800D2E30(p, 1.0f);
-            fn_8023AF58(p, 0.0f);
+            CActor_MarkForDeath(p, 0.0f);
         }
         break;
     }

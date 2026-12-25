@@ -12,7 +12,7 @@ struct W {
     virtual void s29();
 };
 struct O { char pad[0x20]; GP(W) w; char pad2[0x8c]; GP(void) pb0; char pad3[0xc]; S32 cc0; };
-extern "C" int fn_802665F8(O* o) {
+extern "C" int SfxEnvPlayer__BuildTriggerTree(O* o) {
     if (o->pb0) fn_802C497C(o->pb0);
     o->w->s27();
     o->w->s28(*(S32*)((char*)o + 0xc0));

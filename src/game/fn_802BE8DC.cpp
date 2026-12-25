@@ -1,17 +1,12 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_801BA0CC=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 struct GDLObj { GP(U8) start; U32 length; GP(U8) ptr; GP(U8) top; };
 struct VtxDesc { S32 attr, type; };
 struct VtxDescList;
-extern "C" void fn_802C1438(VtxDescList*);  // out a1=55
+extern "C" void VertexDescList__Clear(VtxDescList*);  // out a1=55
 struct VtxDescList {
     VtxDesc e[27];
     S32 n;                               // +0xd8
-    VtxDescList() { fn_802C1438(this); }
+    VtxDescList() { VertexDescList__Clear(this); }
     void Add(int attr, int type)
     {
         if (n < 26) {
@@ -37,24 +32,24 @@ struct Strips {
 struct Verts { U32 flags; };             // 1 colour, 2 normal
 struct Sys { char pad[0x5c]; char lock[4]; };
 extern "C" {
-extern GP(GDLObj) lbl_80406308;          // current display list
-extern GP(Sys) lbl_804058E4;
-void* fn_801BA0CC(int, int);
-void fn_8019DD60(void*);
-void fn_8019DE3C(void*);
-void fn_80324848(GDLObj*, void*, U32);          // GDInitGDLObj
-void fn_803249B4(void (*)(void));               // GDSetOverflowCallback
-void fn_803249BC(VtxDescList*);  // in a1=55       GDSetVtxDescv
-void fn_80324984(void);                         // GDOverflowed
-void fn_8032488C(void);                         // GDPadCurr32
-void fn_80324860(void);                         // GDFlushCurrToMem
+extern GP(GDLObj) __GDCurrentDL;          // current display list
+extern GP(Sys) gGfxContext;
+void* MemAlloc(int, int);
+void OSLockMutex(void*);
+void OSUnlockMutex(void*);
+void GDInitGDLObj(GDLObj*, void*, U32);          // GDInitGDLObj
+void GDSetOverflowCallback(void (*)(void));               // GDSetOverflowCallback
+void GDSetVtxDescv(VtxDescList*);  // in a1=55       GDSetVtxDescv
+void GDOverflowed(void);                         // GDOverflowed
+void GDPadCurr32(void);                         // GDPadCurr32
+void GDFlushCurrToMem(void);                         // GDFlushCurrToMem
 void fn_802BE8D4(void);
 }
 static inline void GDOverflowCheck(unsigned size)
 {
-    if (lbl_80406308->ptr + size > lbl_80406308->top) fn_80324984();
+    if (__GDCurrentDL->ptr + size > __GDCurrentDL->top) GDOverflowed();
 }
-static inline void GDPut(unsigned char v) { *lbl_80406308->ptr++ = v; }
+static inline void GDPut(unsigned char v) { *__GDCurrentDL->ptr++ = v; }
 static inline void GDWrite_u8(unsigned char v) { GDOverflowCheck(1); GDPut(v); }
 static inline void GDWrite_u16(unsigned short v) { GDOverflowCheck(2); GDPut((unsigned char)(v >> 8)); GDPut((unsigned char)(v & 0xff)); }
 static inline void GDBegin(int type, int fmt, unsigned short n) { GDWrite_u8((unsigned char)(type | fmt)); GDWrite_u16(n); }
@@ -78,17 +73,17 @@ extern "C" void fn_802BE8DC(Strips* o, Verts* v, int mode)
     }
     PORT_TEMP0(VtxDescList, desc);
     size = (size + 0x7f) & ~0x1f;
-    o->list = fn_801BA0CC(size, 0x20);
-    fn_8019DD60(lbl_804058E4->lock);
+    o->list = MemAlloc(size, 0x20);
+    OSLockMutex(gGfxContext->lock);
     PORT_TEMP0(GDLObj, dl);
-    fn_80324848(&dl, o->list, size);
-    lbl_80406308 = &dl;
-    fn_803249B4(fn_802BE8D4);
+    GDInitGDLObj(&dl, o->list, size);
+    __GDCurrentDL = &dl;
+    GDSetOverflowCallback(fn_802BE8D4);
     desc.Add(9, 3);
     if (v->flags & 2) desc.Add(0xa, 3);
     if (v->flags & 1) desc.Add(0xb, 3);
     desc.Add(0xd, 3);
-    fn_803249BC(&desc);
+    GDSetVtxDescv(&desc);
     p = o->prims.data;
     for (int i = 0; i < o->prims.count; i++) {
         GDBegin((mode & 1) ? 0xa0 : 0x98, 0, p->count);
@@ -101,8 +96,8 @@ extern "C" void fn_802BE8DC(Strips* o, Verts* v, int mode)
         }
         p++;
     }
-    fn_8032488C();
-    fn_80324860();
-    o->listSize = lbl_80406308->ptr - lbl_80406308->start;
-    fn_8019DE3C(lbl_804058E4->lock);
+    GDPadCurr32();
+    GDFlushCurrToMem();
+    o->listSize = __GDCurrentDL->ptr - __GDCurrentDL->start;
+    OSUnlockMutex(gGfxContext->lock);
 }

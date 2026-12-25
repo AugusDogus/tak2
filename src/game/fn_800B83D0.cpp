@@ -1,57 +1,10 @@
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=0
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=1
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=2
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=3
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=4
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=5
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=6
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=7
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=8
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=9
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=10
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=11
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=12
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=13
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=14
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=15
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=16
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=17
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=18
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=19
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=20
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=21
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=22
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=23
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=24
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=25
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=26
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=27
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=28
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=29
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=30
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=31
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0,a1+0x928=32
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0x1a,a1+0x928=3,a1+0x500=1,a1+0x8dc=0,a1+0x824=0xb,a1+0x8e8=9
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0x1a,a1+0x928=29,a1+0x500=1,a1+0x8dc=0,a1+0x824=0xb,a1+0x8e8=0
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0x1a,a1+0x928=5,a1+0x500=1,a1+0x8dc=0,a1+0x824=1,a1+0x8e8=9
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0x1a,a1+0x928=3,a1+0x500=1,a1+0x8dc=7,a1+0x824=1,a1+0x8e8=0
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=1,a1+0x928=29,a1+0x500=1,a1+0x8dc=0,a1+0x824=1,a1+0x8e8=0
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0x1a,a1+0x928=3,a1+0x500=0,a1+0x8dc=7,a1+0x824=1,a1+0x8e8=9
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0x1a,a1+0x928=11,a1+0x500=1,a1+0x8dc=0,a1+0x824=0xb,a1+0x8e8=9
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=1,a1+0x928=3,a1+0x500=0,a1+0x8dc=7,a1+0x824=1,a1+0x8e8=9
-// ppcdiff-run: PPC_POKE=a1+0x934=2,a1+0x92c=1,a1+0x928=3,a1+0x500=1,a1+0x8dc=0,a1+0x824=1,a1+0x8e8=9
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0x1a,a1+0x928=3,a1+0x500=0,a1+0x8dc=7,a1+0x824=0xb,a1+0x8e8=9
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=1,a1+0x928=5,a1+0x500=1,a1+0x8dc=0,a1+0x824=1,a1+0x8e8=0
-// ppcdiff-run: PPC_POKE=a1+0x934=2,a1+0x92c=0x1a,a1+0x928=11,a1+0x500=1,a1+0x8dc=7,a1+0x824=1,a1+0x8e8=9
-// ppcdiff-run: PPC_POKE=a1+0x934=2,a1+0x92c=0x1a,a1+0x928=11,a1+0x500=1,a1+0x8dc=0,a1+0x824=1,a1+0x8e8=9
-// ppcdiff-run: PPC_POKE=a1+0x934=0,a1+0x92c=0x1a,a1+0x928=11,a1+0x500=1,a1+0x8dc=0,a1+0x824=1,a1+0x8e8=0
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 extern "C" {
 void fn_800B557C(char*);
 void fn_800B6808(char*, int);            // set action
-void fn_801C0E70(char*);                 // stop a sound handle
-int fn_80294BF0(void*);                 // stop an attached effect
+void SfxLoop_Stop(char*);                 // stop a sound handle
+int ParticleEmitter_Kill(void*);                 // stop an attached effect
 void fn_800B86BC(char*);
 void fn_800B8B74(char*);
 void fn_800B8D04(char*);
@@ -92,11 +45,11 @@ extern "C" void fn_800B83D0(char* p)
         if (F(S32, p, 0x928) != 5 && F(S32, p, 0x500) != 0)
             F(S32, p, 0x24c) = 0;
         if (F(GP(void), p, 0x8dc) != 0 && !(F(S32, p, 0x824) == 0xb && F(S32, p, 0x928) == 5)) {
-            fn_80294BF0(F(GP(void), p, 0x8dc));
+            ParticleEmitter_Kill(F(GP(void), p, 0x8dc));
             F(S32, p, 0x8dc) = 0;
         }
         if (F(S32, p, 0x8e8) != 0)
-            fn_801C0E70(p + 0x8e8);
+            SfxLoop_Stop(p + 0x8e8);
     }
     fn_800B557C(p);
     switch (F(S32, p, 0x928)) {

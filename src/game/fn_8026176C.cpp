@@ -13,7 +13,7 @@ extern F32 lbl_80381BC8[];
 extern F32 lbl_80381BCC[];
 void AISetDSPSampleRate(int);
 }
-extern "C" int fn_8026176C(W* o, int rate)
+extern "C" int SoundDriver__SetSampleRate(W* o, int rate)
 {
     switch (rate) {
     default:

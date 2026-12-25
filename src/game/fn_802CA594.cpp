@@ -13,11 +13,11 @@ struct Ov {
     virtual void s58();
 };
 struct O : Ov { char a[0x43c]; S32 v450; S32 v454; };
-extern "C" int fn_80273AA0(int a, int b, int c);
+extern "C" int dblLoad(int a, int b, int c);
 extern "C" int fn_802CA594(O* o, int a)
 {
     o->s58();
-    int r = fn_80273AA0(a, 0, 0);
+    int r = dblLoad(a, 0, 0);
     o->v454 = r;
     if (r) o->v450 = r;
     return o->v454;

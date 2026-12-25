@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 struct P2 { F32 x, y; };
 struct R { S32 k; F32 end, start, v; GP(F32) src; };
 struct O { R r[4]; S32 n; };

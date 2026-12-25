@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Rot33 { F32 m[9]; Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); } };

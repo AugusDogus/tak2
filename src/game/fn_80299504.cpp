@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" {
 void fn_802B1D44(int a);
-void fn_802B1D78(void);
+void RenderState__SetDefaults(void);
 }
 extern "C" void fn_80299504(void)
 {
@@ -13,5 +13,5 @@ extern "C" void fn_80299504(void)
     fn_802B1D44(5);
     fn_802B1D44(6);
     fn_802B1D44(4);
-    fn_802B1D78();
+    RenderState__SetDefaults();
 }

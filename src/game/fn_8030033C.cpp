@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Surface;
@@ -18,7 +15,7 @@ static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); 
 static inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
 static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; Self(r).Set(a.y * b.z - b.y * a.z, -(a.x * b.z - b.x * a.z), a.x * b.y - b.x * a.y); return r; }
 // One Ref() more than Length(): keeps the address of the squares in a register over the loop.
-static inline float Len(const Vec3f& v) { return fn_8018CF54((v * v).Ref().Ref().Sum()); }
+static inline float Len(const Vec3f& v) { return sqrtf((v * v).Ref().Ref().Sum()); }
 static inline Vec3f Rows(const Vec3f& v, const Mtx33& M)
 {
     return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],

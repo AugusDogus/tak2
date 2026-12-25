@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_802EF13C=0 PPC_FEWVALS=2
 #include "math/vec.h"
 struct Path { char pad[0x14]; virtual void Q0(); virtual Vec3f Pos(float t); virtual Vec3f Dir(float t); virtual float Nearest(Vec3f p); };
 struct M33 : Mtx33 { Vec3f Right() const { return Vec3f(m[0], m[1], m[2]); } Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); } };
@@ -20,7 +18,7 @@ struct Group {
         lenSq = (b->size * b->size).Ref().Sum();
         along = b->rot.Fwd();
         side = b->rot.Right();
-        len = Min(fn_8018CF54(lenSq * frac), 1.0f);
+        len = Min(sqrtf(lenSq * frac), 1.0f);
         if (path) t = Max(path->Nearest(b->pos), 0.0f);
     }
 };
@@ -39,8 +37,8 @@ extern "C" {
 extern F32 lbl_803D5278[];
 int fn_802EF028(Mgr*, Group*, Vec3f*, Vec3f*, int);
 int fn_802EF13C(Mgr*, Group*, Vec3f*, Vec3f*);
-void fn_802EED80(Mgr*, Blob*, int, int);
-void fn_802EF6F8(Mgr*, Group*);
+void LeafSystem__SetInstancesVisible(Mgr*, Blob*, int, int);
+void LeafSystem__UpdateSpawners(Mgr*, Group*);
 void fn_802F0678(Mgr*, Group*, float, Blob*);
 void fn_802EF760(Mgr*, Group*, Blob*);
 }
@@ -51,8 +49,8 @@ extern "C" void fn_802EF1C8(Mgr* o, Group* g, Vec3f* pos, Vec3f* dir, int n)
     int k = fn_802EF028(o, g, pos, dir, n);
     int vis = fn_802EF13C(o, g, &pos[k], &dir[k]);
     if (vis != g->visible) {
-        if (!vis) fn_802EED80(o, g->blobs, g->count, 0);
-        else if (g->moving) fn_802EF6F8(o, g);
+        if (!vis) LeafSystem__SetInstancesVisible(o, g->blobs, g->count, 0);
+        else if (g->moving) LeafSystem__UpdateSpawners(o, g);
         g->visible = vis;
     }
     if (vis) {

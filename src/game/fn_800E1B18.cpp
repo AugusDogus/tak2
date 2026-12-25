@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 #ifdef TAK2_HOST
@@ -9,17 +7,17 @@ inline void* operator new(unsigned, void* p) { return p; }
 #endif
 struct Kart;
 extern "C" {
-extern char lbl_803C5D8C[];              // class id
+extern char kClass_Catapult[];              // class id
 extern char lbl_80367808[], lbl_803677E8[], lbl_80367718[], lbl_803678C8[];   // vtables of this class
-extern char lbl_803D5340[];              // message hub
-extern GP(char) lbl_8040594C;
+extern char gEvents[];              // message hub
+extern GP(char) gShadows;
 void* fn_80086240(void* v, char* owner);         // inventory constructor
 int fn_800E1F78(Kart* o, int unused, int cfg, int owner, Vec3f* pos, float yaw, char* rider);
 void* fn_800E84FC(void*);
 void* fn_80184254(void*);                 // wheel constructor
 void* fn_801AEEB4(void*, void*);          // base constructor
-void* fn_801CA3F4(void*);
-void fn_801CA53C(char*, void*, int);     // listen for messages
+void* EventListener__Construct(void*);
+void CEventDispatcher_Register(char*, void*, int);     // listen for messages
 void* fn_801FCE74(void* p);
 char* fn_802E8268(char* a, char* b, Vec3f* pos, Mtx33* rot, int c, int d, int e, float x, float f2, float f3, float f4,
                   float f5, float f6);
@@ -35,7 +33,7 @@ struct Actor {                           // base object with a second vtable at 
     char p194[0x348 - 0x194];
     Actor(char* cls) { fn_801AEEB4(this, cls); }
 };
-struct Listener { char p0[0x18]; GP(char) vt; Listener() { fn_801CA3F4(this); } };
+struct Listener { char p0[0x18]; GP(char) vt; Listener() { EventListener__Construct(this); } };
 struct Path { char p0[0xa0]; GP(char) vt; Path() { fn_801FCE74(this); } };
 struct Shared { char p0[0x130]; F32 radius; char p134[0x188 - 0x134]; Shared() { fn_800E84FC(this); } };
 struct View { char p0[0x48]; GP(Kart) owner; char p4c[0x8a8 - 0x4c]; void SetOwner(Kart* k) { owner = k; } };
@@ -54,7 +52,7 @@ struct Bases : Actor, Listener, Path {
 struct Timer { S32 f0, f4; Timer() { f4 = 0; } };
 struct Kart : Bases {
     Listener* GetListener() { return this; }
-    void SetShadow(char* s) { shadow = s; fn_802E8454(lbl_8040594C, shadow, 0.8f); }
+    void SetShadow(char* s) { shadow = s; fn_802E8454(gShadows, shadow, 0.8f); }
     char p408[0x434 - 0x408];
     S32 f434;
     Shared shared;                       // 0x438
@@ -75,7 +73,7 @@ struct Kart : Bases {
     char p2b7c[0x2bbc - 0x2b7c];
     S32 f2bbc;
     Kart(int a2, int cfg, int owner, char* h1, char* h2, char* rider, Vec3f* start, float yaw, S32 pl)
-        : Bases(lbl_803C5D8C), inv(0)
+        : Bases(kClass_Catapult), inv(0)
     {
     }
 };
@@ -96,8 +94,8 @@ extern "C" Kart* fn_800E1B18(Kart* o, int a2, int cfg, int owner, char* h1, char
         for (int b = 0; b < 2; b++) o->axle[a].wheel[b].view.SetOwner(o);
     fn_800E1F78(o, a2, cfg, owner, start, yaw, rider);
     o->shadow = fn_802E8268(h1, h2, &o->pos, &o->rot, 0, 0, 0, o->shared.radius, 1.0f, 10.0f, 25.0f, 0.5f, 0.05f);
-    fn_802E8454(lbl_8040594C, o->shadow, 0.8f);
-    fn_801CA53C(lbl_803D5340, o->GetListener(), 0x20000);
+    fn_802E8454(gShadows, o->shadow, 0.8f);
+    CEventDispatcher_Register(gEvents, o->GetListener(), 0x20000);
     o->f2ae0 = 1.0f;
     return o;
 }

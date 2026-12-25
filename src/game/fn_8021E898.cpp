@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_VRET=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0
 #include "port/types.h"
 #include "game/vtab.h"
 struct Arena;

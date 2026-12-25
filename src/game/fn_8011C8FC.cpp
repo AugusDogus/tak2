@@ -1,11 +1,11 @@
 #include "port/types.h"
 extern "C" char lbl_8036E628[];
 extern "C" S32 lbl_8040511C;
-extern "C" GP(char) lbl_80405120;
+extern "C" GP(char) gAvatarSurfaceTypes;
 extern "C" GP(char) lbl_80406414;
 extern "C" GP(char) lbl_80406418;
 extern "C" GP(char) lbl_8040513C;
-extern "C" GP(char) lbl_80405780;
+extern "C" GP(char) gSurfaces;
 extern "C" char* fn_801CE078(void*);
 extern "C" void fn_801CE17C(char*, const char*);
 extern "C" char* fn_8011D528(void*);
@@ -25,10 +25,10 @@ extern "C" Surf* fn_8011C8FC(Surf* p)
     p->f0 = 0;
     p->f88 = 0;
     if (!lbl_8040511C) {
-        lbl_80405120 = fn_801CE078(operator new(0xc));
-        fn_801CE17C(lbl_80405120, "tables\\AvaType.tbl");
+        gAvatarSurfaceTypes = fn_801CE078(operator new(0xc));
+        fn_801CE17C(gAvatarSurfaceTypes, "tables\\AvaType.tbl");
         lbl_80406414 = fn_8011D528(operator new(0x24));
-        fn_8011D5B8(lbl_80406414, lbl_80405120, lbl_80405780);
+        fn_8011D5B8(lbl_80406414, gAvatarSurfaceTypes, gSurfaces);
         lbl_8040513C = lbl_80406418 = fn_80149CE4(operator new(0x30));
         fn_801CEB18(lbl_80406414, lbl_80406418);
         fn_801CE824(lbl_80406414, "tables\\AvaSurf.tbd");

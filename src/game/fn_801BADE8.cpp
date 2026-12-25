@@ -1,1 +1,1 @@
-extern "C" void fn_801BADE8(void) {}
+extern "C" void MemDebugStub(void) {}

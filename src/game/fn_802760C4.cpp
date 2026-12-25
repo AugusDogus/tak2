@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 // Writes the (count, value) pair for the entry: flagged entries give (0, value), others (value, 0).
-extern "C" void fn_802760C4(char* o, S32* p)
+extern "C" void Database__GetReferenceStorage(char* o, S32* p)
 {
     int f = PORT_F(U16, o, 2) & 4;
     if (f) {

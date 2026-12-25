@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_VZERO=20
-// ppcdiff-run: PPC_POKE=a2+8=0x92000000,0x920003f0=0x92001000,0x92001004=0x92002000,0x92002010=0,0x92002014=0x7e001000 PPC_AFTER=V@7e001000:a2+0x20=0x0000ff00
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"

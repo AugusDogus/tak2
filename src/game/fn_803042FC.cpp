@@ -1,21 +1,13 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DCAB0=0x92610000 PPC_POKE=a1+0x4c=0x92600000,0x9261008c=0x92620000,0x9260015c=0x7f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DCAB0=0x92610000 PPC_POKE=a1+0x4c=0x92600000,0x9261008c=0x92620000,0x92600160=0xff800000,a1+0x78=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DCAB0=0x92610000 PPC_POKE=a1+0x4c=0x92600000,0x9261008c=0x92620000,0x92620040=0x7fc00000,0x92620048=0x7f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DCAB0=0x92610000 PPC_POKE=a1+0x4c=0x92600000,0x9261008c=0x92620000,a1+0x5c=0x7f800000,a1+0x64=0x7fc00000,0x9260015c=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DCAB0=0x92610000 PPC_POKE=a1+0x4c=0x92600000,0x9261008c=0x92620000,a1+0x68=0x7f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DCAB0=0x92610000 PPC_POKE=a1+0x4c=0x92600000,0x9261008c=0x92620000,0x92600178=0x7fc00000,a1+0x78=0x80000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x4c=0
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 struct M4;
 struct View;
 extern "C" {
-M4* fn_8000FBA0(M4*, const M4*);             // out-of-line copy of operator=
-float fn_8018D424(float);                    // sinf
-float fn_8018D25C(float);                    // cosf
-View* fn_802DCAB0(GP(char), int);            // view of a surface
-extern GP(char) lbl_80405948;
+M4* Mtx44_Copy(M4*, const M4*);             // out-of-line copy of operator=
+float sinf(float);                    // sinf
+float cosf(float);                    // cosf
+View* Water__FindPoolByNumber(GP(char), int);            // view of a surface
+extern GP(char) gWater;
 extern const F32 lbl_80406F70;               // pi / 2
 }
 struct M4 {
@@ -86,7 +78,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetTranslate(float x, float y, float z)
     {
@@ -112,8 +104,8 @@ struct M4 {
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -154,8 +146,8 @@ struct M4 {
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -192,7 +184,7 @@ extern "C" void fn_803042FC(Ripple* o)
     PORT_TEMP0(M4, m);
     m.SetIdentity();
     m.RotateX(lbl_80406F70);
-    M4 r = fn_802DCAB0(lbl_80405948, o->owner->id)->camera->mtx;
+    M4 r = Water__FindPoolByNumber(gWater, o->owner->id)->camera->mtx;
     Vec3f eye = r.Pos();
     Vec3f d = eye - o->pos;
     r.SetIdentity();

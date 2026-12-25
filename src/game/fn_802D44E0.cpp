@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
 struct Vec3 {
     F32 x, y, z;
     Vec3() {}

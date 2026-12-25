@@ -16,34 +16,34 @@ struct Mgr {
     GP(Arr) arr[5]; S32 size[5]; char pad568[0x60c - 0x568];
 };
 extern "C" {
-extern Mgr lbl_803D62B4;
+extern Mgr gParticleSystem;
 void fn_8028CBB4(void*);
-int fn_801BAC74(void*);
+int MemFree(void*);
 void* memset(void*, int, unsigned int);
 }
 extern "C" void fn_8028C644(void)
 {
-    if (!lbl_803D62B4.c) return;
+    if (!gParticleSystem.c) return;
     for (int i = 0; i < 20; i++)
-        if (lbl_803D62B4.slot[i]) fn_8028CBB4(lbl_803D62B4.slot[i]);
-    fn_801BAC74(lbl_803D62B4.c);
-    fn_801BAC74(lbl_803D62B4.c430);
-    fn_801BAC74(lbl_803D62B4.c44c);
-    fn_801BAC74(lbl_803D62B4.c468);
-    lbl_803D62B4.arr[0]->Free();
-    lbl_803D62B4.arr[1]->Free();
-    lbl_803D62B4.arr[2]->Free();
-    lbl_803D62B4.arr[3]->Free();
-    lbl_803D62B4.arr[4]->Free();
-    lbl_803D62B4.size[0] = 0;
-    lbl_803D62B4.size[1] = 0;
-    lbl_803D62B4.size[2] = 0;
-    lbl_803D62B4.size[3] = 0;
-    lbl_803D62B4.size[4] = 0;
-    delete lbl_803D62B4.arr[0];
-    delete lbl_803D62B4.arr[1];
-    delete lbl_803D62B4.arr[2];
-    delete lbl_803D62B4.arr[3];
-    delete lbl_803D62B4.arr[4];
-    memset(&lbl_803D62B4, 0, sizeof(Mgr));
+        if (gParticleSystem.slot[i]) fn_8028CBB4(gParticleSystem.slot[i]);
+    MemFree(gParticleSystem.c);
+    MemFree(gParticleSystem.c430);
+    MemFree(gParticleSystem.c44c);
+    MemFree(gParticleSystem.c468);
+    gParticleSystem.arr[0]->Free();
+    gParticleSystem.arr[1]->Free();
+    gParticleSystem.arr[2]->Free();
+    gParticleSystem.arr[3]->Free();
+    gParticleSystem.arr[4]->Free();
+    gParticleSystem.size[0] = 0;
+    gParticleSystem.size[1] = 0;
+    gParticleSystem.size[2] = 0;
+    gParticleSystem.size[3] = 0;
+    gParticleSystem.size[4] = 0;
+    delete gParticleSystem.arr[0];
+    delete gParticleSystem.arr[1];
+    delete gParticleSystem.arr[2];
+    delete gParticleSystem.arr[3];
+    delete gParticleSystem.arr[4];
+    memset(&gParticleSystem, 0, sizeof(Mgr));
 }

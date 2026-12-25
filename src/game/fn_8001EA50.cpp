@@ -2,17 +2,17 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_80404F64;
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
-void* fn_801BB8D8(int);                 // new
+extern GP(char) gWorld;
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
+void* Heap_New(int);                 // new
 
 void* fn_800F1964(void*);   // ctor
 }
 
 // Script: push a new 0x70-byte object (fn_800F1964).
-extern "C" void fn_8001EA50(char* a, void* b) {
-    fn_802AB564(a, b, (int)fn_800F1964(fn_801BB8D8(0x70)));
+extern "C" void DinkyGames__ShowProgressMeters(char* a, void* b) {
+    ts_PushInt(a, b, (int)fn_800F1964(Heap_New(0x70)));
 }

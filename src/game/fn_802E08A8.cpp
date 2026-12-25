@@ -1,13 +1,13 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-void fn_8029B3C8(void*, int);
-void fn_801BBA44(void*);
-void fn_801BB9E0(void*);
-int fn_801BAC74(void*);
+void SceneMgr__DetachInstance(void*, int);
+void Heap_DeleteArray(void*);
+void Heap_Delete(void*);
+int MemFree(void*);
 void fn_802EA61C(void*, int);
-void fn_802BD880(void*, int);
-void fn_802C0BD8(void*, int);
+void ProcModel__Destroy(void*, int);
+void SwooshStreak__DestroyResource(void*, int);
 extern char lbl_8038B490[];
 extern char lbl_80384500[];
 struct Str { char d[0x14]; };                       // destructor fn_802EA61C
@@ -28,18 +28,18 @@ struct WaterMesh {
 };
 }
 #define LAYERS ((Layer*)((char*)w + 0x124))
-extern "C" void fn_802E08A8(WaterMesh* w, int flags)
+extern "C" void WaterMesh__Destroy(WaterMesh* w, int flags)
 {
     w->vt = lbl_8038B490;
-    if (w->geometry) fn_8029B3C8(w->geometry, 0);
-    if (w->f90) fn_801BBA44(w->f90);
-    if (PORT_F(GP(void), w, 0x370)) fn_801BBA44(PORT_F(GP(void), w, 0x370));
+    if (w->geometry) SceneMgr__DetachInstance(w->geometry, 0);
+    if (w->f90) Heap_DeleteArray(w->f90);
+    if (PORT_F(GP(void), w, 0x370)) Heap_DeleteArray(PORT_F(GP(void), w, 0x370));
     if (w->geometry) {
-        if (w->geometry->data) fn_801BAC74(w->geometry->data);
+        if (w->geometry->data) MemFree(w->geometry->data);
     }
-    if (w->fcc) fn_801BAC74(w->fcc);
-    if (w->geometry) fn_801BAC74(w->geometry);
-    if (PORT_F(GP(void), w, 0x11c)) fn_801BAC74(PORT_F(GP(void), w, 0x11c));
+    if (w->fcc) MemFree(w->fcc);
+    if (w->geometry) MemFree(w->geometry);
+    if (PORT_F(GP(void), w, 0x11c)) MemFree(PORT_F(GP(void), w, 0x11c));
     if (LAYERS) {
         Layer* l = LAYERS + 6;
         while (LAYERS != l) {
@@ -51,8 +51,8 @@ extern "C" void fn_802E08A8(WaterMesh* w, int flags)
     fn_802EA61C(&w->s[2], 2);
     fn_802EA61C(&w->s[1], 2);
     fn_802EA61C(&w->s[0], 2);
-    fn_802BD880(w->model, 2);
-    fn_802C0BD8(w->fac, 2);
+    ProcModel__Destroy(w->model, 2);
+    SwooshStreak__DestroyResource(w->fac, 2);
     w->vt = lbl_80384500;
-    if (flags & 1) fn_801BB9E0(w);
+    if (flags & 1) Heap_Delete(w);
 }

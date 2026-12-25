@@ -8,15 +8,15 @@ struct Anim { char name[0x10]; U16 x10; U16 count; GP(Track) tracks; S32 x18; };
 struct Joint { char name[0x10]; U16 x10; U16 x12; F32 v[9]; };
 struct AnimFile { U16 anims; U16 joints; GP(GP(Anim)) anim; GP(Joint) joint; };
 extern "C" {
-extern S32 lbl_803A693C[];
+extern S32 gVirtualPool[];
 int OSDisableInterrupts(void);
 void OSDisableScheduler(void);
 void OSEnableScheduler(void);
 void OSRestoreInterrupts(int);
-int fn_801BA014(int);
-void* fn_801BA0CC(int, int);
+int MemPool_SetCurrent(int);
+void* MemAlloc(int, int);
 void* Memcpy(void*, const void*, unsigned int) asm("memcpy");   // not the builtin
-int fn_80281F30(int mask);   // popcount
+int Bits__CountTrailingOnes16(int mask);   // popcount
 }
 static inline char* Bytes(U16& v) { return (char*)&v; }
 static inline void Swap16(U16& x)
@@ -74,9 +74,9 @@ extern "C" int fn_80281598(AnimFile* f, Info* info, GP(AnimFile)* out, S32* outs
     int s = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(s);
-    int save = fn_801BA014(lbl_803A693C[0]);
-    AnimFile* p = (AnimFile*)fn_801BA0CC(info->size, 8);
-    fn_801BA014(save);
+    int save = MemPool_SetCurrent(gVirtualPool[0]);
+    AnimFile* p = (AnimFile*)MemAlloc(info->size, 8);
+    MemPool_SetCurrent(save);
     s = OSDisableInterrupts();
     OSEnableScheduler();
     OSRestoreInterrupts(s);
@@ -122,7 +122,7 @@ extern "C" int fn_80281598(AnimFile* f, Info* info, GP(AnimFile)* out, S32* outs
             SWAPP(Chan, t->chans);
             FIX(char, t->name);
             FIX(Chan, t->chans);
-            int n = fn_80281F30(t->mask);
+            int n = Bits__CountTrailingOnes16(t->mask);
             for (int k = 0; k < n; k++) {
                 Chan* c = &t->chans[k];
                 Swap16(c->count);

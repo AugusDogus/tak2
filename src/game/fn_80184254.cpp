@@ -54,5 +54,4 @@ struct ViewHolder {
 };
 inline void* operator new(unsigned, void* p) { return p; }
 
-// ppcdiff-run: PPC_ARGS=a1=0x92000000
 extern "C" void* fn_80184254(void* o) { return new (o) ViewHolder; }

@@ -2,10 +2,10 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-char* fn_801D5FBC(void*, void*, int);
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+char* ts_PopActor(void*, void*, int);
 
 void fn_8002E950(void*, int, float, float);
 int fn_803092F0(Vec3f* pos, Vec3f* vel, int, int, float, float, float, float, float, float, float,
@@ -22,13 +22,13 @@ struct Ctl {
 };
 
 // Script (x, y, z, vx, vy, vz): particle burst (fire) at (x, y, z).
-extern "C" void fn_80023570(char* a, void* b) {
-    float x = fn_802AB6B8(a, b);
-    float y = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
-    float vx = fn_802AB6B8(a, b);
-    float vy = fn_802AB6B8(a, b);
-    float vz = fn_802AB6B8(a, b);
+extern "C" void RiftBreakEffect(char* a, void* b) {
+    float x = ts_PopFloat(a, b);
+    float y = ts_PopFloat(a, b);
+    float z = ts_PopFloat(a, b);
+    float vx = ts_PopFloat(a, b);
+    float vy = ts_PopFloat(a, b);
+    float vz = ts_PopFloat(a, b);
     Vec4f c0(1.0f, 1.0f, 1.0f, 1.0f);
     Vec4f c1(1.0f, 1.0f, 1.0f, 1.0f);
     Vec4f c2(1.0f, 1.0f, 1.0f, 0.0f);

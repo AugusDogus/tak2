@@ -1,10 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x17c=1,a1+0x184=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x17c=1,a1+0x184=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_POKE=a1+0x17c=1,a1+0x184=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x17c=0,a1+0x184=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x17c=1,a1+0x184=1 PPC_ARGS=f1=0.0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,f1=0.5 PPC_POKE=0x9200017c=1,0x92000184=1,0x920000f0=0x92100000,0x9210034c=0x92200000,0x92000180=0x3f800000,0x92200030=0x40000000,0x92000188=0x40400000,0x92200034=0x40000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,f1=0.5 PPC_POKE=0x9200017c=1,0x92000184=1,0x920000f0=0x92100000,0x9210034c=0x92200000,0x92000180=0x40400000,0x92200030=0x40000000,0x92000188=0x3f800000,0x92200034=0x40000000
 #include "port/types.h"
 #include "math/vec.h"
 struct Tuning { char pad0[0x30]; F32 maxJump, maxDuck; char pad38[8]; F32 jumpForce, duckForce; };

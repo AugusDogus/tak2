@@ -1,6 +1,6 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 // Seek stream entry e: whence 0 = relative to position, 1 = relative to end, 2 = absolute.
-extern "C" int fn_801B7E90(char* e, int off, int whence) {
+extern "C" int FileStream__Seek(char* e, int off, int whence) {
     if (!e) return 0;
     switch (whence) {
     case 0: {

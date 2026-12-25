@@ -15,7 +15,7 @@ struct Functor {
 };
 struct FunctorA : Functor { void Init(State* o, Handler f) { vt = lbl_8036D958; owner = o; fn = f; } };
 struct FunctorB : Functor { void Init(State* o, Handler f) { vt = lbl_8036D940; owner = o; fn = f; } };
-extern "C" int fn_80115048(void*, void*, const char*, int);   // register a named member handler on the player
+extern "C" int AvatarRegisterScriptMethod(void*, void*, const char*, int);   // register a named member handler on the player
 struct EventFunctor : Functor {
     void Clear() { vt = lbl_8036D928; owner = 0; fn = 0; }
     EventFunctor* Set(State* o, Handler f) { owner = o; fn = f; return this; }
@@ -37,16 +37,16 @@ struct State {
     void B() asm("fn_80147678");
     void C() asm("fn_801476C8");
     void D() asm("fn_801477F4");
-    void ComputeSmoothTransition() asm("fn_80148234");
-    void SmoothTransition() asm("fn_80148510");
-    void SmoothTransitionFinish() asm("fn_80148648");
-    void SetPickupObjectVisibility() asm("fn_801486A4");
-    void ShowPlaceObject() asm("fn_80148760");
-    void DoActionPickup() asm("fn_80148810");
-    void PickupObject() asm("fn_80148834");
-    void SetCamera() asm("fn_80148FE8");
-    void GremlinAttack() asm("fn_8014900C");
-    void StumbleToTarget() asm("fn_80149434");
+    void ComputeSmoothTransition() asm("ComputeSmoothTransition_80148234");
+    void SmoothTransition() asm("SmoothTransition_80148510");
+    void SmoothTransitionFinish() asm("SmoothTransitionFinish_80148648");
+    void SetPickupObjectVisibility() asm("SetPickupObjectVisibility_801486A4");
+    void ShowPlaceObject() asm("ShowPlaceObject_80148760");
+    void DoActionPickup() asm("DoActionPickup_80148810");
+    void PickupObject() asm("PickupObject_80148834");
+    void SetCamera() asm("SetCamera_80148FE8");
+    void GremlinAttack() asm("GremlinAttack_8014900C");
+    void StumbleToTarget() asm("StumbleToTarget_80149434");
 };
 // Player state object constructor (owner at +0, argument at +0x11c): four fixed callbacks at +8..+0x38, a sub-object
 // at +0x120 and ten named handlers at +0x48..+0xd8 registered with the owner.
@@ -72,15 +72,15 @@ extern "C" State* fn_80146904(State* p, Player* owner, S32 arg)
     p->timers.Init();
     p->state = 0;
     p->next = 0;
-    fn_80115048(p->pl, p->compute.Set(p, &State::ComputeSmoothTransition), "ComputeSmoothTransition", 0);
-    fn_80115048(p->pl, p->smooth.Set(p, &State::SmoothTransition), "SmoothTransition", 0);
-    fn_80115048(p->pl, p->finish.Set(p, &State::SmoothTransitionFinish), "SmoothTransitionFinish", 0);
-    fn_80115048(p->pl, p->visibility.Set(p, &State::SetPickupObjectVisibility), "SetPickupObjectVisibility", 0);
-    fn_80115048(p->pl, p->place.Set(p, &State::ShowPlaceObject), "ShowPlaceObject", 0);
-    fn_80115048(p->pl, p->action.Set(p, &State::DoActionPickup), "DoActionPickup", 0);
-    fn_80115048(p->pl, p->pickup.Set(p, &State::PickupObject), "PickupObject", 0);
-    fn_80115048(p->pl, p->camera.Set(p, &State::SetCamera), "SetCamera", 0);
-    fn_80115048(p->pl, p->gremlin.Set(p, &State::GremlinAttack), "GremlinAttack", 0);
-    fn_80115048(p->pl, p->stumble.Set(p, &State::StumbleToTarget), "StumbleToTarget", 0);
+    AvatarRegisterScriptMethod(p->pl, p->compute.Set(p, &State::ComputeSmoothTransition), "ComputeSmoothTransition", 0);
+    AvatarRegisterScriptMethod(p->pl, p->smooth.Set(p, &State::SmoothTransition), "SmoothTransition", 0);
+    AvatarRegisterScriptMethod(p->pl, p->finish.Set(p, &State::SmoothTransitionFinish), "SmoothTransitionFinish", 0);
+    AvatarRegisterScriptMethod(p->pl, p->visibility.Set(p, &State::SetPickupObjectVisibility), "SetPickupObjectVisibility", 0);
+    AvatarRegisterScriptMethod(p->pl, p->place.Set(p, &State::ShowPlaceObject), "ShowPlaceObject", 0);
+    AvatarRegisterScriptMethod(p->pl, p->action.Set(p, &State::DoActionPickup), "DoActionPickup", 0);
+    AvatarRegisterScriptMethod(p->pl, p->pickup.Set(p, &State::PickupObject), "PickupObject", 0);
+    AvatarRegisterScriptMethod(p->pl, p->camera.Set(p, &State::SetCamera), "SetCamera", 0);
+    AvatarRegisterScriptMethod(p->pl, p->gremlin.Set(p, &State::GremlinAttack), "GremlinAttack", 0);
+    AvatarRegisterScriptMethod(p->pl, p->stumble.Set(p, &State::StumbleToTarget), "StumbleToTarget", 0);
     return p;
 }

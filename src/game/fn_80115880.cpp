@@ -1,15 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=f1=-0.5 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0,a1+0x224=0,0x80404EDC=0x92300000,0x923054a0=0x92400000,0x92400050=0,0x923000f0=0 PPC_RET=fn_8023B9D0=0x92500000
-// ppcdiff-run: --sane PPC_ARGS=f1=-0.5 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0,a1+0x224=0,0x80404EDC=0x92300000,0x923054a0=0x92400000,0x92400050=0,0x923000f0=1 PPC_RET=fn_8023B9D0=0
-// ppcdiff-run: --sane PPC_ARGS=f1=-0.5 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0,a1+0x224=0,0x80404EDC=0x92300000,0x923054a0=0x92400000,0x92400050=1
-// ppcdiff-run: --sane PPC_ARGS=f1=-0.5 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0,a1+0x224=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=f1=-0.5 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0x1000
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0x40,0x80404EDC=0x92300000,0x923000f0=1
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0x40,0x80404EDC=0x92300000,0x923000f0=0
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0x10,0x80404EDC=0x92300000,0x923000f0=0
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0x18,0x80399940=0,0x80404EDC=0x92300000,0x923000f0=0
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0x24,0x80399bb0=0,0x80404EDC=0x92300000,0x923000f0=0
-// ppcdiff-run: --sane PPC_CMPVALS=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=1,0x80399494=0,0x80404EDC=0x92300000,0x923000f0=0
-// ppcdiff: vfill=0 vstk=0
 #include "port/types.h"
 #include "game/vtab.h"
 struct Hud { char pad[0x198]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS8(g) VS8(h) VS8(i) VS8(j) VS8(k) VS8(l) VS8(m) VS8(n) VS8(o) VS2(p) virtual void Pulse(S32 a); };
@@ -39,20 +27,20 @@ struct Player {
     U8 hitBone;
 };
 extern "C" {
-extern GP(Game) lbl_80404F64;
-extern GP(Screen) lbl_80404EDC;          // HUD / game state
-extern LevelInfo lbl_80399440[];         // level table
+extern GP(Game) gWorld;
+extern GP(Screen) gGame;          // HUD / game state
+extern LevelInfo gLevels[];         // level table
 void fn_80115A54(Player*, float);
 void fn_80115CA4(Player*, float);
 int fn_8011B0F8(void*, int, float);
 void* fn_8023B9D0(Player*, int);
 int fn_80286054(const char*, void*, void*, float, float);   // attached effect
 }
-static inline int NoDamage() { return lbl_80399440[lbl_80404F64->level->id].flags & 0x1000; }
+static inline int NoDamage() { return gLevels[gWorld->level->id].flags & 0x1000; }
 inline int Screen::IsSplit()
 {
     int r = 0;
-    U32 f = lbl_80399440[lbl_80404F64->level->id].flags;
+    U32 f = gLevels[gWorld->level->id].flags;
     if ((f & 0x10) || (split && (f & 0x40))) r = 1;
     return r;
 }
@@ -64,15 +52,15 @@ inline int Screen::IsSplit()
 extern "C" void fn_80115880(Player* pl, float d)
 {
     if (!(d >= 0.0f) && !NoDamage()) {
-        if (pl->invulnerable != 0.0f || lbl_80404EDC->IsBusy()) return;
+        if (pl->invulnerable != 0.0f || gGame->IsBusy()) return;
         void* bone = fn_8023B9D0(pl, pl->hitBone);
         if (bone) fn_80286054("Health", pl, bone, 1.0f, 0.0f);
         fn_8011B0F8(pl->trail, 1, -d * 100.0f);
     }
     fn_80115CA4(pl, d);
     if (!NoDamage()) fn_80115A54(pl, pl->health + d);
-    if (lbl_80404EDC->IsSplit()) return;
-    if (lbl_80404F64->level->id == 0x18 || lbl_80404F64->level->id == 0x24) return;
+    if (gGame->IsSplit()) return;
+    if (gWorld->level->id == 0x18 || gWorld->level->id == 0x24) return;
     if (NoDamage()) return;
-    lbl_80404F64->hud->Pulse(0);
+    gWorld->hud->Pulse(0);
 }

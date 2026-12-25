@@ -5,19 +5,19 @@ struct N { GP(N) next; S32 h; };
 extern "C" {
 extern GP(N) lbl_803D6A18[];
 Obj* fn_8029ABE0(unsigned h);
-int fn_8029ADF4(int self, unsigned h);
+int SceneMgr__IsInstanceInScene(int self, unsigned h);
 }
-extern "C" int fn_8029B4D0(int self, unsigned h)
+extern "C" int SceneMgr__FindSceneOfInstance(int self, unsigned h)
 {
     if (h) {
         Obj* o = fn_8029ABE0(h);
         if (!o) return 0;
         if (!o->v2d0) return 0;
-        return fn_8029ADF4(self, h) != 0;
+        return SceneMgr__IsInstanceInScene(self, h) != 0;
     }
     N* n = lbl_803D6A18[0];
     if (n) do {
-        if (fn_8029B4D0(self, n->h) == 1) return 1;
+        if (SceneMgr__FindSceneOfInstance(self, n->h) == 1) return 1;
         n = n->next;
     } while (n);
     return 0;

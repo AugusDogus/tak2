@@ -1,33 +1,28 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "math/vec.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { U32 value, mask; };
 struct Pair { S32 a, b; };
 extern "C" {
-extern TypeId lbl_803C5D5C[];            // player type
+extern TypeId kClass_Avatar[];            // player type
 extern S32 lbl_8040706C;
-extern GP(char) lbl_80405778;
-extern char lbl_803D5340[];
+extern GP(char) gActorMgr;
+extern char gEvents[];
 char* fn_800781D0(void*, Pair*, char*, char*, char*, char*, Vec3f*);
 int fn_8026F790(char*);
 int fn_802AF19C(int, char*, int);
 int fn_801B6534(char*, Vec3f*, Vec3f*, Vec3f*, int, int, float);
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
+float sinf(float);                // sinf
+float cosf(float);                // cosf
 void fn_800842E0(char*, Mtx33*, Vec3f*, Vec3f*, Vec3f*);
-void fn_80253E3C(char*, char*);
+void Cast__AddProtagonist(char*, char*);
 void fn_8011BDD8(char*, int);
 void fn_8009A874(char*, int);
 void fn_8008462C(char*, char*, float);
-int fn_8028D774(char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
-char* fn_80293088(char*, char*, char*, int, int, int, int, int, int);
-void fn_801CA6EC(char*, int, char*, char*, int);
-void fn_801CA81C(char*, int, char*, char*, char*);
+int ParticleEffect_Spawn(char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+char* ParticleEmitter_Create(char*, char*, char*, int, int, int, int, int, int);
+void CEventDispatcher_Send(char*, int, char*, char*, int);
+void CEventDispatcher_SendTo(char*, int, char*, char*, char*);
 }
 struct Proj { char pad[0x30]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void Attach(int); virtual void w12(); virtual void w13(); virtual void w14(); virtual void w15(); virtual void w16(); virtual void w17(); virtual void w18(); virtual void w19(); virtual void w20(); virtual void w21(); virtual void w22(); virtual void w23(); virtual void w24(); virtual void w25(); virtual void w26(); virtual void w27(); virtual void w28(); virtual void w29(); virtual void w30(); virtual void w31(); virtual void w32(); virtual void w33(); virtual void w34(); virtual void w35(); virtual void w36(); virtual void w37(); virtual void w38(); virtual void w39(); virtual void w40(); virtual void w41(); virtual void w42(); virtual void w43(); virtual void w44(); virtual void w45(); virtual void w46(); virtual void w47(); virtual void w48(); virtual void StartTrail(char* name); };
 struct Sphere { S32 pad; Vec3f c; };
@@ -88,7 +83,7 @@ extern "C" char* fn_80080810(char* d, Mtx33* rot, Vec3f* start, Vec3f* v, Vec3f*
         if (tgt) {
             s = *start;
             int ok;
-            if (F(int, d, 0) == 0x35 && IsType(o, lbl_803C5D5C))
+            if (F(int, d, 0) == 0x35 && IsType(o, kClass_Avatar))
                 ok = fn_801B6534(pr + 0x378, &s, tgt, &vel, extra, 0, -9.8f);
             else
                 ok = fn_801B6534(pr + 0x378, &s, tgt, &vel, extra, 0, F(float, d, 0x3c));
@@ -98,11 +93,11 @@ extern "C" char* fn_80080810(char* d, Mtx33* rot, Vec3f* start, Vec3f* v, Vec3f*
         if (F(unsigned, d, 0x40) & 0x1000) {
             F32* ang = (F32*)(d + 0x14);
             float a0 = ang[0];
-            float s0 = fn_8018D424(a0), c0 = fn_8018D25C(a0);
+            float s0 = sinf(a0), c0 = cosf(a0);
             float a1 = ang[1];
-            float s1 = fn_8018D424(a1), c1 = fn_8018D25C(a1);
+            float s1 = sinf(a1), c1 = cosf(a1);
             float a2 = ang[2];
-            float s2 = fn_8018D424(a2), c2 = fn_8018D25C(a2);
+            float s2 = sinf(a2), c2 = cosf(a2);
             m.m[0] = c1 * c2;
             m.m[1] = s2;
             m.m[2] = -s1 * c2;
@@ -118,9 +113,9 @@ extern "C" char* fn_80080810(char* d, Mtx33* rot, Vec3f* start, Vec3f* v, Vec3f*
             m.m[6] = rot->m[6]; m.m[7] = rot->m[7]; m.m[8] = rot->m[8];
         }
         fn_800842E0(pr, &m, start, &vel, z);
-        fn_80253E3C(lbl_80405778, pr);
+        Cast__AddProtagonist(gActorMgr, pr);
         F(int, pr, 0x88) = 1;
-        if (IsType(o, lbl_803C5D5C)) {
+        if (IsType(o, kClass_Avatar)) {
             char* held = F(char*, o, 0x64d8);
             if (held) {
                 F(char*, pr, 0x3c4) = held;
@@ -137,10 +132,10 @@ extern "C" char* fn_80080810(char* d, Mtx33* rot, Vec3f* start, Vec3f* v, Vec3f*
     if (F(char*, d, 0xac)) fn_8008462C(pr, F(char*, d, 0xac), 0.75f);
     if (F(char*, d, 0xb0) && *F(char*, d, 0xb0)) ((Proj*)pr)->StartTrail(F(char*, d, 0xb0));   // the name goes in r4 too
     if (F(char*, d, 0xa4) && *F(char*, d, 0xa4))
-        fn_8028D774(F(char*, d, 0xa4), start, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        ParticleEffect_Spawn(F(char*, d, 0xa4), start, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     if (F(char*, d, 0x98) && *F(char*, d, 0x98) && !F(char*, pr, 0x370))
-        F(char*, pr, 0x370) = fn_80293088(F(char*, d, 0x98), pr + 0x34, pr + 0x64, 0, 0, 0, 0, 0, -1);
-    if (IsType(o, lbl_803C5D5C)) fn_801CA6EC(lbl_803D5340, 0x20029, pr, o, 0);
-    if (F(char*, pr, 0x3c4)) fn_801CA81C(lbl_803D5340, 0x20073, pr, o, F(char*, pr, 0x3c4));
+        F(char*, pr, 0x370) = ParticleEmitter_Create(F(char*, d, 0x98), pr + 0x34, pr + 0x64, 0, 0, 0, 0, 0, -1);
+    if (IsType(o, kClass_Avatar)) CEventDispatcher_Send(gEvents, 0x20029, pr, o, 0);
+    if (F(char*, pr, 0x3c4)) CEventDispatcher_SendTo(gEvents, 0x20073, pr, o, F(char*, pr, 0x3c4));
     return pr;
 }

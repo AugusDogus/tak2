@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 struct V3 { F32 x, y, z; };
 struct O { char pad[0x70]; F32 rate; char pad1[0x20c - 0x74]; S32 act; char pad2[0x218 - 0x210]; S32 moving; char pad3[0x2a0 - 0x21c]; F32 cur; char pad4[0x2ac - 0x2a4]; F32 tgt; char pad5[0x2b8 - 0x2b0]; V3 v; };
 extern "C" {

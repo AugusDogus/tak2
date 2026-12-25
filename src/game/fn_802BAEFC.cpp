@@ -1,8 +1,5 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-extern "C" float fn_8018CF54(float);     // sqrtf
+extern "C" float sqrtf(float);     // sqrtf
 struct Vec3 {
     F32 x, y, z;
     Vec3() {}
@@ -13,7 +10,7 @@ struct Vec3 {
     Vec3 operator*(const Vec3& o) const { return Vec3(x * o.x, y * o.y, z * o.z); }
     Vec3 operator*=(float s) { *this = *this * s; return *this; }
     float Sum() const { return x + y + z; }
-    float Length() const { return fn_8018CF54((*this * *this).Ref().Sum()); }
+    float Length() const { return sqrtf((*this * *this).Ref().Sum()); }
 };
 struct Light {
     U32 flags;                           // 1 on, 2 point, 4 directional
@@ -35,11 +32,11 @@ int fn_802B1C34(int);
 int fn_802B1D60(int);
 void fn_8028ACEC(S32* changed, F32* scale);
 void fn_8028AD18(void);
-void fn_8032182C(GXLight*, GXCol);
-void fn_8032181C(GXLight*, float x, float y, float z);
-void fn_803215A0(GXLight*, float a, float b, float c, float d, float e, float f);
-void fn_8032174C(GXLight*, float radius, float bright, int fn);
-void fn_80321838(GXLight*, unsigned mask);
+void GXInitLightColor(GXLight*, GXCol);
+void GXInitLightPos(GXLight*, float x, float y, float z);
+void GXInitLightAttn(GXLight*, float a, float b, float c, float d, float e, float f);
+void GXInitLightDistAttn(GXLight*, float radius, float bright, int fn);
+void GXLoadLightObjImm(GXLight*, unsigned mask);
 }
 static inline float Clamp(float v, float lo, float hi)
 {
@@ -73,7 +70,7 @@ extern "C" void fn_802BAEFC(void)
             col.g = (int)(Clamp(l->color.y * scale, 0.0f, 1.0f) * 255.0f);
             col.b = (int)(Clamp(l->color.z * scale, 0.0f, 1.0f) * 255.0f);
             col.a = 0xff;
-            fn_8032182C(&obj, col);
+            GXInitLightColor(&obj, col);
             switch (l->flags & 6) {
             case 4: {
                 const Vec3& d = l->view;
@@ -81,19 +78,19 @@ extern "C" void fn_802BAEFC(void)
                 float len = v.Length();
                 v *= 1.0f / len;
                 v *= 1048576.0f;
-                fn_8032181C(&obj, v.x, v.y, v.z);
-                fn_803215A0(&obj, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+                GXInitLightPos(&obj, v.x, v.y, v.z);
+                GXInitLightAttn(&obj, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
                 break;
             }
             case 2: {
                 const Vec3& p = l->view;
-                fn_8032181C(&obj, p.x, p.y, p.z);
-                fn_803215A0(&obj, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
-                fn_8032174C(&obj, l->radius, 0.01f, 2);
+                GXInitLightPos(&obj, p.x, p.y, p.z);
+                GXInitLightAttn(&obj, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+                GXInitLightDistAttn(&obj, l->radius, 0.01f, 2);
                 break;
             }
             }
-            fn_80321838(&obj, 1 << i);
+            GXLoadLightObjImm(&obj, 1 << i);
         }
     }
     fn_8028AD18();

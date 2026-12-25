@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" { extern F32 lbl_80381CF0[], lbl_80381CF4[], lbl_80381CF8[], lbl_80381CFC[]; }
 // Initialises the parameter block.
-extern "C" char* fn_80263EF8(char* o)
+extern "C" char* Sound3DParams__SetDefaults(char* o)
 {
     float a = lbl_80381CF0[0];
     float b = lbl_80381CF8[0];

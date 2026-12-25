@@ -55,7 +55,7 @@ struct Pair {
 extern "C" {
 extern S32 lbl_80407024, lbl_80407028;
 void fn_8022A118(Pair*, M4*, Vec3f*, Box*, int);
-int fn_8020EA44(M4*, M4*);
+int Matrix__InvertOrthonormal(M4*, M4*);
 void fn_8022AE00(Pair*);
 int fn_801C877C(int, Vec3f*, Vec3f*, Vec3f*, Vec3f*);
 }
@@ -85,7 +85,7 @@ o->rel.Set(o->a->rot->MulT(*o->b->rot));
             }
             M4 inv;
             fn_8022A118(o, &o->rel, &o->a->half, o->b, 8);
-            fn_8020EA44(&o->rel, &inv);
+            Matrix__InvertOrthonormal(&o->rel, &inv);
             fn_8022A118(o, &inv, &o->b->half, o->a, 0);
             o->flags |= lbl_80407028;
         }

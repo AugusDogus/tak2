@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-int fn_8020EA44(F32 *m, F32 *o) {
+int Matrix__InvertOrthonormal(F32 *m, F32 *o) {
     float zero = 0.0f;
     o[0] = m[0];
     o[1] = m[4];

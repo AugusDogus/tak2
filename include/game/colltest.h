@@ -42,7 +42,7 @@ static inline void MarkAcquire(char* M, char* pool) {
 // Split the first element e (at head) off a cell list into a new node of its own; returns the new node (or `list` itself when the pool is full).
 static inline char* SplitCell(char* list, char* head) {
     char* e = F(char*, head, 0);
-    char* mg = lbl_80405750;
+    char* mg = gCollision;
     char* p = mg + 4;
     char* c;
     if (p) {
@@ -64,7 +64,7 @@ static inline char* SplitCell(char* list, char* head) {
             F(int, c, 0x24) = 0; F(int, c, 0x28) = 0; F(int, c, 0x30) = 0;
         }
     } else {
-        c = (char*)fn_801BB8D8(0x34);
+        c = (char*)Heap_New(0x34);
         F(char*, c, 0x30) = p;
         F(char*, c, 0) = p;
         F(void*, c, 0x10) = lbl_8037FE78;

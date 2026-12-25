@@ -1,23 +1,18 @@
 #include "port/types.h"
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=6,a1+0x904=1,0x80404F64=0x92100000,0x921003e4=1,0x921003dc=0x92200000
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=6,a1+0x904=1,0x80404F64=0x92100000,0x921003e4=1,0x921003dc=0x92200000,0x9220653c=0x41200000 PPC_RET=fn_8023B9F8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=6,a1+0x904=0,a1+0xa7c=0,a1+0x820=0,a1+0x8dc=0,a1+0x8e0=0,a1+0x7c8=0,a1+0x990=0,a1+0x994=0,a1+0xacc=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=5,a1+0x904=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=6,a1+0x904=1,0x80404F64=0x92100000,0x921003e4=1,0x921003dc=0x92200000 PPC_CMPVALS=1
 #define F(T, p, off) PORT_F(T, p, off)
 extern "C" {
-extern GP(char) lbl_80404F64;
+extern GP(char) gWorld;
 extern char lbl_80368888[], lbl_80368868[], lbl_80368798[], lbl_80368930[];   // vtables of this class
 extern char lbl_8034B96C[];              // node name
-void fn_80092C0C(char*, int);            // base destructor
+void CFighter__dtor(char*, int);            // base destructor
 void fn_800B64D0(char*);
 void fn_800D2E30(char*, float);
-void fn_801BB9E0(void*);                 // delete
-void fn_801C0E70(char*);
+void Heap_Delete(void*);                 // delete
+void SfxLoop_Stop(char*);
 char* fn_8023B9F8(void*, const char*);   // find node
 int fn_80287308(void* p);
-int fn_80291AE4(void*, int);
-int fn_80294BF0(void*);
+int Particle__KillOwned(void*, int);
+int ParticleEmitter_Kill(void*);
 void fn_802AD470(void*, float);
 }
 struct Globals {
@@ -55,9 +50,9 @@ extern "C" void fn_800B273C(Creature* s, int flags)
     for (i = 0; i < 5; i++)
         if (s->trail[i] != 0) fn_80287308(s->trail[i]);
     for (i = 0; i < 2; i++)
-        if (s->eye[i] != 0) fn_80291AE4(s->eye[i], 0);
+        if (s->eye[i] != 0) Particle__KillOwned(s->eye[i], 0);
     if (s->kind == 6 && s->f904 != 0) {
-        Globals* g = (Globals*)lbl_80404F64;
+        Globals* g = (Globals*)gWorld;
         ((Player*)g->Get(0))->x = 1.0f;
         ((Player*)g->Get(0))->rest = 1.0f;
         Player* p = (Player*)g->Get(0);
@@ -67,10 +62,10 @@ extern "C" void fn_800B273C(Creature* s, int flags)
     }
     if (s->slot != 0) fn_800B64D0((char*)s);
     if (s->f820 != 0) s->f820 = 0;
-    fn_801C0E70((char*)&s->snd1);
-    fn_801C0E70((char*)&s->snd2);
-    if (s->fx1 != 0) fn_80294BF0(s->fx1);
-    if (s->fx2 != 0) fn_80294BF0(s->fx2);
-    if (s->buf != 0) fn_801BB9E0(s->buf);
-    fn_80092C0C((char*)s, flags);
+    SfxLoop_Stop((char*)&s->snd1);
+    SfxLoop_Stop((char*)&s->snd2);
+    if (s->fx1 != 0) ParticleEmitter_Kill(s->fx1);
+    if (s->fx2 != 0) ParticleEmitter_Kill(s->fx2);
+    if (s->buf != 0) Heap_Delete(s->buf);
+    CFighter__dtor((char*)s, flags);
 }

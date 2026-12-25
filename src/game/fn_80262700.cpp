@@ -2,15 +2,15 @@
 #include "port/types.h"
 
 extern "C" {
-void fn_80314AEC(int, int);
+void MIXSetPan(int, int);
 extern F32 lbl_804057A0;
 
-int fn_80262700(void *arg0, float farg0) {
+int SoundChannel__SetPan(void *arg0, float farg0) {
     int h;
     PORT_F(F32, arg0, 4) = farg0;
     h = PORT_F(S32, PORT_F(GP(void), arg0, 0x1C), 8);
     if (h != 0) {
-        fn_80314AEC(h, (int) ((farg0 * lbl_804057A0 * 64.0f) + 64.0f));
+        MIXSetPan(h, (int) ((farg0 * lbl_804057A0 * 64.0f) + 64.0f));
     }
     return 1;
 }

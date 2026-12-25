@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-int fn_802B7C6C(void);
+int TextureMgr__CaptureScreenTexture(void);
 }
-extern "C" int fn_802B7D20(void) { return fn_802B7C6C(); }
+extern "C" int fn_802B7D20(void) { return TextureMgr__CaptureScreenTexture(); }

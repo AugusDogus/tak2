@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 struct M33 {
     F32 m[9];
@@ -33,11 +30,11 @@ struct Params { char d[0x38]; };
 struct Rect { F32 x0, y0, x1, y1; };
 extern "C" {
 void* __builtin_new(unsigned);
-extern S32 lbl_80405750;
+extern S32 gCollision;
 void fn_8021D270(Rect*, int);
 char* fn_802C44FC(void*, Rect*, float, int);
-int fn_8025F9D4(const char*);
-void* fn_802654D0(Params*, Def*);
+int EaxEnvironment__FromName(const char*);
+void* AmbientTrack__InitFromDef(Params*, Def*);
 char* fn_802656C0(void*, int, Query*, int, float, Params*, float);
 int fn_802C4864(void*, void*);
 }
@@ -49,14 +46,14 @@ extern "C" char* fn_80266878(O* o, Def* d)
     if (o->grid == 0) {
         void* mem = __builtin_new(0x40);
         Rect t;
-        fn_8021D270(&t, lbl_80405750);
+        fn_8021D270(&t, gCollision);
         o->grid = fn_802C44FC(mem, &t, 8.0f, 0x20);
         if (o->grid == 0) return 0;
     }
     Params p;
-    int kind = fn_8025F9D4(d->name);
+    int kind = EaxEnvironment__FromName(d->name);
     float gain = d->gain;
-    fn_802654D0(&p, d);
+    AmbientTrack__InitFromDef(&p, d);
     Placed q;
     q.SetBox(Extent(Neg(d->ext), d->ext));
     Vec3f v1, v2, v3, v4, v5;   // not used

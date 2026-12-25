@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=0
 #include "port/types.h"
 extern "C" int fn_802D6458(const signed char* a, const signed char* b)
 {

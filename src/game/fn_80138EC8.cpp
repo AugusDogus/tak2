@@ -1,9 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92100210=1,0x92002824=0,0x92002818=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92100210=1,0x92002824=0,0x92002818=2
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92100210=3,0x92002824=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92100210=1,0x92002824=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92100210=0,0x92002824=0,0x92002818=0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92100210=0,0x92002824=0,0x92002818=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Player {
@@ -21,14 +15,14 @@ static inline void SetY(Vec3f& v, float y) { v.y = y; }
 extern "C" {
 void fn_8011507C(Player*, int, int);     // store the step
 void fn_8013C2A4(State*, int);
-int fn_801C0BD0(const char*, Player*, float, float, int);   // sound on an object
+int Sfx_Play3D(const char*, Player*, float, float, int);   // sound on an object
 }
 // Jump start of the player state (s; owner at +0), refused (step 0) in owner states above 2 or on a surface
 // (+0x2824): the jump time comes from +0x295c, the up speed from +0x28e8, the swing timer starts; for the first
 // two jumps (+0x2818 <= 1) the config's (+0x128) hang time +0x3c is taken and its launch vector (0, +0x34, +0x38)
 // is turned by the owner's matrix (+0x40): the vertical part replaces the up speed, the horizontal part is added
 // to the velocity (+0x64). Then the state is reset, the pending pair set, step 1 stored and the jump sound played.
-extern "C" void fn_80138EC8(State* s)
+extern "C" void MidAirDashLaunch(State* s)
 {
     if (s->pl->state <= 2 && !s->want) {
     s->f2800 = s->jumpTime;
@@ -47,7 +41,7 @@ extern "C" void fn_80138EC8(State* s)
     s->c8 = 1;
     s->cc = 1;
     fn_8011507C(s->pl, 1, 0);
-    fn_801C0BD0("Tak_glide", s->pl, 1.0f, 0.0f, 0);
+    Sfx_Play3D("Tak_glide", s->pl, 1.0f, 0.0f, 0);
     } else {
         fn_8011507C(s->pl, 0, 0);
     }

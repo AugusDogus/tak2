@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 extern char lbl_8037A684[];
-void fn_801C1B80(void*, const char*, ...);   // info
+void CmdCon__PrintNotify(void*, const char*, ...);   // info
 }
 struct Ring { GP(GP(char)) data; S32 count; };   // ring of context names
 struct RingRef {
@@ -19,9 +19,9 @@ struct RingRef {
 };
 struct Mgr { S32 cur; S32 on; RingRef ring; GP(char) sel; };
 // Select the default element.
-extern "C" int fn_801C3698(Mgr* o)
+extern "C" int Cmd_global(Mgr* o)
 {
     o->sel = o->ring.Get(0);
-    fn_801C1B80(o, lbl_8037A684);
+    CmdCon__PrintNotify(o, lbl_8037A684);
     return 1;
 }

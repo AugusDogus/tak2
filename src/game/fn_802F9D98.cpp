@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 extern "C" {
 void* memmove(void*, const void*, unsigned);
 void* memset(void*, int, unsigned);
@@ -95,7 +92,7 @@ struct Clock { char pad[0xc]; U32 ms; char pad10[0xc]; F32 dt; char pad20[0x1c];
 extern "C" {
 extern S32 lbl_804060F8;                 // surface exists
 extern S32 lbl_80406108;                 // use the real-time clock
-extern Clock lbl_803D525C;
+extern Clock gTime;
 extern RingRef<Ripple> lbl_803E748C[], lbl_803E7494[], lbl_803E749C[], lbl_803E74A4[];
 }
 // Age the ripples of the four lists and remove the finished ones.
@@ -103,9 +100,9 @@ extern "C" void fn_802F9D98()
 {
     if (!lbl_804060F8) return;
     float dt = 0.0f;
-    if (lbl_803D525C.running) {
-        if (lbl_80406108) dt = (float)lbl_803D525C.ms * 0.001f;
-        else dt = lbl_803D525C.dt;
+    if (gTime.running) {
+        if (lbl_80406108) dt = (float)gTime.ms * 0.001f;
+        else dt = gTime.dt;
     }
     int i;
     for (i = lbl_803E748C->Count() - 1; i >= 0; i--)

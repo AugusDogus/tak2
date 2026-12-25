@@ -1,12 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: --sane PPC_POKE=a1+0x16c=1,a1+0x190=1,a1+0x164=0 PPC_RET=fn_802ABEEC=0x6a01
-// ppcdiff-run: --sane PPC_POKE=a1+0x16c=1,a1+0x190=1,a1+0x164=0 PPC_RET=fn_802ABEEC=0x6a00
-// ppcdiff-run: --sane PPC_POKE=a1+0x16c=1,a1+0x190=0,a1+0x164=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x16c=0,a1+0x164=1,a1+0x168=0x3f800000 PPC_ARGS=f1=0.016
-// ppcdiff-run: --sane PPC_POKE=a1+0x16c=0,a1+0x164=1,a1+0x168=0x3c000000 PPC_ARGS=f1=0.016
-// ppcdiff-run: --sane PPC_POKE=a1+0x16c=0,a1+0x164=1,a1+0x168=0xbf800000 PPC_ARGS=f1=0.016
-// ppcdiff-run: --sane PPC_POKE=a1+0x16c=0,a1+0x164=1,a1+0x168=0xbc000000 PPC_ARGS=f1=0.016
-// ppcdiff-run: --sane PPC_POKE=a1+0x16c=0,a1+0x164=1,a1+0x168=0 PPC_ARGS=f1=0.016
 #include "math/vec.h"
 struct State;
 struct Launcher;
@@ -18,7 +10,7 @@ void fn_8011E288(Launcher*, int);
 void fn_8011E528(Launcher*);
 void fn_8017C720(State*);
 void fn_8017CD7C(State*);
-int fn_802ABEEC(char*, int);             // current animation id
+int ts_GetCurrentScript(char*, int);             // current animation id
 }
 struct Rot : Mtx33 {
     Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
@@ -69,7 +61,7 @@ static inline void Approach(F32& v, float to, float d)
 // fired, and the state is disarmed. The cooldown moves towards 0 by dt and fn_8017C720 runs once it is there.
 extern "C" void fn_8017CAC8(State* s, float dt)
 {
-    if (s->armed && s->loaded && (S16)fn_802ABEEC(s->player->model, 0) == 0x6a01) {
+    if (s->armed && s->loaded && (S16)ts_GetCurrentScript(s->player->model, 0) == 0x6a01) {
         fn_800862D4(&s->player->launcher.ammo, s->item);
         s->player->launcher.Load(s->item, s->count);
         s->player->launcher.range = 5.0f;

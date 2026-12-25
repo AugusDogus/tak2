@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 struct En { char d[8]; virtual void Free(int flags); };   // vptr at +8, slot 0
 // Unlinks the entry from the list at +0x3c (head/tail/count at +0x3c/+0x40/+0x48), releases it and pushes it on the free list (+0x4c).
-extern "C" void fn_802478CC(char* o, char* e)
+extern "C" void ProtagonistGroup__RemoveSubgroup(char* o, char* e)
 {
     if (e) {
         char* l = o + 0x3c;

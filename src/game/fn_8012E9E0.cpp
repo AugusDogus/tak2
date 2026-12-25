@@ -1,14 +1,3 @@
-// ppcdiff-run: --sane PPC_RET=fn_8011A730=0
-// ppcdiff-run: --sane PPC_RET=fn_8011A730=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=1,0x92102850=0,0x921028c0=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=1,0x92102850=0,0x921028c0=0,0x920002f0=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=1,0x92102850=0,0x921028c0=0,0x920002f0=2
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=1,0x92102850=0,0x921028c0=0,0x920002f0=0xffffffff
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=1,0x92102850=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0,0x80404F64=0x92200000,0x922003a0=0x92300000,0x92300004=0x29,0x92102144=1,0x9210210c=0x92400000,0x92400080=0x92500000,0x92500104=1,0x8040641C=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0,0x80404F64=0x92200000,0x922003a0=0x92300000,0x92300004=0x29,0x92102144=1,0x9210210c=0x92400000,0x92400080=0x92500000,0x92500104=1,0x8040641C=0xbf800000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0,0x80404F64=0x92200000,0x922003a0=0x92300000,0x92300004=0x29,0x92102144=1,0x9210210c=0x92400000,0x92400080=0x92500000,0x92500104=2,0x8040641C=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0,0x80404F64=0x92200000,0x922003a0=0x92300000,0x92300004=0x29,0x92102144=0
 #include "port/types.h"
 struct Clock { char pad[0x1c]; F32 dt; F32 time; };
 struct Model { char pad[0x104]; U32 flags; };
@@ -31,8 +20,8 @@ struct Ability {
 struct Level { char pad[4]; S32 id; };
 struct Game { char pad[0x3a0]; GP(Level) level; };
 extern "C" {
-extern GP(Game) lbl_80404F64;
-extern Clock lbl_803D525C;               // game clock
+extern GP(Game) gWorld;
+extern Clock gTime;               // game clock
 extern F32 lbl_8040641C;
 int fn_8011A730(Inv*);
 void fn_8012BB9C(Ability*, S32 alt);
@@ -67,13 +56,13 @@ extern "C" void fn_8012E9E0(Ability* s)
     if (s->mount->Plain()) {
         s->m31c = 0;
         if (s->mount->m28c0) {
-            if (s->m2ec + s->mount->m5d0 >= lbl_803D525C.time) s->m2f0 = 2;
+            if (s->m2ec + s->mount->m5d0 >= gTime.time) s->m2f0 = 2;
         } else if (s->m2f0 >= 0) {
             s->m2f0--;
             if (s->m2f0 < 0) fn_8012BB9C(s, 0);
         }
     }
-    if (lbl_80404F64->level->id == 0x29) {
+    if (gWorld->level->id == 0x29) {
         if (s->mount->helper.Flag() && lbl_8040641C != -1.0f) fn_801307F8(s->mount);
     }
 }

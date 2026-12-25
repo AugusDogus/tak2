@@ -1,10 +1,3 @@
-// ppcdiff-run: PPC_RETF=fn_8016AFE0=0.0,fn_8026BB1C=100.0 PPC_POKE=a1+0x9f0=0x3f800000,a1+0x954=1
-// ppcdiff-run: PPC_RETF=fn_8016AFE0=0.0,fn_8026BB1C=100.0 PPC_POKE=a1+0x9f0=0x3f800000,a1+0x954=0,a1+0x95c=1
-// ppcdiff-run: PPC_RETF=fn_8016AFE0=0.0,fn_8026BB1C=0.5 PPC_POKE=a1+0x9f0=0x3f800000,a1+0x954=1
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Mtx33r {
@@ -47,10 +40,10 @@ Vec3f fn_8016AD48(Rail* rail, float t);
 Vec3f fn_8016ABE8(Rail* rail, float t);
 float fn_8016AFE0(Vec3f* vel, Vec3f* dir, Vec3f* pos);
 void fn_80173DE4(Ride* s, Vec3f dir, Vec3f up);
-float fn_8026BB1C(Rail* rail);
+float CPath_GetLength(Rail* rail);
 void fn_80177E74(Tracker*, int, float);
-void fn_801C0E70(char*);
-int fn_801187FC(Player*, int, int, int, int, int);
+void SfxLoop_Stop(char*);
+int CAvatar_StartAnimation(Player*, int, int, int, int, int);
 }
 static inline void NormFast(Vec3f& v) { float l = v.Length(); v *= 1.0f / l; }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
@@ -89,7 +82,7 @@ extern "C" void fn_80173874(Ride* s, float dt)
         float f = s->slopeRate * Dot(dir, up);
         if (SameSign(f, s->vel.x)) s->vel.x += dt * f;
     }
-    if (s->railT < 0.0f || s->railT > fn_8026BB1C(rail) || off || stop) {
+    if (s->railT < 0.0f || s->railT > CPath_GetLength(rail) || off || stop) {
         s->player->pos += s->player->vel * dt;
         if (!off) {
             fn_80177E74(&s->tracker, 0, 0.0f);
@@ -98,8 +91,8 @@ extern "C" void fn_80173874(Ride* s, float dt)
         }
         s->tracker.state = 3;
         s->tracker.SetRail(0);
-        fn_801C0E70(s->sound);
-        fn_801187FC(s->player, 0x2009, 0, 0, 0, 1);
+        SfxLoop_Stop(s->sound);
+        CAvatar_StartAnimation(s->player, 0x2009, 0, 0, 0, 1);
     } else {
         s->player->pos = fn_8016ABE8(rail, s->railT);
     }

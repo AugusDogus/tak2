@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=a1+8=2
-// ppcdiff-run: PPC_POKE=a1+8=5
-// ppcdiff-plain: off unbounded segment count (random n loops for minutes)
 #include "math/vec.h"
 // One link of the chain: scene node, local rotation, position.
 struct Link { GP(char) node; Mtx33 rot; Vec3f pos; };

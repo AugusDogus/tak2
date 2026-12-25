@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "math/vec.h"
 // Bit-flag value type (user copy ctor => results go through stack temporaries).
 struct Flags {
@@ -26,7 +25,7 @@ extern F32 lbl_803D5280[];
 extern S32 lbl_80404F7C;
 extern const Flags lbl_80405BF8, lbl_80405C0C, lbl_80405C24;
 void fn_80083D64(Actor*, void*, void*, void*);
-void fn_80239CBC(int);
+void BoneChainSet__ResetAll(int);
 }
 // Common actor setup: definition, timers, id, position, cleared state, type flags, definition init hook.
 extern "C" void fn_80078404(Actor* o, void* a, void* b, Def* c, void* d, int e, Vec3* f)
@@ -61,13 +60,10 @@ extern "C" void fn_80078404(Actor* o, void* a, void* b, Def* c, void* d, int e, 
     o->f428 = 0.0f;
     o->f454 = 1;
     o->f458 = 0;
-    if (o->ha0) fn_80239CBC(o->ha0);
+    if (o->ha0) BoneChainSet__ResetAll(o->ha0);
     o->f14 = ~(lbl_80405C0C | lbl_80405BF8);
     if (**o->kind == -1 || **o->kind == 0x4c) o->hit = lbl_80405C24 | lbl_80405C0C;
     else o->hit = lbl_80405C24;
     o->f1c = o->hit;
     if (o->def->init) o->def->init((char*)o);
 }
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,0x92600000=0x92610000,a4+0x4c=0,a1+0xa0=0,0x92610000=0xffffffff,0x80404F7C=5,a4+0=0x3f800000,a1+0x34c=0x92600000,0x92600000=0x92610000,a4+0x4c=0,a1+0xa0=0,0x92610000=0xffffffff,0x80404F7C=5,0x92700000=0x3f800000,0x9270004c=0 PPC_ARGS=a4=0x92700000,a6=9
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,0x92600000=0x92610000,a4+0x4c=0,a1+0xa0=0,0x92610000=0x4c,0x80404F7C=0,a1+0xa0=3,a1+0x34c=0x92600000,0x92600000=0x92610000,a4+0x4c=0,a1+0xa0=0,0x92610000=0x4c,0x80404F7C=0,a1+0xa0=3,0x9270004c=0 PPC_ARGS=a4=0x92700000,a6=9
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,0x92600000=0x92610000,a4+0x4c=0,a1+0xa0=0,0x92610000=7,0x80404F7C=0 PPC_ARGS=a4=0,a6=9

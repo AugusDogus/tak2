@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 { F32 m[4][4]; M4() {} };
 // 3x3 matrix, row vectors (v * M).
 struct M33 {

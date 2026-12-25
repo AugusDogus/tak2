@@ -1,7 +1,7 @@
 #ifndef GAME_CURNODE_H
 #define GAME_CURNODE_H
 #include "port/types.h"
-// Current task node (lbl_80405F20) seen by fn_801BC144..fn_801BC1C4.
+// Current task node (lbl_80405F20) seen by fn_801BC144..Task__Exit.
 struct CurNode {
     GP(void) buf; GP(CurNode) prev; GP(CurNode) next;
     GFN(void, onExit, (CurNode*));   // +0xc

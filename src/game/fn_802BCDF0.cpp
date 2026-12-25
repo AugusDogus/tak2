@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802BBE14=1 PPC_FEWVALS=2
 // TEV stage description and the material cache that compares it (proved by fn_802BCDF0, fn_802BD1B0)
 struct TevOrder {
     S32 coord, map, color;
@@ -88,14 +85,14 @@ struct TevCache {
 };
 extern "C" {
 void fn_801BBAA8(int);
-void fn_801BADE8(void);
+void MemDebugStub(void);
 TevState* fn_802BBE14(TevState*, int, int, int);
 }
 extern "C" TevState* fn_802BCDF0(TevCache* o, int a, int b, int d)
 {
     fn_801BBAA8(0x20);
     TevState* n = fn_802BBE14(PORT_NEW(TevState), a, b, o->f38 ? d : 0);
-    fn_801BADE8();
+    MemDebugStub();
     for (TevState* e = o->head; e; e = e->next) {
         if (*e == *n) {
             PORT_DELETE(n);

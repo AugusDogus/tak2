@@ -5,12 +5,12 @@ struct L1 { GP(N1) head; GP(N1) tail; S32 flag; S32 count; };
 struct L0 { GP(N0) head; GP(N0) tail; S32 flag; S32 count; };
 struct O { L0 l0; L1 l1; };
 extern "C" {
-void fn_802E8040(O*);
+void Render__DestroyAllObjects(O*);
 void __builtin_delete(void*);
 }
-extern "C" void fn_802E7EFC(O* o, int a) {
+extern "C" void Render__Destroy(O* o, int a) {
     L1* l1 = &o->l1;
-    fn_802E8040(o);
+    Render__DestroyAllObjects(o);
     if (l1->flag) {
         if (o->l1.head) {
             do {

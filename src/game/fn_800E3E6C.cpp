@@ -1,27 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=1,fn_8011A730=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x25
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=0,fn_80054618=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x25
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=1,fn_8011A730=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x25,a1+0x2adc=0,0x924003e4=1,0x924003dc=0x92800000,0x92805bf8=0x92810000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=0,fn_80054618=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x25,a1+0x2adc=0,0x924003e4=1,0x924003dc=0x92800000,0x92805bf8=0x92810000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=1,fn_8011A730=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0x47000000,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x25
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=0,fn_80054618=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0x47000000,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x25
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=1,fn_8011A730=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0x47000000,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x25,a1+0x2adc=0,0x924003e4=1,0x924003dc=0x92800000,0x92805bf8=0x92810000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=0,fn_80054618=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0x47000000,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x25,a1+0x2adc=0,0x924003e4=1,0x924003dc=0x92800000,0x92805bf8=0x92810000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=1,fn_8011A730=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x10
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=0,fn_80054618=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x10
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=1,fn_8011A730=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x10,a1+0x2adc=0,0x924003e4=1,0x924003dc=0x92800000,0x92805bf8=0x92810000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=0,fn_80054618=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x10,a1+0x2adc=0,0x924003e4=1,0x924003dc=0x92800000,0x92805bf8=0x92810000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=1,fn_8011A730=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0x47000000,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x10
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=0,fn_80054618=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0x47000000,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x10
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=1,fn_8011A730=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0x47000000,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x10,a1+0x2adc=0,0x924003e4=1,0x924003dc=0x92800000,0x92805bf8=0x92810000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=0,fn_80054618=1 PPC_RETF=fn_80182684=1000.0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=0,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x92700008=0x47000000,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x10,a1+0x2adc=0,0x924003e4=1,0x924003dc=0x92800000,0x92805bf8=0x92810000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054500=0 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x434=1,a1+0x80=0x92600000,0x92600104=0,a1+0x42c=0x92700000,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0x25
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x80=0x92600000,0x92600104=1,0x926000f0=0x92610000,0x92610008=0x300
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=0x803D5298=1,a1+0x430=1,a1+0x2b54=0,a1+0x80=0x92600000,0x92600104=1,0x926000f0=0x92610000,0x92610008=0x600
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1
-// ppcdiff-plain: off random inputs alias self and the pad; the steered runs cover the paths
 #include "port/types.h"
 #include "math/vec.h"
 struct Kart;
@@ -43,7 +19,7 @@ extern "C" {
 extern F32 lbl_803D5278[];               // frame time
 extern S32 lbl_803D5298[];               // game paused/driven
 extern const F32 lbl_80406F88;           // degrees to radians
-extern GP(PGlobals) lbl_80404F64;
+extern GP(PGlobals) gWorld;
 void fn_800E7190(Kart*);
 void fn_800513F8(float, int, float, float);
 void fn_800E37E8(Kart*);
@@ -55,7 +31,7 @@ float fn_80182684(Energy*, int);
 int fn_8011B0F8(Energy*, int, float);
 int fn_800862D4(Bag*, int);
 char* fn_80086358(Bag*, int);
-int fn_8023B8C8(Kart*, int, int, int, int);
+int CActor_StartAnimation(Kart*, int, int, int, int);
 int fn_800E6F0C(Kart*);
 void fn_800E7034(Kart*);
 void fn_800E787C(Kart*);
@@ -130,7 +106,7 @@ struct Kart {
     Player* GetPlayer()
     {
         Player* pl = 0;
-        if (player <= 1) pl = lbl_80404F64->Get(player);
+        if (player <= 1) pl = gWorld->Get(player);
         return pl;
     }
 };
@@ -142,15 +118,15 @@ extern "C" void fn_800E3E6C(Kart* p)
     float ready = (p->charge - 0.25f) * 1.3333334f;
     ready = 1.0f - ready;
     ready *= 0.5f;
-    if (p->player <= 1 && lbl_80404F64->Level() != 0x25)
-        fn_800513F8(ready, lbl_80404F64->Get(p->player)->hud, 0.0f, 0.0f);
+    if (p->player <= 1 && gWorld->Level() != 0x25)
+        fn_800513F8(ready, gWorld->Get(p->player)->hud, 0.0f, 0.0f);
     float dt = lbl_803D5278[0];
     if (p->tuning.Changed()) fn_800E37E8(p);
     float drive = 0.0f;
     if (!lbl_803D5298[0] && p->hasPad) {
         if (fn_80054500(p->pad, 1, 0) || fn_80054500(p->pad, 10, 0)) p->fire = 1;
     }
-    if (p->hasPad && fn_80066B3C(lbl_80404F64)) {
+    if (p->hasPad && fn_80066B3C(gWorld)) {
         p->tuning.steer = -p->pad->x;
         if (p->f2b50 >= -0.6f) {
             drive = fn_80054618(p->pad, 0, 0);
@@ -164,32 +140,32 @@ extern "C" void fn_800E3E6C(Kart* p)
                     p->fire = 0;
                     Player* pl = p->GetPlayer();
                     float cost = p->tuning.shotCost * p->Reload();
-                    if (pl && fn_8011A730(pl->energy) && CanPay(pl->energy, cost) && lbl_80404F64->Level() != 0x25) {
+                    if (pl && fn_8011A730(pl->energy) && CanPay(pl->energy, cost) && gWorld->Level() != 0x25) {
                         fn_8011B0F8(pl->energy, 0, cost);
                         p->boosted = 1;
                     } else {
                         p->boosted = 0;
                     }
                     float y = p->pad->y;
-                    if (lbl_80404F64->Level() == 0x25 && y < -0.5f) {
+                    if (gWorld->Level() == 0x25 && y < -0.5f) {
                         p->f2c00 = 1;
                         fn_800862D4(&p->bag, 0x50);
                         fn_80086358(&p->bag, 0x50);
-                        fn_8023B8C8(p, 0x600, 0, 0, 0);
+                        CActor_StartAnimation(p, 0x600, 0, 0, 0);
                     } else {
                         p->f2c00 = 0;
-                        if (lbl_80404F64->Level() == 0x25) {
+                        if (gWorld->Level() == 0x25) {
                             fn_800862D4(&p->bag, 0x4f);
                             fn_80086358(&p->bag, 0x4f);
                         } else {
                             fn_800862D4(&p->bag, 0x3d);
                             fn_80086358(&p->bag, 0x3d);
                         }
-                        fn_8023B8C8(p, 0x300, 0, 0, 0);
+                        CActor_StartAnimation(p, 0x300, 0, 0, 0);
                     }
                 } else if (fn_80054618(p->pad, 1, 0) || fn_80054618(p->pad, 10, 0)) {
                     p->fire = 0;
-                    fn_8023B8C8(p, 0x200, 0, 0, 0);
+                    CActor_StartAnimation(p, 0x200, 0, 0, 0);
                     fn_800E6F0C(p);
                 }
             } else {

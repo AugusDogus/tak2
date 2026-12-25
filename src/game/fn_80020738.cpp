@@ -1,10 +1,10 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
-int fn_802AB650(void*, void*);
-void fn_802AB564(void*, void*, int);
+extern GP(char) gWorld;
+extern GP(char) gGame;
+int ts_PopInt(void*, void*);
+void ts_PushInt(void*, void*, int);
 
 int fn_8004E554(int);
 }
@@ -12,14 +12,14 @@ struct DinkyState { bool avail[8]; S32 sel[2]; };
 
 // Script (dir, player): step the player's dinky character around the 8-slot ring in direction
 // dir, skipping unavailable characters and (in two-player mode) the other player's pick.
-extern "C" void fn_80020738(char* a, void* b) {
-    int dir = fn_802AB650(a, b);
-    int pl = fn_802AB650(a, b);
-    int two = F(int, lbl_80404EDC, 0xf0);
+extern "C" void DinkyTemple__SelectNextCharacter(char* a, void* b) {
+    int dir = ts_PopInt(a, b);
+    int pl = ts_PopInt(a, b);
+    int two = F(int, gGame, 0xf0);
     int cur;
-    if (pl == 0) cur = F(DinkyState*, lbl_80404EDC, 0xdc)->sel[0];
-    else cur = F(DinkyState*, lbl_80404EDC, 0xdc)->sel[1];
-    char* g2 = lbl_80404EDC;
+    if (pl == 0) cur = F(DinkyState*, gGame, 0xdc)->sel[0];
+    else cur = F(DinkyState*, gGame, 0xdc)->sel[1];
+    char* g2 = gGame;
     int taken;
     do {
         switch (cur) {
@@ -44,11 +44,11 @@ extern "C" void fn_80020738(char* a, void* b) {
         }
     } while (taken);
     if (pl == 0) {
-        F(DinkyState*, lbl_80404EDC, 0xdc)->sel[0] = cur;
-        F(int, lbl_80404EDC, 0xf4) = fn_8004E554(cur);
+        F(DinkyState*, gGame, 0xdc)->sel[0] = cur;
+        F(int, gGame, 0xf4) = fn_8004E554(cur);
     } else {
-        F(DinkyState*, lbl_80404EDC, 0xdc)->sel[1] = cur;
-        F(int, lbl_80404EDC, 0xf8) = fn_8004E554(cur);
+        F(DinkyState*, gGame, 0xdc)->sel[1] = cur;
+        F(int, gGame, 0xf8) = fn_8004E554(cur);
     }
-    fn_802AB564(a, b, cur);
+    ts_PushInt(a, b, cur);
 }

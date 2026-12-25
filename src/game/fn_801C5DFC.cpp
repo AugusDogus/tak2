@@ -12,15 +12,15 @@ struct VC {
     GP(VL) subs;
 };
 
-char* fn_80191044(char*, const char*, unsigned int);
-void* fn_801BB8D8(int);
-void* fn_801BB95C(int);
+char* strncpy(char*, const char*, unsigned int);
+void* Heap_New(int);
+void* Heap_NewArray(int);
 
-VC* fn_801C5DFC(VC* self, char* name, int owner) {
+VC* VariableContext__Construct(VC* self, char* name, int owner) {
     char* p28 = (char*)self + 0x28;
-    VL* list = (VL*)fn_801BB8D8(0x18);
+    VL* list = (VL*)Heap_New(0x18);
     int clear = 0;
-    list->data = fn_801BB95C(32);
+    list->data = Heap_NewArray(32);
     self->vars = list;
     list->cap = 8;
     list->grow = 8;
@@ -28,14 +28,14 @@ VC* fn_801C5DFC(VC* self, char* name, int owner) {
     list->flag = 0;
     list->count = 0;
     PORT_F(S32, p28, 4) = 1;
-    fn_80191044(self->name, name, 0x1F);
+    strncpy(self->name, name, 0x1F);
     self->name[0x1F] = 0;
     self->owner = owner;
     self->m24 = 0;
     if (owner != 0) {
         int grow = 0x80;
-        VL* l2 = (VL*)fn_801BB8D8(0x18);
-        void* arr = fn_801BB95C(32);
+        VL* l2 = (VL*)Heap_New(0x18);
+        void* arr = Heap_NewArray(32);
         l2->flag = 1;
         l2->data = arr;
         l2->cap = 8;
@@ -44,7 +44,7 @@ VC* fn_801C5DFC(VC* self, char* name, int owner) {
         l2->clear = 0;
         self->subs = l2;
     } else {
-        VL* l3 = (VL*)fn_801BB8D8(0x18);
+        VL* l3 = (VL*)Heap_New(0x18);
         l3->flag = owner;
         l3->grow = 0x80;
         self->subs = l3;

@@ -6,11 +6,11 @@ struct W { char a[0x2e0]; S32 count[5]; S32 mode[5]; };
 extern "C" {
 extern Mtx lbl_803D5FB8;
 extern GP(GP(N)) lbl_803D6A50[];
-int fn_8029BD24(int);
+int SceneMgr__IsBucketEnabled(int);
 void fn_80276990(X*, float);
 }
 extern "C" void fn_8029CAF4(W* o, int idx) {
-    if (fn_8029BD24(idx)) {
+    if (SceneMgr__IsBucketEnabled(idx)) {
         int start, end, step;
         switch (o->mode[idx]) {
         case 0:

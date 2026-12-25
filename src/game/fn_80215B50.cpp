@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_802159E0=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
 #include "math/vec.h"
 struct Path { S32 a[4]; };
 struct Ease { S32 a[2]; };
@@ -17,9 +13,9 @@ struct PathCamera {
 };
 extern "C" {
 extern F32 lbl_803D5278[];
-extern char lbl_803D5340[];
-int fn_802A5A0C(void*, int, unsigned short);
-void fn_801CA6EC(void*, int, int, int, int);
+extern char gEvents[];
+int ts_Advance(void*, int, unsigned short);
+void CEventDispatcher_Send(void*, int, int, int, int);
 int fn_802159E0(Path*);
 int fn_80215820(Ease*);
 float fn_80215838(Ease*, float);
@@ -35,9 +31,9 @@ extern "C" void fn_80215B50(PathCamera* o, void* out)
             delete o->script;
             o->script = 0;
             o->scriptDone = 0;
-            if (o->doneMsg) fn_801CA6EC(lbl_803D5340, o->doneMsg, 0, 0, 0);
+            if (o->doneMsg) CEventDispatcher_Send(gEvents, o->doneMsg, 0, 0, 0);
         } else {
-            fn_802A5A0C(o->script, 3, (int)(lbl_803D5278[0] * 300.0f));
+            ts_Advance(o->script, 3, (int)(lbl_803D5278[0] * 300.0f));
         }
     }
     Vec3f up(0.0f, 1.0f, 0.0f);

@@ -157,73 +157,73 @@ struct Card {
 struct Busy { S32 a, b, flag; };
 struct Panel { char pad[0x60]; S32 slot[3]; };
 extern "C" {
-extern GP(Busy) lbl_804055B0;
-extern GP(Card) lbl_804055C0;
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(Busy) gEngine;
+extern GP(Card) gGfx;
+extern GP(char) gGame;              // HUD
 extern char lbl_8034DD48[];
 extern Pair lbl_8034DDBC[];             // message id
 void fn_801BC184(float);                // wait
-void fn_802C7000(void*);                // clear keys
+void UiAnimator__ClearKeys(void*);                // clear keys
 void fn_802C6DA8(void*, float, float);  // add key
 void fn_802C720C(void*, int);
 void fn_802C71CC(void*, int);
-void fn_802C722C(void*, int);
-void fn_802D7018(void*, const char*);   // set text
-int fn_800743D4(void*);                 // read the save slots
+void UiAnimator__Restart(void*, int);
+void CTextItem_SetText(void*, const char*);   // set text
+int SaveGame__ScanStorageSlots(void*);                 // read the save slots
 int fn_8007487C(void*, int);            // blocks per save
 }
 
 // Boot-time memory card check: play the intro fade, then make sure the card has room for a save.
 extern "C" void fn_80048F9C(Wd* w) {
     unsigned int files, bytes;
-    lbl_804055B0->flag = 1;
+    gEngine->flag = 1;
     fn_801BC184(0.2f);
-    fn_802C7000(F(char*, w, 0x46968) + 0xf4);
+    UiAnimator__ClearKeys(F(char*, w, 0x46968) + 0xf4);
     fn_802C6DA8(F(char*, w, 0x46968) + 0xf4, 0.0f, 1.1f);
     fn_802C6DA8(F(char*, w, 0x46968) + 0xf4, 0.5f, 1.0f);
     fn_802C720C(F(char*, w, 0x46968) + 0xf4, 1);
-    fn_802C722C(F(char*, w, 0x46968) + 0xf4, 0);
-    fn_802C7000(F(char*, w, 0x46968) + 0x124);
+    UiAnimator__Restart(F(char*, w, 0x46968) + 0xf4, 0);
+    UiAnimator__ClearKeys(F(char*, w, 0x46968) + 0x124);
     fn_802C6DA8(F(char*, w, 0x46968) + 0x124, 0.0f, 1.1f);
     fn_802C6DA8(F(char*, w, 0x46968) + 0x124, 0.5f, 1.0f);
     fn_802C720C(F(char*, w, 0x46968) + 0x124, 1);
-    fn_802C722C(F(char*, w, 0x46968) + 0x124, 0);
-    fn_802C7000(F(char*, w, 0x46968) + 0x244);
+    UiAnimator__Restart(F(char*, w, 0x46968) + 0x124, 0);
+    UiAnimator__ClearKeys(F(char*, w, 0x46968) + 0x244);
     fn_802C6DA8(F(char*, w, 0x46968) + 0x244, 0.0f, 0.0f);
     fn_802C6DA8(F(char*, w, 0x46968) + 0x244, 0.5f, 1.0f);
     fn_802C71CC(F(char*, w, 0x46968) + 0x244, 1);
-    fn_802C722C(F(char*, w, 0x46968) + 0x244, 0);
-    fn_802D7018((char*)w + 0x46804, lbl_8034DD48);
+    UiAnimator__Restart(F(char*, w, 0x46968) + 0x244, 0);
+    CTextItem_SetText((char*)w + 0x46804, lbl_8034DD48);
     fn_801BC184(2.0f);
-    fn_802C7000(F(char*, w, 0x46968) + 0x244);
+    UiAnimator__ClearKeys(F(char*, w, 0x46968) + 0x244);
     fn_802C6DA8(F(char*, w, 0x46968) + 0x244, 0.0f, 1.0f);
     fn_802C6DA8(F(char*, w, 0x46968) + 0x244, 0.15f, 0.0f);
     fn_802C71CC(F(char*, w, 0x46968) + 0x244, 1);
-    fn_802C722C(F(char*, w, 0x46968) + 0x244, 0);
+    UiAnimator__Restart(F(char*, w, 0x46968) + 0x244, 0);
     fn_801BC184(0.25f);
-    int r = lbl_804055C0->Check(0);
-    Busy* b = lbl_804055B0;
+    int r = gGfx->Check(0);
+    Busy* b = gEngine;
     b->flag = 0;
     if (r) {
         w->Fail(r);
         return;
     }
-    char* h = lbl_80404EDC;
+    char* h = gGame;
     F(int, h, 0xe0) = 1;
     b->flag = 1;
-    r = fn_800743D4(F(void*, h, 0x54a4));
+    r = SaveGame__ScanStorageSlots(F(void*, h, 0x54a4));
     if (r != 0 && r != 2) {
         w->Fail(r);
         return;
     }
-    lbl_804055C0->Check(0);
+    gGfx->Check(0);
     int used = 0;
     for (int i = 0; i < 3; i++) {
-        if (F(Panel*, lbl_80404EDC, 0x54a4)->slot[i]) used++;
+        if (F(Panel*, gGame, 0x54a4)->slot[i]) used++;
     }
     if (used == 3) used = 1;
-    unsigned int need = used * fn_8007487C(F(void*, lbl_80404EDC, 0x54a4), 0);
-    lbl_804055C0->Free(0, &files, &bytes);
+    unsigned int need = used * fn_8007487C(F(void*, gGame, 0x54a4), 0);
+    gGfx->Free(0, &files, &bytes);
     if (files < (unsigned int)used || bytes < need) {
         w->Fail(4);
         return;

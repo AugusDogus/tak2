@@ -1,11 +1,9 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1
 #include "game/vtab.h"
 extern "C" {
 void* memmove(void*, const void*, unsigned);
 void* memset(void*, int, unsigned);
-int fn_80190C20(const char*, const char*);
+int strcasecmp(const char*, const char*);
 }
 template <class T> inline void Destroy(T* x) { if (x) delete x; }
 template <class T> struct Ring {
@@ -66,7 +64,7 @@ struct Bank {
 extern "C" {
 const char* fn_80268D30(Alias*);
 const char* fn_80268EC0(Entry*);
-void fn_8025DA3C(Bank*, Entry*);
+void Audio__RecycleSoundGroup(Bank*, Entry*);
 }
 static inline void Free(Bank* o, Alias* a) { if (a) { a->next = o->freeAliases; o->freeAliases = a; } }
 // Removes the alias or, failing that, the entry with this name; returns whether one was found.
@@ -74,15 +72,15 @@ extern "C" int fn_8025CD2C(Bank* o, const char* name)
 {
     int i;
     for (i = 0; i < o->aliases.Count(); i++) {
-        if (!fn_80190C20(fn_80268D30(o->aliases.Get(i)), name)) {
+        if (!strcasecmp(fn_80268D30(o->aliases.Get(i)), name)) {
             Free(o, o->aliases.Get(i));
             o->aliases.Delete(i);
             return 1;
         }
     }
     for (i = 0; i < o->entries.Count(); i++) {
-        if (!fn_80190C20(fn_80268EC0(o->entries.Get(i)), name)) {
-            fn_8025DA3C(o, o->entries.Get(i));
+        if (!strcasecmp(fn_80268EC0(o->entries.Get(i)), name)) {
+            Audio__RecycleSoundGroup(o, o->entries.Get(i));
             o->entries.Delete(i);
             return 1;
         }

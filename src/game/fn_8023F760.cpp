@@ -18,7 +18,7 @@ static inline Vec3f operator-(const Vec3f& a, float s) { return Vec3f(a.x - s, a
 static inline Vec3f operator+(const Vec3f& a, float s) { return Vec3f(a.x + s, a.y + s, a.z + s); }
 static inline Vec3f operator-=(Vec3f& a, float s) { a = a - s; return a; }   // by value, as operator*= in math/vec.h
 static inline Vec3f operator+=(Vec3f& a, float s) { a = a + s; return a; }
-extern "C" void fn_8023F760(Box* o)
+extern "C" void BoneChain__ApplyRootTransform(Box* o)
 {
     o->min -= o->scale * o->radius;
     o->max += o->scale * o->radius;

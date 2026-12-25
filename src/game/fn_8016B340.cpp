@@ -49,10 +49,10 @@ struct Board {
     void C() asm("fn_801775EC");
     void D() asm("fn_801775F0");
     void E() asm("fn_801775F4");
-    void Freeze() asm("fn_8016C380");
-    void Repel() asm("fn_8016C3B8");
-    void Prone() asm("fn_8016C45C");
-    void Wall() asm("fn_8016C4E8");
+    void Freeze() asm("BoardWallSplatFreeze");
+    void Repel() asm("BoardWallSplatRepel");
+    void Prone() asm("GetBoardProneOrientation");
+    void Wall() asm("GetBoardWallOrientation");
 };
 #ifdef TAK2_HOST
 #include <new>
@@ -60,12 +60,12 @@ struct Board {
 inline void* operator new(unsigned, void* p) { return p; }
 #endif
 extern "C" {
-void fn_80182C20(int, int, int);
-int fn_8011501C(Player*, void (*)(int, int, int), const char*, void*, int);   // register a named callback on the player
-int fn_80115048(Player*, EventFunctor*, const char*, int);   // register a named member handler on the player
+void ScriptThunk_BoardJumpLaunch(int, int, int);
+int AvatarRegisterScriptFunction(Player*, void (*)(int, int, int), const char*, void*, int);   // register a named callback on the player
+int AvatarRegisterScriptMethod(Player*, EventFunctor*, const char*, int);   // register a named member handler on the player
 int fn_80119EA8(char*);                       // state slots constructor
 int fn_80177B08(char*, Board*);               // trick tracker constructor
-int fn_802D6D08(Text*);                       // text widget constructor
+int CTextItem_ctor(Text*);                       // text widget constructor
 }
 // Constructor of the board-riding component s of a player: state slots, vtable, five state handlers bound to s, four
 // animation event handlers, four text widgets and the trick tracker; then one plain callback and the four handlers
@@ -85,10 +85,10 @@ extern "C" Board* fn_8016B340(Board* s, Player* owner, U32 arg)
     s->repel.Clear();
     s->prone.Clear();
     s->wall.Clear();
-    fn_802D6D08(&s->text[0]);
-    fn_802D6D08(&s->text[1]);
-    fn_802D6D08(&s->text[2]);
-    fn_802D6D08(&s->text[3]);
+    CTextItem_ctor(&s->text[0]);
+    CTextItem_ctor(&s->text[1]);
+    CTextItem_ctor(&s->text[2]);
+    CTextItem_ctor(&s->text[3]);
     fn_80177B08(s->tricks, s);
     new (&s->past) History;
     s->fcfc = 0;
@@ -103,10 +103,10 @@ extern "C" Board* fn_8016B340(Board* s, Player* owner, U32 arg)
     s->sounds[7] = 0;
     s->f96c = 0;
     s->f940 = 1;
-    fn_8011501C(s->pl, fn_80182C20, "BoardJumpLaunch", s, 0);
-    fn_80115048(s->pl, s->freeze.Set(s, &Board::Freeze), "BoardWallSplatFreeze", 0);
-    fn_80115048(s->pl, s->repel.Set(s, &Board::Repel), "BoardWallSplatRepel", 0);
-    fn_80115048(s->pl, s->prone.Set(s, &Board::Prone), "GetBoardProneOrientation", 0);
-    fn_80115048(s->pl, s->wall.Set(s, &Board::Wall), "GetBoardWallOrientation", 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_BoardJumpLaunch, "BoardJumpLaunch", s, 0);
+    AvatarRegisterScriptMethod(s->pl, s->freeze.Set(s, &Board::Freeze), "BoardWallSplatFreeze", 0);
+    AvatarRegisterScriptMethod(s->pl, s->repel.Set(s, &Board::Repel), "BoardWallSplatRepel", 0);
+    AvatarRegisterScriptMethod(s->pl, s->prone.Set(s, &Board::Prone), "GetBoardProneOrientation", 0);
+    AvatarRegisterScriptMethod(s->pl, s->wall.Set(s, &Board::Wall), "GetBoardWallOrientation", 0);
     return s;
 }

@@ -51,17 +51,17 @@ struct Menu : MenuBase {
     GP(void) tex;                        // +0x450
 };
 extern "C" {
-void* fn_801BB8D8(unsigned);            // operator new
+void* Heap_New(unsigned);            // operator new
 void fn_802D31F4(void*, int);
-void fn_802D3004(void*, float, float);
-Wd* fn_802D208C(void*);                  // sprite ctor
-Wd* fn_802D6D08(void*);                  // text ctor
+void CMenuItem_SetPos(void*, float, float);
+Wd* CMenuItem_ctor(void*);                  // sprite ctor
+Wd* CTextItem_ctor(void*);                  // text ctor
 Trk* fn_802C68A4(void*);                 // animation ctor
 void fn_802D2190(void*, void*);          // attach to parent
-float fn_8018D424(float);                // sinf
-void fn_802C6E10(void*, float, float, float);
+float sinf(float);                // sinf
+void UiAnimator__SetHoldRange(void*, float, float, float);
 void fn_802C6DA8(void*, float, float);
-void fn_802C722C(void*, int);
+void UiAnimator__Restart(void*, int);
 extern F32 lbl_80406F88;           // degrees -> radians
 }
 // Debug menu constructor part: builds the 18 rows (back sprite, bar, bar fill, text, two animation tracks) on the
@@ -74,14 +74,14 @@ extern "C" void fn_802CA66C(Menu* o)
     float t = 0.0f;
     fn_802D31F4(o->root, 0xc000);
     float y = 0.0f;
-    fn_802D3004(o->root, 30.0f, 30.0f);
+    CMenuItem_SetPos(o->root, 30.0f, 30.0f);
     for (int i = 0; i < 18; i++) {
         float y1 = y + h;
-        float a = fn_8018D424((y * 135.0f / span + 180.0f) * lbl_80406F88) * 35.0f;
-        float b = fn_8018D424((y1 * 135.0f / span + 180.0f) * lbl_80406F88) * 35.0f;
+        float a = sinf((y * 135.0f / span + 180.0f) * lbl_80406F88) * 35.0f;
+        float b = sinf((y1 * 135.0f / span + 180.0f) * lbl_80406F88) * 35.0f;
         float m = a;
         if (!(m >= b)) m = b;
-        if (!o->back[i]) o->back[i] = fn_802D208C(fn_801BB8D8(0x19c));
+        if (!o->back[i]) o->back[i] = CMenuItem_ctor(Heap_New(0x19c));
         o->back[i]->Init(o->tex, 0, 0, 1, 1);
         o->back[i]->SetSize(47.0f, h);
         o->back[i]->SetPos(0.0f, y);
@@ -89,7 +89,7 @@ extern "C" void fn_802CA66C(Menu* o)
         o->back[i]->SetCorner(2, b, 0.0f);
         o->back[i]->SetColor(0, 0, 0, 0);
         fn_802D2190(o->back[i], o->root);
-        if (!o->bar[i]) o->bar[i] = fn_802D208C(fn_801BB8D8(0x19c));
+        if (!o->bar[i]) o->bar[i] = CMenuItem_ctor(Heap_New(0x19c));
         o->bar[i]->Init(o->tex, 0, 0, 1, 1);
         o->bar[i]->SetSize(192.0f, o->back[i]->h);
         o->bar[i]->SetPos(o->back[i]->w + 2.0f, 0.0f);
@@ -99,7 +99,7 @@ extern "C" void fn_802CA66C(Menu* o)
         o->bar[i]->SetCorner(3, b, 0.0f);
         o->bar[i]->SetColor(0, 0, 0, 0x40);
         fn_802D2190(o->bar[i], o->back[i]);
-        if (!o->fill[i]) o->fill[i] = fn_802D208C(fn_801BB8D8(0x19c));
+        if (!o->fill[i]) o->fill[i] = CMenuItem_ctor(Heap_New(0x19c));
         o->fill[i]->Init(o->tex, 0, 0, 1, 1);
         o->fill[i]->SetSize(8.0f, h);
         o->fill[i]->SetPos(o->bar[i]->w + 2.0f, 0.0f);
@@ -109,23 +109,23 @@ extern "C" void fn_802CA66C(Menu* o)
         o->fill[i]->SetCorner(3, b * 3.0f, 0.0f);
         o->fill[i]->SetTint(0.0f, 0.0f, 0.0f, 1.0f);
         fn_802D2190(o->fill[i], o->bar[i]);
-        if (!o->text[i]) o->text[i] = fn_802D6D08(fn_801BB8D8(0x1ec));
+        if (!o->text[i]) o->text[i] = CTextItem_ctor(Heap_New(0x1ec));
         o->text[i]->SetPos(m + 2.0f, 0.0f);
         o->text[i]->SetTextH(o->bar[i]->h);
         fn_802D2190(o->text[i], o->bar[i]);
         y = y + o->back[i]->h + 2.0f;
-        if (!o->in[i]) o->in[i] = fn_802C68A4(fn_801BB8D8(0x30));
+        if (!o->in[i]) o->in[i] = fn_802C68A4(Heap_New(0x30));
         o->in[i]->Attach(&o->back[i]->scaleY);
         o->in[i]->Key2(t, 0.0f);
         o->in[i]->Key2(t + 0.1f, 1.0f);
-        if (!o->out[i]) o->out[i] = fn_802C68A4(fn_801BB8D8(0x30));
+        if (!o->out[i]) o->out[i] = fn_802C68A4(Heap_New(0x30));
         o->out[i]->Key3(0.0f, 0.2f, 1.0f);
         o->out[i]->Key2(0.4f, 0.0f);
         t += 0.025f;
     }
-    fn_802C6E10(o->cam, 0.0f, 0.3f, 128.0f);
-    fn_802C6E10(o->cam, 0.4f, 0.7f, 255.0f);
+    UiAnimator__SetHoldRange(o->cam, 0.0f, 0.3f, 128.0f);
+    UiAnimator__SetHoldRange(o->cam, 0.4f, 0.7f, 255.0f);
     fn_802C6DA8(o->cam, 0.8f, 128.0f);
-    fn_802C722C(o->cam, 1);
+    UiAnimator__Restart(o->cam, 1);
     o->Layout();
 }

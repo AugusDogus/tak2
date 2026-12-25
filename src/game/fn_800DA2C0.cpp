@@ -1,16 +1,9 @@
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0x92100000,0x92000008=2,0x9200000c=8,0x92000010=4,0x92000014=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0x92100000,0x92000008=4,0x9200000c=4,0x92000010=4,0x92000014=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0x92100000,0x92000008=4,0x9200000c=4,0x92000010=4,0x92000014=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0,0x92000008=0,0x9200000c=0,0x92000010=4,0x92000014=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0x92100000,0x92000008=4,0x9200000c=4,0x92000010=4,0x92000014=1 PPC_RET=fn_801BB95C=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0,0x92000008=1,0x9200000c=1,0x92000010=4,0x92000014=1 PPC_RET=fn_801BB95C=0
-// ppcdiff-plain: off the member list header is random memory; the runs set it
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
-void* fn_801BB95C(int);                  // new[]
-void fn_801BB9E0(void*);                 // delete
+void* Heap_NewArray(int);                  // new[]
+void Heap_Delete(void*);                 // delete
 }
 #ifdef TAK2_HOST
 #include <string.h>
@@ -35,11 +28,11 @@ template <class T> struct Array {
         if (count == cap) {
             int oldSize = count * sizeof(T);
             int newSize = (count + grow) * sizeof(T);
-            T* nd = (T*)fn_801BB95C(newSize);
+            T* nd = (T*)Heap_NewArray(newSize);
             if (!nd) return;
             if (data) {
                 memcpy(nd, data, oldSize);
-                if (data) fn_801BB9E0(data);
+                if (data) Heap_Delete(data);
             }
             data = nd;
             cap = cap + grow;

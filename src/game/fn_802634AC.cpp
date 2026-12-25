@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" int DVDGetDriveStatus(void);
-extern "C" int fn_801B97B0(int, int);
+extern "C" int DVD__MapStatusToFileError(int, int);
 struct O;
 extern "C" void fn_8026347C(O*);
 struct OB {
@@ -17,8 +17,8 @@ struct O : OB {
     char pad4[0x1cc - 0x138];
     S32 f1cc, f1d0, f1d4, f1d8;
 };
-extern "C" int fn_802634AC(O* o) {
-    int s = fn_801B97B0(DVDGetDriveStatus(), 0x11);
+extern "C" int AxStream__Update(O* o) {
+    int s = DVD__MapStatusToFileError(DVDGetDriveStatus(), 0x11);
     if (s) {
         if (!o->f1d4 && o->f1d0) {
             fn_8026347C(o);

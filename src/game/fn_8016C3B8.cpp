@@ -1,7 +1,7 @@
 #include "port/types.h"
 struct Vec { F32 x, y, z; void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
 extern "C" void fn_80177E74(char*, int, float);
-extern "C" void fn_8016C3B8(char* p) {
+extern "C" void BoardWallSplatRepel(char* p) {
     char* r = p + 0xa5c;
     ((Vec*)(PORT_F(GP(char), p, 0) + 0x64))->Zero();
     ((Vec*)(p + 0xbec))->Zero();

@@ -107,7 +107,7 @@ struct Txt {
 };
 extern "C" {
 extern char lbl_8034E610[];   // number format
-char* fn_802D6284(const char*, ...);
+char* CMenuItem_Printf(const char*, ...);
 }
 // Set label n (0..2) of the element to a formatted number.
 extern "C" void fn_80060048(char* s, int n, int value)
@@ -118,5 +118,5 @@ extern "C" void fn_80060048(char* s, int n, int value)
     case 1: t = (Txt*)(s + 0xf1c); break;
     case 2: t = (Txt*)(s + 0x1108); break;
     }
-    if (t) t->SetText(fn_802D6284(lbl_8034E610, value));
+    if (t) t->SetText(CMenuItem_Printf(lbl_8034E610, value));
 }

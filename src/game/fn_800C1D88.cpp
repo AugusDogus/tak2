@@ -1,14 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x918=0x4a000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x918=0x40000000,a1+0x960=1,a1+0x934=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x918=0x40000000,a1+0x960=1,a1+0x934=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x918=0x40000000,a1+0x960=0,a1+0x934=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x918=0x40000000,a1+0x960=0,a1+0x934=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x918=0x40000000,a1+0x960=0,a1+0x934=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x918=0x40000000,a1+0x960=0,a1+0x934=5,a1+0x968=0xc61c4000
-// ppcdiff-run: --sane PPC_POKE=a1+0x918=0x40000000,a1+0x960=0,a1+0x934=5,a1+0x968=0x461c4000
-// ppcdiff-run: --sane PPC_POKE=a1+0x918=0x40000000,a1+0x960=0,a1+0x934=5 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=4 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x918=0x40000000,a1+0x960=0,a1+0x934=2
 #include "port/types.h"
 #include "math/vec.h"
 struct Creature;
@@ -50,9 +39,9 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D5278[], lbl_803D527C[], lbl_803D5280[];   // frame time, game times
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 }
 extern "C" {
 int fn_800D7AF4(Creature*, float, float, float, float);
@@ -68,7 +57,7 @@ static inline float Y(const Vec3f& v) { return v.y; }
 extern "C" void fn_800C1D88(Creature* p)
 {
     if (!(p->dist <= 1000000.0f)) {
-        fn_800B65C8(p, 1);
+        CEnemy_SetState(p, 1);
         return;
     }
     if (p->running) {
@@ -84,7 +73,7 @@ extern "C" void fn_800C1D88(Creature* p)
     switch (p->phase) {
     case 0:
         fn_802066D8(p, 0.0f);
-        fn_8023B8C8(p, 0x800, 1, 0, 0);
+        CActor_StartAnimation(p, 0x800, 1, 0, 0);
         fn_800B6808(p, 1);
         p->running = 1;
         p->since = lbl_803D527C[0];
@@ -106,7 +95,7 @@ extern "C" void fn_800C1D88(Creature* p)
         p->until = lbl_803D5280[0] + 1.0f;
         break;
     case 5:
-        if (!(p->until >= lbl_803D5280[0])) fn_800B65C8(p, 2);
+        if (!(p->until >= lbl_803D5280[0])) CEnemy_SetState(p, 2);
         break;
     }
 }

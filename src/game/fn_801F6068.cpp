@@ -1,10 +1,8 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "math/vec.h"
-// Segment query against the collision manager lbl_80405750. Usage:
-//   SegQuery q; q.f14 = lbl_80405BF4; q.ray.Set(start, dir); q.ray.flags.Set(lbl_80406FCC, lbl_80406FD8);
-//   lbl_80405750->pool.Rewind(); Result* r = lbl_80405750->Find(&q);
+// Segment query against the collision manager gCollision. Usage:
+//   SegQuery q; q.f14 = kLayerC0000000; q.ray.Set(start, dir); q.ray.flags.Set(lbl_80406FCC, lbl_80406FD8);
+//   gCollision->pool.Rewind(); Result* r = gCollision->Find(&q);
 struct Pool;
 struct Result;
 struct Query;
@@ -18,13 +16,13 @@ struct Flags {
     void operator|=(const Flags& o) { v |= o.v; }
 };
 extern "C" {
-extern GP(CollMgr) lbl_80405750;
-extern Id16 lbl_803C5C9C;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BD8;
+extern GP(CollMgr) gCollision;
+extern Id16 kClass_64000000;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, kLayerC0000000, lbl_80405BD8;
 extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
-void fn_8021D378(CollMgr*, Result*, Pool*, Query*);   // runs the query: fills the result's hit list
-void fn_8002E9AC(Query*, int);                        // query destructor
+extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+void CCollisionMgr_Cast(CollMgr*, Result*, Pool*, Query*);   // runs the query: fills the result's hit list
+void CastQuery_dtor_a(Query*, int);                        // query destructor
 }
 // A block taken from the pool; its users have their vtable pointer at +0x10.
 struct Chunk { GP(Pool) pool; S32 prev, self, end; };
@@ -111,7 +109,7 @@ struct CollMgr {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -154,13 +152,13 @@ struct StageEntity {
     GP(void) f2c;
     GP(char) vt;
     StageEntity(const Id16& i) {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -174,7 +172,7 @@ struct Filter {
 };
 struct Targets { char p0[0x18]; S32 count; S32 f1c; GP(S32) ids; };
 struct QueryVt : StageEntity {
-    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+    QueryVt(const Id16& i) : StageEntity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -183,7 +181,7 @@ struct Query : QueryVt {
     S32 owns;
     Mark mark;
     Query(const Id16& i) : QueryVt(i) {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         targets = 0;
         owns = 0;
         f24 = 1;
@@ -212,7 +210,7 @@ struct SegQueryVt : Query {
 struct SegQuery : SegQueryVt {
     Ray ray;
     Ray& GetRay() { return ray; }
-    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+    SegQuery(const Id16& i = kClass_64000000) : SegQueryVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
@@ -226,14 +224,14 @@ struct Actor { char p0[0x34]; Vec3f pos; };
 extern "C" int fn_801F6068(Actor* o, Vec3f* dir, float dist)
 {
     dir->y = 0.0f;
-    lbl_80405750->pool.Rewind();
+    gCollision->pool.Rewind();
     SegQuery q;
     q.GetRay().SetKind(lbl_80406FCC);
     q.f1c = lbl_80405BD8;
     q.GetRay().Start() = o->pos + *dir * dist;
     q.GetRay().Start().y += 1.0f;
     q.GetRay().Dir().Set(0.0f, -2.0f, 0.0f);
-    int miss = lbl_80405750->Find(&q) == 0;
-    fn_8002E9AC(&q, 2);
+    int miss = gCollision->Find(&q) == 0;
+    CastQuery_dtor_a(&q, 2);
     return miss;
 }

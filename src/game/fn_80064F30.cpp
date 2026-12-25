@@ -1,74 +1,74 @@
 #include "port/types.h"
-struct Obj_802EE564 { char d[4]; void Destroy(int) asm("fn_802EE564"); };
+struct Obj_802EE564 { char d[4]; void Destroy(int) asm("LeafSystem__Destroy"); };
 struct Obj_802DC678 { char d[4]; void Destroy(int) asm("fn_802DC678"); };
 struct Obj_8018151C { char d[4]; void Destroy(int) asm("fn_8018151C"); };
 struct Obj_802F6CB0 { char d[4]; void Destroy(int) asm("fn_802F6CB0"); };
-struct Obj_80253B48 { char d[4]; void Destroy(int) asm("fn_80253B48"); };
-struct Obj_801CD964 { char d[4]; void Destroy(int) asm("fn_801CD964"); };
-struct Obj_802E7EFC { char d[4]; void Destroy(int) asm("fn_802E7EFC"); };
-struct Obj_802EBF38 { char d[4]; void Destroy(int) asm("fn_802EBF38"); };
-struct Obj_800879AC { char d[4]; void Destroy(int) asm("fn_800879AC"); };
+struct Obj_80253B48 { char d[4]; void Destroy(int) asm("Cast__Destroy"); };
+struct Obj_801CD964 { char d[4]; void Destroy(int) asm("TuningTableList__Destroy"); };
+struct Obj_802E7EFC { char d[4]; void Destroy(int) asm("Render__Destroy"); };
+struct Obj_802EBF38 { char d[4]; void Destroy(int) asm("GroundDecalMgr__Destroy"); };
+struct Obj_800879AC { char d[4]; void Destroy(int) asm("Environment__DestroyEntityList"); };
 struct Obj_80088720 { char d[4]; void Destroy(int) asm("fn_80088720"); };
 extern "C" {
 extern char lbl_8036E668[], lbl_8036E688[], lbl_80373600[], lbl_80381108[], lbl_80373740[], lbl_80345390[], lbl_8037F5E8[];   // vtables
-extern char lbl_803D5328[], lbl_803D3C58[], lbl_803E0300[], lbl_803D61C4[], lbl_803D53E4[], lbl_803D617C[];
+extern char lbl_803D5328[], lbl_803D3C58[], lbl_803E0300[], lbl_803D61C4[], gDataPath[], lbl_803D617C[];
 struct Engine { char pad[0x54a0]; S32 heapA; S32 heapB; };
-extern GP(Engine) lbl_80404EDC;
-extern GP(char) lbl_80404F64;
+extern GP(Engine) gGame;
+extern GP(char) gWorld;
 extern S32 lbl_80405684;
-extern GP(Obj_802EE564) lbl_80405954;
-extern GP(Obj_802DC678) lbl_80405948;
-extern GP(Obj_8018151C) lbl_804060DC;
-extern GP(Obj_802F6CB0) lbl_8040596C;
-extern GP(char) lbl_804056A0;
-extern GP(Obj_80253B48) lbl_80405778;
-extern GP(Obj_801CD964) lbl_804056D4;
-extern GP(Obj_802E7EFC) lbl_8040594C;
-extern GP(Obj_802EBF38) lbl_80405950;
-extern GP(char) lbl_8040572C;
-extern GP(char) lbl_804056B0;
-extern GP(char) lbl_80405788;
-extern GP(char) lbl_80405774;
-extern GP(char) lbl_80405750;
-extern GP(char) lbl_80405754;
-extern GP(char) lbl_80405780;
+extern GP(Obj_802EE564) gWorldFx612;
+extern GP(Obj_802DC678) gWater;
+extern GP(Obj_8018151C) gSplashes;
+extern GP(Obj_802F6CB0) gTracks;
+extern GP(char) gConsole;
+extern GP(Obj_80253B48) gActorMgr;
+extern GP(Obj_801CD964) gTuning;
+extern GP(Obj_802E7EFC) gShadows;
+extern GP(Obj_802EBF38) gWorldFx40;
+extern GP(char) gCameraMgr;
+extern GP(char) gWorldObj3818;
+extern GP(char) gSound;
+extern GP(char) gWorldObj410;
+extern GP(char) gCollision;
+extern GP(char) gCollisionInner;
+extern GP(char) gSurfaces;
 void fn_80070E48(void*);
-void fn_801BC5D8(int, int);
+void Task__KillMatching(int, int);
 void fn_803091D4(void);
 void fn_802F8504(void);
-void fn_8028BFFC(char*);
-void fn_802EE728(void*);
-int fn_802F58A0(void*, void*);
-void fn_8026C03C(void);
+void EventNameRegistry__Clear(char*);
+void LeafSystem__Clear(void*);
+int LevelObjectList__Remove(void*, void*);
+void PathManager__DestroyInstance(void);
 void fn_801B4EC4(char*);
 void fn_802E7CD4(char*);
 int fn_8003AC08(int, int);
 void fn_802F7158(void*);
 void fn_801C324C(char*);
-void fn_80253DD4(void*);
-void fn_802E8040(void*);
+void Cast__Clear(void*);
+void Render__DestroyAllObjects(void*);
 void fn_802EC018(void*);
-int fn_8025BD5C(char*);
+int Audio__PopAllLevelScopes(char*);
 void fn_802809A0(char*);
 void fn_8006D4A8(void*);
 void fn_8021CA04(char*);
-void fn_80256E24(char*);
+void SurfaceType__Clear(char*);
 int fn_801CB5D4(char*, char*);
 int fn_801CADA8(char*);
 void fn_802C7904(void);
-void fn_801BFE2C(int);
+void File__DestroyAll(int);
 void fn_802752B8(int);
-void fn_80278330(char*);
+void LightMgr__Clear(char*);
 void fn_80070F8C(int);
 void fn_80057F1C(void*, int);
-void fn_802F5764(void*, int);
+void LevelObjectList__Destroy(void*, int);
 void fn_802EC438(void*, int);
-void fn_802F2048(void*, int);
+void LensFlare__Destroy(void*, int);
 void fn_80256818(void*, int);
 void fn_80256DCC(void*, int);
 void fn_8021B96C(void*, int);
 void fn_80086624(void*, int);
-void fn_801CA458(void*, int);
+void EventListener__Destroy(void*, int);
 }
 // Objects with a virtual destructor in the first slot; the vtable pointer follows the fields of the class.
 struct Screen8 { char d[8]; virtual ~Screen8(); };
@@ -76,7 +76,7 @@ struct Obj18 { char d[0x18]; virtual ~Obj18(); };
 struct Hud { char d[0x198]; virtual ~Hud(); };
 struct MainHud : Hud { char e[0x6cf1c - 0x19c]; S32 f6cf1c; };
 struct Shut { char d[0x10]; virtual void v0(); virtual void Shutdown(); };
-extern "C" { extern GP(Shut) lbl_8040577C; }
+extern "C" { extern GP(Shut) gSurfaceMaterials; }
 
 // Per player state: two of each. The element destructors are virtual.
 struct Part { char d[0xc]; virtual ~Part(); };
@@ -100,9 +100,9 @@ struct Slot228 { char d[0x228]; ~Slot228() {} };
 struct Camera { char d[0x7c]; GP(char) vt; ~Camera() { vt = lbl_80345390; } };
 struct PlayerCamera : Camera { char e[0xe0 - 0x80]; ~PlayerCamera() { vt = lbl_8037F5E8; } };
 struct M1bf0 { char d[0x20]; ~M1bf0() { fn_80057F1C(this, 2); } };
-struct M1bac { char d[0x44]; ~M1bac() { fn_802F5764(this, 2); } };
+struct M1bac { char d[0x44]; ~M1bac() { LevelObjectList__Destroy(this, 2); } };
 struct M1b58 { char d[0x54]; ~M1b58() { fn_802EC438(this, 2); } };
-struct M1ae0 { char d[0x78]; ~M1ae0() { fn_802F2048(this, 2); } };
+struct M1ae0 { char d[0x78]; ~M1ae0() { LensFlare__Destroy(this, 2); } };
 struct M164c { char d[0x28]; ~M164c() { fn_80256818(this, 2); } };
 struct M1638 { char d[0x14]; ~M1638() { fn_80256DCC(this, 2); } };
 struct M534 { char d[0x1104]; ~M534() { fn_8021B96C(this, 2); } };
@@ -111,7 +111,7 @@ struct Table : TableBase { char d[0x120]; ~Table() { vt = lbl_80381108; } };
 struct M20 { char d[8]; ~M20() { fn_80086624(this, 2); } };
 
 struct WorldBase { GP(char) vt; ~WorldBase() { vt = lbl_80373740; } };
-struct Listener { char d[0x18]; GP(char) vt; ~Listener() { fn_801CA458(this, 0); } };
+struct Listener { char d[0x18]; GP(char) vt; ~Listener() { EventListener__Destroy(this, 0); } };
 struct World : WorldBase, Listener {
     M20 f20;
     char pad28[4];
@@ -163,7 +163,7 @@ struct World : WorldBase, Listener {
     ~World();
 };
 
-// World destructor (counterpart of fn_80064770): shut down and free the subsystems and their
+// World destructor (counterpart of CWorld_ctor): shut down and free the subsystems and their
 // global shortcuts, the per-checkpoint buffers, HUD and menus, then destroy the member arrays
 // back to front and the owned list, restore the base vtables, and free the object when asked.
 inline World::~World()
@@ -172,33 +172,33 @@ inline World::~World()
     WorldBase::vt = lbl_8036E688;
     fn_80070E48(this);
     hud->f6cf1c = 0;
-    fn_801BC5D8(0, 0);
+    Task__KillMatching(0, 0);
     fn_803091D4();
     fn_802F8504();
-    fn_8028BFFC(lbl_803D5328);
-    fn_802EE728(lbl_80405954);
-    if (lbl_80405954) lbl_80405954->Destroy(3);
-    lbl_80405954 = 0;
-    fn_802F58A0(&f1bac, &f1b58);
-    fn_802F58A0(&f1bac, &f1ae0);
-    fn_8026C03C();
+    EventNameRegistry__Clear(lbl_803D5328);
+    LeafSystem__Clear(gWorldFx612);
+    if (gWorldFx612) gWorldFx612->Destroy(3);
+    gWorldFx612 = 0;
+    LevelObjectList__Remove(&f1bac, &f1b58);
+    LevelObjectList__Remove(&f1bac, &f1ae0);
+    PathManager__DestroyInstance();
     fn_801B4EC4(lbl_803D3C58);
     fn_802E7CD4(lbl_803E0300);
-    fn_8003AC08(lbl_80404EDC->heapA, 0);
-    if (lbl_80405948) lbl_80405948->Destroy(3);
-    lbl_80405948 = 0;
-    if (lbl_804060DC) lbl_804060DC->Destroy(3);
-    lbl_804060DC = 0;
-    if (lbl_8040596C) {
-        fn_802F7158(lbl_8040596C);
-        if (lbl_8040596C) lbl_8040596C->Destroy(3);
+    fn_8003AC08(gGame->heapA, 0);
+    if (gWater) gWater->Destroy(3);
+    gWater = 0;
+    if (gSplashes) gSplashes->Destroy(3);
+    gSplashes = 0;
+    if (gTracks) {
+        fn_802F7158(gTracks);
+        if (gTracks) gTracks->Destroy(3);
     }
-    lbl_8040596C = 0;
+    gTracks = 0;
     if (f38f4) delete f38f4;
-    fn_801C324C(lbl_804056A0);
-    fn_80253DD4(lbl_80405778);
-    if (lbl_80405778) lbl_80405778->Destroy(3);
-    lbl_80405778 = 0;
+    fn_801C324C(gConsole);
+    Cast__Clear(gActorMgr);
+    if (gActorMgr) gActorMgr->Destroy(3);
+    gActorMgr = 0;
     if (f38f8) {
         if (f38f8) f38f8->Destroy(3);
         f38f8 = 0;
@@ -212,48 +212,48 @@ inline World::~World()
         delete f2c;
         f2c = 0;
     }
-    if (lbl_804056D4) lbl_804056D4->Destroy(3);
-    lbl_804056D4 = 0;
-    fn_802E8040(lbl_8040594C);
-    if (lbl_8040594C) lbl_8040594C->Destroy(3);
-    lbl_8040594C = 0;
-    fn_802EC018(lbl_80405950);
-    if (lbl_80405950) lbl_80405950->Destroy(3);
-    lbl_80405950 = 0;
-    lbl_8040572C = 0;
-    lbl_804056B0 = 0;
-    fn_8025BD5C(lbl_80405788);
+    if (gTuning) gTuning->Destroy(3);
+    gTuning = 0;
+    Render__DestroyAllObjects(gShadows);
+    if (gShadows) gShadows->Destroy(3);
+    gShadows = 0;
+    fn_802EC018(gWorldFx40);
+    if (gWorldFx40) gWorldFx40->Destroy(3);
+    gWorldFx40 = 0;
+    gCameraMgr = 0;
+    gWorldObj3818 = 0;
+    Audio__PopAllLevelScopes(gSound);
     fn_802809A0(lbl_803D61C4);
     fn_8006D4A8(this);
-    lbl_80405774 = 0;
-    fn_8021CA04(lbl_80405750);
-    fn_80256E24(lbl_80405780);
-    lbl_8040577C->Shutdown();
-    lbl_80405750 = 0;
-    lbl_80405754 = 0;
-    lbl_80405780 = 0;
-    lbl_8040577C = 0;
+    gWorldObj410 = 0;
+    fn_8021CA04(gCollision);
+    SurfaceType__Clear(gSurfaces);
+    gSurfaceMaterials->Shutdown();
+    gCollision = 0;
+    gCollisionInner = 0;
+    gSurfaces = 0;
+    gSurfaceMaterials = 0;
     for (unsigned i = 0; i < nameCount; i++) {
         if (names[i]) {
-            fn_801CB5D4(lbl_803D53E4, names[i]);
+            fn_801CB5D4(gDataPath, names[i]);
             ::operator delete(names[i]);
             names[i] = 0;
         }
     }
-    fn_801CADA8(lbl_803D53E4);
+    fn_801CADA8(gDataPath);
     fn_802C7904();
-    fn_801BFE2C(0);
+    File__DestroyAll(0);
     if (hud) delete hud;
     if (f3878) delete f3878;
     if (f387c) delete f387c;
     if (f3880) delete f3880;
     fn_802752B8(1);
     lbl_80405684 = 1;
-    lbl_80404F64 = 0;
-    fn_80278330(lbl_803D617C);
-    fn_80070F8C(lbl_80404EDC->heapB);
+    gWorld = 0;
+    LightMgr__Clear(lbl_803D617C);
+    fn_80070F8C(gGame->heapB);
 }
-extern "C" void fn_80064F30(World* o, const int flags)
+extern "C" void CWorld_dtor(World* o, const int flags)
 {
     o->~World();
     if (flags & 1) ::operator delete(o);

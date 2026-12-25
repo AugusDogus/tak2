@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_801422B4(int);
+void SheepWearShrinkDave(int);
 }
-extern "C" void fn_80182758(int a, int b, int c) { fn_801422B4(c); }
+extern "C" void ScriptThunk_SheepWearShrinkDave(int a, int b, int c) { SheepWearShrinkDave(c); }

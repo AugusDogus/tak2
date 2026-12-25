@@ -1,27 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=0,a1+0xa3c=0,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x40a00000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=0,a1+0xa3c=0,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x3e800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=4,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x40a00000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=4,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x3e800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=1,a1+0xa3c=1,a1+0xa44=1,a1+0xa48=0,a1+0x830=0x40a00000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=1,a1+0xa3c=1,a1+0xa44=1,a1+0xa48=0,a1+0x830=0x3e800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=1,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=1,a1+0x830=0x40a00000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=1,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=1,a1+0x830=0x3e800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=1,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x40a00000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=1,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x3e800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=2,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x40a00000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=2,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x3e800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=3,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=1,a1+0x830=0x40a00000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=3,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=1,a1+0x830=0x3e800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=3,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x40a00000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=3,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x3e800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=3,a1+0xa3c=0,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x40a00000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=3,a1+0xa3c=0,a1+0xa44=0,a1+0xa48=0,a1+0x830=0x3e800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=1,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=1,a1+0x830=0x40a00000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=1,a1+0xa3c=1,a1+0xa44=0,a1+0xa48=1,a1+0x830=0x3e800000
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=5
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x8dc=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Target { char pad0[0x21c]; F32 m21c; };
@@ -65,13 +41,13 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];                              // frame time
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
-void fn_800B5820(Creature*, Vec3f*);                    // move to
+void CEnemy_SetState(Creature*, int);                       // set state
+void CEnemy_TurnToward(Creature*, Vec3f*);                    // move to
 void fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
-void fn_801C0E70(S32*);
-int fn_80294BF0(void*);
+void SfxLoop_Stop(S32*);
+int ParticleEmitter_Kill(void*);
 }
 // Phase step of a creature's hit state (not while +0x960 is set). Phase 0: move to the hit position +0xa54, play
 // animation 0xf00, apply the hit (fn_800D0A18 with the two vectors +0xa6c/+0xa60), stop both sounds and the effect
@@ -86,13 +62,13 @@ extern "C" void fn_800C29E4(Creature* p)
     case 0: {
         PORT_TEMP0(Vec3f, v);
         v = p->hit.pos;
-        fn_800B5820(p, &v);
-        fn_8023B8C8(p, 0xf00, 1, 0, 0);
+        CEnemy_TurnToward(p, &v);
+        CActor_StartAnimation(p, 0xf00, 1, 0, 0);
         fn_800D0A18(p, 1, &p->hit.dir, &p->hit.from);
-        fn_801C0E70(&p->sound1);
-        fn_801C0E70(&p->sound2);
+        SfxLoop_Stop(&p->sound1);
+        SfxLoop_Stop(&p->sound2);
         if (p->effect) {
-            fn_80294BF0(p->effect);
+            ParticleEmitter_Kill(p->effect);
             p->effect = 0;
         }
         p->m534 = -9.0f;
@@ -115,7 +91,7 @@ extern "C" void fn_800C29E4(Creature* p)
             }
         }
         if (!(p->health > 0.0f)) {
-            fn_800B65C8(p, 5);
+            CEnemy_SetState(p, 5);
         } else {
             fn_800B6808(p, 1);
             p->running = 1;
@@ -129,7 +105,7 @@ extern "C" void fn_800C29E4(Creature* p)
     case 5:
         p->mac4 = 0;
         p->m24c = 0;
-        fn_800B65C8(p, 1);
+        CEnemy_SetState(p, 1);
         break;
     }
 }

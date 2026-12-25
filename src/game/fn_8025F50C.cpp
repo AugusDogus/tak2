@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 #include "game/vtab.h"
 struct Ob { char d[0x60]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS3(f) virtual void Release(int e); };   // vptr at +0x60, slot 43

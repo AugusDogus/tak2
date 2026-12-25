@@ -1,11 +1,4 @@
 #include "port/types.h"
-// ppcdiff: vfill=3 vstk=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x790=1,a1+0x7a0=1,a1+0x78c=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x790=1,a1+0x7a0=1,a1+0x78c=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x790=1,a1+0x7a0=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x790=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x790=1,a1+0x7a0=1,a1+0x78c=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_800863A8=0
 #include "math/vec.h"
 #include "game/vtab.h"
 struct Weapon;

@@ -2,15 +2,15 @@
 #include "game/vtab.h"
 extern "C" {
 char* fn_80269408(void* l, void* o);
-char* fn_8026942C(void* l, void* o, void* n);
-void fn_802685BC(void* n);
+char* SoundGroup__NextVoiceForPlayer(void* l, void* o, void* n);
+void Voice__StopChannel(void* n);
 }
-// Runs fn_802685BC on every entry of the object's list.
-extern "C" int fn_80264B0C(char* o)
+// Runs Voice__StopChannel on every entry of the object's list.
+extern "C" int SfxPlayer__StopAllVoices(char* o)
 {
     char* n = fn_80269408(PORT_F(char*, o, 0x24), o);
     if (n) do {
-        fn_802685BC(n);
-        n = fn_8026942C(PORT_F(char*, o, 0x24), o, n);
+        Voice__StopChannel(n);
+        n = SoundGroup__NextVoiceForPlayer(PORT_F(char*, o, 0x24), o, n);
     } while (n);
 }

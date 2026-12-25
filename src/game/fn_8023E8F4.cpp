@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 struct M44 { F32 m[4][4]; };
 struct M33 {
     F32 m[9];
@@ -13,9 +12,9 @@ struct Node { char pad[0xc0]; GP(Node) parent; };
 struct E { GP(Node) p; M33 m; char pad[0x34 - 0x28]; };
 struct O { S32 pad0; GP(char) name; S32 n; GP(E) arr; };
 extern "C" {
-extern GP(void) lbl_804056A0;
-int fn_8018E650(char*, const char*, ...);
-void fn_801C1B80(void*, ...);
+extern GP(void) gConsole;
+int sprintf(char*, const char*, ...);
+void CmdCon__PrintNotify(void*, ...);
 void fn_802AE88C(Node*, M44*);
 }
 extern "C" int fn_8023E8F4(O* o, int idx, Node* p) {
@@ -23,8 +22,8 @@ extern "C" int fn_8023E8F4(O* o, int idx, Node* p) {
     if (idx <= 0 || idx >= o->n) return 0;
     if (!p) {
         char buf[0x100];
-        fn_8018E650(buf, "Cannot find bone %d (of %d) in chain %s\n", idx, o->n - 1, (char*)o->name);
-        fn_801C1B80(lbl_804056A0, buf);
+        sprintf(buf, "Cannot find bone %d (of %d) in chain %s\n", idx, o->n - 1, (char*)o->name);
+        CmdCon__PrintNotify(gConsole, buf);
         return 0;
     }
     o->arr[idx].p = p;

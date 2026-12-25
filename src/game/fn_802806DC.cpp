@@ -30,7 +30,7 @@ struct O {
 };
 extern "C" {
 void* memset(void*, int, unsigned);
-char* fn_80191044(char*, const char*, int);
+char* strncpy(char*, const char*, int);
 }
 extern "C" void fn_802806DC(O* o, P* p) {
     memset(o, 0, 0xb0);
@@ -44,7 +44,7 @@ extern "C" void fn_802806DC(O* o, P* p) {
     for (int i = 0; i < 2; i++)
         o->p94->a[i] = 0;
     o->f8c = 1.0f;
-    fn_80191044(o->p94->name, "MeshList Dummy", 0x14);
+    strncpy(o->p94->name, "MeshList Dummy", 0x14);
     o->p94->i14 = 0;
     o->p94->i18 = 0;
     Zero(o->v50);

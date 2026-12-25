@@ -13,4 +13,4 @@ struct V {
 };
 struct W : V { };
 struct P { char pad[0x18]; W arr[4]; };
-extern "C" int fn_802C9CEC(P* p, int i) { p->arr[i].v8(); }
+extern "C" int BaseMenu__GetColumnText(P* p, int i) { p->arr[i].v8(); }

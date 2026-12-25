@@ -10,12 +10,12 @@ struct E {
 struct O { char pad[0xf0]; GP(E) e[4]; char pad2[0x104 - 0x100]; S32 i104; };
 extern "C" {
 void* memcpy(void*, const void*, unsigned int);
-void fn_802A62C8(E*);
+void AnimScript__FreeStringVars(E*);
 void fn_802A6344(E*, S*);
-void fn_802A5F70(char*, E*);
+void AnimScript__MakeStackAbsolute(char*, E*);
 void fn_802A5DD8(O*, int, int);
 }
-extern "C" int fn_802A6400(O* o, S* s, unsigned mask)
+extern "C" int AnimScript__RestoreState(O* o, S* s, unsigned mask)
 {
     int sum = 0;
     int i = 0;
@@ -36,10 +36,10 @@ extern "C" int fn_802A6400(O* o, S* s, unsigned mask)
             e->ha = s->h24;
             e->b4 = s->b26;
             o->i104 = s->i18;
-            fn_802A62C8(e);
+            AnimScript__FreeStringVars(e);
             memcpy(e->i44, (char*)s + 0x34, e->i3c);
             fn_802A6344(e, s);
-            fn_802A5F70(p, e);
+            AnimScript__MakeStackAbsolute(p, e);
             int stride = e->i40 + 0x34;
             int n = e->i3c + stride;
             n = n + (((n ^ 0xf) + 1) & 0xf);

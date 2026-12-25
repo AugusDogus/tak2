@@ -1,5 +1,5 @@
 extern "C" {
-int fn_802AB650(int, int);
+int ts_PopInt(int, int);
 void fn_8006DB70(void);
 }
-extern "C" void fn_80029EDC(int pa3, int pa4) { fn_802AB650(pa3, pa4); fn_8006DB70(); }
+extern "C" void Effect__SetFullScreenEffect(int pa3, int pa4) { ts_PopInt(pa3, pa4); fn_8006DB70(); }

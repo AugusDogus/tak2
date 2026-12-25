@@ -4,7 +4,7 @@ struct Ln { GP(Ln) prev; GP(Ln) next; };
 struct Ls { GP(Ln) head; GP(Ln) tail; S32 owns; S32 count; };
 extern "C" {
 int fn_801CADA8(void*);
-void fn_801CA940(void*, int);
+void Partition__Destroy(void*, int);
 }
 static inline Ln* Pop(Ls* l)
 {
@@ -16,7 +16,7 @@ static inline Ln* Pop(Ls* l)
         n->next->prev = n->prev;
     return n;
 }
-extern "C" void fn_801CAA44(char* o, unsigned flags)
+extern "C" void LoadContext__Destroy(char* o, unsigned flags)
 {
     Ls* a = (Ls*)(o + 0x168);
     fn_801CADA8(o);
@@ -49,7 +49,7 @@ extern "C" void fn_801CAA44(char* o, unsigned flags)
             b->count--;
         } while (b->head);
     }
-#define CLR(l, off) if ((l)->owns && F(int, o, off)) { do { Ln* n = Pop(l); if ((l)->owns) { if (n) fn_801CA940(n, 3); } else { n->prev = 0; n->next = 0; } (l)->count--; } while ((l)->head); }
+#define CLR(l, off) if ((l)->owns && F(int, o, off)) { do { Ln* n = Pop(l); if ((l)->owns) { if (n) Partition__Destroy(n, 3); } else { n->prev = 0; n->next = 0; } (l)->count--; } while ((l)->head); }
     CLR(c, 0x144)
     CLR(d, 0x134)
     CLR(e, 0x124)

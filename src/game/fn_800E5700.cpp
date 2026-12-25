@@ -1,15 +1,15 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" float fn_8018D424(float);   // sinf
-extern "C" float fn_8018D25C(float);   // cosf
+extern "C" float sinf(float);   // sinf
+extern "C" float cosf(float);   // cosf
 // 3x3 matrix, row vectors (v * M).
 struct M33 {
     F32 m[9];
     M33() {}
     void SetZero() { m[0] = 0.0f; m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f; m[4] = 0.0f; m[5] = 0.0f; m[6] = 0.0f; m[7] = 0.0f; m[8] = 0.0f; }
     void SetRotZ(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         SetZero();
         m[0] = c; m[1] = s; m[2] = 0.0f;
         m[3] = -s; m[4] = c; m[5] = 0.0f;

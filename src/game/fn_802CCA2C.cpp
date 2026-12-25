@@ -22,9 +22,9 @@ void fn_802DBF10(void*);
 float fn_802DBF80(void*);
 float fn_802D8A90(void*);
 void fn_802D8A88(void*, float);
-void fn_802D309C(void*, float, float);
-void fn_802D3004(void*, float, float);
-void fn_802D2A60(void*);
+void CMenuItem_SetSize(void*, float, float);
+void CMenuItem_SetPos(void*, float, float);
+void CMenuItem_Draw(void*);
 }
 static inline void AtLeast(float& a, float b) { if (!(a >= b)) a = b; }
 extern "C" void fn_802CCA2C(List* o)
@@ -48,9 +48,9 @@ extern "C" void fn_802CCA2C(List* o)
     for (int i = 0; i < n; i++) {
         Text* t = &it->text;
         fn_802D8A88(t, size);
-        fn_802D309C(t, 0.5f, 0.5f);
-        fn_802D3004(t, fn_802D405C(&o->front) * 0.5f, step * (float)i + top);
+        CMenuItem_SetSize(t, 0.5f, 0.5f);
+        CMenuItem_SetPos(t, fn_802D405C(&o->front) * 0.5f, step * (float)i + top);
         it = it->Next();
     }
-    fn_802D2A60(&o->root);
+    CMenuItem_Draw(&o->root);
 }

@@ -33,13 +33,13 @@ struct Obj {
     S32 dead, hit, moving, landed;   // +0x44c
 };
 extern "C" {
-extern GP(char) lbl_8040594C;
-extern GP(World) lbl_80404F64;
+extern GP(char) gShadows;
+extern GP(World) gWorld;
 int fn_800846A0(Obj*, Rec*, int);
 Actor* fn_802A5D44(int);
-int fn_802E82E0(char*, int, char*, char*, float, float, int, int, int, float, float, float, float, float);
+int Render__CreateProjectedObject(char*, int, char*, char*, float, float, int, int, int, float, float, float, float, float);
 int fn_802E8454(char*, int, float);
-int fn_80293088(int, char*, char*, int, int, int, int, int, int);
+int ParticleEmitter_Create(int, char*, char*, int, int, int, int, int, int);
 int fn_8008020C(Obj*);
 }
 // Save (save != 0) or restore the projectile state record; restoring relinks owner/carrier by id
@@ -86,11 +86,11 @@ extern "C" void fn_80080248(Obj* o, Rec* r, int save)
         o->shadow = 0;
         if (d->shadow != 0.0f) {
             float rad = k->model->radius + k->model->radius;
-            o->shadow = fn_802E82E0(lbl_8040594C, lbl_80404F64->shadowTex, o->pos, o->rot, rad, rad, 0, 0, 0, 5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
-            fn_802E8454(lbl_8040594C, o->shadow, 0.8f);
+            o->shadow = Render__CreateProjectedObject(gShadows, gWorld->shadowTex, o->pos, o->rot, rad, rad, 0, 0, 0, 5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
+            fn_802E8454(gShadows, o->shadow, 0.8f);
         }
         if (o->def->effect)
-            o->effect = fn_80293088(o->def->effect, o->pos, o->vel, 0, 0, 0, 0, 0, -1);
+            o->effect = ParticleEmitter_Create(o->def->effect, o->pos, o->vel, 0, 0, 0, 0, 0, -1);
     }
     fn_8008020C(o);
 }

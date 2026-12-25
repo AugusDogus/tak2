@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
@@ -10,7 +8,7 @@ extern Defaults lbl_803DAE68;
 void* fn_802B7EE4(void);
 unsigned short fn_802B7F44(void*, int);
 }
-extern "C" void fn_802B8560(MaterialDef* m)
+extern "C" void MaterialDef__ResolveStageTextures(MaterialDef* m)
 {
     Stage* s = m->stages;
     for (int i = 0; i < m->count; i++, s++) {

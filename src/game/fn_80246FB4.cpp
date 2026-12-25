@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #include "game/vtab.h"
 struct Rect { F32 x0, z0, x1, z1; };
 // Body with vptr at +0x30; slot 42 = Update(dt).
@@ -30,17 +26,17 @@ struct Draw {
 struct List;
 struct World;
 extern "C" {
-extern U32 lbl_80405BF0, lbl_80405BD0;
+extern U32 kLayer1FBFFFFF, lbl_80405BD0;
 Draw* fn_80259998(List*);   // empty
 Draw* fn_80259990(List*);   // first
-void fn_80246E04(World*);
+void ProtagonistGroup__ResolveAttachments(World*);
 void fn_8023E5B8(Draw*, Mat*, int);
 int fn_80247A38(World*, Draw*, List*, List*);
 char* fn_80248240(World*, List*);
 char* fn_802474DC(World*);
-char* fn_80248378(World*);
+char* ProtagonistGroup__FindSmallestSubgroup(World*);
 void fn_802484A4(World*, List*, char*);
-void fn_802479DC(World*);
+void ProtagonistGroup__RemoveEmptySubgroups(World*);
 }
 struct List {
     GP(Draw) head;
@@ -120,7 +116,7 @@ static inline void Reset(World* o, Draw* d)
 // centre (bubble sort, epsilon compare), classify the nodes, then build and draw the groups.
 extern "C" void fn_80246FB4(World* o, float dt)
 {
-    fn_80246E04(o);
+    ProtagonistGroup__ResolveAttachments(o);
     Draw* d;
     for (d = o->sweep.head[0]; d; d = d->nxt[0]) d->body->Update(dt);
     Sweep& s = o->sweep;
@@ -142,7 +138,7 @@ extern "C" void fn_80246FB4(World* o, float dt)
     List roots;
     for (d = o->sweep.head[0]; d; d = d->nxt[0]) {
         int visible = 0;
-        if (Test(d->body->f14, lbl_80405BF0) || Test(d->body->f18, lbl_80405BF0)) visible = 1;
+        if (Test(d->body->f14, kLayer1FBFFFFF) || Test(d->body->f18, kLayer1FBFFFFF)) visible = 1;
         if (!visible && Idle(d)) {
             d->state = 0;
             Reset(o, d);
@@ -162,9 +158,9 @@ extern "C" void fn_80246FB4(World* o, float dt)
         } else {
             char* m = fn_80248240(o, &l);
             if (!m) m = fn_802474DC(o);
-            if (!m) m = fn_80248378(o);
+            if (!m) m = ProtagonistGroup__FindSmallestSubgroup(o);
             fn_802484A4(o, &l, m);
         }
-        fn_802479DC(o);
+        ProtagonistGroup__RemoveEmptySubgroups(o);
     }
 }

@@ -14,7 +14,7 @@ struct Color { U8 r, g, b, a; };
 extern "C" {
 void* memset(void*, int, unsigned int);
 int fn_8029F2E4(int, int, int, int, V3*, V2*, Color*, int);
-int fn_8029F92C(int);
+int EffectHandle__SetFrontPriority(int);
 }
 struct FlareSet { char pad[0x34]; S32 prim; };
 extern "C" void fn_802F372C(FlareSet* o, int tex) {
@@ -33,5 +33,5 @@ extern "C" void fn_802F372C(FlareSet* o, int tex) {
     uv[2].Set(c.x + h.x, c.y + h.y);
     uv[3].Set(c.x - h.x, c.y + h.y);
     o->prim = fn_8029F2E4(tex, 0x46, 0x8000, 0x120, pos, uv, col, -1);
-    fn_8029F92C(o->prim);
+    EffectHandle__SetFrontPriority(o->prim);
 }

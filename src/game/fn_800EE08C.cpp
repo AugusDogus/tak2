@@ -1,6 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_ARGS=a2=30,a3=1
-// ppcdiff: vfill=0 vstk=0
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "game/widget.h"
@@ -9,9 +6,9 @@ extern "C" {
 extern char lbl_8036A2F0[];              // vtable
 extern S32 lbl_8040642C;                 // HUD texture set
 void fn_800EDED0(char*);
-void* fn_801BB8D8(int);                  // new
-void fn_8029F1D4(S32);
-Widget* fn_802D208C(void*);              // sprite constructor
+void* Heap_New(int);                  // new
+void EffectHandle__SelectTextureSet(S32);
+Widget* CMenuItem_ctor(void*);              // sprite constructor
 }
 struct Widget21 { char data[0x198]; VS8(a) VS8(b) VS5(c) virtual void SetPivot(float x, float y); };   // slot 21 (+0xb0)
 // Constructor of a HUD timer icon (o) for `seconds` (+0x14 = seconds + 0.99): a hidden sprite (+0x18, frame 0x19
@@ -26,8 +23,8 @@ extern "C" char* fn_800EE08C(char* o, int seconds, S32 mode)
     ic->mode = 0;
     ic->one = 1;
     ic->secs += 0.99f;
-    fn_8029F1D4(lbl_8040642C);
-    Widget* w = fn_802D208C(fn_801BB8D8(0x19c));
+    EffectHandle__SelectTextureSet(lbl_8040642C);
+    Widget* w = CMenuItem_ctor(Heap_New(0x19c));
     ic->sprite = (char*)w;
     w->Init((void*)lbl_8040642C, 0x19, 0, 1, 1);
     F(GP(Widget), o, 0x18)->SetScale(0.5f, 0.5f);

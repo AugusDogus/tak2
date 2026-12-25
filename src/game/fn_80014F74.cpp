@@ -1,13 +1,13 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-char* fn_801D5FBC(void*, void*, int);   // script object argument
-float fn_802AB6B8(void*, void*);
-int fn_802AB650(void*, void*);
+char* ts_PopActor(void*, void*, int);   // script object argument
+float ts_PopFloat(void*, void*);
+int ts_PopInt(void*, void*);
 void fn_8009BE7C(void*);
 }
 
 // Script (object): fn_8009BE7C(object).
-extern "C" void fn_80014F74(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
+extern "C" void Pickup__Enable(char* a, void* b) {
+    char* o = ts_PopActor(a, b, 0);
     if (o) fn_8009BE7C(o);
 }

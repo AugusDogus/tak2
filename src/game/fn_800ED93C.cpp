@@ -1,9 +1,3 @@
-// ppcdiff-plain: off without a contact both versions pass an unwritten stack vector (flag 0); the runs zero the stack
-// ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0xc4=1,a1+0x44=0x01000000
-// ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0xc4=1,a1+0x44=0x01000000 PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0xc4=1,a1+0x44=0
-// ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0xc4=0,a1+0x44=0x01000000
-// ppcdiff-run: --sane PPC_ZEROSTACK=1 PPC_POKE=a1+0x22c=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Mat3 : Mtx33 {

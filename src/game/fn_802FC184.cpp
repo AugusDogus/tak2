@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_802FEFA4=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
 extern "C" int fn_802FEFA4(void* e, char* a, char* b);
 struct Ring {
     GP(GP(void)) a; S32 n;

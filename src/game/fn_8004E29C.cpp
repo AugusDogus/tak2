@@ -122,12 +122,12 @@ struct Wd {
     virtual void Resume();   // vtable +0x3b0
 };
 extern "C" {
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(char) gWorld;              // game globals
 extern const F32 lbl_8034E1D4[];
 }
 
 // Close this screen and resume the game screen.
 extern "C" void fn_8004E29C(Wd* w) {
     w->Close(lbl_8034E1D4[0], 0);
-    F(Wd*, lbl_80404F64, 0x388c)->Resume();
+    F(Wd*, gWorld, 0x388c)->Resume();
 }

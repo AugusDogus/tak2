@@ -9,7 +9,7 @@ struct Ov {
     virtual void s32();
 };
 struct O : Ov { char a[0x90]; S32 va4; };
-extern "C" void fn_802C99D0(O* o, int x)
+extern "C" void BaseMenu__SetFunction(O* o, int x)
 {
     o->s32();
     o->va4 = x;

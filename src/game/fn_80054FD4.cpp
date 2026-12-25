@@ -8,9 +8,9 @@ Entry* fn_80055084(Store*, const char*, const char*, int, int, int, int);
 Entry* fn_80054E00(Store*, const char*, const char*, int, int);
 void fn_800551B0(Store*, Entry*);
 int fn_80054E80(Store*, const char*, const char*, int);
-void fn_80054EBC(Store*, const char*, const char*, int, int);
-int fn_80054F4C(Store*, const char*, const char*, int, int);
+void PersistentData__SetValue(Store*, const char*, const char*, int, int);
+int PersistentData__AddValue(Store*, const char*, const char*, int, int);
 }
 
 // Flag word by name.
-extern "C" int fn_80054FD4(Store* s, const char* name) { return fn_80054E80(s, name, lbl_8034BB90, -1); }
+extern "C" int CPersistentData_GetInt(Store* s, const char* name) { return fn_80054E80(s, name, lbl_8034BB90, -1); }

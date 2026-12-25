@@ -12,7 +12,7 @@ struct TerrainMeshPart {
     char bounds[8];
 };
 // Constructor: clears the fields and initialises the member at +0x28.
-extern "C" TerrainMeshPart* fn_802355B8(TerrainMeshPart* p)
+extern "C" TerrainMeshPart* TerrainMeshPart__Construct(TerrainMeshPart* p)
 {
     Clear(&p->list);
     fn_802378C0(p->bounds);

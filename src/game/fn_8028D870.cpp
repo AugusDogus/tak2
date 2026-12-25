@@ -12,25 +12,25 @@ struct Mgr {
     char pad[0x450]; char pool[0xdc]; S32 on; char pad530[0x5c]; S32 s1; S32 s2;
 };
 extern "C" {
-extern Mgr lbl_803D62B4;
+extern Mgr gParticleSystem;
 extern char lbl_803D6710[];
 Node* fn_801BBBB8(void*);
-void fn_8028DBDC(void);
-void fn_801BBC00(void*, void*);
+void ParticleMgr__FlushSpawnRequests(void);
+void SList__PushFront(void*, void*);
 float fn_8029243C(float, void*);
 }
 // skip a12 a13 a14 a15
 extern "C" void fn_8028D870(int a, int b, Vec3f* p, Vec3f* q, F32* r, Vec3f* s, float f1, float f2, float f3, void* obj, int c, float f4, int st1, int st2, int st3, int st4)
 {
-    int old1 = lbl_803D62B4.s1;
-    int old2 = lbl_803D62B4.s2;
-    lbl_803D62B4.s1 = 0;
-    lbl_803D62B4.s2 = 0;
-    if (!lbl_803D62B4.on || f2 == 0.0f || f3 == 0.0f) return;
-    Node* n = fn_801BBBB8(lbl_803D62B4.pool);
+    int old1 = gParticleSystem.s1;
+    int old2 = gParticleSystem.s2;
+    gParticleSystem.s1 = 0;
+    gParticleSystem.s2 = 0;
+    if (!gParticleSystem.on || f2 == 0.0f || f3 == 0.0f) return;
+    Node* n = fn_801BBBB8(gParticleSystem.pool);
     if (!n) {
-        fn_8028DBDC();
-        n = fn_801BBBB8(lbl_803D62B4.pool);
+        ParticleMgr__FlushSpawnRequests();
+        n = fn_801BBBB8(gParticleSystem.pool);
     }
     n->i4c = st1;
     n->a = a;
@@ -69,5 +69,5 @@ extern "C" void fn_8028D870(int a, int b, Vec3f* p, Vec3f* q, F32* r, Vec3f* s, 
     n->i64 = st2;
     n->i68 = st4;
     n->i6c = st3;
-    fn_801BBC00(lbl_803D6710, n);
+    SList__PushFront(lbl_803D6710, n);
 }

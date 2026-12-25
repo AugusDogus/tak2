@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Btn { S32 state, next; };

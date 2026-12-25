@@ -11,13 +11,13 @@ struct O {
 };
 extern "C" {
 extern char lbl_80382290[];
-void fn_80266328(O*);
+void SfxEnvPlayer__ClearEmitters(O*);
 void fn_80264D64(void*, int);
 void fn_802640AC(O*, int);
 }
-extern "C" void fn_80266210(O* o, int a) {
+extern "C" void SfxEnvPlayer__Destroy(O* o, int a) {
     o->vp = lbl_80382290;
-    fn_80266328(o);
+    SfxEnvPlayer__ClearEmitters(o);
     L* l = &o->l;
     if (l->flag) {
         if (l->head) {

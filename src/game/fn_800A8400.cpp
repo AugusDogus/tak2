@@ -48,7 +48,7 @@ struct Sprung {                          // spring-mounted platform
     Riders was, riders;
 };
 extern "C" {
-extern Flags lbl_80405BEC, lbl_80405C00;
+extern Flags kLayerAll, lbl_80405C00;
 void fn_800A83B0(Sprung*);
 }
 static inline float X(const Vec3f& v) { return v.x; }
@@ -77,7 +77,7 @@ extern "C" void fn_800A8400(Sprung* o)
         o->worldFrame = o->frame * o->rot;
         o->worldVel = (Cross(o->spin, p) + o->axis * o->extVel) * o->rot + o->vel;
         o->center = o->centerOff * o->worldFrame + o->worldAnchor;
-        o->flags = lbl_80405BEC.bits;
+        o->flags = kLayerAll.bits;
     } else {
         o->flags = lbl_80405C00.bits;
     }

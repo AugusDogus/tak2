@@ -7,9 +7,9 @@ struct O {
 };
 extern "C" {
 extern char lbl_80385100[];
-int fn_802D6284(char* f, ...);
+int CMenuItem_Printf(char* f, ...);
 }
-extern "C" void fn_802D6828(O* o)
+extern "C" void EzString__AssignInt(O* o)
 {
-    o->s5(fn_802D6284(lbl_80385100));
+    o->s5(CMenuItem_Printf(lbl_80385100));
 }

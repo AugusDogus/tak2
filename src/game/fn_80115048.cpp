@@ -1,4 +1,4 @@
 #include "port/types.h"
-extern "C" void fn_80182574();
-extern "C" int fn_802ABC80(void*, int, int);
-extern "C" int fn_80115048(int a, int b, int c) { fn_802ABC80((void*)fn_80182574, c, b); }
+extern "C" void MemberFunctorCallback();
+extern "C" int ts_RegisterNative(void*, int, int);
+extern "C" int AvatarRegisterScriptMethod(int a, int b, int c) { ts_RegisterNative((void*)MemberFunctorCallback, c, b); }

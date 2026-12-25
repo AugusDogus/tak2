@@ -58,20 +58,20 @@ struct Water {
     S32 w, h;
 };
 extern "C" {
-void fn_801BCD70(int);
-void fn_801BCE44(int);
-void fn_8026F9E0(Box*);
+void Profiler_Start(int);
+void Profiler_Stop(int);
+void AABB__SetEmpty(Box*);
 void fn_8026FA30(Box*, Vec3f*);
 }
 extern "C" void fn_802E17A0(Water* o)
 {
-    fn_801BCD70(0xf);
-    fn_8026F9E0(&o->box);
+    Profiler_Start(0xf);
+    AABB__SetEmpty(&o->box);
     for (int i = 1; i < o->w * o->h; i++)
         fn_8026FA30(&o->box, &o->cells[i].pos);
     o->center = fn_8026FCB8(&o->box);
     o->radius = (o->center - o->box.lo).Length();
     o->part->center = o->center * o->part->mtx;
     o->part->UpdateBounds();
-    fn_801BCE44(0xf);
+    Profiler_Stop(0xf);
 }

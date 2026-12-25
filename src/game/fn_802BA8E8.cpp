@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 struct Vec3 {
     F32 x, y, z;
     Vec3() {}
@@ -55,10 +52,10 @@ extern "C" {
 extern Mtx44 lbl_803D5FB8;               // view matrix
 extern U32 lbl_80406060;                 // lights in use (bit per slot)
 void fn_8028ACEC(F32* a, F32* b);
-void fn_8032182C(GXLight*, GXCol);
-void fn_8032181C(GXLight*, float x, float y, float z);
-void fn_803215A0(GXLight*, float a, float b, float c, float d, float e, float f);
-void fn_80321838(GXLight*, unsigned mask);
+void GXInitLightColor(GXLight*, GXCol);
+void GXInitLightPos(GXLight*, float x, float y, float z);
+void GXInitLightAttn(GXLight*, float a, float b, float c, float d, float e, float f);
+void GXLoadLightObjImm(GXLight*, unsigned mask);
 }
 // Set up GX light `slot` from the light description l: kind 0 = point light (position through the
 // view matrix, distance attenuation scaled by k), kind 4 = directional light (direction pushed far
@@ -78,10 +75,10 @@ extern "C" void fn_802BA8E8(int slot, Light* l, float k) {
         col.g = (int)(Min(c.rgb.y, 1.0f) * 255.0f);
         col.b = (int)(Min(c.rgb.z, 1.0f) * 255.0f);
         col.a = 0xff;
-        fn_8032182C(&obj, col);
+        GXInitLightColor(&obj, col);
         p = lbl_803D5FB8.Point(l->pos);
-        fn_8032181C(&obj, p.x, p.y, p.z);
-        fn_803215A0(&obj, 3.0f, 0.0f, 0.0f, l->k0 * k, l->k1 * k, l->k2 * k);
+        GXInitLightPos(&obj, p.x, p.y, p.z);
+        GXInitLightAttn(&obj, 3.0f, 0.0f, 0.0f, l->k0 * k, l->k1 * k, l->k2 * k);
         break;
     case 4:
         fn_8028ACEC(&a, &b);
@@ -91,12 +88,12 @@ extern "C" void fn_802BA8E8(int slot, Light* l, float k) {
         col.g = (int)(Min(c.rgb.y, 1.0f) * 255.0f);
         col.b = (int)(Min(c.rgb.z, 1.0f) * 255.0f);
         col.a = 0xff;
-        fn_8032182C(&obj, col);
+        GXInitLightColor(&obj, col);
         lbl_803D5FB8.Dir(p, l->dir);
         p *= 1048576.0f;
-        fn_8032181C(&obj, p.x, p.y, p.z);
-        fn_803215A0(&obj, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
+        GXInitLightPos(&obj, p.x, p.y, p.z);
+        GXInitLightAttn(&obj, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
     }
     lbl_80406060 |= 1 << slot;
-    fn_80321838(&obj, 1 << slot);
+    GXLoadLightObjImm(&obj, 1 << slot);
 }

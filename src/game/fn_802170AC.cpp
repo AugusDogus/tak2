@@ -1,17 +1,17 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-float fn_8018D424(float);
-float fn_8018D25C(float);
+float sinf(float);
+float cosf(float);
 }
 // M4 with SetRotX/Y/Z through SinCos(a, s, c), SetEuler (Y * (X * Z)), Mul, Transform, proved by fn_800FAB3C.
-// Needs port/types.h, math/vec.h, fn_8018D424 (sinf), fn_8018D25C (cosf).
+// Needs port/types.h, math/vec.h, sinf (sinf), cosf (cosf).
 struct M4;
-extern "C" int fn_8000FBA0(M4*, M4*);     // copy (out, in)
+extern "C" int Mtx44_Copy(M4*, M4*);     // copy (out, in)
 static inline void SinCos(float a, float& s, float& c)
 {
-    s = fn_8018D424(a);
-    c = fn_8018D25C(a);
+    s = sinf(a);
+    c = cosf(a);
 }
 struct M4 {
     F32 m[4][4];
@@ -79,7 +79,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotY(float a)
     {

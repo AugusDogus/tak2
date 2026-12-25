@@ -3,21 +3,21 @@
 #include "math/vec.h"
 struct TypeId { U32 value, mask; };
 extern "C" {
-extern TypeId lbl_803C5D5C[], lbl_803C5D1C[];
-char* fn_802AB650(void*, void*);
-void fn_802AB5A4(void*, void*, float);
+extern TypeId kClass_Avatar[], kClass_Simple[];
+char* ts_PopInt(void*, void*);
+void ts_PushFloat(void*, void*, float);
 }
 static inline bool IsType(char* o, TypeId* t) { return (F(unsigned, o, 0x0) & t->mask) == t->value; }
 
 // Script: attachment point on object arg0 (a local offset chosen by object type/kind), stored in
 // the caller's +0x584 record and returned in world space (x, y, z).
-extern "C" void fn_8000E884(char* a, void* b) {
-    char* o = fn_802AB650(a, b);
+extern "C" void Bees__AdjustNavigateTarget(char* a, void* b) {
+    char* o = ts_PopInt(a, b);
     char* self = F(char*, a, 0xc8);
     Vec3f v(0.0f, 0.0f, 0.0f);
-    if (IsType(o, lbl_803C5D5C)) {
+    if (IsType(o, kClass_Avatar)) {
         v.Set(0.0f, 1.2f, 0.0f);
-    } else if (IsType(o, lbl_803C5D1C)) {
+    } else if (IsType(o, kClass_Simple)) {
         switch (F(int, o, 0x1fc)) {
         case 0x1e: v.Set(0.0f, 2.0f, 1.0f); break;
         case 0x1f: v.Set(0.0f, 1.5f, 0.0f); break;
@@ -41,7 +41,7 @@ extern "C" void fn_8000E884(char* a, void* b) {
     }
     F(Vec3f, F(char*, self, 0x584), 0x28) = v;
     Vec3f p = F(Vec3f, o, 0x34) + v * F(Mtx33, o, 0x40);
-    fn_802AB5A4(a, b, p.x);
-    fn_802AB5A4(a, b, p.y);
-    fn_802AB5A4(a, b, p.z);
+    ts_PushFloat(a, b, p.x);
+    ts_PushFloat(a, b, p.y);
+    ts_PushFloat(a, b, p.z);
 }

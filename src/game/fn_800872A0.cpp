@@ -3,7 +3,7 @@
 struct Names { GP(char) n[4]; };
 extern "C" {
 extern Names lbl_80354FEC;
-char* fn_80293088(char*, char*, int, int, int, int, int, int, int);
+char* ParticleEmitter_Create(char*, char*, int, int, int, int, int, int, int);
 }
 // Start the pickup's idle effect (one of four by its colour 9-12), once.
 extern "C" void fn_800872A0(char* o)
@@ -25,6 +25,6 @@ extern "C" void fn_800872A0(char* o)
             break;
         }
         Names names = lbl_80354FEC;
-        F(char*, o, 0x564) = fn_80293088(names.n[k], o + 0x34, 0, 0, 0, 0, 1, 0, -1);
+        F(char*, o, 0x564) = ParticleEmitter_Create(names.n[k], o + 0x34, 0, 0, 0, 0, 1, 0, -1);
     }
 }

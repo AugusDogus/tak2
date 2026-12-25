@@ -77,10 +77,10 @@ struct Scr : public ScrBase {
 extern "C" {
 int fn_802CA594(void*, const char*);
 void fn_802CA66C(void*);
-void fn_802D2230(void*, void*);
+void CMenuItem_AddChild(void*, void*);
 void fn_802D8A88(void*, float);
-void fn_802D3004(void*, float, float);
-void fn_802D7018(void*, const char*);
+void CMenuItem_SetPos(void*, float, float);
+void CTextItem_SetText(void*, const char*);
 void fn_802D3E30(void*);
 void fn_80058ED0(void*, void*, float, float, float, float, float, float, float);
 void fn_8005A1B4(void*, int);
@@ -94,25 +94,25 @@ extern "C" void fn_80059174(Scr* s)
 {
     fn_802CA594(s->db, "shell\\shell.dbl");
     fn_802CA66C(s->db);
-    fn_802D2230(s, &s->title);
-    fn_802D2230(s, &s->right);
-    fn_802D2230(s, &s->left1);
-    fn_802D2230(s, &s->left2);
+    CMenuItem_AddChild(s, &s->title);
+    CMenuItem_AddChild(s, &s->right);
+    CMenuItem_AddChild(s, &s->left1);
+    CMenuItem_AddChild(s, &s->left2);
     fn_802D8A88(&s->title, 24.0f);
-    fn_802D3004(&s->title, 500.0f, 20.0f);
+    CMenuItem_SetPos(&s->title, 500.0f, 20.0f);
     fn_802D8A88(&s->left1, 24.0f);
-    fn_802D3004(&s->left1, 10.0f, 20.0f);
+    CMenuItem_SetPos(&s->left1, 10.0f, 20.0f);
     fn_802D8A88(&s->left2, 24.0f);
-    fn_802D3004(&s->left2, 10.0f, 44.0f);
+    CMenuItem_SetPos(&s->left2, 10.0f, 44.0f);
     fn_802D8A88(&s->right, 24.0f);
-    fn_802D3004(&s->right, 360.0f, 20.0f);
-    fn_802D2230(s, &s->cutscene);
-    fn_802D7018(&s->cutscene, "Placeholder cut scene");
+    CMenuItem_SetPos(&s->right, 360.0f, 20.0f);
+    CMenuItem_AddChild(s, &s->cutscene);
+    CTextItem_SetText(&s->cutscene, "Placeholder cut scene");
     fn_802D8A88(&s->cutscene, 60.0f);
-    fn_802D3004(&s->cutscene, 80.0f, 350.0f);
+    CMenuItem_SetPos(&s->cutscene, 80.0f, 350.0f);
     fn_802D3E30(&s->cutscene);
     for (int i = 0; i < 6; i++) {
-        fn_802D2230(s, &s->lines[i]);
+        CMenuItem_AddChild(s, &s->lines[i]);
         s->lines[i].SetScale1(20.0f);
         s->lines[i].SetPos(8.0f, (float)i * 24.0f + 352.0f);
         s->lines[i].SetAlpha(20.0f);

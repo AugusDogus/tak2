@@ -16,7 +16,7 @@ typedef struct {
     GP(void) fn;
 } ItemVT2;
 
-void *fn_802C9824(void *arg0, void *arg1, void *arg2, void *arg3) {
+void *BaseMenu__AddFunctionWithArgItem(void *arg0, void *arg1, void *arg2, void *arg3) {
     MenuVT *vt = *(GP(MenuVT) *)((char *)arg0 + 0x10);
     void *item = ((void *(*)(void *, void *))vt->fn)((char *)arg0 + vt->adjust, arg1);
     if (item != 0) {

@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
 #ifdef TAK2_HOST
 #include <string.h>
 #else
@@ -101,26 +98,26 @@ struct Flags { U32 v; Flags(const Flags& o) : v(o.v) {} Flags(unsigned x) : v(x)
 struct Set { GP(Array<Rec>) arr; S32 ok; };
 struct Game { char pad[0x38fc]; GP(char) leapers; };
 extern "C" {
-extern Reader lbl_803D55F4;              // level script reader
-extern GP(Game) lbl_80404F64;
-extern GP(char) lbl_80404EDC;            // save data
+extern Reader gAttrReader;              // level script reader
+extern GP(Game) gWorld;
+extern GP(char) gGame;            // save data
 int fn_801E1C78(Reader*, char*);         // open
 char* fn_801E1D38(Reader*);              // first record
-char* fn_801E1D70(Reader*);              // next record
+char* PropertyStream__ReadEnvName(Reader*);              // next record
 int fn_801E1DDC(Reader*, Actor*);
 int fn_801E1C98(Reader*);
-void fn_801E1C9C(Reader*, char*);
-int fn_80054FD4(char*, const char*);
-void fn_8029955C(void);                  // keep the loading screen alive
-int fn_80088B8C(char*, int, int);
-Actor* fn_80087670(char*);               // create actor from record
+void PropertyStream__Close(Reader*, char*);
+int CPersistentData_GetInt(char*, const char*);
+void LoadIdleCallback(void);                  // keep the loading screen alive
+int Environment__InitializeTypeProperties(char*, int, int);
+Actor* CreateActorByTypeName(char*);               // create actor from record
 Flags fn_80087624(char*);
 void fn_80088368(Set*, Actor*);
 int fn_8020496C(Actor*, int);
 void fn_80204A28(Actor*);
 void fn_80204A04(Actor*);
-int fn_802ABAD4(Body*, int, const char*);// model int property
-int fn_8005383C(char*, char*);
+int ts_GetVarInt(Body*, int, const char*);// model int property
+int CGameMgr_FindLevel(char*, char*);
 void fn_80088748(char*, int, int);
 }
 static inline int IsNull(void* p) { return p == 0; }
@@ -135,70 +132,70 @@ extern "C" int fn_80087A0C(Set* set, char* file)
     Actor* a;
     int i;
     set->arr = new Array<Rec>(0x80, 0x80);
-    if (!fn_801E1C78(&lbl_803D55F4, file)) return 0;
-    set->ok = lbl_803D55F4.IsOpen();
-    int phase = fn_80054FD4(lbl_80404EDC + 0x15c, "phase");
-    lbl_803D55F4.restart = 0;
-    char* src = fn_801E1D38(&lbl_803D55F4);
+    if (!fn_801E1C78(&gAttrReader, file)) return 0;
+    set->ok = gAttrReader.IsOpen();
+    int phase = CPersistentData_GetInt(gGame + 0x15c, "phase");
+    gAttrReader.restart = 0;
+    char* src = fn_801E1D38(&gAttrReader);
     if (src) {
         do {
-            fn_8029955C();
-            if (!fn_80088B8C(src, 0, 0)) {
+            LoadIdleCallback();
+            if (!Environment__InitializeTypeProperties(src, 0, 0)) {
                 Rec r;
                 r.src = src;
-                a = fn_80087670(src);
+                a = CreateActorByTypeName(src);
                 if (a) {
-                    fn_801E1DDC(&lbl_803D55F4, a);
+                    fn_801E1DDC(&gAttrReader, a);
                     int keep = a->Wanted();
                     a->flags |= fn_80087624(src).v;
                     if (keep) {
                         r.actor = a;
-                        r.size = lbl_803D55F4.pos - r.src;
+                        r.size = gAttrReader.pos - r.src;
                         set->arr->Add(r);
                     } else {
                         a->Destroy(3);
                     }
                 }
             }
-            src = fn_801E1D70(&lbl_803D55F4);
+            src = PropertyStream__ReadEnvName(&gAttrReader);
         } while (!IsNull(src));
     }
-    lbl_803D55F4.restart = 1;
-    fn_801E1C98(&lbl_803D55F4);
+    gAttrReader.restart = 1;
+    fn_801E1C98(&gAttrReader);
     for (i = 0; i < set->arr->Count(); i++) fn_80088368(set, set->arr->At(i).actor);
-    lbl_803D55F4.restart = 0;
+    gAttrReader.restart = 0;
     for (i = 0; i < set->arr->Count(); i++) {
-        fn_8029955C();
+        LoadIdleCallback();
         a = set->arr->At(i).actor;
-        set->arr->At(i).t0 = lbl_803D55F4.Pos();
+        set->arr->At(i).t0 = gAttrReader.Pos();
         fn_8020496C(a, 0);
         if (a->body->model) {
             a->body->model->flags |= 2;
             fn_80204A28(a);
             a->body->model->flags &= ~2;
         }
-        set->arr->At(i).d0 = lbl_803D55F4.Pos() - set->arr->At(i).t0;
+        set->arr->At(i).d0 = gAttrReader.Pos() - set->arr->At(i).t0;
     }
-    lbl_803D55F4.restart = 0;
+    gAttrReader.restart = 0;
     for (i = 0; i < set->arr->Count(); i++) {
-        fn_8029955C();
+        LoadIdleCallback();
         a = set->arr->At(i).actor;
-        set->arr->At(i).t1 = lbl_803D55F4.Pos();
+        set->arr->At(i).t1 = gAttrReader.Pos();
         if (a->body->model) fn_80204A04(a);
-        set->arr->At(i).d1 = lbl_803D55F4.Pos() - set->arr->At(i).t1;
+        set->arr->At(i).d1 = gAttrReader.Pos() - set->arr->At(i).t1;
     }
-    lbl_803D55F4.restart = 0;
+    gAttrReader.restart = 0;
     for (i = 0; i < set->arr->Count(); i++) {
-        fn_8029955C();
+        LoadIdleCallback();
         a = set->arr->At(i).actor;
-        set->arr->At(i).t2 = lbl_803D55F4.Pos();
+        set->arr->At(i).t2 = gAttrReader.Pos();
         a->PostInit();
-        set->arr->At(i).d2 = lbl_803D55F4.Pos() - set->arr->At(i).t2;
+        set->arr->At(i).d2 = gAttrReader.Pos() - set->arr->At(i).t2;
     }
-    lbl_803D55F4.restart = 1;
-    fn_801E1C9C(&lbl_803D55F4, file);
+    gAttrReader.restart = 1;
+    PropertyStream__Close(&gAttrReader, file);
     for (i = 0; i < set->arr->Count(); i++) {
-        fn_8029955C();
+        LoadIdleCallback();
         a = set->arr->At(i).actor;
         if (!a->phase[phase]) {
             if (a) a->Destroy(3);
@@ -207,23 +204,12 @@ extern "C" int fn_80087A0C(Set* set, char* file)
         }
     }
     for (i = 0; i < set->arr->Count(); i++) {
-        fn_8029955C();
+        LoadIdleCallback();
         a = set->arr->At(i).actor;
-        if (a->kind == 0x1f && fn_802ABAD4(a->body, 3, "bLeaper") == 1) {
-            fn_80088748(lbl_80404F64->leapers, fn_8005383C(lbl_80404EDC, file), 1);
+        if (a->kind == 0x1f && ts_GetVarInt(a->body, 3, "bLeaper") == 1) {
+            fn_80088748(gWorld->leapers, CGameMgr_FindLevel(gGame, file), 1);
             break;
         }
     }
     return 1;
 }
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_801E1C78=1,fn_80088B8C=0,fn_80087670=0x92600000,fn_80054FD4=0,fn_801E1D38=0x92900000,fn_801E1D70=0,fn_802ABAD4=1 PPC_POKE=0x92600080=0x92610000,0x80404F64=0x92400000,0x926003f8=1,0x926001fc=0x1f,0x926100fc=0x92620000 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_801E1C78=1,fn_80088B8C=0,fn_80087670=0x92600000,fn_80054FD4=0,fn_801E1D38=0x92900000,fn_801E1D70=0,fn_802ABAD4=0 PPC_POKE=0x92600080=0x92610000,0x80404F64=0x92400000,0x926003f8=1,0x926001fc=0x1f,0x926100fc=0 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_801E1C78=1,fn_80088B8C=0,fn_80087670=0x92600000,fn_80054FD4=0,fn_801E1D38=0x92900000,fn_801E1D70=0 PPC_POKE=0x92600080=0x92610000,0x80404F64=0x92400000,0x926003f8=0,0x926001fc=0x1e,0x926100fc=0x92620000 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_801E1C78=1,fn_80088B8C=0,fn_80087670=0x92600000,fn_80054FD4=0,fn_801E1D38=0x92900000,fn_801E1D70=0 PPC_POKE=0x92600080=0x92610000,0x80404F64=0x92400000,0x926003f8=1 PPC_VRET=0
-// ppcdiff-run: PPC_RET=fn_801E1C78=1,fn_80088B8C=0,fn_80087670=0,fn_80054FD4=0,fn_801E1D38=0x92900000,fn_801E1D70=0 PPC_POKE=0x92600080=0x92610000,0x80404F64=0x92400000,0x926003f8=1 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_801E1C78=1,fn_80088B8C=1,fn_80087670=0x92600000,fn_80054FD4=0,fn_801E1D38=0x92900000,fn_801E1D70=0 PPC_POKE=0x92600080=0x92610000,0x80404F64=0x92400000,0x926003f8=1 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_801E1C78=0
-// ppcdiff-run: PPC_RET=fn_801E1C78=1,fn_80088B8C=0,fn_80087670=0x92600000,fn_80054FD4=0,fn_801E1D38=0x92900000 PPC_RETSEQ=fn_801E1D70=0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0x92900000/0 PPC_POKE=0x92600080=0x92610000,0x80404F64=0x92400000,0x926003f8=1,0x926100fc=0 PPC_VRET=1

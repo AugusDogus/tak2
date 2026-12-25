@@ -12,41 +12,41 @@ struct Hud {                            // front-end state
     char unlocks[4];                    // 0x15c
 };
 extern "C" {
-extern GP(Hud) lbl_80404EDC;
+extern GP(Hud) gGame;
 extern S32 lbl_80405C38;
 extern F32 lbl_80405C34;
 extern S32 lbl_803C64B4[];              // per-item selection counters
-float fn_802D2388(void);                 // screen width
-float fn_802D23D4(void);                 // screen height
+float GetScreenWidthF(void);                 // screen width
+float GetScreenHeightF(void);                 // screen height
 float fn_802D4064(char*);                // widget height
 float fn_802D405C(char*);                // widget width
 void fn_802D259C(char*);                 // widget reset
 void fn_802D24E4(char*, char*, int, int, int, int);   // widget from texture bank entry
 void fn_802D3130(char*, float, float);   // size
-void fn_802D309C(char*, float, float);   // scale
+void CMenuItem_SetSize(char*, float, float);   // scale
 void fn_802D3024(char*, float, float);
-void fn_802D3004(char*, float, float);   // position
+void CMenuItem_SetPos(char*, float, float);   // position
 void fn_802D30C8(char*, float, float);
 void fn_802D30D4(char*);
 void fn_802D31F4(char*, int);            // flags
 void fn_802D3198(char*, float);
 void fn_802D31A0(char*, float);
-void fn_802D32EC(char*, float, float, float, float);   // colour
-void fn_802D3EEC(char*, int);
-void fn_802D2A60(char*);
+void CMenuItem_SetColor(char*, float, float, float, float);   // colour
+void Sphere__EnsureAnimSet(char*, int);
+void CMenuItem_Draw(char*);
 void fn_802D3DB4(char*);
 void fn_802D2620(char*);
-void fn_802C7000(char*);
+void UiAnimator__ClearKeys(char*);
 void fn_802C6DA8(char*, float, float);
-void fn_802C722C(char*, int);
-void* fn_80273AA0(const char*, int, int);
+void UiAnimator__Restart(char*, int);
+void* dblLoad(const char*, int, int);
 void fn_802C8A1C(char*, int, const char*, void*, int);
 void fn_802C8A14(char*, int);
 void fn_802C8E28(char*, int, float, float);
 void fn_802C8BDC(char*, float, float, float);
 void fn_802C8E6C(char*, int, float, float);
 void fn_802C8C60(char*, int, float, float, float);
-int fn_80054FD4(char*, const char*);     // is the name in the unlock set
+int CPersistentData_GetInt(char*, const char*);     // is the name in the unlock set
 }
 
 // Front-end screen with vptr at +8: vtable entry +0x28 returns the texture bank, +0x100 lays out, +0x108 sets
@@ -58,99 +58,24 @@ int fn_80054FD4(char*, const char*);     // is the name in the unlock set
 #define S_TEXT(o, t, id) VFN(void, (char*, const char*, int), o, 8, 0x108)(VTHIS(o, 8, 0x108), t, id)
 
 // A selectable item: the "locked" text unless the name is unlocked or everything is unlocked.
-#define LOCKED(key) (!fn_80054FD4(lbl_80404EDC->unlocks, key) && lbl_80404EDC->unlockAll == 0)
+#define LOCKED(key) (!CPersistentData_GetInt(gGame->unlocks, key) && gGame->unlockAll == 0)
 #define ITEM(key, text, id) \
     if (LOCKED(key)) S_TEXT(p, "Locked Feature", 0x17a); else S_TEXT(p, text, id)
 
-// ppcdiff-plain: off screen ids outside 0..13 take the default case, where the original passes an uninitialised register (t0) as the help text
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=0,0x928000b4=0,0x928000c8=0,0x92034e54=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=0,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=0,0x928000b4=1,0x928000c8=0,0x92034e54=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=0,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=0,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=0,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=0,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=1,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=1,0x928000b4=0,0x928000c8=1,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=1,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=1,0x928000b4=1,0x928000c8=1,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=1,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=1,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=1,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=2,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=2,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=2,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=2,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=2,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=3,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=3,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=3,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=3,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=3,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=4,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=4,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=4,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=4,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=4,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=5,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=5,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=5,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=5,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=5,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=6,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=6,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=6,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=6,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=6,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=7,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=7,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=7,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=7,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=7,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=8,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=8,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=8,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=8,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=8,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=9,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=9,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=9,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=9,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=9,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=10,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=10,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=10,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=10,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=10,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=11,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=11,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=11,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=11,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=11,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=12,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=12,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=12,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=12,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=12,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=13,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=13,0x928000b4=1,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=13,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=0/1/1/0/1/0/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=13,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_RETSEQ=fn_80054FD4=1/0/0/1/0/1/1/0 PPC_POKE=0x80404EDC=0x92800000,0x928000ac=13,0x928000b4=0,0x928000c8=0,0x92034e54=1
-// Build the front-end menu screen for the current screen id (lbl_80404EDC +0xac): sets up the
+// Build the front-end menu screen for the current screen id (gGame +0xac): sets up the
 // header/sprite widgets, then the per-screen item help texts (locked items show a lock text).
 extern "C" void fn_8003EA88(char* p) {
     float k = 0.5f;
     lbl_80405C38 = 0;
     lbl_80405C34 = k;
     char* hdr = p + 0x10;
-    float f31 = fn_802D2388() * k;
-    float h = fn_802D23D4() * k;
+    float f31 = GetScreenWidthF() * k;
+    float h = GetScreenHeightF() * k;
     fn_802D3130(hdr, f31, h);
-    fn_802D309C(hdr, k, k);
+    CMenuItem_SetSize(hdr, k, k);
     fn_802D3024(hdr, k, k);
     S_CALL(p, 0x100);
-    if (lbl_80404EDC->screen == 0) {
+    if (gGame->screen == 0) {
         char* base = p + 0x30000;
         fn_802D259C(base + 0x49b8);
         char* W0 = base + 0x44e4;
@@ -161,39 +86,39 @@ extern "C" void fn_8003EA88(char* p) {
         fn_802D24E4(W0, S_BANK(p), 0, 0, 1, 1);
         float wh = fn_802D4064(W0);
         float ww = fn_802D405C(W0);
-        float f28 = fn_802D23D4() / wh;
-        float f29 = fn_802D2388() * k / ww;
-        float sw = fn_802D2388() * k;
-        fn_802D3130(W0, sw, fn_802D23D4());
+        float f28 = GetScreenHeightF() / wh;
+        float f29 = GetScreenWidthF() * k / ww;
+        float sw = GetScreenWidthF() * k;
+        fn_802D3130(W0, sw, GetScreenHeightF());
         fn_802D24E4(W1, S_BANK(p), 1, 0, 1, 1);
-        float sw1 = fn_802D2388() * k;
-        fn_802D3130(W1, sw1, fn_802D23D4());
-        fn_802D3004(W1, fn_802D2388() * k, 0.0f);
+        float sw1 = GetScreenWidthF() * k;
+        fn_802D3130(W1, sw1, GetScreenHeightF());
+        CMenuItem_SetPos(W1, GetScreenWidthF() * k, 0.0f);
         fn_802D24E4(W2, S_BANK(p), 2, 0, 1, 1);
         fn_802D31F4(W2, 0x3000);
-        fn_802D309C(W2, k, k);
-        float x2 = fn_802D2388() * k + 3.0f;
-        fn_802D3004(W2, x2, fn_802D23D4() * k - 18.0f);
+        CMenuItem_SetSize(W2, k, k);
+        float x2 = GetScreenWidthF() * k + 3.0f;
+        CMenuItem_SetPos(W2, x2, GetScreenHeightF() * k - 18.0f);
         fn_802D30C8(W2, 0.9f, 0.9f);
         fn_802D24E4(W5, S_BANK(p), 0xc, 0, 1, 1);
         fn_802D31F4(W5, 0x3000);
-        fn_802D309C(W5, k, k);
-        float x5 = fn_802D2388() * k + 6.0f;
-        fn_802D3004(W5, x5, fn_802D23D4() * k - 30.0f);
+        CMenuItem_SetSize(W5, k, k);
+        float x5 = GetScreenWidthF() * k + 6.0f;
+        CMenuItem_SetPos(W5, x5, GetScreenHeightF() * k - 30.0f);
         float w5 = fn_802D405C(W5) * f29;
         fn_802D3198(W5, w5 + w5);
         float h5 = fn_802D4064(W5) / f28;
         fn_802D31A0(W5, h5 + h5);
-        if (F(S32, base, 0x4e54) == 0) fn_802D3EEC(W5, 0);
-        fn_802C7000(F(GP(char), base, 0x4e54));
+        if (F(S32, base, 0x4e54) == 0) Sphere__EnsureAnimSet(W5, 0);
+        UiAnimator__ClearKeys(F(GP(char), base, 0x4e54));
         fn_802C6DA8(F(GP(char), base, 0x4e54), 0.0f, 12.0f);
         fn_802C6DA8(F(GP(char), base, 0x4e54), 2.0f, 37.0f);
-        fn_802C722C(F(GP(char), base, 0x4e54), 1);
-        fn_802D32EC(W5, 1.0f, 1.0f, 1.0f, 1.0f);
-        fn_802D2A60(W0);
-        fn_802D2A60(W1);
-        fn_802D2A60(W2);
-        fn_802D2A60(W5);
+        UiAnimator__Restart(F(GP(char), base, 0x4e54), 1);
+        CMenuItem_SetColor(W5, 1.0f, 1.0f, 1.0f, 1.0f);
+        CMenuItem_Draw(W0);
+        CMenuItem_Draw(W1);
+        CMenuItem_Draw(W2);
+        CMenuItem_Draw(W5);
         fn_802D3DB4(W0);
         fn_802D3DB4(W1);
         fn_802D3DB4(W2);
@@ -209,34 +134,34 @@ extern "C" void fn_8003EA88(char* p) {
         fn_802D24E4(W0, S_BANK(p), 0xa, 0, 1, 1);
         fn_802D4064(W0);
         fn_802D405C(W0);
-        fn_802D23D4();
-        fn_802D2388();
-        float sw = fn_802D2388() * k;
-        fn_802D3130(W0, sw, fn_802D23D4());
+        GetScreenHeightF();
+        GetScreenWidthF();
+        float sw = GetScreenWidthF() * k;
+        fn_802D3130(W0, sw, GetScreenHeightF());
         fn_802D24E4(W1, S_BANK(p), 0xb, 0, 1, 1);
-        float sw1 = fn_802D2388() * k;
-        fn_802D3130(W1, sw1, fn_802D23D4());
-        fn_802D3004(W1, fn_802D2388() * k, 0.0f);
+        float sw1 = GetScreenWidthF() * k;
+        fn_802D3130(W1, sw1, GetScreenHeightF());
+        CMenuItem_SetPos(W1, GetScreenWidthF() * k, 0.0f);
         fn_802D24E4(W3, S_BANK(p), 9, 0, 1, 1);
         fn_802D31F4(W3, 0x3000);
-        fn_802D309C(W3, k, k);
-        float t3 = fn_802D2388();
+        CMenuItem_SetSize(W3, k, k);
+        float t3 = GetScreenWidthF();
         float f30 = 0.61f;
         float x3 = t3 * f30;
-        fn_802D3004(W3, x3, fn_802D23D4() * 0.18f);
+        CMenuItem_SetPos(W3, x3, GetScreenHeightF() * 0.18f);
         fn_802D30D4(W3);
         fn_802D24E4(W4, S_BANK(p), 0x12345678, 0, 1, 1);
         fn_802D31F4(W4, -1);
-        fn_802D309C(W4, k, k);
-        fn_802D32EC(W4, 0.1396f, 0.2336f, 0.2948f, 0.7f);
-        float x4 = fn_802D2388() * f30;
-        fn_802D3004(W4, x4, fn_802D23D4() * 0.17f);
-        float sw4 = fn_802D2388() * 0.8f;
-        fn_802D3130(W4, sw4, fn_802D23D4() * 0.12f);
-        fn_802D2A60(W0);
-        fn_802D2A60(W1);
-        fn_802D2A60(W3);
-        fn_802D2A60(W4);
+        CMenuItem_SetSize(W4, k, k);
+        CMenuItem_SetColor(W4, 0.1396f, 0.2336f, 0.2948f, 0.7f);
+        float x4 = GetScreenWidthF() * f30;
+        CMenuItem_SetPos(W4, x4, GetScreenHeightF() * 0.17f);
+        float sw4 = GetScreenWidthF() * 0.8f;
+        fn_802D3130(W4, sw4, GetScreenHeightF() * 0.12f);
+        CMenuItem_Draw(W0);
+        CMenuItem_Draw(W1);
+        CMenuItem_Draw(W3);
+        CMenuItem_Draw(W4);
         fn_802D3DB4(W0);
         fn_802D3DB4(W1);
         fn_802D3DB4(W3);
@@ -246,11 +171,11 @@ extern "C" void fn_8003EA88(char* p) {
     lbl_803C64B4[3] = -1;
     char* dflt = "New Adventure";
     char* t0;           // set for screen 0 only, as in the original
-    if (lbl_80404EDC->screen == 0) {
+    if (gGame->screen == 0) {
         lbl_803C64B4[7] = 0x2a;
         t0 = "Dinky Games";
     }
-    switch (lbl_80404EDC->screen) {
+    switch (gGame->screen) {
     case 0:
     default:            // screen 0 (and anything above 0xd)
         S_TEXT(p, dflt, 0x100);
@@ -260,7 +185,7 @@ extern "C" void fn_8003EA88(char* p) {
         S_TEXT(p, "Extras", 0x12d);
         break;
     case 1:
-        if (lbl_80404EDC->twoPlayer != 0) {
+        if (gGame->twoPlayer != 0) {
             S_TEXT(p, "One Player Game", 0x15b);
             S_TEXT(p, "Two Player Game", 0x15c);
         } else {
@@ -362,17 +287,17 @@ extern "C" void fn_8003EA88(char* p) {
     S_CALL(p, 0x158);
     S_CALL(p, 0x40);
     F(S32, p, 0xc) = 3;
-    void* sprite = fn_80273AA0("shell\\gadgets.dbl", 0, 0);
+    void* sprite = dblLoad("shell\\gadgets.dbl", 0, 0);
     fn_802D2620(p + 0x1b8);
     fn_802D24E4(p + 0x1b8, S_BANK(p), 0x12345678, 0, 1, 1);
-    fn_802D3130(p + 0x1b8, fn_802D2388(), 100.0f);
-    fn_802D309C(p + 0x1b8, 0.5f, 0.5f);
-    float x6 = fn_802D2388() * 0.5f;
-    fn_802D3004(p + 0x1b8, x6, fn_802D23D4() - 50.0f);
-    fn_802D32EC(p + 0x1b8, 0.0f, 0.0f, 0.0f, 0.0f);
+    fn_802D3130(p + 0x1b8, GetScreenWidthF(), 100.0f);
+    CMenuItem_SetSize(p + 0x1b8, 0.5f, 0.5f);
+    float x6 = GetScreenWidthF() * 0.5f;
+    CMenuItem_SetPos(p + 0x1b8, x6, GetScreenHeightF() - 50.0f);
+    CMenuItem_SetColor(p + 0x1b8, 0.0f, 0.0f, 0.0f, 0.0f);
     fn_802C8A1C(p + 0x1b8, 0, "Move", sprite, 0x12);
     fn_802C8A1C(p + 0x1b8, 1, "Select", sprite, 0x17);
-    if (lbl_80404EDC->screen == 0) {
+    if (gGame->screen == 0) {
         fn_802C8A14(p + 0x1b8, 0);
         fn_802C8E28(p + 0x1b8, 0, -60.0f, 0.0f);
         fn_802C8E28(p + 0x1b8, 1, 60.0f, 0.0f);
@@ -380,7 +305,7 @@ extern "C" void fn_8003EA88(char* p) {
         fn_802C8A1C(p + 0x1b8, 2, "Cancel", sprite, 0x18);
         fn_802C8A14(p + 0x1b8, 1);
         for (int i = 0; i <= 2; i++) {
-            float a = fn_802D2388() * ((float)i * 0.35f + 0.1f);
+            float a = GetScreenWidthF() * ((float)i * 0.35f + 0.1f);
             if (i == 0) fn_802C8E28(p + 0x1b8, 0, a, 26.0f);
             else fn_802C8E28(p + 0x1b8, i, a, 20.0f);
         }

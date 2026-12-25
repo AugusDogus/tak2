@@ -1,5 +1,5 @@
 extern "C" {
-int fn_801D5FBC(void*, int, int);
+int ts_PopActor(void*, int, int);
 int fn_80118F64(void);
 }
-extern "C" void fn_8001B0C0(void* a, int b) { fn_801D5FBC(a, b, 0); fn_80118F64(); }
+extern "C" void Avatar__ResetDoorTimer(void* a, int b) { ts_PopActor(a, b, 0); fn_80118F64(); }

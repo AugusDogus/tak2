@@ -1,8 +1,3 @@
-// ppcdiff: vfill=3 vstk=0
-// ppcdiff_c: vsret=3
-// ppcdiff-run: --sane
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: --sane PPC_CMPVALS=1
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"

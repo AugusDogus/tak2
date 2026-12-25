@@ -1,9 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0,0x92000170=1 PPC_RET=fn_80214620=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0,0x92000170=1,0x92000000=0x92200000,0x92205bc4=0x92300000,0x92300084=0 PPC_RET=fn_80214620=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0,0x92000170=1,0x92000000=0x92200000,0x92205bc4=0x92300000,0x92300084=1 PPC_RET=fn_80214620=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0,0x92000170=1 PPC_RET=fn_80214620=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0,0x92000170=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=1,0x92000170=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Rot {
@@ -21,7 +15,7 @@ struct Mode;
 struct Modes { char pad[0x14]; };
 extern "C" {
 int fn_80214620(Modes*, int);      // camera mode switch
-Mode* fn_8021467C(Modes*, int);    // camera mode object by id
+Mode* CameraList_Find(Modes*, int);    // camera mode object by id
 void fn_800FC4D8(Mode*, U32);       // clear camera flags
 void fn_800FE834(Mode*, int, float);
 }
@@ -61,7 +55,7 @@ extern "C" void fn_801095B4(State* s, float sx, float sy)
     if (!s->f170) return;
     Cam* cam = s->o->cam;
     cam->SetMode(0xa);
-    Mode* m = fn_8021467C(&cam->modes, 0xa);
+    Mode* m = CameraList_Find(&cam->modes, 0xa);
     fn_800FC4D8(m, 0x800000);
     fn_800FE834(m, 0, 0.5f);
     

@@ -8,7 +8,7 @@ typedef struct __va_list_tag {
 #define va_start(AP, LAST) (__builtin_next_arg(LAST), *(AP) = *(struct __va_list_tag*)__builtin_saveregs())
 extern "C" void fn_801C3458(void*, int, const char*, va_list);
 // Log message at level 1.
-extern "C" void fn_801C1AE4(void* log, const char* fmt, ...)
+extern "C" void CmdCon__PrintError(void* log, const char* fmt, ...)
 {
     va_list ap;
     va_start(ap, fmt);

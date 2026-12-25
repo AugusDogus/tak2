@@ -5,7 +5,7 @@ extern GP(Vec3f) lbl_803A81F4[];
 extern S32 lbl_803A81E4[];
 extern S32 lbl_803A81D4[];
 void fn_801BDA74(const Vec3f*, const Vec3f*, int);
-void fn_801BE0E0(const Vec3f*, const Vec3f*, int, float);
+void DebugDraw__Vector(const Vec3f*, const Vec3f*, int, float);
 }
 struct T24 { unsigned char b0, b1, b2; int Get() const { return b0 | (b1 << 8) | (b2 << 16); } };
 struct Tri {
@@ -32,6 +32,6 @@ extern "C" void fn_802367E4(O* o)
         fn_801BDA74(&t->P2(), &t->P0(), lbl_803A81E4[(fl >> 6) & 3]);
         Vec3f mid = (t->P0() + t->P1() + t->P2()) * (1.0f / 3.0f);
         Vec3f n = t->N();
-        fn_801BE0E0(&mid, &n, lbl_803A81D4[fl & 3], 0.75f);
+        DebugDraw__Vector(&mid, &n, lbl_803A81D4[fl & 3], 0.75f);
     }
 }

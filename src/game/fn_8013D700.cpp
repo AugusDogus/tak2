@@ -19,6 +19,3 @@ extern "C" int fn_8013D700(Watcher* p, Contact* q) {
     p->hit = 0;
     return 0;
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a2+0x14=3,a2+0x1c=5,0x9250000c=5
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a2+0x14=3,a2+0x1c=5,0x9250000c=6
-// ppcdiff-run: PPC_POKE=a2+0x14=2

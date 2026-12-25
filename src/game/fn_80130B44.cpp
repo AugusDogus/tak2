@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 extern "C" void fn_80086FA8(int, char*);
 extern "C" int fn_8011B9B8(char*, int, int, float);

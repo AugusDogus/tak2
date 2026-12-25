@@ -3,9 +3,9 @@
 extern "C" {
 extern F32 lbl_8037CDF0[];
 extern F32 lbl_8037CDF4[];
-void fn_8023AF58(void* o, float f);
+void CActor_MarkForDeath(void* o, float f);
 }
-// When the horizontal distance between the position (+0x34) and the target (+0x544) exceeds the limit, calls fn_8023AF58 with the constant.
+// When the horizontal distance between the position (+0x34) and the target (+0x544) exceeds the limit, calls CActor_MarkForDeath with the constant.
 extern "C" void fn_801F9CA8(char* o)
 {
     float k = lbl_8037CDF0[0];
@@ -16,6 +16,6 @@ extern "C" void fn_801F9CA8(char* o)
     b = PORT_F(Vec3f, o, 0x34);
     Vec3f t = b - a;
     c = t;
-    float l = fn_8018CF54(c.x * c.x + c.z * c.z);
-    if (l > lbl_8037CDF4[0]) fn_8023AF58(o, k);
+    float l = sqrtf(c.x * c.x + c.z * c.z);
+    if (l > lbl_8037CDF4[0]) CActor_MarkForDeath(o, k);
 }

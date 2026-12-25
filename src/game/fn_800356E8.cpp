@@ -6,8 +6,8 @@ extern F32 lbl_8034BAC0[];           // 1.0
 extern F32 lbl_8034BAC4[];           // 0.0
 int fn_80038374(char*, int, int, int); // read next token of the given kind
 void fn_8028E98C(F32*);
-void* fn_80293088(char*, Vec3f*, int, int, int, int, int, int, int);
-int fn_80293654(void*);
+void* ParticleEmitter_Create(char*, Vec3f*, int, int, int, int, int, int, int);
+int Emitter__Deactivate(void*);
 int fn_80038620(char*);
 int fn_80038530(char*);
 }
@@ -35,10 +35,10 @@ extern "C" int fn_800356E8(char* p) {
     m[14] = zero;
     m[15] = one;
     fn_8028E98C(m);
-    void* fx = fn_80293088(p + 0x1a8, &F(Vec3f, p, 0x68), 0, 0, 0, 0, 0, 0, -1);
+    void* fx = ParticleEmitter_Create(p + 0x1a8, &F(Vec3f, p, 0x68), 0, 0, 0, 0, 0, 0, -1);
     F(void*, p, 0x3c) = fx;
     if (!fx) return 0;
-    fn_80293654(fx);
+    Emitter__Deactivate(fx);
     if (!fn_80038620(p)) return 0;
     if (F(unsigned, F(char*, p, 0x8), 0x4c) & 0x8000000) F(unsigned, p, 0x130) |= 0x8000000;
     return fn_80038530(p);

@@ -18,10 +18,10 @@ struct Ov {
     VS7(f13)
     virtual void s111();
 };
-extern "C" int fn_80273AA0(int a, int b, int c);
+extern "C" int dblLoad(int a, int b, int c);
 extern "C" void fn_802CE504(Ov* o, int a)
 {
     o->s111();
-    int r = fn_80273AA0(a, 0, 0);
+    int r = dblLoad(a, 0, 0);
     *(S32*)((char*)o + 0x10000 - 0x5500) = r;
 }

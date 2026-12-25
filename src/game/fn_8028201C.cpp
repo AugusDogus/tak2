@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
@@ -8,7 +7,7 @@ int fn_80271F2C(int, int);
 extern S32 lbl_80406010;
 
 // Draws a scene node and its children, unless the node is hidden (bit 30) or culled.
-void fn_8028201C(void* node) {
+void SceneTree__Render(void* node) {
     int flags = PORT_F(S32, node, 0x14);
     if (((flags ^ 0x40000000) & 0x40000000) == 0) return;
     lbl_80406010 = 1;
@@ -24,6 +23,6 @@ void fn_8028201C(void* node) {
         break;
     }
     if (lbl_80406010 == 0) return;
-    for (void* c = PORT_F(GP(void), node, 4); c != 0; c = PORT_F(GP(void), c, 8)) fn_8028201C(c);
+    for (void* c = PORT_F(GP(void), node, 4); c != 0; c = PORT_F(GP(void), c, 8)) SceneTree__Render(c);
 }
 }

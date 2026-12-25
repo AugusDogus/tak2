@@ -27,34 +27,34 @@ struct Pads {
     virtual struct Ctl* Controller(unsigned int);   // vtable +0x60
 };
 extern "C" {
-extern GP(char) lbl_80404EDC;              // HUD
-extern GP(char) lbl_80404F64;              // game globals
-extern GP(Pads) lbl_804055C4;
-int fn_801AB198(Ctl*);
+extern GP(char) gGame;              // HUD
+extern GP(char) gWorld;              // game globals
+extern GP(Pads) gInput;
+int Controller__HasAnyInput(Ctl*);
 int fn_8006A5AC(void*);
 }
 
 // Pause check: give unassigned players a free controller that is pressing a button, then
 // report whether any player's pad wants the menu.
 extern "C" int fn_8004E740(void) {
-    if (F(int, F(char*, lbl_80404F64, 0x388c), 0x8ae00) != -1) return 0;
-    for (int i = 0; i < F(int, lbl_80404EDC, 0xf0) + 1; i++) {
-        if (!lbl_804055C4->Connected(i)) {
+    if (F(int, F(char*, gWorld, 0x388c), 0x8ae00) != -1) return 0;
+    for (int i = 0; i < F(int, gGame, 0xf0) + 1; i++) {
+        if (!gInput->Connected(i)) {
             int found = 0;
-            for (unsigned int j = 0; j < lbl_804055C4->Count(); j++) {
-                if (!lbl_804055C4->Busy(j)) {
-                    Ctl* c = lbl_804055C4->Controller(j);
-                    if (c->Pressed() && fn_801AB198(c)) {
-                        lbl_804055C4->Assign(i, j);
+            for (unsigned int j = 0; j < gInput->Count(); j++) {
+                if (!gInput->Busy(j)) {
+                    Ctl* c = gInput->Controller(j);
+                    if (c->Pressed() && Controller__HasAnyInput(c)) {
+                        gInput->Assign(i, j);
                         found = 1;
-                        fn_8006A5AC(lbl_80404F64);
+                        fn_8006A5AC(gWorld);
                         break;
                     }
                 }
             }
             if (!found) continue;
         }
-        Pad* p = lbl_804055C4->Get(i);
+        Pad* p = gInput->Get(i);
         if (p && p->Ready()) return 1;
     }
     return 0;

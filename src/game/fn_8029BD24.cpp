@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" { extern U32 lbl_803D6A9C[]; }
-extern "C" int fn_8029BD24(int v)
+extern "C" int SceneMgr__IsBucketEnabled(int v)
 {
     switch (lbl_803D6A9C[0]) {
     case 0:

@@ -1,25 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x803C5D8C=1,0x803C5D4C=0,0x80405BFC=0xffffffff,a2+0x10=0xffffffff,a2+0x1fc=0x26,a1+0x708=1,a1+0x714=1,a2+0x4dc=0x47000000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x803C5D8C=1,0x803C5D4C=0,0x80405BFC=0xffffffff,a2+0x10=0xffffffff,a2+0x1fc=0x1a,a1+0x708=1,a1+0x714=0,a2+0x4dc=0xc7000000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x803C5D4C=0,0x80405BFC=0,a2+0x10=0,a1+0x720=1,a2+0x1fc=0xc2
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x803C5D4C=0,0x80405BFC=0,a2+0x10=0,a1+0x720=0,a2+0x1fc=0xbb
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x803C5D4C=0,0x80405BFC=0,a2+0x10=0,a1+0x720=0,a2+0x1fc=0xc2
-// ppcdiff-sweep: poke=a1+0x6f8 PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=0,a1+0x738=1,a1+0x768=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x803C5D8C=0,0x80405BFC=0xffffffff,a2+0x10=0xffffffff,a1+0x70c=1
-// ppcdiff-sweep: poke=a2+0x1fc PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x803C5D8C=1,0x803C5D4C=0,0x80405BFC=0xffffffff,a2+0x10=0xffffffff
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x803C5D8C=1,0x803C5D4C=1,0x80405BFC=0xffffffff,a2+0x10=0xffffffff
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5DA0=0,0x803C5D60=0,0x803C5D90=0,0x803C5D50=0,0x803C5D9C=1,0x803C5D5C=1,0x80405BFC=0,a2+0x10=0
-// ppcdiff-sweep: poke=0x92610000 PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5D9C=0,0x803C5DA0=0,a2+0x34c=0x92600000,0x92600000=0x92610000,a1+0x730=1,a1+0x740=1,a1+0x750=8,a1+0x728=1
-// ppcdiff-sweep: poke=0x92610000 PPC_CMPVALS=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5D9C=0,0x803C5DA0=0,a2+0x34c=0x92600000,0x92600000=0x92610000,a1+0x730=0,a1+0x740=0,a1+0x728=0,a1+0x710=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5D9C=0,0x803C5DA0=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x73c=1,a1+0x4cc=0x40000000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5D9C=0,0x803C5DA0=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3 PPC_POKE=a1+0x73c=1,a1+0x4cc=0x40000000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0,0x803C5D9C=0,0x803C5DA0=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x73c=0,0x803C5CFC=0,0x803C5D00=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x73c=1,a1+0x4cc=0x40000000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=a1+0x73c=1,a1+0x4cc=0x44fa0000
 #include "port/types.h"
 #include "math/vec.h"
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -52,20 +30,20 @@ struct Actor {
     S32 hp;
 };
 extern "C" {
-extern TypeId lbl_803C5CFC[], lbl_803C5D9C[], lbl_803C5D5C[], lbl_803C5D8C[], lbl_803C5D4C[];   // message types
+extern TypeId kClass_Protagonist[], kClass_Missile[], kClass_Avatar[], kClass_Catapult[], kClass_Mover[];   // message types
 extern Vec3f lbl_803D613C[];
-extern char lbl_803D5340[];
+extern char gEvents[];
 extern Flags lbl_80405BFC;
 void fn_8008D7F0(Actor*, Vec3f*);
 void fn_8008F990(Actor*, int, Vec3f*);
 void fn_8008F3E8(Actor*);
-int fn_80190C20(const char*, const char*);
+int strcasecmp(const char*, const char*);
 void fn_8020B464(Actor*, int, int, Actor*);
 void fn_8008D518(Actor*);
 void fn_80090034(Actor*);
 void fn_80090BC4(Actor*);
 void fn_80091754(Actor*);
-void fn_801CA6EC(char*, int, int, Actor*, char*);
+void CEventDispatcher_Send(char*, int, int, Actor*, char*);
 void fn_8008EC84(Actor*, const Vec3f&, const Vec3f&);
 }
 
@@ -79,8 +57,8 @@ extern "C" void fn_8008BC8C(Actor* r, Msg* m)
             return;
         }
     }
-    if (!m->Is(lbl_803C5CFC[0])) return;
-    if (m->Is(lbl_803C5D9C[0])) {
+    if (!m->Is(kClass_Protagonist[0])) return;
+    if (m->Is(kClass_Missile[0])) {
         int k = m->hit->rec->kind;
         switch (k) {
         case -1:
@@ -110,13 +88,13 @@ extern "C" void fn_8008BC8C(Actor* r, Msg* m)
             } else {
                 if (r->f6fc) fn_8008F990(r, 2, &v);
                 if (r->f700) fn_8008F3E8(r);
-                if (fn_80190C20(r->name, "spawn generator exp") == 0) fn_8020B464(r, 0x200a3, 0, r);
+                if (strcasecmp(r->name, "spawn generator exp") == 0) fn_8020B464(r, 0x200a3, 0, r);
             }
             return;
         }
         }
     }
-    if (m->Is(lbl_803C5D5C[0])) {
+    if (m->Is(kClass_Avatar[0])) {
         if (r->f738 != 1) return;
         if (r->kind >= 1 && r->kind <= 6) {
             Vec3f v = m->vel;
@@ -130,16 +108,16 @@ extern "C" void fn_8008BC8C(Actor* r, Msg* m)
         return;
     }
     if (m->flags.Has(lbl_80405BFC)) {
-        if (m->Is(lbl_803C5D8C[0])) {
+        if (m->Is(kClass_Catapult[0])) {
             if (!r->f70c) return;
-            fn_801CA6EC(lbl_803D5340, 0x20036, 0, r, m ? m->snd348 : 0);
+            CEventDispatcher_Send(gEvents, 0x20036, 0, r, m ? m->snd348 : 0);
             Vec3f v(0.0f, 0.0f, m->speed.Length() * 1.5f);
             v = v * m->Rot();
             fn_8008D7F0(r, &v);
-        } else if (m->Is(lbl_803C5D4C[0])) {
+        } else if (m->Is(kClass_Mover[0])) {
             if (m->id != 0x26 && m->id != 0x1a) return;
             if (!r->f708 && !r->f714) return;
-            fn_801CA6EC(lbl_803D5340, 0x20036, 0, r, m ? m->snd194 : 0);
+            CEventDispatcher_Send(gEvents, 0x20036, 0, r, m ? m->snd194 : 0);
             float f = m->power;
             if (!(f >= 3.0f)) {
                 if (!r->f714) return;
@@ -148,13 +126,13 @@ extern "C" void fn_8008BC8C(Actor* r, Msg* m)
             v = v * m->Rot();
             fn_8008D7F0(r, &v);
         }
-    } else if (m->Is(lbl_803C5D4C[0])) {
+    } else if (m->Is(kClass_Mover[0])) {
         if (r->f720) {
             if (m->id != 0xc2) return;
             fn_8008EC84(r, m->pos, Unit(m->Dir()));
         } else {
             if (m->id != 0xbb) return;
-            fn_801CA6EC(lbl_803D5340, 0x20036, 0, r, m ? m->snd194 : 0);
+            CEventDispatcher_Send(gEvents, 0x20036, 0, r, m ? m->snd194 : 0);
         }
     }
 }

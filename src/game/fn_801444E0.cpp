@@ -1,8 +1,3 @@
-// ppcdiff-run: --sane PPC_RET=fn_802005CC=0
-// ppcdiff-run: --sane PPC_RET=fn_802005CC=3 PPC_ARGS=a2=0x92000000 PPC_POKE=0x92000414=4,a1+0xc0=2,0x92000418=0x92100000
-// ppcdiff-run: --sane PPC_RET=fn_802005CC=3 PPC_ARGS=a2=0x92000000 PPC_POKE=0x92000414=4,a1+0xc0=3,0x92000418=0x92100000
-// ppcdiff-run: --sane PPC_RET=fn_802005CC=3 PPC_ARGS=a2=0x92000000 PPC_POKE=0x92000414=4,a1+0xc0=0,0x92000418=0x92100000
-// ppcdiff-run: --sane PPC_RET=fn_802005CC=2 PPC_ARGS=a2=0x92000000 PPC_POKE=0x92000414=9,a1+0xc0=1,0x92000418=0x92100000
 #include "port/types.h"
 #include "math/vec.h"
 struct Owner { char p0[0x34]; Vec3f pos; Mtx33 rot; };

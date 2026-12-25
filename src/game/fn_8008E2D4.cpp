@@ -1,11 +1,9 @@
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
 #include "port/types.h"
 #include "math/vec.h"
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
 static inline void AddY(Vec3f& v, float y) { v.y += y; }
-// Tint/animation pair taken from a model (fn_802760C4).
+// Tint/animation pair taken from a model (Database__GetReferenceStorage).
 struct Desc { S32 a, b; };
 struct Debris;
 struct Camera;
@@ -28,24 +26,24 @@ struct Blast {
 };
 extern "C" {
 extern PropKind lbl_803A0280[7];
-extern GP(char) lbl_80405778;               // object manager
-extern GP(Camera) lbl_8040572C;          // camera manager
-extern char lbl_803D5340[];              // message hub
+extern GP(char) gActorMgr;               // object manager
+extern GP(Camera) gCameraMgr;          // camera manager
+extern char gEvents[];              // message hub
 void fn_8008F3E8(Prop*);
 void fn_800922E4(Prop*, float);
 Debris* fn_800A08A0(void*, Desc*, Vec3f*, Mtx33*, Vec3f*, Vec3f*, float, int, int, float);
 int fn_800A09C4(Debris*, char*);
-int fn_80190C20(const char*, const char*);      // strcmp
-int fn_80190D44(const char*, const char*);
+int strcasecmp(const char*, const char*);      // strcmp
+int strcmp(const char*, const char*);
 int fn_801C0A78(const char*, Vec3f*, int, int);        // sound by name at a position
-int fn_801C0BD0(const char*, Prop*, float, float, int);
-void fn_801CA6EC(char*, int, Prop*, Prop*, char*);     // post a message
+int Sfx_Play3D(const char*, Prop*, float, float, int);
+void CEventDispatcher_Send(char*, int, Prop*, Prop*, char*);     // post a message
 void fn_801CA8D4(char*, int, Blast*, Prop*);
 void fn_80215348(float, float, float, float, float, Camera*, Vec3f);   // camera shake
-void fn_8020B34C(Prop*);
+void CSimple_UpdateCollisionMask(Prop*);
 void fn_80253E94(char*, Debris*);
-void fn_802760C4(char*, Desc*);
-int fn_8028D774(const char*, Vec3f*, Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
+void Database__GetReferenceStorage(char*, Desc*);
+int ParticleEffect_Spawn(const char*, Vec3f*, Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
 }
 // Launches the pieces of a broken prop: each one is turned into the prop's frame and becomes a debris object thrown
 // out along its offset (x6, 1 up) plus `push`. Then the break effect and sound, an optional blast message and the
@@ -64,23 +62,23 @@ extern "C" void fn_8008E2D4(Prop* p, Vec3f* push)
         d.y += 1.0f;
         d += *push;
         PORT_TEMP0(Desc, desc);
-        fn_802760C4(n->model, &desc);
+        Database__GetReferenceStorage(n->model, &desc);
         void* mem = ::operator new(0x37c);
         PORT_TEMP(Vec3f, q)(p->pos + n->off);
         n->obj = fn_800A08A0(mem, &desc, &q, &p->rot, &d, &side, p->f794, p->f760, p->f764, 0.5f);
-        fn_80253E94(lbl_80405778, n->obj);
+        fn_80253E94(gActorMgr, n->obj);
         if (p->material[0]) fn_800A09C4(n->obj, p->material);
     }
     if (p->effect[0]) {
         PORT_TEMP0(Vec3f, up); Zero(up); SetY(up, 1.0f);
         at = p->pos;
         AddY(at, 1.0f);
-        fn_8028D774(p->effect, &at, &up, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        ParticleEffect_Spawn(p->effect, &at, &up, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
-    if (fn_80190D44(p->sound, "") == 0) {
+    if (strcmp(p->sound, "") == 0) {
         for (unsigned i = 0; i <= 6; i++) {
-            if (fn_80190C20(lbl_803A0280[i].name, p->kind) == 0) {
-                fn_801C0BD0(lbl_803A0280[i].sound, p, lbl_803A0280[i].volume, 0.0f, 0);
+            if (strcasecmp(lbl_803A0280[i].name, p->kind) == 0) {
+                Sfx_Play3D(lbl_803A0280[i].sound, p, lbl_803A0280[i].volume, 0.0f, 0);
                 break;
             }
         }
@@ -99,9 +97,9 @@ extern "C" void fn_8008E2D4(Prop* p, Vec3f* push)
         b.radius = p->blastRadius;
         b.power = p->blastPower;
         b.on = 1;
-        fn_801CA8D4(lbl_803D5340, 0xb0015, &b, p);
-        fn_80215348(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, lbl_8040572C, p->pos);
+        fn_801CA8D4(gEvents, 0xb0015, &b, p);
+        fn_80215348(0.5f, 0.25f, 20.0f, 5.0f, 15.0f, gCameraMgr, p->pos);
     }
-    fn_8020B34C(p);
-    fn_801CA6EC(lbl_803D5340, 0x2005c, p, p, p->snd194);
+    CSimple_UpdateCollisionMask(p);
+    CEventDispatcher_Send(gEvents, 0x2005c, p, p, p->snd194);
 }

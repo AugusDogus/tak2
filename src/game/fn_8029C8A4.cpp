@@ -38,7 +38,7 @@ int fn_802B85E0(void);
 void fn_802BDD70(Mesh*, int, S16, int, int, int, int, int);
 void fn_802C0C7C(VertBuf*);
 void fn_802C0E3C(VertBuf*);
-void fn_802B1920(int, int);
+void RenderState__Change(int, int);
 void fn_802BE39C(Mesh*, Mtx44*, Mtx44*, Mtx44*, int);
 }
 extern "C" int fn_8029C8A4(O* o)
@@ -63,11 +63,11 @@ U32 c = rgba.Word();    fn_802C0C7C(o->vb);
     fn_802C0E3C(o->vb);
     Mtx44 m;
     m.SetIdentity();
-    fn_802B1920(0x17, 0);
-    fn_802B1920(6, 0);
-    fn_802B1920(5, 0);
+    RenderState__Change(0x17, 0);
+    RenderState__Change(6, 0);
+    RenderState__Change(5, 0);
     fn_802BE39C(o->mesh, &m, &m, &m, 0);
-    fn_802B1920(6, 1);
-    fn_802B1920(0x17, 1);
-    fn_802B1920(5, 1);
+    RenderState__Change(6, 1);
+    RenderState__Change(0x17, 1);
+    RenderState__Change(5, 1);
 }

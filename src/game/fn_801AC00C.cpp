@@ -9,17 +9,17 @@ struct Platform {
     virtual int Start();                 // +0x28
 };
 extern "C" {
-extern GP(Platform) lbl_80404ED8;
+extern GP(Platform) gGameStatic;
 extern S32 lbl_804055B8;
 void fn_801B76F4(void);
-int fn_80190E70(const char*);            // strlen
-int fn_80190DEC(char*, const char*);    // strcpy
+int strlen(const char*);            // strlen
+int strcpy(char*, const char*);    // strcpy
 char* fn_801AE1A8(void*, char*);         // variable-manager link ctor
 void fn_801C1A40(char*, char*);
 int fn_801AC51C(char*);
 int fn_801C20F8(char*, char*);
 void fn_801B88BC(int); void fn_801B8898(int); void fn_801B888C(int); void fn_801B88A4(int); void fn_801B88B0(int);
-int fn_801B8628(void);
+int App__InitializeRuntime(void);
 int fn_801AC490(char*);
 void fn_80272494(int); void fn_802724A0(int); void fn_80272488(int); void fn_802724AC(int);
 void fn_802724B8(int); void fn_802724C4(int); void fn_802724D0(int); void fn_8027247C(int);
@@ -34,10 +34,10 @@ extern "C" int fn_801AC00C(char* g, const char* path)
 {
     fn_801B76F4();
     if (path && *path) {
-        F(char*, g, 0x388) = new char[fn_80190E70(path) + 1];
-        fn_80190DEC(F(char*, g, 0x388), path);
+        F(char*, g, 0x388) = new char[strlen(path) + 1];
+        strcpy(F(char*, g, 0x388), path);
     }
-    lbl_80404ED8->Configure(g + 0x38c);
+    gGameStatic->Configure(g + 0x38c);
     if (F(char*, g, 0x6f8)) {
         F(char*, g, 0x6fc) = fn_801AE1A8(operator new(8), F(char*, g, 0x6f8));
         fn_801C1A40(F(char*, g, 0x6f8), F(char*, g, 0x6fc));
@@ -49,7 +49,7 @@ extern "C" int fn_801AC00C(char* g, const char* path)
     fn_801B888C(F(int, g, 0x3b4));
     fn_801B88A4(F(int, g, 0x3b8));
     fn_801B88B0(F(int, g, 0x3bc));
-    if (!fn_801B8628()) return 0;
+    if (!App__InitializeRuntime()) return 0;
     if (!fn_801AC490(g)) return 0;
     fn_80272494(F(int, g, 0x3c0));
     fn_802724A0(F(int, g, 0x3c4));
@@ -68,7 +68,7 @@ extern "C" int fn_801AC00C(char* g, const char* path)
     fn_8027250C(F(int, g, 0x3f8));
     fn_80272518(F(int, g, 0x3fc));
     if (!fn_80272128()) return 0;
-    if (!lbl_80404ED8->Start()) return 0;
+    if (!gGameStatic->Start()) return 0;
     lbl_804055B8 = 0;
     fn_801B88C8();
     return 1;

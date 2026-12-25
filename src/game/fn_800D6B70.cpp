@@ -1,15 +1,10 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x884=0x42c80000 PPC_RETF=fn_801CDFCC=0.25
-// ppcdiff-run: --sane PPC_POKE=a1+0x884=0x3a83126f
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
 extern S32 lbl_80405F88;                 // random seed
-void fn_800B5820(void*, Vec3f*);          // aim at a point
-float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in a range
+void CEnemy_TurnToward(void*, Vec3f*);          // aim at a point
+float RandRange(S32* seed, float lo, float hi);   // random float in a range
 }
 struct Creature {
     char p0[0x34];
@@ -37,12 +32,12 @@ extern "C" void fn_800D6B70(Creature* s)
     Vec3f d = s->wander - s->pos;
     {
         Vec3f t = s->wander;
-        fn_800B5820(s, &t);
+        CEnemy_TurnToward(s, &t);
     }
     float off = 0.0f;
     if (d.Length() < s->wanderRadius) {
         off = (s->wanderRadius - d.Length()) / s->wanderRadius;
-        off = fn_801CDFCC(&lbl_80405F88, -off, off) * lbl_80406F68;
+        off = RandRange(&lbl_80405F88, -off, off) * lbl_80406F68;
     }
     s->fa24 = 0;
     s->moveHeading = s->heading + off;

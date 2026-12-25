@@ -1,6 +1,6 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" int fn_802D6590(char *s1, char *s2) {
+extern "C" int EzString__StrGreater(char *s1, char *s2) {
     int i = 0;
     while (s1[i] == s2[i]) {
         if (s1[i] == 0) {

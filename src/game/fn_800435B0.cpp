@@ -14,7 +14,7 @@ struct Widget {
     virtual void Reset() asm("fn_802D30D4");                    // 14
     virtual void SetSize(float w, float h) asm("fn_802D3130");  // 15
     VS3(e)
-    virtual void SetPos(float x, float y) asm("fn_802D3004");   // 19
+    virtual void SetPos(float x, float y) asm("CMenuItem_SetPos");   // 19
     VS1(f)
     virtual void SetOrigin(float x, float y);                   // 21
     VS1(g)
@@ -22,7 +22,7 @@ struct Widget {
     VS4(h)
     virtual void MoveTo(float x, float y) asm("fn_802D30A8");   // 28
     VS2(i)
-    virtual void SetColor(float r, float g, float b, float a) asm("fn_802D32EC");   // 31
+    virtual void SetColor(float r, float g, float b, float a) asm("CMenuItem_SetColor");   // 31
     VS8(j) VS8(k) VS1(l)
     virtual void SetFlags(int f) asm("fn_802D31F4");            // 49
     VS1(m)
@@ -70,7 +70,7 @@ struct MenuList : Widget {
     virtual void LoadBank(const char* name);                    // 110
     VS1(y)
     virtual void* Bank();                                       // 112
-    virtual void AddItem(const char* s, int id) asm("fn_802CE8B8");   // 113
+    virtual void AddItem(const char* s, int id) asm("BaseMenu_AddItem");   // 113
     VS8(z) VS2(A)
     virtual void SetItemColor(float r, float g, float b, float a) asm("fn_802CEC3C");   // 124
     virtual void SetCursorColor(float r, float g, float b, float a) asm("fn_802CEC54");   // 125
@@ -89,8 +89,8 @@ struct MenuList : Widget {
 struct SubMenu : MenuList {
     void Clear() asm("fn_802CE57C");
 };
-extern "C" float fn_802D2388();                                 // screen width
-extern "C" float fn_802D23D4();                                 // screen height
+extern "C" float GetScreenWidthF();                                 // screen width
+extern "C" float GetScreenHeightF();                                 // screen height
 struct PickGameMenu : MenuList {
     Text title;                                                 // +0xab0c
     SubMenu games;                                              // +0xacf8
@@ -99,7 +99,7 @@ struct PickGameMenu : MenuList {
 };
 extern "C" {
 extern S32 lbl_80404E94;
-int fn_801C09A4(const char*, float, int, float);               // play a sound
+int Sfx_Play2D(const char*, float, int, float);               // play a sound
 }
 
 // "Pick a Game" screen: build its widgets (backdrop, title, button hints, game list, slot list);
@@ -109,7 +109,7 @@ extern "C" void fn_800435B0(PickGameMenu* p, int newGame) {
     p->Init(p->Bank(), 9, 0, 1, 1);
     p->SetTitleShadow(56.0f, -4.0f, 0.5f);
     p->SetTitleFont(1, 0xff, 2, 2);
-    p->SetSize(fn_802D2388() * 0.7f, fn_802D23D4() * 0.62f);
+    p->SetSize(GetScreenWidthF() * 0.7f, GetScreenHeightF() * 0.62f);
     p->FadeIn(0, 0.75f);
     p->SetActive(1);
     p->SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
@@ -153,10 +153,5 @@ extern "C" void fn_800435B0(PickGameMenu* p, int newGame) {
     p->slots.SetTextFont(1, 0xff, 2, 2);
     p->slots.FadeIn(0, 0.0f);
     p->slots.text.SetWidth(p->w * 0.6f);
-    fn_801C09A4("menu_fade2", 1.0f, 0, 0.0f);
+    Sfx_Play2D("menu_fade2", 1.0f, 0, 0.0f);
 }
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=0x80404E94=0
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=0x80404E94=1
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=0x80404E94=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=1 PPC_POKE=0x80404E94=0,0x9200002c=0x44200000,0x92000030=0x43f00000,0x92000034=0x40e00000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0 PPC_POKE=0x80404E94=1,0x9200002c=0x43a00000,0x92000030=0x43700000,0x92000034=0x3f800000

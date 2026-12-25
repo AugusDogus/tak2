@@ -13,10 +13,10 @@ struct V {
     virtual void Find_pad9();
     virtual char* Find(void*);
 };
-extern "C" { extern GP(V) lbl_804055C4; int fn_8003CD38(void*); }
+extern "C" { extern GP(V) gInput; int fn_8003CD38(void*); }
 extern "C" int fn_8003CD40(void* a) {
     if (!fn_8003CD38(a)) return 0;
-    char* x = lbl_804055C4->Find(a);
+    char* x = gInput->Find(a);
     bool c = F(int, x, 0x20) == 0 && F(int, x, 0x24) == 1;
     int r = 0;
     if (c) r = 1;

@@ -5,14 +5,14 @@ extern "C" {
 extern MStack lbl_803DAF58[];
 extern S32 lbl_804058D8;                 // current stack
 extern S32 lbl_804060B8;
-void fn_8030E25C(Mtx44*, float, float, float, float, float, float);   // C_MTXOrtho(m, t, b, l, r, n, f)
-void fn_802B97D8(Mtx44*);                // multiply current matrix
+void C_MTXOrtho(Mtx44*, float, float, float, float, float, float);   // C_MTXOrtho(m, t, b, l, r, n, f)
+void MatrixStack__MultMatrix(Mtx44*);                // multiply current matrix
 }
 // Orthographic projection (left, right, bottom, top, near, far) onto the current matrix.
-extern "C" void fn_802B9D70(float l, float r, float b, float t, float n, float f)
+extern "C" void MatrixStack__Ortho(float l, float r, float b, float t, float n, float f)
 {
     Mtx44 m;
-    fn_8030E25C(&m, b, t, l, r, n, f);
+    C_MTXOrtho(&m, b, t, l, r, n, f);
     lbl_804060B8 = 1;
     *lbl_803DAF58[lbl_804058D8].aux = 1;
     Mtx44* p = &m;
@@ -49,5 +49,5 @@ extern "C" void fn_802B9D70(float l, float r, float b, float t, float n, float f
     p->m[3][1] = tr.m[3][1];
     p->m[3][2] = tr.m[3][2];
     p->m[3][3] = tr.m[3][3];
-    fn_802B97D8(p);
+    MatrixStack__MultMatrix(p);
 }

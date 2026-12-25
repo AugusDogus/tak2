@@ -5,7 +5,7 @@ extern "C" {
 extern G lbl_803D6EAC;
 void fn_80287D5C(void);
 }
-extern "C" void fn_80287BF8(void)
+extern "C" void WindMgr__Reset(void)
 {
     fn_80287D5C();
     N* p = lbl_803D6EAC.head;

@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
 #include "game/vtab.h"
 extern "C" void* __builtin_new(unsigned);
 struct P { char pad[0x60]; VS8(a) VS2(b) virtual int S10(char*); };
@@ -29,9 +28,9 @@ struct Self {
     int Count() { return (f80 != 0) + l.Num(); }
 };
 extern "C" {
-int fn_80190DEC(char*, char*);
-int fn_80190E70(char*);
-void fn_80260AC8(Self*, char*, char*);
+int strcpy(char*, char*);
+int strlen(char*);
+void StreamQueue__ExtractBaseName(Self*, char*, char*);
 }
 extern "C" int fn_80260930(Self* s, float a, char* name, int i0, float b, int i1, int i2, int i3, int id)
 {
@@ -42,10 +41,10 @@ extern "C" int fn_80260930(Self* s, float a, char* name, int i0, float b, int i1
         return 0;
     n->id = id;
     if (s->f4 == 0) {
-        fn_80190DEC(n->name, name);
+        strcpy(n->name, name);
     } else {
-        fn_80190DEC(n->name, s->name);
-        fn_80260AC8(s, name, n->name + fn_80190E70(n->name));
+        strcpy(n->name, s->name);
+        StreamQueue__ExtractBaseName(s, name, n->name + strlen(n->name));
     }
     n->i0 = i0;
     n->fb = b;

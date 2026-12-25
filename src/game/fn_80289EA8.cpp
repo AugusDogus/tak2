@@ -16,7 +16,7 @@ typedef struct {
 } WSt2;
 extern WSt2 lbl_803D6EAC;
 }
-extern "C" int fn_80289EA8(void *mgr, unsigned int mask) {
+extern "C" int WindMgr__CollectActive(void *mgr, unsigned int mask) {
     WNode *n;
     lbl_803D6EAC.cnt = 0;
     n = lbl_803D6EAC.head;

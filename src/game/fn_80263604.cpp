@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_SEEDSTUB=1
 struct Stream;
 struct Buffer {
     char file[0x2c];
@@ -17,22 +16,22 @@ extern "C" {
 extern char lbl_803826B8[];
 extern char lbl_80381FF0[];
 extern S32 lbl_804070D0;
-char* fn_80191044(char*, const char*, int);   // strncpy
+char* strncpy(char*, const char*, int);   // strncpy
 void* memset(void*, int, unsigned);
 void fn_80263E40(const char*, char*);
 int DVDConvertPathToEntrynum(char*);
-int fn_8019E38C(int, Buffer*);                // DVDFastOpen
-void* fn_801BA0CC(int, int);
-void* fn_80310480(int, void (*)(void), void*);
+int DVDFastOpen(int, Buffer*);                // DVDFastOpen
+void* MemAlloc(int, int);
+void* AXAcquireVoice(int, void (*)(void), void*);
 void fn_80263D68(void);
-void fn_8026390C(Buffer*, int);
+void AxStream__ReadChunk(Buffer*, int);
 float fn_80262494(void);
 int fn_8026B3FC(float f);
-void fn_80313C00(void*, int, int, int, int, int, int, int);
-void fn_80312BF8(void*, int);
-void fn_80312C44(void*, void*);
-int fn_80312AD8(void*, int);
-void fn_80312B9C(void*, int);
+void MIXInitChannel(void*, int, int, int, int, int, int, int);
+void AXSetVoiceType(void*, int);
+void AXSetVoiceAddr(void*, void*);
+int AXSetVoiceSrcType(void*, int);
+void AXSetVoiceState(void*, int);
 }
 struct StreamBase {
     char name[0x20];
@@ -42,7 +41,7 @@ struct StreamBase {
     StreamBase(const char* n)
     {
         vt = lbl_803826B8;
-        fn_80191044(name, n, 0x1f);
+        strncpy(name, n, 0x1f);
         name[0x1f] = 0;
         status = 0;
     }
@@ -68,12 +67,12 @@ struct Stream : StreamBase {
         buf[i].f80 = 0;
         buf[i].f84 = 0;
         buf[i].data = 0;
-        if (!fn_8019E38C(e, b)) return 0;
+        if (!DVDFastOpen(e, b)) return 0;
         buf[i].open = 1;
         b->self = b;
         buf[i].aram = addr;
         buf[i].stream = this;
-        buf[i].data = fn_801BA0CC(0x4000, 0x20);
+        buf[i].data = MemAlloc(0x4000, 0x20);
         if (!buf[i].data) return 0;
         return 1;
     }
@@ -89,12 +88,12 @@ struct Stream : StreamBase {
         if (entry == -1) return;
         if (!Open(0)) return;
         if (!Open(1)) return;
-        voice = fn_80310480(0x1f, fn_80263D68, this);
+        voice = AXAcquireVoice(0x1f, fn_80263D68, this);
         if (!voice) return;
         pos = 0;
         end = buf[0].length;
-        fn_8026390C(&buf[0], 0x60);
-        fn_80313C00(voice, 0, lbl_804070D0 * fn_8026B3FC(fn_80262494()) / -10000, -0x388, -0x388, 0x40, 0x7f, 0);
+        AxStream__ReadChunk(&buf[0], 0x60);
+        MIXInitChannel(voice, 0, lbl_804070D0 * fn_8026B3FC(fn_80262494()) / -10000, -0x388, -0x388, 0x40, 0x7f, 0);
         VoiceAddr a;
         a.loop = 1;
         a.format = 0;
@@ -104,10 +103,10 @@ struct Stream : StreamBase {
         a.endLo = 0xffff;
         a.curHi = 0x1e0;
         a.curLo = 2;
-        fn_80312BF8(voice, 1);
-        fn_80312C44(voice, &a);
-        fn_80312AD8(voice, 1);
-        fn_80312B9C(voice, 0);
+        AXSetVoiceType(voice, 1);
+        AXSetVoiceAddr(voice, &a);
+        AXSetVoiceSrcType(voice, 1);
+        AXSetVoiceState(voice, 0);
         f1b0 = 0;
         f1b4 = -1;
         status = 1;

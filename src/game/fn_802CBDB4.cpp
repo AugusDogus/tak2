@@ -77,9 +77,9 @@ struct V {
     virtual void v73();
     virtual void v74(int, int);
 };
-extern "C" V* fn_802C9634(void* a, void* b);
-extern "C" V* fn_802CBDB4(void* a, void* b, int c) {
-    V* o = fn_802C9634(a, b);
+extern "C" V* BaseMenu__AddItem(void* a, void* b);
+extern "C" V* DebugMenu__AddBoolItem(void* a, void* b, int c) {
+    V* o = BaseMenu__AddItem(a, b);
     if (o) o->v74(1, c);
     return o;
 }

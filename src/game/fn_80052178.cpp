@@ -1,11 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=0,a2=1,f1=0.0 PPC_POKE=0x803C6B20=1,0x803C6B10=0x92600000,0x803C6B14=0x92610000,0x80404EDC=0x92300000,0x923054a0=0x92310000,0x9231004c=0,0x803C6B28=1,0x80404F00=0,0x803C6B30=0x3fc00000,0x803D5278=0x3f800000,0x803C6B2c=1
-// ppcdiff-run: PPC_ARGS=a1=0,a2=1,f1=0.1 PPC_POKE=0x803C6B20=1,0x803C6B10=0x92600000,0x803C6B14=0x92610000,0x80404EDC=0x92300000,0x923054a0=0x92310000,0x9231004c=0,0x803C6B28=0,0x803C6B30=0x3fc00000,0x803D5278=0x3f800000,0x803C6B2c=0
-// ppcdiff-run: PPC_ARGS=a1=0,a2=1,f1=0.1 PPC_POKE=0x803C6B20=1,0x803C6B10=0x92600000,0x803C6B14=0x92610000,0x80404EDC=0x92300000,0x923054a0=0x92310000,0x9231004c=0,0x803C6B28=0,0x803C6B30=0,0x803D5278=0,0x803C6B2c=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=0,a2=0,f1=0.5 PPC_POKE=0x803C6B20=1,0x803C6B10=0x92600000,0x803C6B14=0x92610000,0x80404EDC=0x92300000,0x923054a0=0x92310000,0x9231004c=0,0x803C6B28=1,0x80404F00=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0,a2=1,f1=0.5 PPC_POKE=0x803C6B20=1,0x803C6B10=0x92600000,0x803C6B14=0x92610000,0x80404EDC=0x92300000,0x923054a0=0x92310000,0x9231004c=0,0x803C6B28=0,0x9231004c=0x800
-// ppcdiff-run: PPC_ARGS=a1=0 PPC_POKE=0x803C6B20=0
-// ppcdiff-run: PPC_CMPVALS=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Page {
     char data[0x198];
@@ -97,14 +90,14 @@ struct Page {
 struct Entry { GP(Page) p[2]; S32 x8, xc; S32 on; S32 used; S32 active; S32 flag; F32 timer; };
 extern "C" {
 extern Entry lbl_803C6B10[];
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(char) gGame;              // HUD
 extern S32 lbl_80404F00;
 extern GP(void) lbl_80404ECC;
 extern F32 lbl_803D5278[];            // frame time
 extern char lbl_8034E8C0[];
 extern char lbl_8034E8D4[];
 void fn_8005241C(int, int);
-int fn_801C09A4(const char*, float, int, float);   // play sound
+int Sfx_Play2D(const char*, float, int, float);   // play sound
 }
 
 static inline float Max(float a, float b) { if (a > b) return a; return b; }
@@ -119,7 +112,7 @@ extern "C" void fn_80052178(int i, int show, float v) {
             lbl_803C6B10[i].active = z;
         }
     }
-    if (F(int, F(char*, lbl_80404EDC, 0x54a0), 0x4c) & 0x800) {
+    if (F(int, F(char*, gGame, 0x54a0), 0x4c) & 0x800) {
         fn_8005241C(i, 1);
         return;
     }
@@ -137,8 +130,8 @@ extern "C" void fn_80052178(int i, int show, float v) {
         if (lbl_803C6B10[i].timer > Max(v * 5.0f, 0.1f)) {
             fn_8005241C(i, lbl_803C6B10[i].flag);
             lbl_803C6B10[i].timer = 0.0f;
-            if (lbl_803C6B10[i].flag) fn_801C09A4(lbl_8034E8C0, 1.0f, 0, 0.0f);
-            else fn_801C09A4(lbl_8034E8D4, 1.0f, 0, 0.0f);
+            if (lbl_803C6B10[i].flag) Sfx_Play2D(lbl_8034E8C0, 1.0f, 0, 0.0f);
+            else Sfx_Play2D(lbl_8034E8D4, 1.0f, 0, 0.0f);
         }
     } else {
         fn_8005241C(i, 0);

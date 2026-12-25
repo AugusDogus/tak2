@@ -8,7 +8,7 @@ typedef struct {
 } InstanceFlags;
 }
 // Sets or clears the flag bits (byte +1: 0x12, halfword +2: 0x1400).
-extern "C" void fn_8027734C(InstanceFlags *instance, int enabled) {
+extern "C" void Instance__SetHolographic(InstanceFlags *instance, int enabled) {
     if (enabled) {
         instance->flags |= 0x12;
         instance->flags2 |= 0x1400;

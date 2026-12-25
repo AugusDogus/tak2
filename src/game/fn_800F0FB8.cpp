@@ -1,10 +1,8 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: PPC_FEWVALS=3
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-int fn_8029F1D4(int);                                                         // select the quad texture set
+int EffectHandle__SelectTextureSet(int);                                                         // select the quad texture set
 S32 fn_800F0F1C(int);                                                          // texture of marker i
 void fn_800F0B7C(char* h, char* e, Vec3f* verts, Vec2f* uvs);                  // out a3=12 a4=8   (frame quad)
 void fn_800F0C84(char* h, char* e, Vec3f* verts, Vec2f* uvs);                  // out a3=12 a4=8   (bar quad)
@@ -18,7 +16,7 @@ extern const float lbl_8035E324[];                                             /
 // (+4, +8) from the quad shapes computed by the three helpers; the frame starts invisible, the others half transparent.
 extern "C" void fn_800F0FB8(char* h)
 {
-    fn_8029F1D4(F(S32, h, 0));
+    EffectHandle__SelectTextureSet(F(S32, h, 0));
     F(F32, h, 4) = lbl_8035E320[0];
     F(F32, h, 8) = lbl_8035E324[0];
     S32 tex = fn_800F0F1C(0);

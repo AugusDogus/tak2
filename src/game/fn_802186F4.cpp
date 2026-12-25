@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
 #include "math/vec.h"
 struct Actor { char p0[0x34]; Vec3f pos; F32 rot[9]; Vec3f vel; };
 struct ChaseCamera {

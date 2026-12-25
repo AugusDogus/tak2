@@ -1,12 +1,12 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-void fn_801BF8F8(char*);
+void File__Flush(char*);
 int fn_801B9010(void*, int);            // file seek
 }
 // Stream seek (0: from the current position, 1: from the end, otherwise absolute).
-extern "C" int fn_801BF954(char* s, int off, int whence)
+extern "C" int File__Seek(char* s, int off, int whence)
 {
-    fn_801BF8F8(s);
+    File__Flush(s);
     switch (whence) {
     case 0: {
         int p = F(int, s, 0x10) + off;

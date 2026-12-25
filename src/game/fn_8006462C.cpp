@@ -4,7 +4,7 @@ struct UV { F32 u, v; UV() {} };
 struct Quad { F32 x, y, w, h, lo, hi, sx, sy; S32 flip; F32 t; };
 struct Meter { S32 scene; Quad q; F32 target; S32 layer[3]; };
 extern "C" {
-int fn_8029F1D4(int);
+int EffectHandle__SelectTextureSet(int);
 void fn_80064218(Meter*, Quad*, Vec3f*, UV*);
 int fn_8029F578(int, int, int, int, Vec3f*, UV*, int);
 int fn_8029F8BC(int, int);
@@ -13,7 +13,7 @@ int fn_8029F8BC(int, int);
 // and show the meter while the target is above 0 (owns its literals).
 extern "C" void fn_8006462C(Meter* m)
 {
-    fn_8029F1D4(m->scene);
+    EffectHandle__SelectTextureSet(m->scene);
     float d = m->target - m->q.t;
     float ad = __builtin_fabsf(d);
     if (ad < 1e-07f) return;

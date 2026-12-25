@@ -3,12 +3,12 @@ extern "C" {
 void* memset(void*, int, unsigned int);
 void* memcpy(void*, const void*, ...);
 void* memmove(void*, const void*, unsigned int);
-int sprintf(char*, const char*, ...) asm("fn_8018E650");
-int fn_80190E70(char*);
+int sprintf(char*, const char*, ...) asm("sprintf");
+int strlen(char*);
 }
 struct Rec {
     char pad[0x60]; F32 f60; char pad2[0xc]; U32 fl; char name[0x40];
-    void SetName(char* s) { memset(name, 0, 0x40); memcpy(name, s, fn_80190E70(s)); }
+    void SetName(char* s) { memset(name, 0, 0x40); memcpy(name, s, strlen(s)); }
 };
 struct PList {
     GP(GP(Rec)) data;

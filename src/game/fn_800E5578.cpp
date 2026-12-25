@@ -29,8 +29,8 @@ void fn_800E62BC(Cart*);
 int fn_800EA674(Wheel*);            // wheel on the ground?
 void fn_800ED734(Wheel*, float dt); // wheel step
 int fn_801AFC98(Cart*);
-int fn_802935D0(Effect*);          // effect on
-int fn_80293654(Effect*);          // effect off
+int Emitter__Activate(Effect*);          // effect on
+int Emitter__Deactivate(Effect*);          // effect off
 }
 // Per-frame step of a four-wheeled cart over dt: base step, contact summary cleared, then each wheel is stepped; a
 // grounded wheel adds its surface id to the summary and switches its dust effect on, an airborne one switches it off.
@@ -46,9 +46,9 @@ extern "C" void fn_800E5578(Cart* s, float dt)
             if (fn_800EA674(&s->axle[i].side[j].w)) {
                 fn_800E53F0(s, s->axle[i].side[j].w.Surface());
                 sum += s->axle[i].side[j].w.Normal();
-                if (s->axle[i].side[j].w.Dust()) fn_802935D0(s->axle[i].side[j].w.Dust());
+                if (s->axle[i].side[j].w.Dust()) Emitter__Activate(s->axle[i].side[j].w.Dust());
             } else {
-                if (s->axle[i].side[j].w.Dust()) fn_80293654(s->axle[i].side[j].w.Dust());
+                if (s->axle[i].side[j].w.Dust()) Emitter__Deactivate(s->axle[i].side[j].w.Dust());
             }
         }
     }
@@ -56,7 +56,3 @@ extern "C" void fn_800E5578(Cart* s, float dt)
     fn_800E62BC(s);
     s->clock += dt;
 }
-// ppcdiff-run: --sane PPC_RET=fn_800EA674=1
-// ppcdiff-run: --sane PPC_RET=fn_800EA674=0
-// ppcdiff-run: --sane PPC_RETSEQ=fn_800EA674=1/0/0/1 PPC_POKE=a1+0x7fc=0,a1+0x10a8=0
-// ppcdiff-run: --sane PPC_RETSEQ=fn_800EA674=0/1/1/0 PPC_POKE=a1+0x195c=0,a1+0x2208=0

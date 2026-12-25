@@ -4,14 +4,14 @@ extern "C" {
 extern char lbl_803825E0[];
 extern F32 lbl_80381D00[];
 extern F32 lbl_80381D04[];
-int fn_80191044(void*, const char*, int);
+int strncpy(void*, const char*, int);
 }
-extern "C" O* fn_80264784(O* o, const char* name, int a, int b)
+extern "C" O* SfxPlayer__ConstructBase(O* o, const char* name, int a, int b)
 {
     o->i20 = a;
     o->vt = lbl_803825E0;
     o->i24 = b;
-    fn_80191044(o, name, 0x1f);
+    strncpy(o, name, 0x1f);
     float x = lbl_80381D00[0];
     float y = lbl_80381D04[0];
     o->b1f = 0;

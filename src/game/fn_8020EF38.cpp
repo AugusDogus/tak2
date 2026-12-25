@@ -5,7 +5,7 @@ struct Vec3f {
     Vec3f Set(float ax, float ay, float az) { x = ax; y = ay; z = az; return *this; }   // by value, as Vec3f::operator*= in math/vec.h
 };
 // Transforms n points by the rotation and translation of the matrix.
-extern "C" void fn_8020EF38(F32* m, Vec3f* in, Vec3f* out, int n)
+extern "C" void Matrix__TransformPoints(F32* m, Vec3f* in, Vec3f* out, int n)
 {
     for (int i = 0; i < n; i++) {
         float x = in->x, y = in->y, z = in->z;

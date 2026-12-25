@@ -1,5 +1,5 @@
 // 3x4 transpose of a 4x4 matrix (row vectors to GX column form).
-extern "C" void fn_802BA698(const float (*s)[4], float (*d)[4])
+extern "C" void Matrix__ToGXMtx(const float (*s)[4], float (*d)[4])
 {
     d[0][0] = s[0][0];
     d[0][1] = s[1][0];

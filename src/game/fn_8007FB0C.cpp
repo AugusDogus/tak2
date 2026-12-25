@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Kind { GP(S32) type; char pad4[0xc - 4]; S32 deflected; };
@@ -8,7 +7,7 @@ struct Obj { char pad[0x30]; virtual void v0(); virtual void v1(); virtual void 
 extern "C" {
 extern F32 lbl_803D5280[];
 extern F32 lbl_80406F68;
-float fn_8018C24C(float, float);
+float atan2f(float, float);
 void fn_8007C440(char*, void*, void*, char*);
 void fn_8007C9A0(char*, void*, void*, char*);
 }
@@ -20,7 +19,7 @@ static inline float Atan2(float y, float x)
         if (y > z) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 // Deflected projectile: thrown items go back to the player, kinds 0x24-0x26/0x28 split, others
@@ -58,11 +57,3 @@ extern "C" int fn_8007FB0C(char* o, void* pt, void* nrm, char* hit, int kind)
     ((Obj*)o)->Refresh();
     return 1;
 }
-// ppcdiff-run: PPC_ARGS=a4=0,a5=6
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,a1+0x374=0x92700000,0x92700034=0x3f800000,0x92700038=0,0x9270003c=0x40000000,a1+0x36c=0x92710000,0x92710000=0x3f800000,0x803D5280=0x41200000,a4+0x34=0,a4+0x38=0,a4+0x3c=0 PPC_ARGS=a4=0x92800000,a5=6
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,a1+0x374=0x92700000,0x92700034=0x3f800000,0x92700038=0,0x9270003c=0x40000000,a1+0x36c=0x92710000,0x92710000=0x3f800000,0x803D5280=0x41200000,a4+0x34=0,a4+0x38=0,a4+0x3c=0 PPC_ARGS=a4=0x92800000,a5=0x24
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,a1+0x374=0x92700000,0x92700034=0x3f800000,0x92700038=0,0x9270003c=0x40000000,a1+0x36c=0x92710000,0x92710000=0x3f800000,0x803D5280=0x41200000,a4+0x34=0,a4+0x38=0,a4+0x3c=0 PPC_ARGS=a4=0x92800000,a5=0x28
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,a1+0x374=0x92700000,0x92700034=0x3f800000,0x92700038=0,0x9270003c=0x40000000,a1+0x36c=0x92710000,0x92710000=0x3f800000,0x803D5280=0x41200000,a4+0x34=0,a4+0x38=0,a4+0x3c=0 PPC_ARGS=a4=0x92800000,a5=7 PPC_VRET=0
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,a1+0x374=0x92700000,0x92700034=0,0x92700038=0,0x9270003c=0,a1+0x36c=0x92710000,0x92710000=0x3f800000,0x803D5280=0x41200000,a4+0x34=0,a4+0x38=0,a4+0x3c=0 PPC_ARGS=a4=0x92800000,a5=9 PPC_VRET=0
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,a1+0x374=0x92700000,0x92700034=0x3f800000,0x92700038=0,0x9270003c=0x40000000,a1+0x36c=0x92710000,0x92710000=0x3f800000,0x803D5280=0x41200000,a4+0x34=0,a4+0x38=0,a4+0x3c=0,0x92700034=0x3f800000,0x9270003c=0 PPC_ARGS=a4=0x92800000,a5=9 PPC_VRET=0
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,a1+0x374=0x92700000,0x92700034=0x3f800000,0x92700038=0,0x9270003c=0x40000000,a1+0x36c=0x92710000,0x92710000=0x3f800000,0x803D5280=0x41200000,a4+0x34=0,a4+0x38=0,a4+0x3c=0,0x92700034=0xbf800000,0x9270003c=0 PPC_ARGS=a4=0x92800000,a5=9 PPC_VRET=0

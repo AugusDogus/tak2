@@ -5,9 +5,9 @@ extern "C" {
 extern F32 lbl_80382D54[];
 extern F32 lbl_80382D58[];
 void fn_8026BB30(O*, int);
-float fn_8026BB38(O*, V3*, V3*);
-float fn_8018CF54(float);
-int fn_8026DF2C(O*, V3*);
+float Path__DistanceSquared(O*, V3*, V3*);
+float sqrtf(float);
+int SplinePath__FindNearestControlPoint(O*, V3*);
 }
 extern "C" int fn_8026DFC0(O* o, V3* q, int mode, float lim)
 {
@@ -27,7 +27,7 @@ extern "C" int fn_8026DFC0(O* o, V3* q, int mode, float lim)
             break;
         }
         fn_8026BB30(o, 1);
-        float d = fn_8018CF54(fn_8026BB38(o, &o->pts[i], q));
+        float d = sqrtf(Path__DistanceSquared(o, &o->pts[i], q));
         if (d < bd && dd < lim) {
             bd = d;
             best = i;
@@ -35,7 +35,7 @@ extern "C" int fn_8026DFC0(O* o, V3* q, int mode, float lim)
     }
     if (bd > lbl_80382D58[0]) {
         V3 c = *q;
-        best = fn_8026DF2C(o, &c);
+        best = SplinePath__FindNearestControlPoint(o, &c);
     }
     return best;
 }

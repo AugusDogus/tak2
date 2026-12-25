@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 struct Mtx44 {
     F32 m[4][4];

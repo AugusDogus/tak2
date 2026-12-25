@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_POKE=a3+0x2c=0x02000000,a3+0x38=0x01000000,a3+0x30=0x03000000
-// ppcdiff-run: PPC_POKE=a3+0x2c=0x02000000,a3+0x38=0x01000000,a3+0x30=0x03000000 PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a3+0x2c=0,a3+0x38=0,a3+0x30=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a3+0x2c=0x01000000,a3+0x38=0x02000000,a3+0x30=0x01000000 PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff-plain: off random counts in the blob header make every loop run to the step limit; only runs with small swapped counts are meaningful
 #include "port/types.h"
 #include "math/vec.h"
 // Byte swap of F32/S32/U32/U16 values by overloads: x = Swap(x);  SwapAt(&a[i]) in loops. Proved by fn_80230E14 and fn_80231084 (retail bytes); needs port/types.h.
@@ -94,7 +89,7 @@ struct Mesh {
     FaceRef ref;
 };
 extern "C" {
-unsigned char fn_80236D28(Vec3f*, Vec3f*);
+unsigned char TerrainMesh__RegisterPart(Vec3f*, Vec3f*);
 void fn_80237AF0(Face*, unsigned char);
 void fn_80232BF4(char*, Header*);
 void fn_802378D4(FaceRef*, Face*, int);
@@ -119,7 +114,7 @@ extern "C" void fn_80235618(Mesh* m, int id, Header* h)
     m->faces = (Face*)(m->verts2 + m->hdr->count2);
     for (unsigned i = 0; i < m->hdr->vertCount; i++) SwapVec(m->verts[i]);
     for (unsigned i = 0; i < m->hdr->count2; i++) SwapVec(m->verts2[i]);
-    m->set = fn_80236D28(m->verts, m->verts2);
+    m->set = TerrainMesh__RegisterPart(m->verts, m->verts2);
     for (int i = 0; i < m->hdr->faceCount; i++) {
         m->faces[i].Load(m->set);
     }

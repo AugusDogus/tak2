@@ -1,7 +1,7 @@
 #include "port/types.h"
-extern "C" int fn_8026A5CC(void*, int);   // release
+extern "C" int VoiceHandle__Destroy(void*, int);   // release
 extern "C" void fn_801C0ED8(GP(void)* ph)
 {
-    if (*ph) fn_8026A5CC(*ph, 3);
+    if (*ph) VoiceHandle__Destroy(*ph, 3);
     *ph = 0;
 }

@@ -1,7 +1,7 @@
 #include "port/types.h"
-extern "C" GP(char) lbl_80404F64;
-extern "C" GP(char) lbl_80404EDC;
-extern "C" char* fn_802AB73C(char*, int, S32*);
-extern "C" int fn_802AB650(char*, int);
-extern "C" void fn_80054EBC(char*, char*, char*, int, int);
-extern "C" void fn_80098C58(char* p, int i) { S32 o1, o2; char* a = fn_802AB73C(p, i, &o1); char* b = fn_802AB73C(p, i, &o2); int k = fn_802AB650(p, i); fn_80054EBC(lbl_80404EDC + 0x15c, a, b, PORT_F(S32, PORT_F(GP(char), lbl_80404F64, 0x3a0), 4), k); if (o1 && a) delete[] a; if (o2 && b) delete[] b; }
+extern "C" GP(char) gWorld;
+extern "C" GP(char) gGame;
+extern "C" char* ts_PopString(char*, int, S32*);
+extern "C" int ts_PopInt(char*, int);
+extern "C" void PersistentData__SetValue(char*, char*, char*, int, int);
+extern "C" void PersistentData__Set(char* p, int i) { S32 o1, o2; char* a = ts_PopString(p, i, &o1); char* b = ts_PopString(p, i, &o2); int k = ts_PopInt(p, i); PersistentData__SetValue(gGame + 0x15c, a, b, PORT_F(S32, PORT_F(GP(char), gWorld, 0x3a0), 4), k); if (o1 && a) delete[] a; if (o2 && b) delete[] b; }

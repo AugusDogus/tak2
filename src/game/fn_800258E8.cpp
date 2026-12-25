@@ -2,9 +2,9 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
 }
 struct Obj { char p0[0x34]; Vec3f pos; };
 struct RingEnt { GP(char) obj; char pad[0x14]; };
@@ -24,9 +24,9 @@ struct Group { S32 pad; Ring ring; };
 extern "C" Group* fn_800B6220(int);   // find group by id
 
 // Script (group, dx, dy, dz): move every group member by (dx, dy, dz).
-extern "C" void fn_800258E8(char* a, void* b) {
-    int id = fn_802AB650(a, b);
-    Vec3f d(fn_802AB6B8(a, b), fn_802AB6B8(a, b), fn_802AB6B8(a, b));
+extern "C" void EnemyGroup__TeleportOffset(char* a, void* b) {
+    int id = ts_PopInt(a, b);
+    Vec3f d(ts_PopFloat(a, b), ts_PopFloat(a, b), ts_PopFloat(a, b));
     Group* g = fn_800B6220(id);
     if (g) {
         int n = g->ring.Count();

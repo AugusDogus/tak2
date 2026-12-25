@@ -15,7 +15,7 @@ struct Ov {
     virtual void s52(int* p);
 };
 struct O : Ov { S32 v14; char a[0x74]; GP(S32) v8c; GP(S32) v90; S32 v94; };
-extern "C" S32* fn_802CA298(O* o)
+extern "C" S32* BaseMenu__GetFocus(O* o)
 {
     if (!o->v90) {
         S32* p = o->v8c;

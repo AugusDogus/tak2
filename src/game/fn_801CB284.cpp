@@ -1,7 +1,7 @@
 #include "port/types.h"
 struct PathStack { GP(char) cur; GP(char) prev; GP(char) prev2; };
 // Pop: free cur and shift the saved paths up. Returns 1.
-extern "C" int fn_801CB284(PathStack* s)
+extern "C" int LoadContext__PopPath(PathStack* s)
 {
     if (s->cur) delete[] s->cur;
     char* a = s->prev;

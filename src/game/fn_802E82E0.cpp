@@ -5,7 +5,7 @@ extern "C" {
 char* fn_802E84CC(float a, float b, float c, float d, float e);
 void fn_802E9798(float value);
 
-char* fn_802E82E0(float a, float b, float c, float d, float e, float f, float g) {
+char* Render__CreateProjectedObject(float a, float b, float c, float d, float e, float f, float g) {
     char* obj = fn_802E84CC(c, d, e, f, g);
     F32* slot = (F32*)(obj + 252);
     float k = 0.0f;

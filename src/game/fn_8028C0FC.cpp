@@ -3,16 +3,16 @@
 struct E { GP(E) next; S32 id; char s[1]; };
 struct T { GP(E) head; };
 extern "C" {
-int fn_80190E70(const char* s);
-E* fn_801BA0CC(int n, int a);
-int fn_80190DEC(void* d, const char* s);
+int strlen(const char* s);
+E* MemAlloc(int n, int a);
+int strcpy(void* d, const char* s);
 }
-extern "C" E* fn_8028C0FC(T* t, const char* s, int id)
+extern "C" E* EventNameRegistry__Insert(T* t, const char* s, int id)
 {
-    E* e = fn_801BA0CC(fn_80190E70(s) + 13, 8);
+    E* e = MemAlloc(strlen(s) + 13, 8);
     if (e) {
         e->id = id;
-        fn_80190DEC(e->s, s);
+        strcpy(e->s, s);
         e->next = t->head;
         t->head = e;
     }

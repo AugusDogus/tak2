@@ -1,10 +1,10 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
-int fn_802AB650(void*, void*);
-void fn_802AB564(void*, void*, int);
+extern GP(char) gWorld;
+extern GP(char) gGame;
+int ts_PopInt(void*, void*);
+void ts_PushInt(void*, void*, int);
 
 extern char lbl_80346BBC[], lbl_80346BD0[], lbl_80346C24[], lbl_80346C34[], lbl_80346C48[];
 void fn_8005CBE4(void);
@@ -16,11 +16,11 @@ struct Hud {
 };
 
 // Script: ask "Restart the Temple?" (Restart / Return to Challenge or Free Mode).
-extern "C" void fn_800204D4(void) {
-    char* g2 = lbl_80404EDC;
+extern "C" void DinkyTemple__PromptForReset(void) {
+    char* g2 = gGame;
     F(int, g2, 0xc0) = 0;
     if (F(int, F(char*, g2, 0xdc), 0x84))
-        F(Hud*, lbl_80404F64, 0x388c)->Ask(lbl_80346BBC, lbl_80346BD0, lbl_80346C24, lbl_80346C34, 0x181, 0x17d, fn_8005CBE4, 0, 0);
+        F(Hud*, gWorld, 0x388c)->Ask(lbl_80346BBC, lbl_80346BD0, lbl_80346C24, lbl_80346C34, 0x181, 0x17d, fn_8005CBE4, 0, 0);
     else
-        F(Hud*, lbl_80404F64, 0x388c)->Ask(lbl_80346BBC, lbl_80346BD0, lbl_80346C24, lbl_80346C48, 0x181, 0x17d, fn_8005CBE4, 0, 0);
+        F(Hud*, gWorld, 0x388c)->Ask(lbl_80346BBC, lbl_80346BD0, lbl_80346C24, lbl_80346C48, 0x181, 0x17d, fn_8005CBE4, 0, 0);
 }

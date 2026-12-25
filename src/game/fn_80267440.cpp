@@ -4,7 +4,7 @@ extern F32 lbl_80381E34[];
 float fn_80268734(void* p);
 int fn_8026864C(void* p);
 }
-extern "C" int fn_80267440(int a, char* p, char* q)
+extern "C" int VoiceReclaim__IsQuieter(int a, char* p, char* q)
 {
     float fp = fn_80268734(p);
     float fq = fn_80268734(q);

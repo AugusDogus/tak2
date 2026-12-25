@@ -1,35 +1,13 @@
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=0/1/0
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9,a1+0x114=0,a1+0x20c=9,0x92600080=0x92610000,0x926100fc=0x92620000,0x92620004=8 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1,fn_801D5A28=0x92600000 PPC_RETSEQ=fn_80190C20=1/0/1/1
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9,a1+0x114=0,a1+0x20c=9,0x92600080=0x92610000,0x926100fc=0 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1,fn_801D5A28=0x92600000 PPC_RETSEQ=fn_80190C20=1/1/0/1/1
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1,fn_801D5A28=0 PPC_RETSEQ=fn_80190C20=1/1/1/0/1/1
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/0
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9,a1+0x114=0,a1+0x20c=9,0x92600080=0x92610000,0x926100fc=0x92620000,0x92620004=8 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1,fn_8003A998=1,fn_80038374=1,fn_801D5A28=0x92600000 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9,a1+0x114=0,a1+0x20c=9,0x92600080=0x92610000,0x926100fc=0 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1,fn_8003A998=1,fn_80038374=1,fn_801D5A28=0x92600000 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1,fn_8003A998=1,fn_80038374=1,fn_801D5A28=0 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/0/1/1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1,fn_8003A998=1,fn_80038374=1,fn_80038530=0 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/0/1
-// ppcdiff-sweep: poke=a1+0x20c PPC_POKE=a1+0x114=0 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1,fn_8003A02C=1,fn_8003A0A0=1
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=0
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=1/0
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=1/1/0
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=1/1/1/0
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/0
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/0
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/0
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/0
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=9 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1 PPC_RETSEQ=fn_80038374=1/0
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern char lbl_803D5340[];             // message dispatcher
+extern char gEvents[];             // message dispatcher
 int fn_8003A998(char*);
 int fn_80038374(char*, int, int, int);  // read next token of the given kind
-int fn_80190C20(const char*, const char*);   // strcmp
+int strcasecmp(const char*, const char*);   // strcmp
 char* fn_801D5A28(const char*);         // find object by name
 void fn_8026F95C(void*, int, int);
-void fn_801CA6EC(void*, int, void*, void*, void*);   // broadcast message
-void fn_801CA81C(void*, int, void*, void*, void*);   // send message
+void CEventDispatcher_Send(void*, int, void*, void*, void*);   // broadcast message
+void CEventDispatcher_SendTo(void*, int, void*, void*, void*);   // send message
 void fn_80038370(char*);
 int fn_80038530(char*);
 }
@@ -44,28 +22,28 @@ extern "C" int fn_80037CC0(char* p, float t) {
             case 9: {
                 if (!fn_80038374(p, 0x2c, -1, -1)) return 0;
                 int msg;
-                if (!fn_80190C20(p + 0x1a8, "go")) msg = 0x2000c;
-                else if (!fn_80190C20(p + 0x1a8, "stop")) msg = 0x2000d;
-                else if (!fn_80190C20(p + 0x1a8, "explode")) msg = 0x2010c;
-                else if (!fn_80190C20(p + 0x1a8, "credits")) msg = 0x8010f;
-                else if (!fn_80190C20(p + 0x1a8, "levelgo")) msg = 0x80149;
-                else if (!fn_80190C20(p + 0x1a8, "levelstop")) msg = 0x8014a;
+                if (!strcasecmp(p + 0x1a8, "go")) msg = 0x2000c;
+                else if (!strcasecmp(p + 0x1a8, "stop")) msg = 0x2000d;
+                else if (!strcasecmp(p + 0x1a8, "explode")) msg = 0x2010c;
+                else if (!strcasecmp(p + 0x1a8, "credits")) msg = 0x8010f;
+                else if (!strcasecmp(p + 0x1a8, "levelgo")) msg = 0x80149;
+                else if (!strcasecmp(p + 0x1a8, "levelstop")) msg = 0x8014a;
                 else return 0;
                 if (!fn_80038374(p, 0xd, -1, -1)) return 0;
-                if (!fn_80190C20(p + 0x1a8, "all")) {
-                    fn_801CA6EC(lbl_803D5340, msg, 0, 0, 0);
+                if (!strcasecmp(p + 0x1a8, "all")) {
+                    CEventDispatcher_Send(gEvents, msg, 0, 0, 0);
                 } else if ((unsigned)(msg - 0x80149) <= 1) {
-                    fn_801CA6EC(lbl_803D5340, msg, 0, 0, 0);
-                } else if (!fn_80190C20(p + 0x1a8, "level")) {
+                    CEventDispatcher_Send(gEvents, msg, 0, 0, 0);
+                } else if (!strcasecmp(p + 0x1a8, "level")) {
                     msg &= 0xffff;
-                    fn_801CA6EC(lbl_803D5340, msg | 0x80000, 0, 0, 0);
+                    CEventDispatcher_Send(gEvents, msg | 0x80000, 0, 0, 0);
                 } else {
                     char* o = fn_801D5A28(p + 0x1a8);
                     if (!o) return 0;
                     char* m = F(char*, o, 0x80);
                     char* a = F(char*, m, 0xfc);
                     if (a && (F(unsigned char, a, 0x4) & 8)) fn_8026F95C(m, 0, -1);
-                    fn_801CA81C(lbl_803D5340, msg, 0, 0, o);
+                    CEventDispatcher_SendTo(gEvents, msg, 0, 0, o);
                 }
                 break;
             }

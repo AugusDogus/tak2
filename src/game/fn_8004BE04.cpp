@@ -170,11 +170,11 @@ struct Wd {
     virtual void Update();   // vtable +0x530
 };
 extern "C" {
-extern GP(char) lbl_80405788;
-int fn_8025BB40(void*, float);
-int fn_8025BBB4(void*, float);
+extern GP(char) gSound;
+int Audio__SetMasterSfxVolume(void*, float);
+int Audio__SetMasterMusicVolume(void*, float);
 void fn_8025BB94(void*);
-int fn_8025BC0C(void*);
+int Audio__SetMasterDialogVolume(void*);
 }
 
 // Options screen update: while active, push the two volume sliders (+0x1a1d8/+0x1a1dc) to the
@@ -183,9 +183,9 @@ extern "C" void fn_8004BE04(Wd* w) {
     if (!w->Active()) return;
     w->Update();
     if (!w->Active()) return;
-    fn_8025BB40(lbl_80405788, F(float, w, 0x1a1d8));
-    fn_8025BBB4(lbl_80405788, F(float, w, 0x1a1dc));
-    char* s = lbl_80405788;
+    Audio__SetMasterSfxVolume(gSound, F(float, w, 0x1a1d8));
+    Audio__SetMasterMusicVolume(gSound, F(float, w, 0x1a1dc));
+    char* s = gSound;
     fn_8025BB94(s);
-    fn_8025BC0C(s);
+    Audio__SetMasterDialogVolume(s);
 }

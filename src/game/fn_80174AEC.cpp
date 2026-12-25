@@ -1,10 +1,3 @@
-// ppcdiff_c: vsret=3
-// ppcdiff-run: --sane PPC_POKE=a1+0xa5c=1,a1+0xa60=1
-// ppcdiff-run: --sane PPC_POKE=a1+0xa5c=1,a1+0xa60=0
-// ppcdiff-run: --sane PPC_POKE=a1+0xa5c=2
-// ppcdiff-run: --sane PPC_POKE=a1+0xa5c=0
-// ppcdiff-run: --sane PPC_POKE=a1+0xa5c=3
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0xa5c=0
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"

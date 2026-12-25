@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 struct G { F32 x; F32 y; char a[0xc]; F32 sc; S32 w; S32 h; };
-extern "C" void fn_802C528C(G* g, float x, float y, S32* ox, S32* oy)
+extern "C" void SpatialGrid__GetClampedCell(G* g, float x, float y, S32* ox, S32* oy)
 {
     float u = (x - g->x) * g->sc;
     float v = (y - g->y);

@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
@@ -39,19 +35,19 @@ extern "C" {
 extern F32 lbl_803D5278[], lbl_803D527C[];    // frame time, time
 extern Vec3f lbl_803D613C;                  // zero vector
 extern S32 lbl_803D6A94[];
-extern const Flag lbl_80405BC4, lbl_80405BF0, lbl_80405BBC;
-extern World* lbl_804056B0;
-int fn_802A5A0C(Inst*, int, unsigned short);
+extern const Flag lbl_80405BC4, kLayer1FBFFFFF, kLayerNone;
+extern World* gWorldObj3818;
+int ts_Advance(Inst*, int, unsigned short);
 int fn_80250C20(Rope*);
-void fn_80259768(void*);
-float fn_8018D424(float);                     // sin
-float fn_8018D25C(float);                     // cos
+void DynamicBoneChain__ClearForces(void*);
+float sinf(float);                     // sin
+float cosf(float);                     // cos
 void fn_80200E94(Rope*);
 }
 inline void M33::SetRotY(float a)
 {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
+    float s = sinf(a);
+    float c = cosf(a);
     m[0] = c; m[1] = 0.0f; m[2] = -s;
     m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
     m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -66,13 +62,13 @@ inline Vec3f operator*(const Vec3f& v, const M33& M)
 inline void Sim::Stop()
 {
     for (int i = 0; i < count; i++) links[i].force.Set(0.0f, 0.0f, 0.0f);
-    if (solver) fn_80259768(solver);
+    if (solver) DynamicBoneChain__ClearForces(solver);
 }
 
 // Per-frame update of a swinging rope: mode 0 moving, 1 swinging, 2 settling, 3 at rest.
 extern "C" void fn_80200F6C(Rope* p)
 {
-    if (p->inst->effect) fn_802A5A0C(p->inst, 3, (int)(lbl_803D5278[0] * 300.0f + 0.5f));
+    if (p->inst->effect) ts_Advance(p->inst, 3, (int)(lbl_803D5278[0] * 300.0f + 0.5f));
     if (!fn_80250C20(p) || p->state == 1) {
         p->mode = 0;
     } else if (p->mode != 3 && p->mode != 1) {
@@ -99,7 +95,7 @@ extern "C" void fn_80200F6C(Rope* p)
         }
     }
     if (p->swings && p->mode == 3) {
-        if (lbl_804056B0->Zone(p->sim.nodes[0].pos) <= 2) p->mode = 1;
+        if (gWorldObj3818->Zone(p->sim.nodes[0].pos) <= 2) p->mode = 1;
     }
     if (p->mode == 1) {
         p->swingTime += lbl_803D5278[0];
@@ -134,8 +130,8 @@ extern "C" void fn_80200F6C(Rope* p)
             p->state = 3;
         }
     }
-    if (p->hidden || p->mode != 3 || lbl_804056B0->Zone(p->sim.nodes[0].pos) <= 2)
-        p->layer = lbl_80405BC4 | lbl_80405BF0;
+    if (p->hidden || p->mode != 3 || gWorldObj3818->Zone(p->sim.nodes[0].pos) <= 2)
+        p->layer = lbl_80405BC4 | kLayer1FBFFFFF;
     else
-        p->layer = lbl_80405BBC;
+        p->layer = kLayerNone;
 }

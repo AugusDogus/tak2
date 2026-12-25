@@ -109,12 +109,12 @@ struct Wd {
 extern "C" {
 extern const F32 lbl_8034D290[];
 int fn_802CE0CC(void*);
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 }
 
 // Back: fade out the page at +0x17400 if it is showing, then go back.
 extern "C" void fn_80044D88(Wd* w) {
     char* pg = (char*)w + 0x17400;
-    if (fn_802CE0CC(pg)) fn_802CDD90(pg, lbl_8034D290[0], 0);
+    if (fn_802CE0CC(pg)) BaseMenu_Transition(pg, lbl_8034D290[0], 0);
     w->Back();
 }

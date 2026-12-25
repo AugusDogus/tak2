@@ -1,7 +1,7 @@
-extern "C" { void* fn_80264414(void*, void*); void fn_802678D4(void*, void*); }
+extern "C" { void* Sfx3DPlayer__GetVoice(void*, void*); void Voice3D__SetFixedPosition(void*, void*); }
 extern "C" int fn_8026419C(void* a, void* b, void* c) {
-    void* x = fn_80264414(a, b);
+    void* x = Sfx3DPlayer__GetVoice(a, b);
     if (!x) return 0;
-    fn_802678D4(x, c);
+    Voice3D__SetFixedPosition(x, c);
     return 1;
 }

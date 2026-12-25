@@ -9,7 +9,7 @@ int fn_802503A4(char*, Pair*);
 int fn_80084664(char*);
 }
 struct Globals { char pad0[0x3dc]; GP(char) players[2]; U32 count; char* Get(unsigned i) { return i < count ? players[i] : 0; } };
-extern "C" Globals* lbl_80404F64;
+extern "C" Globals* gWorld;
 // Save/restore the base record: flags and the item kind (restoring re-fetches the item from the player's inventory).
 extern "C" int fn_800846A0(char* o, S32* buf, int save)
 {
@@ -20,7 +20,7 @@ extern "C" int fn_800846A0(char* o, S32* buf, int save)
     } else {
         F(int, o, 0x348) = buf[0];
         if (buf[1] != -1) {
-            char* inv = lbl_80404F64->Get(0) + 0x5c4c;
+            char* inv = gWorld->Get(0) + 0x5c4c;
             fn_800862D4(inv, buf[1]);
             F(GP(S32)*, o, 0x34c) = fn_80086358(inv, buf[1]);
         }

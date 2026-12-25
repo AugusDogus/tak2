@@ -1,17 +1,11 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404EDC=0x92300000,0x923000dc=0x92310000,0x92310084=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0,0x80399460=0x80,0x803D5298=0
-// ppcdiff-run: PPC_POKE=0x80404EDC=0x92300000,0x923000dc=0x92310000,0x92310084=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0,0x80399460=0x80,0x803D5298=1,0x803D529C=3
-// ppcdiff-run: PPC_POKE=0x80404EDC=0x92300000,0x923000dc=0x92310000,0x92310084=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0,0x80399460=0x80,0x803D5298=2,0x803D529C=2
-// ppcdiff-run: PPC_POKE=0x80404EDC=0x92300000,0x923000dc=0x92310000,0x92310084=0,0x80404F64=0x92400000,0x924003a0=0x92410000,0x92410004=0,0x80399460=0x80,0x803D5298=5
-// ppcdiff-run: PPC_POKE=0x80404EDC=0x92300000,0x923000dc=0x92310000,0x92310084=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404EDC;              // globals 2
-extern GP(char) lbl_804055C4;              // controller manager
-extern GP(char) lbl_80405788;
+extern GP(char) gGame;              // globals 2
+extern GP(char) gInput;              // controller manager
+extern GP(char) gSound;
 struct LevelInfo { char pad[0x20]; U32 flags; char pad2[0x10]; };
-extern LevelInfo lbl_80399440[];
+extern LevelInfo gLevels[];
 void fn_8025B510(void*, int);
 int fn_802605D0(void*, float);
 int fn_801C0F1C(void);
@@ -81,34 +75,34 @@ struct Fade {
         }
     }
 };
-extern "C" Fade lbl_803D525C;
+extern "C" Fade gTime;
 struct Info { char pad[4]; S32 level; char pad8[8]; U32 players; };
 struct Game {
     char pad[0x3a0]; GP(Info) info; char pad3a4[0x3fc - 0x3a4]; F32 fadeA; F32 pad400; F32 fadeB;
     char pad408[0x388c - 0x408]; GP(Menu) menu;
 };
-extern "C" GP(Game) lbl_80404F64;              // game globals
+extern "C" GP(Game) gWorld;              // game globals
 struct Globals2 { char pad[0xc0]; S32 fc0, c4, c8, fcc; };
 
 // Script: on a game-over level (flag 0x80) without a pending +0xdc save, reset the time scale,
 // stop rumble on all pads, notify, and open the "Game Over: Restart or Quit" menu; otherwise
 // fn_80070AF0.
-extern "C" void fn_8001BBFC(void) {
-    if (F(int, F(char*, lbl_80404EDC, 0xdc), 0x84) == 0 &&
-        (lbl_80399440[lbl_80404F64->info->level].flags & 0x80)) {
-        lbl_803D525C.SetMode(0);
-        lbl_80404F64->fadeB = 0.0f;
-        lbl_80404F64->fadeA = 0.0f;
-        fn_8025B510(lbl_80405788, 0);
-        fn_802605D0(lbl_80405788, F(float, lbl_80404EDC, 0x140) * 0.25f);
+extern "C" void Game__QuitGame(void) {
+    if (F(int, F(char*, gGame, 0xdc), 0x84) == 0 &&
+        (gLevels[gWorld->info->level].flags & 0x80)) {
+        gTime.SetMode(0);
+        gWorld->fadeB = 0.0f;
+        gWorld->fadeA = 0.0f;
+        fn_8025B510(gSound, 0);
+        fn_802605D0(gSound, F(float, gGame, 0x140) * 0.25f);
         fn_801C0F1C();
         fn_80266860();
-        for (unsigned i = 0; i < lbl_80404F64->info->players;) ((PadMgr*)lbl_804055C4)->Get(i++)->Stop(1);
-        fn_80066AC8(lbl_80404F64, 0);
-        ((Globals2*)lbl_80404EDC)->fcc = 1;
-        ((Globals2*)lbl_80404EDC)->fc0 = 0;
-        lbl_80404F64->menu->Ask("Game Over", "Restart the Game or Quit?", "Restart", "Quit", 0x16b, 0x16c, fn_8005CBE4, 0, 1);
+        for (unsigned i = 0; i < gWorld->info->players;) ((PadMgr*)gInput)->Get(i++)->Stop(1);
+        fn_80066AC8(gWorld, 0);
+        ((Globals2*)gGame)->fcc = 1;
+        ((Globals2*)gGame)->fc0 = 0;
+        gWorld->menu->Ask("Game Over", "Restart the Game or Quit?", "Restart", "Quit", 0x16b, 0x16c, fn_8005CBE4, 0, 1);
     } else {
-        fn_80070AF0(lbl_80404F64);
+        fn_80070AF0(gWorld);
     }
 }

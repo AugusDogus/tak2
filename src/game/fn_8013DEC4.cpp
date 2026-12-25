@@ -1,10 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=5
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_FEWVALS=6 PPC_RANDDATA=1
 #include "math/vec.h"
 #include "game/vtab.h"
 struct Mode { char pad[0xc]; VS4(a) virtual int Get(); };   // vptr +0xc, entry 4
@@ -24,14 +18,14 @@ struct State { GP(Player) player; char p4[0xec]; GP(Out) out; char pf4[0x10]; S3
 extern "C" {
 extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2 pi
-extern Glob* lbl_80404F64;
-int fn_80119DC0(float, float);
+extern Glob* gWorld;
+int Avatar__AreInputAxesNearZero(float, float);
 float fn_80119E68(float, float);
-float fn_80119DF0(float, float);
+float Avatar__GetInputAngleRadians(float, float);
 float fn_80102308(Mount*);
 float fn_800FA5F0(Mount*);
 float fn_80140D4C(char*, int);
-float fn_8018C24C(float, float);
+float atan2f(float, float);
 }
 static inline float WrapPi(float a)
 {
@@ -47,7 +41,7 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 // Player move command from the stick (x, y) and a speed scale: writes the mode (+0x27e4), heading (+0x27ec),
 // forward amount (+0x27e8), turn (+0x27f0) and the two follow-up values (+0x27f4, +0x27f8) into the controller block
@@ -56,9 +50,9 @@ extern "C" void fn_8013DEC4(State* p, float x, float y, float scale)
 {
     Actor* actor = p->player->ridden;
     int mode = 0;
-    if (lbl_80404F64->level->id == 0x1c) y = 0.0f;
-    if (!fn_80119DC0(x, y) && actor) mode = actor->Kind();
-    if (mode == 6 && lbl_80404F64->level->id == 0xc) y = fabsf(x) * -0.09f;
+    if (gWorld->level->id == 0x1c) y = 0.0f;
+    if (!Avatar__AreInputAxesNearZero(x, y) && actor) mode = actor->Kind();
+    if (mode == 6 && gWorld->level->id == 0xc) y = fabsf(x) * -0.09f;
     if (p->fixed) {
         p->out->SetY(3, 0.0f);
         p->out->SetX(0, p->speed);
@@ -69,17 +63,17 @@ extern "C" void fn_8013DEC4(State* p, float x, float y, float scale)
             float ang;
             if (mode == 0x10) {
                 Mount* m = actor->mount;
-                float a = fn_80119DF0(x, y);
+                float a = Avatar__GetInputAngleRadians(x, y);
                 ang = WrapPi(m->heading + a);
             } else if (mode != 0xa && mode != 0xd && mode != 0xc) {
-                ang = WrapPi(Atan2(-actor->vel.x, -actor->vel.z) + fn_80119DF0(x, y));
+                ang = WrapPi(Atan2(-actor->vel.x, -actor->vel.z) + Avatar__GetInputAngleRadians(x, y));
             } else if (mode == 0xc || mode == 0xd) {
                 if (actor->mount->kind == 2 || actor->mount->kind == 5 || mode == 0xc)
-                    ang = WrapPi(Atan2(-actor->vel.x, -actor->vel.z) + fn_80119DF0(x, y));
+                    ang = WrapPi(Atan2(-actor->vel.x, -actor->vel.z) + Avatar__GetInputAngleRadians(x, y));
                 else if (actor->mount->kind == 7)
-                    ang = WrapPi(fn_80102308(actor->mount) + fn_80119DF0(x, y));
+                    ang = WrapPi(fn_80102308(actor->mount) + Avatar__GetInputAngleRadians(x, y));
                 else ang = 0.0f;
-            } else ang = WrapPi(fn_800FA5F0(actor->mount) + fn_80119DF0(x, y));
+            } else ang = WrapPi(fn_800FA5F0(actor->mount) + Avatar__GetInputAngleRadians(x, y));
             if (len < dead) {
                 p->out->SetY(0, 0.0f, len / dead, ang);
                 p->out->SetX(0, 0.0f);

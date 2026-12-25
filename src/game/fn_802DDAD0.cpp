@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1
-// ppcdiff-plain: off random inputs alias the world, the config and the body object
 #include "port/types.h"
 #include "math/vec.h"
 struct Color { U8 r, g, b, a; };
@@ -43,19 +39,19 @@ struct FieldEx : Field {
 struct M4;
 extern "C" {
 extern float lbl_80406F88;
-void* fn_801BB8D8(unsigned);
+void* Heap_New(unsigned);
 Field* fn_802E0784(void*);
 Field* fn_802E631C(void*);
-int fn_802DDA8C(void*, Config*);
+int WaterSurface__GetMeshKind(void*, Config*);
 int fn_802DF2E0(void*, Field*, Config*);
-Color fn_80307FE8(void*, S32*, ...);
+Color Color__PackFromInt4(void*, S32*, ...);
 int fn_802E0DF4(Field*, int, int, float, float, int, int, int, int, int, Color*);
-int fn_802DF6A0(void*, Field*, Config*);
-float fn_8018D424(float);
-float fn_8018D25C(float);
-int fn_8000FBA0(M4*, M4*);
+int WaterPathMesh__BindPath(void*, Field*, Config*);
+float sinf(float);
+float cosf(float);
+int Mtx44_Copy(M4*, M4*);
 void fn_802E1AA0(Field*, M4*);
-int fn_802DF3BC(void*, Field*, Config*);
+int Water__SetupSurfaceWaves(void*, Field*, Config*);
 int fn_802DF448(void*, Field*, Config*);
 int fn_802DF510(void*, Field*, Config*);
 int fn_802DF544(void*, Field*, Config*);
@@ -87,8 +83,8 @@ struct M4 {
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -96,8 +92,8 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -148,12 +144,12 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -184,11 +180,11 @@ struct M4 {
 };
 extern "C" Field* fn_802DDAD0(void* self, Config* c, int keep)
 {
-    int kind = fn_802DDA8C(self, c);
+    int kind = WaterSurface__GetMeshKind(self, c);
     if (!kind) return 0;
     Field* f;
-    if (kind != 2) f = fn_802E0784(fn_801BB8D8(0x3b8));
-    else f = fn_802E631C(fn_801BB8D8(0x3c0));
+    if (kind != 2) f = fn_802E0784(Heap_New(0x3b8));
+    else f = fn_802E631C(Heap_New(0x3c0));
     if (!f) return 0;
     if (keep) f->v44 = c->count;
     if (!fn_802DF2E0(self, f, c)) {
@@ -196,13 +192,13 @@ extern "C" Field* fn_802DDAD0(void* self, Config* c, int keep)
         return 0;
     }
     if (!keep) f->v44 = c->count;
-    Color col = fn_80307FE8(self, c->rgba90);
+    Color col = Color__PackFromInt4(self, c->rgba90);
     if (!fn_802E0DF4(f, c->nx, c->nz, c->w, c->h, c->i78, c->i7c, c->i88, c->i80, c->i84, &col)) {
         delete f;
         return 0;
     }
     if (kind == 2) {
-        if (!fn_802DF6A0(self, f, c)) {
+        if (!WaterPathMesh__BindPath(self, f, c)) {
             delete f;
             return 0;
         }
@@ -220,7 +216,7 @@ extern "C" Field* fn_802DDAD0(void* self, Config* c, int keep)
     Vec3f& lo = f->body->box.lo;
     Vec3f& hi = f->body->box.hi;
     if (!(__builtin_fabsf(hi.y - lo.y) >= 0.05f)) hi.y = lo.y + 0.05f;
-    if (!fn_802DF3BC(self, f, c) || !fn_802DF448(self, f, c) || !fn_802DF510(self, f, c) || !fn_802DF544(self, f, c)) {
+    if (!Water__SetupSurfaceWaves(self, f, c) || !fn_802DF448(self, f, c) || !fn_802DF510(self, f, c) || !fn_802DF544(self, f, c)) {
         delete f;
         return 0;
     }

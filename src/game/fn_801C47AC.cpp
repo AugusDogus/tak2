@@ -8,13 +8,13 @@ struct Var {
     virtual int Value();                   // +0x38
 };
 extern "C" {
-extern char lbl_803D5340[];              // variable registry
-void fn_801CA6EC(char*, int, int, int, int);
+extern char gEvents[];              // variable registry
+void CEventDispatcher_Send(char*, int, int, int, int);
 }
 // Register the variable's value under its id (+0x38) when it has one.
-extern "C" void fn_801C47AC(Var* v)
+extern "C" void Variable__PostChangeEvent(Var* v)
 {
     int id = F(int, v, 0x38);
     if (id < 0) return;
-    fn_801CA6EC(lbl_803D5340, id, v->Value(), 0, F(int, v, 0x3c));
+    CEventDispatcher_Send(gEvents, id, v->Value(), 0, F(int, v, 0x3c));
 }

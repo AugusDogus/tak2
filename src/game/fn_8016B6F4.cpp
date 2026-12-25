@@ -1,9 +1,7 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 extern "C" {
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
+float cosf(float);                // cos
+float sinf(float);                // sin
 }
 struct V3 {
     F32 x, y, z;
@@ -14,11 +12,11 @@ struct M33 {
     void SetEuler(const V3& a)
     {
         float x = a.x;
-        float sa = fn_8018D424(x), ca = fn_8018D25C(x);
+        float sa = sinf(x), ca = cosf(x);
         float y = a.y;
-        float sb = fn_8018D424(y), cb = fn_8018D25C(y);
+        float sb = sinf(y), cb = cosf(y);
         float z = a.z;
-        float sc = fn_8018D424(z), cc = fn_8018D25C(z);
+        float sc = sinf(z), cc = cosf(z);
         m[0] = cb * cc;
         m[1] = sc;
         m[2] = -sb * cc;

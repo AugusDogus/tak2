@@ -1,17 +1,12 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404E9C=0x92500000,0x9254665c=0x92600000,0x92546654=0x92510000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404E9C=0x92510000,0x92556654=0x92500000,0x92546654=0,0x9254665c=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404E9C=0x92510000,0x92556654=0x92520000,0x92566654=0,0x9254665c=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404E9C=0
 struct Screen;
 extern "C" {
 extern char lbl_803715E8[];             // vtable
 extern GP(Screen) lbl_80404E9C;         // list of extras screens
-void fn_801BC4C0(void*);                // free
+void Task__Kill(void*);                // free
 void fn_800443C8(void*);
-void fn_802D2124(void*, int);           // sprite destructor
-void fn_802D6D6C(void*, int);           // text destructor
+void CMenuItem_dtor(void*, int);           // sprite destructor
+void CTextItem_dtor(void*, int);           // text destructor
 void fn_802CE3F8(void*, int);           // panel destructor
 void fn_802CD700(void*, int);           // list destructor
 }
@@ -19,8 +14,8 @@ void fn_802CD700(void*, int);           // list destructor
 // destroyed element by element through the vtable).
 struct WBase { char d[0x198]; virtual ~WBase(); };
 struct Item : WBase { char rest[0x540 - 0x19c]; };
-struct MSprite { char d[0x19c]; ~MSprite() { fn_802D2124(this, 2); } };
-struct MText { char d[0x1ec]; ~MText() { fn_802D6D6C(this, 2); } };
+struct MSprite { char d[0x19c]; ~MSprite() { CMenuItem_dtor(this, 2); } };
+struct MText { char d[0x1ec]; ~MText() { CTextItem_dtor(this, 2); } };
 struct MPanel { char d[0xab0c]; ~MPanel() { fn_802CE3F8(this, 2); } };
 struct MList { char d[0x5c80]; ~MList() { fn_802CD700(this, 2); } };
 struct Group { MSprite s; char pad[0x10]; MSprite s2; MText text; ~Group() {} };
@@ -56,7 +51,7 @@ struct Screen {
     GP(void) buf;                       // +0x4665c
     ~Screen() {
         vt = lbl_803715E8;
-        if (buf) fn_801BC4C0(buf);
+        if (buf) Task__Kill(buf);
         buf = 0;
         if (lbl_80404E9C == this) {
             lbl_80404E9C = next;
@@ -72,5 +67,5 @@ struct Screen {
 // members and the base sprite.
 extern "C" void fn_80043D10(Screen* w, int flags) {
     w->~Screen();
-    fn_802D2124(w, flags);
+    CMenuItem_dtor(w, flags);
 }

@@ -9,24 +9,24 @@ extern "C" { extern unsigned lbl_80406FB4; }
 #endif
 #define RQF(T, p, off) (*(T*)((char*)(p) + (off)))
 // Build a query for a ray from `start` along (0, dirY, 0). `extra` adds collision mask bits
-// (fn_8000CE64 passes lbl_80405BCC).
+// (Frog__ReactToHit passes kLayer10000000).
 static inline void RayQueryInitB(RayQuery* rq, const Vec3f& start, float dirY, float zero, float one) {
     char* Q = (char*)rq;
     char* R = Q + 0x5c;
-    RQF(int, Q, 0x00) = lbl_803C5CAC[0];
-    RQF(int, Q, 0x04) = lbl_803C5CAC[1];
-    RQF(int, Q, 0x08) = lbl_803C5CAC[2];
-    RQF(int, Q, 0x0c) = lbl_803C5CAC[3];
-    RQF(int, Q, 0x10) = lbl_80405BBC;
-    RQF(int, Q, 0x14) = lbl_80405BEC;
-    RQF(int, Q, 0x18) = lbl_80405BBC;
-    RQF(int, Q, 0x1c) = lbl_80405BBC;
-    RQF(int, Q, 0x20) = lbl_80405BBC;
+    RQF(int, Q, 0x00) = kClass_68000000[0];
+    RQF(int, Q, 0x04) = kClass_68000000[1];
+    RQF(int, Q, 0x08) = kClass_68000000[2];
+    RQF(int, Q, 0x0c) = kClass_68000000[3];
+    RQF(int, Q, 0x10) = kLayerNone;
+    RQF(int, Q, 0x14) = kLayerAll;
+    RQF(int, Q, 0x18) = kLayerNone;
+    RQF(int, Q, 0x1c) = kLayerNone;
+    RQF(int, Q, 0x20) = kLayerNone;
     RQF(int, Q, 0x24) = 1;
     RQF(int, Q, 0x28) = 0;
     RQF(int, Q, 0x2c) = 0;
-    RQF(void*, Q, 0x30) = lbl_80381640;
-    RQF(void*, Q, 0x30) = lbl_8037FC10;
+    RQF(void*, Q, 0x30) = CStageEntity__vtable;
+    RQF(void*, Q, 0x30) = CQuery__vtable;
     RQF(void*, Q, 0x38) = lbl_80344E68;
     RQF(int, Q, 0x3c) = 0;
     RQF(int, Q, 0x48) = 0;
@@ -34,7 +34,7 @@ static inline void RayQueryInitB(RayQuery* rq, const Vec3f& start, float dirY, f
     RQF(int, Q, 0x50) = 0;
     RQF(int, Q, 0x54) = 0;
     RQF(int, Q, 0x58) = -1;
-    RQF(int, Q, 0x10) |= lbl_80405BC8;
+    RQF(int, Q, 0x10) |= kLayer20000000;
     RQF(int, Q, 0x40) = 0;
     RQF(int, Q, 0x44) = 0;
     RQF(int, Q, 0x24) = 1;

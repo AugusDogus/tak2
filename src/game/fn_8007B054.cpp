@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "math/vec.h"
 struct Rng { S32 a, b; };
 struct Weapon;
@@ -17,14 +14,14 @@ extern F32 lbl_80406F6C;               // 2 pi
 extern F32 lbl_80406F88;               // degrees -> radians
 extern F32 lbl_80406F8C;               // radians -> degrees
 extern Rng lbl_80405F88;
-extern char lbl_803D5340[];
+extern char gEvents[];
 void fn_801CA8D4(char*, int, TargetMsg*, int);   // broadcast; answers fill the message: out a3=10 in a3=10f
 int fn_800862D4(char*, int);
 GP(Weapon)* fn_80086358(char*, int);     // weapon of an ammo type
-float fn_8018C24C(float, float);         // atan2
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
-float fn_801CDFCC(Rng*, float, float);   // random float in [a, b)
+float atan2f(float, float);         // atan2
+float sinf(float);                // sinf
+float cosf(float);                // cosf
+float RandRange(Rng*, float, float);   // random float in [a, b)
 int fn_80080810(Weapon*, Mtx33*, Vec3f*, Vec3f*, Vec3f*, Actor*, GP(Weapon)*, int, int);
 }
 static inline float Atan2(float y, float x)
@@ -34,7 +31,7 @@ static inline float Atan2(float y, float x)
         if (y > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 static inline float WrapPi(float a)
 {
@@ -54,8 +51,8 @@ struct Mat3 : Mtx33 {
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -80,7 +77,7 @@ extern "C" void fn_8007B054(Actor* o, Vec3f* pos, Actor* hint)
     m.range = 15.0f;
     m.hint = hint;
     for (i = 0; i < 5; i++) m.cand[i] = 0;
-    fn_801CA8D4(lbl_803D5340, 0x200d1, &m, 0);
+    fn_801CA8D4(gEvents, 0x200d1, &m, 0);
     char* inv = (char*)o + 0x5c4c;
     if (hint) {
         for (i = 0; i < 5; i++) {
@@ -123,7 +120,7 @@ extern "C" void fn_8007B054(Actor* o, Vec3f* pos, Actor* hint)
     }
     if (cnt < 3) {
         if (cnt == 0) {
-            a = fn_801CDFCC(&lbl_80405F88, 0.0f, 360.0f) * lbl_80406F88;
+            a = RandRange(&lbl_80405F88, 0.0f, 360.0f) * lbl_80406F88;
             for (i = 0; i < 3; i++) {
                 v.Set(0.0f, 0.0f, 5.0f);
                 rot.SetRotY((float)i * Rad(120.0f) + a);
@@ -178,10 +175,3 @@ extern "C" void fn_8007B054(Actor* o, Vec3f* pos, Actor* hint)
         }
     }
 }
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92990000 PPC_POKE=0x92500000=0,0x92500004=0,0x92500008=0,0x92600034=0x41200000,0x92600038=0,0x9260003c=0,0x92610034=0,0x92610038=0,0x9261003c=0x41200000,0x92620034=0xc1200000,0x92620038=0,0x9262003c=0,0x92630034=0x41200000,0x92630038=0,0x9263003c=0x3f800000 PPC_AFTER=fn_801CA8D4:a3+0x14=0;fn_801CA8D4:a3+0x18=0;fn_801CA8D4:a3+0x1c=0;fn_801CA8D4:a3+0x20=0;fn_801CA8D4:a3+0x24=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92990000 PPC_POKE=0x92500000=0,0x92500004=0,0x92500008=0,0x92600034=0x41200000,0x92600038=0,0x9260003c=0,0x92610034=0,0x92610038=0,0x9261003c=0x41200000,0x92620034=0xc1200000,0x92620038=0,0x9262003c=0,0x92630034=0x41200000,0x92630038=0,0x9263003c=0x3f800000 PPC_AFTER=fn_801CA8D4:a3+0x14=0x92600000;fn_801CA8D4:a3+0x18=0;fn_801CA8D4:a3+0x1c=0;fn_801CA8D4:a3+0x20=0;fn_801CA8D4:a3+0x24=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92990000 PPC_POKE=0x92500000=0,0x92500004=0,0x92500008=0,0x92600034=0x41200000,0x92600038=0,0x9260003c=0,0x92610034=0,0x92610038=0,0x9261003c=0x41200000,0x92620034=0xc1200000,0x92620038=0,0x9262003c=0,0x92630034=0x41200000,0x92630038=0,0x9263003c=0x3f800000 PPC_AFTER=fn_801CA8D4:a3+0x14=0x92600000;fn_801CA8D4:a3+0x18=0x92630000;fn_801CA8D4:a3+0x1c=0;fn_801CA8D4:a3+0x20=0;fn_801CA8D4:a3+0x24=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92990000 PPC_POKE=0x92500000=0,0x92500004=0,0x92500008=0,0x92600034=0x41200000,0x92600038=0,0x9260003c=0,0x92610034=0,0x92610038=0,0x9261003c=0x41200000,0x92620034=0xc1200000,0x92620038=0,0x9262003c=0,0x92630034=0x41200000,0x92630038=0,0x9263003c=0x3f800000 PPC_AFTER=fn_801CA8D4:a3+0x14=0x92600000;fn_801CA8D4:a3+0x18=0;fn_801CA8D4:a3+0x1c=0x92610000;fn_801CA8D4:a3+0x20=0;fn_801CA8D4:a3+0x24=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92990000 PPC_POKE=0x92500000=0,0x92500004=0,0x92500008=0,0x92600034=0x41200000,0x92600038=0,0x9260003c=0,0x92610034=0,0x92610038=0,0x9261003c=0x41200000,0x92620034=0xc1200000,0x92620038=0,0x9262003c=0,0x92630034=0x41200000,0x92630038=0,0x9263003c=0x3f800000 PPC_AFTER=fn_801CA8D4:a3+0x14=0x92600000;fn_801CA8D4:a3+0x18=0x92610000;fn_801CA8D4:a3+0x1c=0x92620000;fn_801CA8D4:a3+0x20=0x92630000;fn_801CA8D4:a3+0x24=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92610000 PPC_POKE=0x92500000=0,0x92500004=0,0x92500008=0,0x92600034=0x41200000,0x92600038=0,0x9260003c=0,0x92610034=0,0x92610038=0,0x9261003c=0x41200000,0x92620034=0xc1200000,0x92620038=0,0x9262003c=0,0x92630034=0x41200000,0x92630038=0,0x9263003c=0x3f800000 PPC_AFTER=fn_801CA8D4:a3+0x14=0x92610000;fn_801CA8D4:a3+0x18=0x92600000;fn_801CA8D4:a3+0x1c=0;fn_801CA8D4:a3+0x20=0x92620000;fn_801CA8D4:a3+0x24=0x92610000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0 PPC_POKE=0x92500000=0,0x92500004=0,0x92500008=0,0x92600034=0x41200000,0x92600038=0,0x9260003c=0,0x92610034=0,0x92610038=0,0x9261003c=0x41200000,0x92620034=0xc1200000,0x92620038=0,0x9262003c=0,0x92630034=0x41200000,0x92630038=0,0x9263003c=0x3f800000 PPC_AFTER=fn_801CA8D4:a3+0x14=0x92600000;fn_801CA8D4:a3+0x18=0x92610000;fn_801CA8D4:a3+0x1c=0x92620000;fn_801CA8D4:a3+0x20=0;fn_801CA8D4:a3+0x24=0 PPC_SEEDSTUB=1

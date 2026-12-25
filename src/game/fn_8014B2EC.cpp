@@ -1,8 +1,3 @@
-// ppcdiff-run: --sane PPC_RET=fn_8011A730=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=100000.0
-// ppcdiff-run: --sane PPC_RET=fn_8011A730=0 PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=0xb,0x9200018c=0x92300000
-// ppcdiff-run: --sane PPC_RET=fn_8011A730=0 PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=0xa,0x9200018c=0x92300000
-// ppcdiff: vfill=0 vstk=0
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "game/vtab.h"

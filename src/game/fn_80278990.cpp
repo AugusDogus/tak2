@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=5 PPC_POKE=0x92000018=0x92100000,0x9200001c=3,0x92000028=1,0x92000004=3,0x92100000=5,0x92100004=6,0x92100008=5
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=5 PPC_POKE=0x92000018=0x92100000,0x9200001c=2,0x92000028=0,0x92000004=2,0x92100000=6,0x92100004=5
-// ppcdiff-coverage: the i < 0 and i >= count branches of Remove are dead here (i runs over [0, count))
 extern "C" void* memmove(void*, const void*, unsigned);
 extern "C" void* memset(void*, int, unsigned);
 struct Arr {

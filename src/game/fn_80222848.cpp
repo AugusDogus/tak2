@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a4=0
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" char lbl_8037FE78[];

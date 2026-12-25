@@ -4,7 +4,7 @@ extern char lbl_80389160[];              // base vtable
 void fn_802D2690(char*);                 // init
 }
 // Base constructor: vtable, defaults, init.
-extern "C" char* fn_802D208C(char* p)
+extern "C" char* CMenuItem_ctor(char* p)
 {
     F(char*, p, 0x198) = lbl_80389160;
     F(int, p, 0x194) = 1;

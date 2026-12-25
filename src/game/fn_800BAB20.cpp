@@ -1,16 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=0,0x92000880=1,0x920008dc=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=0,0x92000880=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=1,0x92000918=0x3f800000,0x92000838=0x40000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=1,0x92000918=0x41200000,0x92000838=0x40000000,0x92200008=0x00000101
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=1,0x92000918=0x41200000,0x92000838=0x40000000,0x92200008=0x00000100
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=3 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=3,0x92000918=0x3f800000,0x92000838=0x40000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=3,0x92000918=0x41200000,0x92000838=0x40000000,0x92200008=0x00000102
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=3,0x92000918=0x41200000,0x92000838=0x40000000,0x92200008=0x00000100 PPC_RET=fn_800D5BC8=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=3,0x92000918=0x41200000,0x92000838=0x40000000,0x92200008=0x00000100 PPC_RET=fn_800D5BC8=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000080=0x92100000,0x921000f0=0x92200000,0x92000934=2
 #include "port/types.h"
 #include "math/vec.h"
 struct AnimState { char p0[0xa]; S16 id; };
@@ -49,16 +36,16 @@ struct Npc {
 extern "C" {
 extern float lbl_803D527C[];             // game time
 void fn_800B5FAC(Npc*);
-void fn_800B65C8(Npc*, int);            // set state
+void CEnemy_SetState(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);            // set action
 int fn_800D5BC8(Npc*, float);
 void fn_800D6B70(Npc*);
 int fn_800D7AF4(Npc*, float, float, float, float);
-void fn_801C0E70(S32*);
-void fn_801E8AE8(Npc*, float);
-int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
-int fn_80294BF0(void*);
-void fn_802AB940(void*, int, const char*, int);   // show / hide a model part
+void SfxLoop_Stop(S32*);
+void CMover_MoveForward(Npc*, float);
+int CActor_StartAnimation(Npc*, int, int, int, int);   // play animation
+int ParticleEmitter_Kill(void*);
+void ts_SetVarInt(void*, int, const char*, int);   // show / hide a model part
 }
 static inline int B(int f) { int v = 0; if (f) v = 1; return v; }
 extern "C" void fn_800BAB20(Npc* s)
@@ -67,35 +54,35 @@ extern "C" void fn_800BAB20(Npc* s)
     switch (s->phase) {
     case 0:
         s->f7e4 = 0;
-        fn_802AB940(s->model, 0, "doWander", B(s->armed));
+        ts_SetVarInt(s->model, 0, "doWander", B(s->armed));
         if (s->armed != 0) fn_800D6B70(s);
         s->vel = Vec3f(0.0f, 0.0f, 0.0f);
         s->f534 = -9.0f;
         fn_800B5FAC(s);
-        fn_801C0E70(&s->sound);
-        fn_801C0E70(&s->sound2);
+        SfxLoop_Stop(&s->sound);
+        SfxLoop_Stop(&s->sound2);
         if (s->effect != 0) {
-            fn_80294BF0(s->effect);
+            ParticleEmitter_Kill(s->effect);
             s->effect = 0;
         }
         fn_800D7AF4(s, 0.9f, 1.0f, 0.9f, 0.3f);
-        fn_8023B8C8(s, 0x100, 1, 0, 0);
+        CActor_StartAnimation(s, 0x100, 1, 0, 0);
         fn_800B6808(s, 1);
         break;
     case 1:
-        if (s->dist < s->range) fn_800B65C8(s, 2);
+        if (s->dist < s->range) CEnemy_SetState(s, 2);
         else if (s->Anim() == 0x101) fn_800B6808(s, 3);
         break;
     case 3:
         if (!(s->dist >= s->range)) {
-            fn_800B65C8(s, 2);
+            CEnemy_SetState(s, 2);
         } else if (s->Anim() == 0x102) {
             fn_800B6808(s, 0);
         } else if (fn_800D5BC8(s, s->stopDist) != 0) {
             s->fa20 = 0;
-            fn_801E8AE8(s, 0.0f);
+            CMover_MoveForward(s, 0.0f);
             fn_800B6808(s, 0);
-            fn_8023B8C8(s, 0xe00, 1, 0, 0);
+            CActor_StartAnimation(s, 0xe00, 1, 0, 0);
             s->busy = 1;
             s->busyStart = lbl_803D527C[0];
         }

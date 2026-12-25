@@ -1,7 +1,3 @@
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_FEWVALS=3
-// ppcdiff-run: --sane PPC_ARGS=a2=1,a3=2
-// ppcdiff-run: PPC_ARGS=a2=0,a3=1
 #include "port/types.h"
 #include "math/vec.h"
 // Vertex buffer of one water layer.

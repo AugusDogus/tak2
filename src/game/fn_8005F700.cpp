@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Scr {
     char data[0x198];
@@ -135,26 +134,26 @@ struct Scr {
     virtual void V410();   // vtable +0x410
 };
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
+extern GP(char) gWorld;
+extern GP(char) gGame;
 void fn_80066BB8(char*);
 }
 // Title screen: in mode 2 run slot 0x410 and reset the menu cursor, otherwise go to mode 5 (owns
 // its literal).
 extern "C" void fn_8005F700(Scr* s)
 {
-    char* g = lbl_80404F64;
+    char* g = gWorld;
     if (F(int, F(char*, g, 0x3a0), 0x20) == 2) {
         s->V410();
-        char* e = lbl_80404EDC;
+        char* e = gGame;
         F(int, e, 0xac) = 0;
         F(int, e, 0xc4) = 0;
         F(int, e, 0xc8) = 0;
         F(int, e, 0xb0) = 0x18;
     } else {
         fn_80066BB8(g);
-        char* g2 = lbl_80404F64;
-        char* e = lbl_80404EDC;
+        char* g2 = gWorld;
+        char* e = gGame;
         F(int, F(char*, g2, 0x3a0), 0x20) = 5;
         F(int, e, 0xe8) = 0;
         F(float, e, 0xe4) = 0.0f;

@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" char lbl_803D5340[];
-extern "C" int fn_801187FC(char*, int, int, int, int, int);
-extern "C" void fn_801CA6EC(char*, int, int, char*, char*);
-extern "C" void fn_8015935C(char* p) { if (PORT_F(S32, PORT_F(GP(char), p, 0xf0), 0x2824)) { fn_801187FC(PORT_F(GP(char), p, 0), 0x5700, 0, 1, 0, 1); char* o = PORT_F(GP(char), p, 0x1ac); PORT_F(S32, p, 0x1a8) = 1; fn_801CA6EC(lbl_803D5340, 0x2000c, 0, p, o ? o + 0x194 : 0); } }
+extern "C" char gEvents[];
+extern "C" int CAvatar_StartAnimation(char*, int, int, int, int, int);
+extern "C" void CEventDispatcher_Send(char*, int, int, char*, char*);
+extern "C" void fn_8015935C(char* p) { if (PORT_F(S32, PORT_F(GP(char), p, 0xf0), 0x2824)) { CAvatar_StartAnimation(PORT_F(GP(char), p, 0), 0x5700, 0, 1, 0, 1); char* o = PORT_F(GP(char), p, 0x1ac); PORT_F(S32, p, 0x1a8) = 1; CEventDispatcher_Send(gEvents, 0x2000c, 0, p, o ? o + 0x194 : 0); } }

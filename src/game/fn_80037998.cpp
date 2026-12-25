@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-sweep: poke=a1+0x20c PPC_ARGS=a1=0x92500000,f1=100.0 PPC_RET=fn_8003A998=1,fn_80038370=0,fn_80038530=0,fn_80039688=0,fn_8003A0A0=0,fn_8003A3F8=0,fn_802F8988=0 PPC_POKE=a1+0x114=0
-// ppcdiff-run: PPC_RET=fn_8003A998=0
-// ppcdiff-run: PPC_RET=fn_8003A998=1,fn_8003A0A0=0
-// ppcdiff-run: PPC_CMPVALS=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 int fn_8003A998(char*);

@@ -1,18 +1,18 @@
 #include "port/types.h"
 extern "C" {
 extern char lbl_803C5D3C[];
-extern char lbl_8037DDF8[], lbl_8037DDD8[], lbl_8037DEA0[], lbl_8037E070[];
+extern char lbl_8037DDF8[], lbl_8037DDD8[], CRope__vtable[], lbl_8037E070[];
 int fn_80201DFC(void* o, void* t);
 int fn_80248CD0(void* m);
 }
 // Constructor: base init, member init, tables and the small list at +0x588 (capacity 0x14, storage at +0x598).
-extern "C" char* fn_801FF9B0(char* o)
+extern "C" char* CRope__ctor(char* o)
 {
     fn_80201DFC(o, lbl_803C5D3C);
     char* m = o + 0x40c;
     PORT_F(char*, o, 0x190) = lbl_8037DDF8;
     PORT_F(char*, o, 0x1ac) = lbl_8037DDD8;
-    PORT_F(char*, o, 0x30) = lbl_8037DEA0;
+    PORT_F(char*, o, 0x30) = CRope__vtable;
     fn_80248CD0(m);
     PORT_F(char*, m, 0x34) = lbl_8037E070;
     char* l = o + 0x588;

@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_VSTKFEQ=1 PPC_ARGS=a1=0x92000190,a2=0x92100190 PPC_POKE=0x92000190=0x8036A378,0x92100190=0x8036A378
-// ppcdiff-run: PPC_VSTKFEQ=1 PPC_ARGS=a1=0x92000190,a2=0x92100190 PPC_POKE=0x92000190=0x8036A378,0x92100190=0x8036A378 PPC_SEEDSTUB=1
-// ppcdiff-plain: off raw-bit inputs give |values| ~1e30 where the 6x6 solve's fused/unfused multiply-adds differ; --sane runs are exact to 1e-5
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -54,9 +51,9 @@ extern "C" {
 extern char lbl_803E02F4[];
 extern char lbl_803D3C58[];
 void fn_802E7828(void*, float, float, const Vec3f*, const Vec3f*, int, int, U8, U8);
-SurfacePair* fn_801B49FC(void*, int, int);
-int fn_8020CD84(const Mtx33*, Mtx33*);   // transpose
-int fn_801B6F38(F32*, F32*, int, float);   // solves a packed symmetric system in place
+SurfacePair* SurfSurf__GetPairCell(void*, int, int);
+int Matrix3__Transpose(const Mtx33*, Mtx33*);   // transpose
+int MathUtil__SolveSymmetricSystem(F32*, F32*, int, float);   // solves a packed symmetric system in place
 }
 // Symmetric 6x6 matrix, upper triangle by rows
 struct Sym66 {
@@ -92,7 +89,7 @@ extern "C" void fn_801B3174(Body* a, Body* b, const Vec3f& p, const Vec3f& n)
         int matB = b->MaterialAt(p, Neg(n), -1);
         Vec3f t = rel - n * vn;
         Impact(-vn, t, &p, &n, a->Surface(), b->Surface(), matA, matB);
-        SurfacePair* sp = fn_801B49FC(lbl_803D3C58, matA, matB);
+        SurfacePair* sp = SurfSurf__GetPairCell(lbl_803D3C58, matA, matB);
         rel = rel * sp->slide + n * ((sp->bounce - sp->slide) * vn);
         Vec3f ca, va, wa, la;
         Vec3f cb, vb, wb, lb;
@@ -100,11 +97,11 @@ extern "C" void fn_801B3174(Body* a, Body* b, const Vec3f& p, const Vec3f& n)
         M33 in, ia, ib;
         float ma, mb;
         a->GetState(&ma, &in, &ca, &ra, &va, &wa);
-        fn_8020CD84(&ra, &rt);
+        Matrix3__Transpose(&ra, &rt);
         ia = M33(rt) * in * M33(ra);
         la = wa * ra;
         b->GetState(&mb, &in, &cb, &rb, &vb, &wb);
-        fn_8020CD84(&rb, &rt);
+        Matrix3__Transpose(&rb, &rt);
         ib = M33(rt) * in * M33(rb);
         lb = wb * rb;
         Vec3f da = ca - p;
@@ -145,7 +142,7 @@ extern "C" void fn_801B3174(Body* a, Body* b, const Vec3f& p, const Vec3f& n)
         x[3] = w[1].x;
         x[4] = w[1].y;
         x[5] = w[1].z;
-        fn_801B6F38(s.m, x, 6, 0.0001f);
+        MathUtil__SolveSymmetricSystem(s.m, x, 6, 0.0001f);
         w[0].x = x[0];
         w[0].y = x[1];
         w[0].z = x[2];

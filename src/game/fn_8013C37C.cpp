@@ -1,7 +1,3 @@
-// ppcdiff-plain: off random p/q overlap (q+0x22 inside the p+0x2830 stores) is a harness artifact; runs below keep the objects apart
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x93000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x93000000 PPC_POKE=0x93000018=0x3f800000,0x925027d8=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x93000000 PPC_POKE=0x93000018=0,0x925027d8=0x3f800000
 #include "port/types.h"
 #include "math/vec.h"
 struct Hit { char pad[8]; Vec3f pos; Vec3f n; char p20[2]; U8 material; };

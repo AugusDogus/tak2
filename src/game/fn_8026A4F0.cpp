@@ -1,9 +1,8 @@
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
 extern GP(char) lbl_804057A8;
-void fn_801BBA44(void* p);   // operator delete[]
+void Heap_DeleteArray(void* p);   // operator delete[]
 }
 // Frees the global registry: its table of buffers and the table itself.
 extern "C" void fn_8026A4F0(void)

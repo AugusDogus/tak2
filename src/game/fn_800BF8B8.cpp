@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_800B65C8(void*, int);
+void CEnemy_SetState(void*, int);
 }
-extern "C" void fn_800BF8B8(void* a) { fn_800B65C8(a, 1); }
+extern "C" void fn_800BF8B8(void* a) { CEnemy_SetState(a, 1); }

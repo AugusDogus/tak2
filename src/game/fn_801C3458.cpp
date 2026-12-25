@@ -5,13 +5,13 @@ typedef struct __va_list_tag {
     char* reg_save_area;
 } va_list[1];
 extern "C" {
-int fn_8030C3B8(char*, const char*, va_list);   // vsprintf
+int vsprintf(char*, const char*, va_list);   // vsprintf
 void fn_801C3428(void*, int, const char*);
 }
 // Format and log a message.
 extern "C" void fn_801C3458(void* log, int level, const char* fmt, va_list ap)
 {
     char buf[0x400];
-    fn_8030C3B8(buf, fmt, ap);
+    vsprintf(buf, fmt, ap);
     fn_801C3428(log, level, buf);
 }

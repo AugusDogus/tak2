@@ -5,7 +5,7 @@ extern "C" {
 extern F32 lbl_803D5284[];                    // frame time
 extern F32 lbl_80364458[], lbl_8036445C[];
 extern char lbl_80364428[];
-void fn_801150F4(char*, char*, int, int);
+void CActor_SetAnimScriptVarInt(char*, char*, int, int);
 }
 #define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))
 #define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(GP(char), o, vo), (d) + 4)
@@ -31,7 +31,7 @@ extern "C" void fn_8015692C(char* o) {
         F(F32, o, 0x128) = t;
         if (!(t > z)) {
             F(F32, o, 0x128) = z;
-            fn_801150F4(F(GP(char), o, 0), lbl_80364428, 0, 0);
+            CActor_SetAnimScriptVarInt(F(GP(char), o, 0), lbl_80364428, 0, 0);
         }
     }
 }

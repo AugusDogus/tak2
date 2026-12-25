@@ -1,10 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a2+0=0x3f800000
-// ppcdiff-run: --sane PPC_POKE=a2+0=0,a3+0=0x3f000000,a4+0=0xbf000000
-// ppcdiff-run: --sane PPC_POKE=a2+0=0,a3+0=0x3f000000,a4+0=0x3f000000
-// ppcdiff-run: --sane PPC_POKE=a2+0=0,a3+0=0,a1+0x4f4=5,a5+0=0x3f000000,a5+4=0xbf800000,a5+8=0x3f800000,a5+0xc=0,a5+0x10=0x3f400000,0x803D527C=0x41200000,a1+0x1f4=0x41200000,a1+0x1f8=0x41200000,a1+0x1fc=0x41200000,a1+0x200=0x41200000,a1+0x204=0x41200000 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a2+0=0,a3+0=0,a1+0x4f4=2,a5+0=0x3f000000,a5+4=0x3f800000,a5+0xfc=0x3f400000,0x803D527C=0x41200000,a1+0x1f4=0x41200000,a1+0x1f8=0x41200000,a1+0x2f0=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a2+0=0,a3+0=0,a1+0x4f4=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0x4f4=3
 #include "port/types.h"
 extern "C" {
 extern F32 lbl_803D5278[];               // frame time

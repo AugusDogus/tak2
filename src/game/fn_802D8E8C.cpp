@@ -1,8 +1,8 @@
 #include "math/vec.h"
 extern "C" {
 extern F32 lbl_80406F88;                 // degrees to radians
-float fn_8018D25C(float);                // cosf
-float fn_8018D424(float);                // sinf
+float cosf(float);                // cosf
+float sinf(float);                // sinf
 }
 struct Vtx { F32 x, y, u, v, r, g, b, a; };
 struct Quad { S32 f0; Vtx v[4]; char p84[0x18]; };
@@ -12,8 +12,8 @@ struct M33 {
     M33() {}
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = s; m[2] = 0.0f;
         m[3] = -s; m[4] = c; m[5] = 0.0f;
         m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;

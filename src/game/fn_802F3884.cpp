@@ -2,13 +2,13 @@
 struct Col { U8 r, g, b, a; };
 struct O { char pad[0x34]; S32 p34; F32 f38; };
 extern "C" {
-int fn_8029F92C(int);
-int fn_8029F8F0(int);
+int EffectHandle__SetFrontPriority(int);
+int EffectHandle__ClearFrontPriority(int);
 int fn_8029F578(int, int, int, int, void*, void*, Col*);
 }
 extern "C" void fn_802F3884(O* o, float a, float b) {
     if (a < 0.0f || !(b >= o->f38)) {
-        fn_8029F92C(o->p34);
+        EffectHandle__SetFrontPriority(o->p34);
         return;
     }
     Col c[4];
@@ -18,6 +18,6 @@ extern "C" void fn_802F3884(O* o, float a, float b) {
     c[1] = c[0];
     c[2] = c[0];
     c[3] = c[0];
-    fn_8029F8F0(o->p34);
+    EffectHandle__ClearFrontPriority(o->p34);
     fn_8029F578(o->p34, 0x46, 0x8000, 0x120, 0, 0, c);
 }

@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_801258C4(int);
+void SetLedgeCriteriaGround(int);
 }
-extern "C" void fn_80182AA8(int a, int b, int c) { fn_801258C4(c); }
+extern "C" void ScriptThunk_SetLedgeCriteriaGround(int a, int b, int c) { SetLedgeCriteriaGround(c); }

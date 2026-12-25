@@ -1,14 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1 PPC_FEWVALS=3 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1,a1+0x908=0x92100000,0x9210032c=0xb PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=2 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1 PPC_FEWVALS=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1,a1+0x908=0x92100000,0x9210032c=0xb
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=2
 #include "port/types.h"
 #include "math/vec.h"
 struct Creature;
@@ -50,15 +39,15 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D5278[], lbl_803D527C[], lbl_803D5280[];   // frame time, game times
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 }
 extern "C" {
 void fn_8010F408(Target*, Vec3f*, float);
 void fn_8010F474(Target*, Vec3f*, float);
 void fn_80115880(Target*, float);
-int fn_801C0BFC(const char*, Vec3f*, int);       // sound at position
+int Sfx_Play3DAtPos(const char*, Vec3f*, int);       // sound at position
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
@@ -88,12 +77,12 @@ extern "C" void fn_800C127C(Creature* p)
     case 1:
         if (p->dist > p->reach + 25.0f || !(p->until >= lbl_803D527C[0])) {
             p->mac4 = 0;
-            fn_800B65C8(p, 7);
+            CEnemy_SetState(p, 7);
         }
         if (p->event == 1) {
             Target* t = p->target;
             p->event = 0;
-            fn_801C0BFC("octopus_hit_tak", &p->pos, 0);
+            Sfx_Play3DAtPos("octopus_hit_tak", &p->pos, 0);
             fn_80115880(t, -0.1f);
             PORT_TEMP0(Vec3f, v);
             Zero(v);

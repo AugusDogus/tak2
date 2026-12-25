@@ -2,23 +2,23 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_80404F64;
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB5A4(void*, void*, float);
-char* fn_802AB73C(void*, void*, S32*);
+extern GP(char) gWorld;
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushFloat(void*, void*, float);
+char* ts_PopString(void*, void*, S32*);
 int fn_80214620(void*, int);             // camera mode switch
-char* fn_8021467C(void*, int);           // camera mode object
+char* CameraList_Find(void*, int);           // camera mode object
 void fn_80102178(void*, void*);          // set look target
 void fn_80102158(void*, Vec3f*);         // set look offset
-int fn_8026C034(void);
+int GetPathMgr(void);
 
 extern char lbl_80347364[];   // "shot_curve"
 extern F32 lbl_80347370[];
-char* fn_8026C3A4(int, const char*, int);
+char* PathManager__FindPath(int, const char*, int);
 }
 static inline char* Player0() {
-    char* g = lbl_80404F64;
+    char* g = gWorld;
     return F(unsigned, g, 0x3e4) ? F(char*, g, 0x3dc) : 0;
 }
 struct Curve {
@@ -32,13 +32,13 @@ extern "C" void fn_8026BB30(Curve*, int);
 
 // Script (time): push where the player lands on "shot_curve" after time at five times the
 // player's horizontal speed.
-extern "C" void fn_8002A540(char* a, void* b) {
-    float t = fn_802AB6B8(a, b);
-    Curve* c = (Curve*)fn_8026C3A4(fn_8026C034(), lbl_80347364, -1);
+extern "C" void DreamTower__FireWeaponLead(char* a, void* b) {
+    float t = ts_PopFloat(a, b);
+    Curve* c = (Curve*)PathManager__FindPath(GetPathMgr(), lbl_80347364, -1);
     char* p = Player0();
     Vec3f v = F(Vec3f, p, 0x64);
     Vec3f* pv = &v;
-    float d = fn_8018CF54(v.x * v.x + pv->z * pv->z) * lbl_80347370[0] / t;
+    float d = sqrtf(v.x * v.x + pv->z * pv->z) * lbl_80347370[0] / t;
     fn_8026BB30(c, 1);
     float u;
     {
@@ -46,7 +46,7 @@ extern "C" void fn_8002A540(char* a, void* b) {
         u = c->At(q);
     }
     Vec3f pos = c->Point(u + d);
-    fn_802AB5A4(a, b, pos.x);
-    fn_802AB5A4(a, b, pos.y);
-    fn_802AB5A4(a, b, pos.z);
+    ts_PushFloat(a, b, pos.x);
+    ts_PushFloat(a, b, pos.y);
+    ts_PushFloat(a, b, pos.z);
 }

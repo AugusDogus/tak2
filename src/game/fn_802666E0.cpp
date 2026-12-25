@@ -7,11 +7,11 @@ struct Nd { char pad[0x64]; GP(Nd) next; };
 extern "C" {
 void fn_80264304(void*);
 void fn_80264E3C(void*, unsigned);
-void fn_80266AA0(void*, void*, unsigned);
+void SfxEnvPlayer__UpdateEnvironmentZones(void*, void*, unsigned);
 void fn_80266CB4(void*, void*, void*, unsigned);
-void fn_80265FA8(Nd*, Ob*, void*, unsigned);
+void EnvSoundSource__Update(Nd*, Ob*, void*, unsigned);
 }
-extern "C" void fn_802666E0(char* o)
+extern "C" void SfxEnvPlayer__Update(char* o)
 {
     if (F(int, o, 0xac)) {
         F(int, o, 0xac) = 0;
@@ -24,7 +24,7 @@ extern "C" void fn_802666E0(char* o)
         if (!(t < F(unsigned, o, 0x204))) {
             F(unsigned, o, 0x204) = t + 0x64;
             if (F(Ob*, o, 0x20)->S21() == 1)
-                fn_80266AA0(o, (char*)F(Ob*, o, 0x20)->S22(0) + 4, t);
+                SfxEnvPlayer__UpdateEnvironmentZones(o, (char*)F(Ob*, o, 0x20)->S22(0) + 4, t);
             int i = 0;
             char* p = o + 0x184;
             while (i < F(Ob*, o, 0x20)->S21()) {
@@ -36,7 +36,7 @@ extern "C" void fn_802666E0(char* o)
             }
             Nd* n = F(Nd*, o, 0x1f4);
             while (n) {
-                fn_80265FA8(n, F(Ob*, o, 0x20), o, t);
+                EnvSoundSource__Update(n, F(Ob*, o, 0x20), o, t);
                 n = n->next;
             }
         }

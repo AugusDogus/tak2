@@ -1,7 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0xa8=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000a8=0,0x9200007c=0x92100000,0x92100478=0,0x92000064=0x00020000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000a8=0,0x9200007c=0x92100000,0x92100478=0x3c888889,0x92000064=0x00020000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0xa8=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Point { char p0[0x28]; Vec3f pos; };                                  // 0x34 bytes

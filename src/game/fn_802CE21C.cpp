@@ -1,20 +1,20 @@
 extern "C" {
 extern char lbl_80386770[];
-int fn_802CC34C(void*);
-int fn_802D6D08(void*);
-int fn_802D208C(void*);
+int EzNode__ctor(void*);
+int CTextItem_ctor(void*);
+int CMenuItem_ctor(void*);
 void fn_802CE2B4(void*, int);
-void fn_802D2230(void*, void*);
+void CMenuItem_AddChild(void*, void*);
 }
 extern "C" char* fn_802CE21C(char* o, int a)
 {
     char* p = o + 0x204;
-    fn_802CC34C(o);
+    EzNode__ctor(o);
     int n = 1;
     *(char**)(o + 0x10) = lbl_80386770;
-    fn_802D6D08(o + 0x18);
+    CTextItem_ctor(o + 0x18);
     do {
-        fn_802D208C(p);
+        CMenuItem_ctor(p);
         p += 0x19c;
     } while (n--);
     fn_802CE2B4(o, a);
@@ -22,7 +22,7 @@ extern "C" char* fn_802CE21C(char* o, int a)
     p = o + 0x204;
     n = 2;
     do {
-        fn_802D2230(t, p);
+        CMenuItem_AddChild(t, p);
         p += 0x19c;
     } while (--n);
     return o;

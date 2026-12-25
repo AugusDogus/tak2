@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Body {
@@ -16,7 +15,7 @@ struct State {
     char padf4[0x68];
     S32 rightOnly, leftOnly; // +0x15c
 };
-extern "C" float fn_80119DF0(float, float);
+extern "C" float Avatar__GetInputAngleRadians(float, float);
 extern "C" float fn_80140E24(char*, int, int);
 // Walk along one axis: the stick's x is limited to the allowed side, turned into a heading and a speed.
 extern "C" void fn_8017CE34(State* p, float x)
@@ -27,7 +26,7 @@ extern "C" void fn_8017CE34(State* p, float x)
         if (!(x <= 0.0f)) x = 0.0f;
     }
     Vec3f v(x, 0.0f, 0.0f);
-    float a = fn_80119DF0(v.x, 0.0f);
+    float a = Avatar__GetInputAngleRadians(v.x, 0.0f);
     float l = v.Length();
     l *= fn_80140E24(p->body->anims, p->body->set, p->body->anim);
     p->body->SetMove(2, l, a);

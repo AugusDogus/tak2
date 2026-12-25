@@ -5,7 +5,7 @@ struct O {
     char b1f;
     S32 i20, i24;
     GP(void) vp28;
-    S32 i2c, i30, i34, i38, i3c; volatile S32 i40, i44;  // written by the DVD callback fn_8026326C, polled by fn_80262F28
+    S32 i2c, i30, i34, i38, i3c; volatile S32 i40, i44;  // written by the DVD callback DvdStream__CommandCallback, polled by fn_80262F28
     S32 i48, i4c, i50;
     unsigned char b54;
 };
@@ -14,17 +14,17 @@ extern char lbl_803826B8[];
 extern char lbl_80382070[];
 extern G lbl_80404C60;
 extern G lbl_80404C9C;
-int fn_80191044(O*, char*, int);
+int strncpy(O*, char*, int);
 void fn_80263290(char*, char*);
 int DVDConvertPathToEntrynum(char*);
-int fn_8019E38C(int, G*);
-int fn_8019E800(G*, int, int, void*);
-void fn_802631F4(void);
+int DVDFastOpen(int, G*);
+int DVDPrepareStreamAsync(G*, int, int, void*);
+void DvdStream__PrepareCallback(void);
 }
 extern "C" O* fn_802630E8(O* o, char* path, int x) {
     char tmp[0x100];
     o->vp28 = lbl_803826B8;
-    fn_80191044(o, path, 0x1f);
+    strncpy(o, path, 0x1f);
     o->b1f = 0;
     o->vp28 = lbl_80382070;
     fn_80263290(path, tmp);
@@ -43,13 +43,13 @@ extern "C" O* fn_802630E8(O* o, char* path, int x) {
         o->i20 = 0;
         return o;
     }
-    int ok = fn_8019E38C(o->i24, &lbl_80404C60);
+    int ok = DVDFastOpen(o->i24, &lbl_80404C60);
     if (ok) {
         o->i2c = 1;
         lbl_80404C9C.f2c = o;
         lbl_80404C60.f2c = o;
         o->i34 = 1;
-        ok = fn_8019E800(&lbl_80404C60, 0, 0, (void*)fn_802631F4);
+        ok = DVDPrepareStreamAsync(&lbl_80404C60, 0, 0, (void*)DvdStream__PrepareCallback);
     }
     if (!ok) o->i20 = ok;
     else o->i20 = 1;

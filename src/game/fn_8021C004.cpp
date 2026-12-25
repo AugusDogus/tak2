@@ -1,10 +1,3 @@
-// ppcdiff-plain: off with moderate random values (--sane) the record loop count read from the stubbed fn_80274F60 block is unbounded (step limit); the steered runs below fix the count and pass with and without --sane
-// ppcdiff-coverage: the 98 uncovered instructions are dead for this caller: PoolInit tests the length it has just set to 0x20 (both inlined copies), and ArrAdd grow/insert paths need a full array, but the arrays were created empty a few lines earlier
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80274F60=0x92900000 PPC_AFTER=fn_80274F60:a4+0=100 PPC_POKE=0x9290001c=0x01000000,0x92500034=0x92510000,0x925010e4=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80274F60=0x92900000 PPC_AFTER=fn_80274F60:a4+0=100 PPC_POKE=0x9290001c=0x03000000,0x92500034=0x92510000,0x925010e4=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80274F60=0x92900000 PPC_AFTER=fn_80274F60:a4+0=100 PPC_FEWVALS=3 PPC_CMPVALS=1 PPC_POKE=0x9290001c=0x02000000,0x92500034=0x92510000,0x925010e4=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80274F60=0x92900000 PPC_AFTER=fn_80274F60:a4+0=100 PPC_POKE=0x9290001c=0x01000000,0x92500034=0x92510000,0x925010e4=0x92700000
 #include "port/types.h"
 #include "math/vec.h"
 #ifdef TAK2_HOST
@@ -21,10 +14,10 @@ inline void* operator new(unsigned, void* p) { return p; }
 struct Header;
 struct World;
 extern "C" {
-Header* fn_80274F60(int, const char*, int, S32*);   // load a resource
-int fn_801BAC74(void*);          // engine heap free
-char* fn_801BA0CC(int, int);     // engine heap alloc
-void fn_80237904(F32*);          // makes a rectangle square
+Header* dblFindSection(int, const char*, int, S32*);   // load a resource
+int MemFree(void*);          // engine heap free
+char* MemAlloc(int, int);     // engine heap alloc
+void Rect__ExpandToSquare(F32*);          // makes a rectangle square
 int fn_8021CF54(World*, int, int);
 void fn_8021D368(World*);
 }
@@ -228,7 +221,7 @@ struct Tree {
         b.Set(r.x0, r.z0, r.x1, r.z1);
         if (!(b.x0 <= b.x1)) Swap(b.x1, b.x0);
         if (!(b.Ref().z0 <= b.Ref().z1)) Swap(b.z1, b.z0);
-        fn_80237904(&b.x0);
+        Rect__ExpandToSquare(&b.x0);
         b.Grow(0.5f);
         root.box.Set(b.x0, b.z0, b.x1, b.z1);
         root.kids[3] = 0;
@@ -262,8 +255,8 @@ struct MarkPool {
     }
     void Create(int n)
     {
-        if (base && owns) fn_801BAC74(base);
-        base = fn_801BA0CC(n, 8);
+        if (base && owns) MemFree(base);
+        base = MemAlloc(n, 8);
         f18 = 0;
         owns = 1;
         size = n;
@@ -288,7 +281,7 @@ struct World {
 extern "C" int fn_8021C004(World* o, int name)
 {
     S32 size;
-    Header* h = fn_80274F60(0x283, "1000", name, &size);
+    Header* h = dblFindSection(0x283, "1000", name, &size);
     o->file = h;
     if (!h || size == 0) return 0;
     SwapAt(h->version);

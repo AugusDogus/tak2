@@ -1,10 +1,3 @@
-// ppcdiff: vfill=1 vstk=1
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=1
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=2
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=8
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0x15
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0x26
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0x27
 #include "port/types.h"
 struct State;
 typedef void (State::*Handler)();
@@ -77,8 +70,8 @@ struct State {
 struct Level { S32 f0, id; };
 struct Globs { char p0[0x3a0]; GP(Level) level; };
 extern "C" {
-extern GP(Globs) lbl_80404F64;               // game globals
-int fn_8023B958(Player*, const char*, U8*);      // bone index by name
+extern GP(Globs) gWorld;               // game globals
+int CActor_GetBoneMatrix(Player*, const char*, U8*);      // bone index by name
 void fn_8013EA90(char*, char*);
 void fn_8012AA54(char*);
 void fn_801411A0(char*);
@@ -131,10 +124,10 @@ extern "C" void fn_80130334(State* p)
     p->f27f4 = 0;
     p->f27f0 = 0.0f;
     p->f27f8 = 0.0f;
-    int lvl = lbl_80404F64->level->id;
+    int lvl = gWorld->level->id;
     if (lvl != 2 && lvl != 8 && lvl != 0x15 && lvl != 0x26 && lvl != 0x27) {
-        fn_8023B958(p->pl, "toesleft", &p->toeL);
-        fn_8023B958(p->pl, "toesright", &p->toeR);
+        CActor_GetBoneMatrix(p->pl, "toesleft", &p->toeL);
+        CActor_GetBoneMatrix(p->pl, "toesright", &p->toeR);
     }
     p->f2980 = 0;
     p->f28d8 = 0.0f;

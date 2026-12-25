@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" {
-void fn_80235F7C(void*, int);
+void TerrainMesh__Destroy(void*, int);
 void fn_802304BC(void*, int);
 }
 struct A { char pad[0x608]; GP(A) prev; GP(A) next; };
@@ -28,7 +28,7 @@ extern "C" void fn_8021D0B0(char* o, Pair* p)
             UNLINK(l, n)
             if (l->own) {
                 if (n)
-                    fn_80235F7C(n, 3);
+                    TerrainMesh__Destroy(n, 3);
             } else {
                 n->prev = 0;
                 n->next = 0;

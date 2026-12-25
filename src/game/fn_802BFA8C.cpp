@@ -4,13 +4,13 @@ extern "C" {
 void *fn_802B874C(void*, void*);
 void *fn_802B871C();
 void *fn_802B8728();
-void *fn_802C15D8(void*, void*);
-extern GP(void) lbl_804058EC;
+void *TexBind__FindBlock(void*, void*);
+extern GP(void) gGfxState244;
 }
-extern "C" int fn_802BFA8C(void *arg0, void *arg1) {
+extern "C" int TexBind__SetImageData(void *arg0, void *arg1) {
     void *img = arg1;
     void *x = arg0;
-    void *g = lbl_804058EC;
+    void *g = gGfxState244;
     void *blk;
     void *entry;
     unsigned int bits;
@@ -20,7 +20,7 @@ extern "C" int fn_802BFA8C(void *arg0, void *arg1) {
             x = fn_802B871C();
         }
     }
-    blk = fn_802C15D8(g, x);
+    blk = TexBind__FindBlock(g, x);
     if (blk == 0) {
         entry = 0;
     } else {

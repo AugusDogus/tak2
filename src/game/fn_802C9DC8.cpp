@@ -10,15 +10,15 @@ struct Nd {
     VS2(c) virtual Nd* S13(int);
     VS8(d) VS8(e) VS8(f) virtual int S38(int);
 };
-extern "C" int fn_802D6590(int, int);
-extern "C" void fn_802C9DC8(Nd* o, int k)
+extern "C" int EzString__StrGreater(int, int);
+extern "C" void BaseMenu__SortByColumn(Nd* o, int k)
 {
     Nd* a = o->S13(0);
     Nd* b = o->S13(1);
     while (a && b) {
         int x = a->S38(k);
         int y = b->S38(k);
-        if (fn_802D6590(x, y)) {
+        if (EzString__StrGreater(x, y)) {
             b->S6(a);
             if (b->S10()) {
                 a = b->S10();

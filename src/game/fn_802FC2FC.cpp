@@ -8,9 +8,9 @@ struct Ring {
     GP(void)& At(int k) { k = Wrap(k); return (*this)[k]; }
 };
 struct R2 { GP(Ring) r; };
-extern "C" R2* lbl_804060DC;
+extern "C" R2* gSplashes;
 extern "C" int fn_802FC2FC(GP(Ring)* o, int k, V3* v) {
-    if (k >= 0 && k < lbl_804060DC->r->n) {
+    if (k >= 0 && k < gSplashes->r->n) {
         V3 c = *v;
         fn_802FF9B0((*o)->At(k), &c);
     }

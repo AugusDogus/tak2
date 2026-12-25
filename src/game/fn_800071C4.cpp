@@ -60,12 +60,12 @@ struct Obj {
     virtual int Busy();
 };
 extern "C" {
-extern TypeId lbl_803C5D5C[], lbl_803C5D4C[], lbl_803C5E7C[], lbl_803C5D1C[];
+extern TypeId kClass_Avatar[], kClass_Mover[], lbl_803C5E7C[], kClass_Simple[];
 extern U32 lbl_80407070;
 extern F32 lbl_80345874[];
 extern F32 lbl_80406F88;   // degrees -> radians
-Obj* fn_802AB650(void*, void*);
-void fn_802AB564(void*, void*, int);
+Obj* ts_PopInt(void*, void*);
+void ts_PushInt(void*, void*, int);
 }
 typedef unsigned (*ObjFlagsFn)(void*, void*);
 static inline int IsA(Obj* o, const TypeId* t) { return (F(unsigned, o, 0x0) & t->mask) == t->value; }
@@ -77,27 +77,27 @@ static inline unsigned FlagsFor(Obj* o, void* other) {
 
 // Script: classify object arg0 relative to the caller (codes 0..6); with no object, use arg1's
 // angle (1 if beyond the limit, else 2).
-extern "C" void fn_800071C4(void* a, void* b) {
-    Obj* o = fn_802AB650(a, b);
-    char* t = (char*)fn_802AB650(a, b);
+extern "C" void Animal__CheckCollision(void* a, void* b) {
+    Obj* o = ts_PopInt(a, b);
+    char* t = (char*)ts_PopInt(a, b);
     void* self = F(void*, a, 0xc8);
     int code = 0;
     if (o) {
-        if (IsA(o, lbl_803C5D5C)) {
+        if (IsA(o, kClass_Avatar)) {
             code = 3;
-        } else if (IsA(o, lbl_803C5D4C)) {
+        } else if (IsA(o, kClass_Mover)) {
             int idle = 0;
             if (!o->Busy()) idle = F(int, o, 0x3b8) == 0;
             if (idle && !(FlagsFor(o, self) & lbl_80407070)) code = 5;
             else code = 4;
         } else if (IsA(o, lbl_803C5E7C)) {
             code = 6;
-        } else if (IsA(o, lbl_803C5D1C)) {
+        } else if (IsA(o, kClass_Simple)) {
             code = 4;
         }
     } else {
         code = 2;
         if (t && !(F(float, F(char*, t, 0x4), 0x4) <= lbl_80406F88 * lbl_80345874[0])) code = 1;
     }
-    fn_802AB564(a, b, code);
+    ts_PushInt(a, b, code);
 }

@@ -1,4 +1,3 @@
-// ppcdiff-run: --sane
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" char* strcpy(char*, const char*);

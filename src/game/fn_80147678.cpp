@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 struct S { char p0[0xf4]; S32 state, next, on; };
 extern "C" void fn_80147678(S* p)

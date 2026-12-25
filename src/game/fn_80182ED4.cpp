@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_801160A0(int, int);
+void AvatarShowParticleEffect(int, int);
 }
-extern "C" void fn_80182ED4(int a, int b, int c) { fn_801160A0(c, b); }
+extern "C" void ScriptThunk_AvatarShowParticleEffect(int a, int b, int c) { AvatarShowParticleEffect(c, b); }

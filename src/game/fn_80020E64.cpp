@@ -2,22 +2,22 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "game/widget.h"
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
-int fn_802AB650(void*, void*);
-void fn_802AB564(void*, void*, int);
+extern GP(char) gWorld;
+extern GP(char) gGame;
+int ts_PopInt(void*, void*);
+void ts_PushInt(void*, void*, int);
 struct LevelInfo { char pad[0x8]; GP(const char) name; char pad2[0x14]; U32 flags; char pad3[0x10]; };
-extern LevelInfo lbl_80399440[];
+extern LevelInfo gLevels[];
 
 extern char lbl_80346DD4[], lbl_80346DE4[], lbl_80346BBC[], lbl_80346DF8[], lbl_80346E04[];
 }
-#define DINKY(off) F(Widget*, F(char*, lbl_80404EDC, 0xdc), off)
+#define DINKY(off) F(Widget*, F(char*, gGame, 0xdc), off)
 
 // Script (mode, which): fill and show the dinky menu (+0xb4 title, +0xb8 option, +0xa8, +0xac).
-extern "C" void fn_80020E64(char* a, void* b) {
-    int mode = fn_802AB650(a, b);
-    int which = fn_802AB650(a, b);
-    char* st = F(char*, lbl_80404EDC, 0xdc);
+extern "C" void DinkyTemple__ShowBackAndAdvance(char* a, void* b) {
+    int mode = ts_PopInt(a, b);
+    int which = ts_PopInt(a, b);
+    char* st = F(char*, gGame, 0xdc);
     Widget* t = F(Widget*, st, 0xb4);
     if (t && F(Widget*, st, 0xb8)) {
         switch (mode) {

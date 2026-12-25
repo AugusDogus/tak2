@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x80=0,a1+0x84=1,a1+0x88=0x40000000,a1+0x8c=0x3f800000,a1+0x90=0   // timed lerp path; --sane trials caught the old fused length (4/200)
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
@@ -44,7 +43,7 @@ struct Clock { F32 dt, f4; F32 pad[4]; };
 extern "C" {
 extern Clock lbl_803D5278;
 extern float lbl_80406F70;            // pi / 2
-float fn_8018D424(float);             // sinf
+float sinf(float);             // sinf
 void fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, M44* out);
 Vec3f fn_80215160(CameraMgr* o, Vec3f* pos);
 }
@@ -65,7 +64,7 @@ extern "C" void fn_80214814(CameraMgr* o)
                 o->blending = 0;
             }
         }
-        float s = fn_8018D424(lbl_80406F70 * (1.0f - o->blendLeft / o->blendTime));
+        float s = sinf(lbl_80406F70 * (1.0f - o->blendLeft / o->blendTime));
         Vec3f eye;
         eye = o->pos - o->fromPos;
         eye *= s;

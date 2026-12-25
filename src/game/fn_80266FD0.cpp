@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 // Allocates the two arrays of n words (+0 and +8) once.
-extern "C" void fn_80266FD0(int unused, char* p, int n)
+extern "C" void SfxEnvPlayer__AllocSourceLists(int unused, char* p, int n)
 {
     if (!PORT_F(S32, p, 0x18) && n) {
         int sz = n * 4;

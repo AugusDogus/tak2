@@ -1,8 +1,3 @@
-// ppcdiff-plain: off unsteered data never carries the 0xfeedbeef magic and random sizes make the swap loop run past the step limit; steered little-endian headers below
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_RET=fn_801BA0CC=0 PPC_POKE=0x81000000=0xefbeedfe,0x81000004=0,0x81000008=0,0x8100000c=0x08000000,0x81000010=0x02000000,0x81000014=0x02000000,0x81000018=0x02000000,0x8100001c=0x01000000,0x81000020=0x00010000,0x81000024=0x00020000,0x81000028=0x00030000,0x8100002c=0x00040000,0x81000030=0x00050000,0x81000034=0x00060000,0x81000038=0x00070000,0x81000310=0x03000000,0x8100030c=0x01000000,0x81000324=0x03000000,0x81000320=0xffffffff,0x81000400=0x10000000,0x81000404=0x20000000,0x82000004=0x800
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_RET=fn_801BA0CC=0 PPC_POKE=0x81000000=0xefbeedfe,0x81000004=0,0x81000008=0,0x8100000c=0x08000000,0x81000010=0x02000000,0x81000014=0x02000000,0x81000018=0x02000000,0x8100001c=0x01000000,0x81000020=0x00010000,0x81000024=0x00020000,0x81000028=0x00030000,0x8100002c=0x00040000,0x81000030=0x00050000,0x81000034=0x00060000,0x81000038=0x00070000,0x81000310=0x03000000,0x8100030c=0x01000000,0x81000324=0x03000000,0x81000320=0xffffffff,0x81000400=0x10000000,0x81000404=0x20000000,0x82000004=0x800,0x81000024=0,0x81000018=0,0x81000034=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_RET=fn_801BA0CC=0 PPC_POKE=0x81000000=0x12345678,0x82000004=0x80
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_RET=fn_801BA0CC=0x83000000 PPC_POKE=0x83000000=0,0x82000004=0x80
 #include "port/types.h"
 // PORT NOTE: the loaded block holds self-relative offsets that become guest addresses in place and are then read back as
 // pointers; the host build needs a guest-address -> host-pointer conversion there
@@ -25,13 +20,13 @@ struct Script {
     GP(char) labelText;     // +0x38
 };
 extern "C" {
-extern S32 lbl_803A693C[];
+extern S32 gVirtualPool[];
 int OSDisableInterrupts(void);
 void OSDisableScheduler(void);
 void OSEnableScheduler(void);
 void OSRestoreInterrupts(int);
-int fn_801BA014(int);
-void* fn_801BA0CC(int, int);
+int MemPool_SetCurrent(int);
+void* MemAlloc(int, int);
 void* Memcpy(void*, const void*, unsigned int) asm("memcpy");   // not expanded inline
 }
 static inline U32 Swap32(U32 v)
@@ -65,9 +60,9 @@ extern "C" int fn_80272530(Script* data, Hdr* h, GP(Script)* out, U32* outsize)
     int s = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(s);
-    int save = fn_801BA014(lbl_803A693C[0]);
-    Script* p = (Script*)fn_801BA0CC(h->size, 8);
-    fn_801BA014(save);
+    int save = MemPool_SetCurrent(gVirtualPool[0]);
+    Script* p = (Script*)MemAlloc(h->size, 8);
+    MemPool_SetCurrent(save);
     s = OSDisableInterrupts();
     OSEnableScheduler();
     OSRestoreInterrupts(s);

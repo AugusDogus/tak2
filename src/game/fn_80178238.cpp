@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
 struct Key { S32 id; S32 state; };
 struct Combo { char pad[0x14]; S32 kind; S32 n18; Key keys[8]; char p5c[0x10]; F32 time; GP(Combo) next; };

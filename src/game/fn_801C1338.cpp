@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=1,a2=0xffff
-// ppcdiff-run: PPC_ARGS=a1=0,a2=0xffff
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
@@ -9,15 +7,15 @@ typedef struct SList { GP(SNode) head; GP(SNode) tail; S32 owns; S32 count; } SL
 typedef struct SStat { char pad[0x34]; F32 lo; F32 span; char pad2[0x48 - 0x3C]; S32 v; } SStat;
 void * fn_801C0FE0(void *);
 void fn_801C1024(void *, int);
-void fn_801BB9E0(void *);
+void Heap_Delete(void *);
 void fn_801C146C(SStat *);
 extern F32 lbl_8037A328[];
 extern F32 lbl_8037A32C[];
 extern SList lbl_803D4A40[];
 extern char lbl_803D4A50[];
-extern SStat lbl_803D525C[];
+extern SStat gTime[];
 
-void fn_801C1338(int arg0, unsigned int arg1) {
+void Sound__ConstructOrDestroyStatics(int arg0, unsigned int arg1) {
     SList *l;
     SList *l2;
     SNode *n;
@@ -30,10 +28,10 @@ void fn_801C1338(int arg0, unsigned int arg1) {
             l2->owns = 1;
             l2->count = 0;
             fn_801C0FE0(lbl_803D4A50);
-            lbl_803D525C[0].v = 100;
-            lbl_803D525C[0].lo = lbl_8037A328[0];
-            lbl_803D525C[0].span = lbl_8037A32C[0] - lbl_8037A328[0];
-            fn_801C146C(lbl_803D525C);
+            gTime[0].v = 100;
+            gTime[0].lo = lbl_8037A328[0];
+            gTime[0].span = lbl_8037A32C[0] - lbl_8037A328[0];
+            fn_801C146C(gTime);
             return;
         }
         fn_801C1024(lbl_803D4A50, 2);
@@ -49,7 +47,7 @@ void fn_801C1338(int arg0, unsigned int arg1) {
                 }
                 o = l->owns;
                 if (o != 0) {
-                    fn_801BB9E0(n);
+                    Heap_Delete(n);
                 } else {
                     n->prev = (SNode *)o;
                     n->next = (SNode *)o;

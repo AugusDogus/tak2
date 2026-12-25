@@ -5,12 +5,12 @@ extern "C" {
 extern S32 lbl_803D6BF0[];               // force clear
 extern GP(RenderMode) lbl_803A93D0[];       // current render mode
 extern GP(char) lbl_80406098;               // external frame buffer
-void fn_802B1920(int, int);              // set render state
-void fn_80320C3C(unsigned short, unsigned short, unsigned short, unsigned short);   // GXSetDispCopySrc
-void fn_80320D34(unsigned short, unsigned short);              // GXSetDispCopyDst
-void fn_80320FE0(Color, unsigned);      // GXSetCopyClear
-void fn_80323574(int);
-void fn_80321274(char*, int);            // GXCopyDisp
+void RenderState__Change(int, int);              // set render state
+void GXSetDispCopySrc(unsigned short, unsigned short, unsigned short, unsigned short);   // GXSetDispCopySrc
+void GXSetDispCopyDst(unsigned short, unsigned short);              // GXSetDispCopyDst
+void GXSetCopyClear(Color, unsigned);      // GXSetCopyClear
+void GXSetColorUpdate(int);
+void GXCopyDisp(char*, int);            // GXCopyDisp
 }
 // Copy the EFB (or the rect given as fractions of the screen) to the frame buffer, clearing it
 // to col when flag 1 is set (or forced); flag 2 also sets render state 6 during the copy.
@@ -18,23 +18,23 @@ extern "C" void fn_802B39F8(int flags, Color* col, F32* rect)
 {
     if (lbl_803D6BF0[0]) flags |= 1;
     if (!flags) return;
-    if (flags & 2) fn_802B1920(6, 1);
+    if (flags & 2) RenderState__Change(6, 1);
     RenderMode* m = lbl_803A93D0[0];
     if (!rect) {
-        fn_80320C3C(0, 0, m->fbWidth, m->efbHeight);
+        GXSetDispCopySrc(0, 0, m->fbWidth, m->efbHeight);
     } else {
-        fn_80320C3C((U16)(m->fbWidth * rect[0]), (U16)(m->efbHeight * rect[1]), (U16)(m->fbWidth * rect[2]), (U16)(m->efbHeight * rect[3]));
+        GXSetDispCopySrc((U16)(m->fbWidth * rect[0]), (U16)(m->efbHeight * rect[1]), (U16)(m->fbWidth * rect[2]), (U16)(m->efbHeight * rect[3]));
     }
-    fn_80320D34(0, 0);
+    GXSetDispCopyDst(0, 0);
     Color c;
     c.r = col->r;
     c.g = col->g;
     c.b = col->b;
     c.a = col->a;
-    fn_80320FE0(c, 0xffffff);
-    if (!(flags & 1)) fn_80323574(0);
-    if (flags & 2) fn_802B1920(6, 1);
-    else fn_802B1920(6, 0);
-    fn_80321274(lbl_80406098, 1);
-    fn_80323574(1);
+    GXSetCopyClear(c, 0xffffff);
+    if (!(flags & 1)) GXSetColorUpdate(0);
+    if (flags & 2) RenderState__Change(6, 1);
+    else RenderState__Change(6, 0);
+    GXCopyDisp(lbl_80406098, 1);
+    GXSetColorUpdate(1);
 }

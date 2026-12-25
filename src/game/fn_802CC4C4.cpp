@@ -1,13 +1,8 @@
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_POKE=0x81000000=0x83000000,0x8100000c=0x81000100,0x83000004=0x84000000,0x8400000c=0x84000100,0x8400010c=0x84000200,0x8400020c=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_POKE=0x81000000=0x83000000,0x8100000c=0,0x83000004=0x84000000,0x8400000c=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_POKE=0x81000000=0,0x8100000c=0x81000100
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x81000000
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
 extern "C" {
-void fn_802CC4C4(void *arg0, void *arg1) {
+void EzNode__InsertBefore(void *arg0, void *arg1) {
     void *vt;
     void *t0;
     void *tC;

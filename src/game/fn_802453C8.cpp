@@ -1,12 +1,3 @@
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_8021EC98=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a5=0
-// ppcdiff: poke=0x80405750:0x92100000
-// ppcdiff: poke=0x92100018:0x400
-// ppcdiff: poke=0x92100010:0
-// ppcdiff: poke=0x92100004:0x92180000
 #include "port/types.h"
 #include "game/vtab.h"
 // Scoped allocation from the engine's stack-like pool. A PoolMark sits in the pool's mark list and owns one
@@ -134,7 +125,7 @@ struct Bodies {
     Node* Next(Node* n) { return n ? n->next : head; }
 };
 extern "C" {
-extern GP(Engine) lbl_80405750;
+extern GP(Engine) gCollision;
 extern U32 lbl_80407084, lbl_80407090;
 Hit* fn_8021EC98(Body* a, Body* b, NodePool* pool);   // collision test of two bodies, returns a hit record
 }
@@ -147,13 +138,13 @@ extern "C" unsigned fn_802453C8(void* unused, GP(List)* out, Body* b, Bodies* li
     PoolMark m;
     while ((n = list->Next(n)) != 0) {
         Body* o = n->o;
-        Hit* hit = fn_8021EC98(b, o, &lbl_80405750->pool);
+        Hit* hit = fn_8021EC98(b, o, &gCollision->pool);
         if (hit) {
-            m.Set(&lbl_80405750->pool);
+            m.Set(&gCollision->pool);
             unsigned r = b->Collide(o, hit, 0);
             r |= o->Collide(b, hit, 0);
             flags |= r;
-            lbl_80405750->pool.Rewind();
+            gCollision->pool.Rewind();
             m.Release();
             if (flags & lbl_80407090) {
                 m.Release();

@@ -4,7 +4,7 @@ struct Color { U8 r, g, b, a; };
 struct E { S16 x, y, w, h; U16 v; S16 ox, oy; U16 last; };
 extern "C" {
 extern S32 lbl_803D6FAC[];
-int fn_8029F1D4(void* set);
+int EffectHandle__SelectTextureSet(void* set);
 E* fn_802B7F54(int);
 int fn_8029FFE4(int);
 int fn_802A0024(int);
@@ -19,7 +19,7 @@ extern "C" int fn_802A0348(void* self, int idx, float x0, float y0, float sx, fl
     Vec2f uv[4];
     Color c[4];
     int r;
-    fn_8029F1D4(self);
+    EffectHandle__SelectTextureSet(self);
     int n = fn_802B7F54(lbl_803D6FAC[0])[idx].last;
     do {
         for (int i = 0; i < 4; i++) { c[i].r = (col & 0xff0000) >> 16; c[i].g = (col & 0xff00) >> 8; c[i].b = col; c[i].a = alpha; }

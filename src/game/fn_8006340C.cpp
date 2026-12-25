@@ -5,7 +5,7 @@ extern "C" {
 extern char lbl_8034CCB4[], lbl_8034C650[], lbl_8034C63C[];
 void fn_80064074(char*, int);
 int fn_8006339C(char*, int);
-int fn_801C09A4(char*, float, int, float);
+int Sfx_Play2D(char*, float, int, float);
 void fn_80062AE8(char*);
 }
 // Inventory page: raise the count on the current tab (capped at what the player has; buzz
@@ -23,9 +23,9 @@ extern "C" void fn_8006340C(char* p)
     int t = c->tab;
     if (c->cnt[t] > fn_8006339C(p, t)) {
         c->cnt[c->tab] = fn_8006339C(p, c->tab);
-        fn_801C09A4(lbl_8034CCB4, 1.0f, 0, 0.0f);
+        Sfx_Play2D(lbl_8034CCB4, 1.0f, 0, 0.0f);
     } else {
-        fn_801C09A4(lbl_8034C650, 1.0f, 0, 0.0f);
+        Sfx_Play2D(lbl_8034C650, 1.0f, 0, 0.0f);
     }
     fn_80062AE8(p);
 }

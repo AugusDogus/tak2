@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" char* fn_80190DEC(char*, const char*);
+extern "C" char* strcpy(char*, const char*);
 static inline int IsSlash(char c) { return c == '/' || c == '\\'; }
 extern "C" void fn_8011A2B4(char* out, const char* dir, const char* name)
 {
@@ -14,5 +14,5 @@ extern "C" void fn_8011A2B4(char* out, const char* dir, const char* name)
             if (o > out && o[-1] != '/' && o[-1] != '\\') *o++ = '\\';
         }
     }
-    fn_80190DEC(o, name);
+    strcpy(o, name);
 }

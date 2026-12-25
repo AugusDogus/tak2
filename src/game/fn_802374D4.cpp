@@ -22,7 +22,7 @@ struct M {
     E& At(int i) { return e[i]; }
 };
 struct O { char pad[0xc]; GP(M) m; };
-extern "C" void fn_801BE0E0(Vec3f*, Vec3f*, int, float); static inline void Dr(const Vec3f& p, const Vec3f& q, int a) { fn_801BE0E0((Vec3f*)&p, (Vec3f*)&q, a, 0.75f); }
+extern "C" void DebugDraw__Vector(Vec3f*, Vec3f*, int, float); static inline void Dr(const Vec3f& p, const Vec3f& q, int a) { DebugDraw__Vector((Vec3f*)&p, (Vec3f*)&q, a, 0.75f); }
 // Draws the normal of every triangle from its centre.
 extern "C" void fn_802374D4(O* o, int a)
 {
@@ -32,7 +32,7 @@ extern "C" void fn_802374D4(O* o, int a)
             Vec3f c;
             c = (t->P0() + t->P1() + t->P2()) * (1.0f / 3.0f);
             Vec3f d = t->N();
-            fn_801BE0E0(&c, &d, a, 0.75f);
+            DebugDraw__Vector(&c, &d, a, 0.75f);
         }
     }
 }

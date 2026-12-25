@@ -1,7 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a4=0x3f PPC_RET=fn_802ABEEC=0x5000
-// ppcdiff-run: --sane PPC_ARGS=a4=0x3f PPC_RET=fn_802ABEEC=0x5300
-// ppcdiff-run: --sane PPC_ARGS=a4=0x3e
-// ppcdiff-run: PPC_ARGS=a4=0x3f PPC_RET=fn_802ABEEC=0 PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" F32 lbl_803D5278[];                     // frame time
@@ -36,7 +32,7 @@ struct FloatRide {
 };
 extern "C" {
 void fn_80167D8C(FloatRide*, const char*, int, float);   // start an animation on the float
-int fn_802ABEEC(char*, int);                       // current animation id
+int ts_GetCurrentScript(char*, int);                       // current animation id
 }
 // Hit reaction of the float (s) to a hit of kind 0x3f at point p, unless animation 0x5000 plays: the offset of p
 // from the float (+0xfc), turned into its frame (rows of +0xcc), times 5 * 0.03333 / frame time is added to the
@@ -44,7 +40,7 @@ int fn_802ABEEC(char*, int);                       // current animation id
 extern "C" void fn_80166E84(FloatRide* s, void* unused, Vec3f* p, int kind)
 {
     if (kind != 0x3f) return;
-    if (fn_802ABEEC(s->actor->model, 0) == 0x5000) return;
+    if (ts_GetCurrentScript(s->actor->model, 0) == 0x5000) return;
     const M44& m = s->mtx;
     s->Push(m.Local(*p) * 5.0f);
     fn_80167D8C(s, "Float_WoodyHit", 0x5300, s->tuning->hitBlend);

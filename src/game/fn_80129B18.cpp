@@ -1,1 +1,1 @@
-extern "C" void fn_80129B18(void) {}
+extern "C" void BeginProneGetup(void) {}

@@ -1,21 +1,21 @@
 #include "port/types.h"
 extern "C" {
-char* fn_801D5FBC(void* o, int ch, int stop);
-char* fn_802AB73C(void* o, int ch, S32* own);
-void fn_802AB9CC(char* blk, int w, char* n1, char* n2);
-void fn_801BBA44(void* p);   // operator delete[]
+char* ts_PopActor(void* o, int ch, int stop);
+char* ts_PopString(void* o, int ch, S32* own);
+void Script__SetStringVariable(char* blk, int w, char* n1, char* n2);
+void Heap_DeleteArray(void* p);   // operator delete[]
 }
-// Calls fn_802AB9CC on the entry's data block (state byte bit 1 set meanwhile) with two names.
-extern "C" void fn_801DAF1C(char* o, int ch)
+// Calls Script__SetStringVariable on the entry's data block (state byte bit 1 set meanwhile) with two names.
+extern "C" void Simple__AIScriptSetString(char* o, int ch)
 {
     int own1;
     int own2;
-    char* e = fn_801D5FBC(o, ch, 0);
-    char* n1 = fn_802AB73C(o, ch, &own1);
-    char* n2 = fn_802AB73C(o, ch, &own2);
+    char* e = ts_PopActor(o, ch, 0);
+    char* n1 = ts_PopString(o, ch, &own1);
+    char* n2 = ts_PopString(o, ch, &own2);
     PORT_F(U8, PORT_F(char*, PORT_F(char*, e, 0x80), 0xfc), 4) = PORT_F(U8, PORT_F(char*, PORT_F(char*, e, 0x80), 0xfc), 4) | 2;
-    fn_802AB9CC(PORT_F(char*, e, 0x80), 3, n1, n2);
+    Script__SetStringVariable(PORT_F(char*, e, 0x80), 3, n1, n2);
     PORT_F(U8, PORT_F(char*, PORT_F(char*, e, 0x80), 0xfc), 4) = PORT_F(U8, PORT_F(char*, PORT_F(char*, e, 0x80), 0xfc), 4) & 0xfd;
-    if (own1 && n1) fn_801BBA44(n1);
-    if (own2 && n2) fn_801BBA44(n2);
+    if (own1 && n1) Heap_DeleteArray(n1);
+    if (own2 && n2) Heap_DeleteArray(n2);
 }

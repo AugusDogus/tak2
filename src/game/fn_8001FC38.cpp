@@ -2,4 +2,4 @@
 extern "C" {
 void fn_800EE01C(void);
 }
-extern "C" void fn_8001FC38(void) { fn_800EE01C(); }
+extern "C" void DinkyGames__CleanMenus(void) { fn_800EE01C(); }

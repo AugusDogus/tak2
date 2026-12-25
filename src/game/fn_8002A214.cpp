@@ -2,16 +2,16 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_80404F64;
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB5A4(void*, void*, float);
-char* fn_802AB73C(void*, void*, S32*);
+extern GP(char) gWorld;
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushFloat(void*, void*, float);
+char* ts_PopString(void*, void*, S32*);
 int fn_80214620(void*, int);             // camera mode switch
-char* fn_8021467C(void*, int);           // camera mode object
+char* CameraList_Find(void*, int);           // camera mode object
 void fn_80102178(void*, void*);          // set look target
 void fn_80102158(void*, Vec3f*);         // set look offset
-int fn_8026C034(void);
+int GetPathMgr(void);
 
 extern F32 lbl_80347340[];
 }
@@ -29,20 +29,20 @@ static inline void CamRestart(char* cam, float k) {
     }
 }
 static inline char* Player0() {
-    char* g = lbl_80404F64;
+    char* g = gWorld;
     return F(unsigned, g, 0x3e4) ? F(char*, g, 0x3dc) : 0;
 }
 
 // Script (x, y, z): point the player camera (look-at mode 6) at the player with offset (x, y, z).
-extern "C" void fn_8002A214(char* a, void* b) {
-    float x = fn_802AB6B8(a, b);
-    float y = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
+extern "C" void DreamTower__SetStageTwoCamera(char* a, void* b) {
+    float x = ts_PopFloat(a, b);
+    float y = ts_PopFloat(a, b);
+    float z = ts_PopFloat(a, b);
     char* p = Player0();
     char* cam = F(char*, p, 0x5bc4);
     Vec3f v(x, y, z);
     if (fn_80214620(cam + 0x70, 6)) CamRestart(cam, lbl_80347340[0]);
-    char* look = fn_8021467C(cam + 0x70, 6);
+    char* look = CameraList_Find(cam + 0x70, 6);
     fn_80102178(look, p);
     fn_80102158(look, &v);
 }

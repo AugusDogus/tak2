@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_VRET=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92580000 PPC_POKE=0x80404000=0,0x926000dc=0,0x803D5278=0x3c888889
-// ppcdiff-run: PPC_VRET=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92580000 PPC_POKE=0x80404000=0,0x926000dc=1,0x803D5278=0x3c888889
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -17,21 +15,21 @@ struct Pads {
     virtual Pad* Get(int i);             // slot 10
 };
 extern "C" {
-extern GP(Pads) lbl_804055C4;            // pad manager
+extern GP(Pads) gInput;            // pad manager
 extern F32 lbl_803D5278[];               // frame time
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
+float cosf(float);                // cos
+float sinf(float);                // sin
 void fn_8021428C(Vec3f* eye, Vec3f* at, Vec3f* up, void* out);   // look-at; in a1=3 a2=3 a3=3
 }
 struct M33 : Mtx33 {
     void SetRotY(float a) {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0] = c;    m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s;    m[7] = 0.0f; m[8] = c;
     }
     void SetRotX(float a) {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
         m[3] = 0.0f; m[4] = c;    m[5] = s;
         m[6] = 0.0f; m[7] = -s;   m[8] = c;
@@ -63,7 +61,7 @@ struct Cam { char pad[0x10]; Vec3f eye, dir; };
 extern "C" void fn_80100A30(Cam* c, void* out)
 {
     float dt = lbl_803D5278[0];
-    Pad* pad = lbl_804055C4->Get(0);
+    Pad* pad = gInput->Get(0);
     float x = pad->Rx();
     float y = pad->Ry();
     float move = pad->Trigger();

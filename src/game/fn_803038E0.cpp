@@ -1,9 +1,6 @@
-// ppcdiff-run: PPC_POKE=0x804060DC=0x92100000,0x92100008=1
-// ppcdiff-run: PPC_POKE=0x804060DC=0x92100000,0x92100008=2
-// ppcdiff-run: PPC_POKE=0x804060DC=0x92100000,0x92100008=0 PPC_FEWVALS=3
 #include "port/types.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct Vec3 {
     F32 x, y, z;
     Vec3() {}
@@ -86,7 +83,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     M4 operator*(const M4& b) const
     {
@@ -132,11 +129,11 @@ struct M4 {
 extern "C" {
 extern M4 lbl_803D5FB8;
 extern M4 lbl_803E74EC;
-extern GP(char) lbl_804060DC;
+extern GP(char) gSplashes;
 void fn_803040DC(void*, void*, M4*, float);
 }
 extern "C" void fn_803038E0(void* a, void* b, M4* m, float f)
 {
     lbl_803E74EC = *m * lbl_803D5FB8;
-    if (PORT_F(S32, (char*)lbl_804060DC, 8) <= 1) fn_803040DC(a, b, m, f);
+    if (PORT_F(S32, (char*)gSplashes, 8) <= 1) fn_803040DC(a, b, m, f);
 }

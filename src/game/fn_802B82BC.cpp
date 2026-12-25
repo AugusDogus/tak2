@@ -1,16 +1,14 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 struct E { char pad[2]; unsigned char out; unsigned char b3; char pad1[3]; unsigned char flags; char pad2[0x20]; };
 struct P { char pad[4]; unsigned char count; char pad1; E e[1]; };
 extern "C" {
-void fn_802B8560(void*);
+void MaterialDef__ResolveStageTextures(void*);
 void fn_802B8410(void*);
 int fn_802B2174(void);
 }
 extern "C" void fn_802B82BC(P* o, int flag)
 {
-    if (flag) fn_802B8560(o);
+    if (flag) MaterialDef__ResolveStageTextures(o);
     if (!o->count) return;
     if (((unsigned char*)o)[9]) {
         fn_802B8410(o);

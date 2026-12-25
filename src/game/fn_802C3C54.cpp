@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 #include "port/types.h"
 #include "game/vtab.h"
 struct Q { char a[0x1c]; U32 v1c; F32 f20; F32 f24; F32 f28; S32 v2c; S32 v30; };

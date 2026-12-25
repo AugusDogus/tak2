@@ -1,25 +1,23 @@
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
 extern "C" {
-float fn_8018D424(float);            // sinf
-float fn_8018D25C(float);            // cosf
+float sinf(float);            // sinf
+float cosf(float);            // cosf
 extern F32 lbl_80406F68;             // pi
 extern F32 lbl_80406F6C;             // 2 * pi
 extern F32 lbl_80406F88;             // degrees to radians
 extern F32 lbl_80406F8C;             // radians to degrees
 }
 struct M4;
-extern "C" int fn_8000FBA0(M4*, M4*);     // copy (out, in)
+extern "C" int Mtx44_Copy(M4*, M4*);     // copy (out, in)
 struct M4 {
     F32 m[4][4];
     M4() {}
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -27,8 +25,8 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -79,12 +77,12 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -188,8 +186,8 @@ struct Cam {
 };
 struct Clock { F32 dt; S32 f4, f8, fc; };
 extern "C" {
-extern GP(PadMgr) lbl_804055C4;
-extern GP(char) lbl_8040572C;                                    // active camera
+extern GP(PadMgr) gInput;
+extern GP(char) gCameraMgr;                                    // active camera
 extern Clock lbl_803D5278;                                       // frame time
 void fn_800FA600(Cam*, Vec3f*, float dt, int);                    // out a2=3
 void fn_800F6634(Cam*, Vec3f*, float, F32*, float);               // in a2=3 out a3=1
@@ -200,7 +198,7 @@ void fn_800FC7D0(Vec3f*);                                        // in a1=3 out 
 void fn_800F7288(Cam*, Vec3f*);                                   // in a2=3 out a2=3
 void fn_800FCD7C(Cam*, Vec3f*, Vec3f*, float, int);              // in a2=3 a3=3 out a3=3
 int fn_800F74F0(Cam*, Vec3f*, Vec3f*, Vec3f*, S32*);             // in a2=3 a3=3 out a4=3 a5=1
-int fn_800F647C(Vec3f*, float, float, F32*);                     // in a1=3 out a2=1
+int Camera__TryComputeHeadingBetweenXZPoints(Vec3f*, float, float, F32*);                     // in a1=3 out a2=1
 void fn_800FED0C(Cam*, int);
 void fn_800FED44(Cam*, float);
 void fn_800FC294(Cam*, Vec3f*, Vec3f*, float);                   // in a2=3 a3=3 out a3=3
@@ -215,7 +213,7 @@ static inline void SetZ(Vec3f& v, float z) { v.z = z; }
 static inline float Z(const Vec3f& v) { return v.z; }
 static inline bool operator==(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
-static inline float Len(const Vec3f& v) { return fn_8018CF54((v * v).Ref().Ref().Sum()); }
+static inline float Len(const Vec3f& v) { return sqrtf((v * v).Ref().Ref().Sum()); }
 static inline float WrapPi(float a)
 {
     if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;    // not a usable angle
@@ -224,7 +222,7 @@ static inline float WrapPi(float a)
     return a;
 }
 // Heading from the eye towards p (yaw + 180 degrees), as the camera stores it.
-static inline void Heading(Vec3f* p, const Vec3f& eye, F32* out) { fn_800F647C(p, eye.x, Z(eye), out); }
+static inline void Heading(Vec3f* p, const Vec3f& eye, F32* out) { Camera__TryComputeHeadingBetweenXZPoints(p, eye.x, Z(eye), out); }
 static inline void AddY(Vec3f& v, float d) { v.y += d; }
 // Advances done by one step; the last step is cut to end exactly at the frame time.
 static inline void Advance(float& done, float& step, const float& frame)
@@ -250,8 +248,8 @@ extern "C" void fn_800F4D2C(Cam* p, void* out)
     S32 idx;
     F32 newYaw;
     if (!p->target) return;
-    if (!lbl_804055C4->Connected(p->target->port)) return;
-    Pad* pad = lbl_804055C4->Get(p->target->port);
+    if (!gInput->Connected(p->target->port)) return;
+    Pad* pad = gInput->Get(p->target->port);
     p->target->rider->Query(&p->riding);
     if (p->target->state == 10) p->riding = 1;
     if (p->riding) p->flags |= 0x200000;
@@ -430,7 +428,7 @@ extern "C" void fn_800F4D2C(Cam* p, void* out)
             if (!(frame - done >= step)) step = frame - done;
         }
         if (p->mode & 4) look = p->freePos;
-        fn_800F647C(&look, eye.x, Z(eye), &p->lookYaw);
+        Camera__TryComputeHeadingBetweenXZPoints(&look, eye.x, Z(eye), &p->lookYaw);
         p->camPos = eye;
     } while (done < frame);
     AddY(eye, p->lift);
@@ -438,48 +436,6 @@ extern "C" void fn_800F4D2C(Cam* p, void* out)
         look.x += 0.001f;
         look.z += 0.001f;
     }
-    Vec3f r = fn_80215160(lbl_8040572C, &look);
+    Vec3f r = fn_80215160(gCameraMgr, &look);
     fn_8021428C(&look, &eye, &up, out);
 }
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x80040,a1+0xbc=0x3f800000,a1+0xe0=0x3f800000,a1+0x138=1,0x803D5278=0x3ca3d70a,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0,a1+0xbc=0x40800000,a1+0xe0=0,a1+0x138=0,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=3,a1+0x14=0x80000,a1+0xbc=0x3e4ccccd,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=7,a1+0x14=0x40,a1+0xbc=0x3e4ccccd,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x160000,a1+0xbc=0x3e4ccccd,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=1 PPC_POKE=a1+0x16c=1,a1+0x14=0x80040,a1+0xbc=0x40800000,a1+0xe0=0x3f800000,a1+0x138=0,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=1 PPC_POKE=a1+0x16c=1,a1+0x14=0x400000,a1+0xbc=0x40800000,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3ca3d70a,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=7,a1+0x14=0x20000,a1+0xbc=0x3e4ccccd,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x100000,a1+0xbc=0x3e4ccccd,a1+0xe0=0x3f800000,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x20000,a1+0xbc=0x3f800000,a1+0xe0=0,a1+0x138=0,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=1 PPC_POKE=a1+0x16c=3,a1+0x14=0x4000000,a1+0xbc=0x3e4ccccd,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x160000,a1+0xbc=0x3e4ccccd,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=5,a1+0x14=0x200,a1+0xbc=0x3e4ccccd,a1+0xe0=0,a1+0x138=0,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=1 PPC_POKE=a1+0x16c=1,a1+0x14=0,a1+0xbc=0x40800000,a1+0xe0=0x3f800000,a1+0x138=0,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x80040,a1+0xbc=0x40800000,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=1 PPC_POKE=a1+0x16c=5,a1+0x14=0x20000,a1+0xbc=0x40800000,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=7,a1+0x14=0x40,a1+0xbc=0x3e4ccccd,a1+0xe0=0x3f800000,a1+0x138=0,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=1 PPC_POKE=a1+0x16c=1,a1+0x14=0x100040,a1+0xbc=0x40800000,a1+0xe0=0x3f800000,a1+0x138=0,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=5,a1+0x14=0x80000,a1+0xbc=0x40800000,a1+0xe0=0x3f800000,a1+0x138=0,0x803D5278=0x3ca3d70a,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x180000,a1+0xbc=0x40800000,a1+0xe0=0,a1+0x138=0,0x803D5278=0x3ca3d70a,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x20000,a1+0xbc=0x3e4ccccd,a1+0xe0=0,a1+0x138=0,0x803D5278=0x3ca3d70a,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=1 PPC_POKE=a1+0x16c=3,a1+0x14=0x20000,a1+0xbc=0x40800000,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=7,a1+0x14=0x200,a1+0xbc=0x3f800000,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3ca3d70a,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x80040,a1+0xbc=0x3f800000,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=5,a1+0x14=0x1a0000,a1+0xbc=0x3e4ccccd,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0,a1+0xbc=0x3f800000,a1+0xe0=0x3f800000,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=1 PPC_POKE=a1+0x16c=1,a1+0x14=0x200,a1+0xbc=0x3f800000,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x400000,a1+0xbc=0x40800000,a1+0xe0=0x3f800000,a1+0x138=1,0x803D5278=0x3ca3d70a,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x180000,a1+0xbc=0x3f800000,a1+0xe0=0x3f800000,a1+0x138=0,0x803D5278=0x3ca3d70a,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=5,a1+0x14=0x100000,a1+0xbc=0x3f800000,a1+0xe0=0,a1+0x138=0,0x803D5278=0x3ca3d70a,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=1 PPC_POKE=a1+0x16c=7,a1+0x14=0x4000000,a1+0xbc=0x3f800000,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3ca3d70a,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=0 PPC_POKE=a1+0x16c=3,a1+0x14=0x40,a1+0xbc=0x40800000,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3ca3d70a,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=1 PPC_POKE=a1+0x16c=5,a1+0x14=0x40,a1+0xbc=0x3f800000,a1+0xe0=0,a1+0x138=0,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=1 PPC_POKE=a1+0x16c=5,a1+0x14=0x400000,a1+0xbc=0x3f800000,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=1,fn_800F905C=0 PPC_POKE=a1+0x16c=1,a1+0x14=0x200,a1+0xbc=0x40800000,a1+0xe0=0,a1+0x138=1,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_RET=fn_800F74F0=0,fn_800F905C=1 PPC_POKE=a1+0x16c=1,a1+0x14=0x40,a1+0xbc=0x3f800000,a1+0xe0=0,a1+0x138=0,0x803D5278=0x3dcccccd,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=a1+0x16c=2,0x803D5278=0x3ca3d70a,0x913000dc=1
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=a1+0x16c=6,0x803D5278=0x3dcccccd,0x913000dc=0
-// ppcdiff-run: PPC_VRET=0x91300000 PPC_POKE=a1+0x16c=0,0x803D5278=0x3dcccccd
-// ppcdiff-run: PPC_VRET=0
-// ppcdiff-run: PPC_POKE=a1+0x10=0
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1

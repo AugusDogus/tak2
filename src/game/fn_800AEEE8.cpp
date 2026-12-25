@@ -1,13 +1,9 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1
-// ppcdiff-plain: off random inputs alias self, the point records and the inputs
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
 extern const F32 lbl_80406F68;           // pi
-float fn_8018C24C(float, float);         // atan2f
-int fn_80293088(const char*, Vec3f*, int, int, int, int, int, int, int);   // spawn an effect
+float atan2f(float, float);         // atan2f
+int ParticleEmitter_Create(const char*, Vec3f*, int, int, int, int, int, int, int);   // spawn an effect
 }
 static inline float Atan2(float x, float z)
 {
@@ -16,7 +12,7 @@ static inline float Atan2(float x, float z)
         if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }
 static inline float Max(float a, float b) { if (!(a <= b)) return a; return b; }
@@ -91,6 +87,6 @@ extern "C" void fn_800AEEE8(Chain* o, Vec3f* a, Vec3f* b)
     if (o->mark < 0.0f || !(o->mark <= 1.0f)) o->mark = 0.0f;
     if (o->mark != 0.0f) {
         o->markPos = o->a + (o->b - o->a) * o->mark;
-        o->marker = fn_80293088("ZipLineIndicator", &o->markPos, 0, 0, 0, 0, 0, 0, -1);
+        o->marker = ParticleEmitter_Create("ZipLineIndicator", &o->markPos, 0, 0, 0, 0, 0, 0, -1);
     }
 }

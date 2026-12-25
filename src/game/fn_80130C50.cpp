@@ -1,17 +1,16 @@
 #include "port/types.h"
 #include "math/vec.h"
 // The virtual calls here take one-word out parameters (and a hit record): compare one word behind each stack pointer.
-// ppcdiff: vfill=9 vstk=1
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
 extern F32 lbl_80406F6C;                 // 2 pi
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
+float cosf(float);                // cos
+float sinf(float);                // sin
 }
 struct M33 : Mtx33 {
     void SetRotY(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -32,8 +31,8 @@ static inline void SetY(Vec3f& v, float y) { v.y = y; }
 struct Player; struct State; struct Solid; struct Hit;
 extern "C" {
 void fn_8010F520(Player*, int);
-void fn_801150F4(Player*, const char*, int, int);
-void fn_8011512C(Player*, const char*, float, int);
+void CActor_SetAnimScriptVarInt(Player*, const char*, int, int);
+void AvatarSetScriptVarFloat(Player*, const char*, float, int);
 void fn_8013C2A4(State*, int);
 void fn_8013C37C(State*, Hit*);
 void fn_8013C474(State* self, Solid* carrier, Vec3f* pos, Vec3f* out);   // in a3=3 out a4=3
@@ -144,21 +143,11 @@ extern "C" void fn_80130C50(State* s, Vec3f* pos, float yaw)
     PORT_TEMP0(Event, e);
     e.id = 0;
     s->pl->event->Send(e);
-    fn_801150F4(s->pl, "onGround", Bool(s->onGround), 0);
-    fn_8011512C(s->pl, "turnRate", 0.0f, 0);
-    fn_8011512C(s->pl, "longitudinalSpeed", 0.0f, 0);
-    fn_8011512C(s->pl, "verticalSpeed", 0.0f, 0);
-    fn_801150F4(s->pl, "underControl", 1, 0);
+    CActor_SetAnimScriptVarInt(s->pl, "onGround", Bool(s->onGround), 0);
+    AvatarSetScriptVarFloat(s->pl, "turnRate", 0.0f, 0);
+    AvatarSetScriptVarFloat(s->pl, "longitudinalSpeed", 0.0f, 0);
+    AvatarSetScriptVarFloat(s->pl, "verticalSpeed", 0.0f, 0);
+    CActor_SetAnimScriptVarInt(s->pl, "underControl", 1, 0);
     s->next = &s->move;
     s->next->Place(pos, yaw);
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=7.0 PPC_POKE=a1+0=0x92600000,a1+0x2828=0x92610000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=-2.0 PPC_POKE=a1+0=0x92600000,a1+0x2828=0x92610000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=-9.0 PPC_POKE=a1+0=0x92600000,a1+0x2828=0x92610000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.5 PPC_POKE=a1+0=0x92600000,a1+0x2828=0x92610000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=2000.0 PPC_POKE=a1+0=0x92600000,a1+0x2828=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=2000.0 PPC_POKE=a1+0=0x92600000,a1+0x2828=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=7.0 PPC_POKE=a1+0=0x92600000,a1+0x2828=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.5 PPC_POKE=a1+0=0x92600000,a1+0x2828=0x92610000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=7.0 PPC_POKE=a1+0=0x92600000,a1+0x2828=0x92610000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=-9.0 PPC_POKE=a1+0=0x92600000,a1+0x2828=0

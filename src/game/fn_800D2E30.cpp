@@ -7,14 +7,14 @@ struct Helper {
 };
 struct Node { GP(Helper) obj; GP(Node) next; };
 struct Creature { char pad0[0xa78]; GP(Node) helpers; };
-extern "C" int fn_801BAC74(Node*);
+extern "C" int MemFree(Node*);
 extern "C" void fn_800D2E30(Creature* p, float v)
 {
     if (!p->helpers) return;
     do {
         Node* next = p->helpers->next;
         if (p->helpers->obj && !p->helpers->obj->Expired()) p->helpers->obj->Fade(v);
-        fn_801BAC74(p->helpers);
+        MemFree(p->helpers);
         p->helpers = next;
     } while (p->helpers);
 }

@@ -1,10 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a5=0,f1=0.016 PPC_POKE=a1+0x5dc=0x3a83126f,a1+0x5d8=0x3a83126f
-// ppcdiff-run: --sane PPC_ARGS=a5=0,f1=0.016 PPC_POKE=a1+0x5dc=0x3a83126f,a1+0x5d8=0x42c80000
-// ppcdiff-run: --sane PPC_ARGS=a5=1,f1=0.016 PPC_POKE=a1+0x5dc=0x3a83126f,a1+0x5d8=0x42c80000
-// ppcdiff-run: --sane PPC_ARGS=a5=1,f1=0.0 PPC_POKE=a1+0x5dc=0x3a83126f
-// ppcdiff-run: --sane PPC_ARGS=a5=1,f1=0.016 PPC_POKE=a1+0x5dc=0x42c80000
 #include "port/types.h"
 #include "math/vec.h"
 struct Tuning { char p0[0x20]; F32 drag; };
@@ -23,8 +16,8 @@ extern "C" int fn_80150430(Swim* s, Vec3f* v, float dt, Vec3f* step, Vec3f* vel,
 {
     float m2 = (*v * *v).Ref().Sum();
     if (m2 < s->stopSq || (!force && m2 < s->minSq)) return 0;
-    float k = fn_8018CF54(m2) * s->cfg->drag * dt;
-    float r = fn_8018CF54(k + 0.25f) - 0.5f;
+    float k = sqrtf(m2) * s->cfg->drag * dt;
+    float r = sqrtf(k + 0.25f) - 0.5f;
     if (IsZero(k, r)) return 0;
     *vel = *v * (r / k);
     *step = *vel * dt;

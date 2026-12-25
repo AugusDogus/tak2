@@ -3,9 +3,9 @@
 extern "C" {
 extern char lbl_8036F350[];             // vtable
 void fn_80058670(void*);
-int fn_801BAC74(void*);
-void fn_802D2124(void*, int);           // sprite dtor
-void fn_802D6D6C(void*, int);           // text widget dtor
+int MemFree(void*);
+void CMenuItem_dtor(void*, int);           // sprite dtor
+void CTextItem_dtor(void*, int);           // text widget dtor
 void fn_8004A2DC(void*, int);
 void fn_8004C938(void*, int);
 void fn_80060E74(void*, int);
@@ -19,8 +19,8 @@ int fn_802C936C(void*, int);           // base screen dtor
 struct WBase { char d[0x198]; virtual ~WBase(); };
 struct Text : WBase { char rest[0x1ec - 0x19c]; };
 struct Item : WBase { char rest[0x540 - 0x19c]; };
-struct MSprite { char d[0x19c]; ~MSprite() { fn_802D2124(this, 2); } };
-struct MText { char d[0x1ec]; ~MText() { fn_802D6D6C(this, 2); } };
+struct MSprite { char d[0x19c]; ~MSprite() { CMenuItem_dtor(this, 2); } };
+struct MText { char d[0x1ec]; ~MText() { CTextItem_dtor(this, 2); } };
 struct M348 { char d[0x6a5c]; ~M348() { fn_802CC880(this, 2); } };
 struct M6DA4 { char d[0xab0c]; ~M6DA4() { fn_802CE3F8(this, 2); } };
 struct M118B0 { char d[0xab0c]; ~M118B0() { fn_802CE3F8(this, 2); } };
@@ -72,7 +72,7 @@ struct Screen {
     ~Screen() {
         F(char*, this, 0x198) = lbl_8036F350;
         fn_80058670(this);
-        if (buf) fn_801BAC74(buf);
+        if (buf) MemFree(buf);
     }
 };
 

@@ -41,8 +41,8 @@ struct List {
 };
 struct Mgr { S32 f0; GP(Shadow) def; char pad8[8]; List list; Shadow* Pick(Shadow* s) { if (s) return s; return def; } };
 extern "C" {
-extern const F32 lbl_80405FAC;
-void* fn_801BA0CC(int, int);
+extern const F32 kFloatMin;
+void* MemAlloc(int, int);
 int fn_801BD5C4(Shadow*, Shadow*, void*, int);
 int fn_8029AEA0(Shadow*, int, int);
 }
@@ -51,7 +51,7 @@ extern "C" Shadow* fn_802E84CC(Mgr* o, Shadow* src, Vec3f* pos, void* rot, float
     Shadow* s;
     if (src) s = src; else s = o->def;
     if (!s) return 0;
-    Shadow* n = (Shadow*)fn_801BA0CC(0x178, 8);
+    Shadow* n = (Shadow*)MemAlloc(0x178, 8);
     if (!n) return 0;
     fn_801BD5C4(s, n, n->mat, 1);
     n->model = s;
@@ -86,7 +86,7 @@ extern "C" Shadow* fn_802E84CC(Mgr* o, Shadow* src, Vec3f* pos, void* rot, float
     n->f15c = 0.0f;
 
     n->m.SetIdentity();
-    n->m.m[13] = lbl_80405FAC;
+    n->m.m[13] = kFloatMin;
     o->list.AddTail(n);
     fn_8029AEA0(n, 0, 0);
     return n;

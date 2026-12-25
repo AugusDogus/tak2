@@ -2,12 +2,12 @@
 #include "port/types.h"
 
 extern "C" {
-char * fn_80191044(char *, char *, unsigned int);
+char * strncpy(char *, char *, unsigned int);
 extern S32 lbl_803823D0[];
 
-char *fn_80265AA0(char *arg0, char *arg1) {
+char *EnvSoundSource__Construct(char *arg0, char *arg1) {
     PORT_F(GP(S32), arg0, 0x28) = lbl_803823D0;
-    fn_80191044(arg0, arg1, 0x1FU);
+    strncpy(arg0, arg1, 0x1FU);
     PORT_F(char, arg0, 0x1F) = 0;
     PORT_F(S32, arg0, 0x20) = 0;
     PORT_F(S32, arg0, 0x24) = 1;

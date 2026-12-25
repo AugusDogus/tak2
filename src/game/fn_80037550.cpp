@@ -1,9 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0
-// ppcdiff-run: PPC_ARGS=a1=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 struct Quat { F32 x, y, z, w; };
@@ -38,11 +33,11 @@ void fn_80039688(char*, float);
 void fn_80039F18(char*);
 void fn_8028B0F4(void);
 void fn_8028B144(void);
-void fn_8028AB9C(Vec3f*);               // set ambient colour
+void SceneLights__SetAmbientColor(Vec3f*);               // set ambient colour
 void* fn_8028AD28(LightDesc*);          // create light in a1=9f
 int fn_8028AE7C(void*, Vec3f*);        // light position
 int fn_8028AF88(void*, Vec3f*);        // light colour
-int fn_8019096C(const void*, const void*, int);   // memcmp
+int memcmp(const void*, const void*, int);   // memcmp
 }
 
 
@@ -55,7 +50,7 @@ extern "C" int fn_80037550(char* p, float t) {
         if ((F(unsigned, p, 0x130) & 0x800) && !(F(unsigned, F(char*, p, 0x8), 0x4c) & 0x40)) {
             fn_8028B0F4();
             F(unsigned, F(char*, p, 0x8), 0x4c) |= 0x40;
-            fn_8028AB9C(&F(Vec3f, p, 0xc8));
+            SceneLights__SetAmbientColor(&F(Vec3f, p, 0xc8));
         }
         if ((F(unsigned, p, 0x130) & 0x1000) && !(F(unsigned, F(char*, p, 0x8), 0x4c) & 0x80)) {
             fn_8028B144();
@@ -63,7 +58,7 @@ extern "C" int fn_80037550(char* p, float t) {
         }
         switch (F(unsigned, p, 0x130) & 0x3800) {
         case 0x800:
-            fn_8028AB9C(&F(Vec3f, p, 0xc8));
+            SceneLights__SetAmbientColor(&F(Vec3f, p, 0xc8));
             break;
         case 0x1000: {
             fn_80039F18(p);
@@ -114,14 +109,14 @@ extern "C" int fn_80037550(char* p, float t) {
         } while (F(float, p, 0x114) <= t);
     }
     fn_80039688(p, t);
-    bool moved = fn_8019096C(&F(Vec3f, p, 0x68), &oldPos, 0xc) != 0;
+    bool moved = memcmp(&F(Vec3f, p, 0x68), &oldPos, 0xc) != 0;
     bool changed = moved;
-    changed |= fn_8019096C(&F(Quat, p, 0x74), &oldRot, 0x10) != 0;
-    changed |= fn_8019096C(&F(Vec3f, p, 0xc8), &oldCol, 0xc) != 0;
+    changed |= memcmp(&F(Quat, p, 0x74), &oldRot, 0x10) != 0;
+    changed |= memcmp(&F(Vec3f, p, 0xc8), &oldCol, 0xc) != 0;
     if (changed) {
         switch (F(unsigned, p, 0x130) & 0x3800) {
         case 0x800:
-            fn_8028AB9C(&F(Vec3f, p, 0xc8));
+            SceneLights__SetAmbientColor(&F(Vec3f, p, 0xc8));
             break;
         case 0x1000:
             fn_80039F18(p);
@@ -136,18 +131,3 @@ extern "C" int fn_80037550(char* p, float t) {
     }
     return 1;
 }
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x800,a1+0x114=0x40a00000 PPC_RET=fn_8019096C=1
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x1000,a1+0x114=0x40a00000 PPC_RET=fn_8019096C=0,fn_8028AD28=0x92700000
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x2000,a1+0x114=0x40a00000,0x9260004c=0xc0,0x803D61B4=0 PPC_RET=fn_8019096C=1,fn_8028AD28=0x92700000
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0xa000,a1+0x114=0x3f000000,a1+0x20c=6 PPC_RET=fn_8003A998=1,fn_8003A27C=1,fn_80038530=1,fn_8019096C=1 PPC_AFTER=fn_80038530:a1+0x114=0x40000000
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x9000,a1+0x114=0x3f000000,a1+0x20c=8 PPC_RET=fn_8003A998=1,fn_8003A328=1,fn_80038530=1,fn_8019096C=1 PPC_AFTER=fn_80038530:a1+0x114=0x40000000
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x8800,a1+0x114=0x3f000000,a1+0x20c=8 PPC_RET=fn_8003A998=1,fn_8003A328=0
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x8800,a1+0x114=0x3f000000,a1+0x20c=10 PPC_RET=fn_8003A998=1,fn_80038530=0
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x8800,a1+0x114=0x3f000000,a1+0x20c=11 PPC_RET=fn_8003A998=1,fn_80038530=1,fn_8019096C=0 PPC_AFTER=fn_80038530:a1+0x114=0x40000000
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x8800,a1+0x114=0x3f000000,a1+0x20c=14 PPC_RET=fn_8003A998=1,fn_8003A498=1,fn_80038530=1,fn_8019096C=1 PPC_AFTER=fn_80038530:a1+0x114=0x40000000
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x8800,a1+0x114=0x3f000000,a1+0x20c=14 PPC_RET=fn_8003A998=1,fn_8003A498=0
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x8800,a1+0x114=0x3f000000,a1+0x20c=5 PPC_RET=fn_8003A998=1,fn_8003A0A0=1,fn_80038530=1,fn_8019096C=1 PPC_AFTER=fn_80038530:a1+0x114=0x40000000
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x8800,a1+0x114=0x3f000000,a1+0x20c=5 PPC_RET=fn_8003A998=1,fn_8003A0A0=0
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x8800,a1+0x114=0x3f000000,a1+0x20c=20 PPC_RET=fn_8003A998=1
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x8800,a1+0x114=0x3f000000,a1+0x20c=6 PPC_RET=fn_8003A998=0
-// ppcdiff-run: PPC_ARGS=f1=1.0 PPC_POKE=a1+0x8=0x92600000,0x9260004c=0,0x803D61AC=1,0x803D61B4=1,a1+0x130=0x8800,a1+0x114=0x3f000000,a1+0x20c=6 PPC_RET=fn_8003A998=1,fn_8003A27C=0

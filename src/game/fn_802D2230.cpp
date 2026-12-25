@@ -105,13 +105,13 @@ struct W { char d[0x198];
 struct Nd2 { GP(Nd2) parent; GP(Nd2) first; GP(Nd2) next; GP(Nd2) prev; };
 struct O { char pad[0x194]; S32 f194; };
 extern "C" {
-void fn_802D22FC(void*);
+void Sphere__RemoveFromParent(void*);
 void fn_802D21F8(void*);
 }
-extern "C" void fn_802D2230(char* self, char* ch)
+extern "C" void CMenuItem_AddChild(char* self, char* ch)
 {
     if (!ch || ch == self) return;
-    fn_802D22FC(ch);
+    Sphere__RemoveFromParent(ch);
     if (*(S32*)(self + 0x194)) {
         int ok = 0;
         if (*(S32*)(ch + 0x194)) {

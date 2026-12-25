@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct Vec3 {
     F32 x, y, z;
     Vec3() {}
@@ -83,7 +83,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     // *this = scale(v) * *this
     void PreScale(const Vec3& v)
@@ -123,9 +123,9 @@ struct M4 {
 struct Node { M4 world; M4 local; char pad[0xc0 - 0x80]; GP(Node) parent; char pad2[4]; GP(Node) child; GP(Node) next; GP(char) skel; char pad3[4]; GP(M4) info; U32 flags; };
 struct Stats { char pad[0x80]; S32 updates; };
 extern "C" Node* fn_802AE24C(Node*);
-extern "C" Node* fn_802AD9D8(char*, int);
+extern "C" Node* Skeleton__GetBoneById(char*, int);
 extern "C" int fn_802AF3BC(char* skel, int i, M4* out)
 {
-    Node* o = fn_802AD9D8(skel, i);
+    Node* o = Skeleton__GetBoneById(skel, i);
     if (o) out->Mul(*o->info, fn_802AE24C(o)->world);
 }

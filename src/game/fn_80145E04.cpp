@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff_c: frange=3
 #include "math/vec.h"
 struct Owner { char p0[0x36c]; F32 yaw; };
 struct Point { char p0[0x28]; Vec3f pos; };                                  // 0x34 bytes
@@ -29,18 +26,18 @@ struct Game { char p0[0x3a0]; GP(Level) level; };
 extern "C" {
 extern const F32 lbl_80406F68, lbl_80406F6C, lbl_80406F70;   // pi, 2 pi, pi / 2
 extern F32 lbl_80406F88;                 // degrees -> radians
-extern GP(Game) lbl_80404F64;
+extern GP(Game) gWorld;
 extern Mtx33 lbl_803D60B8;
-float fn_8018C24C(float, float);         // atan2f
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
+float atan2f(float, float);         // atan2f
+float sinf(float);                // sinf
+float cosf(float);                // cosf
 void fn_8010F210(Owner*, F32*, F32*);     // out a2=1 a3=1   stick
 }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
 static inline float DotXZ(const Vec3f& a, const Vec3f& b) { return a.x * b.x + a.z * b.z; }
 static inline float Y(const Vec3f& v) { return v.y; }
 static inline float Z(const Vec3f& v) { return v.z; }
-static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + Z(v) * Z(v)); }
+static inline float LenXZ(const Vec3f& v) { return sqrtf(v.x * v.x + Z(v) * Z(v)); }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
 static inline Vec3f operator-=(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
 static inline float Atan2(float y, float x)
@@ -50,7 +47,7 @@ static inline float Atan2(float y, float x)
         if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 
 // Bend the path point of the camera rail: swing the segment at the current index towards the pull
@@ -76,11 +73,11 @@ extern "C" void fn_80145E04(State* s)
             PORT_TEMP0(F32, side);
             PORT_TEMP0(F32, other);
             fn_8010F210(s->o, &side, &other);
-            if (lbl_80404F64->level->type == 0x1c) yaw = side * lbl_80406F70;
+            if (gWorld->level->type == 0x1c) yaw = side * lbl_80406F70;
             else yaw = s->o->yaw;
         }
-        float sn = fn_8018D424(yaw);
-        float cs = fn_8018D25C(yaw);
+        float sn = sinf(yaw);
+        float cs = cosf(yaw);
         Vec3f dir;
         dir.x = sn;
         SetY(dir, 0.0f);

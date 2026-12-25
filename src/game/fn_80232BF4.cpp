@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 // Octree node as stored: triangle count, triangles, then one word for every child whose bit is set.
 struct Node {

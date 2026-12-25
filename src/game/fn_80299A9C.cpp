@@ -1,9 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "math/vec.h"
 struct Col { U32 v; };
 struct Fade {
@@ -35,7 +30,7 @@ extern U32 lbl_803A8EE4[];
 int fn_8020CB54(int, int);
 View* fn_8029ABE0(int);
 int fn_8029F2E4(int, int, int, int, Vec3f*, void*, U32*, int);
-int fn_8029F760(int, S32*, S32*, S32*, GP(Col)*);
+int EffectHandle__GetInfo(int, S32*, S32*, S32*, GP(Col)*);
 void fn_802F8128(int, int, int, float);
 void fn_8002E950(Ctl*, int, float, float);
 int fn_802F8F3C(int, float, float, float, float, float, int, float, float, int, int, Ctl*);
@@ -76,7 +71,7 @@ extern "C" void fn_80299A9C(unsigned flags, float speed, Col from, Col to, int a
         }
         int layer = 0xfdff - i;
         f->sprite = fn_8029F2E4(0x12345678, 0, (U16)layer, additive ? 0x800 : 0, v, 0, lbl_803A8EE4, -1);
-        fn_8029F760(f->sprite, 0, 0, 0, &f->colors);
+        EffectHandle__GetInfo(f->sprite, 0, 0, 0, &f->colors);
         if (!f->sprite) return;
     }
     if (flags & 0x10) {

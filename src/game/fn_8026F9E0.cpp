@@ -2,7 +2,7 @@
 struct V { F32 x, y, z; };
 struct Box { V a, b; };
 extern "C" { extern F32 lbl_80383154[]; }
-extern "C" void fn_8026F9E0(Box* p)
+extern "C" void AABB__SetEmpty(Box* p)
 {
     float c = lbl_80383154[0];
     V t;

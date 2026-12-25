@@ -27,13 +27,13 @@ typedef struct {
 } DateTime;
 
 long long OSGetTime(void);
-void fn_8019DA70(long long, CalendarTime *);
+void OSTicksToCalendarTime(long long, CalendarTime *);
 
-DateTime *fn_801ACD7C(DateTime *out) {
+DateTime *MemoryCard__GetCurrentDateTime(DateTime *out) {
     DateTime dt;
     CalendarTime ct;
 
-    fn_8019DA70(OSGetTime(), &ct);
+    OSTicksToCalendarTime(OSGetTime(), &ct);
     dt.year = ct.year;
     dt.month = ct.mon + 1;
     dt.day = ct.mday;

@@ -12,7 +12,7 @@ struct P {
 };
 struct Ov { char d[0x10]; VS1(a) virtual B* s1(); };
 struct O : Ov { char e[0x70]; GP(P) p84; GP(B) v88; };
-extern "C" B* fn_802C9634(O* o, int x)
+extern "C" B* BaseMenu__AddItem(O* o, int x)
 {
     B* b = o->s1();
     if (b) b->s36(x);

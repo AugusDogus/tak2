@@ -14,7 +14,7 @@ typedef struct {
     GP(void) fn;
 } ItemVT2;
 }
-extern "C" void *fn_802C96DC(void *arg0, void *arg1, void *a, void *b, void *c) {
+extern "C" void *BaseMenu__AddCallbackItem(void *arg0, void *arg1, void *a, void *b, void *c) {
     MenuVT *vt = PORT_F(GP(MenuVT), arg0, 0x10);
     void *item = ((void *(*)(void*, void*))vt->fn)((char*)arg0 + vt->adjust, arg1);
     if (item != 0) {

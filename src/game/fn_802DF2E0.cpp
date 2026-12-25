@@ -10,13 +10,13 @@ struct Config {
 };
 struct Layer { S32 v[13]; Layer() {} };
 extern "C" {
-int fn_80307FE8(U8* d, void* a, S32* rgba, ...)  /* packs four S32 channels into RGBA8 */;
+int Color__PackFromInt4(U8* d, void* a, S32* rgba, ...)  /* packs four S32 channels into RGBA8 */;
 int fn_802DF580(void* a, Stage* p, Layer* out);
 int fn_802E0A08(void* a, U8* b, char* c, int d, Layer* e);
 }
 extern "C" int fn_802DF2E0(void* a, void* b, Config* o) {
     U8 color[4];
-    fn_80307FE8(color, a, o->rgba);
+    Color__PackFromInt4(color, a, o->rgba);
     Layer arr[6];
     int n = 0;
     for (int i = 0; i < 6; i++) {

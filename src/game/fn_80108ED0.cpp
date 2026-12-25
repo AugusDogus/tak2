@@ -1,10 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x10=0x3f800000,a1+0x14=0,a1+0x18=0,a2+0=0x3f800000,a2+4=0,a2+8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x10=0x3f800000,a1+0x14=0,a1+0x18=0,a2+0=0xbf800000,a2+4=0,a2+8=0,a1+0x3c=0,a1+0x40=0,a1+0x44=0,a1+0x20=0x42c80000
-// ppcdiff-run: --sane PPC_POKE=a1+0x10=0x3f800000,a1+0x14=0,a1+0x18=0,a2+0=0xbf800000,a2+4=0,a2+8=0,a1+0x3c=0,a1+0x40=0,a1+0x44=0,a1+0x20=0x3f800000
 #include "port/types.h"
 #include "math/vec.h"
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }

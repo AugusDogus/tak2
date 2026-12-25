@@ -1,12 +1,3 @@
-// ppcdiff-plain: off the class ids are set by the runs
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x803C5C8C=0x10,0x803C5C90=0xf0,0x803C5D1C=0x11,0x803C5D20=0xff,0x803C5D4C=0x111,0x803C5D50=0xfff,0x803C5D8C=0x12,0x803C5D90=0xff,0x80405C00=0x100,0x92100010=0,0x92100000=0x20,0x9210008c=0,0x92100090=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x803C5C8C=0x10,0x803C5C90=0xf0,0x803C5D1C=0x11,0x803C5D20=0xff,0x803C5D4C=0x111,0x803C5D50=0xfff,0x803C5D8C=0x12,0x803C5D90=0xff,0x80405C00=0x100,0x92100010=0x100,0x92100000=0x10,0x9210008c=1,0x92100090=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x803C5C8C=0x10,0x803C5C90=0xf0,0x803C5D1C=0x11,0x803C5D20=0xff,0x803C5D4C=0x111,0x803C5D50=0xfff,0x803C5D8C=0x12,0x803C5D90=0xff,0x80405C00=0x100,0x92100010=0x100,0x92100000=0x11,0x9210008c=1,0x92100090=5
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x803C5C8C=0x10,0x803C5C90=0xf0,0x803C5D1C=0x11,0x803C5D20=0xff,0x803C5D4C=0x111,0x803C5D50=0xfff,0x803C5D8C=0x12,0x803C5D90=0xff,0x80405C00=0x100,0x92100010=0,0x92100000=0x111,0x9210008c=0,0x92100090=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x803C5C8C=0x10,0x803C5C90=0xf0,0x803C5D1C=0x11,0x803C5D20=0xff,0x803C5D4C=0x111,0x803C5D50=0xfff,0x803C5D8C=0x12,0x803C5D90=0xff,0x80405C00=0x100,0x92100010=0,0x92100000=0x12,0x9210008c=0,0x92100090=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x803C5C8C=0x10,0x803C5C90=0xf0,0x803C5D1C=0x11,0x803C5D20=0xff,0x803C5D4C=0x111,0x803C5D50=0xfff,0x803C5D8C=0x12,0x803C5D90=0xff,0x80405C00=0x100,0x92100010=0x100,0x92100000=0x13,0x9210008c=0,0x92100090=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x803C5C8C=0x10,0x803C5C90=0xf0,0x803C5D1C=0x11,0x803C5D20=0xff,0x803C5D4C=0x111,0x803C5D50=0xfff,0x803C5D8C=0x12,0x803C5D90=0xff,0x80405C00=0x100,0x92100010=0x100,0x92100000=0x211,0x9210008c=0,0x92100090=0
-// ppcdiff: vfill=1 vstk=1
 #include "port/types.h"
 struct TypeId { U32 value, mask; };
 struct Flags {
@@ -17,11 +8,11 @@ struct Flags {
 };
 extern "C" {
 extern const Flags lbl_80405C00;
-extern TypeId lbl_803C5C8C[], lbl_803C5D1C[], lbl_803C5D4C[], lbl_803C5D8C[];
-extern char lbl_803D5340[];              // message hub
-void fn_801150F4(void*, const char*, int, int);
-int fn_8018E650(char*, const char*, ...);   // sprintf
-void fn_801CA6EC(void*, int, void*, void*, void*);  // send a message
+extern TypeId kClass_Actor[], kClass_Simple[], kClass_Mover[], kClass_Catapult[];
+extern char gEvents[];              // message hub
+void CActor_SetAnimScriptVarInt(void*, const char*, int, int);
+int sprintf(char*, const char*, ...);   // sprintf
+void CEventDispatcher_Send(void*, int, void*, void*, void*);  // send a message
 }
 struct Obj;
 struct Probe { char pad[4]; virtual void Set(GP(Obj)* v); };
@@ -39,20 +30,20 @@ struct Ability { GP(Player) player; };
 // listener of a live creature (+0x194) or vehicle (+0x348) and hands it to the probe of the player.
 extern "C" void fn_80137EC0(Ability* s, Obj* o)
 {
-    if ((o->flags & lbl_80405C00).v == 0) fn_801150F4(s->player, "rollHitWall", 1, 0);
-    if (!o->Is(lbl_803C5C8C[0])) return;
+    if ((o->flags & lbl_80405C00).v == 0) CActor_SetAnimScriptVarInt(s->player, "rollHitWall", 1, 0);
+    if (!o->Is(kClass_Actor[0])) return;
     if (o->Dying()) {
         char buf[0x100];
-        fn_8018E650(buf, "Reject %s who is dying", o->Name());
+        sprintf(buf, "Reject %s who is dying", o->Name());
         return;
     }
-    if (o->Is(lbl_803C5D1C[0])) {
-        fn_801CA6EC(lbl_803D5340, 0x20014, s->player, s, o ? (char*)o + 0x194 : 0);
-        if (o->Is(lbl_803C5D4C[0])) s->player->Touch(o);
-    } else if (o->Is(lbl_803C5D8C[0])) {
-        fn_801CA6EC(lbl_803D5340, 0x20014, s->player, s, o ? (char*)o + 0x348 : 0);
+    if (o->Is(kClass_Simple[0])) {
+        CEventDispatcher_Send(gEvents, 0x20014, s->player, s, o ? (char*)o + 0x194 : 0);
+        if (o->Is(kClass_Mover[0])) s->player->Touch(o);
+    } else if (o->Is(kClass_Catapult[0])) {
+        CEventDispatcher_Send(gEvents, 0x20014, s->player, s, o ? (char*)o + 0x348 : 0);
         s->player->Touch(o);
     }
     char buf[0x100];
-    fn_8018E650(buf, "Accept %s", o->Name());
+    sprintf(buf, "Accept %s", o->Name());
 }

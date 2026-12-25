@@ -61,7 +61,7 @@ struct Page {
 struct Extra { GP(Page) page; F32 width; S32 shown; S32 xc; S32 on; F32 max; };
 extern "C" {
 extern Extra lbl_803C6B58;
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(char) gGame;              // HUD
 extern S32 lbl_80404F00;
 void fn_80052A6C(int);
 }
@@ -70,24 +70,24 @@ void fn_80052A6C(int);
 extern "C" void fn_80052884(float v) {
     Extra* e = &lbl_803C6B58;
     if (!e->shown) return;
-    if (F(int, lbl_80404EDC, 0x54b8)) fn_80052A6C(0);
-    if ((F(int, F(char*, lbl_80404EDC, 0x54a0), 0x4c) & 0x800) || lbl_80404F00) {
-        if (F(int, lbl_80404EDC, 0x54b8)) {
+    if (F(int, gGame, 0x54b8)) fn_80052A6C(0);
+    if ((F(int, F(char*, gGame, 0x54a0), 0x4c) & 0x800) || lbl_80404F00) {
+        if (F(int, gGame, 0x54b8)) {
             e->xc = 0;
             fn_80052A6C(1);
         }
         return;
     }
     if (!(e->max > v)) {
-        switch (F(int, lbl_80404EDC, 0x54b8)) {
+        switch (F(int, gGame, 0x54b8)) {
         default: lbl_803C6B58.page->SetFrame(0x16, 0, 1, 1); break;
         case 1: lbl_803C6B58.page->SetFrame(0x18, 0, 1, 1); break;
         case 2: lbl_803C6B58.page->SetFrame(0x15, 0, 1, 1); break;
         case 4: lbl_803C6B58.page->SetFrame(0x17, 0, 1, 1); break;
         }
-        if (F(int, lbl_80404EDC, 0x54b8)) lbl_803C6B58.page->Show();
+        if (F(int, gGame, 0x54b8)) lbl_803C6B58.page->Show();
     } else {
-        if (F(int, lbl_80404EDC, 0x54b8)) lbl_803C6B58.page->Hide();
+        if (F(int, gGame, 0x54b8)) lbl_803C6B58.page->Hide();
     }
     lbl_803C6B58.page->Draw();
 }

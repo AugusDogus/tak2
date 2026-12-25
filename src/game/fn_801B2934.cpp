@@ -1,9 +1,9 @@
 #include "port/types.h"
-extern "C" { void fn_802C36F4(void*, int); void fn_801BB9E0(void*); extern char lbl_803798E0[]; extern char lbl_80373600[]; }
+extern "C" { void CollisionVolumeSet__Destroy(void*, int); void Heap_Delete(void*); extern char lbl_803798E0[]; extern char lbl_80373600[]; }
 struct A { GP(void) vp; GP(void) h; };
-extern "C" void fn_801B2934(A* p, int flags) {
+extern "C" void Collider__Destroy(A* p, int flags) {
     p->vp = lbl_803798E0;
-    if (p->h) fn_802C36F4(p->h, 3);
+    if (p->h) CollisionVolumeSet__Destroy(p->h, 3);
     p->vp = lbl_80373600;
-    if (flags & 1) fn_801BB9E0(p);
+    if (flags & 1) Heap_Delete(p);
 }

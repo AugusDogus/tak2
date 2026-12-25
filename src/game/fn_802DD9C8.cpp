@@ -3,7 +3,7 @@
 struct Vec3f { F32 x, y, z; };
 struct Decal { char pad[0x4c]; F32 f4c, f50; char name[0x20]; Vec3f up; };
 extern "C" char* strcpy(char*, const char*);
-extern "C" void fn_802DD9C8(void* self, Decal* d)
+extern "C" void WaterSurface__ResetLayer(void* self, Decal* d)
 {
     d->f4c = 1.0f;
     d->f50 = 1.0f;

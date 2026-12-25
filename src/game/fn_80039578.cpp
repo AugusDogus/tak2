@@ -2,7 +2,7 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_8040572C;             // spawn point table (0xe0-byte entries)
+extern GP(char) gCameraMgr;             // spawn point table (0xe0-byte entries)
 extern const F32 lbl_8034BBD4[];
 int fn_80214620(void*, int);
 }
@@ -21,7 +21,7 @@ static inline void Copy(Rot33* d, const Rot33* s) {
 
 static inline void Blend(char* p, int id) {
     char* e = (char*)(F(int, F(char*, p, 0x8), 0x64) * 0xe0);
-    e += (int)lbl_8040572C;
+    e += (int)gCameraMgr;
     if (fn_80214620(e + 0x70, id)) {
         F(float, e, 0x8c) = lbl_8034BBD4[0];
         if (F(int, e, 0x84)) {

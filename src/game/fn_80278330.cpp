@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 // Clears the fields.
-extern "C" void fn_80278330(char* o)
+extern "C" void LightMgr__Clear(char* o)
 {
     int z = 0;
     PORT_F(S32, o, 4) = z;

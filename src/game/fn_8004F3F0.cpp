@@ -135,13 +135,13 @@ extern F32 lbl_8034E5F8[];
 extern F32 lbl_8034E5FC[];
 extern F32 lbl_8034E600[];
 extern F32 lbl_8034E604[];
-void* fn_801BB8D8(unsigned int);        // operator new
-Text* fn_802D6D08(void*);               // text ctor
+void* Heap_New(unsigned int);        // operator new
+Text* CTextItem_ctor(void*);               // text ctor
 }
 
 // Create a text widget at (x, y) with size s.
 extern "C" Text* fn_8004F3F0(float x, float y, float s) {
-    Text* t = fn_802D6D08(fn_801BB8D8(0x1ec));
+    Text* t = CTextItem_ctor(Heap_New(0x1ec));
     t->SetColor(0xff, 0xff, 0xff, 0xff);
     t->SetScale(lbl_8034E5F8[0], lbl_8034E5F8[0]);
     t->SetAlign(lbl_8034E5F8[0], lbl_8034E5FC[0]);

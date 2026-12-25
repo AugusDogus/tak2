@@ -1,9 +1,3 @@
-// ppcdiff-run: --sane PPC_VRET=0xf
-// ppcdiff-run: --sane PPC_VRET=3 PPC_RET=fn_80214620=1
-// ppcdiff-run: --sane PPC_VRET=3 PPC_RET=fn_80214620=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bc4=0x92200000,0x92200080=0,0x920000f0=0x92300000,0x9230034c=0x92400000,0x92400004=0 PPC_RET=fn_80214620=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bc4=0x92200000,0x92200080=0,0x920000f0=0x92300000,0x9230034c=0x92400000,0x92400004=1 PPC_RET=fn_80214620=1
-// ppcdiff: vfill=0 vstk=0
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"

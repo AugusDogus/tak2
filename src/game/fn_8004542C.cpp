@@ -122,19 +122,19 @@ struct Wd {
     virtual void Close();   // vtable +0x3b0
 };
 extern "C" {
-extern GP(char) lbl_80405788;              // sound system
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(char) gSound;              // sound system
+extern GP(char) gWorld;              // game globals
 extern const F32 lbl_8034D328[];
 extern const F32 lbl_8034D32C[];
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 int fn_802602B8(void*, float);
-void fn_80260484(void*);
+void StreamQueue__Kill(void*);
 }
 
 // Close the dialog, stop the menu cue and close the level menu.
 extern "C" void fn_8004542C(char* w) {
-    fn_802CDD90(w + 0x3b7b0, lbl_8034D328[0], 0);
-    fn_802602B8(lbl_80405788 + 0xcc, lbl_8034D32C[0]);
-    fn_80260484(lbl_80405788 + 0xcc);
-    F(Wd*, lbl_80404F64, 0x388c)->Close();
+    BaseMenu_Transition(w + 0x3b7b0, lbl_8034D328[0], 0);
+    fn_802602B8(gSound + 0xcc, lbl_8034D32C[0]);
+    StreamQueue__Kill(gSound + 0xcc);
+    F(Wd*, gWorld, 0x388c)->Close();
 }

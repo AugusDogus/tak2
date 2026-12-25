@@ -131,8 +131,8 @@ struct Scr {
     virtual void V3f8();   // vtable +0x3f8
 };
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
+extern GP(char) gWorld;
+extern GP(char) gGame;
 extern F32 lbl_803D5278[];   // frame time
 void fn_802D5EEC(Scr*);
 }
@@ -141,7 +141,7 @@ void fn_802D5EEC(Scr*);
 extern "C" void fn_8005F7C0(Scr* s)
 {
     fn_802D5EEC(s);
-    char* g = lbl_80404F64;
+    char* g = gWorld;
     int lv = F(int, F(char*, g, 0x3a0), 0x20);
     if (lv != 1) {
         if (lv != 2) return;
@@ -152,7 +152,7 @@ extern "C" void fn_8005F7C0(Scr* s)
             float t2 = t - lbl_803D5278[0];
             F(float, s, 0x14ec) = t2;
             if (!(t2 > 0.0f)) {
-                char* e = lbl_80404EDC;
+                char* e = gGame;
                 F(float, s, 0x14ec) = -1.0f;
                 F(int, F(char*, g, 0x3a0), 0x20) = 5;
                 F(int, e, 0xe8) = 0;

@@ -22,10 +22,10 @@ SECTIONS
 
     /* g++ 2.95 lowers new/new[]/delete/delete[] to these builtins; in this game they are the
        global allocator functions (bl targets verified by the DOL hash). */
-    __builtin_new = fn_801BB8D8;
-    __builtin_vec_new = fn_801BB95C;
-    __builtin_delete = fn_801BB9E0;
-    __builtin_vec_delete = fn_801BBA44;
+    __builtin_new = Heap_New;
+    __builtin_vec_new = Heap_NewArray;
+    __builtin_delete = Heap_Delete;
+    __builtin_vec_delete = Heap_DeleteArray;
     fn_80190B8C = memset;
     /* Write-gather pipe, a fixed hardware address */
     GXWGFifo = 0xCC008000;
@@ -35,23 +35,23 @@ FORCEACTIVE
 {
     $FORCEACTIVE
     /* ai.c: unused, but in retail */
-    lbl_803D33F0
-    lbl_80405EF0
-    lbl_80405EF8
+    profile
+    __ai_src_time_end
+    __ai_src_time_start
     /* CARDBios.c: unused, but in retail */
     __CARDFreq
     /* GXReadGPMetric: unused, but in retail */
-    fn_803245CC
+    GXReadGPMetric
     /* GXInitLightSpot: unused, but in retail */
-    fn_803215BC
+    GXInitLightSpot
     /* dolphin/vm/VM.c: an unreferenced variable that retail kept */
-    lbl_80406328
+    __VMUnused
     /* GXSetVtxDescv, GXGetVtxDesc, GXGetVtxAttrFmt: unused, but in retail */
-    fn_8031EF04
-    fn_8031F36C
-    fn_8031FAD0
+    GXSetVtxDescv
+    GXGetVtxDesc
+    GXGetVtxAttrFmt
     /* GDGeometry.c: GDSetVtxAttrFmtv, unused, but in retail */
-    fn_80324FB8
+    GDSetVtxAttrFmtv
 }
 
 FORCEFILES

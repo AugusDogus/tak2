@@ -2,13 +2,13 @@
 struct N { GP(N) next; GP(N) prev; GP(void) p8; };
 struct L { GP(N) head; GP(N) tail; S32 a8; S32 count; };
 struct O { char pad[0x4ec]; L l1; L l2; };
-extern "C" void fn_80314A7C(void*);
-extern "C" void fn_80310400(void*);
-extern "C" void fn_802621B4(O* o, N* n) {
+extern "C" void MIXReleaseChannel(void*);
+extern "C" void AXFreeVoice(void*);
+extern "C" void SoundDriver__ReleaseAxVoice(O* o, N* n) {
     void* p = n->p8;
     if (p) {
-        fn_80314A7C(p);
-        fn_80310400(p);
+        MIXReleaseChannel(p);
+        AXFreeVoice(p);
         n->p8 = 0;
     }
     L* a = &o->l1;

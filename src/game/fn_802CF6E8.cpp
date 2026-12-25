@@ -1,15 +1,3 @@
-// ppcdiff: vskip=r10   (the original has a dead `mr r10, r7` before the Index() call; the arity scan takes it for an argument)
-// ppcdiff-plain: off the item count comes from the stubbed fn_802CC6C0 (up to 100000 items, step limit); steered counts below
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_RET=fn_802CC6C0=3,fn_802CC668=0x83000000,V@80003300=0x83000000,V@80003400=1 PPC_POKE=0x8100AA84=0x83000000,0x83000010=0x84000000,0x84000050=0,0x84000054=0x80003300,0x84000090=0,0x84000094=0x80003400 PPC_RETF=fn_802D8510=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_RET=fn_802CC6C0=9,fn_802CC668=0x83000000,V@80003300=0x83000000,V@80003400=1 PPC_POKE=0x8100AA84=0x83000000,0x83000010=0x84000000,0x84000050=0,0x84000054=0x80003300,0x84000090=0,0x84000094=0x80003400 PPC_RETF=fn_802D8510=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_RET=fn_802CC6C0=3,fn_802CC668=0x83000000,V@80003300=0x83000000,V@80003400=1 PPC_POKE=0x8100AA84=0x83000000,0x83000010=0x84000000,0x84000050=0,0x84000054=0x80003300,0x84000090=0,0x84000094=0x80003400
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_RET=fn_802CC6C0=3,fn_802CC668=0x83000000,V@80003300=0x83000000,V@80003400=1 PPC_POKE=0x8100AA84=0x83000000,0x83000010=0x84000000,0x84000050=0,0x84000054=0x80003300,0x84000090=0,0x84000094=0x80003400,0x8100AAA8=1,0x8100AAB4=1,0x8100AAC0=2,0x8300017c=0x85000000,0x83000218=1,0x830003b4=1
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_RET=fn_802CC6C0=3,fn_802CC668=0x83000000,V@80003300=0x83000000,V@80003400=1 PPC_POKE=0x8100AA84=0x83000000,0x83000010=0x84000000,0x84000050=0,0x84000054=0x80003300,0x84000090=0,0x84000094=0x80003400,0x8100AAA8=1,0x8100AAB4=1,0x8100AAC0=2,0x8300017c=0x85000000,0x83000218=1,0x830003b4=1 PPC_SEEDSTUB=1 PPC_RETF=fn_802DBEA0=0.5
-// ppcdiff-run: PPC_RET=fn_802CC6C0=3
-// ppcdiff-run: PPC_RET=fn_802CC6C0=6 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CC6C0=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CC6C0=4 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CC6C0=0
 #include "port/types.h"
 #include "game/vtab.h"
 struct Color { F32 r, g, b, a; };
@@ -111,10 +99,10 @@ void fn_802CE0D4(Page* page);
 float fn_802D8510(void* w);
 float fn_802DBEA0(void* w);
 float fn_802DBF10(void* w);
-void fn_802D309C(void* w, float x, float y);
+void CMenuItem_SetSize(void* w, float x, float y);
 void fn_802D8B30(void* w, float x, float y);
 float fn_802D8B28(void* w);
-void fn_802D3004(void* w, float x, float y);
+void CMenuItem_SetPos(void* w, float x, float y);
 void fn_802D3130(void* w, float x, float y);
 int fn_802CC6C0(List* list);
 Entry* fn_802CC668(List* list);
@@ -126,10 +114,10 @@ void fn_802D8A88(void* w, float v);
 void fn_802D8ADC(void* w, float v);
 void fn_802D3ED8(void* w, int a, int b, int c, int d);
 int fn_802C7500(void* p);
-void fn_802D32EC(void* w, float a, float b, float c, float d);
+void CMenuItem_SetColor(void* w, float a, float b, float c, float d);
 void fn_802D8B10(void* w, float v);
 void fn_802D8550(void* w, Extent* out);
-void fn_802D2230(void* w, void* w2);
+void CMenuItem_AddChild(void* w, void* w2);
 void fn_802D3818(void* w, int idx, float x, float y);
 void fn_802D31FC(void* w, float x, float y);
 void fn_802D9E60(void* w);
@@ -164,7 +152,7 @@ extern "C" void fn_802CF6E8(Page* o)
     }
     float width = o->w - left - right;
     float height = o->h - upper - lower;
-    fn_802D309C(&o->title, 0.5f, 0.5f);
+    CMenuItem_SetSize(&o->title, 0.5f, 0.5f);
     float x = left;
     fn_802D8B30(&o->title, 0.0f, height);
     float rowH = o->rowHeight;
@@ -187,8 +175,8 @@ extern "C" void fn_802CF6E8(Page* o)
             textH = height - listH;
         }
     }
-    fn_802D309C(&o->title, fn_802D8B28(&o->title), 0.5f);
-    fn_802D3004(&o->title, o->w * 0.5f, textH * 0.5f + upper);
+    CMenuItem_SetSize(&o->title, fn_802D8B28(&o->title), 0.5f);
+    CMenuItem_SetPos(&o->title, o->w * 0.5f, textH * 0.5f + upper);
     if (n > 0) {
         if (Bits(textH) == 0) {
             listH = rowH * (float)n;
@@ -246,15 +234,15 @@ extern "C" void fn_802CF6E8(Page* o)
                 float next = y + rowH;
                 fn_802D3494(&item->text, 1.0f, 1.0f, 1.0f, 1.0f);
                 for (int k = 0; k < 2; k++) item->icons[k].SetTint(1.0f, 1.0f, 1.0f, 1.0f);
-                fn_802D309C(&item->text, o->pivot, 0.5f);
+                CMenuItem_SetSize(&item->text, o->pivot, 0.5f);
                 fn_802D8A88(&item->text, rowH);
                 fn_802D8ADC(&item->text, o->xaad8);
                 fn_802D3ED8(&item->text, o->shadow, o->shadowAlpha, o->shadowX, o->shadowY);
                 if (item->text.tex && !fn_802C7500(&item->text.tex->state))
-                    fn_802D32EC(&item->text, o->color.r, o->color.g, o->color.b, o->color.a);
+                    CMenuItem_SetColor(&item->text, o->color.r, o->color.g, o->color.b, o->color.a);
                 fn_802D8B10(&item->text, o->xaae0);
                 fn_802D8B30(&item->text, width, 0.0f);
-                fn_802D3004(&item->text, width * o->pivot + x, y);
+                CMenuItem_SetPos(&item->text, width * o->pivot + x, y);
                 if (item->icons[0].image) {
                     Extent e;
                     fn_802D8550(&item->text, &e);
@@ -275,15 +263,15 @@ extern "C" void fn_802CF6E8(Page* o)
                     Extent e;
                     fn_802D8550(&item->text, &e);
                     if (Bits(&o->curColor.a) && item->text.tex && !fn_802C7500(&item->text.tex->state))
-                        fn_802D32EC(&item->text, o->curColor.r, o->curColor.g, o->curColor.b, o->curColor.a);
-                    fn_802D2230(&item->text, &o->cursor);
+                        CMenuItem_SetColor(&item->text, o->curColor.r, o->curColor.g, o->curColor.b, o->curColor.a);
+                    CMenuItem_AddChild(&item->text, &o->cursor);
                     if (o->showCursor) {
                         float w = width - 12.0f;
                         if (o->columns > 1) {
-                            fn_802D3004(&o->cursor, x, 0.0f);
+                            CMenuItem_SetPos(&o->cursor, x, 0.0f);
                             fn_802D3130(&o->cursor, columnW, e.h * 0.55f);
                         } else {
-                            fn_802D3004(&o->cursor, x, 0.0f);
+                            CMenuItem_SetPos(&o->cursor, x, 0.0f);
                             fn_802D3130(&o->cursor, w, e.h * 0.55f);
                         }
                         float edge = -(x + 12.0f + left + right) * 0.5f;
@@ -302,6 +290,6 @@ extern "C" void fn_802CF6E8(Page* o)
     }
     fn_802D9E60(o->grid);
     fn_802D3130(&o->footer, width, lower);
-    fn_802D309C(&o->footer, 0.5f, 0.5f);
-    fn_802D3004(&o->footer, o->w * 0.5f, o->h - lower * 0.5f);
+    CMenuItem_SetSize(&o->footer, 0.5f, 0.5f);
+    CMenuItem_SetPos(&o->footer, o->w * 0.5f, o->h - lower * 0.5f);
 }

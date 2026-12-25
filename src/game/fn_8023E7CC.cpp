@@ -1,8 +1,8 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" void fn_801BBA44(void* p);   // operator delete[]
+extern "C" void Heap_DeleteArray(void* p);   // operator delete[]
 // Frees the two arrays (+4, +0xc) and clears the fields; returns 0.
-extern "C" int fn_8023E7CC(char* o)
+extern "C" int BoneChain__ClearBones(char* o)
 {
     char* a = PORT_F(char*, o, 4);
     if (a) delete[] a;

@@ -9,7 +9,7 @@ short fn_8029FFA4(int);
 short fn_8029FF2C(int);
 int fn_8029FEEC(int);
 unsigned short fn_802B7F44(int, int);
-int fn_802BFBEC(int id);
+int TexBind__GetHeight(int id);
 void fn_802A0064(void*, float, float, float, float, float, float);
 }
 extern "C" void fn_802A00A0(void* o, int idx)
@@ -20,6 +20,6 @@ extern "C" void fn_802A00A0(void* o, int idx)
     float d = (float)fn_8029FFA4(idx);
     float e = (float)fn_8029FF2C(idx);
     int r = fn_8029FEEC(idx);
-    float f = (float)(short)fn_802BFBEC(fn_802B7F44(lbl_803D6F84.f28, r));
+    float f = (float)(short)TexBind__GetHeight(fn_802B7F44(lbl_803D6F84.f28, r));
     fn_802A0064(o, a, b, c, d, e, f);
 }

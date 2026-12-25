@@ -7,18 +7,18 @@ struct Item { GP(Node) head; char p[12]; };
 struct S { char a[0x20]; Item h[1]; };
 struct Node { char a[0x70]; GP(Ent) owner; char b[0x50]; GP(Node) next; };
 extern "C" {
-extern S lbl_803D62B4;
+extern S gParticleSystem;
 extern F32 lbl_80383CD8[];
-void fn_80291B40(void* e);
+void Particle__FreeEntry(void* e);
 }
-extern "C" void fn_80295788(Ent* e, float f)
+extern "C" void Emitter__FreeParticles(Ent* e, float f)
 {
     if (f == e->fa8) return;
-    Node* n = lbl_803D62B4.h[e->k].head;
+    Node* n = gParticleSystem.h[e->k].head;
     while (n) {
         Node* c = n;
         n = c->next;
-        if (c->owner == e) fn_80291B40(c);
+        if (c->owner == e) Particle__FreeEntry(c);
     }
     unsigned fl = e->fl;
     float k = lbl_80383CD8[0];

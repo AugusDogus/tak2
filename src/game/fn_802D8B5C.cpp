@@ -11,7 +11,7 @@ void fn_802C6C60(char*, F32*);
 void fn_802C6DA8(char*, float, float);
 void fn_802C715C(char*, float);
 void fn_802C71CC(char*, int);
-void fn_802C722C(char*, int);
+void UiAnimator__Restart(char*, int);
 }
 extern "C" O* fn_802D8B5C(O* o, float a, float b, float c, float d, float e, int x) {
     char* s = o->sub;
@@ -30,7 +30,7 @@ extern "C" O* fn_802D8B5C(O* o, float a, float b, float c, float d, float e, int
         fn_802C6DA8(s, 2.5f, 1.0f);
         fn_802C715C(s, 0.5f);
         fn_802C71CC(s, 1);
-        fn_802C722C(s, 1);
+        UiAnimator__Restart(s, 1);
     }
     return o;
 }

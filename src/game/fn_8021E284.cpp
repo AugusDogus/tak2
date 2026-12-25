@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" F32 lbl_80405FA8;
+extern "C" F32 kFloatMax;
 struct Cube { Vec3f c; F32 ext; };
 static inline float Y(const Vec3f& v) { return v.y; }
 static inline float Z(const Vec3f& v) { return v.z; }
@@ -25,11 +25,11 @@ extern "C" int fn_8021E284(Cube* b, Vec3f* p, Vec3f* q)
     if (!(__builtin_fabsf(Z(d)) >= 1e-7f)) SetZ(d, 0.0f);
     float tx, ty, tz;
     if (d.x != 0.0f) tx = (bx - p->x) / d.x;
-    else tx = lbl_80405FA8;
+    else tx = kFloatMax;
     if (Y(d) != 0.0f) ty = (by - p->y) / Y(d);
-    else ty = lbl_80405FA8;
+    else ty = kFloatMax;
     if (Z(d) != 0.0f) tz = (bz - p->z) / Z(d);
-    else tz = lbl_80405FA8;
+    else tz = kFloatMax;
     if (!(tx >= ty)) {
         if (!(tx >= tz)) { if (!px) return 3; return 0; }
     } else if (!(ty >= tz)) return py ? 1 : 4;

@@ -7,13 +7,13 @@ extern "C" {
 extern char lbl_803D62C4[];
 extern Item lbl_803D6414[];
 Ent* fn_801B79A8(void* l);
-void fn_801B79F0(void* a, void* b);
+void IntrusiveList__PushFront(void* a, void* b);
 }
-extern "C" Ent* fn_8028D3C4(int k)
+extern "C" Ent* Particle__AllocEntry(int k)
 {
     Ent* e = fn_801B79A8(lbl_803D62C4);
     if (!e) return 0;
-    fn_801B79F0(&lbl_803D6414[k], e);
+    IntrusiveList__PushFront(&lbl_803D6414[k], e);
     S* s = (S*)((char*)lbl_803D6414 - 0x160);
     e->idx = e - s->tab;
     unsigned short n = s->gen++;

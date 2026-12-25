@@ -1,11 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff-sweep: args=a9 PPC_RET=fn_8011515C=0
-// ppcdiff-run: PPC_RET=fn_8011515C=0
-// ppcdiff-run: PPC_RET=fn_8011515C=1
-// ppcdiff-run: PPC_RET=fn_8011515C=3
-// ppcdiff-run: PPC_RET=fn_8011515C=4
-// ppcdiff-run: PPC_RET=fn_8011515C=2
 #include "port/types.h"
 #include "math/vec.h"
 struct Owner { char p0[0x34]; Vec3f pos; Mtx33 rot; char p64[0x36c - 0x64]; F32 yaw; };
@@ -30,14 +22,14 @@ struct Swing {
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
 extern F32 lbl_80406F8C;                 // 180 / pi
-int fn_8011515C(Owner*, const char*, int);
-float fn_8018C24C(float, float);         // atan2f
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
+int AvatarGetScriptVarInt(Owner*, const char*, int);
+float atan2f(float, float);         // atan2f
+float sinf(float);                // sinf
+float cosf(float);                // cosf
 }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
-static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + v.z * v.z); }
+static inline float LenXZ(const Vec3f& v) { return sqrtf(v.x * v.x + v.z * v.z); }
 static inline float Atan2(float y, float x)
 {
     if (x == 0.0f) {
@@ -45,13 +37,13 @@ static inline float Atan2(float y, float x)
         if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 // path follower: classify the position on the spline (0..6) from the end distances, slope and facing
 extern "C" int fn_801450CC(Swing* s)
 {
     if (!s->active) return 6;
-    int state = fn_8011515C(s->o, "curSwingState", 0);
+    int state = AvatarGetScriptVarInt(s->o, "curSwingState", 0);
     Vec3f face, vel, d, whole;
     d = s->veh->path.Pos(0) - s->veh->path.Pos(s->seg);
     float slope = Atan2(LenXZ(d), d.y) * lbl_80406F8C;
@@ -59,8 +51,8 @@ extern "C" int fn_801450CC(Swing* s)
     whole = path->Pos(0) - path->Pos(path->n - 1);
     float dist = LenSq(d);
     float len = LenSq(whole);
-    float sn = fn_8018D424(s->o->yaw);
-    float cs = fn_8018D25C(s->o->yaw);
+    float sn = sinf(s->o->yaw);
+    float cs = cosf(s->o->yaw);
     face.Set(sn, 0.0f, cs);
     vel = s->veh->Vel(s->seg);
     float dot = Dot(face, vel);

@@ -1,6 +1,6 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-int fn_802D6350(int);
+int EzString__StrLen(int);
 }
-extern "C" int fn_802D6940(char* p) { return fn_802D6350(F(int, p, 0x4)); }
+extern "C" int fn_802D6940(char* p) { return EzString__StrLen(F(int, p, 0x4)); }

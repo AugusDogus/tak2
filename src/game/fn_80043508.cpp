@@ -2,9 +2,9 @@
 extern "C" {
 extern char lbl_80371AA8[];             // vtable
 int fn_802CE2C4(void*);                // panel constructor
-int fn_802D6D08(void*);                // text constructor
+int CTextItem_ctor(void*);                // text constructor
 int fn_802C898C(void*);
-void fn_802D2230(void*, void*);         // attach child
+void CMenuItem_AddChild(void*, void*);         // attach child
 }
 
 // Extras page constructor: title text and two panels under the content node, plus a layer.
@@ -14,15 +14,15 @@ extern "C" char* fn_80043508(char* p) {
     F(char*, p, 0x198) = lbl_80371AA8;
     char* a = p + 0xacf8;
     char* b = p + 0x15804;
-    fn_802D6D08(title);
+    CTextItem_ctor(title);
     char* node = p + 0x1a0;
     fn_802CE2C4(a);
     fn_802CE2C4(b);
     char* layer = p + 0x20310;
     fn_802C898C(layer);
-    fn_802D2230(node, title);
-    fn_802D2230(node, a);
-    fn_802D2230(node, b);
-    fn_802D2230(p + 0x159a4, layer);
+    CMenuItem_AddChild(node, title);
+    CMenuItem_AddChild(node, a);
+    CMenuItem_AddChild(node, b);
+    CMenuItem_AddChild(p + 0x159a4, layer);
     return p;
 }

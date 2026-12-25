@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "game/vtab.h"
 #include "math/vec.h"
 struct Clock { F32 dt; F32 now; F32 rate; };
@@ -12,7 +11,7 @@ extern "C" {
 extern Clock lbl_803D5278;
 extern S32 lbl_80405770;
 extern char lbl_803D5F38[];
-void fn_8023AF58(Obj*, float);
+void CActor_MarkForDeath(Obj*, float);
 void fn_801BDA74(const Vec3f&, const Vec3f&, int);
 void fn_801BDE90(Vec3f*, Vec3f*, void*, int);
 }
@@ -24,7 +23,7 @@ extern "C" void fn_8023BFA4(Obj* o)
         o->fade -= lbl_803D5278.dt;
         if (!(o->fade > 0.0f)) {
             o->fade = 0.0f;
-            fn_8023AF58(o, 0.0f);
+            CActor_MarkForDeath(o, 0.0f);
         }
     }
     if (lbl_80405770) {

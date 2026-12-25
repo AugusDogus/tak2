@@ -13,10 +13,10 @@ struct Mgr {
 };
 extern "C" {
 extern Mgr lbl_803DAE68;
-char* fn_801BA0CC(int, int);             // aligned heap allocation
+char* MemAlloc(int, int);             // aligned heap allocation
 void fn_801BBAB8(char*, int);            // list ctor
-void fn_801BBACC(char*, char*, int, int);   // chain array elements into list
-void fn_802BED14(void);
+void SList__LinkArray(char*, char*, int, int);   // chain array elements into list
+void TexBind__InitTable(void);
 void fn_802B7720(void);
 }
 // Init the manager with n records (0x4c bytes each) on its free list.
@@ -26,12 +26,12 @@ extern "C" int fn_802B7678(int n)
     lbl_803DAE68.n4 = 0;
     lbl_803DAE68.wb8 = 0;
     lbl_803DAE68.count = n;
-    lbl_803DAE68.records = fn_801BA0CC(n * 0x4c, 8);
+    lbl_803DAE68.records = MemAlloc(n * 0x4c, 8);
     fn_801BBAB8(lbl_803DAE68.free, 0);
-    fn_801BBACC(lbl_803DAE68.free, lbl_803DAE68.records, lbl_803DAE68.count, 0x4c);
+    SList__LinkArray(lbl_803DAE68.free, lbl_803DAE68.records, lbl_803DAE68.count, 0x4c);
     fn_801BBAB8(lbl_803DAE68.used, 0);
     fn_801BBAB8(lbl_803DAE68.other, 0);
-    fn_802BED14();
+    TexBind__InitTable();
     fn_802B7720();
     return 1;
 }

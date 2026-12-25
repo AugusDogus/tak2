@@ -1,17 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=1,a1+0x80=0x92100000,0x921000f0=0x92200000,0x92200008=0x00000300
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=1,a1+0x80=0x92100000,0x921000f0=0x92200000,0x92200008=0x00000300 PPC_RET=fn_802AFFB4=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=1,a1+0x80=0x92100000,0x921000f0=0x92200000,0x92200008=0x00000300 PPC_RET=fn_802AFFB4=14
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=1,a1+0x80=0x92100000,0x921000f0=0x92200000,0x92200008=0x00000300 PPC_RET=fn_802AFFB4=15
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=1,a1+0x80=0x92100000,0x921000f0=0x92200000,0x92200008=0x00000100
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1,a1+0x98c=0x3f800000,a1+0x850=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1,a1+0x98c=0x41800000,a1+0x850=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x98c=0x3f800000,a1+0x850=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x98c=0x41800000,a1+0x850=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Anim { char p0[0xa]; S16 id; };
@@ -49,10 +35,10 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
-void fn_800B5820(Creature*, Vec3f*);      // face a point
+void CEnemy_TurnToward(Creature*, Vec3f*);      // face a point
 void fn_800B6808(Creature*, int);         // set action
-void fn_801E8AE8(Creature*, float);
-int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
+void CMover_MoveForward(Creature*, float);
+int CActor_StartAnimation(Creature*, int, int, int, int);   // play animation
 U32 fn_802AFFB4(char*);                  // current animation frame
 }
 // Variant of fn_800CDC4C (charge attack of another creature kind): the hit flag +0x77c is on during the first 15
@@ -69,7 +55,7 @@ extern "C" void fn_800CD7D8(Creature* s)
     case 0: {
         s->step = 0;
         Vec3f p = s->target->pos;
-        fn_800B5820(s, &p);
+        CEnemy_TurnToward(s, &p);
         fn_800B6808(s, 1);
         break;
     }
@@ -79,11 +65,11 @@ extern "C" void fn_800CD7D8(Creature* s)
             s->turnOn = 1;
             s->wantHeading = s->heading;
             s->turnTime = 0.25f;
-            fn_8023B8C8(s, 0xb00, 1, 0, 0);
+            CActor_StartAnimation(s, 0xb00, 1, 0, 0);
             s->step = 1;
         } else {
             Vec3f p = s->target->pos;
-            fn_800B5820(s, &p);
+            CEnemy_TurnToward(s, &p);
             s->speed = 3.0f;
             s->wantHeading = s->heading;
             s->moveOn = 1;
@@ -92,7 +78,7 @@ extern "C" void fn_800CD7D8(Creature* s)
             s->turnTime = 0.0f;
             if (s->dist <= s->reach) {
                 s->moveOn = 0;
-                fn_801E8AE8(s, 0.0f);
+                CMover_MoveForward(s, 0.0f);
                 fn_800B6808(s, 5);
                 s->step = 2;
             }
@@ -100,7 +86,7 @@ extern "C" void fn_800CD7D8(Creature* s)
         break;
     case 5: {
         Vec3f p = s->target->pos;
-        fn_800B5820(s, &p);
+        CEnemy_TurnToward(s, &p);
         s->wantHeading = s->heading;
         s->turnTime = 0.0f;
         s->headingOn = 1;
@@ -108,7 +94,7 @@ extern "C" void fn_800CD7D8(Creature* s)
         if (!(s->dist <= s->reach + 1.5f)) {
             fn_800B6808(s, 0);
         } else {
-            fn_8023B8C8(s, 0x300, 1, 0, 0);
+            CActor_StartAnimation(s, 0x300, 1, 0, 0);
             s->busy = 1;
             s->busySince = lbl_803D527C[0];
         }

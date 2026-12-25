@@ -1,4 +1,4 @@
 extern "C" {
-void fn_801BB9E0(void*);
+void Heap_Delete(void*);
 }
-extern "C" void fn_803042D4(void* self, int flags) { if (flags & 1) fn_801BB9E0(self); }
+extern "C" void fn_803042D4(void* self, int flags) { if (flags & 1) Heap_Delete(self); }

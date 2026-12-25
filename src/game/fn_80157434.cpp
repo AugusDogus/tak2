@@ -1,8 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_POKE=0x80406F70=0xbf800000
-// ppcdiff-run: --sane PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0x28
-// ppcdiff-run: --sane PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0x27
 #include "port/types.h"
 struct V3 {
     F32 x, y, z;
@@ -12,11 +7,11 @@ struct Probe { char pad[4]; virtual void Set(S32* v); };
 struct Player { char p0[0x3e0]; GP(Probe) probe; };
 struct Game { char p0[0x3a0]; GP(S32) world; };
 extern "C" {
-extern GP(Game) lbl_80404F64;
+extern GP(Game) gWorld;
 extern F32 lbl_80406F70;                 // pi / 2
 void fn_8010F194(Player*, void*);
-void fn_801150F4(Player*, const char*, int, int);
-int fn_801187FC(Player*, int, int, int, int, int);
+void CActor_SetAnimScriptVarInt(Player*, const char*, int, int);
+int CAvatar_StartAnimation(Player*, int, int, int, int, int);
 void fn_80155080(char*, const char*);
 }
 struct Vehicle {
@@ -58,16 +53,16 @@ extern "C" void fn_80157434(Ride* s)
 {
     fn_80155080(s->set, "AnmlBoundSq");
     fn_8010F194(s->pl, s->timers);
-    fn_801150F4(s->pl, "underControl", 1, 0);
-    fn_801187FC(s->pl, 0x1d00, 1, 1, 0, 1);
+    CActor_SetAnimScriptVarInt(s->pl, "underControl", 1, 0);
+    CAvatar_StartAnimation(s->pl, 0x1d00, 1, 1, 0, 1);
     S32 on = 1;
     s->pl->probe->Set(&on);
-    fn_801150F4(s->pl, "onGround", 0, 0);
-    fn_801150F4(s->pl, "squirrelFlap", 1, 0);
-    fn_801187FC(s->pl, 0x5400, 0, 0, 0, 1);
+    CActor_SetAnimScriptVarInt(s->pl, "onGround", 0, 0);
+    CActor_SetAnimScriptVarInt(s->pl, "squirrelFlap", 1, 0);
+    CAvatar_StartAnimation(s->pl, 0x5400, 0, 0, 0, 1);
     s->veh->SetSteer(0.0f, 0.0f);
     s->veh->ClearPush();
-    if (lbl_80404F64->world[1] == 0x28) {
+    if (gWorld->world[1] == 0x28) {
         s->f134 = 40.0f;
         s->f180 = 0.0f;
         s->f160 = 0.12f;

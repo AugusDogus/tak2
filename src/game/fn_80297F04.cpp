@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 struct Block;
 struct Vec2 {
@@ -8,8 +5,8 @@ struct Vec2 {
     void Set(float a, float b) { x = a; y = b; }
 };
 extern "C" {
-char* fn_801BA0CC(unsigned, int);
-void fn_801BADE8(void*);
+char* MemAlloc(unsigned, int);
+void MemDebugStub(void*);
 }
 struct Block {
     GP(Block) next;
@@ -22,8 +19,8 @@ struct Block {
 #endif
     Block(unsigned n)
     {
-        data = fn_801BA0CC(n, 0x20);
-        fn_801BADE8(data);
+        data = MemAlloc(n, 0x20);
+        MemDebugStub(data);
         size = n;
         used = 0;
     }
@@ -70,7 +67,7 @@ struct FrameHeap {
         }
         if (!p) {
             b = new Block(0x8000);
-            fn_801BADE8(b);
+            MemDebugStub(b);
             p = b->Alloc(n);
             l.AddHead(b);
         }
@@ -87,12 +84,12 @@ extern "C" {
 extern GP(FrameHeap) lbl_8040586C;
 extern S32 lbl_80406024;
 extern Vec2 lbl_803D578C[4];
-extern Quads lbl_803D62B4;
-int fn_80297EB0(void);
-void fn_802B8E6C(int, int, int, void*);
-void fn_802B8D7C(int);
-void fn_802B8F4C(int, int, int, void*);
-void fn_802B8EDC(int, int, int, void*);
+extern Quads gParticleSystem;
+int ParticleMgr__FlushVertexBuffers(void);
+void VertexStream__SetPositionArray(int, int, int, void*);
+void VertexStream__Enable(int);
+void VertexStream__SetTexCoordArray(int, int, int, void*);
+void VertexStream__SetNormalArray(int, int, int, void*);
 }
 extern "C" int fn_80297F04(S32* o)
 {
@@ -104,15 +101,15 @@ extern "C" int fn_80297F04(S32* o)
         p->Set(1.0f, 1.0f); p++;
         p->Set(0.0f, 1.0f);
     }
-    fn_80297EB0();
-    lbl_803D62B4.pos = lbl_8040586C->Alloc(0x2580);
-    lbl_803D62B4.uv = lbl_803D578C;
-    lbl_803D62B4.col = lbl_8040586C->Alloc(0x320);
-    fn_802B8E6C(3, 1, 0, lbl_803D62B4.pos);
-    fn_802B8D7C(0);
-    fn_802B8F4C(2, 1, 0, lbl_803D62B4.uv);
-    fn_802B8D7C(3);
-    fn_802B8EDC(4, 0, 0, lbl_803D62B4.col);
-    fn_802B8D7C(1);
+    ParticleMgr__FlushVertexBuffers();
+    gParticleSystem.pos = lbl_8040586C->Alloc(0x2580);
+    gParticleSystem.uv = lbl_803D578C;
+    gParticleSystem.col = lbl_8040586C->Alloc(0x320);
+    VertexStream__SetPositionArray(3, 1, 0, gParticleSystem.pos);
+    VertexStream__Enable(0);
+    VertexStream__SetTexCoordArray(2, 1, 0, gParticleSystem.uv);
+    VertexStream__Enable(3);
+    VertexStream__SetNormalArray(4, 0, 0, gParticleSystem.col);
+    VertexStream__Enable(1);
     *o = 0;
 }

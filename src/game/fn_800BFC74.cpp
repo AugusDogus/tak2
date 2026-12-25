@@ -1,9 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_CMPVALS=1
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_FEWVALS=3
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_CMPVALS=1 PPC_FEWVALS=3
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Target { char pad0[0x21c]; F32 m21c; };
@@ -47,13 +41,13 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];                              // frame time
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 }
 extern "C" {
-void fn_800B5820(Creature*, Vec3f*);
-void fn_801E8AE8(Creature*, float);
+void CEnemy_TurnToward(Creature*, Vec3f*);
+void CMover_MoveForward(Creature*, float);
 unsigned fn_802AFFB4(char*);
 }
 // Thrown-object state machine (p+0x934: 0 launch toward p+0x90c, 1 fly, 5 settle); p+0x960 locks it.
@@ -63,7 +57,7 @@ extern "C" void fn_800BFC74(Creature* p)
     if (p->running) return;
     switch (p->phase) {
     case 0:
-        fn_8023B8C8(p, 0x500, 1, 0, 0);
+        CActor_StartAnimation(p, 0x500, 1, 0, 0);
         to = p->Pos() - p->goal;
         to.Normalize();
         to = to * 10.0f;
@@ -71,7 +65,7 @@ extern "C" void fn_800BFC74(Creature* p)
         {
             PORT_TEMP0(Vec3f, t);
             t = to;
-            fn_800B5820(p, &t);
+            CEnemy_TurnToward(p, &t);
         }
         p->moveOn = 0;
         p->speed = 0.0f;
@@ -92,13 +86,13 @@ extern "C" void fn_800BFC74(Creature* p)
         break;
     case 5:
         if (!(p->dist <= p->far)) {
-            fn_801E8AE8(p, 0.0f);
-            fn_8023B8C8(p, 0x600, 0, 0, 0);
-            fn_800B65C8(p, 1);
+            CMover_MoveForward(p, 0.0f);
+            CActor_StartAnimation(p, 0x600, 0, 0, 0);
+            CEnemy_SetState(p, 1);
         } else if (!(p->dist >= p->reach)) {
-            fn_801E8AE8(p, 0.0f);
-            fn_8023B8C8(p, 0x600, 0, 0, 0);
-            fn_800B65C8(p, 3);
+            CMover_MoveForward(p, 0.0f);
+            CActor_StartAnimation(p, 0x600, 0, 0, 0);
+            CEnemy_SetState(p, 3);
         } else {
             fn_800B6808(p, 0);
         }

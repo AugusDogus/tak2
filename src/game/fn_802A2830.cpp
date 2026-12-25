@@ -15,7 +15,7 @@ struct Ent {
     GP(Mesh) mesh; GP(VertBuf) vb; char pad4c[0x18]; GP(Tmpl) tmpl; S32 color; F32 f6c, f70, f74; S32 v78; F32 f7c; S32 v80; F32 f84;
 };
 VertBuf* VbCtor(void*) asm("fn_802C0BCC");
-Mesh* MeshCtor(void*) asm("fn_802BD850");
+Mesh* MeshCtor(void*) asm("ProcModel__Construct");
 extern "C" {
 extern Uv lbl_80406040;     // two function-local statics with their guards
 extern S32 lbl_80406048;
@@ -23,16 +23,16 @@ extern Uv lbl_8040604C;
 extern S32 lbl_80406054;
 void* memset(void*, int, ...);
 Ent* fn_802A0A78(void);
-void* fn_801BA0CC(int, int);
-int fn_802C0C28(VertBuf*, int, int, VertFmt*);
+void* MemAlloc(int, int);
+int VertexBufferRef__Create(VertBuf*, int, int, VertFmt*);
 void fn_802C0C7C(VertBuf*);
 void fn_802C0E3C(VertBuf*);
 int fn_802B85E0(void);
-int fn_802BD944(Mesh*, int);
+int ProcModel__AllocateGeometry(Mesh*, int);
 void fn_802BDD70(Mesh*, int, short, int, int, int, int, int);
 void fn_802BDD68(Mesh*, VertBuf*);
 void fn_802BDA0C(Mesh*, U16*, unsigned short);
-int fn_801BAC74(void*);
+int MemFree(void*);
 void fn_802A4D0C(unsigned, int);
 }
 extern "C" Ent* fn_802A2830(Tmpl* t, int ctx, float rate, int count, S32* color, float alpha, float life, int add, float f84)
@@ -56,7 +56,7 @@ extern "C" Ent* fn_802A2830(Tmpl* t, int ctx, float rate, int count, S32* color,
     if (t) e->f84 = (float)(unsigned)t->b3 * 0.19607845f;
     else e->f84 = f84;
     if (t) add = (t->fl >> 2) & 1;
-    e->segs = (Seg*)fn_801BA0CC(n * sizeof(Seg), 8);
+    e->segs = (Seg*)MemAlloc(n * sizeof(Seg), 8);
     e->n = n;
     e->v3c = 0;
     int i;
@@ -68,7 +68,7 @@ extern "C" Ent* fn_802A2830(Tmpl* t, int ctx, float rate, int count, S32* color,
     memset(pf, 0, sizeof(fmt));
     fmt.v[0] = 2;
     int nv = n * 2;
-    fn_802C0C28(e->vb, nv, 1, pf);
+    VertexBufferRef__Create(e->vb, nv, 1, pf);
     fn_802C0C7C(e->vb);
     for (i = 0; i < nv; i += 2) {
         if (!lbl_80406048) { lbl_80406040.Set(0.0f, 0.0f); lbl_80406048 = 1; }
@@ -86,13 +86,13 @@ extern "C" Ent* fn_802A2830(Tmpl* t, int ctx, float rate, int count, S32* color,
         e->f70 = (float)(unsigned)t->b4 * 0.003921569f;
         e->f74 = (float)(unsigned)t->b5 * 0.003921569f;
     }
-    fn_802BD944(e->mesh, 0);
+    ProcModel__AllocateGeometry(e->mesh, 0);
     fn_802BDD70(e->mesh, 0, tex, 3, 1, 1, 1, add ? 8 : 1);
     fn_802BDD68(e->mesh, e->vb);
-    U16* idx = (U16*)fn_801BA0CC(nv * sizeof(U16), 8);
+    U16* idx = (U16*)MemAlloc(nv * sizeof(U16), 8);
     for (i = 0; i < nv; i++) idx[i] = i;
     fn_802BDA0C(e->mesh, idx, nv);
-    fn_801BAC74(idx);
+    MemFree(idx);
     fn_802A4D0C(e->id, 0);
     return e;
 }

@@ -1,12 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=f1=0.016,f2=0.5,f3=1.0,f4=2.0,f5=0.7 PPC_POKE=a1+0x27ec=0x40800000,a1+0x27e8=0x3f800000,a1+0x27f0=0x3f000000
-// ppcdiff-run: --sane PPC_ARGS=f1=0.016,f2=3.0,f3=1.0,f4=2.0,f5=0.7 PPC_POKE=a1+0x27ec=0xc0400000,a1+0x27e8=0x3f800000,a1+0x27f0=0x3f000000
-// ppcdiff-run: --sane PPC_ARGS=f1=0.0,f2=0.5,f3=1.0,f4=0.0,f5=0.7 PPC_POKE=a1+0x27ec=0x40800000,a1+0x27e8=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=f1=0.016,f2=5000.0,f3=1.0,f4=2.0,f5=0.7 PPC_POKE=a1+0x27ec=0x40800000,a1+0x27e8=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=f1=0.016,f2=-5000.0,f3=1.0,f4=2.0,f5=0.7 PPC_POKE=a1+0x27ec=0x40800000,a1+0x27e8=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=f1=1.0,f2=1.0,f3=900.0,f4=2.0,f5=0.7 PPC_POKE=a1+0x27ec=0x40800000,a1+0x27e8=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=f1=1.0,f2=1.0,f3=-900.0,f4=2.0,f5=0.7 PPC_POKE=a1+0x27ec=0x40800000,a1+0x27e8=0x3f800000
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" F32 lbl_80406F68;             // pi

@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 struct M44 {
     F32 m[4][4];
@@ -32,8 +29,8 @@ extern "C" {
 extern S32 lbl_80406020;
 extern Vec3f lbl_803D5780;  // result
 extern M44 lbl_803D5FF8;    // view matrix
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
+float sinf(float);   // sinf
+float cosf(float);   // cosf
 }
 static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
 static inline float X(const Vec3f& v) { return v.x; }
@@ -67,8 +64,8 @@ extern "C" Vec3f* fn_802926DC(Eff* e)
 {
     if (lbl_80406020 == 0) lbl_80406020 = 1;
     float a = e->angle;
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
+    float s = sinf(a);
+    float c = cosf(a);
     switch (e->def->flags & 0xc0000000u) {
     case 0x80000000u:
         if (X(e->vel) != 0.0f || Y(e->vel) != 0.0f || Z(e->vel) != 0.0f) {

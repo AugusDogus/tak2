@@ -1,7 +1,7 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 // Creates the next entry (up to 4 stored from +0x10) through the virtual; returns whether one was added.
-extern "C" int fn_8025F480(void *arg0, void *arg1) {
+extern "C" int SoundDriver__PushLevelScope(void *arg0, void *arg1) {
     int idx;
     S32 *slots;
     int res;

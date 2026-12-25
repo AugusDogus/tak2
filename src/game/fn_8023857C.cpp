@@ -1,13 +1,12 @@
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
 extern "C" {
 int fn_80238C4C(char *);
-void *fn_801BB8D8(int);
-char * fn_8018E650(char *, const char *, ...);
-char * fn_80190DEC(char *, const char *);
-char * fn_8030C7F0(const char *, int);
+void *Heap_New(int);
+char * sprintf(char *, const char *, ...);
+char * strcpy(char *, const char *);
+char * strrchr(const char *, int);
 extern const char lbl_80380070[];
 extern const char lbl_8038007C[];
 extern S32 lbl_80405760;
@@ -16,7 +15,7 @@ typedef struct FMNode { char name[0x80]; S32 val; GP(FMNode) prev; GP(FMNode) ne
 typedef struct FMQH { GP(FMNode) head; GP(FMNode) tail; S32 f8; S32 count; } FMQH;
 typedef struct FMQ { S32 pad0; FMQH q; } FMQ;
 
-int fn_8023857C(FMQ *arg0, char *arg1, int arg2) {
+int FmvQueue__AddMovie(FMQ *arg0, char *arg1, int arg2) {
     char path[256];
     char tmp[252];
     char *sep;
@@ -25,26 +24,26 @@ int fn_8023857C(FMQ *arg0, char *arg1, int arg2) {
     FMQH *q;
 
     if (lbl_80405760 != 0) {
-        fn_80190DEC(tmp, arg1);
-        sep = fn_8030C7F0(tmp, '\\');
-        if ((sep == 0) && (sep = fn_8030C7F0(tmp, '/'), (sep == 0))) {
-            fn_8018E650(path, lbl_80380070, tmp, tmp);
+        strcpy(tmp, arg1);
+        sep = strrchr(tmp, '\\');
+        if ((sep == 0) && (sep = strrchr(tmp, '/'), (sep == 0))) {
+            sprintf(path, lbl_80380070, tmp, tmp);
         } else {
             *sep = 0;
             sep += 1;
-            fn_8018E650(path, lbl_8038007C, tmp, sep, sep);
+            sprintf(path, lbl_8038007C, tmp, sep, sep);
         }
     } else {
-        fn_80190DEC(path, arg1);
+        strcpy(path, arg1);
     }
     if (fn_80238C4C(path) == 0) {
         return 0;
     }
-    node = (FMNode *) fn_801BB8D8(0x8C);
+    node = (FMNode *) Heap_New(0x8C);
     if (node == 0) {
         return 0;
     }
-    fn_80190DEC(node->name, path);
+    strcpy(node->name, path);
     node->val = arg2;
     q = &arg0->q;
     h = q->head;

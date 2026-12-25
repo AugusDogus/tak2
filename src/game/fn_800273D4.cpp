@@ -2,12 +2,12 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { U32 value, mask; };
 extern "C" {
-extern GP(char) lbl_80404F64;
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
-char* fn_801D5FBC(void*, void*, int);
+extern GP(char) gWorld;
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
+char* ts_PopActor(void*, void*, int);
 
 }
 struct Anim {
@@ -18,11 +18,11 @@ struct Anim {
 
 // Script (test, object, anim): evaluate a condition about the object (model kind at
 // +0x80 -> +0xf0 -> +0xa, flags) or its animation; push 1 or 0.
-extern "C" void fn_800273D4(char* a, void* b) {
+extern "C" void Nightmare__IsBlobbieHit(char* a, void* b) {
     int r = 0;
-    int test = fn_802AB650(a, b);
-    char* o = PORT_PTR(char, fn_802AB650(a, b));
-    char* an = PORT_PTR(char, fn_802AB650(a, b));
+    int test = ts_PopInt(a, b);
+    char* o = PORT_PTR(char, ts_PopInt(a, b));
+    char* an = PORT_PTR(char, ts_PopInt(a, b));
     short kind = F(short, F(char*, F(char*, o, 0x80), 0xf0), 0xa);
     switch (test) {
     case 0: if (F(Anim*, an, 0)->State() == 0) r = 1; break;
@@ -38,5 +38,5 @@ extern "C" void fn_800273D4(char* a, void* b) {
     }
     int v = 0;
     if (r) v = 1;
-    fn_802AB564(a, b, v);
+    ts_PushInt(a, b, v);
 }

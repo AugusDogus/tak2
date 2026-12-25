@@ -1,6 +1,6 @@
-extern "C" { extern int lbl_80405F2C; int fn_801BA270(int); }
-extern "C" int fn_801BA014(int arg) {
-    int old = lbl_80405F2C;
-    if (!arg || fn_801BA270(arg)) lbl_80405F2C = arg;
+extern "C" { extern int gCurMemPool; int MemHeap__IsRegistered(int); }
+extern "C" int MemPool_SetCurrent(int arg) {
+    int old = gCurMemPool;
+    if (!arg || MemHeap__IsRegistered(arg)) gCurMemPool = arg;
     return old;
 }

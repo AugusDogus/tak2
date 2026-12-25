@@ -25,7 +25,7 @@ struct Ov {
     VS8(f6)
     virtual Bp* s54();
 };
-extern "C" void fn_802CA160(Ov* o)
+extern "C" void BaseMenu__Confirm(Ov* o)
 {
     Bp* p = o->s54();
     if (p) p->s50();

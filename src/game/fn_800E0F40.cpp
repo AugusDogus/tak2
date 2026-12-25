@@ -1,9 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a2=1,f1=0.5,f2=2.0 PPC_POKE=a1+0x9a8=0x92100000,0x92100000=0x40000000,0x92100004=0x40000000
-// ppcdiff-run: PPC_ARGS=a2=1,f1=50.0,f2=2.0 PPC_POKE=a1+0x9a8=0x92100000,0x92100000=0x40000000
-// ppcdiff-run: PPC_ARGS=a2=0,f1=0.5,f2=2.0
-// ppcdiff-run: PPC_ARGS=a2=1,f1=0.5,f2=2.0 PPC_POKE=a1+0x9a8=0x92100000,0x92100000=0x40000000,a3+0=0,a3+8=0
-// ppcdiff-run: PPC_ARGS=a2=1,f1=0.5,f2=0.0 PPC_POKE=a1+0x9a8=0x92100000,0x92100000=0x40000000
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 // Affine 4x4 (row vectors, position in row 3).

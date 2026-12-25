@@ -1,8 +1,7 @@
-// ppcdiff-run: PPC_FEWVALS=2
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 // Collects the non-zero entries of the pair at +0x3c that differ from the main one (+8) into the 3-slot list at +0x44 (main first), zero filling the rest.
-extern "C" void fn_801FCC98(int arg0) {
+extern "C" void Mover__CompactStateList(int arg0) {
     int n;
     int src;
     int dst;

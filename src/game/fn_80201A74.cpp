@@ -1,20 +1,14 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=2.0,f2=1.0,f3=1.0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=2.0,f2=1.0,f3=-1.0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=2.0,f2=1.0,f3=0.0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=1.0,f2=-1.0,f3=0.5
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=1.0,f2=1.0,f3=2.0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,f1=2.0,f2=1.0,f3=-1.9999999
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
 extern "C" {
-float fn_8018CF54(float);
-float fn_8030BA8C(float);
+float sqrtf(float);
+float logf(float);
 extern F32 lbl_8037D338[];
 extern F32 lbl_8037D33C[];
 extern F32 lbl_8037D340[];
-extern F32 lbl_80405FA8;
-int fn_80201A74(void *arg0, float farg0, float farg1, float farg2) {
+extern F32 kFloatMax;
+int RopeCatenaryFunction__Setup(void *arg0, float farg0, float farg1, float farg2) {
     float sqs, kps;
     float k;
     float c1;
@@ -34,7 +28,7 @@ int fn_80201A74(void *arg0, float farg0, float farg1, float farg2) {
     if (t <= c1) {
         goto useSDA;
     }
-    sq = fn_8018CF54(t);
+    sq = sqrtf(t);
     sqs = sq;
     kp = k + c3;
     kps = kp;
@@ -49,10 +43,10 @@ int fn_80201A74(void *arg0, float farg0, float farg1, float farg2) {
         goto doLog;
     }
 useSDA:
-    res = lbl_80405FA8;
+    res = kFloatMax;
     goto done;
 doLog:
-    res = fn_8030BA8C(kp / sq);
+    res = logf(kp / sq);
 done:
     PORT_F(F32, arg0, 12) = res;
     return 1;

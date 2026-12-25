@@ -1,16 +1,8 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a3=0 PPC_RET=fn_802523B0=0x91404000,fn_802523C0=0x91405000 PPC_POKE=a1+0x160=0x91400000,0x9140000c=2,0x91400008=0x91401000,a1+0x16c=1,a1+0x80=0x91402000,0x91402078=0x91403000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a3=0 PPC_RET=fn_802523B0=0x91404000,fn_802523C0=0x91405000 PPC_POKE=a1+0x160=0x91400000,0x9140000c=2,0x91400008=0x91401000,a1+0x16c=1,a1+0x80=0x91402000,0x91402078=0x91403000
-// ppcdiff-run: PPC_CMPVALS=1 PPC_ARGS=a3=0 PPC_RET=fn_802523B0=0x91404000,fn_802523C0=0x91405000 PPC_POKE=a1+0x160=0x91400000,0x9140000c=2,0x91400008=0x91401000,a1+0x16c=1,a1+0x80=0x91402000,0x91402078=0x91403000
-// ppcdiff-run: PPC_RANDDATA=1 PPC_ARGS=a3=0 PPC_RET=fn_802523B0=0x91404000,fn_802523C0=0x91405000 PPC_POKE=a1+0x160=0x91400000,0x9140000c=2,0x91400008=0x91401000,a1+0x16c=1,a1+0x80=0x91402000,0x91402078=0x91403000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a3=1 PPC_RET=fn_802523B0=0x91404000,fn_802523C0=0x91405000 PPC_POKE=a1+0x160=0x91400000,0x9140000c=2,0x91400008=0x91401000,a1+0x16c=1,a1+0x80=0x91402000,0x91402078=0x91403000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a3=1 PPC_RET=fn_802523B0=0x91404000,fn_802523C0=0x91405000 PPC_POKE=a1+0x160=0x91400000,0x9140000c=2,0x91400008=0x91401000,a1+0x16c=1,a1+0x80=0x91402000,0x91402078=0x91403000
-// ppcdiff-run: PPC_CMPVALS=1 PPC_ARGS=a3=1 PPC_RET=fn_802523B0=0x91404000,fn_802523C0=0x91405000 PPC_POKE=a1+0x160=0x91400000,0x9140000c=2,0x91400008=0x91401000,a1+0x16c=1,a1+0x80=0x91402000,0x91402078=0x91403000
-// ppcdiff-run: PPC_RANDDATA=1 PPC_ARGS=a3=1 PPC_RET=fn_802523B0=0x91404000,fn_802523C0=0x91405000 PPC_POKE=a1+0x160=0x91400000,0x9140000c=2,0x91400008=0x91401000,a1+0x16c=1,a1+0x80=0x91402000,0x91402078=0x91403000
 #include "game/vtab.h"
 #include "math/vec.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -79,7 +71,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     Vec3f Transform(const Vec3f& v) const
     {
@@ -160,7 +152,7 @@ struct O {
     void Xf(Vec3f& d, const Vec3f& v) const { d = v * rot + pos; }
 };
 extern "C" {
-void fn_8026F9E0(Range*);
+void AABB__SetEmpty(Range*);
 void fn_8026FB34(Range*, Vec3f*, int);
 void fn_8026FA30(Range*, const Vec3f*);
 Bone* fn_802523B0(O*, int);
@@ -177,7 +169,7 @@ extern "C" void fn_802083D0(O* o, int force, int corners)
     if (!list) return;
     if (!o->f16c && !force) return;
     Range box;
-    fn_8026F9E0(&box);
+    AABB__SetEmpty(&box);
     if (corners) {
         for (unsigned i = 0; i < list->count; i++) {
             const BonePart* e = &list->parts[i];

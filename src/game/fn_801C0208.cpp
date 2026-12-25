@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-int fn_80273724(int, void*);
+int Database__FindRecordByPath(int, void*);
 }
-extern "C" int fn_801C0208(void* a) { return fn_80273724(13, a); }
+extern "C" int fn_801C0208(void* a) { return Database__FindRecordByPath(13, a); }

@@ -1,9 +1,9 @@
 extern "C" {
-extern int lbl_803D53F4[];
+extern int gLevelDbl[];
 
 void fn_801C07C0(int, float, float);
 void fn_801C0790(int);
-int fn_801C0848(int);
+int Sound__RegisterEnvSoundTables(int);
 int fn_801C093C(void);
 }
 // Per-channel sound volumes, then the sound system start-up (TU literals; Equivalent because lbl_803521BC carries trailing dead data, so the pool cannot be owned).
@@ -31,6 +31,6 @@ extern "C" void fn_8006D308(void)
     fn_801C07C0(19, 0.9f, 1.0f);
     fn_801C07C0(19, 1.0f, 1.0f);
     fn_801C0790(1);
-    fn_801C0848(lbl_803D53F4[0]);
+    Sound__RegisterEnvSoundTables(gLevelDbl[0]);
     fn_801C093C();
 }

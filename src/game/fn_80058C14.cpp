@@ -8,13 +8,13 @@ struct Obj {
     virtual void Update();   // vtable +0x20
 };
 extern "C" {
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(char) gWorld;              // game globals
 Obj* fn_8005F8AC(void);
-void fn_802D2A60(void*);
+void CMenuItem_Draw(void*);
 }
 
 extern "C" void fn_80058C14(char* w) {
-    char* lv = F(char*, lbl_80404F64, 0x3a0);
+    char* lv = F(char*, gWorld, 0x3a0);
     if (F(int, lv, 0x20) == 7 && F(int, lv, 0x4) == 0x34) fn_8005F8AC()->Update();
-    fn_802D2A60(w);
+    CMenuItem_Draw(w);
 }

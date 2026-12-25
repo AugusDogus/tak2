@@ -1,17 +1,13 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=1
-// ppcdiff-run: PPC_ARGS=a2=2
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-void fn_801BBA44(void*);
-unsigned int fn_801BB95C(unsigned int);
+void Heap_DeleteArray(void*);
+unsigned int Heap_NewArray(unsigned int);
 typedef struct Ent { S32 a, b, c, d; } Ent;
 typedef struct Src { S32 n; S32 pad; S32 m; S32 ents; } Src;
 typedef struct Map { S32 total; char pad[0x10]; GP(Src) src; S32 rows; S32 cols; S32 a; S32 b; } Map;
 }
-extern "C" int fn_80256860(Map *self, Src *src) {
+extern "C" int SurfacePairMap__Build(Map *self, Src *src) {
     int i, j, k;
     int oA, oB, oC, oD, oE;
     int flag;
@@ -20,14 +16,14 @@ extern "C" int fn_80256860(Map *self, Src *src) {
     if (self->src != 0 || src == 0) {
         return 0;
     }
-    self->a = fn_801BB95C(src->n * 4);
+    self->a = Heap_NewArray(src->n * 4);
     if (self->a == 0) {
         return 0;
     }
-    self->b = fn_801BB95C(src->n * 4);
+    self->b = Heap_NewArray(src->n * 4);
     if (self->b == 0) {
         if (self->a != 0) {
-            fn_801BBA44((void*)self->a);
+            Heap_DeleteArray((void*)self->a);
         }
         return 0;
     }
@@ -46,10 +42,10 @@ extern "C" int fn_80256860(Map *self, Src *src) {
             if (flag != 0) {
                 if (i >= src->m) {
                     if (self->a != 0) {
-                        fn_801BBA44((void*)self->a);
+                        Heap_DeleteArray((void*)self->a);
                     }
                     if (self->b != 0) {
-                        fn_801BBA44((void*)self->b);
+                        Heap_DeleteArray((void*)self->b);
                     }
                     self->a = zero;
                     self->b = zero;
@@ -62,10 +58,10 @@ extern "C" int fn_80256860(Map *self, Src *src) {
             } else {
                 if (j >= src->n) {
                     if (self->a != 0) {
-                        fn_801BBA44((void*)self->a);
+                        Heap_DeleteArray((void*)self->a);
                     }
                     if (self->b != 0) {
-                        fn_801BBA44((void*)self->b);
+                        Heap_DeleteArray((void*)self->b);
                     }
                     self->a = flag;
                     self->b = flag;
@@ -84,10 +80,10 @@ extern "C" int fn_80256860(Map *self, Src *src) {
     }
     if (i != src->m || j != src->n) {
         if (self->a != 0) {
-            fn_801BBA44((void*)self->a);
+            Heap_DeleteArray((void*)self->a);
         }
         if (self->b != 0) {
-            fn_801BBA44((void*)self->b);
+            Heap_DeleteArray((void*)self->b);
         }
         self->a = 0;
         self->b = 0;

@@ -16,7 +16,7 @@ typedef struct SMDrawItem {
 
 extern U8 lbl_803D5FB8[];
 
-void fn_80279EF0(void *self, void *a, void *b, float f) {
+void SecondaryModel__Draw(void *self, void *a, void *b, float f) {
     unsigned int i = 0;
     unsigned int baseAddr;
     SMDrawItem *it;

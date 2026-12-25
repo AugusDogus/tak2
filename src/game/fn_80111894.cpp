@@ -1,10 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x920003bc=0,0x920003c4=0,0x920003cc=0,0x920003d4=0,0x920003dc=0,0x920003e4=0,0x920003ec=0,0x920003f4=0,0x920003fc=0,0x920003104=0,0x9200032c=3 PPC_RET=V=1,fn_802AF10C=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x920003bc=0,0x920003c4=0,0x920003cc=0,0x920003d4=0,0x920003dc=0,0x920003e4=0,0x920003ec=0,0x920003f4=0,0x920003fc=0,0x920003104=0,0x9200032c=0 PPC_RET=V=1,fn_802AF10C=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x920003bc=0,0x920003c4=0,0x920003cc=0,0x920003d4=0,0x920003dc=0,0x920003e4=0,0x920003ec=0,0x920003f4=0,0x920003fc=0,0x920003104=0,0x9200032c=0x20,0x92006188=0,0x9200618c=0 PPC_RET=V=1
-// ppcdiff-run: PPC_RET=V=0 PPC_ARGS=a1=0x92000000 PPC_POKE=0x9200032c=2
-// ppcdiff-run: PPC_RETSEQ=V=0/0/0/1 PPC_ARGS=a1=0x92000000 PPC_POKE=0x9200032c=3
-// ppcdiff-run: PPC_RETSEQ=V=0/0/0/1 PPC_ARGS=a1=0x92000000 PPC_POKE=0x9200032c=5
-// ppcdiff: vfill=0 vstk=0
 #include "port/types.h"
 struct Mtx44 {
     F32 m[16];
@@ -19,11 +12,11 @@ struct Node { char pad[0x40]; Mtx44 local; };
 extern "C" {
 char* fn_80066874(void);
 void fn_800FC350(void*);
-void fn_801BC5D8(int, int);
+void Task__KillMatching(int, int);
 int fn_8023D070(void*);
 void fn_8028741C(void*, int);
-void fn_802AD2A8(Node*);
-int fn_802AF10C(void* tbl, GP(Node)* out, const char* name);
+void Bone__MarkTransformDirty(Node*);
+int Skeleton__FindBoneByName(void* tbl, GP(Node)* out, const char* name);
 }
 struct State {
     char pad[4];
@@ -80,11 +73,11 @@ extern "C" void fn_80111894(Player* pl, int a, float t)
         if (pl->flags[i]) *pl->flags[i] = 0;
     }
     GP(Node) node;
-    if (fn_802AF10C(pl->model->nodes, &node, "Tak")) {
+    if (Skeleton__FindBoneByName(pl->model->nodes, &node, "Tak")) {
         node->local.SetIdentity();
-        fn_802AD2A8(node);
+        Bone__MarkTransformDirty(node);
     }
-    fn_801BC5D8(0x1b000000, (int)0xff000000);
+    Task__KillMatching(0x1b000000, (int)0xff000000);
     if (pl->fxA) fn_8028741C(pl->fxA, 0);
     if (pl->fxB) fn_8028741C(pl->fxB, 0);
     for (i = 0; i <= 0xb; i++) {

@@ -6,7 +6,7 @@ extern "C" {
 extern U32 lbl_804058BC;
 extern R lbl_803DA6B4[];
 }
-extern "C" void fn_802B5854(V* a, V* b, S32* c)
+extern "C" void DebugDraw__QueueLine(V* a, V* b, S32* c)
 {
     if (lbl_804058BC > 0x1f) return;
     R* r = &lbl_803DA6B4[lbl_804058BC++];

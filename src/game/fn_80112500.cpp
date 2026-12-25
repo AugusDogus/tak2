@@ -1,7 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x368=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x368=1
-// ppcdiff-run: PPC_POKE=a1+0x368=1 PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"

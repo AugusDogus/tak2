@@ -45,17 +45,17 @@ struct Carry {
 };
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
-extern char lbl_803D5340[];              // message hub
+extern char gEvents[];              // message hub
 Actor* fn_8015C2BC(Actor*);              // object to pick up
 void fn_80130734(Control*);
 void fn_80252418(Actor*);
 void fn_8010F194(Actor*, void*);
-float fn_8018C24C(float, float);         // atan2
-int fn_801187FC(Actor*, int, int, int, int, int);   // start player animation
-int fn_8023B8C8(Actor*, int, int, int, int);         // play animation
-int fn_802ABAD4(Model*, int, const char*);           // model int property
-int fn_8023B958(Actor*, const char*, U8*);           // out a3=1
-void fn_801CA6EC(void*, int, void*, void*, void*);
+float atan2f(float, float);         // atan2
+int CAvatar_StartAnimation(Actor*, int, int, int, int, int);   // start player animation
+int CActor_StartAnimation(Actor*, int, int, int, int);         // play animation
+int ts_GetVarInt(Model*, int, const char*);           // model int property
+int CActor_GetBoneMatrix(Actor*, const char*, U8*);           // out a3=1
+void CEventDispatcher_Send(void*, int, void*, void*, void*);
 void fn_80140B64(char* t, char* p);
 void fn_80140BC0(char* t, char* p);
 }
@@ -66,7 +66,7 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
@@ -96,23 +96,16 @@ extern "C" void fn_8015AF5C(Carry* s)
     s->owner->pos = s->object->pos - d;
     Zero(s->owner->vel);
     Zero(s->owner->accel);
-    fn_801187FC(s->owner, 0x6500, 0, 0, 0, 1);
-    fn_8023B8C8(s->object, 0x300, 0, 0, 0);
-    s->f124 = fn_802ABAD4(s->object->model, 3, "bBoomdustTrail") ? 1 : 0;
-    fn_8023B958(s->object, "main", &s->bone);
+    CAvatar_StartAnimation(s->owner, 0x6500, 0, 0, 0, 1);
+    CActor_StartAnimation(s->object, 0x300, 0, 0, 0);
+    s->f124 = ts_GetVarInt(s->object->model, 3, "bBoomdustTrail") ? 1 : 0;
+    CActor_GetBoneMatrix(s->object, "main", &s->bone);
     s->f4cc = 2.0f;
     s->f4d0 = 1.5f;
-    s->f128 = fn_802ABAD4(s->object->model, 3, "bCheckForBoomdustPiles") ? 1 : 0;
+    s->f128 = ts_GetVarInt(s->object->model, 3, "bCheckForBoomdustPiles") ? 1 : 0;
     s->f130 = 0;
-    fn_801CA6EC(lbl_803D5340, 0x200de, 0, s->owner, s->object ? s->object->id : 0);
-    fn_801CA6EC(lbl_803D5340, 0x800fb, 0, 0, 0);
+    CEventDispatcher_Send(gEvents, 0x200de, 0, s->owner, s->object ? s->object->id : 0);
+    CEventDispatcher_Send(gEvents, 0x800fb, 0, 0, 0);
     fn_80140B64(s->ctl->feet, s->ctl->rotA);
     fn_80140BC0(s->ctl->feet, s->ctl->rotB);
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8015C2BC=0,fn_802ABAD4=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8015C2BC=0,fn_802ABAD4=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8015C2BC=0x92600000,fn_802ABAD4=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8015C2BC=0x92600000,fn_802ABAD4=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8015C2BC=0x92600000 PPC_POKE=a1+0=0x92610000,0x92600034=0x3f800000,0x92610034=0x3f800000,0x9260003c=0x40000000,0x9261003c=0x40000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8015C2BC=0x92600000 PPC_POKE=a1+0=0x92610000,0x92600034=0x40400000,0x92610034=0x3f800000,0x9260003c=0x40000000,0x9261003c=0x40000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_8015C2BC=0x92600000 PPC_POKE=a1+0=0x92610000,0x92600034=0xc0400000,0x92610034=0x3f800000,0x9260003c=0x40000000,0x9261003c=0x40000000

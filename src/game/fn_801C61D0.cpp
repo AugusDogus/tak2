@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
-int fn_80190E70(const char*);            // strlen
-int fn_80190DEC(char*, const char*);    // strcpy
+int strlen(const char*);            // strlen
+int strcpy(char*, const char*);    // strcpy
 }
 extern "C" {
 void memset(void*, int, int);
@@ -85,15 +85,15 @@ struct Elem {
     GP(Ring) subs;                          // +0x30
 };
 // Set the group's description string (+0x24); empty or null clears it.
-extern "C" int fn_801C61D0(Elem* e, const char* s)
+extern "C" int VariableContext__SetScriptPath(Elem* e, const char* s)
 {
     if (e->s24) delete[] e->s24;
     if (!s || !*s) {
         e->s24 = 0;
     } else {
-        e->s24 = new char[fn_80190E70(s) + 1];
+        e->s24 = new char[strlen(s) + 1];
         if (!e->s24) return 0;
-        fn_80190DEC(e->s24, s);
+        strcpy(e->s24, s);
     }
     return 1;
 }

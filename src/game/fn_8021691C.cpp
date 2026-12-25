@@ -1,8 +1,8 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-float fn_8018D424(float);
-float fn_8018D25C(float);
+float sinf(float);
+float cosf(float);
 }
 struct M33 {
     F32 m[9];
@@ -19,15 +19,15 @@ struct M33 {
         m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
     }
     void SetRotX(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
         m[3] = 0.0f; m[4] = c; m[5] = s;
         m[6] = 0.0f; m[7] = -s; m[8] = c;
     }
     void SetRotY(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -80,9 +80,9 @@ extern "C" {
 extern U32 lbl_803D5268[];      // frame time in ms
 extern F32 lbl_80406F88;        // degrees to radians
 extern Vec3f lbl_803D6148;      // world up
-int fn_8018E650(char*, const char*, ...);
-void fn_802D7018(Text*, const char*);
-void fn_802D2A60(Text*);
+int sprintf(char*, const char*, ...);
+void CTextItem_SetText(Text*, const char*);
+void CMenuItem_Draw(Text*);
 void fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);
 }
 // Free camera: turns with the stick, moves along its own axes, builds the view matrix and shows position and focus.
@@ -129,11 +129,11 @@ extern "C" void fn_8021691C(FreeCam* o, void* out)
     fn_8021428C(&pos, &at, &lbl_803D6148, out);
     if (o->showText) {
         char buf[100];
-        fn_8018E650(buf, "{Pos} %.2f, %.2f, %.2f", pos.x, pos.y, pos.z);
-        fn_802D7018(&o->posText, buf);
-        fn_802D2A60(&o->posText);
-        fn_8018E650(buf, "{Foc} %.2f, %.2f, %.2f", at.x, at.y, at.z);
-        fn_802D7018(&o->focusText, buf);
-        fn_802D2A60(&o->focusText);
+        sprintf(buf, "{Pos} %.2f, %.2f, %.2f", pos.x, pos.y, pos.z);
+        CTextItem_SetText(&o->posText, buf);
+        CMenuItem_Draw(&o->posText);
+        sprintf(buf, "{Foc} %.2f, %.2f, %.2f", at.x, at.y, at.z);
+        CTextItem_SetText(&o->focusText, buf);
+        CMenuItem_Draw(&o->focusText);
     }
 }

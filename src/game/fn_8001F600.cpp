@@ -1,15 +1,15 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
-char* fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
-void* fn_801BB8D8(int);                 // new
+extern GP(char) gWorld;
+extern GP(char) gGame;
+char* ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
+void* Heap_New(int);                 // new
 struct LevelInfo { char pad[0x20]; U32 flags; char pad2[0x10]; };
-extern LevelInfo lbl_80399440[];
+extern LevelInfo gLevels[];
 
 }
 struct Elem {
@@ -19,6 +19,6 @@ struct Elem {
 };
 
 // Script (element): Run() it.
-extern "C" void fn_8001F600(char* a, void* b) {
-    ((Elem*)fn_802AB650(a, b))->Run();
+extern "C" void DinkyGames__StopTimer(char* a, void* b) {
+    ((Elem*)ts_PopInt(a, b))->Run();
 }

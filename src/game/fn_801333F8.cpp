@@ -1,8 +1,5 @@
 #include "port/types.h"
 #include "math/vec.h"
-// ppcdiff-run: PPC_ARGS=f1=1.0,f2=1.0
-// ppcdiff-run: PPC_ARGS=f1=0.0,f2=0.0
-// ppcdiff-run: PPC_ARGS=f1=1e-30,f2=0.0
 struct Vel : Vec3f { void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
 struct Pl { char pad[0x3a4]; Vec3f v; };
 struct P { GP(Pl) pl; char p4[0x28ac]; Vec3f v; };

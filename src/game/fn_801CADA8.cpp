@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct Nd { GP(Nd) prev; GP(Nd) next; };
-extern "C" void fn_801CA940(Nd*, int);   // node dtor (deleting when flags & 1)
+extern "C" void Partition__Destroy(Nd*, int);   // node dtor (deleting when flags & 1)
 struct List {
     GP(Nd) head;
     GP(Nd) tail;
@@ -13,7 +13,7 @@ struct List {
         if (tail == n) tail = n->prev;
         else n->next->prev = n->prev;
         if (owns) {
-            if (n) fn_801CA940(n, 3);
+            if (n) Partition__Destroy(n, 3);
         } else {
             n->prev = 0;
             n->next = 0;
@@ -34,7 +34,7 @@ struct Pool {
     GP(Arr) blocks;
     void Free(Nd* p) {
         if (p) {
-            fn_801CA940(p, 2);
+            Partition__Destroy(p, 2);
             p->prev = head;
             head = p;
         }

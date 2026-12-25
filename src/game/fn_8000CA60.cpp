@@ -1,15 +1,14 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-char* fn_802AB650(void*, void*);
-int fn_802ABAD4(void*, void*, const char*);
-float fn_802ABB10(void*, void*, const char*);
-void fn_802AB940(void*, void*, const char*, int);
-void fn_802AB988(void*, void*, const char*, float);
-void fn_802AB5A4(void*, void*, float);
-int fn_8023B958(void*, const char*, unsigned char*);
+char* ts_PopInt(void*, void*);
+int ts_GetVarInt(void*, void*, const char*);
+float ScriptGetVariableFloat(void*, void*, const char*);
+void ts_SetVarInt(void*, void*, const char*, int);
+void ts_SetVarFloat(void*, void*, const char*, float);
+void ts_PushFloat(void*, void*, float);
+int CActor_GetBoneMatrix(void*, const char*, unsigned char*);
 Vec3f fn_8023BF5C(void* actor, int node);
 void fn_8000BC5C(void*);
 float fn_8000BD2C(Vec3f*, Vec3f*, Vec3f*, float, float);
@@ -21,13 +20,13 @@ struct Anim {
     virtual void Play(const char*);
 };
 
-// Script: carry beam state machine (same script variables as fn_8000C380); the beam end moves
+// Script: carry beam state machine (same script variables as Frog__WatchFlea); the beam end moves
 // from the hand to the anchor at +0x380 and back. Returns a 0/1 "close to arg0" value.
-extern "C" void fn_8000CA60(char* a, void* b) {
-    char* o = fn_802AB650(a, b);
+extern "C" void Frog__Grindline(char* a, void* b) {
+    char* o = ts_PopInt(a, b);
     int writeBeam = 0;
     char* self = F(char*, a, 0xc8);
-    int state = fn_802ABAD4(a, b, "nCodeState");
+    int state = ts_GetVarInt(a, b, "nCodeState");
     int drawBeam = 0;
     unsigned char hand = 0xff;
     int old = state;
@@ -36,13 +35,13 @@ extern "C" void fn_8000CA60(char* a, void* b) {
     Vec3f hp;
     if (F(int, self, 0x25c)) {
         Vec3f* c = &cur;
-        cur.x = fn_802ABB10(a, b, "fTargetX");
-        c->y = fn_802ABB10(a, b, "fTargetY");
-        c->z = fn_802ABB10(a, b, "fTargetZ");
-        fn_8023B958(self, "tongue", &hand);
+        cur.x = ScriptGetVariableFloat(a, b, "fTargetX");
+        c->y = ScriptGetVariableFloat(a, b, "fTargetY");
+        c->z = ScriptGetVariableFloat(a, b, "fTargetZ");
+        CActor_GetBoneMatrix(self, "tongue", &hand);
         hp = fn_8023BF5C(self, hand);
         Vec3f d = cur - hp;
-        fn_8018CF54((d * d).Ref().Sum());   // length computed, unused (as in the original)
+        sqrtf((d * d).Ref().Sum());   // length computed, unused (as in the original)
     }
     switch (state) {
     case 0:
@@ -69,7 +68,7 @@ extern "C" void fn_8000CA60(char* a, void* b) {
         writeBeam = 1;
         drawBeam = 1;
         Vec3f d = *anchor - hp;
-        float dist = fn_8018CF54((d * d).Ref().Sum());
+        float dist = sqrtf((d * d).Ref().Sum());
         if (!(fn_8000BD2C(&hp, &cur, anchor, 50.0f, dist) < dist)) state = 1;
         break;
     }
@@ -85,23 +84,12 @@ extern "C" void fn_8000CA60(char* a, void* b) {
         state = 4;
     }
     if (drawBeam) fn_8000BFD8(self, &hp, &cur);
-    if (state != old) fn_802AB940(a, b, "nCodeState", state);
+    if (state != old) ts_SetVarInt(a, b, "nCodeState", state);
     if (writeBeam) {
         Vec3f* c = &cur;
-        fn_802AB988(a, b, "fTargetX", cur.x);
-        fn_802AB988(a, b, "fTargetY", c->y);
-        fn_802AB988(a, b, "fTargetZ", c->z);
+        ts_SetVarFloat(a, b, "fTargetX", cur.x);
+        ts_SetVarFloat(a, b, "fTargetY", c->y);
+        ts_SetVarFloat(a, b, "fTargetZ", c->z);
     }
-    fn_802AB5A4(a, b, out);
+    ts_PushFloat(a, b, out);
 }
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802ABAD4=0 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x92600034=0x3f800000,0x92600038=0,0x9260003c=0,0x925000a8=0x92520000,0x9250025c=0
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802ABAD4=0 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x92600034=0x3f800000,0x92600038=0,0x9260003c=0,0x925000a8=0x92520000,0x9250025c=1 PPC_VRET=0
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802ABAD4=1 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x92600034=0x3f800000,0x92600038=0,0x9260003c=0,0x925000a8=0x92520000,0x9250025c=1
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802ABAD4=1 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x92600034=0x3f800000,0x92600038=0,0x9260003c=0,0x925000a8=0x92520000,0x9250025c=0
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802ABAD4=1 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x92600034=0x3f800000,0x92600038=0,0x9260003c=0,0x925000a8=0x92520000,0x9250025c=1,0x92600034=0x42c80000
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802ABAD4=1 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x92600034=0x3f800000,0x92600038=0,0x9260003c=0,0x925000a8=0x92520000,0x9250025c=0,0x92600034=0x42c80000
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802ABAD4=2 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x92600034=0x3f800000,0x92600038=0,0x9260003c=0,0x925000a8=0x92520000,0x9250025c=1 PPC_RETF=fn_8000BD2C=0.5
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802ABAD4=2 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x92600034=0x3f800000,0x92600038=0,0x9260003c=0,0x925000a8=0x92520000,0x9250025c=1 PPC_RETF=fn_8000BD2C=1e9
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802ABAD4=3 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x92600034=0x3f800000,0x92600038=0,0x9260003c=0,0x925000a8=0x92520000,0x9250025c=1 PPC_RETF=fn_8000BD2C=0.5
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802ABAD4=3 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x92600034=0x3f800000,0x92600038=0,0x9260003c=0,0x925000a8=0x92520000,0x9250025c=1 PPC_RETF=fn_8000BD2C=-1.0
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802ABAD4=7 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x92600034=0x3f800000,0x92600038=0,0x9260003c=0,0x925000a8=0x92520000,0x9250025c=1

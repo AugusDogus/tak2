@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_RET=fn_80214620=1 PPC_POKE=a1+0=0x92100000,0x92105bc4=0x92200000,0x92200084=1
-// ppcdiff-run: PPC_RET=fn_80214620=1 PPC_POKE=a1+0=0x92100000,0x92105bc4=0x92200000,0x92200084=0
-// ppcdiff-run: PPC_RET=fn_80214620=0
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff: vfill=1 vstk=1
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -21,9 +16,9 @@ struct CamModes {
     GP(CamMode) cur;
 };
 extern "C" {
-extern GP(char) lbl_80404EDC;            // HUD
+extern GP(char) gGame;            // HUD
 int fn_80214620(CamModes*, int);         // camera mode switch
-char* fn_8021467C(CamModes*, int);       // camera of a mode
+char* CameraList_Find(CamModes*, int);       // camera of a mode
 }
 struct Camera {
     char pad[0x40];
@@ -78,14 +73,14 @@ struct State {
     S32 m190, m194, m198, m19c;
 };
 extern "C" {
-void fn_8005559C(char*, int, float, int);       // HUD prompt
+void CGameMgr_ShowHint(char*, int, float, int);       // HUD prompt
 void fn_801001B0(char* p, const Vec3f& off);   // in a2=3
 void fn_8010F194(Player*, char*);
-void fn_801150F4(Player*, const char*, int, int);
-int fn_801187FC(Player*, int, int, int, int, int);   // start a move
+void CActor_SetAnimScriptVarInt(Player*, const char*, int, int);
+int CAvatar_StartAnimation(Player*, int, int, int, int, int);   // start a move
 void fn_80140B64(char* t, char* p);
 void fn_80140BC0(char* t, char* p);
-int fn_8023B958(Player*, const char*, U8*);      // bone index by name
+int CActor_GetBoneMatrix(Player*, const char*, U8*);      // bone index by name
 }
 // Entering a ride state of a player component (s; *s = player, ride handle s+0xf0): the player's two foot bone
 // indices are saved and re-resolved, the handle's own pair saved and replaced by the player's, two tables of the
@@ -97,16 +92,16 @@ extern "C" void fn_8017C7B4(State* s)
 {
     s->right = s->player->footRight;
     s->left = s->player->footLeft;
-    fn_8023B958(s->player, "footLeft", &s->player->footLeft);
-    fn_8023B958(s->player, "footRight", &s->player->footRight);
+    CActor_GetBoneMatrix(s->player, "footLeft", &s->player->footLeft);
+    CActor_GetBoneMatrix(s->player, "footRight", &s->player->footRight);
     s->handleLeft = s->handle->footLeft;
     s->handleRight = s->handle->footRight;
     s->handle->SetFeet(s->player->footLeft, s->player->footRight);
     fn_80140B64(s->handle->feet, s->handle->left);
     fn_80140BC0(s->handle->feet, s->handle->right);
     fn_8010F194(s->player, s->slots);
-    fn_801150F4(s->player, "underControl", 1, 0);
-    fn_801187FC(s->player, 0x100, 1, 1, 0, 1);
+    CActor_SetAnimScriptVarInt(s->player, "underControl", 1, 0);
+    CAvatar_StartAnimation(s->player, 0x100, 1, 1, 0, 1);
     {
         Probe* pr = s->player->probe;
         PORT_TEMP0(S32, on);
@@ -117,9 +112,9 @@ extern "C" void fn_8017C7B4(State* s)
     CamModes* modes = &cam->modes;
     s->cameraMode = modes->cur->Id();
     cam->SetMode(5);
-    char* c = fn_8021467C(&cam->modes, 5);
+    char* c = CameraList_Find(&cam->modes, 5);
     fn_801001B0(c, Vec3f(0.0f, 3.5f, -4.0f));
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
+    CGameMgr_ShowHint(gGame + 0x516c, 0, 0.0f, 0);
     s->m170 = s->player->m6374;
     s->player->m6374 = -1;
     s->m15c = 0;

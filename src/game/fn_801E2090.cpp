@@ -10,7 +10,7 @@ struct Floater {
     char pad4b8[0x4d8 - 0x4b8]; S32 unk4d8;
 };
 extern "C" {
-extern char lbl_8037E558[], lbl_8037E538[], lbl_8037E468[], lbl_8037E600[];
+extern char lbl_8037E558[], lbl_8037E538[], lbl_8037E468[], CFloater__vtable[];
 extern const Flag lbl_80407070;
 int fn_80201DFC(void* p, int);
 int fn_801FCE74(void* p);
@@ -23,7 +23,7 @@ extern "C" Floater* fn_801E2090(Floater* o, int pa4)
     o->vtActor = lbl_8037E558;
     o->vtEvent = lbl_8037E538;
     o->vtPath = lbl_8037E468;
-    o->vt = lbl_8037E600;
+    o->vt = CFloater__vtable;
     o->flags = lbl_80407070.bits;
     o->unk4b4 = 0;
     o->unk4d8 = 0;

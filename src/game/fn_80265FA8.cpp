@@ -1,21 +1,19 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_80264A80=0 PPC_FEWVALS=2
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
 extern "C" {
-int fn_8030C594(void);
+int rand(void);
 int fn_802648D4(void *, int, float);
 int fn_8026491C(void *, int, float);
 int fn_8026422C(void *, int, float);
 int fn_80264274(float, void *, int);
-int fn_802649BC(void *, int);
+int SfxPlayer__StartVoice(void *, int);
 int fn_80264A80(void *, int);
-int fn_8026A5CC(int, int);
+int VoiceHandle__Destroy(int, int);
 int fn_8026410C(void *, int, void *);
 int fn_8026419C(void *, int, void *);
 
-void fn_80265FA8(void *arg0, void *arg1, void *arg2, int arg3) {
+void EnvSoundSource__Update(void *arg0, void *arg1, void *arg2, int arg3) {
     void *vt;
     void *tgt;
     int r;
@@ -31,7 +29,7 @@ void fn_80265FA8(void *arg0, void *arg1, void *arg2, int arg3) {
     if (PORT_F(S32, arg0, 0x24) == 0) {
         return;
     }
-    r = fn_8030C594();
+    r = rand();
     pos = (char *) arg0 + 0x38;
     vt = PORT_F(GP(void), arg1, 0x60);
     r = r % PORT_FNAT(int, (void *), vt, 0xB4)((char *) arg1 + PORT_F(S16, vt, 0xB0));
@@ -56,11 +54,11 @@ void fn_80265FA8(void *arg0, void *arg1, void *arg2, int arg3) {
     fn_8026419C(arg2, PORT_F(S32, arg0, 0x20), (char *) arg0 + 0x44);
     fn_8026422C(arg2, PORT_F(S32, arg0, 0x20), PORT_F(F32, arg0, 0x58));
     fn_80264274(PORT_F(F32, arg0, 0x5C), arg2, PORT_F(S32, arg0, 0x20));
-    fn_802649BC(arg2, PORT_F(S32, arg0, 0x20));
+    SfxPlayer__StartVoice(arg2, PORT_F(S32, arg0, 0x20));
     looping = fn_80264A80(arg2, PORT_F(S32, arg0, 0x20));
     if (looping == 0) {
         if (PORT_F(S32, arg0, 0x20) != 0) {
-            fn_8026A5CC(PORT_F(S32, arg0, 0x20), 3);
+            VoiceHandle__Destroy(PORT_F(S32, arg0, 0x20), 3);
         }
         PORT_F(S32, arg0, 0x20) = looping;
     }

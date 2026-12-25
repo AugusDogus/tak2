@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_CMPVALS=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { S32 val; S32 mask; };
 struct V3i { S32 x, y, z; };
@@ -31,10 +28,10 @@ struct Block { S32 key; U32 flags; char pad8[0x60 - 8]; char data[1]; };
 struct Header { char pad0[0x30]; S32 nsaved; S32 nblocks; char pad38[0x60 - 0x38]; S32 slot; };
 struct Saver { char pad0[0x20]; GP(Header) hdr; char pad24[0x4c - 0x24]; S32 f4c; };
 extern "C" {
-extern GP(Actors) lbl_80405778;
-extern TypeId lbl_803C5D1C[];
-extern GP(char) lbl_80404EDC;
-int fn_80054FD4(char*, const char*);
+extern GP(Actors) gActorMgr;
+extern TypeId kClass_Simple[];
+extern GP(char) gGame;
+int CPersistentData_GetInt(char*, const char*);
 int fn_80073EAC(Actor*);
 int fn_802A5D84(char*);
 Block* fn_80073918(Saver*, int, Block*, Actor*);
@@ -43,12 +40,12 @@ void fn_8009C1A0(Actor*, int);
 void fn_8020679C(Actor*, V3i*);
 int fn_80072810(Saver*, Actor*);
 char* fn_80072BC8(Saver*, char*, Actor*, Block*, int, int);
-void fn_8023AF58(Actor*, float);
+void CActor_MarkForDeath(Actor*, float);
 void fn_80074810(Saver*, const char*, Actor*);
 }
 static inline Node* Next(Node* c)
 {
-    Actors* a = lbl_80405778;
+    Actors* a = gActorMgr;
     if (c) return c->next;
     return a->head;
 }
@@ -58,7 +55,7 @@ static inline int IsType(Actor* a, TypeId* t) { return (a->id & t->mask) == t->v
 extern "C" void fn_80072F18(Saver* o, ActRec* recs, Block* blocks)
 {
     U32 saved = 0x30000000;
-    int phase = fn_80054FD4(lbl_80404EDC + 0x15c, "phase");
+    int phase = CPersistentData_GetInt(gGame + 0x15c, "phase");
     for (Node* c = Next(0); c; c = Next(c)) {
         Actor* x = c->obj;
         U32 k = fn_80073EAC(x);
@@ -74,7 +71,7 @@ extern "C" void fn_80072F18(Saver* o, ActRec* recs, Block* blocks)
                         }
                     } else if (x->seen[o->hdr->slot]) {
                         if (!(x->flags & 0x10000000)) {
-                            fn_8023AF58(x, 0.0f);
+                            CActor_MarkForDeath(x, 0.0f);
                             fn_80074810(o, "- Deleting Env Actor -", x);
                         }
                     }
@@ -92,7 +89,7 @@ extern "C" void fn_80072F18(Saver* o, ActRec* recs, Block* blocks)
                         }
                     } else if (x->seen[o->hdr->slot]) {
                         if (!(x->flags & 0x10000000)) {
-                            fn_8023AF58(x, 0.0f);
+                            CActor_MarkForDeath(x, 0.0f);
                             fn_80074810(o, "- Deleting Env Actor -", x);
                         }
                     }
@@ -113,14 +110,14 @@ extern "C" void fn_80072F18(Saver* o, ActRec* recs, Block* blocks)
                             bl->flags |= 4;
                         }
                     }
-                } else if ((x->id & lbl_803C5D1C[0].mask) == lbl_803C5D1C[0].val && x->seen[o->hdr->slot]) {
+                } else if ((x->id & kClass_Simple[0].mask) == kClass_Simple[0].val && x->seen[o->hdr->slot]) {
                     if (!(x->flags & 0x10000000)) {
-                        fn_8023AF58(x, 0.0f);
+                        CActor_MarkForDeath(x, 0.0f);
                         fn_80074810(o, "- Deleting Env Actor -", x);
                     }
-                } else if (IsType(x, lbl_803C5D1C) && !x->seen[phase]) {
+                } else if (IsType(x, kClass_Simple) && !x->seen[phase]) {
                     if (!(x->flags & 0x10000000)) {
-                        fn_8023AF58(x, 0.0f);
+                        CActor_MarkForDeath(x, 0.0f);
                         fn_80074810(o, "- Deleting Env Actor -", x);
                     }
                 }
@@ -128,7 +125,7 @@ extern "C" void fn_80072F18(Saver* o, ActRec* recs, Block* blocks)
             }
             }
         } else if (!(x->flags & 0x40000000)) {
-            fn_8023AF58(x, 0.0f);
+            CActor_MarkForDeath(x, 0.0f);
             fn_80074810(o, "- Deleting Env Actor -", x);
         }
     }

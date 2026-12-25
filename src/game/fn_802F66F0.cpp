@@ -1,11 +1,11 @@
 #include "port/types.h"
-extern "C" void fn_801BBA44(void* p);
+extern "C" void Heap_DeleteArray(void* p);
 struct VB { virtual ~VB(); };
 struct N : VB { char pad[0x78]; GP(N) next; GP(N) prev; };
 struct L { GP(N) head; GP(N) tail; S32 flag; S32 count; };
 struct O { S32 pad; GP(void) p4; char pad2[0x38]; L l; };
-extern "C" void fn_802F66F0(O* o, int a) {
-    if (o->p4) fn_801BBA44(o->p4);
+extern "C" void LevelObjectList__DestroyAll(O* o, int a) {
+    if (o->p4) Heap_DeleteArray(o->p4);
     L* l = &o->l;
     if (l->flag) {
         if (*(GP(N)*)((char*)o + 0x40)) {

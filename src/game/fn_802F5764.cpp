@@ -1,7 +1,7 @@
 #include "port/types.h"
 struct N { GP(N) prev; GP(N) next; virtual ~N(); };
 struct L { GP(N) head; GP(N) tail; S32 flag; S32 count; };
-extern "C" void fn_802F5764(L* l, int a) {
+extern "C" void LevelObjectList__Destroy(L* l, int a) {
     if (l->flag) {
         if (l->head) {
             do {

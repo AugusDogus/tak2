@@ -56,17 +56,17 @@ struct V {
     virtual void q44();
     virtual void Reset();
 };
-extern "C" { extern GP(char) lbl_80404EDC; int fn_802AB650(void*, int); }
-extern "C" void fn_80020CCC(void* a, int pa4) {
-    if (!fn_802AB650(a, pa4)) {
-        if (F(V*, F(char*, lbl_80404EDC, 0xdc), 0x98)) {
-            F(V*, F(char*, lbl_80404EDC, 0xdc), 0x98)->Reset();
-            F(V*, F(char*, lbl_80404EDC, 0xdc), 0x98)->Stop();
+extern "C" { extern GP(char) gGame; int ts_PopInt(void*, int); }
+extern "C" void DinkyTemple__ShowPlayerLockedText(void* a, int pa4) {
+    if (!ts_PopInt(a, pa4)) {
+        if (F(V*, F(char*, gGame, 0xdc), 0x98)) {
+            F(V*, F(char*, gGame, 0xdc), 0x98)->Reset();
+            F(V*, F(char*, gGame, 0xdc), 0x98)->Stop();
         }
     } else {
-        if (F(V*, F(char*, lbl_80404EDC, 0xdc), 0x9c)) {
-            F(V*, F(char*, lbl_80404EDC, 0xdc), 0x9c)->Reset();
-            F(V*, F(char*, lbl_80404EDC, 0xdc), 0x9c)->Stop();
+        if (F(V*, F(char*, gGame, 0xdc), 0x9c)) {
+            F(V*, F(char*, gGame, 0xdc), 0x9c)->Reset();
+            F(V*, F(char*, gGame, 0xdc), 0x9c)->Stop();
         }
     }
 }

@@ -17,7 +17,7 @@ extern "C" {
 extern U32 lbl_80405BD0;
 void fn_80248A58(void*, void*, void*, N*, GP(D)*, int, L*);
 void fn_8023E5B8(D*, int, D*);
-void fn_8023E690(D*, D*);
+void ActorNode__InsertAfter(D*, D*);
 void fn_80248804(void*, N*, GP(D)*, int, L*);
 int fn_80248928(void*, void*, N*, GP(D)*, int, L*);
 }
@@ -31,7 +31,7 @@ extern "C" int fn_80248928(void* a, void* b, N* n, GP(D)* cur, int k, L* l) {
             fn_8023E5B8(d, k, *cur);
             d->i40 = k;
         } else if (d->i10 != (int)*cur) {
-            fn_8023E690(d, *cur);
+            ActorNode__InsertAfter(d, *cur);
         }
         *cur = d;
         if (d->p28) fn_80248804(a, (N*)d->p28, cur, k, l);

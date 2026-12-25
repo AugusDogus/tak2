@@ -45,7 +45,7 @@ struct O {
     F32 carrierYaw;     // 0x3b4
     const Vec3f& Pos() const { return pos; }
 };
-extern "C" TypeId lbl_803C5D1C[];
+extern "C" TypeId kClass_Simple[];
 static inline bool IsType(O* o, TypeId* t) { return (o->type & t->mask) == t->value; }
 // Remembers the current transform, and the place on the carrier.
 extern "C" void fn_802098AC(O* o)
@@ -59,7 +59,7 @@ extern "C" void fn_802098AC(O* o)
         o->oldSize = o->model->scale;
         if (o->carrier) {
             o->local = MulCol(o->carrier->rot, o->pos - o->carrier->Pos());
-            o->carrierYaw = IsType(o->carrier, lbl_803C5D1C) ? o->carrier->ang.y : o->carrier->yaw;
+            o->carrierYaw = IsType(o->carrier, kClass_Simple) ? o->carrier->ang.y : o->carrier->yaw;
         }
     }
 }

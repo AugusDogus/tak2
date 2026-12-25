@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 struct Vec3f { F32 x, y, z; Vec3f() {} void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
 struct Vec2f { F32 x, y; Vec2f() {} };
 struct Color { U8 a, r, g, b; };
@@ -48,7 +47,7 @@ struct Water {
 extern "C" {
 Cell* fn_80308024(Water*, int, int);
 void fn_802BDD70(Prim*, int, int, int, int, int, int, int);
-int fn_802C0C28(VertBuf*, int, int, S32*);
+int VertexBufferRef__Create(VertBuf*, int, int, S32*);
 void fn_802C0C7C(VertBuf*);
 void fn_802BDD68(Prim*, VertBuf*);
 void fn_802BDA0C(Prim*, S16*, U16);
@@ -95,7 +94,7 @@ extern "C" int fn_802E0DF4(Water* o, int W, int H, float cx, float cy, int flag,
     if (o->n > 5) uvs[5] = 2;
     if (o->n > 6) uvs[6] = 2;
     if (o->n > 7) uvs[7] = 2;
-    fn_802C0C28(&o->mesh, o->h * o->w, 1, uvs);
+    VertexBufferRef__Create(&o->mesh, o->h * o->w, 1, uvs);
     fn_802C0C7C(&o->mesh);
     int x, y, j;
     for (x = 0; x < o->n; x++) {

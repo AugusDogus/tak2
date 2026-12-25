@@ -1,6 +1,6 @@
 #include "port/types.h"
 // Writes the transpose of the 3x3 matrix; returns 1.
-extern "C" int fn_8020CD84(F32* s, F32* d)
+extern "C" int Matrix3__Transpose(F32* s, F32* d)
 {
     d[0] = s[0];
     d[1] = s[3];

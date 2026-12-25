@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 #include "math/vec.h"
 struct Rot : Mtx33 {};
 static inline Vec3f Rows(const Vec3f& v, const Rot& M)

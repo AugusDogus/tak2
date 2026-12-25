@@ -1,13 +1,3 @@
-// ppcdiff-run: PPC_POKE=a2+0=0x3f800000,a2+0x14=0x3f800000,a2+0x28=0x3f800000,a2+0x3c=0x3f800000,a2+4=0,a2+8=0,a2+0xc=0,a2+0x10=0,a2+0x18=0,a2+0x1c=0,a2+0x20=0,a2+0x24=0,a2+0x2c=0,a2+0x30=0,a2+0x34=0,a2+0x38=0,a7+0=0,a7+4=0,a7+8=0x3f000000,a7+0xc=0xbf800000,a7+0x10=0,a7+0x14=0,a7+0x1c=0x3f800000,a7+0x20=0x00030000,a4+0=0x3f800000,0x8040640C=0x42c80000,0x80406408=0,0x80406410=0x3dcccccd
-// ppcdiff-run: PPC_POKE=a2+0=0x3f800000,a2+0x14=0x3f800000,a2+0x28=0x3f800000,a2+0x3c=0x3f800000,a2+4=0,a2+8=0,a2+0xc=0,a2+0x10=0,a2+0x18=0,a2+0x1c=0,a2+0x20=0,a2+0x24=0,a2+0x2c=0,a2+0x30=0,a2+0x34=0,a2+0x38=0,a7+0=0,a7+4=0,a7+8=0x3f000000,a7+0xc=0xbf800000,a7+0x10=0,a7+0x14=0,a7+0x1c=0x3f800000,a7+0x20=0x00030000,a4+0=0x3f800000,0x8040640C=0x42c80000,0x80406408=0,0x80406410=0x3dcccccd,0x80405750=0xfffffffc
-// ppcdiff-run: PPC_POKE=a2+0=0x3f800000,a2+0x14=0x3f800000,a2+0x28=0x3f800000,a2+0x3c=0x3f800000,a2+4=0,a2+8=0,a2+0xc=0,a2+0x10=0,a2+0x18=0,a2+0x1c=0,a2+0x20=0,a2+0x24=0,a2+0x2c=0,a2+0x30=0,a2+0x34=0,a2+0x38=0,a7+0=0,a7+4=0,a7+8=0x3f000000,a7+0xc=0xbf800000,a7+0x10=0,a7+0x14=0,a7+0x1c=0x3f800000,a7+0x20=0x00030000,a4+0=0x3f800000,0x8040640C=0x42c80000,0x80406408=0,0x80406410=0x3dcccccd,0x80406410=0x3f59999a
-// ppcdiff-run: PPC_POKE=a2+0=0x3f800000,a2+0x14=0x3f800000,a2+0x28=0x3f800000,a2+0x3c=0x3f800000,a2+4=0,a2+8=0,a2+0xc=0,a2+0x10=0,a2+0x18=0,a2+0x1c=0,a2+0x20=0,a2+0x24=0,a2+0x2c=0,a2+0x30=0,a2+0x34=0,a2+0x38=0,a7+0=0,a7+4=0,a7+8=0x3f000000,a7+0xc=0xbf800000,a7+0x10=0,a7+0x14=0,a7+0x1c=0x3f800000,a7+0x20=0x00030000,a4+0=0x3f800000,0x8040640C=0x42c80000,0x80406408=0,0x80406410=0x3dcccccd,a7+0x20=0x00010000
-// ppcdiff-run: PPC_POKE=a2+0=0x3f800000,a2+0x14=0x3f800000,a2+0x28=0x3f800000,a2+0x3c=0x3f800000,a2+4=0,a2+8=0,a2+0xc=0,a2+0x10=0,a2+0x18=0,a2+0x1c=0,a2+0x20=0,a2+0x24=0,a2+0x2c=0,a2+0x30=0,a2+0x34=0,a2+0x38=0,a7+0=0,a7+4=0,a7+8=0x3f000000,a7+0xc=0xbf800000,a7+0x10=0,a7+0x14=0,a7+0x1c=0x3f800000,a7+0x20=0x00030000,a4+0=0x3f800000,0x8040640C=0x42c80000,0x80406408=0,0x80406410=0x3dcccccd,a7+0x20=0x00020000,a7+4=0x3f000000
-// ppcdiff-run: PPC_POKE=a2+0=0x3f800000,a2+0x14=0x3f800000,a2+0x28=0x3f800000,a2+0x3c=0x3f800000,a2+4=0,a2+8=0,a2+0xc=0,a2+0x10=0,a2+0x18=0,a2+0x1c=0,a2+0x20=0,a2+0x24=0,a2+0x2c=0,a2+0x30=0,a2+0x34=0,a2+0x38=0,a7+0=0,a7+4=0,a7+8=0x3f000000,a7+0xc=0xbf800000,a7+0x10=0,a7+0x14=0,a7+0x1c=0x3f800000,a7+0x20=0x00030000,a4+0=0x3f800000,0x8040640C=0x42c80000,0x80406408=0,0x80406410=0x3dcccccd,a7+0x20=0x00020000,a7+4=0xbf000000
-// ppcdiff-run: PPC_POKE=a2+0=0x3f800000,a2+0x14=0x3f800000,a2+0x28=0x3f800000,a2+0x3c=0x3f800000,a2+4=0,a2+8=0,a2+0xc=0,a2+0x10=0,a2+0x18=0,a2+0x1c=0,a2+0x20=0,a2+0x24=0,a2+0x2c=0,a2+0x30=0,a2+0x34=0,a2+0x38=0,a7+0=0,a7+4=0,a7+8=0x3f000000,a7+0xc=0xbf800000,a7+0x10=0,a7+0x14=0,a7+0x1c=0x3f800000,a7+0x20=0x00030000,a4+0=0x3f800000,0x8040640C=0x42c80000,0x80406408=0,0x80406410=0x3dcccccd,a7+0x20=0x00020000
-// ppcdiff-run: PPC_AFTER=fn_8021D378:a2+0x14=1 PPC_POKE=a2+0=0x3f800000,a2+0x14=0x3f800000,a2+0x28=0x3f800000,a2+0x3c=0x3f800000,a2+4=0,a2+8=0,a2+0xc=0,a2+0x10=0,a2+0x18=0,a2+0x1c=0,a2+0x20=0,a2+0x24=0,a2+0x2c=0,a2+0x30=0,a2+0x34=0,a2+0x38=0,a7+0=0,a7+4=0,a7+8=0x3f000000,a7+0xc=0xbf800000,a7+0x10=0,a7+0x14=0,a7+0x1c=0x3f800000,a7+0x20=0x00030000,a4+0=0x3f800000,0x8040640C=0x42c80000,0x80406408=0,0x80406410=0x3dcccccd
-// ppcdiff-run: PPC_AFTER=fn_8021D378:a2+0x14=1 PPC_POKE=a2+0=0x3f800000,a2+0x14=0x3f800000,a2+0x28=0x3f800000,a2+0x3c=0x3f800000,a2+4=0,a2+8=0,a2+0xc=0,a2+0x10=0,a2+0x18=0,a2+0x1c=0,a2+0x20=0,a2+0x24=0,a2+0x2c=0,a2+0x30=0,a2+0x34=0,a2+0x38=0,a7+0=0,a7+4=0,a7+8=0x3f000000,a7+0xc=0xbf800000,a7+0x10=0,a7+0x14=0,a7+0x1c=0x3f800000,a7+0x20=0x00030000,a4+0=0x3f800000,0x8040640C=0x42c80000,0x80406408=0,0x80406410=0x3dcccccd,0x80405750=0xfffffffc
-// ppcdiff-run: PPC_AFTER=fn_8021D378:a2+0x14=1 PPC_POKE=a2+0=0x3f800000,a2+0x14=0x3f800000,a2+0x28=0x3f800000,a2+0x3c=0x3f800000,a2+4=0,a2+8=0,a2+0xc=0,a2+0x10=0,a2+0x18=0,a2+0x1c=0,a2+0x20=0,a2+0x24=0,a2+0x2c=0,a2+0x30=0,a2+0x34=0,a2+0x38=0,a7+0=0,a7+4=0,a7+8=0x3f000000,a7+0xc=0xbf800000,a7+0x10=0,a7+0x14=0,a7+0x1c=0x3f800000,a7+0x20=0x00030000,a4+0=0x3f800000,0x8040640C=0x42c80000,0x80406408=0,0x80406410=0x3dcccccd,0x80405750=0x91800000,0x91800030=0x91900000,0x91800010=0xffffffff,0x91800008=0x100000
 #include "port/types.h"
 #include "math/vec.h"
 struct Pool;
@@ -25,13 +15,13 @@ struct Flags {
     Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
 };
 extern "C" {
-extern GP(CollMgr) lbl_80405750;
-extern Id16 lbl_803C5C9C;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BCC, lbl_80405BF4;
+extern GP(CollMgr) gCollision;
+extern Id16 kClass_64000000;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, kLayer10000000, kLayerC0000000;
 extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
-void fn_8021D378(CollMgr*, Result*, Pool*, Query*);   // runs the query: fills the result's hit list
-void fn_8002E9AC(Query*, int);                        // query destructor
+extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+void CCollisionMgr_Cast(CollMgr*, Result*, Pool*, Query*);   // runs the query: fills the result's hit list
+void CastQuery_dtor_a(Query*, int);                        // query destructor
 }
 // A block taken from the pool; its users have their vtable pointer at +0x10.
 struct Chunk { GP(Pool) pool; S32 prev, self, end; };
@@ -118,7 +108,7 @@ struct CollMgr {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -165,13 +155,13 @@ struct StageEntity {
     GP(void) f2c;
     GP(char) vt;
     StageEntity(const Id16& i) {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -185,7 +175,7 @@ struct Filter {
 };
 struct Targets { char p0[0x18]; S32 count; S32 f1c; GP(S32) ids; };
 struct QueryVt : StageEntity {
-    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+    QueryVt(const Id16& i) : StageEntity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -194,14 +184,14 @@ struct Query : QueryVt {
     S32 owns;
     Mark mark;
     Query(const Id16& i) : QueryVt(i) {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         targets = 0;
         owns = 0;
         f24 = 1;
         f28 = 0;
         f34 = 0;
     }
-    void Destroy(int) asm("fn_8002E9AC");
+    void Destroy(int) asm("CastQuery_dtor_a");
     void SetTargets() {
         if (targets == 0) {
             f24 = 0;
@@ -223,7 +213,7 @@ struct SegQueryVt : Query {
 };
 struct SegQuery : SegQueryVt {
     Ray ray;
-    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+    SegQuery(const Id16& i = kClass_64000000) : SegQueryVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
@@ -302,7 +292,7 @@ struct GlowSet {
 extern "C" {
 extern F32 lbl_80406404, lbl_80406408, lbl_8040640C, lbl_80406410;   // aspect, fade start, fade end, 1 / fade range
 extern F32 lbl_80406F68;                // pi
-float fn_8018C24C(float, float);        // atan2f
+float atan2f(float, float);        // atan2f
 void fn_802EE2AC(SpriteRef*, float x, float y, float size, float aspect, float ang, S32* col);
 }
 // Screen position (0 to 1) and depth of a point; false when it is outside the view.
@@ -324,7 +314,7 @@ static inline float Atan2(float y, float x)
         if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
 // Shows one lens glow: projects it, fades it with the distance and the viewing angle, and queues a sprite when nothing lies
@@ -352,8 +342,8 @@ extern "C" void fn_802ECE70(GlowSet* o, const M4* vp, const Vec3f* cam, const Ve
     q.GetRay().Set(*eye, g->pos);
     q.GetRay().t1 = 0.98f;
     q.GetRay().SetKind(lbl_80406FCC);
-    lbl_80405750->pool.Rewind();
-    if (lbl_80405750->Find(&q)) {
+    gCollision->pool.Rewind();
+    if (gCollision->Find(&q)) {
         q.Destroy(2);
         return;
     }

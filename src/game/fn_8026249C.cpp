@@ -4,7 +4,7 @@ extern float lbl_80381BF0[];
 extern float lbl_80381BF4[];
 extern float lbl_80381BF8[];
 }
-extern "C" void fn_8026249C(int m)
+extern "C" void SoundDriver__SetOutputModeGain(int m)
 {
     switch (m) {
     case 0:

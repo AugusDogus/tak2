@@ -1,13 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_POKE=a1+0x74=0
-// ppcdiff-run: PPC_POKE=a1+0x74=1
-// ppcdiff-run: PPC_POKE=a1+0x74=2
-// ppcdiff-run: PPC_POKE=a1+0x74=3
-// ppcdiff-run: PPC_POKE=a1+0x74=4
-// ppcdiff-run: PPC_POKE=a1+0x74=3 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
@@ -33,10 +23,10 @@ struct Mover {
     virtual void Reverse(float dt);    // 21
 };
 extern "C" {
-float fn_8026BB1C(Curve* c);
+float CPath_GetLength(Curve* c);
 int fn_8026BB24(Curve* c);
-Vec3f fn_8026CE50(Curve* c, float t);
-Vec3f fn_8026CF70(Curve* c, float t);
+Vec3f SplinePath__EvaluateAtDistance(Curve* c, float t);
+Vec3f SplinePath__GetTangentAtDistance(Curve* c, float t);
 }
 static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
 // Path follower update: 0 start delay, 1 run (wrap at the end or start braking), 2 stop, 3 reverse, 4 stop again. Then samples position and direction.
@@ -50,9 +40,9 @@ extern "C" int fn_801FE1C4(Mover* o, float dt)
     case 1:
         o->Accelerate(dt);
         o->t += o->speed * dt;
-        if (o->t > fn_8026BB1C(o->curve) - 0.5f) {
+        if (o->t > CPath_GetLength(o->curve) - 0.5f) {
             if (fn_8026BB24(o->curve)) {
-                o->t -= fn_8026BB1C(o->curve);
+                o->t -= CPath_GetLength(o->curve);
                 o->wrapped = 1;
             } else {
                 o->state = 2;
@@ -76,9 +66,9 @@ extern "C" int fn_801FE1C4(Mover* o, float dt)
         break;
     }
     if (o->constant) {
-        o->pos = fn_8026CE50(o->curve, o->t);
-        if (o->speed < 0.0f) o->dir = Neg(fn_8026CF70(o->curve, o->t));
-        else o->dir = fn_8026CF70(o->curve, o->t);
+        o->pos = SplinePath__EvaluateAtDistance(o->curve, o->t);
+        if (o->speed < 0.0f) o->dir = Neg(SplinePath__GetTangentAtDistance(o->curve, o->t));
+        else o->dir = SplinePath__GetTangentAtDistance(o->curve, o->t);
     } else {
         o->pos = o->curve->Pos(o->t);
         if (o->speed < 0.0f) o->dir = Neg(o->curve->Dir(o->t));

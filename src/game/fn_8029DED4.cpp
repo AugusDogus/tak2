@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "math/vec.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -50,7 +50,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
 };
 struct Mesh;
@@ -89,19 +89,19 @@ extern GP(Draw) lbl_804057E4;            // object being drawn
 extern Vec3f lbl_803D6148;               // up vector
 extern M4 lbl_803D5FB8;                  // view matrix of the light
 extern M4 lbl_803D6038;                  // object to light
-extern Gfx lbl_803A9380;
+extern Gfx gScreenWidth;
 extern char lbl_80405834[8];             // clear colour
 extern Shadows lbl_803D6D1C;
 void fn_8020C6D4(const Vec3f*, const Vec3f*, const Vec3f*, M4*);  // out a1=3
 void fn_802BA2C4(int);
-void fn_802B973C(M4*);
-void fn_802B8B64(int, int, int);
-void fn_802B8BAC(int, int, U16*, U16*, U16*, U16*);  // out a4=1 a5=1
+void MatrixStack__Load(M4*);
+void TextureMgr__BindRenderTarget(int, int, int);
+void TextureMgr__GetRenderTargetBinds(int, int, U16*, U16*, U16*, U16*);  // out a4=1 a5=1
 void fn_802B39F8(int, void*, F32*);  // in a3=4
 void fn_802BA0AC(int, int, int, int);
-void fn_802B1920(int, int);
+void RenderState__Change(int, int);
 int fn_802B410C(Mesh*, M4*, void*, Pose*);
-void fn_802C03B8(int);
+void TexBind__CopyFramebuffer(int);
 }
 // Renders the object into the shadow texture of each of its lights.
 extern "C" void fn_8029DED4(Shadow* s)
@@ -121,20 +121,20 @@ extern "C" void fn_8029DED4(Shadow* s)
         s->mtx[i]->mtx = lbl_803D5FB8;
         lbl_803D6038.Mul(s->draw->mtx, lbl_803D5FB8);
         fn_802BA2C4(0);
-        fn_802B973C(&s->proj[i]->mtx);
-        fn_802B8B64(0, s->tex[i], 1);
+        MatrixStack__Load(&s->proj[i]->mtx);
+        TextureMgr__BindRenderTarget(0, s->tex[i], 1);
         U16 w, h;
-        fn_802B8BAC(0, s->tex[i], 0, &w, &h, 0);
+        TextureMgr__GetRenderTargetBinds(0, s->tex[i], 0, &w, &h, 0);
         F32 rect[4];
         rect[0] = 0.0f;
         rect[1] = 0.0f;
-        rect[2] = (float)w / (float)lbl_803A9380.mode->fbWidth;
-        rect[3] = (float)h / (float)lbl_803A9380.mode->efbHeight;
+        rect[2] = (float)w / (float)gScreenWidth.mode->fbWidth;
+        rect[3] = (float)h / (float)gScreenWidth.mode->efbHeight;
         fn_802B39F8(1, lbl_80405834, rect);
         fn_802BA0AC(1, 1, w - 2, h - 2);
-        fn_802B1920(1, (lbl_804057E4->flags & 2) == 0);
+        RenderState__Change(1, (lbl_804057E4->flags & 2) == 0);
         // 802B410C sets no result and 802C03B8 reads no argument; the nesting is only inferred from register allocation.
-        fn_802C03B8(fn_802B410C(mesh, &s->draw->mtx, s->draw->mats[lod], s->draw->pose));
+        TexBind__CopyFramebuffer(fn_802B410C(mesh, &s->draw->mtx, s->draw->mats[lod], s->draw->pose));
     }
     lbl_803D6D1C.drawn = 1;
     lbl_803D6D1C.drawing = 0;

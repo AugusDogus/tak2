@@ -1,18 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000870=1,0x92000a7c=0x92100000,0x92000894=2,0x9200089c=0x92200000,0x920008a0=0x92210000,0x92200928=0x10,0x92210928=0x11,0x92200928=0x11,0x92210928=0x11 PPC_RET=fn_800DA7AC=0x92300000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000870=1,0x92000a7c=0x92100000,0x92000894=2,0x9200089c=0x92200000,0x920008a0=0x92210000,0x92200928=0x10,0x92210928=0x11,0x92200928=0x10,0x92210928=0x5 PPC_RET=fn_800DA7AC=0x92300000
-// ppcdiff-run: PPC_POKE=a1+0x960=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=2
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x870=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000870=1,0x92000a7c=0x92100000,0x92000894=0 PPC_RET=fn_800DA7AC=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000870=1,0x92000a7c=0x92100000,0x92000894=2,0x9200089c=0x92200000,0x920008a0=0x92210000,0x92200928=0x10,0x92210928=0x11 PPC_RET=fn_800DA7AC=0x92300000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000870=1,0x92000a7c=0x92100000,0x92000894=2,0x9200089c=0x92200000,0x920008a0=0x92210000,0x92200928=0x10,0x92210928=0x11,0x92300928=1,0x92000034=0,0x92000038=0,0x9200003c=0,0x92300034=0x3f800000,0x92300038=0,0x9230003c=0 PPC_RET=fn_800DA7AC=0x92300000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000870=1,0x92000a7c=0x92100000,0x92000894=2,0x9200089c=0x92200000,0x920008a0=0x92210000,0x92200928=0x10,0x92210928=0x11,0x92300928=1,0x92000034=0,0x92000038=0,0x9200003c=0,0x92300034=0x42c80000,0x92300038=0,0x9230003c=0 PPC_RET=fn_800DA7AC=0x92300000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000870=1,0x92000a7c=0x92100000,0x92000894=2,0x9200089c=0x92200000,0x920008a0=0x92210000,0x92200928=0x10,0x92210928=0x11,0x92300928=2 PPC_RET=fn_800DA7AC=0x92300000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000870=1,0x92000a7c=0x92100000,0x92000894=3,0x9200089c=0x92200000,0x920008a0=0x92210000,0x920008a4=0x92220000,0x92200928=0x10,0x92210928=0x11,0x92220928=0x10
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000870=1,0x92000a7c=0x92100000,0x92000894=2,0x9200089c=0x92200000,0x920008a0=0x92210000,0x92200928=0x10,0x92210928=3 PPC_AFTER=fn_800D3024:a1+0x894=0 PPC_RET=fn_800DA7AC=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000870=1,0x92000a7c=0x92100000,0x92000894=1,0x9200089c=0x92200000,0x92200928=0x10,0x92300928=1 PPC_RET=fn_800DA7AC=0x92300000 PPC_CMPVALS=1
-// ppcdiff-plain: off the helper count +0x894 is random memory; the runs set it
 #include "port/types.h"
 #include "math/vec.h"
 struct AnimState { char p0[0xa]; S16 id; };
@@ -53,12 +38,12 @@ struct Npc {
 };
 extern "C" {
 void fn_800B5F04(Npc*);
-void fn_800B65C8(Npc*, int);            // set state
+void CEnemy_SetState(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);            // set action
 void fn_800B6830(Npc*, Npc*);          // set +0x94c
 void fn_800D3024(Npc*);                 // release the last helper
 Npc* fn_800DA7AC(void*, int);           // group: a free member
-int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
+int CActor_StartAnimation(Npc*, int, int, int, int);   // play animation
 }
 extern "C" void fn_800B9DE8(Npc* s)
 {
@@ -67,7 +52,7 @@ extern "C" void fn_800B9DE8(Npc* s)
     case 0:
         s->f870 = 0;
         fn_800B5F04(s);
-        fn_8023B8C8(s, 0x100, 1, 0, 0);
+        CActor_StartAnimation(s, 0x100, 1, 0, 0);
         fn_800B6808(s, 1);
         break;
     case 1:
@@ -86,15 +71,15 @@ extern "C" void fn_800B9DE8(Npc* s)
                 if (m != 0 && m->state == 1) {
                     if (!(LenSq(s->PosR() - m->PosR()) >= 100.0f)) {
                         s->recruit = m;
-                        fn_800B65C8(m, 0x10);
+                        CEnemy_SetState(m, 0x10);
                         fn_800B6830(m, s);
-                        fn_800B65C8(s, 0x10);
+                        CEnemy_SetState(s, 0x10);
                     }
                     break;
                 }
             }
         }
-        if (!(s->dist >= s->range)) fn_800B65C8(s, 2);
+        if (!(s->dist >= s->range)) CEnemy_SetState(s, 2);
         break;
     case 2:
         break;

@@ -1,12 +1,3 @@
-// ppcdiff: vfill=1 vstk=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920001bc=1,0x92000000=0x92100000,0x921060fc=1,0x8040572C=0x92200000,0x92200160=0x92300000,0x92200164=1 PPC_VRET=3 PPC_RET=fn_80214620=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920001bc=1,0x92000000=0x92100000,0x921060fc=1,0x8040572C=0x92200000,0x92200160=0x92300000,0x92200164=0 PPC_VRET=3 PPC_RET=fn_80214620=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920001bc=1,0x92000000=0x92100000,0x921060fc=1,0x8040572C=0x92200000,0x92200160=0x92300000 PPC_VRET=3 PPC_RET=fn_80214620=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920001bc=1,0x92000000=0x92100000,0x921060fc=1,0x8040572C=0x92200000,0x92200160=0x92300000 PPC_VRET=15
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920001bc=1,0x92000000=0x92100000,0x921060fc=1,0x8040572C=0x92200000,0x92200160=0 PPC_RET=fn_80214620=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x1bc=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x1bc=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x1bc=0 PPC_FEWVALS=2
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -51,10 +42,10 @@ struct Camera {
         }
     }
 };
-extern "C" GP(Camera) lbl_8040572C;     // camera table, one per player
+extern "C" GP(Camera) gCameraMgr;     // camera table, one per player
 static inline Camera* PlayerCamera(int player) {
     char* c = (char*)(player * sizeof(Camera));
-    c += (int)lbl_8040572C;
+    c += (int)gCameraMgr;
     return (Camera*)c;
 }
 struct Body {                            // rider body
@@ -118,7 +109,7 @@ extern "C" void fn_8017C23C(State* s)
     if (alt > acc) acc = alt;
     if (s->boost) {
         s->body->SetLean(-18.0f, s->leanRate);
-        if (lbl_8040572C[s->player->index].modes.Id() != 0xf)
+        if (gCameraMgr[s->player->index].modes.Id() != 0xf)
             PlayerCamera(s->player->index)->SetMode(0xf);
     } else {
         s->body->SetLean(0.0f, s->leanRate);

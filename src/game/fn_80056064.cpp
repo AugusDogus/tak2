@@ -1,9 +1,7 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
 #include "math/vec.h"
-extern "C" float fn_8018D424(float);   // sinf
-extern "C" float fn_8018D25C(float);   // cosf
+extern "C" float sinf(float);   // sinf
+extern "C" float cosf(float);   // cosf
 struct M33 {
     F32 m[9];
     M33() {}
@@ -14,15 +12,15 @@ struct M33 {
         return *this;
     }
     void SetRotX(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
         m[3] = 0.0f; m[4] = c; m[5] = s;
         m[6] = 0.0f; m[7] = -s; m[8] = c;
     }
     void SetRotY(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -82,7 +80,7 @@ struct Save {
 // Light description passed to fn_8028AD28.
 struct LightDesc { S32 type; Vec3f dir; F32 f10, f14, r, g, b; F32 p24[4]; };
 extern "C" {
-extern Clock lbl_803D525C;
+extern Clock gTime;
 extern S32 lbl_80404F44, lbl_80404F00, lbl_804063D0;
 extern S32 lbl_80404F18;
 extern F32 lbl_804063AC, lbl_804063B0, lbl_80404F34, lbl_804063D4, lbl_804063CC, lbl_804063C8, lbl_804063D8;
@@ -91,8 +89,8 @@ extern U32 lbl_804063A8;
 extern U8 lbl_80404F31, lbl_80404F30;
 extern S32 lbl_80404F1C, lbl_80404F20, lbl_80404F24, lbl_80404F28, lbl_80404F2C;
 extern S32 lbl_80404F04, lbl_80404F08, lbl_80404F0C, lbl_80404F10;
-extern S32 lbl_804063A0, lbl_804063A4, lbl_8040639C, lbl_804058E4;
-extern GP(Save) lbl_80404EDC;
+extern S32 lbl_804063A0, lbl_804063A4, lbl_8040639C, gGfxContext;
+extern GP(Save) gGame;
 extern Vec2f lbl_80405BB4;             // loading-screen camera angles
 extern F32 lbl_80406F88;               // degrees -> radians
 extern Rng lbl_80405F88;
@@ -108,8 +106,8 @@ extern Actor lbl_803C5544;               // loading actor
 extern Vec3f lbl_803D613C;
 extern char lbl_80404BD8[];
 extern const Vec3f lbl_8034FFB8;         // ambient colour
-int fn_80273AA0(const char*, int, int);
-int fn_8029F1D4(int);
+int dblLoad(const char*, int, int);
+int EffectHandle__SelectTextureSet(int);
 int fn_8029F2E4(int, int, int, int, Vec3f*, int, int, int);
 void fn_8020C6D4(Vec3f*, Vec3f*, Vec3f*, char*);
 void fn_8029B7E8(int);
@@ -122,24 +120,24 @@ void fn_802B6F70(View*, int);
 void fn_8029C088(int, int);
 void fn_8029C0C0(int, int);
 void fn_8029D508(void);
-void fn_802BD578(int, int);
+void TevMaterial__Bind(int, int);
 void fn_80055E14(void);
 void fn_80299138(int, void (*)(void), char*);
 unsigned fn_801BC6C4(void);
-int fn_8019AA88(char*, void*, int);    // OSSendMessage
-int fn_80054FD4(char*, const char*);
+int OSSendMessage(char*, void*, int);    // OSSendMessage
+int CPersistentData_GetInt(char*, const char*);
 int fn_80055F20(char*, int);
 int fn_80055FF4(char*, int);
 void fn_800558FC(char*, int);
 void fn_802AD1B4(char*);
 void fn_802A6700(Actor*, int, int, int, int);
 int fn_802B0D6C(char*, int, int);
-int fn_80293088(const char*, Vec3f*, int, int, int, int, int, int, int);
+int ParticleEmitter_Create(const char*, Vec3f*, int, int, int, int, int, int, int);
 int fn_80294F1C(int);
-int fn_80293654(int);
+int Emitter__Deactivate(int);
 float fn_801CDF9C(Rng*, float);          // random float below n
 void fn_8028C858(int);
-void fn_8028AB9C(Vec3f*);
+void SceneLights__SetAmbientColor(Vec3f*);
 int fn_8028AD28(LightDesc*);
 }
 
@@ -152,8 +150,8 @@ extern "C" void fn_80056064(char* o, float t)
     lbl_80404F44 = 0;
     lbl_804063AC = t * 0.8f;
     lbl_80404F00 = 1;
-    lbl_80404F18 = fn_80273AA0("fluff\\Loading.dbl", 0, 0);
-    fn_8029F1D4(lbl_80404F18);
+    lbl_80404F18 = dblLoad("fluff\\Loading.dbl", 0, 0);
+    EffectHandle__SelectTextureSet(lbl_80404F18);
     static Vec3f quad[4] = {
         Vec3f(0.3f, 0.73f, 0.0f), Vec3f(0.7f, 0.73f, 0.0f),
         Vec3f(0.7f, 0.93f, 0.0f), Vec3f(0.3f, 0.93f, 0.0f)
@@ -175,16 +173,16 @@ extern "C" void fn_80056064(char* o, float t)
     fn_8029C088(lbl_8040639C, 1);
     fn_8029C0C0(lbl_8040639C, 1);
     fn_8029D508();
-    fn_802BD578(lbl_804058E4, 0xf);
+    TevMaterial__Bind(gGfxContext, 0xf);
     fn_80299138(4, fn_80055E14, o);
     void* msg = 0;
-    lbl_803D525C.SetMode(3);
+    gTime.SetMode(3);
     lbl_804063A8 = fn_801BC6C4();
     lbl_804063B0 = 0.0f;
-    fn_8019AA88(lbl_80404BD8, msg, 0);
-    Save::Load* sv = &lbl_80404EDC->load;
+    OSSendMessage(lbl_80404BD8, msg, 0);
+    Save::Load* sv = &gGame->load;
     int who;
-    if (!sv->shown) who = fn_80055F20(o, fn_80054FD4(lbl_80404EDC->seen, "takanimal"));
+    if (!sv->shown) who = fn_80055F20(o, CPersistentData_GetInt(gGame->seen, "takanimal"));
     else who = fn_80055FF4(o, sv->shown);
     fn_800558FC(o, who);
     lbl_80404F30 = 0xff;
@@ -207,22 +205,22 @@ extern "C" void fn_80056064(char* o, float t)
     lbl_804063C4 = 0;
     lbl_804063B4 = 0;
     lbl_804063B8 = 0;
-    lbl_80404F08 = fn_80293088("LoadBGStars", &lbl_803D613C, 0, 0, 0, 0, 1, 0, -1);
+    lbl_80404F08 = ParticleEmitter_Create("LoadBGStars", &lbl_803D613C, 0, 0, 0, 0, 1, 0, -1);
     if (lbl_80404F08) fn_80294F1C(lbl_80404F08);
-    lbl_80404F0C = fn_80293088("barrelexp_sparktrail", &lbl_803C5798, 0, 0, 0, 0, 0, 0, -1);
+    lbl_80404F0C = ParticleEmitter_Create("barrelexp_sparktrail", &lbl_803C5798, 0, 0, 0, 0, 0, 0, -1);
     if (lbl_80404F0C) {
-        fn_80293654(lbl_80404F0C);
+        Emitter__Deactivate(lbl_80404F0C);
         fn_80294F1C(lbl_80404F0C);
     }
-    lbl_80404F10 = fn_80293088("barrelexp_sparktrail", &lbl_803C57A4, 0, 0, 0, 0, 0, 0, -1);
+    lbl_80404F10 = ParticleEmitter_Create("barrelexp_sparktrail", &lbl_803C57A4, 0, 0, 0, 0, 0, 0, -1);
     if (lbl_80404F10) {
-        fn_80293654(lbl_80404F10);
+        Emitter__Deactivate(lbl_80404F10);
         fn_80294F1C(lbl_80404F10);
     }
     lbl_804063D8 = 0.0f;
     lbl_804063DC = 0;
     lbl_804063E0 = 0;
-    lbl_80404F04 = fn_80293088("LoadBall", &lbl_803C578C, 0, 0, 0, 0, 0, 0, -1);
+    lbl_80404F04 = ParticleEmitter_Create("LoadBall", &lbl_803C578C, 0, 0, 0, 0, 0, 0, -1);
     if (lbl_80404F04) fn_80294F1C(lbl_80404F04);
 
     lbl_80405BB4.x = (fn_801CDF9C(&lbl_80405F88, 10.0f) + 70.0f) * lbl_80406F88;
@@ -242,7 +240,7 @@ extern "C" void fn_80056064(char* o, float t)
     lbl_803C578C.y += 0.5f;
     fn_8028C858(1);
     Vec3f amb = lbl_8034FFB8;
-    fn_8028AB9C(&amb);
+    SceneLights__SetAmbientColor(&amb);
     LightDesc l;
     l.type = 5;
     l.dir.Set(0.0f, 1.0f, 0.0f);

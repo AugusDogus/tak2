@@ -2,9 +2,9 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { U32 value, mask; };
 extern "C" {
-extern TypeId lbl_803C5D5C[];
+extern TypeId kClass_Avatar[];
 extern U32 lbl_80405708;
-char* fn_802AB650(void*, void*);
+char* ts_PopInt(void*, void*);
 int fn_8013D230(void*);
 }
 static inline int IsA(char* o, const TypeId* t) { return (F(unsigned, o, 0x0) & t->mask) == t->value; }
@@ -19,10 +19,10 @@ struct Mount {
 };
 
 // Script: attach the caller to the rider of vehicle arg0 (when it is in its ridden state).
-extern "C" void fn_8000A644(char* a, void* b) {
-    char* o = fn_802AB650(a, b);
+extern "C" void Boar__IgnoreCarriedSheep(char* a, void* b) {
+    char* o = ts_PopInt(a, b);
     char* self = F(char*, a, 0xc8);
-    if (!IsA(o, lbl_803C5D5C)) return;
+    if (!IsA(o, kClass_Avatar)) return;
     if (F(int, o, 0x32c) != 0xb) return;
     if (fn_8013D230(((ObjStates*)o)->states[F(int, o, 0x32c)]) != 1) return;
     char* rider = F(char*, o, 0x6364);

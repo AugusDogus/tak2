@@ -3,12 +3,12 @@
 struct Sl2 { char a[0x20]; S32 v20; char b[0x14]; S32 v38; };
 struct Sl { char a[8]; S8 b8; S8 b9; S16 h0a; S32 vc; S32 v10; S32 v14; char c[4]; GP(Sl2) p1c; char d[0x10]; GP(S32) v30; GP(char) v34; };
 struct O { char a[0xf0]; GP(Sl) s[4]; char b[4]; U32 v104; char c[0x1c]; U32 v124; };
-extern "C" { int fn_802B028C(void* p); }
+extern "C" { int Animation__TryLoop(void* p); }
 extern "C" int fn_802A833C(O* o, int i, S32* pc)
 {
     Sl* s = o->s[i];
     if (s) if (s->p1c->v38) *pc = *pc + 4;
-    int r = fn_802B028C((char*)o + 0x108);
+    int r = Animation__TryLoop((char*)o + 0x108);
     o->s[i]->v14 = r;
     return 0;
 }

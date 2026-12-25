@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-extern void fn_802999C0(void *fade);
+extern void Fade__Kill(void *fade);
 typedef struct { char d[40]; } FadeEntry;
 extern struct {
     char pad[112];
@@ -10,10 +10,10 @@ extern struct {
     FadeEntry items[1];
 } lbl_803D6BE0;
 
-void fn_80299960(void) {
+void Fade__KillAll(void) {
     int i;
     for (i = 0; i < lbl_803D6BE0.count; i++) {
-        fn_802999C0(&lbl_803D6BE0.items[i]);
+        Fade__Kill(&lbl_803D6BE0.items[i]);
     }
 }
 }

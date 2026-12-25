@@ -2,10 +2,10 @@
 #include "port/types.h"
 
 extern "C" {
-void fn_80320980(int, int, unsigned short);
-void fn_8032013C(void);
+void GXBegin(int, int, unsigned short);
+void GXFlush(void);
 
-void fn_8029820C(int arg0, int arg1) {
+void ParticleMgr__DrawIndexedQuads(int arg0, int arg1) {
     int temp_r30;
     int var_r29;
     unsigned int t1;
@@ -13,7 +13,7 @@ void fn_8029820C(int arg0, int arg1) {
     unsigned int t3;
     U16 *fifo;
 
-    fn_80320980(0x80, 0, (unsigned short)arg1);
+    GXBegin(0x80, 0, (unsigned short)arg1);
     var_r29 = arg0;
     temp_r30 = arg1 + var_r29;
     if (var_r29 < temp_r30) {
@@ -28,6 +28,6 @@ void fn_8029820C(int arg0, int arg1) {
             ((volatile unsigned char *)fifo)[-0x8000] = (unsigned char)t3;
         } while (var_r29 < temp_r30);
     }
-    fn_8032013C();
+    GXFlush();
 }
 }

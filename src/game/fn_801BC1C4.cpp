@@ -28,7 +28,7 @@ static inline void PushFront(LH* l, N* n) {
 }
 // Finish the current task: run its exit hook, move it from the active list to list E4.
 // (The original calls fn_801BD470+0xA8, a mid-function entry; reproduced with an asm label.)
-extern "C" void fn_801BC1C4() {
+extern "C" void Task__Exit() {
     CurNode* c = lbl_80405F20;
     if (c->onExit) c->onExit(c);
     Unlink(&lbl_803D40C4, (N*)c);

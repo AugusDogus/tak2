@@ -3,7 +3,7 @@
 struct N { GP(N) next; U32 fl; };
 struct G { char a[0x14]; GP(N) head; char b[0x38]; S32 on; };
 extern "C" { extern G lbl_803D6224; }
-extern "C" void fn_8028B80C(void)
+extern "C" void SceneLights__RefreshProjectedFlag(void)
 {
     G* g = &lbl_803D6224;
     N* n = g->head;

@@ -6,10 +6,10 @@ struct M33;
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
 extern F32 lbl_80406F6C;                 // 2 * pi
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
-M4* fn_8000FBA0(M4*, const M4*);         // out-of-line copy of M4::operator=
-int fn_8020D0D8(M33*, Vec3f*);          // matrix -> Euler angles
+float sinf(float);                // sinf
+float cosf(float);                // cosf
+M4* Mtx44_Copy(M4*, const M4*);         // out-of-line copy of M4::operator=
+int Matrix3__ToEulerAngles(M33*, Vec3f*);          // matrix -> Euler angles
 }
 struct M4 {
     F32 m[4][4];
@@ -36,8 +36,8 @@ struct M4 {
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -45,8 +45,8 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -97,12 +97,12 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -169,24 +169,24 @@ struct M33 {
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
         m[3] = 0.0f; m[4] = c; m[5] = s;
         m[6] = 0.0f; m[7] = -s; m[8] = c;
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = s; m[2] = 0.0f;
         m[3] = -s; m[4] = c; m[5] = 0.0f;
         m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
@@ -321,7 +321,7 @@ extern "C" void fn_80284508(void)
         case 8: {
             rot.Set(w);
             if (s->flags & 0x80) {
-                fn_8020D0D8(&rot, &ang);
+                Matrix3__ToEulerAngles(&rot, &ang);
                 ang.Set(WrapPi(ang.x), WrapPi(ang.y), WrapPi(ang.z));
                 s->obj->rot.SetRotX(ang.x);
                 s->obj->rot.RotateY(ang.y);
@@ -339,19 +339,3 @@ extern "C" void fn_80284508(void)
         }
     }
 }
-// ppcdiff-run: PPC_POKE=0x803D61F4=0
-// ppcdiff-plain: off random list links never terminate; the steered runs use a two-node list
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=65536,0x91100138=2162688,0x9110000c=0,0x9110010c=0
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=524288,0x91100138=8912896,0x9110000c=0,0x9110010c=0
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=13107200,0x91100138=4718592,0x9110000c=0,0x9110010c=0
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=1048576,0x91100138=131072,0x9110000c=0,0x9110010c=0
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=11010048,0x91100138=8454144,0x9110000c=0,0x9110010c=0
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=65536,0x91100138=524288,0x9110000c=0x3f800000,0x9110010c=0x3c23d70a,0x803D5278=0x3ca3d70a
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=65536,0x91100138=524288,0x9110000c=0x3c23d70a,0x9110010c=0x3f800000,0x803D5278=0x3ca3d70a
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=65536,0x91100138=65536,0x9110000c=0,0x9110010c=0,0x9110004c=0x91200000,0x9110014c=0x91200000,0x91200008=0x00200000
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=65536,0x91100138=65536,0x9110000c=0,0x9110010c=0,0x9110004c=0x91200000,0x9110014c=0x91200000,0x91200008=0,0x91200080=0
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=65536,0x91100138=65536,0x9110000c=0,0x9110010c=0,0x9110004c=0x91200000,0x9110014c=0x91200000,0x91200008=0,0x91200080=0x91300000
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=65536,0x91100138=65536,0x9110000c=0,0x9110010c=0,0x9110004c=0x91200000,0x9110014c=0x91200000,0x91200008=4,0x91200080=0x91300000,0x91300008=0x3f800000
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=65536,0x91100138=65536,0x9110000c=0,0x9110010c=0,0x9110004c=0x91200000,0x9110014c=0x91200000,0x91200008=4,0x91200080=0x91300000,0x91300008=0xbf800000,0x9130000c=0x3f800000
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=65536,0x91100138=65536,0x9110000c=0,0x9110010c=0,0x9110004c=0x91200000,0x9110014c=0x91200000,0x91200008=4,0x91200080=0x91300000,0x91300008=0xbf800000,0x9130000c=0xbf800000
-// ppcdiff-run: PPC_POKE=0x803D61F4=0x91100000,0x91100004=0x91100100,0x91100104=0,0x91100038=65536,0x91100138=65536,0x9110000c=0,0x9110010c=0,0x9110004c=0x91200000,0x9110014c=0x91200000,0x91200008=4,0x91200080=0x91300000,0x91300008=0xbf800000,0x9130000c=0xbf800000,0x91300008=0

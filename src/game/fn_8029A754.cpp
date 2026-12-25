@@ -10,7 +10,7 @@ typedef struct {
 } Buckets;
 extern Buckets lbl_803D6A08;
 }
-extern "C" void fn_8029A754(void)
+extern "C" void SceneMgr__LayoutBuckets(void)
 {
     lbl_803D6A08.total = 0;
     for (int i = 0; i < 5; i++) {

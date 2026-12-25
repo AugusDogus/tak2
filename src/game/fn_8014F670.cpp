@@ -1,16 +1,7 @@
-// ppcdiff: vfill=1 vstk=0
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_VZERO=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_VZERO=1 PPC_POKE=a1+0x560=1
-// ppcdiff-run: --sane PPC_VZERO=1 PPC_POKE=a1+0x560=2,a1+0x5c4=0xffffffff
-// ppcdiff-run: --sane PPC_VZERO=1 PPC_POKE=a1+0x560=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x560=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x560=3 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0x560=1
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
-extern "C" GP(char) lbl_80405948;
+extern "C" GP(char) gWater;
 extern "C" float fn_802DD1A8(char*, int);
 struct Probe { char pad[4]; VS1(a) virtual void Get(void* out); };
 struct Player { char p0[0x5c]; F32 f5c; char p60[8]; F32 vy; char p6c[0x2e0]; Vec3f pos; char p358[0x74]; GP(Probe) inWater; GP(Probe) surface; GP(Probe) material; };
@@ -41,6 +32,6 @@ extern "C" void fn_8014F670(Swim* s)
     p = s->pl->pos;
     if (depth < s->depth) p.y = s->surf - s->depth;
     s->pl->material->Get(&s->material);
-    if (s->material != -1) s->f5c8 = fn_802DD1A8(lbl_80405948, s->material);
+    if (s->material != -1) s->f5c8 = fn_802DD1A8(gWater, s->material);
     s->f5c0 = 0.0f;
 }

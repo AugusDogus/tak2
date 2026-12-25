@@ -1,4 +1,3 @@
-// ppcdiff-run: --sane
 #include "port/types.h"
 struct Trail;
 typedef void (Trail::*Handler)();

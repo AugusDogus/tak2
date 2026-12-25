@@ -1,66 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a2=0x101 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x102 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x103 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x104 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x105 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x106 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x107 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x108 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x10d PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x110 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x111 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x112 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x113 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x114 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x115 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x116 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x128 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x129 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x152 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x169 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x16a PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x16c PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x16d PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x16e PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x17c PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x17d PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x17e PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x181 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0x100 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x101 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x102 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x103 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x104 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x105 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x106 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x107 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x108 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x10d PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x110 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x111 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x112 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x113 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x114 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x115 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x116 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x127 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x128 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x129 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x12a PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x152 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x169 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x16a PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x16b PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x16c PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x16d PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x16e PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x17c PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x17d PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x17e PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x181 PPC_POKE=0x80404EDC=0x92300000,0x923000f0=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0x999
-// ppcdiff-run: PPC_CMPVALS=1
 #include "game/widget.h"
 struct Pad;
 struct Pads {
@@ -102,15 +40,15 @@ struct PauseMenu : Widget {
     S32 answered;
 };
 extern "C" {
-extern GP(Globals) lbl_80404F64;
-extern GP(Save) lbl_80404EDC;               // save data
-extern GP(Pads) lbl_804055C4;
-extern GP(Music) lbl_80405788;
+extern GP(Globals) gWorld;
+extern GP(Save) gGame;               // save data
+extern GP(Pads) gInput;
+extern GP(Music) gSound;
 extern S32 lbl_80404E84;
-extern char lbl_803D5340[];
-extern LevelTable lbl_80399440;
+extern char gEvents[];
+extern LevelTable gLevels;
 void fn_8005CBE4(void);                  // this handler, as a menu callback
-void fn_802CDD90(void*, float, int);     // close menu
+void BaseMenu_Transition(void*, float, int);     // close menu
 void fn_802CDA1C(void*, float, int);     // open menu
 int fn_802CE0CC(void*);                  // menu busy
 void fn_802CF0E8(void*, int);            // select item
@@ -119,9 +57,9 @@ void fn_80070A80(Globals*);
 void fn_80070AF0(Globals*);
 void fn_80070C48(Globals*);
 void fn_80070CB4(Globals*);
-int fn_801C09A4(const char*, float, int, float);   // play sound
+int Sfx_Play2D(const char*, float, int, float);   // play sound
 void fn_801CA8D4(void*, int, void*, void*);
-void fn_801CA6EC(void*, int, void*, void*, void*);
+void CEventDispatcher_Send(void*, int, void*, void*, void*);
 void fn_801115B8(Player*);
 void fn_8006CBE0(void*, int);
 void fn_80115A54(Player*, float);
@@ -129,18 +67,18 @@ void fn_800682D0(void*, int, int, int);
 void fn_801AB17C(Pad*);
 void fn_80055000(void*, const char*, int);
 int fn_802602B8(void*, float);
-void fn_80260484(void*);
+void StreamQueue__Kill(void*);
 void fn_8004A4E4(char*);
 void fn_8004C9D4(char*);
 void fn_8006871C(Globals*, int);
-void fn_80239D48(char*);
+void BoneChainSet__DeactivateAll(char*);
 void fn_80071874(char*);
 Globals* fn_80066874(void);
 void fn_800675BC(Globals*, int, int, int, int, int);
 }
 #define RESUME() { \
-    fn_800682D0(lbl_80404F64, 0, 0, 1); \
-    for (i = 0; i < lbl_80404F64->info->players; i++) fn_801AB17C(lbl_804055C4->Get(i)); }
+    fn_800682D0(gWorld, 0, 0, 1); \
+    for (i = 0; i < gWorld->info->players; i++) fn_801AB17C(gInput->Get(i)); }
 
 // Pause menu item handler for menu o: continue, quit/restart/end-game confirmations and their
 // answers, options, controls, potions, the boss fight and Dinky game restarts.
@@ -150,117 +88,117 @@ extern "C" void fn_8005CC24(PauseMenu* o, int id)
     unsigned i;
     switch (id) {
     case 0x128:
-        fn_802CDD90(o->box, 0.2f, 0);
-        lbl_80404EDC->f138 = 2;
-        fn_800680E4(lbl_80404F64, -1, 0);
+        BaseMenu_Transition(o->box, 0.2f, 0);
+        gGame->f138 = 2;
+        fn_800680E4(gWorld, -1, 0);
         break;
     case 0x16a:
         lbl_80404E84 = 1;
-        fn_802CDD90(o->box, 0.2f, 0);
-        lbl_80404EDC->f138 = 2;
-        fn_800680E4(lbl_80404F64, -1, 0);
+        BaseMenu_Transition(o->box, 0.2f, 0);
+        gGame->f138 = 2;
+        fn_800680E4(gWorld, -1, 0);
         break;
     case 0x129:
-        fn_802CDD90(o->box, 0.2f, 0);
-        lbl_80404EDC->fac = 0;
-        lbl_80404EDC->fe8 = 1;
-        lbl_80404F64->f3888 = 1;
-        fn_80070A80(lbl_80404F64);
+        BaseMenu_Transition(o->box, 0.2f, 0);
+        gGame->fac = 0;
+        gGame->fe8 = 1;
+        gWorld->f3888 = 1;
+        fn_80070A80(gWorld);
         break;
     case 0x17e:
         o->sub = 1;
-        fn_802CDD90(o->menu, 0.2f, 0);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
         o->Confirm("Restart Game?", "Restart Game", "Cancel", 0x16b, 0x106, fn_8005CBE4, o);
         fn_802CF0E8(o->box, 0x106);
-        fn_801C09A4("menu_entry", 1.0f, 0, 0.0f);
+        Sfx_Play2D("menu_entry", 1.0f, 0, 0.0f);
         break;
     case 0x16b: {
-        fn_801CA8D4(lbl_803D5340, 0xa014e, 0, o);
-        lbl_80404EDC->owner = -1;
+        fn_801CA8D4(gEvents, 0xa014e, 0, o);
+        gGame->owner = -1;
         o->paused = 0;
-        p = lbl_80404F64->Get(0);
+        p = gWorld->Get(0);
         fn_801115B8(p);
-        fn_8006CBE0(lbl_80404F64, 0);
+        fn_8006CBE0(gWorld, 0);
         fn_80115A54(p, 1.0f);
-        if (lbl_80404EDC->split) {
-            Player* p2 = lbl_80404F64->Get(1);
+        if (gGame->split) {
+            Player* p2 = gWorld->Get(1);
             fn_801115B8(p2);
-            fn_8006CBE0(lbl_80404F64, 1);
+            fn_8006CBE0(gWorld, 1);
             fn_80115A54(p2, 1.0f);
         }
         o->Close();
-        lbl_80404EDC->fcc = 0;
-        fn_802CDD90(o->menu, 0.2f, 0);
+        gGame->fcc = 0;
+        BaseMenu_Transition(o->menu, 0.2f, 0);
         o->sub = 0;
         RESUME();
         break;
     }
     case 0x16c:
-        fn_802CDD90(o->box, 0.2f, 0);
-        lbl_80404EDC->fcc = 0;
-        fn_80070AF0(lbl_80404F64);
+        BaseMenu_Transition(o->box, 0.2f, 0);
+        gGame->fcc = 0;
+        fn_80070AF0(gWorld);
         break;
     case 0x16e:
     case 0x17d:
-        fn_802CDD90(o->box, 0.2f, 0);
+        BaseMenu_Transition(o->box, 0.2f, 0);
         o->sub = 0;
         o->answered = 1;
         break;
     case 0x16d:
-        fn_802CDD90(o->box, 0.2f, 0);
-        lbl_80404EDC->dinky->Reset();
-        lbl_80404EDC->dinky->Exit();
+        BaseMenu_Transition(o->box, 0.2f, 0);
+        gGame->dinky->Reset();
+        gGame->dinky->Exit();
         break;
     case 0x17c:
-        fn_802CDD90(o->box, 0.2f, 0);
-        if (lbl_80404EDC->dinky->challenge)
+        BaseMenu_Transition(o->box, 0.2f, 0);
+        if (gGame->dinky->challenge)
             o->Ask("Restart the Temple", "Do you want to restart the temple?  All current Dinky Game settings will be lost.", "Restart Temple", "Return to Challenge", 0x181, 0x17d, fn_8005CBE4, (int)PORT_ADDR(o), 0);
         else
             o->Ask("Restart the Temple", "Do you want to restart the temple?  All current Dinky Game settings will be lost.", "Restart Temple", "Return to Free Mode", 0x181, 0x17d, fn_8005CBE4, (int)PORT_ADDR(o), 0);
         break;
     case 0x181:
-        fn_802CDD90(o->box, 0.2f, 0);
+        BaseMenu_Transition(o->box, 0.2f, 0);
         o->sub = 0;
-        fn_801CA6EC(lbl_803D5340, 0x8015c, 0, 0, 0);
+        CEventDispatcher_Send(gEvents, 0x8015c, 0, 0, 0);
         break;
     case 0x100:
-        fn_802CDD90(o->menu, 0.2f, 0);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
         o->sub = 0;
-        lbl_80404EDC->owner = -1;
+        gGame->owner = -1;
         RESUME();
         break;
     case 0x127:
-        fn_802CDD90(o->card, 0.2f, 0);
+        BaseMenu_Transition(o->card, 0.2f, 0);
         o->sub = 0;
         RESUME();
         break;
     case 0x110:
         o->sub = 1;
-        fn_802CDD90(o->menu, 0.2f, 0);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
         o->Confirm("Quit?", "Yes", "No", 0x111, 0x106, fn_8005CBE4, o);
         fn_802CF0E8(o->box, 0x106);
-        fn_801C09A4("menu_entry", 1.0f, 0, 0.0f);
+        Sfx_Play2D("menu_entry", 1.0f, 0, 0.0f);
         break;
     case 0x112:
-        fn_802CDD90(o->menu, 0.2f, 0);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
         o->sub = 1;
         o->Confirm("Restart Level?", "Yes", "No", 0x113, 0x114, fn_8005CBE4, o);
         fn_802CF0E8(o->box, 0x114);
-        fn_801C09A4("menu_entry", 1.0f, 0, 0.0f);
+        Sfx_Play2D("menu_entry", 1.0f, 0, 0.0f);
         break;
     case 0x104:
-        fn_802CDD90(o->menu, 0.2f, 0);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
         o->sub = 1;
-        if ((lbl_80399440.rows[lbl_80404F64->info->level].flags & 0x80) && lbl_80404F64->info->level != 0x2a &&
-            lbl_80404EDC->dinky->challenge && !lbl_80404EDC->split)
+        if ((gLevels.rows[gWorld->info->level].flags & 0x80) && gWorld->info->level != 0x2a &&
+            gGame->dinky->challenge && !gGame->split)
             o->Confirm("Quit the Challenge?", "Yes", "No", 0x102, 0x106, fn_8005CBE4, o);
         else
             o->Confirm("Quit?", "Yes", "No", 0x102, 0x106, fn_8005CBE4, o);
         fn_802CF0E8(o->box, 0x106);
-        fn_801C09A4("menu_entry", 1.0f, 0, 0.0f);
+        Sfx_Play2D("menu_entry", 1.0f, 0, 0.0f);
         break;
     case 0x101:
-        fn_802CDD90(o->menu, 0.2f, 0);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
         o->sub = 1;
         o->Confirm("End Game?", "Yes", "No", 0x102, 0x103, fn_8005CBE4, o);
         fn_802CF0E8(o->box, 0x103);
@@ -268,11 +206,11 @@ extern "C" void fn_8005CC24(PauseMenu* o, int id)
     case 0x152:
         o->sub = 0;
         o->paused = 0;
-        lbl_80404EDC->fac = 0;
-        fn_80055000(lbl_80404EDC->flags, "bossFightRunning", 0);
-        fn_80070AF0(lbl_80404F64);
-        fn_802602B8(lbl_80405788->player, 0.0f);
-        fn_80260484(lbl_80405788->player);
+        gGame->fac = 0;
+        fn_80055000(gGame->flags, "bossFightRunning", 0);
+        fn_80070AF0(gWorld);
+        fn_802602B8(gSound->player, 0.0f);
+        StreamQueue__Kill(gSound->player);
         o->Close();
         break;
     case 0x103:
@@ -288,83 +226,83 @@ extern "C" void fn_8005CC24(PauseMenu* o, int id)
     case 0x102:
         o->sub = 0;
         o->paused = 0;
-        lbl_80404EDC->fac = 0;
-        lbl_80404EDC->owner = -1;
-        fn_80055000(lbl_80404EDC->flags, "bossFightRunning", 0);
-        fn_80070AF0(lbl_80404F64);
-        fn_802602B8(lbl_80405788->player, 0.0f);
-        fn_80260484(lbl_80405788->player);
+        gGame->fac = 0;
+        gGame->owner = -1;
+        fn_80055000(gGame->flags, "bossFightRunning", 0);
+        fn_80070AF0(gWorld);
+        fn_802602B8(gSound->player, 0.0f);
+        StreamQueue__Kill(gSound->player);
         o->Close();
         break;
     case 0x111:
         o->paused = 0;
         if (o->sub) o->sub = 0;
-        fn_80070AF0(lbl_80404F64);
+        fn_80070AF0(gWorld);
         o->Close();
         break;
     case 0x105:
         o->paused = 0;
         o->sub = 0;
-        lbl_80404EDC->fac = 0;
-        fn_80070C48(lbl_80404F64);
+        gGame->fac = 0;
+        fn_80070C48(gWorld);
         o->Close();
         break;
     case 0x108:
         o->sub = 1;
-        fn_802CDD90(o->menu, 0.2f, 0);
-        fn_80070CB4(lbl_80404F64);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
+        fn_80070CB4(gWorld);
         break;
     case 0x107:
         o->sub = 1;
-        fn_802CDD90(o->menu, 0.2f, 0);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
         break;
     case 0x10d:
         o->sub = 1;
-        fn_802CDD90(o->menu, 0.2f, 0);
-        lbl_80404EDC->fec = 0;
+        BaseMenu_Transition(o->menu, 0.2f, 0);
+        gGame->fec = 0;
         fn_8004A4E4(o->f31ca4);
-        fn_801C09A4("menu_entry", 1.0f, 0, 0.0f);
+        Sfx_Play2D("menu_entry", 1.0f, 0, 0.0f);
         break;
     case 0x116:
         o->sub = 1;
-        fn_802CDD90(o->menu, 0.2f, 0);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
         fn_8004C9D4(o->f4be8c);
-        fn_801C09A4("menu_entry", 1.0f, 0, 0.0f);
+        Sfx_Play2D("menu_entry", 1.0f, 0, 0.0f);
         break;
     case 0x169:
-        fn_802CDD90(o->menu, 0.2f, 0);
-        fn_8006871C(lbl_80404F64, 1);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
+        fn_8006871C(gWorld, 1);
         break;
     case 0x115:
-        fn_802CDD90(o->menu, 0.2f, 0);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
         o->sub = 1;
         o->Confirm("Restart Boss Fight?", "Yes", "No", 0x12a, 0x114, fn_8005CBE4, o);
         fn_802CF0E8(o->box, 0x114);
         break;
     case 0x12a: {
         o->paused = 0;
-        fn_801CA6EC(lbl_803D5340, 0xffff008c, 0, o, 0);
-        p = lbl_80404F64->Get(0);
+        CEventDispatcher_Send(gEvents, 0xffff008c, 0, o, 0);
+        p = gWorld->Get(0);
         p->f6538 = 1.0f;
-        fn_80239D48(p->weapon);
-        fn_802CDD90(o->menu, 0.2f, 0);
+        BoneChainSet__DeactivateAll(p->weapon);
+        BaseMenu_Transition(o->menu, 0.2f, 0);
         o->Close();
         o->sub = 0;
         RESUME();
         break;
     }
     case 0x113:
-        if (lbl_80404F64->info->level == 2 || lbl_80404F64->info->level == 8 || lbl_80404F64->info->level == 0x15) {
-            fn_801CA6EC(lbl_803D5340, 0xffff008c, 0, o, 0);
+        if (gWorld->info->level == 2 || gWorld->info->level == 8 || gWorld->info->level == 0x15) {
+            CEventDispatcher_Send(gEvents, 0xffff008c, 0, o, 0);
             o->paused = 0;
-            p = lbl_80404F64->Get(0);
+            p = gWorld->Get(0);
             fn_801115B8(p);
-            fn_8006CBE0(lbl_80404F64, 0);
-            fn_80071874(lbl_80404EDC->f54a4);
+            fn_8006CBE0(gWorld, 0);
+            fn_80071874(gGame->f54a4);
             p->f114 = 0.0f;
             fn_80115A54(p, 1.0f);
             o->Close();
-            fn_802CDD90(o->menu, 0.2f, 0);
+            BaseMenu_Transition(o->menu, 0.2f, 0);
             o->sub = 0;
             RESUME();
         } else {

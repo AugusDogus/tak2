@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -49,7 +49,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     M4 operator*(const M4& b) const
     {
@@ -90,27 +90,27 @@ struct Verts {
 struct Mesh { GP(Verts) v; };
 struct Inst { GP(Mesh) mesh; char pad04[8]; S32 mode; S32 layers; GP(Strips) s; };
 extern "C" {
-extern GP(Render) lbl_804058E4;
+extern GP(Render) gGfxContext;
 extern char lbl_804058E8;
 void fn_802BE8DC(Strips*, Verts*, int);
-void fn_802B1920(int, int);              // set render state
+void RenderState__Change(int, int);              // set render state
 int fn_802B1C34(int);                    // render state value
 void fn_802B23A0(int);
 void fn_802BA2C4(int);
-void fn_802BA170(void);
-void fn_802BA254(void);
-void fn_802B973C(const M4*);             // load a 4x4 matrix
-void fn_802BD6CC(Render*, int, char*);   // material colour
-void fn_8031FD50(int, int, unsigned char);          // GXSetArray
+void MatrixStack__Push(void);
+void MatrixStack__Pop(void);
+void MatrixStack__Load(const M4*);             // load a 4x4 matrix
+void Gfx__SetMaterialChannel(Render*, int, char*);   // material colour
+void GXSetArray(int, int, unsigned char);          // GXSetArray
 void fn_802BFDA8(unsigned short, int, int, int);    // texture wrap
 void fn_802BFEB4(unsigned short, int, int);         // texture filter
 int fn_802C00C0(unsigned short, int, int);          // bind texture
-void fn_80323820(void*, int);            // GXCallDisplayList
+void GXCallDisplayList(void*, int);            // GXCallDisplayList
 }
 static inline void Load(Render* r, TevState* t)
 {
     if (!r->locked && r->cur != t) {
-        fn_80323820(t, t->dlSize);
+        GXCallDisplayList(t, t->dlSize);
         r->cur = t;
     }
 }
@@ -123,39 +123,39 @@ extern "C" void fn_802BE39C(Inst* o, const M4* a, const M4* b, const M4* c, int 
     if (!o->s->list) fn_802BE8DC(o->s, v, o->mode);
     PORT_TEMP0(M4, w);
     w = *a * *b;
-    fn_802B1920(2, 2);
+    RenderState__Change(2, 2);
     fn_802B23A0(0);
     fn_802BA2C4(2);
-    fn_802BA170();
+    MatrixStack__Push();
     fn_802BA2C4(1);
-    fn_802BA170();
-    fn_802B973C(&w);
+    MatrixStack__Push();
+    MatrixStack__Load(&w);
     int k = 0;
     if (fn_802B1C34(0x17) == 1 && (v->flags & 2)) k = 2;
     if (v->flags & 1) k |= 1;
-    fn_802BD6CC(lbl_804058E4, k, &lbl_804058E8);
-    fn_8031FD50(9, v->data + n * v->frameSize, v->Stride());
-    fn_8031FD50(0xa, v->data + n * v->frameSize + v->nrmOfs, v->Stride());
-    fn_8031FD50(0xb, v->data + n * v->frameSize + v->colOfs, v->Stride());
+    Gfx__SetMaterialChannel(gGfxContext, k, &lbl_804058E8);
+    GXSetArray(9, v->data + n * v->frameSize, v->Stride());
+    GXSetArray(0xa, v->data + n * v->frameSize + v->nrmOfs, v->Stride());
+    GXSetArray(0xb, v->data + n * v->frameSize + v->colOfs, v->Stride());
     U32 layers = o->layers == -1 ? v->layers : o->layers;
     for (U32 i = 0; i < layers; i++) {
         if (v->uv[i] && o->s->tex[i]) {
-            fn_8031FD50(0xd, v->data + n * v->frameSize + v->uvOfs[i], v->Stride());
+            GXSetArray(0xd, v->data + n * v->frameSize + v->uvOfs[i], v->Stride());
             fn_802B23A0(0);
             fn_802BA2C4(2);
-            fn_802B973C(&c[i]);
-            fn_802B1920(3, o->s->blend[i]);
+            MatrixStack__Load(&c[i]);
+            RenderState__Change(3, o->s->blend[i]);
             fn_802BFDA8(o->s->tex[i], o->s->wrapS[i], o->s->wrapT[i], 0);
             fn_802BFEB4(o->s->tex[i], o->s->filter[i], 0);
             fn_802C00C0(o->s->tex[i], 0, 0);
-            Load(lbl_804058E4, o->s->tev[i]);
-            fn_80323820(o->s->list, o->s->listSize);
+            Load(gGfxContext, o->s->tev[i]);
+            GXCallDisplayList(o->s->list, o->s->listSize);
             v->drawn = 1;
         }
     }
     fn_802B23A0(0);
     fn_802BA2C4(2);
-    fn_802BA254();
+    MatrixStack__Pop();
     fn_802BA2C4(1);
-    fn_802BA254();
+    MatrixStack__Pop();
 }

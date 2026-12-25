@@ -1,6 +1,6 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" void fn_802C69CC(void *arg0) {
+extern "C" void UiAnimator__Reset(void *arg0) {
     void *p = PORT_F(GP(void), arg0, 44);
     ((void (*)(void*))PORT_F(GP(void), p, 132))((char*)arg0 + PORT_F(S16, p, 128));
     PORT_F(S8, arg0, 16) = 4;

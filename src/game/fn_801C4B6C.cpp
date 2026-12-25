@@ -1,8 +1,8 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" int fn_801C4CAC(char*, char, int, S32*);   // digit value
+extern "C" int VarInt__ParseDigit(char*, char, int, S32*);   // digit value
 // Parse an integer (sign, 0x prefix or the variable's hex default); 0 on bad input.
-extern "C" int fn_801C4B6C(char* v, const char* str)
+extern "C" int VarInt__Parse(char* v, const char* str)
 {
     if (!str) return 0;
     const char* s = str;
@@ -29,7 +29,7 @@ extern "C" int fn_801C4B6C(char* v, const char* str)
     int base = 10;
     if (hex) base = 16;
     int d;
-    while (fn_801C4CAC(v, *s, hex, &d)) {
+    while (VarInt__ParseDigit(v, *s, hex, &d)) {
         val = val * base + d;
         s++;
     }

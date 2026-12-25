@@ -4,11 +4,11 @@ struct Heap { char pad[0xc]; virtual void v0(); virtual void v1(); virtual void 
 struct Settings { char pad[0x500c]; virtual int Size(); virtual void Save(char*, int); };
 struct Levels { S32 pad0; S32 cur; S32 prev; };
 extern "C" {
-extern GP(Heap) lbl_804055C0;
+extern GP(Heap) gGfx;
 extern Levels lbl_803C64B4;
-extern S32 lbl_803C64B8[];
-extern GP(char) lbl_80404EDC;
-extern GP(char) lbl_80404F64;
+extern S32 gRequestedLevel[];
+extern GP(char) gGame;
+extern GP(char) gWorld;
 char* fn_801CF2D0(char*, char*);
 void fn_80073B24(char*, int);
 void fn_8006D858(char*, int);
@@ -25,24 +25,24 @@ extern "C" void fn_80071314(char* o, int buf)
     F(char*, o, 0x20) = F(char*, o, 0x30) + 0xa0;
     F(int, F(char*, o, 0x20), 0x40) = l->cur;
     if (buf) {
-        int n = Cfg(lbl_80404EDC)->Size();
-        Heap* h = lbl_804055C0;
+        int n = Cfg(gGame)->Size();
+        Heap* h = gGfx;
         F(int, F(char*, o, 0x20), 8) = n;
         char* d = h->Alloc(F(int, F(char*, o, 0x20), 8));
-        char* m = lbl_80404EDC;
+        char* m = gGame;
         F(char*, o, 0x18) = d;
         Cfg(m)->Save(d, buf);
         fn_80073B24(o, l->cur);
     } else {
-        F(char*, o, 0x18) = lbl_804055C0->Alloc(F(int, F(char*, o, 0x20), 8));
+        F(char*, o, 0x18) = gGfx->Alloc(F(int, F(char*, o, 0x20), 8));
         char* d = fn_801CF2D0(F(char*, o, 0x34) + F(int, F(char*, o, 0x20), 0x5c), F(char*, o, 0x18));
-        char* m = lbl_80404EDC;
+        char* m = gGame;
         F(char*, o, 0x18) = d;
         Cfg(m)->Save(d, 0);
     }
-    if (!buf) fn_8006D858(lbl_80404F64, 0x300);
-    lbl_804055C0->Free(F(char*, o, 0x18));
-    lbl_803C64B8[0] = cur;
+    if (!buf) fn_8006D858(gWorld, 0x300);
+    gGfx->Free(F(char*, o, 0x18));
+    gRequestedLevel[0] = cur;
     F(char*, o, 0x18) = t18;
     F(char*, o, 0x20) = t20;
 }

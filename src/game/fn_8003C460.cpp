@@ -29,23 +29,23 @@ struct Title {
 };
 extern "C" {
 extern S32 lbl_80404EE4, lbl_80404EE8;
-extern S32 lbl_803C64B8[];
-extern Clock lbl_803D525C;
+extern S32 gRequestedLevel[];
+extern Clock gTime;
 void fn_802C78D8(const char*);          // load font
 void fn_802B3F84(Color*);               // set clear colour
 void fn_802B3F94(int);
 void fn_802D237C(float, float);
-void fn_802D309C(TextLayer*, float, float);
+void CMenuItem_SetSize(TextLayer*, float, float);
 void fn_802D3024(TextLayer*, float, float);
-float fn_802D2388(void);
+float GetScreenWidthF(void);
 void fn_802D8B10(TextLayer*, float);
-void fn_802D7018(TextLayer*, const char*);
+void CTextItem_SetText(TextLayer*, const char*);
 void fn_802D8A88(TextLayer*, float);
 void fn_802D8ADC(TextLayer*, float);
 void fn_802D8AF8(TextLayer*, float);
 void fn_802D8B20(TextLayer*, float);
 void fn_802D31F4(TextLayer*, int);
-void fn_802D2A60(TextLayer*);
+void CMenuItem_Draw(TextLayer*);
 void fn_8003C794(Title*);
 void fn_8003C94C(Title*);
 }
@@ -66,18 +66,18 @@ extern "C" int fn_8003C460(Title* p) {
     if (!lbl_80404EE4 && !lbl_80404EE8) {
         TextLayer* t = &p->text;
         fn_802D237C(640.0f, 480.0f);
-        fn_802D309C(t, 0.5f, 0.5f);
+        CMenuItem_SetSize(t, 0.5f, 0.5f);
         fn_802D3024(t, 0.5f, 0.5f);
-        fn_802D8B10(t, fn_802D2388() * 0.8f);
-        fn_802D7018(t, " ");
+        fn_802D8B10(t, GetScreenWidthF() * 0.8f);
+        CTextItem_SetText(t, " ");
         fn_802D8A88(t, 31.0f);
         fn_802D8ADC(t, -4.0f);
         fn_802D8AF8(t, -8.0f);
         fn_802D8B20(t, 0.5f);
         fn_802D31F4(t, 5);
-        fn_802D2A60(t);
-        lbl_803D525C.Reset(17);
-        if (lbl_803C64B8[0] == -1) {
+        CMenuItem_Draw(t);
+        gTime.Reset(17);
+        if (gRequestedLevel[0] == -1) {
             fn_8003C794(p);
         } else {
             p->state = 2;

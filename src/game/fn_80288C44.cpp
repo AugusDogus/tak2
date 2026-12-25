@@ -12,9 +12,9 @@ struct N {
     unsigned char b40;
 };
 extern "C" const float lbl_80383A3C[];
-extern "C" N* fn_80287CB4(int);
+extern "C" N* WindMgr__AllocEntry(int);
 extern "C" void* fn_80288C44(V3* p, float a, float b, float c, float d, float e, float g, float h, int fl, unsigned char flags, int arg) {
-    N* n = fn_80287CB4(arg);
+    N* n = WindMgr__AllocEntry(arg);
     if (!n) return 0;
     n->b1 = 2;
     n->h2 = fl | (n->h2 | 0x31);

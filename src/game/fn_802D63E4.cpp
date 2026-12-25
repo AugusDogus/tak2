@@ -1,18 +1,18 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-int fn_802D6350(char* s);
+int EzString__StrLen(char* s);
 void* memcpy(void* d, const void* s, ...);
 }
-extern "C" int fn_802D63E4(char* d, char* s, int max)
+extern "C" int EzString__StrNCopy(char* d, char* s, int max)
 {
     if (d) {
         *d = 0;
         if (s) {
-            int n = fn_802D6350(s) + 1;
+            int n = EzString__StrLen(s) + 1;
             if (n > max) n = max;
             memcpy(d, s, n);
         }
     }
-    return fn_802D6350(d);
+    return EzString__StrLen(d);
 }

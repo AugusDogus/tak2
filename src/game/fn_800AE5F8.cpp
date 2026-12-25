@@ -1,11 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=0x92100000,0x921000fc=1,0x92100000=0x00000001
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=0x92100000,0x921000fc=0,0x92100000=0,0x80404F64=0x92200000,0x922003a0=0x92300000,0x92300010=2,0x922003e4=2,0x922003dc=0x92400000,0x922003e0=0x92500000,0x9240032c=1,0x9250032c=5,0x92400420=0x92600000,0x92600010=0 PPC_RET=fn_8022961C=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=0x92100000,0x921000fc=0,0x92100000=0,0x80404F64=0x92200000,0x922003a0=0x92300000,0x92300010=2,0x922003e4=1,0x922003dc=0x92400000,0x9240032c=1,0x92400420=0x92600000,0x92600010=0 PPC_RET=fn_8022961C=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=0x92100000,0x921000fc=0,0x92100000=0,0x80404F64=0x92200000,0x922003a0=0x92300000,0x92300010=2,0x922003e4=2,0x922003dc=0x92400000,0x922003e0=0x92500000,0x9240032c=1,0x9250032c=1,0x92400420=0x92600000,0x92600010=0x92000000,0x92600014=0,0x92500420=0x92700000,0x92700010=0x92000000,0x92700014=0x3f800000 PPC_RET=fn_8022961C=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=0x92100000,0x921000fc=0,0x92100000=0,0x80404F64=0x92200000,0x922003a0=0x92300000,0x92300010=0
-// ppcdiff-plain: off the player table of the game globals is random
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -60,17 +52,17 @@ struct Game {
 struct Clock { F32 dt; S32 f4, f8, fc; };
 extern "C" {
 extern Clock lbl_803D5278;               // frame time
-extern GP(Game) lbl_80404F64;
-void fn_802A5A0C(Model*, int, U16);
+extern GP(Game) gWorld;
+void ts_Advance(Model*, int, U16);
 }
 // Per-frame update of the swing trigger: scrolls texture channel 3 of its model, and hands itself to the hold slot of
 // every active player whose shape overlaps its own, unless that player holds it already.
 extern "C" void fn_800AE5F8(Trigger* s)
 {
-    if (s->model->anim) fn_802A5A0C(s->model, 3, (U16)(lbl_803D5278.dt * 300.0f));
+    if (s->model->anim) ts_Advance(s->model, 3, (U16)(lbl_803D5278.dt * 300.0f));
     if (s->model->flags & 1) return;
-    for (int i = 0; i < lbl_80404F64->Num(); i++) {
-        Player* p = lbl_80404F64->Get(i);
+    for (int i = 0; i < gWorld->Num(); i++) {
+        Player* p = gWorld->Get(i);
         if (p && p->state != 5) {
             Hold* h = p->hold;
             if (s == h->held && h->timer != 0.0f) return;

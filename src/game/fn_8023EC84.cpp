@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 // Inserts the entry p at the head of the list when both sides have a controller of the same kind (byte +0xc8 of the +0x34/+0xd8 chain).
-extern "C" int fn_8023EC84(char* o, char* p)
+extern "C" int BoneChain__LinkIfSameRoot(char* o, char* p)
 {
     char* a = PORT_F(char*, o, 0xc);
     if (a && p) {

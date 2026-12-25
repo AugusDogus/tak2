@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "game/vtab.h"
 struct Arena;
@@ -160,12 +159,12 @@ static inline Shapes* NewShapes(Arena* a)
     if (a) return new (a) Shapes(lbl_803735D0, a);
     return new Shapes(lbl_803735D0, 5);
 }
-extern "C" GP(Arena) lbl_80405754;
+extern "C" GP(Arena) gCollisionInner;
 // Array of the shapes in the argument list (up to the first 0), or 0 when there are none.
 extern "C" Shapes* fn_8021E48C(Shape* first, ...)
 {
     va_list ap;
-    Shapes* s = NewShapes(lbl_80405754);
+    Shapes* s = NewShapes(gCollisionInner);
     if (!s) {
     fail:
         return 0;

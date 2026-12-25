@@ -1,16 +1,16 @@
 #include "port/types.h"
 extern "C" void* memset(void*, int, unsigned);
 extern "C" {
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
+float sinf(float);                // sinf
+float cosf(float);                // cosf
 }
 struct Name13 { char c[13]; };
 struct Mtx {
     F32 m[16];
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s; m[3] = 0.0f;
         m[4] = 0.0f; m[5] = 1.0f; m[6] = 0.0f; m[7] = 0.0f;
         m[8] = s; m[9] = 0.0f; m[10] = c; m[11] = 0.0f;
@@ -38,9 +38,9 @@ extern "C" {
 extern Mgr lbl_803D6F24;
 extern const F32 lbl_80406F68;         // pi
 extern Name13 lbl_80383AAC[];            // "InstancePool"
-char* fn_801BA0CC(int, int);             // aligned heap allocation
+char* MemAlloc(int, int);             // aligned heap allocation
 void fn_801BBAB8(List*, int);            // list ctor
-void fn_801BBACC(List*, Inst*, int, int);   // chain array elements into list
+void SList__LinkArray(List*, Inst*, int, int);   // chain array elements into list
 }
 // Init: n instances (0xf8 bytes) on the free list, each cleared, named and rotated by pi about y.
 extern "C" int fn_8028BC3C(int n)
@@ -48,9 +48,9 @@ extern "C" int fn_8028BC3C(int n)
     memset(&lbl_803D6F24, 0, 0x20);
     if (!n) return 1;
     lbl_803D6F24.count = n;
-    lbl_803D6F24.records = (Inst*)fn_801BA0CC(n * 0xf8, 8);
+    lbl_803D6F24.records = (Inst*)MemAlloc(n * 0xf8, 8);
     fn_801BBAB8(&lbl_803D6F24.free, 0);
-    fn_801BBACC(&lbl_803D6F24.free, lbl_803D6F24.records, lbl_803D6F24.count, 0xf8);
+    SList__LinkArray(&lbl_803D6F24.free, lbl_803D6F24.records, lbl_803D6F24.count, 0xf8);
     fn_801BBAB8(&lbl_803D6F24.used, 0);
     Inst* p = lbl_803D6F24.records;
     for (int i = 0; i < lbl_803D6F24.count; i++, p++) {

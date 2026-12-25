@@ -2,12 +2,12 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-char* fn_801D5FBC(void*, void*, int);   // script object argument
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+char* ts_PopActor(void*, void*, int);   // script object argument
 void fn_8011E308(void*, int);
 }
 
 // Script (object): fn_8011E308(object +0x5bfc, 1).
-extern "C" void fn_800194FC(char* a, void* b) { fn_8011E308(fn_801D5FBC(a, b, 0) + 0x5bfc, 1); }
+extern "C" void Avatar__HideWeapon(char* a, void* b) { fn_8011E308(ts_PopActor(a, b, 0) + 0x5bfc, 1); }

@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=1
-// ppcdiff-run: PPC_ARGS=a2=2
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -65,14 +61,14 @@ struct ObjBase {
 struct Obj : public ObjBase { U8 pad34[0x64]; GP(void) surface; };
 struct Contact { U8 pad00[0x18]; GP(Body) b; GP(Owner) owner; };
 extern "C" {
-extern TypeId lbl_803C5CFC[];
-extern TypeId lbl_803C5C6C[];
+extern TypeId kClass_Protagonist[];
+extern TypeId kClass_40000000[];
 extern S32 lbl_8040706C;
 extern S32 lbl_80407070;
 extern S32 lbl_80407084;
 extern S32 lbl_80407088;
-extern GP(Selection) lbl_80405774;
-int fn_802C1648(Contact*, Vec3f*, Vec3f*);
+extern GP(Selection) gWorldObj410;
+int Contact__GetPlane(Contact*, Vec3f*, Vec3f*);
 void fn_802C217C(Contact*, Vec3f*, Vec3f*, F32*, F32*);
 void fn_801B30B4(Sub*, void*, Vec3f*, Vec3f*);
 }
@@ -88,24 +84,24 @@ static inline void Flip(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
 extern "C" int fn_801B10B8(Body* a, Obj* m, Contact* c)
 {
     void* surface;
-    if ((m->type & lbl_803C5CFC[0].mask) == lbl_803C5CFC[0].value) {
+    if ((m->type & kClass_Protagonist[0].mask) == kClass_Protagonist[0].value) {
         int fl = m->V29(a);
         if (fl & lbl_8040706C) return lbl_80407084;
         if (!(fl & lbl_80407070)) return lbl_80407084;
         surface = m->surface;
     } else {
-        surface = lbl_80405774;
+        surface = gWorldObj410;
         Shape* s = c->owner->shape;
         if (s->kind == 2) {
             Tri* t = s->Get(0);
-            if (t) lbl_80405774->Push(t->material);
+            if (t) gWorldObj410->Push(t->material);
         } else if (s->kind == 3) {
-            if (IsType(m, lbl_803C5C6C[0].value, lbl_803C5C6C[0].mask)) lbl_80405774->Push(s->cell->material);
+            if (IsType(m, kClass_40000000[0].value, kClass_40000000[0].mask)) gWorldObj410->Push(s->cell->material);
         }
     }
     Vec3f p;
     Vec3f n;
-    if (!fn_802C1648(c, &p, &n)) return lbl_80407084;
+    if (!Contact__GetPlane(c, &p, &n)) return lbl_80407084;
     float da;
     float db;
     fn_802C217C(c, &p, &n, &da, &db);

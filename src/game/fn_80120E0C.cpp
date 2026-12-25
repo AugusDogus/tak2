@@ -1,23 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0x3f800000,0x92200060=0 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0x3f800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0xbf800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0,0x92200060=0 PPC_RET=fn_8012A234=0,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0xbf800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0x3f800000,0x92200060=0 PPC_RET=fn_8012A234=0,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0xbf800000,0x92200060=0 PPC_RET=fn_8012A234=0,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0,0x92200060=0x3f800000 PPC_RET=fn_8012A234=0,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0xbf800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=0,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0xbf800000,0x92200060=0 PPC_RET=fn_8012A234=0,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0x3f800000,0x92200060=0 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0,0x92200060=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0x3f800000,0x92200060=0 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0x3f800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0xbf800000,0x92200060=0 PPC_RET=fn_8012A234=0,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0x3f800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=0,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0,0x92200060=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0x3f800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0,0x92200060=0 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92200058=0xbf800000,0x92200060=0x3f800000 PPC_RET=fn_8012A234=0,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -50,9 +30,9 @@ extern F32 lbl_80406F68;                 // pi
 void fn_800E67B0(Carrier*, Vec3f*);       // seat position on a carrier
 int fn_8012A234(Handle*);                // riding a mount object
 int fn_8012A23C(Handle*);                // riding a carrier
-Mount* fn_8012A244(Handle*);             // the mount
+Mount* CAvatar_GetMount(Handle*);             // the mount
 Carrier* fn_8012A260(Handle*);           // the carrier
-float fn_8018C24C(float, float);         // atan2
+float atan2f(float, float);         // atan2
 void fn_8023BDC4(Body*, int, float);
 }
 static inline float Atan2(float y, float x)
@@ -62,7 +42,7 @@ static inline float Atan2(float y, float x)
         if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 // Rider placement of the player's ride component (s; *s = player, ride handle s+0xf0). On a mount the player takes
@@ -72,11 +52,11 @@ static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 extern "C" void fn_80120E0C(Ride* s)
 {
     if (fn_8012A234(s->h)) {
-        fn_8012A244(s->h)->SeatPos(&s->pl->pos);
-        fn_8012A244(s->h)->SeatRot(&s->pl->rot);
-        s->pl->heading = fn_8012A244(s->h)->heading;
-        s->pl->m64 = fn_8012A244(s->h)->m64;
-        s->pl->m70 = fn_8012A244(s->h)->m70;
+        CAvatar_GetMount(s->h)->SeatPos(&s->pl->pos);
+        CAvatar_GetMount(s->h)->SeatRot(&s->pl->rot);
+        s->pl->heading = CAvatar_GetMount(s->h)->heading;
+        s->pl->m64 = CAvatar_GetMount(s->h)->m64;
+        s->pl->m70 = CAvatar_GetMount(s->h)->m70;
     } else if (fn_8012A23C(s->h)) {
         Carrier* c = fn_8012A260(s->h);
         fn_800E67B0(c, &s->pl->pos);

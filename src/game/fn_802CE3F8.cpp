@@ -2,16 +2,16 @@
 extern "C" {
 extern char lbl_80386240[];
 void fn_802CEA2C(void*);
-void fn_802CC374(void*, int);
-void fn_802D2124(void*, int);
-void fn_802D6D6C(void*, int);
+void EzNode__dtor(void*, int);
+void CMenuItem_dtor(void*, int);
+void CTextItem_dtor(void*, int);
 void fn_802CD700(void*, int);
 }
 struct ItemBase { char d[0x198]; virtual ~ItemBase(); };
 struct Item : ItemBase { char e[0x540 - 0x19c]; };
-struct Sprite { char d[0x19c]; ~Sprite() { fn_802D2124(this, 2); } };
-struct Text { char d[0x1ec]; ~Text() { fn_802D6D6C(this, 2); } };
-struct List { char d[0x20]; ~List() { fn_802CC374(this, 2); } };
+struct Sprite { char d[0x19c]; ~Sprite() { CMenuItem_dtor(this, 2); } };
+struct Text { char d[0x1ec]; ~Text() { CTextItem_dtor(this, 2); } };
+struct List { char d[0x20]; ~List() { EzNode__dtor(this, 2); } };
 struct ItemGroup { Sprite back; Item items[12]; S32 count; };
 struct Frame {
     Sprite s0;

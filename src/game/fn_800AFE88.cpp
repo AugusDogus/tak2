@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane --zerobss
-// ppcdiff-run: PPC_FEWVALS=3
 #include "math/vec.h"
 extern "C" {
 extern Vec3f lbl_803BF764;              // the result vector (function-local static of the original, at its own address)

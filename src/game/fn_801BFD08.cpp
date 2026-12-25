@@ -1,23 +1,23 @@
 extern "C" {
 extern const char** lbl_80405680;        // {pattern, replacement} pairs, 0-terminated
-int fn_80190DEC(char*, const char*);    // strcpy
-void fn_8030C6CC(char*);                 // lower-case in place
-char* fn_80191110(char*, const char*);   // strstr
-int fn_80190CB4(char*, const char*);    // strcat
+int strcpy(char*, const char*);    // strcpy
+void strlwr(char*);                 // lower-case in place
+char* strstr(char*, const char*);   // strstr
+int strcat(char*, const char*);    // strcat
 }
 // Resource file name: lower-cased copy of name with the first matching table pattern (and the
 // rest of the name) replaced.
-extern "C" void fn_801BFD08(char* path, const char* name)
+extern "C" void File__RemapPath(char* path, const char* name)
 {
     const char** t = lbl_80405680;
-    fn_80190DEC(path, name);
-    fn_8030C6CC(path);
+    strcpy(path, name);
+    strlwr(path);
     if (t && t[0]) {
         do {
-            char* p = fn_80191110(path, t[0]);
+            char* p = strstr(path, t[0]);
             if (p) {
                 *p = 0;
-                fn_80190CB4(path, t[1]);
+                strcat(path, t[1]);
                 return;
             }
             t += 2;

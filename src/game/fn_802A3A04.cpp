@@ -1,14 +1,10 @@
 #include "port/types.h"
 #include "math/vec.h"
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+8=0x00040000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+8=0x00240000
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 struct Strip {
     char a[8]; U16 flags; char b[6]; GP(void) model; char c[3]; U8 bone; F32 insetA; F32 insetB; GP(Vec3f) from; GP(Vec3f) to;
 };
 extern "C" {
-Vec3f fn_8023BE98(void*, int);   // the two ends of a bone
+Vec3f CActor_GetBonePos(void*, int);   // the two ends of a bone
 Vec3f fn_8023BF5C(void*, int);
 void fn_802A3DD8(Strip*, float, Vec3f*);
 }
@@ -21,11 +17,11 @@ extern "C" void fn_802A3A04(Strip* o, float dt)
     switch (o->flags & 3) {
     case 0:
         if (o->flags & 0x20) {
-            seg[0] = fn_8023BE98(o->model, o->bone);
+            seg[0] = CActor_GetBonePos(o->model, o->bone);
             seg[1] = fn_8023BF5C(o->model, o->bone);
         } else {
             seg[0] = fn_8023BF5C(o->model, o->bone);
-            seg[1] = fn_8023BE98(o->model, o->bone);
+            seg[1] = CActor_GetBonePos(o->model, o->bone);
         }
         if (o->flags & 0x40) {
             Vec3f end[2];

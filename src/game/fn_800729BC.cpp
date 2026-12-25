@@ -4,20 +4,20 @@ struct Actors { char pad[0x14]; Node* head; };
 struct V3i { int x, y, z; };
 struct ActRec { V3i pos; int key; int f10; V3i v14; int f20; int f24; char b28; char b29; char pad2a[2]; };
 extern "C" {
-extern Actors* lbl_80405778;
-extern char* lbl_804056A0;
+extern Actors* gActorMgr;
+extern char* gConsole;
 extern char lbl_80353C7C[];
-void fn_8029955C(void);
+void LoadIdleCallback(void);
 unsigned fn_80073EAC(char*);
 int fn_802A5D84(int);
 char* fn_80072BC8(char*, char*, char*, char*, int, int);
 int fn_80073868(char*, char*);
 int fn_80074364(char*, char*);
-void fn_801C1A48(char*, char*, ...);
+void CmdCon__Print(char*, char*, ...);
 }
 static inline Node* Next(Node* c)
 {
-    Actors* a = lbl_80405778;
+    Actors* a = gActorMgr;
     if (c) return c->next;
     return a->head;
 }
@@ -28,7 +28,7 @@ extern "C" void fn_800729BC(char* o, ActRec* rec, char* data)
     int nblocks = 0;
     char* cur = 0;
     for (Node* c = Next(0); c; c = Next(c)) {
-        fn_8029955C();
+        LoadIdleCallback();
         char* x = c->obj;
         int dead = 0;
         if (F(int, x, 0x8c) && F(int, x, 0x90) <= 0) dead = 1;
@@ -54,7 +54,7 @@ extern "C" void fn_800729BC(char* o, ActRec* rec, char* data)
                 rec->b29 = F(volatile int, x, 0x644); // full-word load as in the original
                 rec++;
                 if (F(int, o, 0x50) == 0)
-                    fn_801C1A48(lbl_804056A0, lbl_80353C7C, x + 0x1b8, F(char*, x, 0x80) + 0xd0, F(int, x, 0x108));
+                    CmdCon__Print(gConsole, lbl_80353C7C, x + 0x1b8, F(char*, x, 0x80) + 0xd0, F(int, x, 0x108));
             }
             break;
         case 3:

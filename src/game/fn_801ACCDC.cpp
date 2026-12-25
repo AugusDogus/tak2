@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 extern char lbl_80378E48[];              // vtable
-char* fn_801AC6E4(char*);                // base ctor
+char* StorageDevice__Construct(char*);                // base ctor
 void fn_801BBAA8(int);                   // set allocation alignment
 void memset(void*, int, int);
 }
@@ -21,9 +21,9 @@ struct Con {
 };
 // Ctor: base, vtable, text pointers, a 0x14000-byte and a 0x10000-byte buffer (32-byte aligned),
 // blank field.
-extern "C" Con* fn_801ACCDC(Con* c)
+extern "C" Con* CGfxMgr_ctor(Con* c)
 {
-    fn_801AC6E4((char*)c);
+    StorageDevice__Construct((char*)c);
     c->vt = lbl_80378E48;
     c->cur = (char*)c + 0x31;
     c->textp = c->text;

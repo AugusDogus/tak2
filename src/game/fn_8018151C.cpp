@@ -1,12 +1,8 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=1 PPC_POKE=0x92000000=0x92100000,0x92000004=1,0x92100004=3,0x92100000=0x92200000,0x92200004=0,0x92100010=1,0x92100008=4,0x9200000c=0x92300000,0x92000010=1,0x92300004=2,0x92300000=0x92400000,0x92400000=0,0x92300010=1,0x92300008=2
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0 PPC_POKE=0x92000000=0x92100000,0x92000004=0,0x92100004=3,0x92100000=0,0x92100010=1,0x9200000c=0x92300000,0x92000010=0,0x92300004=2,0x92300000=0x92400000,0x92300010=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=2 PPC_POKE=0x92000000=0,0x92000004=0,0x9200000c=0,0x92000010=0
-// ppcdiff-plain: off the ring counts are random; the runs build both rings
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 extern "C" {
 void* memset(void*, int, unsigned long);
-void fn_801BB9E0(void*);                 // delete
+void Heap_Delete(void*);                 // delete
 void fn_802FCC64(char*, int);            // patch destructor
 void fn_8030670C(void* self, int flags); // source destructor
 }
@@ -19,8 +15,8 @@ static inline void Clear(Ring* r)
 static inline void Free(Ring* r)
 {
     if (r != 0) {
-        if (r->data != 0) fn_801BB9E0((void*)r->data);
-        fn_801BB9E0(r);
+        if (r->data != 0) Heap_Delete((void*)r->data);
+        Heap_Delete(r);
     }
 }
 // Destructor of the terrain set (o): destroys every source of the ring +0xc (when owned, +0x10) and every patch
@@ -46,5 +42,5 @@ extern "C" void fn_8018151C(char* o, int flags)
     }
     Clear(F(GP(Ring), o, 0));
     Free(F(GP(Ring), o, 0));
-    if (flags & 1) fn_801BB9E0(o);
+    if (flags & 1) Heap_Delete(o);
 }

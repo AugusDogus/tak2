@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_VRET=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_VRET=1 PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_80245E6C=0 PPC_FEWVALS=2
 #include "game/vtab.h"
 // Scoped allocation from the engine's stack-like pool. A PoolMark sits in the pool's mark list and owns one
 // small node; releasing it unlinks the mark, destroys the node and gives its block back.
@@ -118,7 +115,7 @@ struct Body {
 struct Node { GP(Body) o; char pad[0x10]; GP(Node) next; };
 struct List { GP(Node) head; };
 extern "C" {
-extern GP(Engine) lbl_80405750;
+extern GP(Engine) gCollision;
 Hit* fn_80246050(List* o, void* ctx, Body* b, Contacts* buf);
 Hit* fn_80245E6C(List* o, void* ctx, Body* b, Body* c);
 }
@@ -126,13 +123,13 @@ Hit* fn_80245E6C(List* o, void* ctx, Body* b, Body* c);
 extern "C" void fn_80245948(List* o, void* ctx)
 {
     PoolMark m;
-    m.Set(&lbl_80405750->pool);
+    m.Set(&gCollision->pool);
     for (Node* a = o->head; a; a = a->next) {
         Body* b = a->o;
-        Hit* r = fn_80246050(o, ctx, b, &lbl_80405750->a);
-        if (r) b->Contact(&lbl_80405750->a, r);
-        r = fn_80246050(o, ctx, b, &lbl_80405750->b);
-        if (r) b->Contact(&lbl_80405750->b, r);
+        Hit* r = fn_80246050(o, ctx, b, &gCollision->a);
+        if (r) b->Contact(&gCollision->a, r);
+        r = fn_80246050(o, ctx, b, &gCollision->b);
+        if (r) b->Contact(&gCollision->b, r);
         for (Node* n = a->next; n; n = n->next) {
             Body* c = n->o;
             r = fn_80245E6C(o, ctx, b, c);

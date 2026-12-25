@@ -1,8 +1,8 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-float fn_8018D424(float);
-float fn_8018D25C(float);
+float sinf(float);
+float cosf(float);
 }
 struct V3 {
     F32 x, y, z;
@@ -12,8 +12,8 @@ struct V3 {
 struct M3 {
     F32 m[9];
     void SetRotationY(float ang) {
-        float s = fn_8018D424(ang);
-        float c = fn_8018D25C(ang);
+        float s = sinf(ang);
+        float c = cosf(ang);
         m[0] = c;    m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s;    m[7] = 0.0f; m[8] = c;

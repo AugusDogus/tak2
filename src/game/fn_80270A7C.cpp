@@ -13,7 +13,7 @@ struct Frustum {
 };
 extern "C" {
 extern Vec3f lbl_803D60DC[8];
-void fn_8026F9E0(Box*);
+void AABB__SetEmpty(Box*);
 void fn_8026FB34(Box*, Vec3f*, int);
 }
 inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
@@ -44,9 +44,9 @@ extern "C" void fn_80270A7C(Frustum* o, Mtx44* M)
         o->world[i].d = (-(o->world[i].n * p)).Sum();
     }
     for (int i = 0; i < 8; i++) lbl_803D60DC[i] = Transform(o->corners[i], *M);
-    fn_8026F9E0(&o->box);
+    AABB__SetEmpty(&o->box);
     fn_8026FB34(&o->box, lbl_803D60DC, 8);
     for (int i = 0; i < 4; i++) lbl_803D60DC[4 + i] = Transform(o->skyCorners[i], *M);
-    fn_8026F9E0(&o->skyBox);
+    AABB__SetEmpty(&o->skyBox);
     fn_8026FB34(&o->skyBox, lbl_803D60DC, 8);
 }

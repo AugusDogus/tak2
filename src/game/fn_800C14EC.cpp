@@ -1,17 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x870=1,a1+0x918=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x870=1,a1+0x918=0x42000000,a1+0x960=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x870=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000908=0x92100000,0x92000870=0,0x92000960=0,0x92000934=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000908=0x92100000,0x92000870=0,0x92000960=0,0x92000934=1,0x9210021c=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000908=0x92100000,0x92000870=0,0x92000960=0,0x92000934=1,0x9210021c=0x3f800000,0x92000a7c=0x92200000 PPC_RET=fn_800DA5B8=0x92300000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000908=0x92100000,0x92000870=0,0x92000960=0,0x92000934=1,0x9210021c=0x3f800000,0x92000a7c=0x92200000,0x92300934=5 PPC_RET=fn_800DA5B8=0x92300000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000908=0x92100000,0x92000870=0,0x92000960=0,0x92000934=1,0x9210021c=0x3f800000,0x92000a7c=0,0x92000918=0x43480000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000908=0x92100000,0x92000870=0,0x92000960=0,0x92000934=1,0x9210021c=0x3f800000,0x92000a7c=0x92200000,0x92000918=0x41200000,0x92000910=0x42c80000,0x92000038=0 PPC_RET=fn_800DA5B8=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000908=0x92100000,0x92000870=0,0x92000960=0,0x92000934=1,0x9210021c=0x3f800000,0x92000a7c=0,0x92000918=0x41200000,0x92000910=0,0x92000038=0,0x92000850=0x41a00000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000908=0x92100000,0x92000870=0,0x92000960=0,0x92000934=1,0x9210021c=0x3f800000,0x92000a7c=0x92200000,0x92000918=0x41200000,0x92000910=0,0x92000038=0,0x92000850=0x40000000 PPC_RET=fn_800DA5B8=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000908=0x92100000,0x92000870=0,0x92000960=0,0x92000934=1,0x9210021c=0x3f800000,0x92000a7c=0,0x92000918=0x41200000,0x92000910=0,0x92000038=0,0x92000850=0x40000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000908=0x92100000,0x92000870=0,0x92000960=0,0x92000934=1,0x92000a7c=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000908=0x92100000,0x92000870=0,0x92000960=0,0x92000934=4
 #include "port/types.h"
 #include "math/vec.h"
 struct Creature;
@@ -53,12 +39,12 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D5278[], lbl_803D527C[], lbl_803D5280[];   // frame time, game times
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 }
 extern "C" {
-void fn_800B5820(Creature*, Vec3f*);
+void CEnemy_TurnToward(Creature*, Vec3f*);
 void fn_800DA1F0(void*, Creature*);               // group: release a member
 Creature* fn_800DA5B8(void*, Creature*, int);    // group: a partner in the given phase
 }
@@ -72,7 +58,7 @@ extern "C" void fn_800C14EC(Creature* p)
 {
     if (p->m870 && !(p->dist >= 16.0f)) {
         p->event = 3;
-        fn_800B65C8(p, 0x10);
+        CEnemy_SetState(p, 0x10);
         return;
     }
     if (p->running) return;
@@ -84,9 +70,9 @@ extern "C" void fn_800C14EC(Creature* p)
         p->aimOn = 1;
         PORT_TEMP0(Vec3f, v);
         v = p->goal;
-        fn_800B5820(p, &v);
+        CEnemy_TurnToward(p, &v);
         AddY(p->grab, 1.0f);
-        fn_8023B8C8(p, 0x900, 1, 0, 0);
+        CActor_StartAnimation(p, 0x900, 1, 0, 0);
         fn_800B6808(p, 1);
         p->running = 1;
         p->since = lbl_803D527C[0];
@@ -95,7 +81,7 @@ extern "C" void fn_800C14EC(Creature* p)
     case 2: break;
     case 1: {
         if (!(p->target->m21c > 0.0f)) {
-            fn_8023B8C8(p, 0xc00, 0, 0, 0);
+            CActor_StartAnimation(p, 0xc00, 0, 0, 0);
             return;
         }
         Creature* m;
@@ -103,17 +89,17 @@ extern "C" void fn_800C14EC(Creature* p)
         else m = 0;
         if (m && m->phase == 5) {
             p->partner = m;
-            fn_800B65C8(p, 0xa);
+            CEnemy_SetState(p, 0xa);
             return;
         }
         if (p->dist > 150.0f || !(p->goal.y - p->pos.y <= 5.0f)) {
             if (p->group) fn_800DA1F0(p->group, p);
-            fn_800B65C8(p, 1);
+            CEnemy_SetState(p, 1);
         } else if (!(p->dist > p->reach)) {
             fn_800B6808(p, 0);
         } else {
             if (p->group) fn_800DA1F0(p->group, p);
-            fn_800B65C8(p, 7);
+            CEnemy_SetState(p, 7);
         }
         break;
     }

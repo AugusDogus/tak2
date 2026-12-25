@@ -2,11 +2,11 @@
 #include "port/types.h"
 
 extern "C" {
-void * fn_80275B34(void *, int);
-void fn_8028216C(void *);
+void * dblGetItem(void *, int);
+void SceneTree__Relocate(void *);
 extern S32 lbl_80406080;
 extern GP(void) lbl_80406084;
-void fn_8028216C(void *arg0) {
+void SceneTree__Relocate(void *arg0) {
     void *child;
     void *p;
     void *el;
@@ -31,7 +31,7 @@ void fn_8028216C(void *arg0) {
         if (t > 1) {
         } else if (t == 0) {
             if (lbl_80406084 != 0) {
-                el = fn_80275B34(lbl_80406084, PORT_F(S32, arg0, 0));
+                el = dblGetItem(lbl_80406084, PORT_F(S32, arg0, 0));
                 PORT_F(GP(void), arg0, 0) = el;
                 if (PORT_F(U16, el, 2) & 0x200) {
                     p = arg0;
@@ -52,7 +52,7 @@ void fn_8028216C(void *arg0) {
     child = PORT_F(GP(void), arg0, 4);
     if (child != 0) {
         do {
-            fn_8028216C(child);
+            SceneTree__Relocate(child);
             child = PORT_F(GP(void), child, 8);
         } while (child != 0);
     }

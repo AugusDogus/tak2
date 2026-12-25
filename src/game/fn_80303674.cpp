@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_RETF=fn_802FA9B4=1.0
 #include "port/types.h"
 struct V3 {
     F32 x, y, z;

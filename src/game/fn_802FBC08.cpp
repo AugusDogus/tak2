@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -58,16 +56,16 @@ struct Obj { char pad[8]; S32 id; char pad2[0x2cc - 0xc]; GP(char) name; };
 struct Rec { char pad[0x40]; S32 id; };
 struct Owner { GP(Array<GP(Obj)>) list; };
 extern "C" {
-extern S32 lbl_804060DC;
-extern S32 lbl_80405948;
+extern S32 gSplashes;
+extern S32 gWater;
 Obj* fn_802FCAD8(void*);
 int fn_802FD370(Obj*, int, const char*);
 int fn_802FD238(Obj*, int, const char*);
-int fn_80190E70(const char*);
+int strlen(const char*);
 void fn_802FCC64(Obj*, int);
-int fn_80190DEC(char*, const char*);
+int strcpy(char*, const char*);
 int fn_802FC454(int, const char*);
-Rec* fn_802DCA4C(int, const char*);
+Rec* Water__FindSurfaceByName(int, const char*);
 }
 static inline int Append(Owner* ow, Obj* o) { return ow->list->Add(o); }
 extern "C" Obj* fn_802FBC08(Owner* ow, int a, const char* b)
@@ -78,10 +76,10 @@ extern "C" Obj* fn_802FBC08(Owner* ow, int a, const char* b)
         if (o) fn_802FCC64(o, 3);
         return 0;
     }
-    o->name = new char[fn_80190E70(b) + 1];
-    fn_80190DEC(o->name, b);
-    int id = fn_802FC454(lbl_804060DC, b);
-    Rec* p = fn_802DCA4C(lbl_80405948, b);
+    o->name = new char[strlen(b) + 1];
+    strcpy(o->name, b);
+    int id = fn_802FC454(gSplashes, b);
+    Rec* p = Water__FindSurfaceByName(gWater, b);
     if (p) p->id = id;
     o->id = id;
     return o;

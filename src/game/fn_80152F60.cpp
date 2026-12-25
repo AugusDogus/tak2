@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 #include "game/vtab.h"
 struct Mode { char pad[0xc]; VS4(a) virtual int Id(); };
@@ -35,11 +33,11 @@ struct Zip {
     char f58[4];
 };
 extern "C" {
-extern GP(char) lbl_8040572C;
+extern GP(char) gCameraMgr;
 int fn_801C0BA4(const char*, Player*, void*);
 void fn_80153FC4(Zip*, float);
-Cam* fn_8021467C(void*, int);
-int fn_80293088(const char* name, Vec3f* pos, Vec3f*, int, int, int, int, int, int);
+Cam* CameraList_Find(void*, int);
+int ParticleEmitter_Create(const char* name, Vec3f* pos, Vec3f*, int, int, int, int, int, int);
 void fn_800FE834(Cam*, int, float);
 void fn_800FED0C(Cam*, int);
 void fn_80154514(char*);
@@ -73,10 +71,10 @@ extern "C" char* fn_80152F60(Zip* p)
         p->off *= 2.0f;
         Zero(p->pl->vel);
     }
-    p->effect = fn_80293088("Zipline", &p->pos, 0, 0, 0, 0, 0, 0, -1);
+    p->effect = ParticleEmitter_Create("Zipline", &p->pos, 0, 0, 0, 0, 0, 0, -1);
     p->f44 = 2.0f;
     if (p->pl->cams->ModeId() == 10) {
-        Cam* s = fn_8021467C(lbl_8040572C + 0x70, 10);
+        Cam* s = CameraList_Find(gCameraMgr + 0x70, 10);
         p->f1c = s->f164;
         fn_800FE834(s, 0, 1.75f);
         fn_800FED0C(s, 1);

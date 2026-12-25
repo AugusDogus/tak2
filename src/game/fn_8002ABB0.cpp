@@ -2,21 +2,21 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_8040572C;              // cameras (0xe0 bytes each)
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB5A4(void*, void*, float);
-char* fn_801D5FBC(void*, void*, int);
-char* fn_802AB73C(void*, void*, S32*);
-char* fn_8021467C(void*, int);           // camera mode object by id
+extern GP(char) gCameraMgr;              // cameras (0xe0 bytes each)
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushFloat(void*, void*, float);
+char* ts_PopActor(void*, void*, int);
+char* ts_PopString(void*, void*, S32*);
+char* CameraList_Find(void*, int);           // camera mode object by id
 
-int fn_801D5974(void*, const char*, int);
+int AnimScript__LoadActorThread(void*, const char*, int);
 }
 
-// Script (object, name): fn_801D5974(object model, name, 0).
-extern "C" void fn_8002ABB0(char* a, void* b) {
+// Script (object, name): AnimScript__LoadActorThread(object model, name, 0).
+extern "C" void Simple__AttachAIScript(char* a, void* b) {
     int own = 0;
-    char* o = fn_801D5FBC(a, b, 0);
-    char* name = fn_802AB73C(a, b, &own);
-    fn_801D5974(F(void*, o, 0x80), name, 0);
+    char* o = ts_PopActor(a, b, 0);
+    char* name = ts_PopString(a, b, &own);
+    AnimScript__LoadActorThread(F(void*, o, 0x80), name, 0);
 }

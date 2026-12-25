@@ -1,9 +1,8 @@
-// ppcdiff-run: PPC_ARGS=a2=0
 #include "port/types.h"
 #include "game/vtab.h"
 struct Ch { char d[0x3c]; VS2(a) virtual void Act(); VS1(b) virtual void Free(int flags); };   // vptr at +0x3c, slots 2 (Act) and 4 (Free)
 // Removes node n from the list at +0x1c8 (v == 0) and releases it, or just activates it.
-extern "C" int fn_8025D4B0(char* o, char* n, int v)
+extern "C" int Audio__DestroySfxPlayer(char* o, char* n, int v)
 {
     if (!n) return 0;
     if (v == 0) {

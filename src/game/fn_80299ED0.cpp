@@ -16,9 +16,9 @@ struct Fades { char pad[0x70]; S32 n; Fade e[5]; };
 struct Clock { char pad[0x1c]; F32 dt; };
 extern "C" {
 extern Fades lbl_803D6BE0;
-extern Clock lbl_803D525C;
+extern Clock gTime;
 int fn_801BC6C4(void);                   // milliseconds
-void fn_802999C0(Fade*);                 // fade finished
+void Fade__Kill(Fade*);                 // fade finished
 }
 static inline float Max(float a, float b)
 {
@@ -43,7 +43,7 @@ extern "C" void fn_80299ED0(void)
         f->start = now;
         float dt = (float)ticks * 0.001f;
         if (f->gameTime) {
-            dt = lbl_803D525C.dt;
+            dt = gTime.dt;
             if (dt == 0.0f) return;
         }
         if (f->flags & 0x100) {
@@ -92,6 +92,6 @@ extern "C" void fn_80299ED0(void)
             for (int k = 0; k < 4; k++)
                 if (use[k]) f->colors[k] = c;
         }
-        if (!(f->t < f->speed)) fn_802999C0(f);
+        if (!(f->t < f->speed)) Fade__Kill(f);
     }
 }

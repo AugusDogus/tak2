@@ -7,12 +7,12 @@ struct O { S32 v0; GP(char) p4;
     virtual void s23(char* s);
 };
 extern "C" {
-int fn_802D6350(char* s);
+int EzString__StrLen(char* s);
 void* memcpy(void* d, const void* s, ...);
 }
-extern "C" void fn_802D6C6C(O* o, char* s, int n)
+extern "C" void EzString__AssignN(O* o, char* s, int n)
 {
-    if (fn_802D6350(s) < n) {
+    if (EzString__StrLen(s) < n) {
         o->s23(s);
     } else {
         if (n > o->v0) o->s1(n);

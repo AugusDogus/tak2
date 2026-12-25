@@ -6,7 +6,7 @@ extern "C" {
 extern G lbl_803D6224;
 void fn_8028B568(void* n, void* a);
 }
-extern "C" void fn_8028B4EC(void* a)
+extern "C" void SceneLights__RenderProjectedLights(void* a)
 {
     G* g = &lbl_803D6224;
     if (!g->on) return;

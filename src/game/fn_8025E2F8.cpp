@@ -5,12 +5,12 @@ extern "C" {
 extern S32 lbl_804070B0;
 extern S32 lbl_804070AC;
 extern S32 lbl_804070B4;
-void fn_8026B4A4(void*, int, int);
+void SoundFlags__Set(void*, int, int);
 }
-extern "C" void fn_8025E2F8(O* o, P* p)
+extern "C" void SoundDriver__InitSampleFormat(O* o, P* p)
 {
     o->f4 = p->f8;
-    fn_8026B4A4(o, lbl_804070B0, 0);
-    fn_8026B4A4(o, lbl_804070AC, 1);
-    fn_8026B4A4(o, lbl_804070B4, 1);
+    SoundFlags__Set(o, lbl_804070B0, 0);
+    SoundFlags__Set(o, lbl_804070AC, 1);
+    SoundFlags__Set(o, lbl_804070B4, 1);
 }

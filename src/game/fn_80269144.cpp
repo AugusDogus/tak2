@@ -6,7 +6,7 @@ void fn_8026A624(void* p);
 }
 struct Ob { char d[0x64]; VS2(a) virtual void Removed(char* n); };   // vptr at +0x64, slot 2
 // Unlinks the node from the list at +0x48 (head/tail/count; linked by +0x4c prev, +0x50 next), releases its resource and notifies.
-extern "C" void fn_80269144(char* o, char* n)
+extern "C" void SoundGroup__ReleaseVoice(char* o, char* n)
 {
     if (n) {
         char* r = fn_8026884C(n);

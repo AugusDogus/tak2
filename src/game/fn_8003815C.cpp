@@ -5,7 +5,7 @@ extern "C" {
 int fn_8003A998(char*);
 int fn_80038374(char*, int, int, int);  // read next token of the given kind
 void* fn_8003BD30(void*, const char*);  // find command by name
-int fn_8023B99C(void*, const char*);    // bone index by name (0xff: none)
+int CActor_GetBoneMatrixAlt(void*, const char*);    // bone index by name (0xff: none)
 int fn_8003A534(char*, int);
 void fn_80038370(char*);
 int fn_80038530(char*);
@@ -37,7 +37,7 @@ extern "C" int fn_8003815C(char* p, float t) {
                 return 0;
             }
             if (!fn_80038374(p, 0xd, -1, -1)) return 0;
-            F(unsigned char, p, 0x58) = fn_8023B99C(F(void*, F(char*, p, 0x54), 0x28), name);
+            F(unsigned char, p, 0x58) = CActor_GetBoneMatrixAlt(F(void*, F(char*, p, 0x54), 0x28), name);
             if (F(unsigned char, p, 0x58) == 0xff) {
                 F(void*, p, 0x50) = 0;
                 return 0;

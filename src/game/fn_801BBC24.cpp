@@ -1,9 +1,9 @@
 #include "port/types.h"
 struct N { S32 a; GP(N) prev; GP(N) next; char pad[0x28]; };
 struct LH { GP(N) head; GP(N) tail; S32 pad; S32 count; };
-extern "C" { extern LH lbl_803D40D4; extern GP(N) lbl_80405648; extern S32 lbl_80405F20; void* fn_801BA0CC(int, int); }
-extern "C" int fn_801BBC24(int n) {
-    N* p = (N*)fn_801BA0CC(n * 0x34, 8);
+extern "C" { extern LH lbl_803D40D4; extern GP(N) lbl_80405648; extern S32 lbl_80405F20; void* MemAlloc(int, int); }
+extern "C" int Task__InitializePool(int n) {
+    N* p = (N*)MemAlloc(n * 0x34, 8);
     lbl_80405648 = p;
     for (int i = 0; i < n; i++) {
         N* h = lbl_803D40D4.head;

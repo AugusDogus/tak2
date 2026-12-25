@@ -16,14 +16,14 @@ struct Curve : CurveBase {
 };
 extern "C" {
 extern S32 lbl_804057B0;
-void fn_801BCD70(int);
-void fn_801BCE44(int);
+void Profiler_Start(int);
+void Profiler_Stop(int);
 }
 // First derivative of the cubic Bezier segment at t (the segment and u are cached for the last t).
 extern "C" Vec3f fn_8026F01C(Curve* c, float t)
 {
     if (c->t != t) c->S1(t);
-    fn_801BCD70(lbl_804057B0);
+    Profiler_Start(lbl_804057B0);
     float u = c->u;
     float v = 1.0f - u;
     float a = v * v * 3.0f;
@@ -31,6 +31,6 @@ extern "C" Vec3f fn_8026F01C(Curve* c, float t)
     float b = u * v;
     float d = u * u * 3.0f;
     Vec3f r = *c->p0 * -a + *c->p1 * (a - b) + *c->p2 * (b - d) + *c->p3 * d;
-    fn_801BCE44(lbl_804057B0);
+    Profiler_Stop(lbl_804057B0);
     return r;
 }

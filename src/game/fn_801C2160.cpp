@@ -5,7 +5,7 @@ extern S32 lbl_804056A8;                 // archive mounted
 int fn_801C67E0(const char*, S32*);
 int fn_801C681C(void);
 void fn_801C6834(void);
-void fn_801C461C(char*, const char*, char*);   // build path
+void CmdCon__BuildVarPath(char*, const char*, char*);   // build path
 int fn_801BF550(const char*);            // resource available
 }
 static inline int Mounted() { return lbl_804056A8 != 0; }
@@ -20,7 +20,7 @@ extern "C" int fn_801C2160(char* o, const char* name)
         return r;
     }
     char path[0x200];
-    if (name[0]) fn_801C461C(o, name, path);
-    else fn_801C461C(o, F(char*, o, 0x10), path);
+    if (name[0]) CmdCon__BuildVarPath(o, name, path);
+    else CmdCon__BuildVarPath(o, F(char*, o, 0x10), path);
     return fn_801BF550(path);
 }

@@ -2,12 +2,12 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_80404F64;
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-char* fn_801D5FBC(void*, void*, int);
+extern GP(char) gWorld;
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+char* ts_PopActor(void*, void*, int);
 int fn_80214620(void*, int);             // camera mode switch
-char* fn_8021467C(void*, int);           // camera mode object
+char* CameraList_Find(void*, int);           // camera mode object
 void fn_80102178(void*, void*);          // set look target
 void fn_80102158(void*, Vec3f*);         // set look offset
 void fn_8006DB70(int);
@@ -17,7 +17,7 @@ static inline void CopyMtx(Mtx33& d, const Mtx33& s) {
     d.m[3] = s.m[3]; d.m[4] = s.m[4]; d.m[5] = s.m[5];
     d.m[6] = s.m[6]; d.m[7] = s.m[7]; d.m[8] = s.m[8];
 }
-// Camera blend restart after a mode switch (see fn_800240FC).
+// Camera blend restart after a mode switch (see Camera__SetSpectatorMode).
 static inline void CamRestart(char* cam, float k) {
     F(float, cam, 0x8c) = k;
     if (F(int, cam, 0x84)) {
@@ -27,7 +27,7 @@ static inline void CamRestart(char* cam, float k) {
     }
 }
 static inline char* Player0() {
-    char* g = lbl_80404F64;
+    char* g = gWorld;
     return F(unsigned, g, 0x3e4) ? F(char*, g, 0x3dc) : 0;
 }
 struct Look {
@@ -38,10 +38,10 @@ struct Look {
 
 // Script (x, dy, z): point the player camera (look-at mode 6) at the player's look point
 // mirrored about (x, z), raised by dy.
-extern "C" void fn_80029C80(char* a, void* b) {
-    float x = fn_802AB6B8(a, b);
-    float dy = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
+extern "C" void DreamTower__SetStageOneCamera(char* a, void* b) {
+    float x = ts_PopFloat(a, b);
+    float dy = ts_PopFloat(a, b);
+    float z = ts_PopFloat(a, b);
     char* p = Player0();
     char* cam = F(char*, p, 0x5bc4);
     Vec3f v(0.0f, 0.0f, 0.0f);

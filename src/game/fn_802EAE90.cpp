@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802EC368=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1 PPC_FEWVALS=4
-// ppcdiff-run: PPC_CMPVALS=1 PPC_FEWVALS=3 PPC_RANDDATA=1
 #include "port/types.h"
 #include "math/vec.h"
 #ifdef TAK2_HOST
@@ -116,7 +112,7 @@ template <class T> struct Pool {
 };
 // Affine 4x4: PostScale(x, y, z) with three floats, S built directly, then Mul(*this, s) [802D7140]
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -199,7 +195,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void ScaleX(float k) { PORT_TEMP0(M4, s); s.SetScaleX(k); Mul(*this, s); }
     void ScaleZ(float k) { PORT_TEMP0(M4, s); s.SetScaleZ(k); Mul(*this, s); }

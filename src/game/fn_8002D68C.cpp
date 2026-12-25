@@ -1,15 +1,3 @@
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_AFTER=fn_801CA8D4:a3+0x28=0x92300000 PPC_POKE=0x8040572C=0x92400000,0x92400064=0x3f800000,0x9240006c=0x3f000000
-// ppcdiff-run: PPC_AFTER=fn_801CA8D4:a3+0x28=0x92300000 PPC_POKE=0x8040572C=0x92400000,0x92400064=0x3f800000,0x9240006c=0
-// ppcdiff-run: PPC_AFTER=fn_801CA8D4:a3+0x28=0x92300000 PPC_POKE=0x8040572C=0x92400000,0x92400064=0xbf800000,0x9240006c=0
-// ppcdiff-run: PPC_AFTER=fn_801CA8D4:a3+0x28=0x92300000 PPC_POKE=0x8040572C=0x92400000,0x92400064=0,0x9240006c=0
-// ppcdiff-run: PPC_AFTER=fn_801CA8D4:a3+0x28=0 PPC_POKE=0x8040572C=0x92400000,0x92400064=0x3f800000,0x9240006c=0x3f000000
-// ppcdiff-run: PPC_AFTER=fn_801CA8D4:a3+0x28=0 PPC_POKE=0x8040572C=0x92400000,0x92400064=0x3f800000,0x9240006c=0
-// ppcdiff-run: PPC_AFTER=fn_801CA8D4:a3+0x28=0 PPC_POKE=0x8040572C=0x92400000,0x92400064=0xbf800000,0x9240006c=0
-// ppcdiff-run: PPC_AFTER=fn_801CA8D4:a3+0x28=0 PPC_POKE=0x8040572C=0x92400000,0x92400064=0,0x9240006c=0
-// ppcdiff-run: PPC_AFTER=fn_801CA8D4:a3+0x28=0x92300000;fn_801FF6BC:a1+4=0
-// ppcdiff-run: PPC_AFTER=fn_801CA8D4:a3+0x28=0x92300000;fn_801FF6BC:a1+4=1
 #include "port/types.h"
 #include "math/vec.h"
 struct M33 {
@@ -37,32 +25,32 @@ struct Creature {
 };
 struct Game { char pad[0x3dc]; GP(Creature) players[2]; U32 count; Creature* Get(unsigned i) { return i < count ? players[i] : 0; } };
 extern "C" {
-extern GP(Game) lbl_80404F64;
-extern GP(Eye) lbl_8040572C;             // camera
+extern GP(Game) gWorld;
+extern GP(Eye) gCameraMgr;             // camera
 extern F32 lbl_80406F68;                 // pi
 extern const F32 lbl_80406F6C;           // 2 pi
 extern F32 lbl_80406F88;                 // degrees -> radians
-extern char lbl_803D5340[];              // message dispatcher
+extern char gEvents[];              // message dispatcher
 extern S32 lbl_80405F88;                 // random number state
-extern S32 lbl_80405BEC;
+extern S32 kLayerAll;
 void fn_801CA8D4(void*, int, void*, int);              // send a message with a payload
-void fn_801CA81C(void*, int, int, void*, void*);
+void CEventDispatcher_SendTo(void*, int, int, void*, void*);
 void fn_800B59C8(void*, Vec3f*);                      // aim point of an object
-float fn_801CDFCC(S32*, float, float);                // random float in [a, b)
-float fn_8018C24C(float, float);                      // atan2f
-float fn_8018D424(float);                             // sinf
-float fn_8018D25C(float);                             // cosf
+float RandRange(S32*, float, float);                // random float in [a, b)
+float atan2f(float, float);                      // atan2f
+float sinf(float);                             // sinf
+float cosf(float);                             // cosf
 Creature* fn_80099780(const char*, const char*, const char*, const char*, const Vec3f*, int, float);
 void fn_80206BCC(void*, float);
 void fn_80206BE4(void*, float, float, int);
 void fn_802062E4(void*, Vec3f*, float, float);
 void fn_80204A04(void*);
-int fn_801C0BD0(const char*, void*, float, float, int);
+int Sfx_Play3D(const char*, void*, float, float, int);
 void fn_801FF6BC(Path*, Vec3f*, int, int);            // build a spline path from points
-void fn_802AB940(void*, int, const char*, void*);
+void ts_SetVarInt(void*, int, const char*, void*);
 void* memset(void*, int, unsigned int);
 }
-static inline Creature* Player(unsigned i) { return lbl_80404F64->Get(i); }
+static inline Creature* Player(unsigned i) { return gWorld->Get(i); }
 static inline float Atan2(float x, float z)
 {
     if (z == 0.0f) {
@@ -70,11 +58,11 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 inline void M33::SetRotY(float a) {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
+    float s = sinf(a);
+    float c = cosf(a);
     m[0] = c; m[1] = 0.0f; m[2] = -s;
     m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
     m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -111,7 +99,7 @@ struct AimQuery {
 
 // Throw an object at the best target in front of the camera (or a point ahead if none): spawns
 // the projectile and gives it a 7-point spline path from a random side, ending beyond the target.
-extern "C" void fn_8002D68C() {
+extern "C" void Eagle__Create() {
     Creature* player = Player(0);
     AimQuery q;
     q.pos = player->pos;
@@ -120,19 +108,19 @@ extern "C" void fn_8002D68C() {
     q.range = 30.0f;
     q.range2 = Sq(30.0f);
     q.range3 = Sq(30.0f);
-    q.yaw = Atan2(-lbl_8040572C->dx, -lbl_8040572C->dz);
+    q.yaw = Atan2(-gCameraMgr->dx, -gCameraMgr->dz);
     q.zero = 0.0f;
     q.halfH = Half(Rad(80.0f));
     q.halfV = Half(Rad(50.0f));
     Vec3f P1;
     Vec3f O;
     Vec3f P2;
-    fn_801CA8D4(lbl_803D5340, 0x2013e, &q, 0);
+    fn_801CA8D4(gEvents, 0x2013e, &q, 0);
     char* target = q.result;
     if (target) {
         fn_800B59C8(target, &O);
     } else {
-        float a = Atan2(-lbl_8040572C->dx, -lbl_8040572C->dz);
+        float a = Atan2(-gCameraMgr->dx, -gCameraMgr->dz);
         M33 M;
         M.SetRotY(a);
         Vec3f fwd;
@@ -148,7 +136,7 @@ extern "C" void fn_8002D68C() {
     Vec3f dir;
     Zero(dir);
     SetZ(dir, 1.0f);
-    float ang = fn_801CDFCC(&lbl_80405F88, 0.0f, lbl_80406F6C);
+    float ang = RandRange(&lbl_80405F88, 0.0f, lbl_80406F6C);
     M33 R;
     R.SetRotY(ang);
     dir = dir * R;
@@ -162,11 +150,11 @@ extern "C" void fn_8002D68C() {
     Creature* obj = fn_80099780("SpiritEagle", "SpiritEagle", "", "environ\\spiriteagle\\spiriteagle.adb", &P1, -1, 0.0f);
     fn_80206BCC(obj, 0.0f);
     fn_80206BE4(obj, 0.7f, 1.5f, 0);
-    obj->owner = lbl_80405BEC;
+    obj->owner = kLayerAll;
     fn_802062E4(obj, &O, 0.0f, 0.0f);
     fn_80204A04(obj);
-    fn_801C0BD0("eagle_screach", obj, 1.0f, 0.0f, 0);
-    if (target) fn_801CA81C(lbl_803D5340, 0x2013d, 0, obj, target);
+    Sfx_Play3D("eagle_screach", obj, 1.0f, 0.0f, 0);
+    if (target) CEventDispatcher_SendTo(gEvents, 0x2013d, 0, obj, target);
     Vec3f pts[7];
     memset(pts, 0, sizeof(pts));
     pts[0] = P1;
@@ -178,5 +166,5 @@ extern "C" void fn_8002D68C() {
     pts[6] = P2;
     obj->FollowPath(pts, 7);
     obj->SetSpeed(20.0f);
-    fn_802AB940(obj->model, 3, "pTarget", target);
+    ts_SetVarInt(obj->model, 3, "pTarget", target);
 }

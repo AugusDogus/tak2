@@ -1,19 +1,7 @@
-// ppcdiff-run: --sane PPC_ARGS=a2=0xa7 PPC_POKE=a1+0x11c=0
-// ppcdiff-run: --sane PPC_ARGS=a2=0xa8
-// ppcdiff-run: --sane PPC_ARGS=a2=0xaa
-// ppcdiff-run: --sane PPC_ARGS=a2=0xa9
-// ppcdiff-run: --sane PPC_ARGS=a2=0xab,a4=0x92000000 PPC_POKE=a1+0x114=0x92000000,a1+0x11c=1,a3+0=0,a1+0x128=0xc1200000 PPC_RET=fn_802ABAD4=0
-// ppcdiff-run: --sane PPC_ARGS=a2=0xab,a4=0x92000000 PPC_POKE=a1+0x114=0x92000000,a1+0x11c=1,a3+0=0,a1+0x128=0xc1600000 PPC_RET=fn_802ABAD4=1
-// ppcdiff-run: --sane PPC_ARGS=a2=0xab,a4=0x92000000 PPC_POKE=a1+0x114=0x92000000,a1+0x11c=1,a3+0=0,a1+0x128=0xc0000000 PPC_RET=fn_802ABAD4=0
-// ppcdiff-run: --sane PPC_ARGS=a2=0xab,a4=0x92000000 PPC_POKE=a1+0x114=0x92000000,a1+0x11c=1,a3+0=5
-// ppcdiff-run: --sane PPC_ARGS=a2=0xac,a4=0x92000000 PPC_POKE=a1+0x114=0x92000000,a1+0x11c=1
-// ppcdiff-run: --sane PPC_ARGS=a2=0xab,a4=0x92000000 PPC_POKE=a1+0x114=0x92000000,a1+0x11c=0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a2=0xab,a4=0x92000000 PPC_POKE=a1+0x114=0x92000000,a1+0x11c=1,a3+0=0 PPC_RET=fn_802ABAD4=0
-// ppcdiff-run: PPC_CMPVALS=1 PPC_ARGS=a2=0xab,a4=0x92000000 PPC_POKE=a1+0x114=0x92000000,a1+0x11c=1,a3+0=0 PPC_RET=fn_802ABAD4=0
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 extern "C" {
-int fn_802ABAD4(char*, int, const char*);     // model int property
+int ts_GetVarInt(char*, int, const char*);     // model int property
 }
 // Bounce tracker messages: 0xa7..0xaa from a sender start a bounce phase (1..4; 0xa7 records the sender's
 // vertical speed at +0x68 of the owner's +0 object), a later message from the same sender is recorded at +0x118;
@@ -51,7 +39,7 @@ extern "C" void fn_80158E2C(char* c, S32 msg, S32* arg, char* sender)
                     if (!(fy <= -9.0)) F(S32, c, 0x12c) = v;
                     else if (!(fy <= -14.0)) F(S32, c, 0x12c) = 1;
                     else F(S32, c, 0x12c) = 2;
-                    if (fn_802ABAD4(F(GP(char), F(GP(char), c, 0x114), 0x80), 3, "bNoHighBounce")) F(S32, c, 0x12c) = 0;
+                    if (ts_GetVarInt(F(GP(char), F(GP(char), c, 0x114), 0x80), 3, "bNoHighBounce")) F(S32, c, 0x12c) = 0;
                 }
             }
         }

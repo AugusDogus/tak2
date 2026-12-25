@@ -85,23 +85,19 @@ struct Mgr {
 };
 extern "C" {
 extern char lbl_80368778[];
-extern GP(char) lbl_80405788;
-int fn_8025D4B0(char*, int, int);
+extern GP(char) gSound;
+int Audio__DestroySfxPlayer(char*, int, int);
 int fn_8025CD2C(char*, const char*);
-void fn_801CA458(Mgr*, int);
+void EventListener__Destroy(Mgr*, int);
 }
 // Destructor: release the sound bank, return all entries to the pool, free the pool blocks,
 // clear the list, then the base.
 extern "C" void fn_80082D90(Mgr* o, int flags)
 {
     o->vt = lbl_80368778;
-    fn_8025D4B0(lbl_80405788, o->sound, 0);
+    Audio__DestroySfxPlayer(gSound, o->sound, 0);
     o->sound = 0;
-    fn_8025CD2C(lbl_80405788, "Napalm");
+    fn_8025CD2C(gSound, "Napalm");
     o->list.~PoolList();
-    fn_801CA458(o, flags);
+    EventListener__Destroy(o, flags);
 }
-// ppcdiff-run: PPC_POKE=a1+0x1c=0x92600000,0x92600000=0,0x92600004=0x92610000,0x92610000=0x92600000,0x92610004=0,a1+0x20=0x92610000,a1+0x28=2,a1+0x2c=0,a1+0x24=1,a1+0x34=0x92700000,0x92700004=2,0x92700000=0x92710000,0x92710000=0x92720000,0x92710004=0
-// ppcdiff-run: PPC_POKE=a1+0x1c=0x92600000,0x92600000=0,0x92600004=0x92610000,0x92610000=0x92600000,0x92610004=0,a1+0x20=0x92610000,a1+0x28=2,a1+0x2c=0,a1+0x24=0,a1+0x34=0
-// ppcdiff-run: PPC_POKE=a1+0x1c=0,a1+0x24=1,a1+0x34=0x92700000,0x92700004=0,0x92700000=0
-// ppcdiff-run: PPC_POKE=a1+0x1c=0,a1+0x34=0

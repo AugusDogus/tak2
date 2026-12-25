@@ -8,7 +8,7 @@ extern S lbl_803D6D1C;
 extern char lbl_803D6D20[];
 Ent2* fn_801BBBB8(void* l);
 }
-extern "C" Ent2* fn_8029E898(void)
+extern "C" Ent2* ShadowMgr__AllocEntry(void)
 {
     Ent2* e = fn_801BBBB8(lbl_803D6D20);
     if (!e) return 0;

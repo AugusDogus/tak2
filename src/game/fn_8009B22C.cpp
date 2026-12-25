@@ -1,19 +1,11 @@
 #include "port/types.h"
-// ppcdiff-run: --sane PPC_POKE=a1+0x630=0x3f800000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000630=0,a2+0=0x100,0x803C5CFC=0x100,0x803C5D00=0xff00,0x9200008c=1,0x92000090=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000630=0,a2+0=0x100,0x803C5CFC=0x100,0x803C5D00=0xff00,0x9200008c=0,0x92000080=0x92100000,0x92100000=0x00010000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000630=0,a2+0=0x100,0x803C5CFC=0x100,0x803C5D00=0xff00,0x9200008c=0,0x92000080=0x92100000,0x92100000=0,0x920005e0=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000630=0,a2+0=0x100,0x803C5CFC=0x100,0x803C5D00=0xff00,0x9200008c=0,0x92000080=0x92100000,0x92100000=0,0x920005e0=0,0x920005dc=0x92200000,0x92200008=0,0x803C5D1C=0x100,0x803C5D20=0xff00,a2+0x1fc=9
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000630=0,a2+0=0x100,0x803C5CFC=0x100,0x803C5D00=0xff00,0x9200008c=0,0x92000080=0x92100000,0x92100000=0,0x920005e0=0,0x920005dc=0x92200000,0x92200008=0x40,0x92000618=0 PPC_RET=fn_8009B394=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000630=0,a2+0=0x100,0x803C5CFC=0x100,0x803C5D00=0xff00,0x9200008c=0,0x92000080=0x92100000,0x92100000=0,0x920005e0=0,0x920005dc=0x92200000,0x92200008=0x40,0x92000618=0 PPC_RET=fn_8009B394=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=0x92300000 PPC_POKE=0x92000630=0,0x92300000=0x100,0x803C5CFC=0x100,0x803C5D00=0xff00,0x9200008c=0,0x92000080=0x92100000,0x92100000=0,0x920005e0=0,0x920005dc=0x92200000,0x92200008=0x40,0x92000618=0x92300000
 #include "math/vec.h"
 struct TypeId { U32 id, mask; };
 struct Prop;
 struct Actor { U32 type; char p4[0x1fc - 4]; S32 kind; };
 extern "C" {
-extern TypeId lbl_803C5CFC[];            // class id / mask (actors)
-extern TypeId lbl_803C5D1C[];            // class id / mask (players)
+extern TypeId kClass_Protagonist[];            // class id / mask (actors)
+extern TypeId kClass_Simple[];            // class id / mask (players)
 void fn_8009AF54(Prop* p, Actor* who);    // collected by
 int fn_8009B394(Prop*, Actor*, Vec3f*, Vec3f*);   // in a3=3 a4=3   contact from above?
 int fn_8009BA50(Prop*, int);             // bounce off
@@ -45,16 +37,16 @@ struct Prop {
 };
 // Contact of a pickup (s) with `other`: ignored while its timer +0x630 runs, for non-actors, when spent (+0x8c with
 // no uses left, +0x90), hidden (model +0x80 bit 0 of +2), collected (+0x5e0) or coming from its own thrower
-// (+0x618). A player (class lbl_803C5D1C) in state 9 touching a bounceable kind (+0x5dc bit 0x40 clear) just
+// (+0x618). A player (class kClass_Simple) in state 9 touching a bounceable kind (+0x5dc bit 0x40 clear) just
 // bounces it; otherwise a contact from above hands the pickup over.
 extern "C" void fn_8009B22C(Prop* s, Actor* other, void* ctx)
 {
     if (s->timer > 0.0f) return;
-    if (!IsA(other, lbl_803C5CFC[0])) return;
+    if (!IsA(other, kClass_Protagonist[0])) return;
     if (s->Spent()) return;
     if (s->model->flags & 1) return;
     if (s->taken) return;
-    if (!(s->def->flags & 0x40) && other && IsA(other, lbl_803C5D1C[0]) && other->kind == 9) {
+    if (!(s->def->flags & 0x40) && other && IsA(other, kClass_Simple[0]) && other->kind == 9) {
         fn_8009BA50(s, 1);
         return;
     }

@@ -20,7 +20,7 @@ extern "C" int fn_8029596C(Vec3f*, Vec3f*, Vec3f*);
 struct Occ { char pad[0x34]; Vec3f pos; Vec3f box[3]; };
 struct Mgr { char pad[0x20]; L lists[20]; };
 extern "C" {
-extern Mgr lbl_803D62B4;
+extern Mgr gParticleSystem;
 extern GP(Occ) lbl_803D6F44[5];
 extern Sphere lbl_803D616C;
 char* fn_8029ACA4(void);
@@ -31,7 +31,7 @@ static inline float MaxOf(const Vec2f& v) { return Max(v.x, v.y); }
 static inline float Y(const Vec2f& v) { return v.y; }
 extern "C" void fn_8028E6C8(int idx, int bit)
 {
-    for (N* n = lbl_803D62B4.lists[idx].head; n; n = n->next) {
+    for (N* n = gParticleSystem.lists[idx].head; n; n = n->next) {
         n->fl &= ~0x400;
         if (n->fl & 0xf000) {
             if (!(n->fl & (0x1000 << bit))) {

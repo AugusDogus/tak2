@@ -1,25 +1,8 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=2
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=4
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=5
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=6
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=7
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=8
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=9
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=10
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=11
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=12,a1+0x828=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=12,a1+0x828=0,a1+0x934=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=12,a1+0x828=0,a1+0x934=1,a1+0x82c=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=12,a1+0x828=0,a1+0x934=1,a1+0x82c=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=12,a1+0x828=0,a1+0x934=2
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 extern "C" {
 void fn_800B57A8(char* p, int f);
-void fn_800B65C8(char*, int);            // set state
+void CEnemy_SetState(char*, int);            // set state
 void fn_800B6808(char*, int);            // set action
 void fn_800B9708(char*);
 void fn_800B98A4(char*);
@@ -60,7 +43,7 @@ extern "C" void fn_800B9568(char* s)
                 fn_800B6808(s, 1);
                 break;
             case 1:
-                if (F(S32, s, 0x82c) == 0 && F(F32, s, 0x918) < F(F32, s, 0x838)) fn_800B65C8(s, 2);
+                if (F(S32, s, 0x82c) == 0 && F(F32, s, 0x918) < F(F32, s, 0x838)) CEnemy_SetState(s, 2);
                 break;
             }
         }

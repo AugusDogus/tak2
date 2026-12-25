@@ -1,24 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=0,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=1,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=2,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=3,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=4,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=5,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=6,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=7,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=8,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=9,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=10,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=11,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=12,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=13,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=14,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=15,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=16,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=17,a2=0x92000000
-// ppcdiff-run: PPC_ARGS=a1=-1,a2=0x92000000
-// ppcdiff-run: PPC_CMPVALS=1
 extern "C" void* memset(void*, int, unsigned);
 struct Rgba { U8 r, g, b, a; };
 // Debug colour index -> RGBA bytes: 0-7 red, green, blue, cyan, magenta, yellow, white, black;

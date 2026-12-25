@@ -1,3 +1,3 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { char* fn_801D5FBC(void* a, void* b, int c); void fn_802AB564(void* a, void* b, int c); }
-extern "C" void fn_8001B1B8(void* a, void* b) { char* o = fn_801D5FBC(a, b, 0); fn_802AB564(a, b, F(int, o, 0x1e0)); }
+extern "C" { char* ts_PopActor(void* a, void* b, int c); void ts_PushInt(void* a, void* b, int c); }
+extern "C" void Avatar__GetHitFlags(void* a, void* b) { char* o = ts_PopActor(a, b, 0); ts_PushInt(a, b, F(int, o, 0x1e0)); }

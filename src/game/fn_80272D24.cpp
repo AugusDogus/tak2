@@ -15,9 +15,9 @@ struct Mgr {
 };
 extern "C" {
 extern Mgr lbl_803D6D58;
-char* fn_801BA0CC(int, int);             // aligned heap allocation
+char* MemAlloc(int, int);             // aligned heap allocation
 void fn_801BBAB8(List*, int);            // list ctor
-void fn_801BBACC(List*, char*, int, int);   // chain array elements into list
+void SList__LinkArray(List*, char*, int, int);   // chain array elements into list
 void fn_80273360(void);
 void fn_80273370(void);
 }
@@ -26,14 +26,14 @@ extern "C" void fn_80272D24(int n, int m)
 {
     memset(&lbl_803D6D58, 0, 0x88);
     lbl_803D6D58.nA = n;
-    lbl_803D6D58.recA = fn_801BA0CC(n * 0x18, 8);
+    lbl_803D6D58.recA = MemAlloc(n * 0x18, 8);
     fn_801BBAB8(&lbl_803D6D58.freeA, 0);
-    fn_801BBACC(&lbl_803D6D58.freeA, lbl_803D6D58.recA, lbl_803D6D58.nA, 0x18);
+    SList__LinkArray(&lbl_803D6D58.freeA, lbl_803D6D58.recA, lbl_803D6D58.nA, 0x18);
     fn_801BBAB8(&lbl_803D6D58.usedA, 0);
     lbl_803D6D58.nB = m;
-    lbl_803D6D58.recB = fn_801BA0CC(m * 0x34, 8);
+    lbl_803D6D58.recB = MemAlloc(m * 0x34, 8);
     fn_801BBAB8(&lbl_803D6D58.freeB, 0);
-    fn_801BBACC(&lbl_803D6D58.freeB, lbl_803D6D58.recB, lbl_803D6D58.nB, 0x34);
+    SList__LinkArray(&lbl_803D6D58.freeB, lbl_803D6D58.recB, lbl_803D6D58.nB, 0x34);
     lbl_803D6D58.w5c = 0;
     fn_80273360();
     fn_80273370();

@@ -1,10 +1,8 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
 extern "C" {
 extern S32 lbl_80406090;
-float fn_8018D424(float);
-float fn_8018D25C(float);
+float sinf(float);
+float cosf(float);
 }
 struct M4 {
     F32 m[16];
@@ -17,8 +15,8 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = s; m[2] = 0.0f; m[3] = 0.0f;
         m[4] = -s; m[5] = c; m[6] = 0.0f; m[7] = 0.0f;
         m[8] = 0.0f; m[9] = 0.0f; m[10] = 1.0f; m[11] = 0.0f;

@@ -73,12 +73,12 @@ struct Extra { GP(Page) page; F32 width; S32 shown; S32 xc; S32 on; F32 max; };
 extern "C" {
 extern Extra lbl_803C6B58;
 extern GP(void) lbl_80404EA0;              // icon resource
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(char) gGame;              // HUD
 extern S32 lbl_80404F00;
-void* fn_801BB8D8(unsigned int);        // operator new
-Page* fn_802D208C(void*);               // page ctor
-float fn_802D2388(void);                // screen width
-float fn_802D23D4(void);                // screen height
+void* Heap_New(unsigned int);        // operator new
+Page* CMenuItem_ctor(void*);               // page ctor
+float GetScreenWidthF(void);                // screen width
+float GetScreenHeightF(void);                // screen height
 void fn_80052A6C(int);
 }
 
@@ -86,8 +86,8 @@ void fn_80052A6C(int);
 extern "C" void fn_80052554(int create, char* player) {
     if (create) {
         Extra* e = &lbl_803C6B58;
-        e->page = fn_802D208C(fn_801BB8D8(0x19c));
-        switch (F(int, lbl_80404EDC, 0x54b8)) {
+        e->page = CMenuItem_ctor(Heap_New(0x19c));
+        switch (F(int, gGame, 0x54b8)) {
         default:
             lbl_803C6B58.page->SetFrame(lbl_80404EA0, 0x16, 0, 1, 1);
             lbl_803C6B58.max = F(float, player, 0x324);
@@ -110,13 +110,13 @@ extern "C" void fn_80052554(int create, char* player) {
         lbl_803C6B58.page->SetScale(1.0f, 1.0f);
         lbl_803C6B58.page->Update();
         lbl_803C6B58.page->SetLayer(0x1e00);
-        lbl_803C6B58.page->SetPos(fn_802D2388() * 0.156f, fn_802D23D4() * 0.12f);
+        lbl_803C6B58.page->SetPos(GetScreenWidthF() * 0.156f, GetScreenHeightF() * 0.12f);
         lbl_803C6B58.page->Draw();
         float w = lbl_803C6B58.page->Width();
         lbl_803C6B58.shown = 1;
         lbl_803C6B58.width = w;
         lbl_803C6B58.on = 1;
-        if (lbl_80404F00 && F(int, lbl_80404EDC, 0x54b8)) fn_80052A6C(1);
+        if (lbl_80404F00 && F(int, gGame, 0x54b8)) fn_80052A6C(1);
     } else {
         lbl_803C6B58.shown = create;
     }

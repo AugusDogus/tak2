@@ -3,8 +3,8 @@
 
 extern "C" {
 typedef struct { F32 x, y, z; } V3;
-float fn_8018CF54(float);
-void *fn_80229394(char *self, V3 *in) {
+float sqrtf(float);
+void *OrientedBox__InitFromCenterExtents(char *self, V3 *in) {
     V3 sq;
     V3 t1;
     V3 t2;
@@ -25,7 +25,7 @@ void *fn_80229394(char *self, V3 *in) {
             sq.z = z * z;
         }
         sq.x = x * x;
-        *(F32 *)(self + 0x1C) = fn_8018CF54(sq.x + pq->y + pq->z);
+        *(F32 *)(self + 0x1C) = sqrtf(sq.x + pq->y + pq->z);
     }
     return self;
 }

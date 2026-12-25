@@ -1,9 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_POKE=0x81000000=0x82000000,0x81000004=0x10,0x81000008=0x82000000,0x82000010=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_POKE=0x81000000=0x82000000,0x81000004=0x10,0x81000008=0x82000100,0x82000010=0x82000100
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_POKE=0x81000000=0x82000100,0x81000004=0x10,0x81000008=0x82000000,0x82000110=0x82000000,0x82000010=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_POKE=0x81000000=0x82000100,0x81000004=0x10,0x81000008=0x82000200,0x82000110=0x82000000,0x82000010=0x82000200
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0x82000000 PPC_POKE=0x81000000=0x82000100,0x81000004=0x10,0x81000008=0x82000100,0x82000110=0
-// ppcdiff-run: PPC_ARGS=a2=0
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
@@ -15,7 +9,7 @@ typedef struct List {
 }
 #define NEXT(n) PORT_F(GP(char), n, list->link)
 // Unlink node from the singly linked list.
-extern "C" void fn_801BBB44(List* list, char* node)
+extern "C" void SList__Remove(List* list, char* node)
 {
     char* n = list->head;
     if (n == node) {

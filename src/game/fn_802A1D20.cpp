@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "math/vec.h"
 struct Trail {
     GP(Trail) prev;
@@ -21,8 +20,8 @@ struct Cam { char pad[0x2c4]; Vec3f pos; };
 struct List { GP(Trail) head; };
 extern "C" {
 extern GP(List) lbl_803D70A0[];
-Cam* fn_8029AC10(int);
-Cam* fn_8029AC60(Cam*, int);
+Cam* SceneMgr__FindSceneByType(int);
+Cam* SceneMgr__FindSceneInListByType(Cam*, int);
 void fn_802A2784(Trail*);
 int fn_802A1F68(Trail*, float);
 int fn_802A2520(Trail*, float);
@@ -35,7 +34,7 @@ extern "C" int fn_802A1D20(Trail* o, float dt)
         if (!(o->delay >= 0.0f)) return 0;
     }
     float best = 3.39e38f;
-    for (Cam* p = fn_8029AC10(0); p; p = fn_8029AC60(p, 0)) {
+    for (Cam* p = SceneMgr__FindSceneByType(0); p; p = SceneMgr__FindSceneInListByType(p, 0)) {
         Vec3f d = p->pos - *o->base;
         float s = (d * d).Ref().Sum();
         if (!(s >= best)) best = s;

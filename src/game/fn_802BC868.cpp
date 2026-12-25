@@ -27,7 +27,7 @@ struct TevState {
     S32 dlSize;                          // +0xb14
 };
 // TEV state defaults: one stage, all 16 stage records reset.
-extern "C" void fn_802BC868(TevState* t)
+extern "C" void TevMaterial__InitDefaults(TevState* t)
 {
     t->nTex = 0;
     t->nStages = 1;

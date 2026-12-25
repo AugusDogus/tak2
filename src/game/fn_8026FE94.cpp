@@ -2,7 +2,7 @@
 struct V { F32 x, y, z; };
 struct Box { V lo, hi; };
 struct P { F32 x, y, z, r; };
-extern "C" int fn_8026FE94(Box* b, P* p) {
+extern "C" int AABB__OverlapsSphereBounds(Box* b, P* p) {
     V mn;
     V mx;
     V* h = &b->hi;

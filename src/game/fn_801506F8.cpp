@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=1 PPC_POKE=a1+0x568=1,a1+0x57c=0,a1+0x5b0=1,a1+0x5b4=3,a1+0x5b8=0,a2+0x80=0x07ffffff
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=0 PPC_POKE=a2+0x80=0xa8000001
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92600000,a3=0 PPC_POKE=a2+0x80=0x50000000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"

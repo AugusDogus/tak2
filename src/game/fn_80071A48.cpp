@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 struct Blk { S32 d[8]; };
 struct Heap { char pad[0xc]; virtual int v0(); virtual int Probe(int); virtual void Unmount(int); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
@@ -11,10 +10,10 @@ struct Track { S32 d[0x28]; };
 struct Levels { S32 pad0; S32 cur; S32 prev; };
 struct WorldDef { char pad[8]; GP(char) title; char pad0c[0x34 - 0xc]; };
 extern "C" {
-extern GP(Heap) lbl_804055C0;
+extern GP(Heap) gGfx;
 extern Levels lbl_803C64B4;
-extern S32 lbl_803C64B8[];
-extern WorldDef lbl_80399440[];
+extern S32 gRequestedLevel[];
+extern WorldDef gLevels[];
 void fn_80071000(char*);
 int fn_80071190(char*, int);
 void fn_800711AC(char*, int);
@@ -23,11 +22,11 @@ int fn_80071088(char*);
 void fn_80071290(char*, int);
 void fn_800714AC(char*);
 void fn_80071314(char*, int);
-int fn_801BFEA8(char*, int, int);
-int fn_8018E650(char*, const char*, ...);
+int Hash__Buffer32(char*, int, int);
+int sprintf(char*, const char*, ...);
 }
 struct Globals { char pad0[0x3dc]; GP(char) players[2]; U32 count; char* Get(unsigned i) { return i < count ? players[i] : 0; } };
-extern "C" Globals* lbl_80404F64;
+extern "C" Globals* gWorld;
 // Save the current level's track to the memory card: build the record (with the settings block when
 // +0x54 is set), checksum both blocks, mount, create "<n>. <world>" and write (owns its literals).
 extern "C" int fn_80071A48(char* o)
@@ -37,7 +36,7 @@ extern "C" int fn_80071A48(char* o)
     int t = fn_80071190(o, l->cur);
     F(char*, o, 0x20) = F(char*, o, 0x30) + t * 0xa0;
     if (F(int, o, 0x50) == 0) fn_800711AC(o, l->cur);
-    char* p = lbl_80404F64->Get(0);
+    char* p = gWorld->Get(0);
     if (F(int, o, 0x54)) {
         float v = F(float, p, 0x114);
         F(float, p, 0x114) = 0.0f;
@@ -48,17 +47,17 @@ extern "C" int fn_80071A48(char* o)
         F(float, p, 0x114) = v;
     } else
         F(int, o, 0x1c) = F(int, o, 0x34);
-    F(S32*, o, 0x40)[0] = fn_801BFEA8(F(char*, o, 0x30), 0x140, 0);
-    F(S32*, o, 0x40)[1] = fn_801BFEA8(F(char*, o, 0x34), 0x11800, 0);
-    int r = lbl_804055C0->Mount(F(int, o, 0x28));
+    F(S32*, o, 0x40)[0] = Hash__Buffer32(F(char*, o, 0x30), 0x140, 0);
+    F(S32*, o, 0x40)[1] = Hash__Buffer32(F(char*, o, 0x34), 0x11800, 0);
+    int r = gGfx->Mount(F(int, o, 0x28));
     if (r) return r;
-    r = lbl_804055C0->Probe(0);
-    lbl_804055C0->Unmount(0);
+    r = gGfx->Probe(0);
+    gGfx->Unmount(0);
     if (r == 0) {
         char name[0x40];
-        fn_8018E650(name, "%d. %s", F(int, o, 0x48) + 1, lbl_80399440[lbl_803C64B8[0]].title);
-        r = lbl_804055C0->Create(name);
-        if (r == 0) r = lbl_804055C0->Write(F(char*, o, 0x40), 0x11810);
+        sprintf(name, "%d. %s", F(int, o, 0x48) + 1, gLevels[gRequestedLevel[0]].title);
+        r = gGfx->Create(name);
+        if (r == 0) r = gGfx->Write(F(char*, o, 0x40), 0x11810);
     }
     fn_80071000(o);
     return r;

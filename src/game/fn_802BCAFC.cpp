@@ -44,28 +44,28 @@ struct Render {
 };
 extern "C" {
 extern const F32 lbl_803849A4[];
-extern GP(Render) lbl_804058E4;
-extern GP(DLWriter) lbl_80406308;
-void fn_8019DD28(char*);                 // init mutex
+extern GP(Render) gGfxContext;
+extern GP(DLWriter) __GDCurrentDL;
+void OSInitMutex(char*);                 // init mutex
 void fn_801BBAA8(int);                   // set allocation alignment
 TevState* fn_802BBDE4(void*);            // TEV state ctor
-void fn_802BC950(TevState*);             // compile TEV state
-void fn_80324848(DLWriter*, void*, int); // begin display list
-void fn_803249B4(void (*)(void));        // set overflow callback
+void TevMaterial__BuildDisplayList(TevState*);             // compile TEV state
+void GDInitGDLObj(DLWriter*, void*, int); // begin display list
+void GDSetOverflowCallback(void (*)(void));        // set overflow callback
 void fn_802BC948(void);
-void fn_803275DC(int, int, int, int, int, int, int, int, int);
-void fn_80325A0C(int);
-void fn_8032488C(void);                  // end of state
-void fn_80324860(void);                  // end display list
+void GDSetCurrentMtx(int, int, int, int, int, int, int, int, int);
+void GDSetCullMode(int);
+void GDPadCurr32(void);                  // end of state
+void GDFlushCurrToMem(void);                  // end display list
 }
-static inline int DLSize() { return lbl_80406308->cur - lbl_80406308->start; }
+static inline int DLSize() { return __GDCurrentDL->cur - __GDCurrentDL->start; }
 // Renderer state ctor: two TEV setups compiled to display lists, then four small display lists
 // (pointer/length pairs at +0x3c..+0x58).
-extern "C" Render* fn_802BCAFC(Render* r)
+extern "C" Render* CGfxContext_ctor(Render* r)
 {
     r->w4 = 0; r->w0 = 0; r->w8 = 1; r->wc = 0;
-    lbl_804058E4 = r;
-    fn_8019DD28(r->mutex);
+    gGfxContext = r;
+    OSInitMutex(r->mutex);
     r->w10 = 0; r->w34 = 0; r->w38 = 0; r->w20 = 0; r->w24 = 0;
     r->b2c = 0; r->b2d = 0; r->b2e = 0; r->b2f = 0;
     r->f1c = lbl_803849A4[0];
@@ -81,7 +81,7 @@ extern "C" Render* fn_802BCAFC(Render* r)
     s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = 0;
     s->aa = 7; s->ab = 7; s->ac = 7; s->ad = 4;
     s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = 0;
-    fn_802BC950(r->tev0);
+    TevMaterial__BuildDisplayList(r->tev0);
 
     fn_801BBAA8(0x20);
     r->tev1 = fn_802BBDE4(operator new(0xb18));
@@ -91,44 +91,44 @@ extern "C" Render* fn_802BCAFC(Render* r)
     s->cop = 0; s->cbias = 0; s->cscale = 0; s->cclamp = 1; s->creg = 0;
     s->aa = 7; s->ab = 7; s->ac = 7; s->ad = 3;
     s->aop = 0; s->abias = 0; s->ascale = 0; s->aclamp = 1; s->areg = 0;
-    fn_802BC950(r->tev1);
+    TevMaterial__BuildDisplayList(r->tev1);
 
     r->dl = new char[0xa0];
     DLWriter w;
-    fn_80324848(&w, r->dl, 0x400);
-    lbl_80406308 = &w;
-    fn_803249B4(fn_802BC948);
+    GDInitGDLObj(&w, r->dl, 0x400);
+    __GDCurrentDL = &w;
+    GDSetOverflowCallback(fn_802BC948);
     int prev = DLSize();
-    fn_803275DC(0, 0x1e, 0x3c, 0x3c, 0x3c, 0x3c, 0x3c, 0x3c, 0x3c);
-    fn_8032488C();
+    GDSetCurrentMtx(0, 0x1e, 0x3c, 0x3c, 0x3c, 0x3c, 0x3c, 0x3c, 0x3c);
+    GDPadCurr32();
     r->len0 = DLSize() - prev;
     {
-        char* c = lbl_80406308->cur;
-        prev = (int)lbl_80406308->start;   // the original keeps start in prev's register
+        char* c = __GDCurrentDL->cur;
+        prev = (int)__GDCurrentDL->start;   // the original keeps start in prev's register
         r->dl1 = c;
         prev = (int)c - prev;
     }
-    fn_80325A0C(1);
-    fn_8032488C();
+    GDSetCullMode(1);
+    GDPadCurr32();
     r->len1 = DLSize() - prev;
     {
-        char* c = lbl_80406308->cur;
-        prev = (int)lbl_80406308->start;   // the original keeps start in prev's register
+        char* c = __GDCurrentDL->cur;
+        prev = (int)__GDCurrentDL->start;   // the original keeps start in prev's register
         r->dl2 = c;
         prev = (int)c - prev;
     }
-    fn_80325A0C(2);
-    fn_8032488C();
+    GDSetCullMode(2);
+    GDPadCurr32();
     r->len2 = DLSize() - prev;
     {
-        char* c = lbl_80406308->cur;
-        prev = (int)lbl_80406308->start;   // the original keeps start in prev's register
+        char* c = __GDCurrentDL->cur;
+        prev = (int)__GDCurrentDL->start;   // the original keeps start in prev's register
         r->dl3 = c;
         prev = (int)c - prev;
     }
-    fn_80325A0C(0);
-    fn_8032488C();
+    GDSetCullMode(0);
+    GDPadCurr32();
     r->len3 = DLSize() - prev;
-    fn_80324860();
+    GDFlushCurrToMem();
     return r;
 }

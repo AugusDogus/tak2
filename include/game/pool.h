@@ -2,7 +2,7 @@
 #define GAME_POOL_H
 #include "port/types.h"
 
-// Pool-allocated polymorphic nodes (reconstructed from fn_800034B4, fn_80003EC8, fn_80004020).
+// Pool-allocated polymorphic nodes (reconstructed from fn_800034B4, fn_80003EC8, CQuery__dtor).
 // A pool keeps blocks at `base`, a stack-like free pointer `top`, and the last allocated block
 // offset `last`; every node records its own offsets so it can be returned. Offsets are kept as
 // in the original; field names are guesses.

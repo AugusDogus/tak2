@@ -4,16 +4,16 @@ struct Obj { char pad[0xc]; GP(char) list; GP(char) d10; };
 struct H { char pad[0x34]; VS1(a) virtual int S1(); virtual int S2(int); virtual int S3(int, int); virtual int S4(Obj*, char*); };
 extern "C" {
 extern const char lbl_80380A40[];
-int fn_8023E828(H*, char*);
-int fn_80190E70(char*);
-int fn_8018E650(char*, const char*, ...);
-int fn_802AF10C(char*, S32*, char*);
+int BoneChain__SetName(H*, char*);
+int strlen(char*);
+int sprintf(char*, const char*, ...);
+int Skeleton__FindBoneByName(char*, S32*, char*);
 }
-extern "C" int fn_8024FEF0(H* h, Obj* a, char* name, char* d)
+extern "C" int BoneChain__BindNumberedBones(H* h, Obj* a, char* name, char* d)
 {
-    if (fn_8023E828(h, name)) {
+    if (BoneChain__SetName(h, name)) {
         int n = 1;
-        int k = 16 - fn_80190E70(name);
+        int k = 16 - strlen(name);
         if (k > 0) {
             do {
                 n *= 10;
@@ -28,16 +28,16 @@ extern "C" int fn_8024FEF0(H* h, Obj* a, char* name, char* d)
         char buf[0x18];
         int out;
         while (p < n) {
-            fn_8018E650(buf, lbl_80380A40, name, p);
-            if (fn_802AF10C(list, &out, buf) == 0)
+            sprintf(buf, lbl_80380A40, name, p);
+            if (Skeleton__FindBoneByName(list, &out, buf) == 0)
                 break;
             p++;
         }
         if (h->S2(p)) {
             int i = 1;
             for (; i < p; i++) {
-                fn_8018E650(buf, lbl_80380A40, name, i);
-                fn_802AF10C(list, &out, buf);
+                sprintf(buf, lbl_80380A40, name, i);
+                Skeleton__FindBoneByName(list, &out, buf);
                 if (!h->S3(i, out))
                     return h->S1();
             }

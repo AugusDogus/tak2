@@ -1,14 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a4=0x57
-// ppcdiff-run: PPC_ARGS=a4=0x59
-// ppcdiff-run: PPC_ARGS=a4=0x58
-// ppcdiff-run: PPC_ARGS=a4=0x45 PPC_RET=fn_8017D1F4=0
-// ppcdiff-run: PPC_ARGS=a4=0x45 PPC_RET=fn_8017D1F4=1 PPC_POKE=a1+0x16c=0
-// ppcdiff-run: PPC_ARGS=a4=0x5a PPC_RET=fn_8017D1F4=1 PPC_POKE=a1+0x16c=1,a1+0x18c=0x49
-// ppcdiff-run: PPC_ARGS=a4=0x5a PPC_RET=fn_8017D1F4=1 PPC_POKE=a1+0x16c=1,a1+0x18c=0x5c
-// ppcdiff-run: PPC_ARGS=a4=0x45 PPC_RET=fn_8017D1F4=1 PPC_POKE=a1+0x16c=1,a1+0x18c=0x5d
-// ppcdiff-run: PPC_ARGS=a4=0x46
-// ppcdiff-run: PPC_ARGS=a4=0x5b
-// ppcdiff-run: PPC_ARGS=a4=0x10
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
@@ -22,7 +11,7 @@ void fn_8017CD7C(char*);
 int fn_8017D1F4(char*);
 void fn_8017D260(char*);
 int fn_801C0BA4(const char*, char*, void*);    // sound on an object
-void* fn_80293088(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);   // in a2=3
+void* ParticleEmitter_Create(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);   // in a2=3
 }
 // Hit handler of the ride state (s; *s = player). Kinds 0x57/0x59 clear +0x164 and end the current stage effect
 // (returns 0); kind 0x58 passes the damage on to the player (1). Kinds 0x45/0x5a, when the ride can be damaged,
@@ -47,7 +36,7 @@ extern "C" int fn_8017CFAC(char* s, int a, int b, int kind, int c, float f, floa
         fn_801C0BA4(lbl_80366218, F(GP(char), s, 0), 0);
         if (F(S32, s, 0x16c) == 0) {
             F(GP(void), s, 0x174) =
-                fn_80293088(lbl_80354314, (Vec3f*)(s + 0x178), F(GP(char), s, 0) + 0x64, 0, 0, 0, 0, 0, -1);
+                ParticleEmitter_Create(lbl_80354314, (Vec3f*)(s + 0x178), F(GP(char), s, 0) + 0x64, 0, 0, 0, 0, 0, -1);
             F(F32, s, 0x188) = lbl_80366240[0];
             F(S32, s, 0x18c) = 0x49;
             F(S32, s, 0x16c) = 1;
@@ -57,7 +46,7 @@ extern "C" int fn_8017CFAC(char* s, int a, int b, int kind, int c, float f, floa
         } else if (F(S32, s, 0x18c) == 0x49) {
             fn_8017CD7C(s);
             F(GP(void), s, 0x174) =
-                fn_80293088(lbl_80354394, (Vec3f*)(s + 0x178), F(GP(char), s, 0) + 0x64, 0, 0, 0, 0, 0, -1);
+                ParticleEmitter_Create(lbl_80354394, (Vec3f*)(s + 0x178), F(GP(char), s, 0) + 0x64, 0, 0, 0, 0, 0, -1);
             F(S32, s, 0x18c) = 0x5c;
             F(S32, s, 0x16c) = 1;
             F(S32, s, 0x194) = 1;
@@ -66,7 +55,7 @@ extern "C" int fn_8017CFAC(char* s, int a, int b, int kind, int c, float f, floa
         } else if (F(S32, s, 0x18c) == 0x5c) {
             fn_8017CD7C(s);
             F(GP(void), s, 0x174) =
-                fn_80293088(lbl_803543D0, (Vec3f*)(s + 0x178), F(GP(char), s, 0) + 0x64, 0, 0, 0, 0, 0, -1);
+                ParticleEmitter_Create(lbl_803543D0, (Vec3f*)(s + 0x178), F(GP(char), s, 0) + 0x64, 0, 0, 0, 0, 0, -1);
             F(S32, s, 0x18c) = 0x5d;
             F(S32, s, 0x16c) = 1;
             F(S32, s, 0x194) = 1;

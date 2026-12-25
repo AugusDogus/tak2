@@ -31,8 +31,8 @@ struct Scr {
     virtual void Close(int);   // +0x3d8
 };
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
+extern GP(char) gWorld;
+extern GP(char) gGame;
 extern S32 lbl_80404E08;
 extern F32 lbl_803D5278[];          // frame time
 extern const F32 lbl_8035060C[];
@@ -41,10 +41,10 @@ int fn_80054E80(void*, const char*, const char*, int);
 void fn_8004FADC(char*, int, int, int, int);
 void fn_8004FD88(char*, int, int, int, int, int);
 }
-static inline int Level() { return F(int, F(char*, lbl_80404F64, 0x3a0), 4); }
+static inline int Level() { return F(int, F(char*, gWorld, 0x3a0), 4); }
 static inline void Award(char* pl) {
     int a = F(int, pl, 0x60fc);
-    int f = fn_80054E80(lbl_80404EDC + 0x15c, lbl_80350600, lbl_8034BB90, Level());
+    int f = fn_80054E80(gGame + 0x15c, lbl_80350600, lbl_8034BB90, Level());
     fn_8004FADC(pl, a, 0x14, f, 1);
 }
 
@@ -52,7 +52,7 @@ static inline void Award(char* pl) {
 // once and put the player into the matching end-of-level pose.
 extern "C" void fn_8005A264(Scr* s)
 {
-    char* g = lbl_80404F64;
+    char* g = gWorld;
     char* pl = ((Globals*)g)->Get(0);
     float t = F(float, s, 0x27064) - lbl_803D5278[0];
     F(float, s, 0x27064) = t;

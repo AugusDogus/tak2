@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-float fn_802670C4(void *arg0, float farg0) {
+float FadeOutCurve__Evaluate(void *arg0, float farg0) {
     float lo = 0.0f;
     float v = farg0 / PORT_F(F32, arg0, 0x10);
     float hi = 1.0f;

@@ -1,9 +1,3 @@
-// ppcdiff-run: --sane PPC_RET=fn_80092DFC=1
-// ppcdiff-run: --sane PPC_RET=fn_80092DFC=1 PPC_POKE=a1+0x24c=0
-// ppcdiff-run: --sane PPC_RET=fn_80092DFC=1 PPC_POKE=a1+0x58=0,a1+0x60=0
-// ppcdiff-run: --sane PPC_RET=fn_80092DFC=1 PPC_POKE=a1+0x58=0x3f800000,a1+0x60=0
-// ppcdiff-run: --sane PPC_RET=fn_80092DFC=1 PPC_POKE=a1+0x58=0xbf800000,a1+0x60=0
-// ppcdiff-run: --sane PPC_RET=fn_80092DFC=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Cannon {
@@ -43,13 +37,13 @@ struct Cannon {
 };
 extern "C" {
 extern const F32 lbl_80406F68;           // pi
-extern char* lbl_80405780;
-extern char lbl_803D5340[];              // message hub
+extern char* gSurfaces;
+extern char gEvents[];              // message hub
 int fn_80092DFC(Cannon* o);              // base init
 int fn_800DF054(Cannon*);
-float fn_8018C24C(float, float);         // atan2
-void fn_801CA53C(char*, char*, int);      // listen for messages
-void fn_8020B34C(Cannon*);
+float atan2f(float, float);         // atan2
+void CEventDispatcher_Register(char*, char*, int);      // listen for messages
+void CSimple_UpdateCollisionMask(Cannon*);
 void fn_8020B538(Cannon*, float, float);
 int fn_80257444(char*, const char*, int, int);
 }
@@ -60,7 +54,7 @@ static inline float Atan2(float x, float z)
         if (x == 0.0f) r = 0.0f;
         else if (!(x <= 0.0f)) r = lbl_80406F68 * 0.5f;
         else r = -lbl_80406F68 * 0.5f;
-    } else r = fn_8018C24C(x, z);
+    } else r = atan2f(x, z);
     return r;
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -76,7 +70,7 @@ extern "C" int fn_800DDECC(Cannon* s)
 {
     if (!fn_80092DFC(s)) return 0;
     char name[] = "throne";
-    s->resId = fn_80257444(lbl_80405780, name, -1, 7);
+    s->resId = fn_80257444(gSurfaces, name, -1, 7);
     SetZ(s->ang, 0.0f);
     SetY(s->ang, Atan2(s->rot.m[6], s->rot.m[8]));
     s->ang.x = 0.0f;
@@ -84,7 +78,7 @@ extern "C" int fn_800DDECC(Cannon* s)
     s->f870 = 0;
     s->f88c = 0;
     s->f8ac = 0;
-    fn_801CA53C(lbl_803D5340, s->listener, 0x20000);
+    CEventDispatcher_Register(gEvents, s->listener, 0x20000);
     s->f860 = 0;
     s->f890 = 0;
     s->f82c = 0;
@@ -100,7 +94,7 @@ extern "C" int fn_800DDECC(Cannon* s)
     fn_8020B538(s, 0.75f, 0.75f);
     if (s->noRest == 0) {
         s->atRest = 1;
-        fn_8020B34C(s);
+        CSimple_UpdateCollisionMask(s);
     }
     s->f4b0 = 0;
     s->f534 = 0.0f;

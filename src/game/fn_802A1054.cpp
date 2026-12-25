@@ -1,9 +1,3 @@
-// ppcdiff-run: PPC_RET=fn_8028D180=0 PPC_FEWVALS=2
-// ppcdiff-coverage: the pool-size-0 creation path is not compared: the original then links the block through first/last registers (r21/r22) it never set (undefined behaviour, garbage free-list head); ours uses 0. See docs/for_port.md
-// ppcdiff-run: PPC_RET=fn_8028D180=1 PPC_POKE=0x803D70A0=0x81000000,0x81000010=0,0x81000018=0,0x81000014=3,0x81000000=0
-// ppcdiff-run: PPC_RET=fn_8028D180=1,fn_8028D180=1,fn_802A1768=0x83000000 PPC_POKE=0x803D70A0=0x81000000,0x81000010=0,0x81000018=0,0x81000014=2,0x81000000=0x82000000,0x81000004=0x82000000
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>

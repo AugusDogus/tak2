@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { int fn_802BEF4C(void); void fn_802BF038(int a, int b); void fn_802BF5E4(int a, int b, void* c, int d); void* memset(void*, int, unsigned int); extern const S32 lbl_803A9380[]; }
+extern "C" { int fn_802BEF4C(void); void fn_802BF038(int a, int b); void fn_802BF5E4(int a, int b, void* c, int d); void* memset(void*, int, unsigned int); extern const S32 gScreenWidth[]; }
 struct B { S32 k; char pad[0xc]; S16 s10, s12; char pad2[0x34]; };
 struct G { char pad[6]; U16 h6; char pad2[8]; U32 w10; };
 extern "C" G lbl_803DAE68;
@@ -15,8 +15,8 @@ extern "C" short fn_802B7A88(int u, unsigned b) {
     (&lbl_803DAE68)->w10 = b;
     B x;
     memset(&x, 0, 0x48);
-    int v0 = lbl_803A9380[0];
-    int v1 = lbl_803A9380[1];
+    int v0 = gScreenWidth[0];
+    int v1 = gScreenWidth[1];
     x.s10 = v0;
     x.s12 = v1;
     x.k = (&lbl_803DAE68)->w10;

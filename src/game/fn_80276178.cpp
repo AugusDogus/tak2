@@ -1,15 +1,10 @@
-// ppcdiff-run: PPC_POKE=a1+0=0,0x803d5fb8=0,0x803d5fbc=0,0x803d5fc0=0,0x803d5fc4=0,0x803d5fc8=0,0x803d5fcc=0,0x803d5fd0=0,0x803d5fd4=0,0x803d5fd8=0,0x803d5fdc=0,0x803d5fe0=0,0x803d5fe4=0,0x803d5fe8=0,0x803d5fec=0,0x803d5ff0=0,0x803d5ff4=0,0x803d5fe8=0x0,a1+0x40=0,a1+0x44=0,a1+0x48=0
-// ppcdiff-run: PPC_POKE=a1+0=0,0x803d5fb8=0,0x803d5fbc=0,0x803d5fc0=0,0x803d5fc4=0,0x803d5fc8=0,0x803d5fcc=0,0x803d5fd0=0,0x803d5fd4=0,0x803d5fd8=0,0x803d5fdc=0,0x803d5fe0=0,0x803d5fe4=0,0x803d5fe8=0,0x803d5fec=0,0x803d5ff0=0,0x803d5ff4=0,0x803d5fe8=0x3f800000,a1+0x40=0,a1+0x44=0,a1+0x48=0
-// ppcdiff-run: PPC_POKE=a1+0=0,0x803d5fb8=0,0x803d5fbc=0,0x803d5fc0=0,0x803d5fc4=0,0x803d5fc8=0,0x803d5fcc=0,0x803d5fd0=0,0x803d5fd4=0,0x803d5fd8=0,0x803d5fdc=0,0x803d5fe0=0,0x803d5fe4=0,0x803d5fe8=0,0x803d5fec=0,0x803d5ff0=0,0x803d5ff4=0,0x803d5fe8=0xbf800000,a1+0x40=0,a1+0x44=0,a1+0x48=0
-// ppcdiff-run: PPC_POKE=a1+0=0x10,a1+0x40=0x3f800000,a1+0x44=0x40000000,a1+0x48=0x40400000
-// ppcdiff-run: PPC_POKE=a1+0=0x10,a1+0x40=0x3f800000,a1+0x44=0x40000000,a1+0x48=0x40400000,0x803d6028=0x3f800000,0x803d602c=0x40000000,0x803d6030=0x40400000
 #include "math/vec.h"
 struct M4;
 extern "C" {
-float fn_8018D424(float);          // sinf
-float fn_8018D25C(float);          // cosf
-float fn_8018C24C(float, float);   // atan2f
-M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+float sinf(float);          // sinf
+float cosf(float);          // cosf
+float atan2f(float, float);   // atan2f
+M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 }
 struct M4 {
     F32 m[4][4];
@@ -79,11 +74,11 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -140,7 +135,7 @@ inline float Atan2(float y, float x)
         if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 // Builds the matrix of an instance that turns to the camera: fully (flag 0x10) or about y only.
 extern "C" void fn_80276178(Inst* o)

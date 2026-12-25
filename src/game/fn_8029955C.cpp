@@ -1,7 +1,7 @@
 typedef void (*Hook)(void);
-extern "C" Hook lbl_803D6C48[];
+extern "C" Hook gLoadIdleCallback[];
 // Call the per-chunk hook when set.
-extern "C" void fn_8029955C(void)
+extern "C" void LoadIdleCallback(void)
 {
-    if (lbl_803D6C48[0]) lbl_803D6C48[0]();
+    if (gLoadIdleCallback[0]) gLoadIdleCallback[0]();
 }

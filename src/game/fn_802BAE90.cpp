@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
@@ -6,7 +5,7 @@ extern "C" {
 extern S32 lbl_803DAA34[];
 extern S32 lbl_8040584C;
 
-void fn_802BAE90(int arg0) {
+void HwLight__RemoveFromActive(int arg0) {
     S32 *var_r7;
     S32 *var_r9;
     int temp_r0;

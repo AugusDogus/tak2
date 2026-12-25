@@ -3,7 +3,7 @@ struct Entry { char name[0x18]; char key[0x20]; S32 value; S32 flag; };
 struct Store { S32 a, b; S32 count; Entry e[0x140]; };
 extern "C" {
 extern char lbl_8034BB90[];             // ""
-int fn_80190EDC(const char*, const char*, int);   // strncmp
+int strncasecmp(const char*, const char*, int);   // strncmp
 Entry* fn_80055060(Store*, const char*, const char*, int, int, int);   // find
 Entry* fn_80055084(Store*, const char*, const char*, int, int, int, Entry*);
 }
@@ -18,8 +18,8 @@ extern "C" Entry* fn_80055084(Store* s, const char* name, const char* key, int v
         Entry* e = &s->e[i];
         if ((mask & 4) && e->value != value) continue;
         if ((mask & 8) && e->flag != flag) continue;
-        if ((mask & 2) && fn_80190EDC(e->key, key, 0x20)) continue;
-        if ((mask & 1) && fn_80190EDC(e->name, name, 0x18)) continue;
+        if ((mask & 2) && strncasecmp(e->key, key, 0x20)) continue;
+        if ((mask & 1) && strncasecmp(e->name, name, 0x18)) continue;
         return e;
     }
     return 0;

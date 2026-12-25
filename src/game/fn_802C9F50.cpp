@@ -1,6 +1,6 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" int fn_802C9F50(void *arg0) {
+extern "C" int BaseMenu__ConsumeActivation(void *arg0) {
     int n = PORT_F(S32, arg0, 20);
     if (n <= 0) {
         return 0;

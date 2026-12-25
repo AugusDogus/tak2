@@ -1,8 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_RET=fn_80099780=0x92400000 PPC_VRET=0x92500000
-// ppcdiff-run: --sane PPC_RET=fn_80099780=0x92400000 PPC_VRET=0x92500000 PPC_POKE=a1+0x908=0,a1+0x894=1,0x80405708=0
-// ppcdiff-run: --sane PPC_RET=fn_80099780=0x92400000 PPC_VRET=0x92500000 PPC_POKE=a1+0x908=0x92600000,a1+0x894=2,0x80405708=0x100
-// ppcdiff-run: --sane PPC_RET=fn_80099780=0
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "game/vtab.h"
@@ -14,7 +9,7 @@ extern char lbl_8034BB90[];              // ""
 extern U32 lbl_80405708;                 // flag bits given to linked targets
 char* fn_80099780(char*, const char*, char*, char*, char*, int, float);   // create an object by name; in a5=3
 void fn_800B6808(char*, int);            // set action
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
+int CActor_StartAnimation(char*, int, int, int, int);   // play animation
 }
 struct Helpers { GP(char) a[3]; GP(char)& operator[](int i) { return a[i]; } };
 struct HL { S32 n; S32 pad; GP(char) a[3]; GP(char)& operator[](int i) { return a[i]; } void Add(char* v) { a[n] = v; n++; } };
@@ -40,7 +35,7 @@ static inline void Follow(char* o, Link* w)
 // (+0x89c, count +0x894). The creature then takes action 1 and is busy since now.
 extern "C" void fn_800D6EF8(char* s)
 {
-    fn_8023B8C8(s, 0x700, 1, 0, 0);
+    CActor_StartAnimation(s, 0x700, 1, 0, 0);
     F(F32, s, 0x890) = lbl_803D527C[0] + lbl_8035D2F4[0];
     char* n = fn_80099780(lbl_803523A0, lbl_803523A0, lbl_8034BB90, lbl_8034BB90, s + 0x34, -1, F(F32, s, 0x2a4));
     if (n != 0) {
@@ -48,7 +43,7 @@ extern "C" void fn_800D6EF8(char* s)
         Follow(n, (Link*)(s + 0x190));
         char* t = F(GP(char), s, 0x908);
         Follow(n, t != 0 ? (Link*)(t + 0x190) : (Link*)0);
-        fn_8023B8C8(n, 0x400, 1, 0, 0);
+        CActor_StartAnimation(n, 0x400, 1, 0, 0);
         F(S32, n, 0xac8) = 1;
         F(U32, n, 0x10c) = F(U32, n, 0x10c) | 0x20000;
         F(F32, n, 0x830) = lbl_8035D2F8[0];

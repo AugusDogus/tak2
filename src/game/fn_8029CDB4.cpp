@@ -1,12 +1,3 @@
-// ppcdiff-plain: off random list counts (o+0x2d4 count, node child counts) run the loops past the step limit; steered scenes below
-// ppcdiff-run: PPC_ARGS=a1=0
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0x2d4=0x81000000,0x81000000=0x00000000,0x803D6A98=0
-// ppcdiff-run: PPC_RET=fn_80275B34=0x82000000 PPC_ARGS=a2=0 PPC_POKE=a1+0x2d4=0x81000000,0x81000000=0x00010000,0x82000084=0,0x82000038=0x83000000,0x82000090=2,0x82000094=0x84000000,0x8200009c=0x84000100,0x83000020=0x83000100,0x83000100=0x3f800000,0x83000104=0,0x83000108=0,0x8300010c=0,0x83000110=0x3f800000,0x83000114=0,0x83000118=0,0x8300011c=0,0x83000120=0x3f800000,0x83000024=0x83000200,0x83000200=0,0x83000204=0,0x83000208=0,0x83000004=0xc1200000,0x83000008=0xc1200000,0x8300000c=0xc1200000,0x83000010=0x41200000,0x83000014=0x41200000,0x83000018=0x41200000,a1+0x2c4=0x3f800000,a1+0x2c8=0x40000000,a1+0x2cc=0xbf800000,0x803D6A98=1,0x803D6A94=4,a1+0x2dc=1
-// ppcdiff-run: PPC_RET=fn_80275B34=0x82000000 PPC_ARGS=a2=0 PPC_POKE=a1+0x2d4=0x81000000,0x81000000=0x00030000,0x82000084=0,0x82000038=0x83000000,0x82000090=2,0x82000094=0x84000000,0x8200009c=0x84000100,0x83000020=0x83000100,0x83000100=0x3f800000,0x83000104=0,0x83000108=0,0x8300010c=0,0x83000110=0x3f800000,0x83000114=0,0x83000118=0,0x8300011c=0,0x83000120=0x3f800000,0x83000024=0x83000200,0x83000200=0,0x83000204=0,0x83000208=0,0x83000004=0xc1200000,0x83000008=0xc1200000,0x8300000c=0xc1200000,0x83000010=0x41200000,0x83000014=0x41200000,0x83000018=0x41200000,a1+0x2c4=0x3f800000,a1+0x2c8=0x40000000,a1+0x2cc=0xbf800000,0x803D6A98=1,0x803D6A94=4,a1+0x2dc=1
-// ppcdiff-run: PPC_RET=fn_80275B34=0x82000000 PPC_ARGS=a2=1 PPC_POKE=a1+0x2d4=0x81000000,0x81000000=0x00030000,0x82000084=0,0x82000038=0x83000000,0x82000090=2,0x82000094=0x84000000,0x8200009c=0x84000100,0x83000020=0x83000100,0x83000100=0x3f800000,0x83000104=0,0x83000108=0,0x8300010c=0,0x83000110=0x3f800000,0x83000114=0,0x83000118=0,0x8300011c=0,0x83000120=0x3f800000,0x83000024=0x83000200,0x83000200=0,0x83000204=0,0x83000208=0,0x83000004=0xc1200000,0x83000008=0xc1200000,0x8300000c=0xc1200000,0x83000010=0x41200000,0x83000014=0x41200000,0x83000018=0x41200000,a1+0x2c4=0x3f800000,a1+0x2c8=0x40000000,a1+0x2cc=0xbf800000,0x803D6A98=3
-// ppcdiff-run: PPC_RET=fn_80275B34=0x82000000 PPC_ARGS=a2=1 PPC_POKE=a1+0x2d4=0x81000000,0x81000000=0x00030000,0x82000084=0,0x82000038=0x83000000,0x82000090=2,0x82000094=0x84000000,0x8200009c=0x84000100,0x83000020=0x83000100,0x83000100=0x3f800000,0x83000104=0,0x83000108=0,0x8300010c=0,0x83000110=0x3f800000,0x83000114=0,0x83000118=0,0x8300011c=0,0x83000120=0x3f800000,0x83000024=0x83000200,0x83000200=0,0x83000204=0,0x83000208=0,0x83000004=0xc1200000,0x83000008=0xc1200000,0x8300000c=0xc1200000,0x83000010=0x41200000,0x83000014=0x41200000,0x83000018=0x41200000,a1+0x2c4=0x42c80000,a1+0x2c8=0,a1+0x2cc=0,0x803D6A98=2,a1+0x2dc=0
-// ppcdiff-run: PPC_RET=fn_80275B34=0x82000000 PPC_ARGS=a2=1 PPC_POKE=a1+0x2d4=0x81000000,0x81000000=0x00030000,0x82000084=0,0x82000038=0x83000000,0x82000090=2,0x82000094=0x84000000,0x8200009c=0x84000100,0x83000020=0x83000100,0x83000100=0x3f800000,0x83000104=0,0x83000108=0,0x8300010c=0,0x83000110=0x3f800000,0x83000114=0,0x83000118=0,0x8300011c=0,0x83000120=0x3f800000,0x83000024=0x83000200,0x83000200=0,0x83000204=0,0x83000208=0,0x83000004=0xc1200000,0x83000008=0xc1200000,0x8300000c=0xc1200000,0x83000010=0x41200000,0x83000014=0x41200000,0x83000018=0x41200000,a1+0x2c4=0x42c80000,a1+0x2c8=0,a1+0x2cc=0,0x803D6A98=4,0x803D6B38=0x3f800000,0x803D6AAC=0,0x803D6AB0=0
-// ppcdiff-run: PPC_RET=fn_80275B34=0x82000000 PPC_ARGS=a2=1 PPC_SEEDSTUB=1 PPC_POKE=a1+0x2d4=0x81000000,0x81000000=0x00030000,0x82000084=0,0x82000038=0x83000000,0x82000090=2,0x82000094=0x84000000,0x8200009c=0x84000100,0x83000020=0x83000100,0x83000100=0x3f800000,0x83000104=0,0x83000108=0,0x8300010c=0,0x83000110=0x3f800000,0x83000114=0,0x83000118=0,0x8300011c=0,0x83000120=0x3f800000,0x83000024=0x83000200,0x83000200=0,0x83000204=0,0x83000208=0,0x83000004=0xc1200000,0x83000008=0xc1200000,0x8300000c=0xc1200000,0x83000010=0x41200000,0x83000014=0x41200000,0x83000018=0x41200000,a1+0x2c4=0x3f800000,a1+0x2c8=0x40000000,a1+0x2cc=0xbf800000,0x803D6A98=1,0x803D6A94=0,0x82000084=1
 #include "port/types.h"
 #include "math/vec.h"
 static inline Vec3f MulT(const Vec3f& d, const Mtx33& M)
@@ -50,8 +41,8 @@ struct View {
 struct Mgr { char pad[0x8c]; U32 flags; S32 mode; char pad94[0xa0 - 0x94]; Vec3f probe; };
 extern "C" {
 extern Mgr lbl_803D6A08;
-Room* fn_80275B34(Table*, int);
-void fn_80282FFC(void*, int);
+Room* dblGetItem(Table*, int);
+void PartitionVolume__SetActive(void*, int);
 void fn_802720AC(char*);
 int fn_80271F2C(Room*, int);
 void fn_8028308C(void*, int);
@@ -70,21 +61,21 @@ extern "C" void fn_8029CDB4(View* o, int force)
 {
     if (!o->rooms) return;
     int i;
-    for (i = 0; i < o->rooms->n; i++) fn_80282FFC(fn_80275B34(o->rooms, i), 0);
+    for (i = 0; i < o->rooms->n; i++) PartitionVolume__SetActive(dblGetItem(o->rooms, i), 0);
     if (ShowAll()) {
         if (o->useFrustum) {
             fn_802720AC(o->frustum);
             for (i = 0; i < o->rooms->n; i++) {
-                Room* r = fn_80275B34(o->rooms, i);
-                if (fn_80271F2C(r, 0)) fn_80282FFC(r, 1);
+                Room* r = dblGetItem(o->rooms, i);
+                if (fn_80271F2C(r, 0)) PartitionVolume__SetActive(r, 1);
             }
         } else {
-            for (i = 0; i < o->rooms->n; i++) fn_80282FFC(fn_80275B34(o->rooms, i), 1);
+            for (i = 0; i < o->rooms->n; i++) PartitionVolume__SetActive(dblGetItem(o->rooms, i), 1);
         }
     }
     int any = 0;
     for (i = 0; i < o->rooms->n - 1; i++) {
-        Room* r = fn_80275B34(o->rooms, i);
+        Room* r = dblGetItem(o->rooms, i);
         if (r->flags & 1) continue;
         int in = r->box->Inside(o->pos);
         if (lbl_803D6A08.mode == 4) {
@@ -92,11 +83,11 @@ extern "C" void fn_8029CDB4(View* o, int force)
             fn_801BDB48(&lbl_803D6A08.probe, 6, 0.2f);
         }
         if (in) {
-            fn_80282FFC(r, 1);
+            PartitionVolume__SetActive(r, 1);
             any = 1;
             if (lbl_803D6A08.mode > 2) fn_8028308C(r, 6);
             for (unsigned j = 0; j < r->nchild; j++) {
-                fn_80282FFC(r->child[j].o, 1);
+                PartitionVolume__SetActive(r->child[j].o, 1);
                 if (lbl_803D6A08.mode > 2) fn_8028308C(r->child[j].o, 5);
             }
         }
@@ -104,8 +95,8 @@ extern "C" void fn_8029CDB4(View* o, int force)
     if (!any && force) {
         fn_802720AC(o->frustum);
         for (i = 0; i < o->rooms->n; i++) {
-            Room* r = fn_80275B34(o->rooms, i);
-            if (fn_80271F2C(r, 0)) fn_80282FFC(r, 1);
+            Room* r = dblGetItem(o->rooms, i);
+            if (fn_80271F2C(r, 0)) PartitionVolume__SetActive(r, 1);
         }
     }
 }

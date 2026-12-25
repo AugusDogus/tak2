@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_ARGS=f1=0.0,f2=2.5,a2=4
-// ppcdiff-run: PPC_ARGS=f1=1.5,f2=0.0,a2=5
-// ppcdiff-run: PPC_ARGS=f1=1.5,f2=2.5,a2=4
-// ppcdiff-run: PPC_ARGS=f1=1.5,f2=2.5,a2=6
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 

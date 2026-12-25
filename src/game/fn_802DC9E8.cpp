@@ -3,7 +3,7 @@
 struct N { char a[0x3b0]; GP(N) v3b0; GP(N) v3b4; };
 struct S { GP(N) head; GP(N) tail; S32 pad; S32 cnt; };
 struct L { S32 v0; S s; };
-extern "C" int fn_802DC9E8(L* l, N* n)
+extern "C" int Water__AddSurface(L* l, N* n)
 {
     if (!n) return 0;
     S* q = &l->s;

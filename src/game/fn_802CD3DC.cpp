@@ -13,9 +13,9 @@ struct OB {
     virtual void V(int);
 };
 struct O : OB { char pad2[0x6a54 - 0x14]; GP(void) p; };
-extern "C" N* fn_802CD5FC(O*, void*);
+extern "C" N* ItemSelector__FindItemById(O*, void*);
 extern "C" void fn_802CD3DC(O* o) {
-    N* n = fn_802CD5FC(o, o->p);
+    N* n = ItemSelector__FindItemById(o, o->p);
     if (n) {
         n = (N*)n->A();
         while (!n->f3a0) {

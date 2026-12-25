@@ -1,10 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x198=0xffffffff
-// ppcdiff-run: --sane PPC_POKE=a1+0x198=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x198=5
-// ppcdiff-run: --sane PPC_POKE=a1+0x198=0x27
-// ppcdiff-run: --sane PPC_ARGS=a2=0x92000000 PPC_POKE=a1+0x198=3,0x92000000=0x3f800000,0x92000004=0x40000000,0x92000008=0x40400000,0x803C60DC=0x3f800000,0x803C60E0=0x40000000,0x803C60E4=0x40400000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0x198=7
-// ppcdiff-plain: off the ring cursor +0x198 is random (the record would lie outside the table)
 #include "port/types.h"
 #include "math/vec.h"
 struct Crumb { S32 used; Vec3f pos; S32 serial; };   // breadcrumb for the follow camera

@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" float fn_8018BDD4(float);     // acosf
+extern "C" float acosf(float);     // acosf
 static inline Vec3f& Self(Vec3f& v) { return v; }
 static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
 {
@@ -35,7 +35,7 @@ extern "C" void fn_80173DE4(Ride* s, Vec3f dir, Vec3f up)
     Self(flat).y = 0.0f;
     NormFast(flat);
     axis.Set(1.0f, 0.0f, 0.0f);
-    s->player->yaw = fn_8018BDD4(Clamp(Dot(flat, axis), -1.0f, 1.0f));
+    s->player->yaw = acosf(Clamp(Dot(flat, axis), -1.0f, 1.0f));
     if (!(Self(flat).z < 0.0f)) s->player->yaw = -s->player->yaw;
     s->player->rot.SetRow(0, dir);
     side = Unit(Cross(dir, up));

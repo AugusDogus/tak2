@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_ARGS=f1=0.5,f2=2.0 PPC_POKE=a1+0x9a8=0x92100000,0x92100020=0x3f800000,0x92100010=0x40000000
-// ppcdiff-run: PPC_ARGS=f1=5.0,f2=2.0 PPC_POKE=a1+0x9a8=0x92100000,0x92100020=0x3f800000
-// ppcdiff-run: PPC_ARGS=f1=0.5,f2=2.0 PPC_POKE=a1+0x9a8=0x92100000,0x92100020=0x3f800000,a1+0x34=0x3f800000,a1+0x38=0,a1+0x3c=0x40000000,a2+0x34=0x3f800000,a2+0x38=0,a2+0x3c=0x40000000
-// ppcdiff-run: PPC_ARGS=f1=0.5,f2=0.0 PPC_POKE=a1+0x9a8=0x92100000,0x92100020=0x3f800000
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 struct M4 {

@@ -113,9 +113,9 @@ struct Scr {
     virtual void* Resources();   // vtable +0x368
 };
 extern "C" {
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 void fn_802D24E4(void*, void*, int, int, int, int);
-float fn_802D2388(void);                // screen width
+float GetScreenWidthF(void);                // screen width
 void fn_802D3130(void*, float, float);
 void fn_802D0754(void*, float, float);
 void fn_802D079C(void*, float, float, float, float);
@@ -125,7 +125,7 @@ void fn_802CE048(void*, float, float, float);
 void fn_802CE0A8(void*, int, int, int, int);
 void fn_802CDFF0(void*, const char*);   // dialog title
 void fn_802D0730(void*, const char*);   // dialog text
-void fn_802D32EC(void*, float, float, float, float);   // colour
+void CMenuItem_SetColor(void*, float, float, float, float);   // colour
 void fn_802D30A8(void*, float, float);
 void fn_802D31F4(void*, int);
 void fn_802CDA1C(void*, float, int);
@@ -134,23 +134,23 @@ void fn_802CDA1C(void*, float, int);
 // Show a memory card message box (+0x19c) with a title and text.
 extern "C" void fn_80044984(Scr* s, const char* title, const char* text) {
     char* p = (char*)s;
-    fn_802CDD90(p + 0x6548, 0.2f, 0);
+    BaseMenu_Transition(p + 0x6548, 0.2f, 0);
     char* box = p + 0x19c;
     fn_802D24E4(box, s->Resources(), 9, 0, 1, 1);
-    float w = fn_802D2388() * 0.5f;
-    fn_802D3130(box, w, fn_802D2388() * 0.45f);
+    float w = GetScreenWidthF() * 0.5f;
+    fn_802D3130(box, w, GetScreenWidthF() * 0.45f);
     fn_802D07C0(box, 1, 0xff, 2, 2);
     fn_802CE048(box, 56.0f, -4.0f, 0.5f);
     fn_802CE024(box, 0.82f, 0.48f, 0.14f, 1.0f);
     fn_802CE0A8(box, 1, 0xff, 2, 2);
     fn_802CDFF0(box, title);
-    fn_802D32EC(p + 0x30ac, 1.0f, 1.0f, 1.0f, 1.0f);
+    CMenuItem_SetColor(p + 0x30ac, 1.0f, 1.0f, 1.0f, 1.0f);
     fn_802D0730(box, text);
     fn_802D0754(box, 30.0f, -4.0f);
     fn_802D079C(box, 1.0f, 0.75f, 0.3f, 1.0f);
-    float w2 = fn_802D2388() * 0.5f;
-    fn_802D3130(box, w2, fn_802D2388() * 0.45f);
-    fn_802D32EC(box, 0.0f, 0.0f, 0.0f, 0.0f);
+    float w2 = GetScreenWidthF() * 0.5f;
+    fn_802D3130(box, w2, GetScreenWidthF() * 0.45f);
+    CMenuItem_SetColor(box, 0.0f, 0.0f, 0.0f, 0.0f);
     fn_802D30A8(p + 0x5e1c, 0.0f, 20.0f);
     fn_802D31F4(box, 0x6000);
     fn_802CDA1C(box, 0.75f, 0);

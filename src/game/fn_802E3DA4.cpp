@@ -2,7 +2,7 @@
 extern "C" int fn_802E3E90(void* o, int a, int p, int q, int r, int z);
 struct T { char pad[0x24]; S32 c24; char pad2[4]; S32 c2c; };
 struct O { char pad[0x94]; S32 c94; char pad2[0x14]; GP(T) pac; };
-extern "C" int fn_802E3DA4(O* o, int a, int x, int y, int z) {
+extern "C" int WaterMesh__IsPointInCell(O* o, int a, int x, int y, int z) {
     int v[4];
     int s = o->c94;
     int t0 = x + y * s;

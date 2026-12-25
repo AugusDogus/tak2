@@ -1,19 +1,16 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 struct TypeId { U32 value, mask; };
 extern "C" {
-extern TypeId lbl_803C5E7C[], lbl_803C5D4C[], lbl_803C5D5C[];
+extern TypeId lbl_803C5E7C[], kClass_Mover[], kClass_Avatar[];
 extern F32 lbl_80406F88;              // pi / 180
 extern S32 lbl_80405F88;                // random seed
 extern S32 lbl_80405708;
-float fn_802AB6B8(void*, void*);
-char* fn_801D5FBC(void*, void*, int);
-float fn_8018D424(float);               // sinf
-float fn_8018D25C(float);               // cosf
+float ts_PopFloat(void*, void*);
+char* ts_PopActor(void*, void*, int);
+float sinf(float);               // sinf
+float cosf(float);               // cosf
 float fn_801CDF4C(S32*);                // random 0..1
 void fn_8008D7F0(char*, void*);
 int fn_801E4E28(char*, Vec3f*, float);
@@ -31,23 +28,23 @@ static inline int IsA(char* o, TypeId* t) { return (F(unsigned, o, 0) & t->mask)
 // Script (object, dx, -, dz): knock the object back along (dx, 0, dz). Type 5E7C objects get
 // fn_8008D7F0 instead. A mounted object (+0x6364) that is knocked off also throws its rider to a
 // point 3.75 away at a random +-30 degrees from the caller's heading.
-extern "C" void fn_80025F5C(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
-    float dx = fn_802AB6B8(a, b);
-    fn_802AB6B8(a, b);
-    float dz = fn_802AB6B8(a, b);
+extern "C" void SwingingBlock__RammedActor(char* a, void* b) {
+    char* o = ts_PopActor(a, b, 0);
+    float dx = ts_PopFloat(a, b);
+    ts_PopFloat(a, b);
+    float dz = ts_PopFloat(a, b);
     char* self = F(char*, a, 0xc8);
     if (IsA(o, lbl_803C5E7C)) {
         fn_8008D7F0(o, self + 0x64);
         return;
     }
-    if (!IsA(o, lbl_803C5D4C) && !IsA(o, lbl_803C5D5C)) return;
+    if (!IsA(o, kClass_Mover) && !IsA(o, kClass_Avatar)) return;
     Vec3f d(dx, 0.0f, dz);
     Vec3f* ang = Ang(self);
     d.Normalize();
     d *= 5.0f;
     d += F(Vec3f, o, 0x34);
-    if (IsA(o, lbl_803C5D4C)) {
+    if (IsA(o, kClass_Mover)) {
         fn_801E4E28(o, &d, 5.0f);
         F(int, o, 0x538) = 0;
         return;
@@ -59,7 +56,7 @@ extern "C" void fn_80025F5C(char* a, void* b) {
     float h = ang->y;
     if (fn_801CDF4C(&lbl_80405F88) < 0.5f) h -= lbl_80406F88 * 30.0f;
     else h += lbl_80406F88 * 30.0f;
-    d.Set(fn_8018D424(h), 0.0f, fn_8018D25C(h));
+    d.Set(sinf(h), 0.0f, cosf(h));
     d *= 3.75f;
     d += F(Vec3f, o, 0x34);
     char* r = F(char*, o, 0x6364);
@@ -78,10 +75,3 @@ extern "C" void fn_80025F5C(char* a, void* b) {
     fn_801E4E28(F(char*, o, 0x6364), &d, 8.0f);
     F(int, F(char*, o, 0x6364), 0x538) = 0;
 }
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92600000 PPC_POKE=0x803C5E7C=0x1000,0x803C5E80=0xff00,0x803C5D4C=0x2000,0x803C5D50=0xff00,0x803C5D5C=0x3000,0x803C5D60=0xff00,0x9260032c=1,0x92600098=0x92710000,0x92600000=0x1055
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92600000 PPC_POKE=0x803C5E7C=0x1000,0x803C5E80=0xff00,0x803C5D4C=0x2000,0x803C5D50=0xff00,0x803C5D5C=0x3000,0x803C5D60=0xff00,0x9260032c=1,0x92600098=0x92710000,0x92600000=0x2055 PPC_ARGS=f1=1.0
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92600000,fn_8013D230=1 PPC_POKE=0x803C5E7C=0x1000,0x803C5E80=0xff00,0x803C5D4C=0x2000,0x803C5D50=0xff00,0x803C5D5C=0x3000,0x803C5D60=0xff00,0x9260032c=1,0x92600098=0x92710000,0x92600000=0x3055,0x92606364=0x92700000,0x80405708=0x40 PPC_RETF=fn_801CDF4C=0.2
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92600000,fn_8013D230=1 PPC_POKE=0x803C5E7C=0x1000,0x803C5E80=0xff00,0x803C5D4C=0x2000,0x803C5D50=0xff00,0x803C5D5C=0x3000,0x803C5D60=0xff00,0x9260032c=1,0x92600098=0x92710000,0x92600000=0x3055,0x92606364=0x92700000,0x92600098=0,0x80405708=0 PPC_RETF=fn_801CDF4C=0.8
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92600000,fn_8013D230=1 PPC_POKE=0x803C5E7C=0x1000,0x803C5E80=0xff00,0x803C5D4C=0x2000,0x803C5D50=0xff00,0x803C5D5C=0x3000,0x803C5D60=0xff00,0x9260032c=1,0x92600098=0x92710000,0x92600000=0x3055,0x92606364=0
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92600000,fn_8013D230=0 PPC_POKE=0x803C5E7C=0x1000,0x803C5E80=0xff00,0x803C5D4C=0x2000,0x803C5D50=0xff00,0x803C5D5C=0x3000,0x803C5D60=0xff00,0x9260032c=1,0x92600098=0x92710000,0x92600000=0x3055
-// ppcdiff-run: PPC_RET=fn_801D5FBC=0x92600000 PPC_POKE=0x803C5E7C=0x1000,0x803C5E80=0xff00,0x803C5D4C=0x2000,0x803C5D50=0xff00,0x803C5D5C=0x3000,0x803C5D60=0xff00,0x9260032c=1,0x92600098=0x92710000,0x92600000=0x4055

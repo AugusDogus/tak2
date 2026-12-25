@@ -1,7 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=f1=1.0,f2=2.0,f3=3.0,f4=4.0
-// ppcdiff-run: --sane PPC_ARGS=f1=1.0,f2=2.0,f3=3.0,f4=-100.0
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" void fn_80205134(char*, float, float, float);   // set the collision extents

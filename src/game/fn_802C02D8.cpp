@@ -2,7 +2,7 @@
 extern "C" { int fn_802BEF4C(void* o); void fn_802BF5E4(int a, int b, void* c, int d); void* memset(void*, int, unsigned int); }
 struct B { S32 k; char pad[0xc]; S16 s10, s12; char pad2[0x34]; };
 struct O { char pad[4]; S16 s4, s6, s8, sa, sc, se, s10, s12; };
-extern "C" void fn_802C02D8(O* o, int u1, int u2, int u3, int c, int d, int e) {
+extern "C" void TextureMgr__InitRenderTargetSlot(O* o, int u1, int u2, int u3, int c, int d, int e) {
     int r = fn_802BEF4C(o);
     o->s12 = e;
     o->sa = e;

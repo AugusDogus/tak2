@@ -14,21 +14,21 @@ extern char lbl_8037A7D4[], lbl_8037A7F4[], lbl_8037A808[], lbl_8037A81C[], lbl_
     lbl_8037A840[], lbl_8037A854[], lbl_8037A870[], lbl_8037A7CC[];
 int fn_801C1F04(char*, const char*);     // select by name
 Var* fn_801C6424(char*, S32*);           // next variable
-void fn_801C1A48(void*, const char*, ...);   // message
-void fn_801C1AE4(void*, const char*, ...);   // warning
+void CmdCon__Print(void*, const char*, ...);   // message
+void CmdCon__PrintError(void*, const char*, ...);   // warning
 }
 // "vars" command: list the variables of the selected (or named) element.
-extern "C" int fn_801C3BC0(char* o, const char* cmd, const char* name)
+extern "C" int Cmd_list(char* o, const char* cmd, const char* name)
 {
     char* save = F(char*, o, 0x10);
     if (name[0] && !fn_801C1F04(o, name)) {
-        fn_801C1AE4(o, lbl_8037A7D4, name);
+        CmdCon__PrintError(o, lbl_8037A7D4, name);
         return 0;
     }
-    fn_801C1A48(o, lbl_8037A7F4, F(char*, o, 0x10));
+    CmdCon__Print(o, lbl_8037A7F4, F(char*, o, 0x10));
     const char* file = F(char*, F(char*, o, 0x10), 0x24);
     if (!file) file = lbl_8037A81C;
-    fn_801C1A48(o, lbl_8037A808, file);
+    CmdCon__Print(o, lbl_8037A808, file);
     char val[0x1000];
     int it = 0;
     Var* v;
@@ -36,22 +36,22 @@ extern "C" int fn_801C3BC0(char* o, const char* cmd, const char* name)
         const char* t;
         if (v->flags & 2) {
             t = v->Type();
-            fn_801C1A48(o, lbl_8037A824, t, v->Name());
+            CmdCon__Print(o, lbl_8037A824, t, v->Name());
             continue;
         }
         bool ok = v->Value(val, 0xfff) != 0;
         if (!ok) {
             t = v->Type();
-            fn_801C1A48(o, lbl_8037A840, t, v->Name());
+            CmdCon__Print(o, lbl_8037A840, t, v->Name());
         } else if (v->flags & 8) {
             t = v->Type();
-            fn_801C1A48(o, lbl_8037A854, t, v->Name(), val);
+            CmdCon__Print(o, lbl_8037A854, t, v->Name(), val);
         } else {
             t = v->Type();
-            fn_801C1A48(o, lbl_8037A870, t, v->Name(), val);
+            CmdCon__Print(o, lbl_8037A870, t, v->Name(), val);
         }
     }
-    fn_801C1A48(o, lbl_8037A7CC);
+    CmdCon__Print(o, lbl_8037A7CC);
     F(char*, o, 0x10) = save;
     return 1;
 }

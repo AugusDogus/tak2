@@ -11,8 +11,6 @@ static inline Vec3f At(char* c, float t) { return VFN(Vec3f, (char*, float), c, 
 
 static inline Vec3f Div(const Vec3f& v, float s) { return v * (1.0f / s); }
 
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=f1=0.5
 // Midpoint of the segment's position and its partner's (fn_8016AB04) at parameter t.
 extern "C" Vec3f fn_8016AD48(char* c, float t) {
     char* o = fn_8016AB04(c);

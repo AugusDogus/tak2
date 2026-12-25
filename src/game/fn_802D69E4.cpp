@@ -28,4 +28,4 @@ struct S {
     virtual void Set_pad12();
     virtual void Set(int);
 };
-extern "C" void fn_802D69E4(S* a, G* b) { a->Set(b->Get()); }
+extern "C" void EzString__EqualsEzString(S* a, G* b) { a->Set(b->Get()); }

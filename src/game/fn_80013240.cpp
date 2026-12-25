@@ -1,10 +1,10 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-float fn_802AB6B8(void*, void*);
-char* fn_802AB650(void*, void*);
-float fn_8026BB1C(void*);
-void fn_802AB5A4(void*, void*, float);
+float ts_PopFloat(void*, void*);
+char* ts_PopInt(void*, void*);
+float CPath_GetLength(void*);
+void ts_PushFloat(void*, void*, float);
 }
 struct Field {
     char pad[0x14];
@@ -14,13 +14,13 @@ struct Field {
     virtual float Eval(Vec3f*);
 };
 
-// Script (x, y, z, field): field's value at (x, y, z) divided by fn_8026BB1C(field).
-extern "C" void fn_80013240(char* a, void* b) {
-    float x = fn_802AB6B8(a, b);
-    float y = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
-    Field* f = (Field*)fn_802AB650(a, b);
+// Script (x, y, z, field): field's value at (x, y, z) divided by CPath_GetLength(field).
+extern "C" void GetPathTNearestPoint(char* a, void* b) {
+    float x = ts_PopFloat(a, b);
+    float y = ts_PopFloat(a, b);
+    float z = ts_PopFloat(a, b);
+    Field* f = (Field*)ts_PopInt(a, b);
     Vec3f p(x, y, z);
     float v = f->Eval(&p);
-    fn_802AB5A4(a, b, v / fn_8026BB1C(f));
+    ts_PushFloat(a, b, v / CPath_GetLength(f));
 }

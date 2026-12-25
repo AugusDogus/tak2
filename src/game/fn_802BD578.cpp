@@ -13,10 +13,10 @@ struct Render {
 };
 extern "C" {
 extern const F32 lbl_803849A8[];       // 0.0f
-void fn_80323820(char*, int);
+void GXCallDisplayList(char*, int);
 }
 // Forget cached render state (flags: 2 blend, 1 textures, 8 colour, 4 target).
-extern "C" void fn_802BD578(Render* r, int flags)
+extern "C" void TevMaterial__Bind(Render* r, int flags)
 {
     if (flags & 2) {
         r->x1c = lbl_803849A8[0];
@@ -34,5 +34,5 @@ extern "C" void fn_802BD578(Render* r, int flags)
         r->c2e = 0;
         r->c2f = 0;
     }
-    if (flags & 4) fn_80323820(r->efb, r->efbArg);
+    if (flags & 4) GXCallDisplayList(r->efb, r->efbArg);
 }

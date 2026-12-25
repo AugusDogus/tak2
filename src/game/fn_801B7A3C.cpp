@@ -10,4 +10,4 @@ struct L : IList {
         Prev(a) = b;
     }
 };
-extern "C" void fn_801B7A3C(L* l, char* a, char* b) { l->Swap(a, b); }
+extern "C" void IntrusiveList__InsertBefore(L* l, char* a, char* b) { l->Swap(a, b); }

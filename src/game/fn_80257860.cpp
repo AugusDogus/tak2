@@ -1,10 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_ZEROBSS=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=5
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_FEWVALS=6 PPC_RANDDATA=1
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>

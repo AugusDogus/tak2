@@ -15,13 +15,13 @@ static inline int ModeId(CamMode* m) {
     return id;
 }
 extern "C" {
-extern GP(char) lbl_8040572C;              // camera
-float fn_802AB6B8(void*, void*);
+extern GP(char) gCameraMgr;              // camera
+float ts_PopFloat(void*, void*);
 }
 
 // Script (f): set the current camera mode's +0x10 float when that mode is 0xb.
-extern "C" void fn_800174AC(char* a, void* b) {
-    float f = fn_802AB6B8(a, b);
-    char* cam = lbl_8040572C;
+extern "C" void Camera__SetPathCamHeight(char* a, void* b) {
+    float f = ts_PopFloat(a, b);
+    char* cam = gCameraMgr;
     if (ModeId(F(CamMode*, cam, 0x80)) == 0xb) F(float, F(char*, cam, 0x80), 0x10) = f;
 }

@@ -131,9 +131,9 @@ struct Mgr {
 };
 extern "C" {
 extern Mgr lbl_803D7078;
-void* fn_801BA0CC(int, int);             // aligned heap allocation
+void* MemAlloc(int, int);             // aligned heap allocation
 void fn_801BBAB8(RList*, int);           // list ctor (link offset)
-void fn_801BBACC(RList*, Rec*, int, int);// chain array elements into list
+void SList__LinkArray(RList*, Rec*, int, int);// chain array elements into list
 }
 // Init: n records (0x8c bytes, link at +4) on the free list, and a pool of m 0x9c-byte nodes.
 extern "C" int fn_802A0504(int n, int m)
@@ -142,9 +142,9 @@ extern "C" int fn_802A0504(int n, int m)
     if (n) {
         lbl_803D7078.count = n;
         lbl_803D7078.nodes = m;
-        lbl_803D7078.records = (Rec*)fn_801BA0CC(n * sizeof(Rec), 8);
+        lbl_803D7078.records = (Rec*)MemAlloc(n * sizeof(Rec), 8);
         fn_801BBAB8(&lbl_803D7078.free, 4);
-        fn_801BBACC(&lbl_803D7078.free, lbl_803D7078.records, lbl_803D7078.count, sizeof(Rec));
+        SList__LinkArray(&lbl_803D7078.free, lbl_803D7078.records, lbl_803D7078.count, sizeof(Rec));
         fn_801BBAB8(&lbl_803D7078.used, 4);
         Rec* r = lbl_803D7078.records;
         for (int i = 0; i < lbl_803D7078.count; i++, r++) {

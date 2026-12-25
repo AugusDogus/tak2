@@ -1,16 +1,16 @@
 #include "port/types.h"
 extern "C" {
-S32* fn_801B8D10(int, S32*, int);
-void fn_801B77D8(const char*, ...); void fn_801B7718(int, int);
+S32* FileHandle__Open(int, S32*, int);
+void DebugPrintf(const char*, ...); void fn_801B7718(int, int);
 int OSDisableInterrupts(); int OSDisableScheduler(); int OSEnableScheduler(); void OSRestoreInterrupts(int);
-int fn_801B8FD4(S32*); void fn_801B9E58(int); void* fn_801BA0CC(int, int);
-int fn_801B9050(S32*, void*, int, int); int fn_801B91B0(S32*, int);
+int fn_801B8FD4(S32*); void fn_801B9E58(int); void* MemAlloc(int, int);
+int FileHandle__Read(S32*, void*, int, int); int FileHandle__Close(S32*, int);
 }
-extern "C" S32* fn_801B8D84(int name, GP(void)* outBuf, S32* outSize) {
+extern "C" S32* UberFile_OpenAsync(int name, GP(void)* outBuf, S32* outSize) {
     int i;
-    S32* e = fn_801B8D10(name, 0, 2);
+    S32* e = FileHandle__Open(name, 0, 2);
     if (!e) {
-        fn_801B77D8("Can't open uber file %s for async load (will load raw file instead).", name);
+        DebugPrintf("Can't open uber file %s for async load (will load raw file instead).", name);
         fn_801B7718(name, 1);
         goto zero;
     }
@@ -19,16 +19,16 @@ extern "C" S32* fn_801B8D84(int name, GP(void)* outBuf, S32* outSize) {
     OSRestoreInterrupts(i);
     *outSize = fn_801B8FD4(e);
     fn_801B9E58(1);
-    *outBuf = fn_801BA0CC(*outSize, 0x20);
+    *outBuf = MemAlloc(*outSize, 0x20);
     fn_801B9E58(0);
     i = OSDisableInterrupts();
     OSEnableScheduler();
     OSRestoreInterrupts(i);
     if (*outBuf) {
-        fn_801B9050(e, *outBuf, *outSize, 0);
+        FileHandle__Read(e, *outBuf, *outSize, 0);
         return e;
     }
-    fn_801B91B0(e, 0);
+    FileHandle__Close(e, 0);
 zero:
     return 0;
 }

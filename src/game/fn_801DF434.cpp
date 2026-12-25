@@ -1,14 +1,14 @@
 #include "port/types.h"
 extern "C" {
-char* fn_802AB73C(void* o, int ch, S32* own);
-int fn_802AB650(void* o, int ch);
-void fn_802AB9CC(void* o, int ch, char* name, int v);
+char* ts_PopString(void* o, int ch, S32* own);
+int ts_PopInt(void* o, int ch);
+void Script__SetStringVariable(void* o, int ch, char* name, int v);
 }
-// Passes the name argument and a channel integer to fn_802AB9CC.
-extern "C" void fn_801DF434(char* o, int ch)
+// Passes the name argument and a channel integer to Script__SetStringVariable.
+extern "C" void DeRefString(char* o, int ch)
 {
     int own;
-    char* name = fn_802AB73C(o, ch, &own);
-    int v = fn_802AB650(o, ch);
-    fn_802AB9CC(o, ch, name, v);
+    char* name = ts_PopString(o, ch, &own);
+    int v = ts_PopInt(o, ch);
+    Script__SetStringVariable(o, ch, name, v);
 }

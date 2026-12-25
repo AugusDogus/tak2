@@ -50,7 +50,7 @@ struct W { char d[0x60];
 };
 struct Fl { U16 pad; U16 flags; };
 struct O { Array<GP(void)>* arr; };
-extern "C" int fn_8025F1E8(W* w, int a, Fl* fl, GP(void)* out)
+extern "C" int SoundDriver__LoadBankFromImage(W* w, int a, Fl* fl, GP(void)* out)
 {
     fl->flags |= 1;
     X* x = w->A();

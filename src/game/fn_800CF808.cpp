@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x918=0x4a000000,a1+0x91c=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x918=0,a1+0x91c=0x4a000000
 #include "math/vec.h"
 struct Creature {
     char p0[0x34];
@@ -27,14 +25,14 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
-void fn_800B65C8(Creature*, int);         // set state
+void CEnemy_SetState(Creature*, int);         // set state
 void fn_800B6808(Creature*, int);         // set action
-int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
-int fn_8023B99C(Creature*, const char*);          // bone by name
-Vec3f fn_8023BE98(Creature*, int);                // bone position
+int CActor_StartAnimation(Creature*, int, int, int, int);   // play animation
+int CActor_GetBoneMatrixAlt(Creature*, const char*);          // bone by name
+Vec3f CActor_GetBonePos(Creature*, int);                // bone position
 Vec3f fn_8023BE1C(Creature*, int, const Vec3f&);  // bone position with an offset
-char* fn_80293088(const char*, Vec3f*, int, Vec3f*, int, int, int, int, int);   // spawn an effect
-int fn_80294BF0(char*);
+char* ParticleEmitter_Create(const char*, Vec3f*, int, Vec3f*, int, int, int, int, int);   // spawn an effect
+int ParticleEmitter_Kill(char*);
 }
 static inline void SetYZ(Vec3f& v, float y, float z) { v.x = 0.0f; v.y = y; v.z = z; }
 static inline void AddY(Vec3f& v, float y) { v.y += y; }
@@ -43,19 +41,19 @@ static inline void AddY(Vec3f& v, float y) { v.y += y; }
 extern "C" void fn_800CF808(Creature* s)
 {
     if (s->f918 > 1000000.0f) {
-        fn_800B65C8(s, 5);
+        CEnemy_SetState(s, 5);
         return;
     }
     Vec3f d;
     switch (s->phase) {
     case 0:
         s->time = lbl_803D527C[0] + 0.25f;
-        fn_8023B8C8(s, 0x300, 1, 0, 0);
-        if (s->effect) fn_80294BF0(s->effect);
-        s->target = fn_8023BE98(s, fn_8023B99C(s, "pelvis"));
+        CActor_StartAnimation(s, 0x300, 1, 0, 0);
+        if (s->effect) ParticleEmitter_Kill(s->effect);
+        s->target = CActor_GetBonePos(s, CActor_GetBoneMatrixAlt(s, "pelvis"));
         SetYZ(d, 2.0f, 1.0f);
         d = d * s->Rot();
-        s->effect = fn_80293088("BurningHappy", &s->target, 0, &d, 0, 0, 0, 0, -1);
+        s->effect = ParticleEmitter_Create("BurningHappy", &s->target, 0, &d, 0, 0, 0, 0, -1);
         d = s->Pos() - s->attacker;
         AddY(d, 1.0f);
         d.Normalize();
@@ -67,7 +65,7 @@ extern "C" void fn_800CF808(Creature* s)
     case 1:
         SetYZ(d, 0.0f, 0.1f);
         d = d * s->Rot();
-        s->target = fn_8023BE1C(s, fn_8023B99C(s, "pelvis"), d);
+        s->target = fn_8023BE1C(s, CActor_GetBoneMatrixAlt(s, "pelvis"), d);
         if (s->health <= 0.0f) {
             fn_800B6808(s, 5);
         } else if (lbl_803D527C[0] > s->time) {
@@ -78,10 +76,10 @@ extern "C" void fn_800CF808(Creature* s)
         break;
     case 5:
         if (s->effect) {
-            fn_80294BF0(s->effect);
+            ParticleEmitter_Kill(s->effect);
             s->effect = 0;
         }
-        fn_800B65C8(s, 5);
+        CEnemy_SetState(s, 5);
         break;
     }
 }

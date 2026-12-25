@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 struct N { char a[0x40]; S32 v40; char b[0x370]; GP(N) v3b4; };
 struct L { char a[4]; GP(N) head; };
-extern "C" N* fn_802DCAB0(L* l, int k)
+extern "C" N* Water__FindPoolByNumber(L* l, int k)
 {
     N* n = l->head;
     if (n) {

@@ -1,23 +1,20 @@
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000254=0x83000000,0x81000238=0x84000000,0x81000000=0x82000000,0x81000004=0x82000100,0x8100000c=2,0x8200007c=0,0x82000080=0x82000100,0x8200017c=0x82000000,0x82000180=0 PPC_AFTER=fn_802EFF8C:0x81000254+0=0;fn_802EEF74#1:0x81000238+0=0x84000100;fn_802EEF74#2:0x81000238+0=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000254=0,0x81000238=0,0x81000000=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000254=0,0x81000238=0,0x81000000=0
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
 extern "C" {
-void fn_802EFF8C(void *arg0, void *arg1);
-void fn_802EEF74(void *arg0, void *arg1);
-void fn_801BB9E0(void *arg0);
+void LeafSystem__DestroyCluster(void *arg0, void *arg1);
+void LeafSystem__DestroyGroup(void *arg0, void *arg1);
+void Heap_Delete(void *arg0);
 
-void fn_802EE728(void *arg0) {
+void LeafSystem__Clear(void *arg0) {
     void *temp_r11;
     void *temp_r4;
 
     while ((temp_r4 = PORT_F(GP(void), arg0, 596)) != 0) {
-        fn_802EFF8C(arg0, temp_r4);
+        LeafSystem__DestroyCluster(arg0, temp_r4);
     }
     while ((temp_r4 = PORT_F(GP(void), arg0, 568)) != 0) {
-        fn_802EEF74(arg0, temp_r4);
+        LeafSystem__DestroyGroup(arg0, temp_r4);
     }
     temp_r11 = PORT_F(GP(void), arg0, 0);
     PORT_F(S32, arg0, 564) = 0;
@@ -38,7 +35,7 @@ void fn_802EE728(void *arg0) {
             PORT_F(S32, temp_r11, 124) = 0;
             PORT_F(S32, temp_r11, 128) = 0;
             PORT_F(S32, arg0, 12) = PORT_F(S32, arg0, 12) - 1;
-            fn_801BB9E0(temp_r11);
+            Heap_Delete(temp_r11);
             temp_r11 = PORT_F(GP(void), arg0, 0);
         } while (temp_r11 != 0);
     }

@@ -1,6 +1,5 @@
 #include "port/types.h"
 #include "math/vec.h"
-// ppcdiff-run: PPC_SEEDSTUB=1
 struct Q { Vec3f v; F32 w; };
 struct M44 {
     F32 m[16];

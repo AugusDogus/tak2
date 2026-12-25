@@ -1,9 +1,3 @@
-// ppcdiff-plain: off the checksum loop length comes from the stubbed stream size; the runs set it
-// ppcdiff-run: PPC_RET=fn_8031A75C=0,fn_801BF94C=0x46,fn_8031B414=0,fn_80190E70=5 PPC_ARGS=a2=1
-// ppcdiff-run: PPC_RET=fn_8031A75C=0,fn_801BF94C=0x40,fn_8031B414=-5,fn_80190E70=40,fn_801BF5C4=0 PPC_ARGS=a2=0
-// ppcdiff-run: PPC_RET=fn_8031A75C=-4,fn_80190E70=0 PPC_ARGS=a2=1
-// ppcdiff-run: PPC_RET=fn_8031A75C=-3,fn_80190E70=31 PPC_ARGS=a2=0
-// ppcdiff-run: PPC_RET=fn_8031A75C=0,fn_801BF94C=0x20,fn_8031B414=0,fn_80190E70=32 PPC_ARGS=a2=1
 #include "port/types.h"
 // 0x20-byte stamp in front of the save data, copied to the end of the last block
 struct Stamp {
@@ -61,19 +55,19 @@ struct Banner {                          // banner / icon file
 };
 struct Stream;
 extern "C" {
-unsigned fn_80190E70(const char*);       // strlen
-int fn_801AE11C(MemoryCard*, int);                      // card error -> save state
-int fn_8031A75C(int chan, const char* name, CardFile*);        // CARDOpen
-void fn_8031A878(CardFile*);                                    // CARDClose
-int fn_8031B414(CardFile*, void* buf, int len, int offset);    // CARDWrite
+unsigned strlen(const char*);       // strlen
+int MemoryCard__TranslateCardResult(MemoryCard*, int);                      // card error -> save state
+int CARDOpen(int chan, const char* name, CardFile*);        // CARDOpen
+void CARDClose(CardFile*);                                    // CARDClose
+int CARDWrite(CardFile*, void* buf, int len, int offset);    // CARDWrite
 int CARDUnmount(int chan);
-void* fn_801BA0CC(int, int);             // aligned heap allocation
-int fn_801BAC74(void*);                 // heap free
-Stream* fn_801BF5C4(char*, int, int);    // open a file stream
+void* MemAlloc(int, int);             // aligned heap allocation
+int MemFree(void*);                 // heap free
+Stream* File_Open(char*, int, int);    // open a file stream
 int fn_801BF94C(Stream*);                // stream size
-int fn_801BFBC8(Stream*, void*, int);    // stream read
-int fn_801BF868(Stream*);                // stream close
-void fn_801BF510(Stream*, int);          // stream dtor
+int File_Read(Stream*, void*, int);    // stream read
+int File__Release(Stream*);                // stream close
+void File_Close(Stream*, int);          // stream dtor
 void* memset(void*, int, unsigned);
 void* memcpy(void*, const void*, unsigned);
 }
@@ -87,25 +81,25 @@ extern "C" int fn_801ADDC8(MemoryCard* s, int chan, const char* title)
     CardStat stat;                       // unused, as in the sibling fn_801ADA44
     s->hasComment = 1;
     for (int i = 0; i < 0x20; i++) {
-        if (i < fn_80190E70(title)) s->comment.text[i] = title[i];
+        if (i < strlen(title)) s->comment.text[i] = title[i];
         else s->comment.text[i] = ' ';
     }
-    int err = fn_8031A75C(chan, s->name, &s->file);
+    int err = CARDOpen(chan, s->name, &s->file);
     if (err != 0) {
         if (err == -4) {
             s->results[chan] = 0;
             return 0;
         }
-        int r = fn_801AE11C(s, err);
+        int r = MemoryCard__TranslateCardResult(s, err);
         s->results[chan] = r;
         return r;
     }
-    Stream* f = fn_801BF5C4(s->banner, 0, 0);
+    Stream* f = File_Open(s->banner, 0, 0);
     int len = fn_801BF94C(f);
-    char* img = (char*)fn_801BA0CC(len, 0x20);
-    fn_801BFBC8(f, img, len);
-    fn_801BF868(f);
-    if (f) fn_801BF510(f, 3);
+    char* img = (char*)MemAlloc(len, 0x20);
+    File_Read(f, img, len);
+    File__Release(f);
+    if (f) File_Close(f, 3);
     memset(s->work, 0, 0x2000);
     CardHeader* hdr = (CardHeader*)s->work;
     hdr->magic = 0xabbeabbe;
@@ -114,13 +108,13 @@ extern "C" int fn_801ADDC8(MemoryCard* s, int chan, const char* title)
     memcpy(text, img + 0x20, len - 0x20);
     text->comment = s->comment;
     hdr->sum = hdr->Sum();
-    err = fn_8031B414(&s->file, s->work, 0x2000, 0);
+    err = CARDWrite(&s->file, s->work, 0x2000, 0);
     if (err != 0) {
-        fn_8031A878(&s->file);
+        CARDClose(&s->file);
         CARDUnmount(chan);
     }
-    fn_801BAC74(img);
-    int r = fn_801AE11C(s, err);
+    MemFree(img);
+    int r = MemoryCard__TranslateCardResult(s, err);
     s->results[chan] = r;
     return r;
 }

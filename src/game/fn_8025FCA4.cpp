@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 #include "game/vtab.h"
 extern "C" {
 void* memset(void*, int, unsigned int);

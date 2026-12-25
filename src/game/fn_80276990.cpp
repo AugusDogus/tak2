@@ -42,27 +42,27 @@ extern S32 lbl_804057E8;
 extern S32 lbl_804057F4;
 extern LightMgr lbl_803D617C;
 extern M4 lbl_803D6038;
-void fn_802B1920(int, int);
+void RenderState__Change(int, int);
 int fn_802B1F64(float);
 void fn_80276178(Inst*);
 void fn_8023C8D4(Actor*);
 Vec3f fn_8023C7B0(Actor*);
-void fn_8028AC1C(Vec3f, float);
+void SceneLights__ApplyAmbient(Vec3f, float);
 void fn_80277740(LightSet*, U32);
 void fn_80277998(LightSet*, Vec3f*, U32, int);
 void fn_80277F80(LightSet*, int, float, float);
 void fn_80278618(LightSet*, int, Vec3f*, U32);
 void fn_802BA708(Vec3f);
 void fn_8027933C(LightMgr*, int);
-void fn_802768FC(Inst*, float, M4*);
+void RenderInstance__DrawModel(Inst*, float, M4*);
 void fn_80275E7C(Inst*, float, S32*, F32*, Lods*);
 int fn_802993EC(void);
-void fn_802B74D4(Anim*);
+void TextureAnim__Apply(Anim*);
 void fn_802B23A0(int);
 void fn_802BA2C4(int);
 M4* fn_802B7538(Anim*);
-void fn_802B973C(M4*);
-void fn_802B96B4(void);
+void MatrixStack__Load(M4*);
+void MatrixStack__LoadIdentity(void);
 void fn_802B1D28(int);
 void fn_802B1D44(int);
 void fn_802B410C(Geo*, M4*, void*, Pose*);
@@ -71,7 +71,7 @@ void fn_8028AC74(void);
 // Hands the geometry to the renderer with the z write flag set.
 #define SUBMIT_GEO(o, g, m, level, zwrite) \
     do { \
-        fn_802B1920(6, zwrite); \
+        RenderState__Change(6, zwrite); \
         fn_802B410C(g, m, o->mats[level], o->pose); \
     } while (0)
 // Draws the geometry and puts the render states back.
@@ -80,23 +80,23 @@ void fn_8028AC74(void);
         SUBMIT_GEO(o, g, m, level, zwrite); \
         if (stencil) \
             fn_802B1D44(3); \
-        fn_802B1920(6, 1); \
-        fn_802B1920(7, fn_802B1F64(0.0f)); \
-        fn_802B1920(8, fn_802B1F64(1.0f)); \
-        fn_802B1920(0x1a, fn_802B1F64(1.0f)); \
+        RenderState__Change(6, 1); \
+        RenderState__Change(7, fn_802B1F64(0.0f)); \
+        RenderState__Change(8, fn_802B1F64(1.0f)); \
+        RenderState__Change(0x1a, fn_802B1F64(1.0f)); \
     } while (0)
 // Draws an instance at distance dist: lights, fade, both levels of detail while they blend.
 extern "C" void fn_80276990(Inst* o, float dist)
 {
     lbl_804057E4 = o;
     o->extra->fc = lbl_803D6A94[0];
-    fn_802B1920(1, !(o->flags & 2));
+    RenderState__Change(1, !(o->flags & 2));
     float alpha = o->alpha;
     if (alpha == 0.0f)
         return;
     M4* m = &o->mtx;
-    fn_802B1920(9, !(o->flags & 0x40));
-    fn_802B1920(0x10, !(o->flags & 0x200));
+    RenderState__Change(9, !(o->flags & 0x40));
+    RenderState__Change(0x10, !(o->flags & 0x200));
     if (o->Bits() & 0x8010) {
         fn_80276178(o);
         m = &lbl_803D6038;
@@ -108,13 +108,13 @@ extern "C" void fn_80276990(Inst* o, float dist)
         if (a->lit) {
             glow = 1;
             fn_8023C8D4(a);
-            fn_8028AC1C(fn_8023C7B0(a), a->glow);
+            SceneLights__ApplyAmbient(fn_8023C7B0(a), a->glow);
         }
     }
     if (lbl_803D617C.Ready()) {
         if (o->lights && (o->lit & 1)) {
             lbl_804057F4 = 0;
-            fn_802B1920(0x17, 1);
+            RenderState__Change(0x17, 1);
             if (!(o->lights->flags & 8))
                 fn_80277740(o->lights, o->lit);
             int posed = o->Posed();
@@ -133,9 +133,9 @@ extern "C" void fn_80276990(Inst* o, float dist)
     }
     if (o->b1 & 0x20) {
         if (o->b1 & 2)
-            fn_802B1920(6, 0);
-        fn_802B1920(0x1e, fn_802B1F64(o->alpha));
-        fn_802768FC(o, dist, m);
+            RenderState__Change(6, 0);
+        RenderState__Change(0x1e, fn_802B1F64(o->alpha));
+        RenderInstance__DrawModel(o, dist, m);
         return;
     }
     S32 idx;
@@ -157,13 +157,13 @@ extern "C" void fn_80276990(Inst* o, float dist)
                     k = 1.0f - t;
                 } else {
                     k = 1.0f;
-                    fn_802B1920(7, fn_802B1F64(-1.0f));
-                    fn_802B1920(8, fn_802B1F64(-dist));
+                    RenderState__Change(7, fn_802B1F64(-1.0f));
+                    RenderState__Change(8, fn_802B1F64(-dist));
                 }
             } else {
                 k = t;
-                fn_802B1920(7, fn_802B1F64(0.0f));
-                fn_802B1920(8, fn_802B1F64(-dist));
+                RenderState__Change(7, fn_802B1F64(0.0f));
+                RenderState__Change(8, fn_802B1F64(-dist));
             }
             if (o->flags & 0x200)
                 zwrite = 0;
@@ -172,21 +172,21 @@ extern "C" void fn_80276990(Inst* o, float dist)
             float w = alpha * k;
             lbl_804057E8 = level;
             int stencil = 0;
-            fn_802B1920(0x1e, fn_802B1F64(w));
+            RenderState__Change(0x1e, fn_802B1F64(w));
             sum += w;
             if ((g->flags & 0x40) && !(o->pose && o->pose->count))
                 return;
             if (!fn_802993EC()) {
                 if (o->anim)
-                    fn_802B74D4(o->anim);
+                    TextureAnim__Apply(o->anim);
                 fn_802B23A0(0);
                 fn_802BA2C4(2);
                 if (o->anim && (o->anim->flags & 1))
-                    fn_802B973C(fn_802B7538(o->anim));
+                    MatrixStack__Load(fn_802B7538(o->anim));
                 else
-                    fn_802B96B4();
+                    MatrixStack__LoadIdentity();
                 if (o->b1 & 0x10) {
-                    fn_802B1920(3, 8);
+                    RenderState__Change(3, 8);
                     stencil = 1;
                     fn_802B1D28(3);
                 }

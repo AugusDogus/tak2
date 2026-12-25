@@ -8,7 +8,7 @@ extern "C" {
 extern char lbl_80382318[];
 extern char lbl_803822C8[];
 extern char lbl_803822F0[];
-int fn_8026553C(void* p);
+int AmbientTrack__Reset(void* p);
 }
 struct Fn {
     F32 f0;
@@ -26,7 +26,7 @@ struct FnB : Fn {
     F32 f10;
     FnB() { f4 = 0.0f; f10 = 1.0f; vt = lbl_803822F0; }
 };
-struct Sub { char d[0x38]; Sub() { fn_8026553C(this); } };
+struct Sub { char d[0x38]; Sub() { AmbientTrack__Reset(this); } };
 struct Base {
     S32 f0, f4, f8, fc;
     FnA a;

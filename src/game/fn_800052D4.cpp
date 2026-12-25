@@ -25,7 +25,7 @@ static inline void CamSwitch(char* cam, int mode, const F32* blend) {
         }
     }
 }
-extern "C" { extern float lbl_80345318[], lbl_8034531C[]; void fn_80215158(void*, float); char* fn_8021467C(void*, int); }
+extern "C" { extern float lbl_80345318[], lbl_8034531C[]; void fn_80215158(void*, float); char* CameraList_Find(void*, int); }
 extern "C" void fn_800052D4(char* p) {
     F(int, p, 0x44) = 0;
     char* cam = F(char*, F(char*, p, 0x10), 0x5bc4);
@@ -38,7 +38,7 @@ extern "C" void fn_800052D4(char* p) {
         F(int, cam, 0x84) = 0;
         CamSwitch(cam, F(int, p, 0x54), lbl_8034531C);
         if (F(int, p, 0x54) == 0xa) {
-            char* v = fn_8021467C(cam + 0x70, 0xa);
+            char* v = CameraList_Find(cam + 0x70, 0xa);
             F(V3, v, 0x30) = F(V3, p, 0x24);
             F(V3, v, 0x3c) = F(V3, p, 0x18);
             F(V3, v, 0x7c) = F(V3, p, 0x18);

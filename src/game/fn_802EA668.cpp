@@ -1,17 +1,17 @@
 #include "port/types.h"
 struct O { GP(F32) v; F32 n; };
 extern "C" {
-int fn_801BAC74(void*);
-F32* fn_801BA0CC(int, int);
+int MemFree(void*);
+F32* MemAlloc(int, int);
 int fn_802F3DB4(void*); // out a1=0x3000
-float fn_802F4430(void*, float, float);
+float PerlinNoise__TileableNoise1(void*, float, float);
 }
 extern "C" void fn_802EA668(O* o, float range, int n)
 {
     char state[0x3838];
     if (o->v)
-        fn_801BAC74(o->v);
-    o->v = fn_801BA0CC(n * 4, 8);
+        MemFree(o->v);
+    o->v = MemAlloc(n * 4, 8);
     fn_802F3DB4(state);
     o->n = n - 1;
     float step = range / o->n;
@@ -20,7 +20,7 @@ extern "C" void fn_802EA668(O* o, float range, int n)
     float mn = 1.0f;
     int i;
     for (i = 0; i < n; i++) {
-        o->v[i] = fn_802F4430(state, x, range);
+        o->v[i] = PerlinNoise__TileableNoise1(state, x, range);
         if (o->v[i] > mx)
             mx = o->v[i];
         if (o->v[i] < mn)

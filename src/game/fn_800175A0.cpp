@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
 #define F(T, p, off) PORT_F(T, p, off)
 struct CamMode {
     char pad[0xc];
@@ -22,11 +20,11 @@ struct CamCtl {                          // camera +0x70
 };
 static inline CamCtl* Ctl(char* cam) { return (CamCtl*)(cam + 0x70); }
 extern "C" {
-extern GP(char) lbl_8040572C;              // camera
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(char) gCameraMgr;              // camera
+extern GP(char) gWorld;              // game globals
 extern S32 lbl_80405B5C;                // camera mode saved before the follow camera
-int fn_802AB650(void*, void*);
-void fn_802AB564(void*, void*, int);
+int ts_PopInt(void*, void*);
+void ts_PushInt(void*, void*, int);
 int fn_80214620(void*, int);            // switch camera mode
 void fn_80215158(void*, float);         // set blend time
 void fn_80217520(void*, void*);
@@ -46,11 +44,11 @@ static inline void Snap(char* cam) {
 
 // Script (on, v): on switches to camera mode 4 targeting the caller's position with v (saving
 // the previous mode); otherwise restores the saved mode. Returns on.
-extern "C" void fn_800175A0(char* a, void* b) {
+extern "C" void Camera__Cut(char* a, void* b) {
     char* self = F(GP(char), a, 0xc8);
-    int on = fn_802AB650(a, b);
-    int v = fn_802AB650(a, b);
-    char* cam = lbl_8040572C;
+    int on = ts_PopInt(a, b);
+    int v = ts_PopInt(a, b);
+    char* cam = gCameraMgr;
     if (on && lbl_80405B5C != 4) {
         lbl_80405B5C = Ctl(cam)->ModeId();
         CamCtl* ctl = Ctl(cam);
@@ -59,17 +57,11 @@ extern "C" void fn_800175A0(char* a, void* b) {
         char* m = F(GP(char), ctl, 0x10);
         fn_80217520(m, self + 0x34);
         fn_80217548(m, v);
-        fn_80066AC8(lbl_80404F64, 0);
+        fn_80066AC8(gWorld, 0);
     } else {
         fn_80215158(cam, 1.0f);
         if (fn_80214620(cam + 0x70, lbl_80405B5C)) Snap(cam);
-        fn_80066AC8(lbl_80404F64, 1);
+        fn_80066AC8(gWorld, 1);
     }
-    fn_802AB564(a, b, on);
+    ts_PushInt(a, b, on);
 }
-// ppcdiff-run: PPC_POKE=a1+0xc8=0x92500000,0x8040572C=0x92700000,0x92700080=0x92710000,0x80404F64=0x92400000,0x80405B5C=2,0x92700084=1 PPC_RETSEQ=fn_802AB650=1/7 PPC_RET=fn_80214620=1 PPC_VRET=3
-// ppcdiff-run: PPC_POKE=a1+0xc8=0x92500000,0x8040572C=0x92700000,0x92700080=0x92710000,0x80404F64=0x92400000,0x80405B5C=2,0x92700084=0 PPC_RETSEQ=fn_802AB650=1/7 PPC_RET=fn_80214620=0 PPC_VRET=3
-// ppcdiff-run: PPC_POKE=a1+0xc8=0x92500000,0x8040572C=0x92700000,0x92700080=0x92710000,0x80404F64=0x92400000,0x80405B5C=4,0x92700084=1 PPC_RETSEQ=fn_802AB650=1/7 PPC_RET=fn_80214620=1
-// ppcdiff-run: PPC_POKE=a1+0xc8=0x92500000,0x8040572C=0x92700000,0x92700080=0x92710000,0x80404F64=0x92400000,0x80405B5C=2,0x92700084=1 PPC_RETSEQ=fn_802AB650=0/7 PPC_RET=fn_80214620=1
-// ppcdiff-run: PPC_POKE=a1+0xc8=0x92500000,0x8040572C=0x92700000,0x92700080=0x92710000,0x80404F64=0x92400000,0x80405B5C=2,0x92700084=0 PPC_RETSEQ=fn_802AB650=0/7 PPC_RET=fn_80214620=0
-// ppcdiff-run: PPC_POKE=a1+0xc8=0x92500000,0x8040572C=0x92700000,0x92700080=0x92710000,0x80404F64=0x92400000,0x80405B5C=2,0x92700080=0 PPC_RETSEQ=fn_802AB650=1/7 PPC_RET=fn_80214620=1

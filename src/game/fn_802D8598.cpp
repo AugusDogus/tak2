@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" {
 void memcpy(void*, const void*, ...);
-int fn_8029F9D8(char*);                 // destroy sprite
+int EffectHandle__Release(char*);                 // destroy sprite
 void fn_802D21F8(void*);                 // invalidate parents
 }
 struct Glyph { GP(char) sprite; char pad[0x98]; };   // 0x9c
@@ -19,7 +19,7 @@ extern "C" void fn_802D8598(TextWidget* w, int n)
     } else {
         memcpy(g, w->glyphs, n * sizeof(Glyph));
         for (int i = n; i < w->nGlyphs; i++)
-            if (w->glyphs[i].sprite) fn_8029F9D8(w->glyphs[i].sprite);
+            if (w->glyphs[i].sprite) EffectHandle__Release(w->glyphs[i].sprite);
     }
     if (w->glyphs) delete[] (char*)w->glyphs;
     w->glyphs = g;

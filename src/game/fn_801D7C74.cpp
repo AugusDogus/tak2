@@ -1,11 +1,11 @@
 #include "port/types.h"
 extern "C" {
-int fn_802AB650(void* o, int ch);
-int fn_80294BF0(int h);
+int ts_PopInt(void* o, int ch);
+int ParticleEmitter_Kill(int h);
 }
 // Stops the object whose handle is held in the channel.
-extern "C" void fn_801D7C74(void* o, int ch)
+extern "C" void Actor__KillParticleEmitter(void* o, int ch)
 {
-    int h = fn_802AB650(o, ch);
-    if (h) fn_80294BF0(h);
+    int h = ts_PopInt(o, ch);
+    if (h) ParticleEmitter_Kill(h);
 }

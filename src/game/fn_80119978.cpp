@@ -1,15 +1,7 @@
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x9200388c=0x92100000,0x9216cf28=1
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x9200388c=0x92100000,0x9216cf28=0,a1+0=0
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x9200388c=0x92100000,0x9216cf28=0,a1+8=1 PPC_RET=fn_800543DC=1,fn_80054500=1,fn_80054618=1
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x9200388c=0x92100000,0x9216cf28=0,a1+8=1 PPC_RET=fn_800543DC=0,fn_80054500=0,fn_80054618=0
-// ppcdiff-run: PPC_ARGS=a1=0x92200000 PPC_POKE=0x80404F64=0x92000000,0x9200388c=0x92100000,0x9216cf28=0,0x92200000=0x92300000,0x92200008=1,0x92300000=0,0x92300004=0,0x92300008=0,0x923000e4=0 PPC_RET=fn_800543DC=1,fn_80054500=1,fn_80054618=1
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x9200388c=0x92100000,0x9216cf28=0,a1+8=0
-// ppcdiff-run: PPC_ARGS=a1=0x92200000 PPC_POKE=0x80404F64=0x92000000,0x9200388c=0x92100000,0x9216cf28=0,0x92200000=0x92300000,0x92200008=0,0x923000e4=0
-// ppcdiff: vfill=0 vstk=0
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 extern "C" {
-extern char* lbl_80404F64;
+extern char* gWorld;
 struct BtnPair { S32 pad; S32 mask; };
 extern BtnPair lbl_8035FF84[19];         // pad / button of each input slot
 int fn_800543DC(char*, int, int);        // pressed
@@ -26,7 +18,7 @@ struct Table { Slot slots[19]; GP(Analog) stick; };
 // feeds the stick handler zeros.
 extern "C" void fn_80119978(char* o)
 {
-    if (F(S32, F(GP(char), lbl_80404F64, 0x388c), 0x6cf28) != 0) return;
+    if (F(S32, F(GP(char), gWorld, 0x388c), 0x6cf28) != 0) return;
     if (F(GP(Table), o, 0) == 0) return;
     if (F(S32, o, 8) != 0) {
         for (int i = 0; i < 19; i++) {

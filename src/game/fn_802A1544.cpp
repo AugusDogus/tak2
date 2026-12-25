@@ -9,7 +9,7 @@ extern const F32 lbl_80384034[];
 extern G lbl_803D7078;
 extern GP(M) lbl_803D7084[];
 int fn_802A1D20(Nd*, float);
-void fn_802A179C(void*, int);
+void SwooshGenerator__Destroy(void*, int);
 void fn_802A2C8C(M*, float);
 }
 extern "C" void fn_802A1544(void)
@@ -36,7 +36,7 @@ extern "C" void fn_802A1544(void)
                     cur->next = (Nd*)z;
                     l->count--;
                     if (cur) {
-                        fn_802A179C(cur, 2);
+                        SwooshGenerator__Destroy(cur, 2);
                         cur->prev = l->freeh;
                         l->freeh = cur;
                     }

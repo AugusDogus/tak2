@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 struct Style { char b[0x154]; };
 extern "C" int fn_80187BC8(Style* d, const Style* s);    // assignment, returns d

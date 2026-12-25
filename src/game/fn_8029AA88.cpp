@@ -5,29 +5,29 @@ struct Gfx { char pad[0x34]; char x34[4]; S32 x38; };
 extern "C" {
 extern Scene lbl_803D6A08;
 extern S32 lbl_803D6C44[];
-extern Gfx lbl_803A9380;
+extern Gfx gScreenWidth;
 void fn_802B39F8(int, char*, int);
-void fn_8028DFB8(void);
+void ParticleMgr__ResetRenderState(void);
 void fn_802C0368(unsigned short, int);
 void fn_8029C0F8(View*, int);            // draw view
-void fn_802C03B8(void);
+void TexBind__CopyFramebuffer(void);
 }
 // Draw the scene views (kind 1 inside their own target first, then kind 0).
-extern "C" void fn_8029AA88(void)
+extern "C" void SceneMgr__RenderAll(void)
 {
     Scene* s = &lbl_803D6A08;
     if (!s->active) return;
     s->frames++;
     if (!s->views && !lbl_803D6C44[0]) {
-        fn_802B39F8(lbl_803A9380.x38, lbl_803A9380.x34, 0);
+        fn_802B39F8(gScreenWidth.x38, gScreenWidth.x34, 0);
         return;
     }
-    fn_8028DFB8();
+    ParticleMgr__ResetRenderState();
     for (View* v = lbl_803D6A08.views; v; v = v->next) {
         if (v->kind == 1) {
             fn_802C0368(v->id, 0);
             fn_8029C0F8(v, 0);
-            fn_802C03B8();
+            TexBind__CopyFramebuffer();
         }
     }
     for (View* v = lbl_803D6A08.views; v; v = v->next)

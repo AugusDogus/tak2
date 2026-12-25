@@ -3,12 +3,12 @@ extern "C" {
 extern const F32 lbl_80384910[];       // 1.0
 extern F32 lbl_80384914[];             // 0.0
 extern S32 lbl_804058D8;                 // current pool
-void fn_802BA304(void);
+void MatrixStack__Upload(void);
 }
 struct Pool { GP(char) base; GP(F32) next; S32 a, b, c, d; };
 extern "C" Pool lbl_803DAF58[];
 // Load identity into the current matrix slot, then apply.
-extern "C" void fn_802B96B4(void)
+extern "C" void MatrixStack__LoadIdentity(void)
 {
     F32* m = lbl_803DAF58[lbl_804058D8].next;
     float one = lbl_80384910[0];
@@ -29,5 +29,5 @@ extern "C" void fn_802B96B4(void)
     m[13] = zero;
     m[14] = zero;
     m[15] = one;
-    fn_802BA304();
+    MatrixStack__Upload();
 }

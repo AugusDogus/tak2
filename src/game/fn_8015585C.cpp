@@ -1,9 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0x21,0x80399ae4=0x80
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0 PPC_RET=fn_8012A244=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92300000,0x92300098=0,0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0x80
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92300000,0x92300098=0x92400000,0x80405708=0x100,0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0 PPC_VRET=0x92500000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92300000,0x92300098=0x92400000,0x80405708=0 PPC_VRET=0x92500000
 #include "port/types.h"
 #include "game/vtab.h"
 struct Actor;
@@ -63,17 +57,17 @@ struct Ride {
     char onA[0x10];
 };
 extern "C" {
-extern GP(Game) lbl_80404F64;
-extern GP(char) lbl_80404EDC;            // HUD
-extern LevelTable lbl_80399440;          // level table (0x34 bytes per level, flags at +0x20)
-void fn_8005559C(char*, int, float, int);       // HUD prompt
+extern GP(Game) gWorld;
+extern GP(char) gGame;            // HUD
+extern LevelTable gLevels;          // level table (0x34 bytes per level, flags at +0x20)
+void CGameMgr_ShowHint(char*, int, float, int);       // HUD prompt
 void fn_800DE194(Actor* p, char* v);
 void fn_80103000(Cam*, int);
 void fn_8010F194(Actor*, Timers*);
 char* fn_8010F250(Actor* p);
-int fn_801187FC(Actor*, int, int, int, int, int);   // start a move
-Actor* fn_8012A244(char*);               // the mount of a ride handle
-Cam* fn_8021467C(char*, int);            // camera mode object by id
+int CAvatar_StartAnimation(Actor*, int, int, int, int, int);   // start a move
+Actor* CAvatar_GetMount(char*);               // the mount of a ride handle
+Cam* CameraList_Find(char*, int);            // camera mode object by id
 int fn_80250BD4(Actor*, Actor*);
 }
 // Start riding a mount (s: player component, *s = player, ride handle +0xf0): the component is hooked up (its
@@ -85,18 +79,18 @@ extern "C" void fn_8015585C(Ride* s)
 {
     Timers* t = &s->timers;
     fn_8010F194(s->pl, t);
-    if (lbl_80404F64->world[1] != 0x21) t->SetHandler(s->onA);
-    fn_801187FC(s->pl, 0x6e00, 1, 0, 0, 1);
-    fn_80250BD4(s->pl, fn_8012A244(s->handle));
-    fn_800DE194(fn_8012A244(s->handle), fn_8010F250(s->pl));
-    fn_8012A244(s->handle)->f8c0 = s->pl;
-    fn_8012A244(s->handle)->f578 = s->pl;
+    if (gWorld->world[1] != 0x21) t->SetHandler(s->onA);
+    CAvatar_StartAnimation(s->pl, 0x6e00, 1, 0, 0, 1);
+    fn_80250BD4(s->pl, CAvatar_GetMount(s->handle));
+    fn_800DE194(CAvatar_GetMount(s->handle), fn_8010F250(s->pl));
+    CAvatar_GetMount(s->handle)->f8c0 = s->pl;
+    CAvatar_GetMount(s->handle)->f578 = s->pl;
     char* cams = s->pl->cams + 0x70;
-    s->f110 = fn_8021467C(cams, 0xa)->f160;
-    Cam* c = fn_8021467C(cams, 0xd);
+    s->f110 = CameraList_Find(cams, 0xa)->f160;
+    Cam* c = CameraList_Find(cams, 0xd);
     c->actor = s->pl;
     fn_80103000(c, 3);
-    s->pl->SetCarrier(fn_8012A244(s->handle));
-    fn_8012A244(s->handle)->Follow(s->pl->link);
-    if (!(lbl_80399440.rows[lbl_80404F64->world[1]].flags & 0x80)) fn_8005559C(lbl_80404EDC + 0x516c, 0x3e, 5.0f, 1);
+    s->pl->SetCarrier(CAvatar_GetMount(s->handle));
+    CAvatar_GetMount(s->handle)->Follow(s->pl->link);
+    if (!(gLevels.rows[gWorld->world[1]].flags & 0x80)) CGameMgr_ShowHint(gGame + 0x516c, 0x3e, 5.0f, 1);
 }

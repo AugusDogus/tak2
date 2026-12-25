@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92100000,a3=7
 #include "port/types.h"
 struct Player;
 struct State;
@@ -6,9 +5,9 @@ typedef void (State::*Method)();
 extern "C" {
 extern char lbl_8036AF20[], lbl_8036B048[], lbl_8036B030[];   // vtables
 int fn_80119EA8(char*);
-int fn_8011501C(Player*, void (*)(), const char*, State*, int);   // subscribe owner to a named event
-void fn_80182A84();
-void fn_80182AA8();
+int AvatarRegisterScriptFunction(Player*, void (*)(), const char*, State*, int);   // subscribe owner to a named event
+void ScriptThunk_LedgeGravity();
+void ScriptThunk_SetLedgeCriteriaGround();
 }
 // functors bound to a member function of the state; the two classes differ only in their vtable
 struct Functor { GP(char) vt; GP(State) owner; Method fn; };
@@ -39,7 +38,7 @@ extern "C" State* fn_8012447C(State* p, Player* a, int b)
     p->onC.Init(p, &State::C);
     p->onD.Init(p, &State::D);
     p->m17c = b;
-    fn_8011501C(p->pl, fn_80182A84, "LedgeGravity", p, 0);
-    fn_8011501C(p->pl, fn_80182AA8, "SetLedgeCriteriaGround", p, 0);
+    AvatarRegisterScriptFunction(p->pl, ScriptThunk_LedgeGravity, "LedgeGravity", p, 0);
+    AvatarRegisterScriptFunction(p->pl, ScriptThunk_SetLedgeCriteriaGround, "SetLedgeCriteriaGround", p, 0);
     return p;
 }

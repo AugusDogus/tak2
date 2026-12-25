@@ -1,9 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404EDC=0x92300000,0x923054a4=0x92310000,0x80404F64=0x92400000,0x92403888=1 PPC_RET=fn_802CF1CC=0x210,fn_80071CEC=1
-// ppcdiff-run: PPC_POKE=0x80404EDC=0x92300000,0x923054a4=0x92310000,0x80404F64=0x92400000,0x92403888=1 PPC_RET=fn_802CF1CC=0x211,fn_80071CEC=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=0x80404EDC=0x92300000,0x923054a4=0x92310000,0x80404F64=0x92400000,0x92403888=0 PPC_RET=fn_802CF1CC=0x212,fn_80071CEC=0
-// ppcdiff-run: PPC_POKE=0x80404EDC=0x92300000,0x923054a4=0x92310000,0x80404F64=0x92400000,0x92403888=0 PPC_RET=fn_802CF1CC=0x213,fn_80071CEC=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Pair { S32 a, b; };
 struct Wd {
@@ -132,8 +127,8 @@ struct Wd {
     virtual void Message(Pair*);   // vtable +0x3d0
 };
 extern "C" {
-extern GP(char) lbl_80404EDC;              // HUD
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(char) gGame;              // HUD
+extern GP(char) gWorld;              // game globals
 extern char lbl_8034D90C[];             // slot text format
 extern char lbl_8034D91C[];
 extern char lbl_8034D118[];             // "Yes"
@@ -145,44 +140,44 @@ extern const F32 lbl_8034D960[];
 extern const F32 lbl_8034D964[];
 int fn_802CF198(void*);
 int fn_802CF1CC(void*);                 // selected button
-int fn_800747B0(void*);
-void fn_802CDD90(void*, float, int);
+int SaveGame__FindLastValidSlot(void*);
+void BaseMenu_Transition(void*, float, int);
 void fn_800743A4(void*, int);
 int fn_80071CEC(void*);
 void fn_800680E4(void*, int, int);
-const char* fn_802D6284(const char*, ...);   // format into a static buffer
+const char* CMenuItem_Printf(const char*, ...);   // format into a static buffer
 void fn_8005CBE4(void);
-int fn_801C09A4(const char*, float, int, float);   // play sound
-void fn_801BC1C4(void);                 // end task
+int Sfx_Play2D(const char*, float, int, float);   // play sound
+void Task__Exit(void);                 // end task
 }
 
-static inline Wd* Menu() { return F(Wd*, lbl_80404F64, 0x388c); }
+static inline Wd* Menu() { return F(Wd*, gWorld, 0x388c); }
 
 // File list result: select the chosen slot and load it; in game, start the level or ask again.
 extern "C" void fn_800471C8(Wd* w) {
     char* dlg = (char*)w + 0x220f8;
     fn_802CF198(dlg);
-    fn_800747B0(F(void*, lbl_80404EDC, 0x54a4));
-    if (F(int, lbl_80404F64, 0x3888)) fn_802CDD90((char*)w + 0x17400, lbl_8034D95C[0], 0);
+    SaveGame__FindLastValidSlot(F(void*, gGame, 0x54a4));
+    if (F(int, gWorld, 0x3888)) BaseMenu_Transition((char*)w + 0x17400, lbl_8034D95C[0], 0);
     switch (fn_802CF1CC(dlg)) {
-    case 0x210: F(int, F(char*, lbl_80404EDC, 0x54a4), 0x48) = 0; break;
-    case 0x211: F(int, F(char*, lbl_80404EDC, 0x54a4), 0x48) = 1; break;
-    case 0x212: F(int, F(char*, lbl_80404EDC, 0x54a4), 0x48) = 2; break;
+    case 0x210: F(int, F(char*, gGame, 0x54a4), 0x48) = 0; break;
+    case 0x211: F(int, F(char*, gGame, 0x54a4), 0x48) = 1; break;
+    case 0x212: F(int, F(char*, gGame, 0x54a4), 0x48) = 2; break;
     }
-    char* hud = lbl_80404EDC;
+    char* hud = gGame;
     F(int, F(char*, hud, 0x54a4), 0x5c) = 1;
     char* save = F(char*, hud, 0x54a4);
     fn_800743A4(save, F(int, save, 0x48));
-    if (fn_80071CEC(F(void*, lbl_80404EDC, 0x54a4))) {
-        if (F(int, lbl_80404F64, 0x3888)) fn_800680E4(lbl_80404F64, -1, 0);
-    } else if (F(int, lbl_80404F64, 0x3888)) {
-        Menu()->Ask(fn_802D6284(lbl_8034D90C, F(int, F(char*, lbl_80404EDC, 0x54a4), 0x48) + 1),
+    if (fn_80071CEC(F(void*, gGame, 0x54a4))) {
+        if (F(int, gWorld, 0x3888)) fn_800680E4(gWorld, -1, 0);
+    } else if (F(int, gWorld, 0x3888)) {
+        Menu()->Ask(CMenuItem_Printf(lbl_8034D90C, F(int, F(char*, gGame, 0x54a4), 0x48) + 1),
                lbl_8034D91C, lbl_8034D118, lbl_8034D11C, 0x128, 0x129, fn_8005CBE4, 0, 1);
     } else {
-        fn_801C09A4(lbl_8034CE68, lbl_8034D960[0], 0, lbl_8034D964[0]);
-        fn_802CDD90((char*)w + 0x17400, lbl_8034D95C[0], 0);
+        Sfx_Play2D(lbl_8034CE68, lbl_8034D960[0], 0, lbl_8034D964[0]);
+        BaseMenu_Transition((char*)w + 0x17400, lbl_8034D95C[0], 0);
         Pair m = lbl_8034D954[0];
         w->Message(&m);
     }
-    fn_801BC1C4();
+    Task__Exit();
 }

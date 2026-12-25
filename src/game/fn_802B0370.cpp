@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-extern int fn_8030C710(const char *left, const char *right, unsigned int n);
+extern int strncmp(const char *left, const char *right, unsigned int n);
 
 typedef struct {
     char pad[2];
@@ -11,7 +11,7 @@ typedef struct {
     GP(char) pairs;
 } MirrorTable;
 
-char *fn_802B0370(char *name, MirrorTable *tbl) {
+char *Instance__GetMirroredBoneName(char *name, MirrorTable *tbl) {
     MirrorTable *t;
     unsigned int i;
     int off;
@@ -22,10 +22,10 @@ char *fn_802B0370(char *name, MirrorTable *tbl) {
         if (i < t->count) {
             off = 0;
             do {
-                if (fn_8030C710(name, t->pairs + off, 16) == 0) {
+                if (strncmp(name, t->pairs + off, 16) == 0) {
                     return t->pairs + off + 16;
                 }
-                if (fn_8030C710(name, t->pairs + off + 16, 16) == 0) {
+                if (strncmp(name, t->pairs + off + 16, 16) == 0) {
                     return t->pairs + off;
                 }
                 i++;

@@ -1,11 +1,9 @@
-// ppcdiff-run: PPC_RET=fn_8020E088=1 PPC_FEWVALS=2
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-void fn_802BA698(void*, void*);
+void Matrix__ToGXMtx(void*, void*);
 int fn_802B217C(void);
-void fn_80323890(F32*, int);
+void GXSetProjection(F32*, int);
 void GXLoadPosMtxImm(F32*, int);
 int fn_8020E088(F32*, F32*);
 void GXLoadNrmMtxImm(F32*, int);
@@ -19,7 +17,7 @@ extern S32 lbl_804060B8;
 }
 // Load the top of the current matrix stack into GX: projection, position + normal (inverse
 // transpose), or texture matrix.
-extern "C" void fn_802BA304(void) {
+extern "C" void MatrixStack__Upload(void) {
     F32 gx[12];
     F32 a[16];
     F32 b[16];
@@ -77,7 +75,7 @@ extern "C" void fn_802BA304(void) {
         a[13] = b[13];
         a[14] = b[14];
         a[15] = b[15];
-        fn_80323890(a, lbl_804060B8);
+        GXSetProjection(a, lbl_804060B8);
     } else if (mode == 1) {
         F32 *src = lbl_803DAF74[0];
         a[0] = src[0];
@@ -96,7 +94,7 @@ extern "C" void fn_802BA304(void) {
         a[13] = src[13];
         a[14] = src[14];
         a[15] = src[15];
-        fn_802BA698(a, gx);
+        Matrix__ToGXMtx(a, gx);
         GXLoadPosMtxImm(gx, 0);
         if (fn_8020E088(a, b) != 0) {
         a[0] = b[0];
@@ -148,10 +146,10 @@ extern "C" void fn_802BA304(void) {
         a[13] = b[13];
         a[14] = b[14];
         a[15] = b[15];
-        fn_802BA698(a, gx);
+        Matrix__ToGXMtx(a, gx);
         GXLoadNrmMtxImm(gx, 0);
     } else if (mode == 2) {
-        fn_802BA698(lbl_803DAF8C[0], gx);
+        Matrix__ToGXMtx(lbl_803DAF8C[0], gx);
         GXLoadTexMtxImm(gx, lbl_803A95CC[fn_802B217C()], 0);
     }
 }

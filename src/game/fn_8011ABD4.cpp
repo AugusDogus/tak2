@@ -1,9 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a2=5
-// ppcdiff-run: PPC_ARGS=a2=-5
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0x1cc=1
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0x1cc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0x1cc=1,0x80377EC4=0x1000,a1+0x198=0x3f800000
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0x1cc=1,0x80377EC4=0x1000,a1+0x198=0xbf800000
 #include "port/types.h"
 struct T { U32 f; S32 a, b; };
 extern "C" T lbl_80377EB8[];

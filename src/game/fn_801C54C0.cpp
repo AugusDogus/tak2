@@ -3,10 +3,10 @@
 extern "C" {
 extern char lbl_803780A5[];              // ctype table (+1)
 extern char lbl_8037A928[];              // "on"
-int fn_80190C20(const char*, const char*);   // stricmp
+int strcasecmp(const char*, const char*);   // stricmp
 }
 // Toggle variable: no argument flips it, otherwise parse like a bool.
-extern "C" int fn_801C54C0(char* v, const char* s)
+extern "C" int VarToggle__SetFromString(char* v, const char* s)
 {
     if (F(int, v, 0) & 1) return 0;
     if (!s || !*s) {
@@ -17,7 +17,7 @@ extern "C" int fn_801C54C0(char* v, const char* s)
         char c = d;
         S32* t = F(S32*, v, 0x40);
         int r = 0;
-        if (c == 't' || c == 'y' || c == '1' || !fn_80190C20(s, lbl_8037A928)) r = 1;
+        if (c == 't' || c == 'y' || c == '1' || !strcasecmp(s, lbl_8037A928)) r = 1;
         *t = r;
     }
     return 1;

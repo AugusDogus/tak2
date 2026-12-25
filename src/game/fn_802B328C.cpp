@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
 struct RenderMode {
     S32 tvMode;
     U16 fbWidth, efbHeight, xfbHeight;   // +0x04
@@ -9,20 +7,20 @@ struct RenderMode {
     unsigned char sample[12][2];         // +0x1a
     unsigned char vfilter[7];            // +0x32
 };
-extern "C" int fn_801BAC74(char*);      // free
+extern "C" int MemFree(char*);      // free
 struct Node {
     GP(Node) next; GP(Node) prev; GP(char) data;
 #ifdef TAK2_HOST
     void operator delete(void* p) { port_free(p, 0); }
 #endif
-    ~Node() { fn_801BAC74(data); }
+    ~Node() { MemFree(data); }
 };
 struct Node2 {
     GP(Node2) prev; GP(Node2) next; GP(char) bufs[100]; S32 nBufs;   // nBufs at +0x198
 #ifdef TAK2_HOST
     void operator delete(void* p) { port_free(p, 0); }
 #endif
-    ~Node2() { for (int i = 0; i < nBufs; i++) fn_801BAC74(bufs[i]); }
+    ~Node2() { for (int i = 0; i < nBufs; i++) MemFree(bufs[i]); }
 };
 struct List {
     GP(Node) head; GP(Node) tail; S32 owns; S32 count;
@@ -81,73 +79,73 @@ extern Fades lbl_803D6BE0;
 extern char lbl_803845EC[];              // "Graphics FIFO hang at Read = 0x%08X, Write = 0x%08X\n"
 extern char lbl_80384624[];              // "  OverHi = %d, Underlow = %d, ReadIdle = %d, CmdIdle = %d, B..."
 extern char lbl_8038466C[];              // "Overflow count = %d\n"
-void fn_801BCD70(int);                   // push heap
-void fn_801BCE44(int);                   // pop heap
+void Profiler_Start(int);                   // push heap
+void Profiler_Stop(int);                   // pop heap
 unsigned short fn_802B7ED8(void);
-void fn_802B7D40(void);
+void TextureMgr__CaptureFramebufferTexture(void);
 void fn_802B7E04(int);
-void fn_8032013C(void);                  // GXFlush
-void fn_80320474(unsigned short);        // GXSetDrawSync
-void fn_8031E88C(void*, GP(char)*, GP(char)*); // GXGetFifoPtrs  // out a2=1 a3=1
-void fn_80320C3C(unsigned short, unsigned short, unsigned short, unsigned short);   // GXSetDispCopySrc
-int fn_80320D34(unsigned short, unsigned short);   // GXSetDispCopyDst
-void fn_80320F14(float);                 // GXSetDispCopyYScale
-void fn_80321058(unsigned char, unsigned char (*)[2], int, unsigned char*);   // GXSetCopyFilter
-void fn_80321274(char*, int);            // GXCopyDisp
-unsigned short fn_80320528(void);        // GXReadDrawSync
-void fn_8031E83C(unsigned char*, unsigned char*, unsigned char*, unsigned char*, unsigned char*);   // GXGetGPStatus  // out a1=1 a2=1 a3=1 a4=1 a5=1
+void GXFlush(void);                  // GXFlush
+void GXSetDrawSync(unsigned short);        // GXSetDrawSync
+void GXGetFifoPtrs(void*, GP(char)*, GP(char)*); // GXGetFifoPtrs  // out a2=1 a3=1
+void GXSetDispCopySrc(unsigned short, unsigned short, unsigned short, unsigned short);   // GXSetDispCopySrc
+int GXSetDispCopyDst(unsigned short, unsigned short);   // GXSetDispCopyDst
+void GXSetDispCopyYScale(float);                 // GXSetDispCopyYScale
+void GXSetCopyFilter(unsigned char, unsigned char (*)[2], int, unsigned char*);   // GXSetCopyFilter
+void GXCopyDisp(char*, int);            // GXCopyDisp
+unsigned short GXReadDrawSync(void);        // GXReadDrawSync
+void GXGetGPStatus(unsigned char*, unsigned char*, unsigned char*, unsigned char*, unsigned char*);   // GXGetGPStatus  // out a1=1 a2=1 a3=1 a4=1 a5=1
 int OSReport(const char*, ...);
 void fn_802B3CE0(void);
-int fn_8031EC80(void);                   // overflow count
-void fn_8031EC88(void);
-void fn_801BB9E0(void*);                 // operator delete
+int GXGetOverflowCount(void);                   // overflow count
+void GXResetOverflowCount(void);
+void Heap_Delete(void*);                 // operator delete
 void VIWaitForRetrace(void);
 void fn_802B39F0(void);
-void fn_8031E968(char*);
+void GXEnableBreakPt(char*);
 }
 static inline void CopyToXfb(RenderMode* rm, int buf)
 {
-    fn_80320C3C(0, 0, rm->fbWidth, rm->efbHeight);
-    fn_80320D34(rm->fbWidth, rm->xfbHeight);
-    fn_80320F14((float)rm->xfbHeight / (float)rm->efbHeight);
-    fn_80321058(rm->aa, rm->sample, 1, rm->vfilter);
+    GXSetDispCopySrc(0, 0, rm->fbWidth, rm->efbHeight);
+    GXSetDispCopyDst(rm->fbWidth, rm->xfbHeight);
+    GXSetDispCopyYScale((float)rm->xfbHeight / (float)rm->efbHeight);
+    GXSetCopyFilter(rm->aa, rm->sample, 1, rm->vfilter);
     int off = buf * 4;
     char* xfbs = (char*)lbl_80406094;
-    fn_80321274(*(GP(char)*)(xfbs + off), 0);
-    fn_8032013C();
+    GXCopyDisp(*(GP(char)*)(xfbs + off), 0);
+    GXFlush();
 }
 // End the frame: wait for the GPU (reporting and stopping on a hang), copy the frame to the
 // external frame buffer (before the wait unless late), free last frame's lists, pace to the
 // requested number of retraces and swap the per-frame lists. late: copy after the wait.
-extern "C" int fn_802B328C(int late)
+extern "C" int gfxFifoHangCheck(int late)
 {
-    fn_801BCD70(1);
+    Profiler_Start(1);
     RenderMode* rm = lbl_803A93D0[0];
-    if (fn_802B7ED8()) fn_802B7D40();
+    if (fn_802B7ED8()) TextureMgr__CaptureFramebufferTexture();
     else fn_802B7E04(0);
     int buf = 0;
     unsigned short token = (lbl_8040609E + 1) | 0x8000;
-    fn_8032013C();
-    fn_80320474(token);
-    fn_8032013C();
-    fn_8032013C();
+    GXFlush();
+    GXSetDrawSync(token);
+    GXFlush();
+    GXFlush();
     char* rd;
     char* wr;
-    fn_8031E88C(lbl_803A93CC[0], &rd, &wr);
+    GXGetFifoPtrs(lbl_803A93CC[0], &rd, &wr);
     if (!late) CopyToXfb(rm, buf);
     else lbl_8040609E = token;
     unsigned start = lbl_80405864;
-    while (fn_80320528() != lbl_8040609E) {
+    while (GXReadDrawSync() != lbl_8040609E) {
         if (lbl_80405864 - start > 0x168) {
             char* r2;
             char* w2;
-            fn_8031E88C(lbl_803A93CC[0], &r2, &w2);
+            GXGetFifoPtrs(lbl_803A93CC[0], &r2, &w2);
             unsigned char s0;
             unsigned char s1;
             unsigned char s2;
             unsigned char s3;
             unsigned char s4;
-            fn_8031E83C(&s0, &s1, &s2, &s3, &s4);
+            GXGetGPStatus(&s0, &s1, &s2, &s3, &s4);
             OSReport(lbl_803845EC, r2, w2);
             OSReport(lbl_80384624, s0, s1, s2, s3, s4);
             fn_802B3CE0();
@@ -155,22 +153,22 @@ extern "C" int fn_802B328C(int late)
         }
     }
     if (++lbl_8040588C > 0x1e) {
-        int k = fn_8031EC80();
+        int k = GXGetOverflowCount();
         if (k) OSReport(lbl_8038466C, k);
-        fn_8031EC88();
+        GXResetOverflowCount();
         lbl_8040588C = 0;
     }
-    fn_801BCE44(1);
+    Profiler_Stop(1);
     FrameLists* L = lbl_80405868;
     if (L) {
         L->Clear();
     }
-    fn_801BCD70(2);
+    Profiler_Start(2);
     if (lbl_803D6BE0.vsyncs) {
         do VIWaitForRetrace(); while (lbl_804060A0 < lbl_803D6BE0.vsyncs);
         lbl_804060A0 = 0;
     }
-    fn_801BCE44(2);
+    Profiler_Stop(2);
     if (late) CopyToXfb(rm, buf);
     FrameLists* cur = lbl_8040586C;
     FrameLists* other = lbl_804060A4;
@@ -184,6 +182,6 @@ extern "C" int fn_802B328C(int late)
     if (late) buf ^= 1;
     lbl_8040609C = buf;
     lbl_8040609E = token;
-    if (!late) fn_8031E968(wr);
+    if (!late) GXEnableBreakPt(wr);
     return 1;
 }

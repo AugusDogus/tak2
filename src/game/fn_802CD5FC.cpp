@@ -16,7 +16,7 @@ struct Ov {
     virtual Nd* s11();
 };
 
-extern "C" Nd* fn_802CD5FC(Ov* o, int k)
+extern "C" Nd* ItemSelector__FindItemById(Ov* o, int k)
 {
     Nd* p = o->s11();
     while (p) {

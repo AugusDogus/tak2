@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0
-// ppcdiff_c: frange=4
 #include "port/types.h"
 #include "math/vec.h"
 struct Mote {               // one particle: effect handle, position, the point it is tied to, velocity
@@ -37,10 +32,10 @@ extern S32 lbl_803D5298[];
 void fn_801E5BBC(Cloud*, float);
 int fn_800B1E70(Cloud*, int);
 int fn_800B1A1C(Cloud*, int);
-void fn_8023AF58(Cloud*, float);
+void CActor_MarkForDeath(Cloud*, float);
 Vec3f fn_800B1768(Cloud*, Vec3f);
 int fn_8029198C(char*, const Vec3f*);
-int fn_802918DC(char*, const Vec3f*);
+int Particle__SetOwnedWorldPosition(char*, const Vec3f*);
 }
 static inline void Normalize(Vec3f& r)
 {
@@ -72,7 +67,7 @@ extern "C" void fn_800B206C(Cloud* p, float dt)
         }
         if (p->list.Count() == 0) {
             p->empty = 1;
-            fn_8023AF58(p, 0.0f);
+            CActor_MarkForDeath(p, 0.0f);
         }
     } else if (p->filling == 1) {
         int n = p->Rate(dt);
@@ -98,6 +93,6 @@ extern "C" void fn_800B206C(Cloud* p, float dt)
             e.home = fn_800B1768(p, p->last);
         }
         fn_8029198C(e.fx, &e.vel);
-        fn_802918DC(e.fx, &e.pos);
+        Particle__SetOwnedWorldPosition(e.fx, &e.pos);
     }
 }

@@ -6,7 +6,7 @@ struct Ov {
     VS5(f1)
     virtual int s13();
 };
-extern "C" int fn_802D6AEC(Ov* o)
+extern "C" int EzString__OperatorNotEquals(Ov* o)
 {
     return o->s13() == 0;
 }

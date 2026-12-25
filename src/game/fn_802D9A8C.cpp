@@ -1,13 +1,13 @@
 #include "port/types.h"
 extern "C" {
 extern char lbl_803885E8[];
-void fn_802D2230(void*, void*);
+void CMenuItem_AddChild(void*, void*);
 void fn_802D9E84(void*, float, float, const char*);
 void fn_802D348C(void*, float);
 }
 inline void* operator new(unsigned, void* p) { return p; }
-struct Label { char d[0x198]; GP(char) vt; Label() asm("fn_802D208C"); };
-struct Text { char d[0x1ec]; Text() asm("fn_802D6D08"); };
+struct Label { char d[0x198]; GP(char) vt; Label() asm("CMenuItem_ctor"); };
+struct Text { char d[0x1ec]; Text() asm("CTextItem_ctor"); };
 struct PanelBase : Label { PanelBase() { vt = lbl_803885E8; } };
 struct Panel : PanelBase {
     Label back;
@@ -25,18 +25,18 @@ struct Panel : PanelBase {
     F32 sx, sy;
     Panel()
     {
-        fn_802D2230(this, &back);
-        fn_802D2230(this, &front);
-        fn_802D2230(this, &top);
-        fn_802D2230(this, &mid);
-        fn_802D2230(this, &bottom);
+        CMenuItem_AddChild(this, &back);
+        CMenuItem_AddChild(this, &front);
+        CMenuItem_AddChild(this, &top);
+        CMenuItem_AddChild(this, &mid);
+        CMenuItem_AddChild(this, &bottom);
         for (int i = 0; i < 5; i++) {
-            fn_802D2230(this, &left[i]);
-            fn_802D2230(this, &right[i]);
-            fn_802D2230(this, &upper[i]);
-            fn_802D2230(this, &lower[i]);
+            CMenuItem_AddChild(this, &left[i]);
+            CMenuItem_AddChild(this, &right[i]);
+            CMenuItem_AddChild(this, &upper[i]);
+            CMenuItem_AddChild(this, &lower[i]);
         }
-        fn_802D2230(this, &text);
+        CMenuItem_AddChild(this, &text);
         fn_802D9E84(this, 0.5f, 0.0f, "");
         fn_802D348C(&back, 0.7f);
         fn_802D348C(&cap, 0.65f);

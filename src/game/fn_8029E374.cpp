@@ -51,31 +51,31 @@ extern F32 lbl_80406F8C;                  // radians to degrees
 int fn_8028B3F8(void);
 int fn_802B1C34(int);
 void fn_802B1D44(int);
-void fn_802B1920(int, int);
+void RenderState__Change(int, int);
 void fn_802B1D28(int);
 void fn_802992B4(int);
-void fn_802993F8(int);
-void fn_802B8C10(int, int, U16*, int, int, int);
-void fn_802B22BC(int, int, int, int, int, int, int);
+void ProjectedTexture__BeginPass(int);
+void TextureMgr__GetRenderTargetSecondaryBinds(int, int, U16*, int, int, int);
+void TextureStageState__SetupStage(int, int, int, int, int, int, int);
 void fn_802B2524(int, int);
 void fn_802B23A0(int);
 void fn_802BA2C4(int);
-void fn_802BA170(void);
+void MatrixStack__Push(void);
 void fn_802BFDA8(int, int, int, int);
 void fn_802BFEB4(int, int, int);
 int fn_802C00C0(int, int, int);
 void fn_802C00A0(int);
-float fn_8018D04C(float);
-void fn_8030E0C0(M34* m, float fov, float aspect, float ss, float st, float ts, float tt);   // C_MTXLightPerspective
-void fn_802B97D8(M4*);
+float atanf(float);
+void C_MTXLightPerspective(M34* m, float fov, float aspect, float ss, float st, float ts, float tt);   // C_MTXLightPerspective
+void MatrixStack__MultMatrix(M4*);
 int fn_8020E6CC(M4*, M4*);
 void fn_80270A7C(char*, M4*);
-void fn_802B5854(Vec3f*, Vec3f*, void*);
-void fn_8029AB8C(int, char*, Draw*);
+void DebugDraw__QueueLine(Vec3f*, Vec3f*, void*);
+void SceneMgr__RenderAllBucketsCulled(int, char*, Draw*);
 void fn_80299504(void);
 void fn_8029939C(void);
 void fn_802B256C(void);
-void fn_802BA254(void);
+void MatrixStack__Pop(void);
 void fn_802C00B0(int);
 }
 // Light-view pass: for every shadow record and each of its lights load the projected texture
@@ -89,12 +89,12 @@ extern "C" void fn_8029E374(int arg)
     lbl_803D6D1C.active = 1;
     int saved = fn_802B1C34(9);
     fn_802B1D44(9);
-    fn_802B1920(9, 0);
+    RenderState__Change(9, 0);
     fn_802B1D28(9);
-    fn_802B1920(0x17, 0);
+    RenderState__Change(0x17, 0);
     fn_802B1D28(0x17);
     fn_802992B4(0);
-    fn_802993F8(2);
+    ProjectedTexture__BeginPass(2);
     Rec* n = lbl_803D6D1C.head;
     while (n) {
         Rec* r = n;
@@ -102,8 +102,8 @@ extern "C" void fn_8029E374(int arg)
         if (r->draw->flags & 1) continue;
         for (int i = 0; i < r->count; i++) {
             U16 id;
-            fn_802B8C10(0, r->tex[i], &id, 0, 0, 0);
-            fn_802B22BC(0, 1, id, 3, 0, 0, 1);
+            TextureMgr__GetRenderTargetSecondaryBinds(0, r->tex[i], &id, 0, 0, 0);
+            TextureStageState__SetupStage(0, 1, id, 3, 0, 0, 1);
             fn_802B2524(0, 0);
             fn_802B2524(0, 1);
             fn_802B2524(0, 2);
@@ -112,42 +112,42 @@ extern "C" void fn_8029E374(int arg)
             fn_802B2524(0, 5);
             fn_802B23A0(0);
             fn_802BA2C4(2);
-            fn_802BA170();
+            MatrixStack__Push();
             fn_802BFDA8(id, 0, 0, 0);
             fn_802BFEB4(id, 1, 0);
             fn_802C00C0(id, 0, 0);
             fn_802C00A0(-1);
             M4 P;
             M34 L;
-            float t = fn_8018D04C(r->draw->radius * 2.0f * 0.04f);
+            float t = atanf(r->draw->radius * 2.0f * 0.04f);
             float fov = t * lbl_80406F8C;
             float aspect = 1.0f;
-            fn_8030E0C0(&L, fov, aspect, 0.5f, -0.5f, 0.5f, 0.5f);
+            C_MTXLightPerspective(&L, fov, aspect, 0.5f, -0.5f, 0.5f, 0.5f);
             P.SetAffine(L);
-            fn_802B97D8(&P);
-            fn_802B97D8(&r->light[i]->mtx);
+            MatrixStack__MultMatrix(&P);
+            MatrixStack__MultMatrix(&r->light[i]->mtx);
             M4 V;
             fn_8020E6CC(&r->light[i]->mtx, &V);
             fn_80270A7C(r->frustum[i]->body, &V);
             if (lbl_803D6C30[0]) {
                 for (int j = 0; j < 8; j++) lbl_803D60DC[j] = Point(r->frustum[i]->corners[j], V);
-                fn_802B5854(&lbl_803D60DC[0], &lbl_803D60DC[1], lbl_80405838);
-                fn_802B5854(&lbl_803D60DC[1], &lbl_803D60DC[2], lbl_80405838);
-                fn_802B5854(&lbl_803D60DC[2], &lbl_803D60DC[3], lbl_80405838);
-                fn_802B5854(&lbl_803D60DC[3], &lbl_803D60DC[0], lbl_80405838);
-                fn_802B5854(&lbl_803D60DC[4], &lbl_803D60DC[5], lbl_80405838);
-                fn_802B5854(&lbl_803D60DC[5], &lbl_803D60DC[6], lbl_80405838);
-                fn_802B5854(&lbl_803D60DC[6], &lbl_803D60DC[7], lbl_80405838);
-                fn_802B5854(&lbl_803D60DC[7], &lbl_803D60DC[4], lbl_80405838);
-                fn_802B5854(&lbl_803D60DC[0], &lbl_803D60DC[4], lbl_80405838);
-                fn_802B5854(&lbl_803D60DC[1], &lbl_803D60DC[5], lbl_80405838);
-                fn_802B5854(&lbl_803D60DC[2], &lbl_803D60DC[6], lbl_80405838);
-                fn_802B5854(&lbl_803D60DC[3], &lbl_803D60DC[7], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[0], &lbl_803D60DC[1], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[1], &lbl_803D60DC[2], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[2], &lbl_803D60DC[3], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[3], &lbl_803D60DC[0], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[4], &lbl_803D60DC[5], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[5], &lbl_803D60DC[6], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[6], &lbl_803D60DC[7], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[7], &lbl_803D60DC[4], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[0], &lbl_803D60DC[4], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[1], &lbl_803D60DC[5], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[2], &lbl_803D60DC[6], lbl_80405838);
+                DebugDraw__QueueLine(&lbl_803D60DC[3], &lbl_803D60DC[7], lbl_80405838);
             }
-            fn_8029AB8C(arg, r->frustum[i]->body, r->draw);
+            SceneMgr__RenderAllBucketsCulled(arg, r->frustum[i]->body, r->draw);
             fn_802B23A0(0);
             fn_802BA2C4(2);
-            fn_802BA254();
+            MatrixStack__Pop();
             fn_802B256C();
             fn_802C00B0(-1);
         }
@@ -155,6 +155,6 @@ extern "C" void fn_8029E374(int arg)
     fn_8029939C();
     fn_80299504();
     fn_802B1D44(9);
-    fn_802B1920(9, saved);
+    RenderState__Change(9, saved);
     lbl_803D6D1C.active = 0;
 }

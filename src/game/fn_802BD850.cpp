@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 struct O { S32 v0; S32 v4; S32 v8; S32 vc; S32 v10; S32 v14; GP(void) v18; };
 extern "C" { extern char lbl_803849F8[]; }
-extern "C" O* fn_802BD850(O* o)
+extern "C" O* ProcModel__Construct(O* o)
 {
     o->v18 = lbl_803849F8;
     o->v14 = 0;

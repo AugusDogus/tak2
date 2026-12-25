@@ -1,8 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0=0x92000000,0x92006370=0x3f800000,a1+0x638=0x92100000,0x920003e0=0x92200000 PPC_RET=fn_8011515C=1
-// ppcdiff-run: --sane PPC_POKE=a1+0=0x92000000,0x92006370=0xbf800000,a1+0x638=0x92100000,0x920003e0=0x92200000 PPC_RET=fn_8011515C=0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0=0x92000000,a1+0x638=0x92100000,0x920003e0=0x92200000 PPC_RET=fn_8011515C=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_POKE=a1+0=0x92000000,a1+0x638=0x92100000,0x920003e0=0x92200000 PPC_RET=fn_8011515C=1
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "game/vtab.h"
@@ -11,9 +6,9 @@ void fn_8013C2A4(char*, int);                      // select the charge level
 void fn_8010F520(char*, int);                      // player ability flag
 void fn_80115318(void*, int);                      // set stance
 void fn_80115440(char*, int, int);                 // set the held item
-int fn_8011515C(char*, const char*, int);          // prompt / handle lookup
+int AvatarGetScriptVarInt(char*, const char*, int);          // prompt / handle lookup
 int fn_80287308(void* p);                         // release an emitter handle
-void fn_801150F4(char*, const char*, int, int);    // show / hide a prompt
+void CActor_SetAnimScriptVarInt(char*, const char*, int, int);    // show / hide a prompt
 void fn_8011539C(char* p);                         // refresh the bola prompts
 extern float lbl_803D5278[];                       // frame time
 extern const char lbl_80360E80[];                  // "thwarkChargeEmitterHandle"
@@ -44,10 +39,10 @@ extern "C" void fn_8013182C(char* c)
     F(S32, F(GP(char), c, 0), 0x28) = 0;
     fn_80115318(F(GP(char), c, 0), 0);
     fn_80115440(F(GP(char), c, 0), 3, 0);
-    int h = fn_8011515C(F(GP(char), c, 0), lbl_80360E80, 0);
+    int h = AvatarGetScriptVarInt(F(GP(char), c, 0), lbl_80360E80, 0);
     if (h != 0) {
         fn_80287308((void*)h);
-        fn_801150F4(F(GP(char), c, 0), lbl_80360E80, 0, 0);
+        CActor_SetAnimScriptVarInt(F(GP(char), c, 0), lbl_80360E80, 0, 0);
     }
     fn_8011539C(F(GP(char), c, 0));
 }

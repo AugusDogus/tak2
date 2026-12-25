@@ -15,7 +15,7 @@ struct OoB {
     virtual void s54();
 };
 struct Oo : OoB { char pad[0x90 - 0x14]; GP(N) p90; };
-extern "C" void fn_802C9F78(Oo* o) {
+extern "C" void BaseMenu__FocusPrev(Oo* o) {
     o->s54();
     N* n = o->p90;
     if (n) {

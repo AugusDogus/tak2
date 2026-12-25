@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_80260484(int);
+void StreamQueue__Kill(int);
 }
-extern "C" void fn_8026012C(int pa3) { fn_80260484(pa3); }
+extern "C" void fn_8026012C(int pa3) { StreamQueue__Kill(pa3); }

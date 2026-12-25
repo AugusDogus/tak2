@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" int fn_8029AEA0(char* p, int a, int b);
-extern "C" void fn_802EEDB8(int u, char* e, int n)
+extern "C" void LeafSystem__AttachInstances(int u, char* e, int n)
 {
     if (n > 0) {
         char* p = e;

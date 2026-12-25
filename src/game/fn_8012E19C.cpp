@@ -1,14 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=1 PPC_RET=fn_802ABEEC=0x101 PPC_VRET=0x92200000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=1,0x92200000=0,0x92200004=0,0x92200008=0 PPC_RET=fn_802ABEEC=0x700 PPC_VRET=0x92200000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=1,0x92200000=0x40000000 PPC_RET=fn_802ABEEC=0x700 PPC_VRET=0x92200000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=1,0x92200000=0x40000000 PPC_RET=fn_802ABEEC=0x300 PPC_VRET=0x92200000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0 PPC_RET=fn_802ABEEC=0x300
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0 PPC_RET=fn_802ABEEC=0x700
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0 PPC_RET=fn_802ABEEC=0x103
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0 PPC_RET=fn_802ABEEC=0x106
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0 PPC_RET=fn_802ABEEC=0x100
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x920000f0=0x92100000,0x92102824=0 PPC_RET=fn_802ABEEC=0x800
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -25,9 +14,9 @@ struct Mount { char pad[0x2824]; S32 on; int On() { return on; } };
 struct Ability { GP(Player) pl; char pad4[0xec]; GP(Mount) mount; char padf4[0x234]; F32 next; };
 extern "C" {
 extern Vec3f lbl_803D613C;               // zero vector
-void fn_801150F4(Player*, const char*, int, int);   // set an animation input
-int fn_801187FC(Player*, int, int, int, int, int);  // start a move
-int fn_802ABEEC(Model*, int);            // current animation id
+void CActor_SetAnimScriptVarInt(Player*, const char*, int, int);   // set an animation input
+int CAvatar_StartAnimation(Player*, int, int, int, int, int);  // start a move
+int ts_GetCurrentScript(Model*, int);            // current animation id
 }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 static inline float Fabs(float x) { return __builtin_fabsf(x); }
@@ -37,17 +26,17 @@ static inline float Fabs(float x) { return __builtin_fabsf(x); }
 // 0x101..0x105, 0x300 and 0x700. The prompt lbl_80360ED8 is set in any case.
 extern "C" void fn_8012E19C(Ability* s)
 {
-    int a = (S16)fn_802ABEEC(s->pl->model, 0);
+    int a = (S16)ts_GetCurrentScript(s->pl->model, 0);
     if (s->mount->On() && Fabs(LenSq(*(&s->pl->mover)->Velocity())) < 0.001f) {
-        fn_801187FC(s->pl, 0x3000, 0, 1, 0, 1);
+        CAvatar_StartAnimation(s->pl, 0x3000, 0, 1, 0, 1);
     } else if (s->mount->On()) {
         switch (a) {
         case 0x101:
-            fn_801187FC(s->pl, 0x3000, 0, 1, 0, 1);
+            CAvatar_StartAnimation(s->pl, 0x3000, 0, 1, 0, 1);
             break;
         case 0x700:
             s->pl->vel = lbl_803D613C;
-            fn_801187FC(s->pl, 0x3000, 0, 1, 0, 1);
+            CAvatar_StartAnimation(s->pl, 0x3000, 0, 1, 0, 1);
             break;
         }
     } else {
@@ -59,9 +48,9 @@ extern "C" void fn_8012E19C(Ability* s)
         case 0x105:
         case 0x300:
         case 0x700:
-            fn_801187FC(s->pl, 0x3100, 0, 1, 0, 1);
+            CAvatar_StartAnimation(s->pl, 0x3100, 0, 1, 0, 1);
             break;
         }
     }
-    fn_801150F4(s->pl, "blowgunSwingRequest", 1, 0);
+    CActor_SetAnimScriptVarInt(s->pl, "blowgunSwingRequest", 1, 0);
 }

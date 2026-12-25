@@ -22,7 +22,7 @@ struct Mgr {
 };
 extern "C" {
 void* memset(void*, int, unsigned);
-void fn_80277234(Node*);
+void RenderInstance__AllocInstanceData(Node*);
 }
 // Initialise a model node n with data block d under manager m (optionally zeroed first): flags,
 // owner, scale 1, registered with m, identity transform, then m->Update.
@@ -40,7 +40,7 @@ extern "C" int fn_801BD8DC(Mgr* m, Node* n, Data* d, int clear)
     n->scale = 1.0f;
     n->f2 |= 8;
     m->Add(n);
-    fn_80277234(n);
+    RenderInstance__AllocInstanceData(n);
     n->data->f14 = 0;
     n->data->f18 = 0;
     for (int i = 0; i < 2; i++) n->data->f4[i] = 0;

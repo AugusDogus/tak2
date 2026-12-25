@@ -4,7 +4,7 @@ struct O { char pad[0xc4]; F32 fc4, fc8, fcc, fd0; };
 extern "C" float lbl_8037F004[];
 extern "C" float lbl_8037F008[];
 extern "C" float lbl_803D5278[];
-extern "C" float fn_8018D424(float);
+extern "C" float sinf(float);
 static inline void Toward0(F32& a, float k) {
     float z = lbl_8037F004[0];
     if (a > z) {
@@ -24,6 +24,6 @@ extern "C" Vec3f fn_80215160(O* o, Vec3f* v) {
     else o->fd0 = lbl_8037F004[0];
     Vec3f& q = r;
     float y = q.y;
-    q.y = o->fc4 * fn_8018D424(o->fd0) + y;
+    q.y = o->fc4 * sinf(o->fd0) + y;
     return r;
 }

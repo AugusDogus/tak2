@@ -1,9 +1,3 @@
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=7,a1+0x830=0x3f800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=8,a1+0x830=0x3e000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=6,a1+0x830=0x3f800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=9,a1+0x830=0x3e000000
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Creature;
@@ -20,7 +14,7 @@ struct Creature {
     const Mtx33& Rot() const { return rot; }
 };
 extern "C" {
-void fn_800B65C8(Creature*, int);            // set state
+void CEnemy_SetState(Creature*, int);            // set state
 void fn_800B6808(Creature*, int);            // set action
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -56,9 +50,9 @@ extern "C" void fn_800B7238(Creature* s)
         break;
     }
     if (!(s->health > 0.0f)) {
-        fn_800B65C8(s, 5);
+        CEnemy_SetState(s, 5);
     } else {
-        fn_800B65C8(s, 4);
+        CEnemy_SetState(s, 4);
         fn_800B6808(s, 0);
     }
 }

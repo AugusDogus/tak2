@@ -1,15 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000 PPC_AFTER=fn_8021D378:a2+0x14=0x92a00000;fn_8021D378:a4+0x90=0x40000000;fn_8021D378:a4+0x94=0x41200000;fn_8021D378:a4+0x98=0xc0400000
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000 PPC_AFTER=fn_8021D378:a2+0x14=0x92a00000;fn_8021D378:a4+0x90=0x40000000;fn_8021D378:a4+0x94=0x41200000;fn_8021D378:a4+0x98=0xc0400000 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000 PPC_AFTER=fn_8021D378:a2+0x14=0x92a00000;fn_8021D378:a4+0x90=0x40000000;fn_8021D378:a4+0x94=0x41200000;fn_8021D378:a4+0x98=0xc0400000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000 PPC_AFTER=fn_8021D378:a2+0x14=0x92a00000;fn_8021D378:a4+0x90=0x40000000;fn_8021D378:a4+0x94=0x41200000;fn_8021D378:a4+0x98=0xc0400000 PPC_RETF=fn_801B6C44=0
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000 PPC_AFTER=fn_8021D378:a2+0x14=0
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000 PPC_AFTER=fn_8021D378:a2+0x14=0x92a00000;fn_8021D378:a4+0x90=0x40000000;fn_8021D378:a4+0x94=0x41200000;fn_8021D378:a4+0x98=0xc0400000 PPC_RETFSEQ=fn_802AB6B8=100/100/0.000001
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0xc8=0x92500000,0x9250025c=1,0x92500034=0,0x92500380=0,0x9250003c=0,0x92500388=0 PPC_AFTER=fn_8021D378:a2+0x14=0x92a00000;fn_8021D378:a4+0x90=0x40000000;fn_8021D378:a4+0x94=0x41200000;fn_8021D378:a4+0x98=0xc0400000
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0xc8=0x92500000,0x9250025c=1,0x92500034=0,0x92500380=0,0x9250003c=0,0x92500388=0x3f800000 PPC_AFTER=fn_8021D378:a2+0x14=0x92a00000;fn_8021D378:a4+0x90=0x40000000;fn_8021D378:a4+0x94=0x41200000;fn_8021D378:a4+0x98=0xc0400000
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0xc8=0x92500000,0x9250025c=1,0x92500034=0,0x92500380=0,0x9250003c=0,0x92500388=0xbf800000 PPC_AFTER=fn_8021D378:a2+0x14=0x92a00000;fn_8021D378:a4+0x90=0x40000000;fn_8021D378:a4+0x94=0x41200000;fn_8021D378:a4+0x98=0xc0400000 PPC_RETFSEQ=fn_802AB6B8=100/100/0.000001
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 // Collision queries on the stack.
@@ -77,7 +66,7 @@ inline void Pool::Rewind()
     limit = size;
 }
 extern "C" {
-extern char lbl_80344E50[], lbl_80344E68[], lbl_80381640[], lbl_8037FC10[], lbl_80384B20[];
+extern char lbl_80344E50[], lbl_80344E68[], CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[];
 }
 struct Result {
     GP(Pool) pool;
@@ -115,16 +104,16 @@ struct Bits {                 // collision layers
 };
 struct EntityId { S32 a, b, c, d; EntityId& operator=(const EntityId& o) { a = o.a; b = o.b; c = o.c; d = o.d; return *this; } };
 extern "C" {
-extern EntityId lbl_803C5CAC;
-extern Bits lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BCC;
+extern EntityId kClass_68000000;
+extern Bits kLayerNone, kLayerAll, kLayer20000000, kLayerC0000000, kLayer10000000;
 extern U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4;
 extern U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
 extern F32 lbl_80405900, lbl_80405908;
 struct World;
-extern GP(World) lbl_80405750;
+extern GP(World) gCollision;
 struct Entity;
-void fn_8021D378(World*, Result*, Pool*, Entity*);
-void fn_80004020(void*, int);
+void CCollisionMgr_Cast(World*, Result*, Pool*, Entity*);
+void CQuery__dtor(void*, int);
 }
 struct Shape;
 struct ShapeList { char pad[0x18]; S32 count; S32 f1c; GP(GP(Shape)) items; };
@@ -137,13 +126,13 @@ struct Entity {
     GP(void) vt;
     Entity(const EntityId& i, void* table)
     {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -162,9 +151,9 @@ struct Query : Entity {
     GP(ShapeList) list;
     S32 owned;
     Mark mark;
-    Query(void* table) : Entity(lbl_803C5CAC, lbl_8037FC10)
+    Query(void* table) : Entity(kClass_68000000, CQuery__vtable)
     {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         list = 0;
         owned = 0;
         f24 = 1;
@@ -195,7 +184,7 @@ struct Query : Entity {
         f2c = s;
         filter.Set(s);
     }
-    void Destroy(int) asm("fn_80004020");
+    void Destroy(int) asm("CQuery__dtor");
 };
 static inline void SetBits(U32& f, U32 v, U32 m) { f = (f & ~m) | (v & m); }
 static inline U32 Ins(U32 f, U32 v, U32 m) { return (f & ~m) | (v & m); }
@@ -250,7 +239,7 @@ struct World {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -260,9 +249,9 @@ struct World {
 };
 extern "C" {
 extern F32 lbl_80406F68;
-char* fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-float fn_8018C24C(float, float);
+char* ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+float atan2f(float, float);
 float fn_801B6C44(float, float, float, float);      // time to fall from y0 to y1 with vy, gravity
 void fn_80205B5C(void*, float, float, float);       // turn to yaw over time
 }
@@ -272,27 +261,27 @@ static inline float Atan2(float y, float x) {
         if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 static inline float X(const Vec3f& v) { return v.x; }
 static inline float Y(const Vec3f& v) { return v.y; }
 static inline float Z(const Vec3f& v) { return v.z; }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
 static inline float Max(float a, float b) { if (!(a <= b)) return a; return b; }
-static inline float LenXZ(const Vec3f& d) { return fn_8018CF54(d.x * d.x + d.z * d.z); }
+static inline float LenXZ(const Vec3f& d) { return sqrtf(d.x * d.x + d.z * d.z); }
 static inline Vec3f& Pos(char* o) { return F(Vec3f, o, 0x34); }
 static inline void SetVel(char* o, const Vec3f& v) { F(Vec3f, o, 0x64) = v; }
 
 // Script: hop away from object arg0, landing within distance sqrt(arg3) of point (arg1, arg2) in
 // x/z: sets the caller's velocity (+0x64); if it carries something, turns to face its anchor.
-extern "C" void fn_8000CE64(char* a, void* b) {
-    char* o = fn_802AB650(a, b);
+extern "C" void Frog__ReactToHit(char* a, void* b) {
+    char* o = ts_PopInt(a, b);
     Vec3f c;
-    c.x = fn_802AB6B8(a, b);
+    c.x = ts_PopFloat(a, b);
     Vec3f& rc = c;
     rc.y = 3.39e38f;
-    rc.z = fn_802AB6B8(a, b);
-    float maxDist = fn_8018CF54(fn_802AB6B8(a, b));
+    rc.z = ts_PopFloat(a, b);
+    float maxDist = sqrtf(ts_PopFloat(a, b));
     char* self = F(char*, a, 0xc8);
     Vec3f v = Pos(self) - Pos(o);
     SetY(v, 0.0f);
@@ -300,7 +289,7 @@ extern "C" void fn_8000CE64(char* a, void* b) {
     v *= 0.5f;
     SetY(v, 5.0f);
 
-    lbl_80405750->pool.Rewind();
+    gCollision->pool.Rewind();
     PORT_TEMP0(QueryXZ, q);
     q.Update();
     Vec3f& st = q.shape.start;
@@ -310,10 +299,10 @@ extern "C" void fn_8000CE64(char* a, void* b) {
     SetBits(q.shape.flags, lbl_80406FBC, lbl_80406FD4);
     SetBits(q.shape.flags, lbl_80406FAC, lbl_80406FD0);
     SetBits(q.shape.flags, lbl_80406FC4, lbl_80406FD8);
-    q.f14 = lbl_80405BF4 | lbl_80405BCC;
+    q.f14 = kLayerC0000000 | kLayer10000000;
     RayFrom(st, di, Pos(self), 0.25f);
     float t;
-    if (!lbl_80405750->Find(&q) || (t = fn_801B6C44(Y(Pos(self)), q.shape.point.y, v.y, F(float, self, 0x534))) == 0.0f) {
+    if (!gCollision->Find(&q) || (t = fn_801B6C44(Y(Pos(self)), q.shape.point.y, v.y, F(float, self, 0x534))) == 0.0f) {
         q.Destroy(2);
         return;
     }

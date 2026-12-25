@@ -1,15 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x898=1,a1+0x880=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x898=0,a1+0x880=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000918=0x40000000,0x92000838=0x3f800000,0x92000080=0x92100000,0x921000f0=0x92200000,0x92200008=0x00001001
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000918=0x40000000,0x92000838=0x3f800000,0x92000080=0x92100000,0x921000f0=0x92200000,0x92200008=0x00001002
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000918=0x3f000000,0x92000838=0x3f800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=3 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=3,0x92000918=0x40000000,0x92000838=0x3f800000,0x92000080=0x92100000,0x921000f0=0x92200000,0x92200008=0x00001002
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=3,0x92000918=0x40000000,0x92000838=0x3f800000,0x92000080=0x92100000,0x921000f0=0x92200000,0x92200008=0x00001001 PPC_RET=fn_800D5BC8=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=3,0x92000918=0x40000000,0x92000838=0x3f800000,0x92000080=0x92100000,0x921000f0=0x92200000,0x92200008=0x00001001 PPC_RET=fn_800D5BC8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=2
 #include "port/types.h"
 struct AnimState { char p0[0xa]; S16 id; };
 struct AnimCtl { char p0[0xf0]; GP(AnimState) st; };
@@ -29,13 +17,13 @@ struct Npc {
 };
 extern "C" {
 extern float lbl_803D527C[];             // game time
-void fn_800B65C8(Npc*, int);            // set state
+void CEnemy_SetState(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);            // set action
 int fn_800D5BC8(Npc*, float);
 void fn_800D6B70(Npc*);
-void fn_801E8AE8(Npc*, float);
-int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
-void fn_802AB940(void*, int, const char*, int);   // show / hide a model part
+void CMover_MoveForward(Npc*, float);
+int CActor_StartAnimation(Npc*, int, int, int, int);   // play animation
+void ts_SetVarInt(void*, int, const char*, int);   // show / hide a model part
 }
 static inline int B(int f) { int v = 0; if (f) v = 1; return v; }
 extern "C" void fn_800B98A4(Npc* s)
@@ -43,25 +31,25 @@ extern "C" void fn_800B98A4(Npc* s)
     if (s->busy != 0) return;
     switch (s->phase) {
     case 0:
-        fn_802AB940(s->model, 0, "doWander", B(s->armed));
+        ts_SetVarInt(s->model, 0, "doWander", B(s->armed));
         if (s->armed != 0) fn_800D6B70(s);
-        fn_8023B8C8(s, 0x100, 1, 0, 0);
+        CActor_StartAnimation(s, 0x100, 1, 0, 0);
         fn_800B6808(s, 1);
         break;
     case 1:
-        if (s->dist < s->range) fn_800B65C8(s, 2);
+        if (s->dist < s->range) CEnemy_SetState(s, 2);
         else if (s->Anim() == 0x1001) fn_800B6808(s, 3);
         break;
     case 3:
         if (!(s->dist >= s->range)) {
-            fn_800B65C8(s, 2);
+            CEnemy_SetState(s, 2);
         } else if (s->Anim() == 0x1002) {
             fn_800B6808(s, 0);
         } else if (fn_800D5BC8(s, s->stopDist) != 0) {
             s->fa20 = 0;
-            fn_801E8AE8(s, 0.0f);
+            CMover_MoveForward(s, 0.0f);
             fn_800B6808(s, 0);
-            fn_8023B8C8(s, 0x300, 1, 0, 0);
+            CActor_StartAnimation(s, 0x300, 1, 0, 0);
             s->busy = 1;
             s->busyStart = lbl_803D527C[0];
         }

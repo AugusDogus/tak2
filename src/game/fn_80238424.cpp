@@ -1,14 +1,12 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
-extern "C" { void fn_802B1CE8(void); void fn_802B1D78(void); }
+extern "C" { void fn_802B1CE8(void); void RenderState__SetDefaults(void); }
 struct N { char pad[0x84]; GP(N) prev; GP(N) next; };
 struct L { GP(N) head; GP(N) tail; S32 flag; S32 count; };
 struct O { S32 pad; L l; };
-extern "C" void fn_80238424(O* o, int a) {
+extern "C" void FmvQueue__Destroy(O* o, int a) {
     fn_802B1CE8();
     L* l = &o->l;
-    fn_802B1D78();
+    RenderState__SetDefaults();
     if (l->flag) {
         if (o->l.head) {
             do {

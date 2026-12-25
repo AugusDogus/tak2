@@ -14,10 +14,10 @@ struct Pad {
 };
 struct PadMgr { VS8(a) VS2(b) virtual Pad* Get(int i); };   // slot 10
 struct Obj { char pad[0x34]; Vec3f pos; Mtx33 rot; char pad64[0x580 - 0x64]; S32 player; };
-extern "C" { extern GP(PadMgr) lbl_804055C4; }
+extern "C" { extern GP(PadMgr) gInput; }
 extern "C" Vec3f fn_801E890C(Obj* o, float f)
 {
-    Pad* p = lbl_804055C4->Get(o->player);
+    Pad* p = gInput->Get(o->player);
     Vec3f d(-p->X() * f, 0.0f, 1.0f);
     Dirs* q = &p->dirs;
     if (q->left) d.x = f;

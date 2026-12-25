@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 // Stores the value at +0x40 of every entry object.
-extern "C" void fn_802805D0(char* o, int v)
+extern "C" void SecondaryModelSet__SetUpdateMode(char* o, int v)
 {
     int i = 0;
     if (i < PORT_F(S32, o, 4)) {

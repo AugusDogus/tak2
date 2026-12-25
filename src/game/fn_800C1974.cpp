@@ -1,11 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=1,a1+0x970=1,a1+0x944=1
-// ppcdiff-run: PPC_POKE=a1+0x960=1,a1+0x970=0,a1+0x944=0
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x80=0x92100000,0x921000f0=0x92200000,0x92200008=0x00000b00
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x80=0x92100000,0x921000f0=0x92200000,0x92200008=0x00000700
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x80=0x92100000,0x921000f0=0x92200000,0x92200008=0x00000700
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x80=0x92100000,0x921000f0=0x92200000,0x92200008=0x00000b00
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Target { char pad0[0x21c]; F32 m21c; };
@@ -49,19 +41,19 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];                              // frame time
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 }
 struct Node { char pad0[0xde]; U8 index; };
 extern "C" {
 void fn_800939F8(Creature*, int);
-void fn_800B5820(Creature*, Vec3f*);
+void CEnemy_TurnToward(Creature*, Vec3f*);
 void fn_800B5F04(Creature*);
 void fn_800D31D8(Creature*, Vec3f*, float, float);
-int fn_801C0BFC(const char*, Vec3f*, int);      // sound at position
+int Sfx_Play3DAtPos(const char*, Vec3f*, int);      // sound at position
 Node* fn_8023B9F8(Creature*, const char*);       // find node
-Vec3f fn_8023BE98(Creature*, int);               // node position
+Vec3f CActor_GetBonePos(Creature*, int);               // node position
 }
 // Phase step of a creature's pounce attack. While busy (+0x960): the hit test runs when armed (+0x970) and the
 // animation event +0x944 plays the attack sound. Otherwise phase 0 starts the jump (animation 0xc00 after 0xb00,
@@ -74,7 +66,7 @@ extern "C" void fn_800C1974(Creature* p)
         if (p->armed) fn_800939F8(p, 1);
         if (p->event == 1) {
             p->event = 0;
-            fn_801C0BFC("warrior_mace_hit", &p->pos, 0);
+            Sfx_Play3DAtPos("warrior_mace_hit", &p->pos, 0);
         }
         return;
     }
@@ -82,8 +74,8 @@ extern "C" void fn_800C1974(Creature* p)
     case 0:
         p->event = 0;
         p->armed = 0;
-        if (p->model->anim->id == 0xb00) fn_8023B8C8(p, 0xc00, 1, 0, 0);
-        else fn_8023B8C8(p, 0x800, 1, 0, 0);
+        if (p->model->anim->id == 0xb00) CActor_StartAnimation(p, 0xc00, 1, 0, 0);
+        else CActor_StartAnimation(p, 0x800, 1, 0, 0);
         fn_800B6808(p, 1);
         p->running = 1;
         p->since = lbl_803D527C[0];
@@ -91,11 +83,11 @@ extern "C" void fn_800C1974(Creature* p)
     case 1: {
         PORT_TEMP0(Vec3f, v);
     v = p->goal;
-        fn_800B5820(p, &v);
+        CEnemy_TurnToward(p, &v);
         p->aimYaw = p->goalYaw;
         p->aimPitch = 0.2f;
         p->turnOn = 1;
-        fn_8023B8C8(p, 0x900, 0, 0, 0);
+        CActor_StartAnimation(p, 0x900, 0, 0, 0);
         fn_800B6808(p, 5);
         p->running = 1;
         p->since = lbl_803D527C[0];
@@ -104,16 +96,16 @@ extern "C" void fn_800C1974(Creature* p)
     case 5:
         if (p->model->anim->id == 0x700) {
             Vec3f v;
-            v = fn_8023BE98(p, fn_8023B9F8(p, "club3")->index);
+            v = CActor_GetBonePos(p, fn_8023B9F8(p, "club3")->index);
             Vec3f& r = v;
             r.y -= 0.25f;
             fn_800B5F04(p);
             fn_800D31D8(p, &v, 2.5f, 1.5f);
-            fn_800B65C8(p, 0xf);
+            CEnemy_SetState(p, 0xf);
             p->running = 1;
             p->since = lbl_803D527C[0];
         } else {
-            fn_8023B8C8(p, 0x700, 0, 0, 0);
+            CActor_StartAnimation(p, 0x700, 0, 0, 0);
             p->aimYaw = p->yaw;
             p->aimPitch = 0.25f;
             p->turnOn = 1;

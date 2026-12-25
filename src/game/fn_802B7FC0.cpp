@@ -18,14 +18,14 @@ struct TANode {
 void fn_8029F2C0(TexSet*);
 void fn_802BF038(int, int);
 void fn_802B807C(TANode*);
-int fn_801BAC74(void*);
-void fn_801BBB44(S32*, void*);
-void fn_801BBC00(S32*, void*);
+int MemFree(void*);
+void SList__Remove(S32*, void*);
+void SList__PushFront(S32*, void*);
 extern S32 lbl_803DAF28[];
 extern S32 lbl_803DAF34[];
 extern GP(TANode) lbl_803DAF40[];
 
-void fn_802B7FC0(TexSet* set) {
+void TextureMgr__UnloadTextureSet(TexSet* set) {
     int i = 0;
 
     fn_8029F2C0(set);
@@ -41,11 +41,11 @@ void fn_802B7FC0(TexSet* set) {
             fn_802B807C(cur);
         }
     }
-    fn_801BAC74(set->binds);
+    MemFree(set->binds);
     if (set->other != 0) {
-        fn_801BAC74(set->other);
+        MemFree(set->other);
     }
-    fn_801BBB44(lbl_803DAF34, set);
-    fn_801BBC00(lbl_803DAF28, set);
+    SList__Remove(lbl_803DAF34, set);
+    SList__PushFront(lbl_803DAF28, set);
 }
 }

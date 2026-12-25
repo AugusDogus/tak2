@@ -5,7 +5,7 @@ extern S32 lbl_803A9550[];               // 0x1c-byte records
 extern S32 lbl_804058D4;                 // current record
 }
 // Reset counter k (0..3).
-extern "C" void fn_802B8DF0(int k)
+extern "C" void VertexStream__Disable(int k)
 {
     switch (k) {
     case 0: lbl_803A94FC[0] = k; break;

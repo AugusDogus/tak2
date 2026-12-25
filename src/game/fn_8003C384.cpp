@@ -7,17 +7,17 @@ struct Elem {
 extern "C" {
 extern char lbl_80370760[];             // vtable
 extern char lbl_80373740[];             // base vtable
-void fn_802D2124(void*, int);           // member destructors
-void fn_802D6D6C(void*, int);
+void CMenuItem_dtor(void*, int);           // member destructors
+void CTextItem_dtor(void*, int);
 }
 
 // Destructor of the class built by fn_8003C2E8 (members in reverse order).
 extern "C" void fn_8003C384(char* p, int flags) {
     F(char*, p, 0x0) = lbl_80370760;
-    fn_802D2124(p + 0xd48, 2);
-    fn_802D2124(p + 0xbac, 2);
+    CMenuItem_dtor(p + 0xd48, 2);
+    CMenuItem_dtor(p + 0xbac, 2);
     char* end = p + 0xa10;
-    fn_802D2124(end, 2);
+    CMenuItem_dtor(end, 2);
     
     if ((p + 0x53c) && (p + 0x53c) != end) {
         char* q = end;
@@ -26,9 +26,9 @@ extern "C" void fn_8003C384(char* p, int flags) {
             ((Elem*)q)->Destroy(0);
         } while ((p + 0x53c) != q);
     }
-    fn_802D2124(p + 0x3a0, 2);
-    fn_802D2124(p + 0x204, 2);
-    fn_802D6D6C(p + 0x18, 2);
+    CMenuItem_dtor(p + 0x3a0, 2);
+    CMenuItem_dtor(p + 0x204, 2);
+    CTextItem_dtor(p + 0x18, 2);
     F(char*, p, 0x0) = lbl_80373740;
     if (flags & 1) ::operator delete(p);
 }

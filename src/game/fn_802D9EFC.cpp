@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" {
 void fn_802D2690(void* page);
-void fn_802D2DE0(void* w, int a, int b, int z, int one, int one2);
+void Sphere__SetTexture(void* w, int a, int b, int z, int one, int one2);
 void fn_802D3130(void* w, float x, float y);
 void fn_802D30C8(void* w, float x, float y);
 void fn_802D31EC(void* w, float x);
@@ -50,12 +50,12 @@ extern "C" void fn_802D9EFC(Page* p)
 {
     fn_802D2690(p);
     if (p->image == 0x12345678) {
-        fn_802D2DE0(&p->label, p->set, p->image, 0, 1, 1);
-        fn_802D2DE0(&p->back, p->set, p->image, 0, 1, 1);
-        fn_802D2DE0(&p->topLeft, p->set, p->image, 0, 1, 1);
-        fn_802D2DE0(&p->topRight, p->set, p->image, 0, 1, 1);
-        fn_802D2DE0(&p->bottomRight, p->set, p->image, 0, 1, 1);
-        fn_802D2DE0(&p->bottomLeft, p->set, p->image, 0, 1, 1);
+        Sphere__SetTexture(&p->label, p->set, p->image, 0, 1, 1);
+        Sphere__SetTexture(&p->back, p->set, p->image, 0, 1, 1);
+        Sphere__SetTexture(&p->topLeft, p->set, p->image, 0, 1, 1);
+        Sphere__SetTexture(&p->topRight, p->set, p->image, 0, 1, 1);
+        Sphere__SetTexture(&p->bottomRight, p->set, p->image, 0, 1, 1);
+        Sphere__SetTexture(&p->bottomLeft, p->set, p->image, 0, 1, 1);
         fn_802D3130(&p->topLeft, 4.0f, 4.0f);
         fn_802D3130(&p->topRight, 4.0f, 0.0f);
         fn_802D3130(&p->bottomRight, 4.0f, 4.0f);
@@ -71,14 +71,14 @@ extern "C" void fn_802D9EFC(Page* p)
             p->left[i].SetSize(4.0f, 4.0f);
         }
     } else {
-        fn_802D2DE0(&p->label, p->set, p->image, 0, 1, 1);
-        fn_802D2DE0(&p->back, p->set, p->image, 0, 1, 1);
-        fn_802D2DE0(&p->topRight, p->set, p->image + 1, 0, 1, 1);
-        fn_802D2DE0(&p->bottomRight, p->set, p->image + 1, 0, 1, 1);
+        Sphere__SetTexture(&p->label, p->set, p->image, 0, 1, 1);
+        Sphere__SetTexture(&p->back, p->set, p->image, 0, 1, 1);
+        Sphere__SetTexture(&p->topRight, p->set, p->image + 1, 0, 1, 1);
+        Sphere__SetTexture(&p->bottomRight, p->set, p->image + 1, 0, 1, 1);
         fn_802D31EC(&p->bottomRight, 90.0f);
-        fn_802D2DE0(&p->topLeft, p->set, p->image + 1, 0, 1, 1);
+        Sphere__SetTexture(&p->topLeft, p->set, p->image + 1, 0, 1, 1);
         fn_802D30C8(&p->topLeft, -1.0f, 1.0f);
-        fn_802D2DE0(&p->bottomLeft, p->set, p->image + 1, 0, 1, 1);
+        Sphere__SetTexture(&p->bottomLeft, p->set, p->image + 1, 0, 1, 1);
         fn_802D30C8(&p->bottomLeft, -1.0f, 1.0f);
         fn_802D31EC(&p->bottomLeft, -90.0f);
         for (int i = 0; i < 5; i++) {

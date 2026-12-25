@@ -6,12 +6,12 @@ struct ParamSet {
     char vars[0xf0];
 };
 extern "C" {
-extern GP(char) lbl_804056D4;   // parameter database
+extern GP(char) gTuning;   // parameter database
 extern char lbl_8038A828[];
 extern char lbl_8038B098[];     // vtable of SpriteEffectVars
-ParamSet* fn_801CD9DC(char*, const char*, int);   // find
+ParamSet* TuningTable__FindByName(char*, const char*, int);   // find
 int fn_801CDA94(void*);                          // base constructor
-void fn_801CDB30(void*, const char*, const char*);
+void TuningTable__Load(void*, const char*, const char*);
 void fn_801CDA84(char*, void*);                   // add
 }
 struct SpriteEffectVars : ParamSet {
@@ -26,10 +26,10 @@ struct SpriteEffectVars : ParamSet {
 };
 static inline ParamSet* FindOrCreate(char* db, const char* name, const char* type)
 {
-    ParamSet* s = fn_801CD9DC(db, name, 0xf0);
+    ParamSet* s = TuningTable__FindByName(db, name, 0xf0);
     if (!s) {
         s = new SpriteEffectVars;
-        fn_801CDB30(s, name, type);
+        TuningTable__Load(s, name, type);
         fn_801CDA84(db, s);
     }
     return s;
@@ -37,7 +37,6 @@ static inline ParamSet* FindOrCreate(char* db, const char* name, const char* typ
 struct SpriteEffect { GP(char) vars; };
 extern "C" SpriteEffect* fn_80306678(SpriteEffect* o, const char* name)
 {
-    o->vars = FindOrCreate(lbl_804056D4, name, lbl_8038A828)->vars;
+    o->vars = FindOrCreate(gTuning, name, lbl_8038A828)->vars;
     return o;
 }
-// ppcdiff-run: PPC_RET=fn_801CD9DC=0

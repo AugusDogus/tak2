@@ -127,19 +127,19 @@ struct Wd {
     virtual void Close();   // vtable +0x3d8
 };
 extern "C" {
-extern GP(char) lbl_80404EDC;              // HUD
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(char) gGame;              // HUD
+extern GP(char) gWorld;              // game globals
 extern const F32 lbl_8034D9C0[];
 void fn_80044C60(Wd*);
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 void fn_80066BB8(void*);
 }
 
 // Leave the memory card screen.
 extern "C" void fn_80047658(Wd* w) {
     fn_80044C60(w);
-    F(int, lbl_80404EDC, 0xe8) = 0;
-    fn_802CDD90((char*)w + 0xc8f4, lbl_8034D9C0[0], 0);
+    F(int, gGame, 0xe8) = 0;
+    BaseMenu_Transition((char*)w + 0xc8f4, lbl_8034D9C0[0], 0);
     w->Close();
-    fn_80066BB8(lbl_80404F64);
+    fn_80066BB8(gWorld);
 }

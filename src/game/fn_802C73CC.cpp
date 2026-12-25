@@ -13,7 +13,7 @@ typedef struct UiAnimator {
 
 typedef void (*RewindFn)(void *, float);
 
-void fn_802C73CC(UiAnimator *self) {
+void UiAnimator__Rewind(UiAnimator *self) {
     void *vt = self->vt44;
     short adjust;
     RewindFn fn;

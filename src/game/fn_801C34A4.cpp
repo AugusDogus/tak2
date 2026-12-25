@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" {
-int fn_80190C20(const char*, const char*);   // compare names
+int strcasecmp(const char*, const char*);   // compare names
 }
 // Growable array read with an index that wraps around.
 struct Ring {
@@ -38,6 +38,6 @@ struct Mgr {
 extern "C" int fn_801C34A4(Mgr* o, const char* name)
 {
     for (int i = 0; i < o->ring.Count(); i++)
-        if (!fn_80190C20(name, o->ring.Get(i))) return i;
+        if (!strcasecmp(name, o->ring.Get(i))) return i;
     return -1;
 }

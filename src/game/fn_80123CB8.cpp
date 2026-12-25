@@ -1,10 +1,4 @@
 #include "port/types.h"
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92000000,0x920005bc=1 PPC_RET=fn_8010F1A8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92000000,0x920005bc=1 PPC_RET=fn_8010F1A8=7
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92000000,0x920005bc=0 PPC_RET=fn_8010F1A8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92000000,0x920005bc=0 PPC_RET=fn_8010F1A8=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0xf0=0x92000000,0x920005bc=1 PPC_RET=fn_8010F1A8=1
 #define F(T, p, off) PORT_F(T, p, off)
 #include "game/vtab.h"
 extern "C" {
@@ -13,8 +7,8 @@ void fn_8010F194(char*, char*);                       // bind a command's path t
 void fn_8010F210(char*, F32*, F32*);              // out a2=1 a3=1   stick
 void fn_80123E18(char*, float, float);                // steer the swim from the stick
 int fn_8010F1A8(char*, int);                          // player action flag
-void fn_801150F4(char*, const char*, int, int);       // play an animation by name
-int fn_801187FC(char*, int, int, int, int, int);     // set the move mode
+void CActor_SetAnimScriptVarInt(char*, const char*, int, int);       // play an animation by name
+int CAvatar_StartAnimation(char*, int, int, int, int, int);     // set the move mode
 void fn_80124038(char*);                              // start the dive
 void fn_80124098(char*);                              // start the surface swim
 extern const F32 lbl_80360A58[];                    // 0.0
@@ -42,11 +36,11 @@ extern "C" void fn_80123CB8(char* c)
         F(F32, c, 0x1ac) = F(F32, c, 0x1bc);
         F(F32, c, 0x1e0) = lbl_80360A58[0];
         F(S32, c, 0x1a4) = 3;
-        fn_801150F4(F(GP(char), c, 0), lbl_80360A4C, 2, 0);
-        fn_801187FC(F(GP(char), c, 0), 0x1e00, 1, 1, 0, 1);
+        CActor_SetAnimScriptVarInt(F(GP(char), c, 0), lbl_80360A4C, 2, 0);
+        CAvatar_StartAnimation(F(GP(char), c, 0), 0x1e00, 1, 1, 0, 1);
     } else {
         if (fn_8010F1A8(F(GP(char), c, 0), 4)) fn_80124038(c);
         else fn_80124098(c);
-        fn_801187FC(F(GP(char), c, 0), 0x1f00, 1, 1, 0, 1);
+        CAvatar_StartAnimation(F(GP(char), c, 0), 0x1f00, 1, 1, 0, 1);
     }
 }

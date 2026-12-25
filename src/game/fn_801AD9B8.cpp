@@ -9,11 +9,11 @@ typedef struct {
     S32 results[2];
 } MemoryCard;
 
-int fn_8031B610(int, int);
-int fn_801AE11C(MemoryCard *, int);
+int CARDDelete(int, int);
+int MemoryCard__TranslateCardResult(MemoryCard *, int);
 
-int fn_801AD9B8(MemoryCard *self, int slot) {
-    int res = fn_801AE11C(self, fn_8031B610(slot, self->cardId));
+int MemoryCard__DeleteFileInSlot(MemoryCard *self, int slot) {
+    int res = MemoryCard__TranslateCardResult(self, CARDDelete(slot, self->cardId));
 
     self->results[slot] = res;
     return res;

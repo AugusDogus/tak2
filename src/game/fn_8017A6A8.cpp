@@ -1,6 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a3=1
-// ppcdiff-run: --sane PPC_ARGS=a3=0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a3=1
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"

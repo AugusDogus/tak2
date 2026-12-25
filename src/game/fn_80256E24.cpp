@@ -1,8 +1,8 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" void fn_801BBA44(void* p);   // operator delete[]
+extern "C" void Heap_DeleteArray(void* p);   // operator delete[]
 // Frees the records of the table (+0xc, 16 bytes each) and the table, resetting the fields.
-extern "C" void fn_80256E24(char* o)
+extern "C" void SurfaceType__Clear(char* o)
 {
     if (PORT_F(S32, o, 0xc)) {
         for (int i = 0; i < PORT_F(S32, o, 0); i++) {

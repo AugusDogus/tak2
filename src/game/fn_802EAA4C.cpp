@@ -1,11 +1,11 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-void fn_802EB890(void*, void*);
-void fn_801BBA44(void*);
-void fn_801BB9E0(void*);
+void GroundDecalSet__ReleaseDecal(void*, void*);
+void Heap_DeleteArray(void*);
+void Heap_Delete(void*);
 }
-extern "C" void fn_802EAA4C(void *arg0, int arg1) {
+extern "C" void GroundDecalSet__Destroy(void *arg0, int arg1) {
     void *head;
     void *cur;
     char *p2;
@@ -23,7 +23,7 @@ extern "C" void fn_802EAA4C(void *arg0, int arg1) {
         do {
             cur = head;
             head = PORT_F(GP(void), head, 0xF8);
-            fn_802EB890(arg0, cur);
+            GroundDecalSet__ReleaseDecal(arg0, cur);
         } while (head != 0);
     }
     p2 = (char*)arg0 + 68;
@@ -37,7 +37,7 @@ extern "C" void fn_802EAA4C(void *arg0, int arg1) {
             do {
                 e = *(GP(void)*)((char*)PORT_F(GP(void), PORT_F(GP(void), p2, 8), 0) + idx);
                 if (e != 0) {
-                    fn_801BBA44(e);
+                    Heap_DeleteArray(e);
                 }
                 idx += 4;
                 cnt -= 1;
@@ -47,9 +47,9 @@ extern "C" void fn_802EAA4C(void *arg0, int arg1) {
         if (data != 0) {
             e = PORT_F(GP(void), data, 0);
             if (e != 0) {
-                fn_801BB9E0(e);
+                Heap_Delete(e);
             }
-            fn_801BB9E0(data);
+            Heap_Delete(data);
         }
         PORT_F(GP(void), p2, 8) = 0;
     }
@@ -64,7 +64,7 @@ extern "C" void fn_802EAA4C(void *arg0, int arg1) {
                 PORT_F(GP(void), PORT_F(GP(void), node, 0xF8), 0xF4) = PORT_F(GP(void), node, 0xF4);
             }
             if (PORT_F(GP(void), p3, 8) != 0) {
-                fn_801BB9E0(node);
+                Heap_Delete(node);
             } else {
                 PORT_F(GP(void), node, 0xF4) = 0;
                 PORT_F(GP(void), node, 0xF8) = 0;
@@ -73,6 +73,6 @@ extern "C" void fn_802EAA4C(void *arg0, int arg1) {
         } while (PORT_F(GP(void), p3, 0) != 0);
     }
     if (arg1 & 1) {
-        fn_801BB9E0(arg0);
+        Heap_Delete(arg0);
     }
 }

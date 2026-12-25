@@ -19,18 +19,18 @@ extern "C" {
 extern Mgr lbl_803D6224;
 extern const F32 lbl_80383A7C[];       // 0.2
 extern const F32 lbl_80383A80[];       // 1.0
-char* fn_801BA0CC(int, int);             // aligned heap allocation
+char* MemAlloc(int, int);             // aligned heap allocation
 void fn_801BBAB8(List*, int);            // list ctor
-void fn_801BBACC(List*, Node*, int, int);   // chain array elements into list
+void SList__LinkArray(List*, Node*, int, int);   // chain array elements into list
 }
 // Init: n records (0x5c bytes) on the free list, three lists, default parameters.
-extern "C" void fn_8028AA0C(int n)
+extern "C" void SceneLights__Initialize(int n)
 {
     memset(&lbl_803D6224, 0, 0x90);
     lbl_803D6224.count = n;
-    lbl_803D6224.records = (Node*)fn_801BA0CC(n * 0x5c, 8);
+    lbl_803D6224.records = (Node*)MemAlloc(n * 0x5c, 8);
     fn_801BBAB8(&lbl_803D6224.free, 0);
-    fn_801BBACC(&lbl_803D6224.free, lbl_803D6224.records, lbl_803D6224.count, 0x5c);
+    SList__LinkArray(&lbl_803D6224.free, lbl_803D6224.records, lbl_803D6224.count, 0x5c);
     fn_801BBAB8(&lbl_803D6224.used, 0);
     fn_801BBAB8(&lbl_803D6224.done, 0);
     for (Node* p = lbl_803D6224.free.head; p; p = p->next) p->inUse = 0;

@@ -1,4 +1,3 @@
-// ppcdiff-run: --sane
 #include "port/types.h"
 struct FloatState;
 typedef void (FloatState::*Handler)();

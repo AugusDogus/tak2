@@ -111,10 +111,10 @@ struct Page {
     virtual void s106();
     virtual void V360();   // vtable +0x360
 };
-extern "C" int fn_80273AA0(const char*, int, int);
+extern "C" int dblLoad(const char*, int, int);
 // Page: base slot 0x360, then load its texture set by name.
 extern "C" void fn_800630A0(Page* p, const char* name)
 {
     p->V360();
-    F(int, p, 0x4214) = fn_80273AA0(name, 0, 0);
+    F(int, p, 0x4214) = dblLoad(name, 0, 0);
 }

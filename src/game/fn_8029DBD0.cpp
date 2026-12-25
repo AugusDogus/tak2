@@ -5,7 +5,7 @@ extern "C" {
 extern GP(N) lbl_803D6D2C[];
 void fn_8029DAF4(int h, int a);
 }
-extern "C" void fn_8029DBD0(int a)
+extern "C" void ShadowMgr__RemoveLightFromAll(int a)
 {
     N* n = lbl_803D6D2C[0];
     if (n) do {

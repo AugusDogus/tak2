@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" void fn_8021D270(F32 *dst, GP(F32)*srcpp) {

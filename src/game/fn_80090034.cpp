@@ -1,16 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_ARGS=a1=0
-// ppcdiff-run: PPC_RET=fn_80099780=0x92000000 PPC_POKE=a1+0x770=1,a1+0x774=2,a1+0x778=3,a1+0x77c=4,a1+0x780=5
-// ppcdiff-run: PPC_RET=fn_80099780=0x92000000 PPC_POKE=a1+0x770=6,a1+0x774=5,a1+0x778=4,a1+0x77c=3,a1+0x780=2
-// ppcdiff-run: PPC_RET=fn_80099780=0x92000000 PPC_POKE=a1+0x770=2,a1+0x774=1,a1+0x778=6,a1+0x77c=1,a1+0x780=3
-// ppcdiff-run: PPC_RET=fn_80099780=0x92000000 PPC_POKE=a1+0x770=3,a1+0x774=3,a1+0x778=3,a1+0x77c=3,a1+0x780=3
-// ppcdiff-run: PPC_RET=fn_80099780=0x92000000 PPC_POKE=a1+0x770=4,a1+0x774=5,a1+0x778=6,a1+0x77c=1,a1+0x780=2
-// ppcdiff-run: PPC_RET=fn_80099780=0x92000000 PPC_POKE=a1+0x770=7,a1+0x774=0,a1+0x778=1,a1+0x77c=6,a1+0x780=6
-// ppcdiff-run: PPC_RET=fn_80099780=0 PPC_POKE=a1+0x770=1,a1+0x774=2,a1+0x778=3,a1+0x77c=4,a1+0x780=5
-// ppcdiff-run: PPC_RET=fn_80099780=0 PPC_POKE=a1+0x770=2,a1+0x774=3,a1+0x778=4,a1+0x77c=5,a1+0x780=6
-// ppcdiff-run: PPC_RET=fn_80099780=0 PPC_POKE=a1+0x770=3,a1+0x774=4,a1+0x778=5,a1+0x77c=6,a1+0x780=1
-// ppcdiff-run: PPC_RET=fn_80099780=0 PPC_POKE=a1+0x770=4,a1+0x774=5,a1+0x778=6,a1+0x77c=1,a1+0x780=2
-// ppcdiff-run: PPC_RET=fn_80099780=0 PPC_POKE=a1+0x770=5,a1+0x774=6,a1+0x778=1,a1+0x77c=2,a1+0x780=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Floater;

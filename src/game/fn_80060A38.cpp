@@ -9,7 +9,7 @@ struct Inv {
     int Has(int slot, int bit) { return slots[slot].amount > 0.0f && (!bit || (slots[slot].bits & bit)); }
 };
 extern "C" {
-extern GP(char) lbl_80404F64;
+extern GP(char) gWorld;
 extern Item lbl_8039A5CC[];
 int fn_8011B9B8(char*, int, int, float);   // (inventory, slot, bit, amount): the original passes slot in r4 and bit in r5
 }
@@ -28,6 +28,6 @@ extern "C" void fn_80060A38(int i)
         slot = 0x13;
         bit <<= i - 32;
     }
-    char* pl = ((Globals*)lbl_80404F64)->Get(0);
+    char* pl = ((Globals*)gWorld)->Get(0);
     if (!F(Inv*, pl, 0x5bf8)->Has(slot, bit)) fn_8011B9B8(F(char*, pl, 0x5bf8), slot, bit, 1.0f);
 }

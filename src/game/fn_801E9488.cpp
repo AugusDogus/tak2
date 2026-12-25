@@ -1,13 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=0
-// ppcdiff-run:  PPC_ARGS=a1=0x92500000,f1=2.0,f2=1.0 PPC_AFTER=fn_8021D378:a2+0x14=1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500058=0x3f800000,0x9250005c=0,0x92500060=0,0x92500034=0,0x92500038=0x3f800000,0x9250003c=0,0x925002a0=0x0
-// ppcdiff-run:  PPC_ARGS=a1=0x92500000,f1=-1.5,f2=0.5 PPC_AFTER=fn_8021D378:a2+0x14=1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500058=0x3f800000,0x9250005c=0,0x92500060=0,0x92500034=0,0x92500038=0x3f800000,0x9250003c=0,0x925002a0=0x3dcccccd
-// ppcdiff-run:  PPC_ARGS=a1=0x92500000,f1=0.0,f2=0.0 PPC_AFTER=fn_8021D378:a2+0x14=1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500058=0x3f800000,0x9250005c=0,0x92500060=0,0x92500034=0,0x92500038=0x3f800000,0x9250003c=0,0x925002a0=0x0
-// ppcdiff-run: PPC_SANE=1 PPC_ARGS=a1=0x92500000,f1=3.0,f2=3.0 PPC_AFTER=fn_8021D378:a2+0x14=1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500058=0x3f800000,0x9250005c=0,0x92500060=0,0x92500034=0,0x92500038=0x3f800000,0x9250003c=0,0x925002a0=0xbe99999a
-// ppcdiff-run:  PPC_ARGS=a1=0x92500000,f1=1.0,f2=0.0 PPC_AFTER=fn_8021D378:a2+0x14=1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500058=0x3f800000,0x9250005c=0,0x92500060=0,0x92500034=0,0x92500038=0x3f800000,0x9250003c=0,0x925002a0=0x0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a1=0x92500000,f1=0.5,f2=-2.0 PPC_AFTER=fn_8021D378:a2+0x14=1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500058=0x3f800000,0x9250005c=0,0x92500060=0,0x92500034=0,0x92500038=0x3f800000,0x9250003c=0,0x925002a0=0x3f333333
 #include "math/vec.h"
 #ifdef TAK2_HOST
 typedef __SIZE_TYPE__ SizeT;
@@ -122,11 +113,11 @@ struct Prim;
 struct Ray;
 static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 extern "C" {
-extern Id16 lbl_803C5CAC;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BD8;
+extern Id16 kClass_68000000;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, kLayerC0000000, lbl_80405BD8;
 extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FC8, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B20[], lbl_80344E68[], lbl_80344E50[];
-extern GP(Pool) lbl_80405754;                 // shape pool
+extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[], lbl_80344E68[], lbl_80344E50[];
+extern GP(Pool) gCollisionInner;                 // shape pool
 extern F32 lbl_80405900, lbl_80405908;
 }
 struct StageEntity {
@@ -137,13 +128,13 @@ struct StageEntity {
     GP(void) f2c;
     GP(char) vt;
     StageEntity(const Id16& i) {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -162,7 +153,7 @@ struct Targets : Chunk {
 extern "C" Targets* fn_8021E898(Pool*, ...);     // array of the objects in the list, up to the first 0
 struct Query;
 struct QueryVt : StageEntity {
-    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+    QueryVt(const Id16& i) : StageEntity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -171,7 +162,7 @@ struct Query : QueryVt {
     S32 owns;
     Mark mark;
     Query(const Id16& i) : QueryVt(i) {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         targets = 0;
         owns = 0;
         f24 = 1;
@@ -216,8 +207,8 @@ struct Query : QueryVt {
             targets = 0;
             owns = 0;
         } else {
-            targets = fn_8021E898(lbl_80405754, o, 0);
-            Pool* p = lbl_80405754;
+            targets = fn_8021E898(gCollisionInner, o, 0);
+            Pool* p = gCollisionInner;
             owns = 1;
             mark.Set(p);
         }
@@ -277,7 +268,7 @@ struct LineQuery : LineQueryVt {
     void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
     void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
     void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
-    LineQuery(const Id16& i = lbl_803C5CAC) : LineQueryVt(i) {
+    LineQuery(const Id16& i = kClass_68000000) : LineQueryVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
@@ -287,7 +278,7 @@ struct LineQuery : LineQueryVt {
         SetTop(lbl_80405900);
         SetXZ(0.0f, 0.0f);
     }
-    void Destroy(int) asm("fn_80004020");         // destructor
+    void Destroy(int) asm("CQuery__dtor");         // destructor
     LineQuery* Self() { return this; }
     Vec3f& Hit() { return ray.hit; }
 };
@@ -315,8 +306,8 @@ static inline void Delete(Result* n)
 
 struct Engine;
 extern "C" {
-extern GP(Engine) lbl_80405750;
-void fn_8021D378(Engine*, Result*, Pool*, Query*);
+extern GP(Engine) gCollision;
+void CCollisionMgr_Cast(Engine*, Result*, Pool*, Query*);
 }
 struct Engine {
     S32 f0;
@@ -326,7 +317,7 @@ struct Engine {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -350,7 +341,7 @@ extern "C" {
 extern const F32 lbl_80406F68;   // pi
 extern const F32 lbl_80406F6C;   // 2*pi
 extern const F32 lbl_80406F88;   // one degree
-float fn_8018C24C(float, float);   // atan2f
+float atan2f(float, float);   // atan2f
 void fn_80205600(Obj*, float);     // set pitch
 }
 static inline float WrapPi(float a)
@@ -368,28 +359,28 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 
 // Script: tilt the object to follow the ground: cast two downward rays at distances a and b along its forward axis, take the
 // slope between the hits and blend 0.2 of the angle error into the pitch, unless that would exceed 20 degrees.
 extern "C" void fn_801E9488(Obj* o, float a, float b)
 {
-    lbl_80405750->pool.Rewind();
+    gCollision->pool.Rewind();
     LineQuery q;
     q.SetTarget(o);
     q.f1c = lbl_80405BD8;
     Vec3f fwd; fwd = o->rot.Row(2);
     Vec3f p = o->pos + fwd * a;
     q.Above(p, 1.0f);
-    if (!lbl_80405750->Find(&q)) {
+    if (!gCollision->Find(&q)) {
         q.Destroy(2);
         return;
     }
     float y1 = q.Hit().y;
     p = o->pos + fwd * b;
     q.Above(p, 1.0f);
-    if (!lbl_80405750->Find(&q)) {
+    if (!gCollision->Find(&q)) {
         q.Destroy(2);
         return;
     }

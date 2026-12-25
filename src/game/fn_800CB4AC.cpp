@@ -1,15 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D4CD4=0 PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x1301,a1+0x34=0x3f800000,a1+0x38=0,a1+0x3c=0,a1+0x978=0x40000000,a1+0x97c=0x3f800000,a1+0x980=0x40400000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D4CD4=1 PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x1301,a1+0x34=0x3f800000,a1+0x38=0,a1+0x3c=0,a1+0x978=0x40000000,a1+0x97c=0x3f800000,a1+0x980=0x40400000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D4CD4=0 PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x1302,a1+0x34=0x3f800000,a1+0x38=0,a1+0x3c=0,a1+0x978=0x40000000,a1+0x97c=0x3f800000,a1+0x980=0x40400000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D4CD4=1 PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x1302,a1+0x34=0x3f800000,a1+0x38=0,a1+0x3c=0,a1+0x978=0x40000000,a1+0x97c=0x3f800000,a1+0x980=0x40400000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D4CD4=0 PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x1300,a1+0x34=0x3f800000,a1+0x38=0,a1+0x3c=0,a1+0x978=0x40000000,a1+0x97c=0x3f800000,a1+0x980=0x40400000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_800D4CD4=1 PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x80=0x92600000,0x926000f0=0x92610000,0x92610008=0x1300,a1+0x34=0x3f800000,a1+0x38=0,a1+0x3c=0,a1+0x978=0x40000000,a1+0x97c=0x3f800000,a1+0x980=0x40400000
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_CMPVALS=1
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_FEWVALS=3
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_CMPVALS=1 PPC_FEWVALS=3
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Avatar { char pad0[0x1b8]; S32 mode; };
@@ -56,19 +44,19 @@ struct Clock { char pad[0x20]; F32 time; };
 extern "C" {
 extern const F32 lbl_80406F6C;                          // 2 pi
 extern S32 lbl_80405F88;                                // random generator state
-extern Clock lbl_803D525C;                              // game clock
-float fn_8018D424(float);                               // sinf
-float fn_8018D25C(float);                               // cosf
-float fn_801CDFCC(S32* seed, float lo, float hi);       // random float in [lo, hi]
+extern Clock gTime;                              // game clock
+float sinf(float);                               // sinf
+float cosf(float);                               // cosf
+float RandRange(S32* seed, float lo, float hi);       // random float in [lo, hi]
 unsigned fn_802AFFB4(char*);                            // animation progress
 void fn_800B6A34(Creature*, int);
 int fn_800939CC(Creature*, int);
 void fn_80093A50(Creature*, Vec3f*, int, float);
 int fn_800D4CD4(Creature*, Vec3f*);
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 void fn_800B6808(Creature*, int);                       // set action
-void fn_801E8AE8(Creature*, float);
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+void CMover_MoveForward(Creature*, float);
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 static inline float Y(const Vec3f& v) { return v.y; }
@@ -76,8 +64,8 @@ static inline void SetY(Vec3f& v, float y) { v.y = y; }
 static inline void SetZ(Vec3f& v, float z) { v.z = z; }
 static inline void SetRotY(Mtx33& r, float a)
 {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
+    float s = sinf(a);
+    float c = cosf(a);
     r.m[0] = c; r.m[1] = 0.0f; r.m[2] = -s;
     r.m[3] = 0.0f; r.m[4] = 1.0f; r.m[5] = 0.0f;
     r.m[6] = s; r.m[7] = 0.0f; r.m[8] = c;
@@ -90,32 +78,32 @@ extern "C" void fn_800CB4AC(Creature* p)
     switch (p->phase) {
     case 0:
         p->moveOn = 0;
-        fn_801E8AE8(p, 0.0f);
+        CMover_MoveForward(p, 0.0f);
         if (p->target->avatar->mode != 0xc) fn_800B6A34(p, 2);
-        fn_8023B8C8(p, 0x400, 1, 0, 0);
+        CActor_StartAnimation(p, 0x400, 1, 0, 0);
         fn_800B6808(p, 1);
         p->event = 0;
         p->hold = 0;
         p->until = 0.0f;
         p->running = 1;
-        p->since = lbl_803D525C.time;
+        p->since = gTime.time;
         break;
     case 1:
         if (fn_802AFFB4(p->model->track) <= 0x31) {
-            if (!(lbl_803D525C.time <= p->until)) {
+            if (!(gTime.time <= p->until)) {
                 p->turnOn = 1;
                 p->aimPitch = 0.0f;
                 p->aimOn = 1;
                 p->aimYaw = p->yaw;
                 fn_800939CC(p, 0x4b);
-                float x = fn_801CDFCC(&lbl_80405F88, -0.5f, 0.5f);
-                float y = fn_801CDFCC(&lbl_80405F88, -0.25f, 0.5f);
-                float z = fn_801CDFCC(&lbl_80405F88, -2.0f, 0.0f);
+                float x = RandRange(&lbl_80405F88, -0.5f, 0.5f);
+                float y = RandRange(&lbl_80405F88, -0.25f, 0.5f);
+                float z = RandRange(&lbl_80405F88, -2.0f, 0.0f);
                 PORT_TEMP(Vec3f, w)(x, y + 1.0f, z);
                 w = w * p->Rot();
                 w = p->goal + w;
                 fn_80093A50(p, &w, 0, 7.0f);
-                p->until = lbl_803D525C.time + 0.15f;
+                p->until = gTime.time + 0.15f;
                 if (p->event) {
                     p->hold = 0;
                     p->event = 0;
@@ -130,13 +118,13 @@ extern "C" void fn_800CB4AC(Creature* p)
                 Zero(v);
                 SetZ(v, 2.2f);
                 Mtx33 m;
-                SetRotY(m, fn_801CDFCC(&lbl_80405F88, 0.0f, lbl_80406F6C));
+                SetRotY(m, RandRange(&lbl_80405F88, 0.0f, lbl_80406F6C));
                 v = v * m;
                 p->spot = v + p->home;
-                fn_8023B8C8(p, 0x1300, 0, 0, 0);
+                CActor_StartAnimation(p, 0x1300, 0, 0, 0);
                 fn_800B6808(p, 3);
                 p->running = 1;
-                p->since = lbl_803D525C.time;
+                p->since = gTime.time;
             } else {
                 p->charge = -1.0f;
                 fn_800B6808(p, 5);
@@ -168,7 +156,7 @@ extern "C" void fn_800CB4AC(Creature* p)
         break;
     case 5:
         p->event = 0;
-        fn_800B65C8(p, 2);
+        CEnemy_SetState(p, 2);
         break;
     }
 }

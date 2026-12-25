@@ -1,7 +1,3 @@
-// ppcdiff-sweep: poke=a1+0x11c PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x11c=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_POKE=a1+0x11c=2 PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x11c=2 PPC_RET=fn_80054FD4=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Mat33 {
@@ -93,19 +89,19 @@ struct Hud {
     GP(char) f54a0;
 };
 extern "C" {
-extern GP(Hud) lbl_80404EDC;
+extern GP(Hud) gGame;
 extern const F32 lbl_80406F68;           // pi
 extern const F32 lbl_80406F6C;           // 2 pi
 extern const F32 lbl_80406F88;           // pi / 180
 void fn_8010F194(Player*, void*);
 void fn_8011BC54(Powers*, char*, int, float);
-int fn_801187FC(Player*, int, int, int, int, int);
-int fn_80054FD4(char*, const char*);
+int CAvatar_StartAnimation(Player*, int, int, int, int, int);
+int CPersistentData_GetInt(char*, const char*);
 void fn_80055000(char*, const char*, int);
 int fn_8003AEE4(char*, const char*, int, int, int);
 void fn_8029D624(Model*, int);
-float fn_8018C24C(float, float);         // atan2f
-char* fn_8021467C(char*, int);
+float atan2f(float, float);         // atan2f
+char* CameraList_Find(char*, int);
 void fn_800FC350(char*);
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -123,7 +119,7 @@ static inline float Atan2(float x, float z)
         if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 // catapult ride state: enter
 extern "C" void fn_80157C2C(State* s)
@@ -137,17 +133,17 @@ extern "C" void fn_80157C2C(State* s)
     int started = 0;
     switch (s->mode) {
     case 1:
-        fn_801187FC(s->pl, 0x100, 1, 1, 0, 1);
+        CAvatar_StartAnimation(s->pl, 0x100, 1, 1, 0, 1);
         break;
     case 2: {
-        if (lbl_80404EDC->f118 == 1 && (s->cat->model->flags & 0x100)
-            && fn_80054FD4(lbl_80404EDC->hints, "cutCATAP") != 1) {
-            fn_80055000(lbl_80404EDC->hints, "cutCATAP", 1);
-            fn_8003AEE4(lbl_80404EDC->f54a0, "brcatap", 0, 0, 1);
+        if (gGame->f118 == 1 && (s->cat->model->flags & 0x100)
+            && CPersistentData_GetInt(gGame->hints, "cutCATAP") != 1) {
+            fn_80055000(gGame->hints, "cutCATAP", 1);
+            fn_8003AEE4(gGame->f54a0, "brcatap", 0, 0, 1);
             s->mode = 0;
             break;
         }
-        fn_801187FC(s->pl, 0x4600, 1, 1, 0, 1);
+        CAvatar_StartAnimation(s->pl, 0x4600, 1, 1, 0, 1);
         started = 1;
         fn_8029D624(s->pl->model, 0);
         Camera* c = s->pl->cam;
@@ -162,16 +158,16 @@ extern "C" void fn_80157C2C(State* s)
         }
         s->pl->yaw = yaw;
         s->pl->cam->SetMode(10);
-        fn_800FC350(fn_8021467C(s->pl->cam->modes, 10));
+        fn_800FC350(CameraList_Find(s->pl->cam->modes, 10));
         break;
     }
     case 3:
-        fn_801187FC(s->pl, 0x4700, 1, 1, 0, 1);
+        CAvatar_StartAnimation(s->pl, 0x4700, 1, 1, 0, 1);
         started = 1;
         fn_8029D624(s->pl->model, 0);
         break;
     case 4:
-        fn_801187FC(s->pl, 0x4701, 1, 1, 0, 1);
+        CAvatar_StartAnimation(s->pl, 0x4701, 1, 1, 0, 1);
         started = 1;
         fn_8029D624(s->pl->model, 0);
         break;

@@ -2,13 +2,13 @@
 struct Entry { U16 start, size; S32 user; };
 struct Table { Entry e[30]; U16 n; };
 extern "C" {
-extern GP(Table) lbl_804058EC;
+extern GP(Table) gGfxState244;
 extern S32 lbl_803DAFA0[8];
 extern S32 lbl_804060C0;
-void fn_801BADE8(void*);
+void MemDebugStub(void*);
 }
 // Allocate the 30-entry range table (start 1 + 100 i, size 100), clear the 8 slots.
-extern "C" void fn_802BED14(void)
+extern "C" void TexBind__InitTable(void)
 {
     Table* t = (Table*)operator new(0xf4);
     t->n = 0;
@@ -21,8 +21,8 @@ extern "C" void fn_802BED14(void)
         e->user = 0;
         e++;
     }
-    lbl_804058EC = t;
-    fn_801BADE8(t);
+    gGfxState244 = t;
+    MemDebugStub(t);
     for (int k = 7; k >= 0; k--) lbl_803DAFA0[k] = 0;
     lbl_804060C0 = 0;
 }

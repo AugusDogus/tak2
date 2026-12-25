@@ -125,10 +125,10 @@ extern F32 lbl_8034C6A0[];
 int fn_802D2358(void*);                 // number of children
 Item* fn_8003DC0C(char*, int);          // menu item n
 char* fn_8003DB30(char*);               // current item
-void fn_802D3EEC(void*, int);
+void Sphere__EnsureAnimSet(void*, int);
 void fn_802C6DA8(void*, float, float);  // add key
 void fn_802C720C(void*, int);
-void fn_802C722C(void*, int);
+void UiAnimator__Restart(void*, int);
 void fn_802D3E3C(void*);
 }
 
@@ -137,26 +137,26 @@ extern "C" void fn_8003E8A4(char* s) {
     int n = fn_802D2358(s + 0x10);
     Item* it = fn_8003DC0C(s + 0x10, 0);
     for (int i = 0; i < n; i++) {
-        if (!F(void*, it, 0x9c0)) fn_802D3EEC((char*)it + 0x85c, 0);
+        if (!F(void*, it, 0x9c0)) Sphere__EnsureAnimSet((char*)it + 0x85c, 0);
         if (it == (Item*)fn_8003DB30(s + 0x10)) {
             fn_802C6DA8(F(char*, it, 0x9c0) + 0xf4, lbl_8034C694[0], lbl_8034C698[0]);
             fn_802C6DA8(F(char*, it, 0x9c0) + 0xf4, lbl_8034C69C[0], lbl_8034C6A0[0]);
             fn_802C720C(F(char*, it, 0x9c0) + 0xf4, 1);
-            fn_802C722C(F(char*, it, 0x9c0) + 0xf4, 0);
+            UiAnimator__Restart(F(char*, it, 0x9c0) + 0xf4, 0);
             fn_802C6DA8(F(char*, it, 0x9c0) + 0x124, lbl_8034C694[0], lbl_8034C698[0]);
             fn_802C6DA8(F(char*, it, 0x9c0) + 0x124, lbl_8034C69C[0], lbl_8034C6A0[0]);
             fn_802C720C(F(char*, it, 0x9c0) + 0x124, 1);
-            fn_802C722C(F(char*, it, 0x9c0) + 0x124, 0);
+            UiAnimator__Restart(F(char*, it, 0x9c0) + 0x124, 0);
         }
         fn_802C6DA8(F(char*, it, 0x9c0) + 0x304, lbl_8034C694[0], lbl_8034C698[0]);
         fn_802C6DA8(F(char*, it, 0x9c0) + 0x304, lbl_8034C69C[0], lbl_8034C694[0]);
         fn_802C720C(F(char*, it, 0x9c0) + 0x304, 1);
-        fn_802C722C(F(char*, it, 0x9c0) + 0x304, 0);
-        fn_802D3EEC((char*)it + 0x524, 0);
+        UiAnimator__Restart(F(char*, it, 0x9c0) + 0x304, 0);
+        Sphere__EnsureAnimSet((char*)it + 0x524, 0);
         fn_802C6DA8(F(char*, it, 0x688) + 0x304, lbl_8034C694[0], lbl_8034C698[0]);
         fn_802C6DA8(F(char*, it, 0x688) + 0x304, lbl_8034C69C[0], lbl_8034C694[0]);
         fn_802C720C(F(char*, it, 0x688) + 0x304, 1);
-        fn_802C722C(F(char*, it, 0x688) + 0x304, 0);
+        UiAnimator__Restart(F(char*, it, 0x688) + 0x304, 0);
         it = it->Next();
     }
     fn_802D3E3C(s + 0x1b8);

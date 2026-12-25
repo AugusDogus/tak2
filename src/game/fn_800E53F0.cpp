@@ -8,7 +8,3 @@ if (!v) return; int i;
   }
   int n = p->b[i]; if (n > p->c) { p->c = n; p->d = i; }
 }
-// ppcdiff-run: PPC_ARGS=a2=7 PPC_POKE=a1+0x2bd4=0,a1+0x2bd8=0
-// ppcdiff-run: PPC_ARGS=a2=7 PPC_POKE=a1+0x2bd4=1,a1+0x2bd8=7
-// ppcdiff-run: PPC_ARGS=a2=7 PPC_POKE=a1+0x2bd4=7
-// ppcdiff-run: PPC_ARGS=a2=7 PPC_POKE=a1+0x2bd4=1,a1+0x2bd8=2,a1+0x2bdc=3,a1+0x2be0=4

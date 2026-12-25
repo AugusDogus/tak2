@@ -3,7 +3,7 @@
 extern "C" {
 int fn_802605D0(void*, float);
 }
-extern "C" int fn_8025BBB4(void *arg0, float farg0) {
+extern "C" int Audio__SetMasterMusicVolume(void *arg0, float farg0) {
     float lo = 0.0f;
     float hi = 1.0f;
     float r = lo;

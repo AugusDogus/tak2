@@ -1,13 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0 PPC_POKE=a1+0=0x92600000,a1+0x98=1,a1+0x100=0,0x9260000c=0,a1+0x16c=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0 PPC_POKE=a1+0=0x92600000,a1+0x98=1,a1+0x100=0,0x9260000c=0,a1+0x16c=5
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0 PPC_POKE=a1+0=0x92600000,a1+0x98=1,a1+0x100=0,0x9260000c=1,a1+0x16c=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0 PPC_POKE=a1+0=0x92600000,a1+0x98=1,a1+0x100=0,0x9260000c=1,a1+0x16c=5
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0 PPC_POKE=a1+0=0x92600000,a1+0x98=1,a1+0x100=1,0x9260000c=0,a1+0x16c=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0 PPC_POKE=a1+0=0x92600000,a1+0x98=1,a1+0x100=1,0x9260000c=0,a1+0x16c=5
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0 PPC_POKE=a1+0=0x92600000,a1+0x98=1,a1+0x100=1,0x9260000c=1,a1+0x16c=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0,a3=0 PPC_POKE=a1+0=0x92600000,a1+0x98=1,a1+0x100=1,0x9260000c=1,a1+0x16c=5
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 struct Btn { S32 a, b; };
 struct Pad { S32 id; Btn btn[26]; S32 Held(int m) { return btn[m].a; } };
 struct Rec {

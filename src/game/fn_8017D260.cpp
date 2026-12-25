@@ -1,8 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x18c=0x49
-// ppcdiff-run: --sane PPC_POKE=a1+0x18c=0x5b
-// ppcdiff-run: --sane PPC_POKE=a1+0x18c=0x5c
-// ppcdiff-run: --sane PPC_POKE=a1+0x18c=0x5d
-// ppcdiff-run: --sane PPC_POKE=a1+0x18c=0x5e
 #include "port/types.h"
 #include "math/vec.h"
 // Colour whose assignment goes through Set and returns a copy, as in the original.

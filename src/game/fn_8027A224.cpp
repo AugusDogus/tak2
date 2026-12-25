@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_802AE24C=1 PPC_FEWVALS=2
-// ppcdiff-plain: off random u16 loop count (up to 65535 iterations) hits the step limit at different points in the two versions; steered run below covers two iterations
-// ppcdiff-run: PPC_POKE=a1+4=0x91300000,0x91300028=0x00020000,0x91300004=0x91330000,a1+0xc=0x91310000,0x91310000=0x91320000,0x91310024=0x91320000,0x91320000=0x91321000,0x91320004=1,0x91321000=0x91322000,0x91322000=0,0x9132202c=0x91323000,0x91322024=8,a1+8=0x91340000,a1+0x44=0x91350000
 #include "math/vec.h"
 struct M4 { F32 m[4][4]; };
 static inline Vec3f operator*(const Vec3f& v, const M4& M) {

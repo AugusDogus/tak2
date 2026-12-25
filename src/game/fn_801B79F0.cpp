@@ -9,4 +9,4 @@ struct L : IList {
         if (!tail) tail = n;
     }
 };
-extern "C" void fn_801B79F0(L* l, char* n) { l->PushHead(n); }
+extern "C" void IntrusiveList__PushFront(L* l, char* n) { l->PushHead(n); }

@@ -61,16 +61,16 @@ struct Obj {
     virtual void Warp_pad55();
     virtual void Warp(Vec3f*, float);
 };
-extern "C" { extern F32 lbl_80345560[]; Obj* fn_802AB650(void*, void*); float fn_802AB6B8(void*, void*); void fn_801E3D78(void*, int); }
+extern "C" { extern F32 lbl_80345560[]; Obj* ts_PopInt(void*, void*); float ts_PopFloat(void*, void*); void fn_801E3D78(void*, int); }
 // Script: warp object arg0 to (arg2, arg3, arg4) with parameter arg1.
-extern "C" void fn_80005E90(void* a, void* b) {
-    Obj* o = fn_802AB650(a, b);
+extern "C" void Level__MoverMoveToPosSeconds(void* a, void* b) {
+    Obj* o = ts_PopInt(a, b);
     Vec3f p;
     Vec3f* q = &p;
-    float t = fn_802AB6B8(a, b);
-    q->x = fn_802AB6B8(a, b);
-    q->y = fn_802AB6B8(a, b);
-    q->z = fn_802AB6B8(a, b);
+    float t = ts_PopFloat(a, b);
+    q->x = ts_PopFloat(a, b);
+    q->y = ts_PopFloat(a, b);
+    q->z = ts_PopFloat(a, b);
     F(float, o, 0x534) = lbl_80345560[0];
     fn_801E3D78(o, 0);
     o->Warp(q, t);

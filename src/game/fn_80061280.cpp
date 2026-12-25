@@ -59,7 +59,7 @@ struct Page {
     virtual void V1b8();   // vtable +0x1b8
 };
 extern "C" {
-extern GP(char) lbl_80404F64;
+extern GP(char) gWorld;
 void fn_802D3DC0(void*);
 }
 // Close the HUD page, bringing back the screen's box if opening it had hidden it.
@@ -69,7 +69,7 @@ extern "C" void fn_80061280(Page* p)
     F(int, p, 0x19c) = zero;
     p->V1b8();
     if (F(int, p, 0x4210)) {
-        fn_802D3DC0(F(char*, lbl_80404F64, 0x388c) + 0x757d8);
+        fn_802D3DC0(F(char*, gWorld, 0x388c) + 0x757d8);
         F(int, p, 0x4210) = zero;
     }
 }

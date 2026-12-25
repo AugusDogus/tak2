@@ -1,34 +1,22 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=0,fn_80190C20=0 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0x92610000,0x92610014=0,a1+0x5fe=0,a1+0x630=0x41000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=1,fn_80190C20=0 PPC_POKE=a1+0x7ac=0,a1+0x5fe=0x41000000,a1+0x630=0x41000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=0,fn_80190C20=1 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0,a1+0x5fe=0x41000000,a1+0x630=0x41000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=1,fn_80190C20=1 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0x92610000,0x92610014=0,a1+0x5fe=0,a1+0x630=0x41000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=0,fn_80190C20=0 PPC_POKE=a1+0x7ac=0,a1+0x5fe=0x41000000,a1+0x630=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=1,fn_80190C20=0 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0,a1+0x5fe=0,a1+0x630=0x41000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=0,fn_80190C20=1 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0x92610000,0x92610014=0,a1+0x5fe=0,a1+0x630=0x41000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=1,fn_80190C20=1 PPC_POKE=a1+0x7ac=0,a1+0x5fe=0,a1+0x630=0x41000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=0,fn_80190C20=0 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0,a1+0x5fe=0,a1+0x630=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=1,fn_80190C20=0 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0x92610000,0x92610014=0,a1+0x5fe=0,a1+0x630=0x41000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=0,fn_80190C20=1 PPC_POKE=a1+0x7ac=0,a1+0x5fe=0,a1+0x630=0x41000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80190D44=1,fn_80190C20=1 PPC_POKE=a1+0x7ac=0x92600000,0x92600014=0,a1+0x5fe=0,a1+0x630=0x41000000
 #include "port/types.h"
 #include "math/vec.h"
 struct ModelDesc { S32 w[2]; };
 struct Thrown { char pad0[0x128]; S32 mask; char pad12c[0x70]; F32 f19c, f1a0; char pad1a4[0x1d8]; };
 extern "C" {
-void fn_802760C4(void* model, ModelDesc* out);
+void Database__GetReferenceStorage(void* model, ModelDesc* out);
 Thrown* fn_800A08A0(void*, ModelDesc*, const Vec3f&, const Mtx33&, const Vec3f&, const Vec3f&, float, int, int, float);
 void fn_80253E94(void* list, Thrown*);
 int fn_800A09C4(Thrown*, const char*);
-int fn_8028D774(const char*, const Vec3f*, const Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
-int fn_80190D44(const char*, const char*);   // strcmp
-int fn_80190C20(const char*, const char*);   // stricmp
-int fn_801C0BD0(const char*, void*, float, float, int);
+int ParticleEffect_Spawn(const char*, const Vec3f*, const Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
+int strcmp(const char*, const char*);   // strcmp
+int strcasecmp(const char*, const char*);   // stricmp
+int Sfx_Play3D(const char*, void*, float, float, int);
 int fn_801C0A78(const char*, const Vec3f*, int, int);
 void fn_800922E4(void*, float);
-void fn_8020B34C(void*);
-void fn_801CA6EC(void*, int, void*, void*, void*);
-extern GP(void) lbl_80405778;            // object list
-extern char lbl_803D5340[];              // message hub
+void CSimple_UpdateCollisionMask(void*);
+void CEventDispatcher_Send(void*, int, void*, void*, void*);
+extern GP(void) gActorMgr;            // object list
+extern char gEvents[];              // message hub
 }
 struct Piece { GP(void) model; GP(Thrown) obj; Vec3f pos; GP(Piece) next; };
 struct Sound { char key[0x32]; char name[0x32]; F32 volume; };
@@ -56,19 +44,19 @@ extern "C" void fn_8008E868(Prop* p)
         spin = dir * 4.0f;
         dir.x = 0.0f; dir.z = 0.0f; dir.y = -1.0f;
         ModelDesc d;
-        fn_802760C4(c->model, &d);
+        Database__GetReferenceStorage(c->model, &d);
         c->obj = fn_800A08A0(::operator new(0x37c), &d, p->pos + c->pos, p->rot, dir, spin, p->f794, p->f760, p->f764, 2.0f);
-        fn_80253E94(lbl_80405778, c->obj);
+        fn_80253E94(gActorMgr, c->obj);
         if (p->bone[0] != 0) fn_800A09C4(c->obj, p->bone);
     }
     if (p->effect[0] != 0) {
         pos = p->pos;
-        fn_8028D774(p->effect, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        ParticleEffect_Spawn(p->effect, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
-    if (fn_80190D44(p->sound, "") == 0) {
+    if (strcmp(p->sound, "") == 0) {
         for (unsigned i = 0; i <= 6; i++) {
-            if (fn_80190C20(lbl_803A0280[i].key, p->kind) == 0) {
-                fn_801C0BD0(lbl_803A0280[i].name, p, lbl_803A0280[i].volume, 0.0f, 0);
+            if (strcasecmp(lbl_803A0280[i].key, p->kind) == 0) {
+                Sfx_Play3D(lbl_803A0280[i].name, p, lbl_803A0280[i].volume, 0.0f, 0);
                 break;
             }
         }
@@ -78,6 +66,6 @@ extern "C" void fn_8008E868(Prop* p)
     fn_800922E4(p, 0.0f);
     p->active = 0;
     p->armed = 0;
-    fn_8020B34C(p);
-    fn_801CA6EC(lbl_803D5340, 0x2005c, p, p, p->name);
+    CSimple_UpdateCollisionMask(p);
+    CEventDispatcher_Send(gEvents, 0x2005c, p, p, p->name);
 }

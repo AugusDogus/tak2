@@ -1,9 +1,6 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-// Level table entry (0x34 bytes at lbl_80399440).
+// Level table entry (0x34 bytes at gLevels).
 struct Level { char pad[8]; GP(char) name; char pad0c[8]; S32 sky; char pad18[8]; U32 flags; char pad24[4]; F32 loadValue; char pad2c[4]; S32 water; };
 struct Clock {
     S32 f0; S32 f4; U32 f8; S32 fc; U32 frameMs; S32 f14; S32 f18; F32 frame; F32 f20; F32 f24; F32 rate; F32 f2c; F32 f30; char pad[8]; S32 mode; char pad40[8]; U32 f48;
@@ -43,29 +40,29 @@ struct World {
     Screen* Scr() { return (Screen*)(Hud*)hud; }
 };
 extern "C" {
-extern Level lbl_80399440[];
-extern Clock lbl_803D525C;
+extern Level gLevels[];
+extern Clock gTime;
 extern Name lbl_8039AA98[];              // sound bank names and ids
 extern int lbl_80404EE8, lbl_80404EE4, lbl_804058C8, lbl_80405684;
 extern int lbl_8040576C, lbl_804056EC, lbl_804056F8, lbl_804056FC, lbl_804056F0, lbl_804056F4;
 extern int lbl_80405700, lbl_80405704, lbl_80405708, lbl_8040570C, lbl_804056E8;
-extern S32 lbl_803C64B8[];              // save header, first word is the level
-extern GP(Save) lbl_80404EDC;               // save data
-extern GP(World) lbl_80404F64;
-extern GP(char) lbl_80405778;
-extern GP(char) lbl_804056D4;
-extern GP(char) lbl_8040577C;
-extern GP(char) lbl_80405780;
-extern GP(char) lbl_80405948;
-extern GP(char) lbl_804060DC;
-extern GP(char) lbl_80405788;
-extern char lbl_803D6AD4[], lbl_803D53E4[], lbl_803E0370[], lbl_803D5340[], lbl_803D5328[];
+extern S32 gRequestedLevel[];              // save header, first word is the level
+extern GP(Save) gGame;               // save data
+extern GP(World) gWorld;
+extern GP(char) gActorMgr;
+extern GP(char) gTuning;
+extern GP(char) gSurfaceMaterials;
+extern GP(char) gSurfaces;
+extern GP(char) gWater;
+extern GP(char) gSplashes;
+extern GP(char) gSound;
+extern char gScriptSystem[], gDataPath[], lbl_803E0370[], gEvents[], lbl_803D5328[];
 extern char lbl_803D3C58[], lbl_803E0300[];
 extern Flag lbl_803D617C;
-int fn_801BCCA8(int, const char*, int);
+int Profiler_SetName(int, const char*, int);
 void fn_802752B8(int);
 void fn_801B8A0C(void);
-void fn_802A52D0(void*);
+void ts_Init(void*);
 void fn_80070DB8(void*);
 int fn_8028C864(const char*);                  // load particle library
 void fn_802C78D8(const char*);
@@ -73,41 +70,41 @@ void fn_80055000(void*, char*, int);
 void fn_80056064(void*, float);
 int fn_8006D1E4(void*);
 unsigned fn_801BC6C4(void);
-void fn_8029955C(void);                  // keep the loading screen alive
+void LoadIdleCallback(void);                  // keep the loading screen alive
 void fn_8006D858(void*, int);
-char* fn_80068908(void*);
+char* CWorld_GetLevelDir(void*);
 int fn_80055E38(void*, char*);
-void fn_801C66FC(void*);
+void VariableContext__LoadWorldDbv(void*);
 void fn_802D237C(float, float);
-char* fn_80253A80(void*);
-void fn_80253C70(void*);
+char* CActorMgr_ctor(void*);
+void Profiler__InitStageTimingBars(void*);
 char* fn_800879A0(void*);
 char* fn_8008871C(void*);
 char* fn_801CD958(void*);
 int fn_801CADA8(void*);
-int fn_801CB128(void*, char*);
+int LoadContext__SetBasePath(void*, char*);
 void fn_8004F318(void);
-void fn_802F3C6C(void*);
+void DisplayShake__Reset(void*);
 void fn_802B3F94(int);
 void fn_80053FF4(void);
 void fn_80070900(void);
-void fn_801CA50C(void*, int, void (*)(void));
-void fn_801CA53C(void*, char*, int);
-void fn_8028BF4C(void*, int, int, int);
-void fn_8028C054(void*, char*, int);
+void CEventDispatcher_Init(void*, int, void (*)(void));
+void CEventDispatcher_Register(void*, char*, int);
+void EventNameRegistry__Initialize(void*, int, int, int);
+void EventAddName(void*, char*, int);
 int fn_8006A5AC(void*);
 int fn_80067A48(void*, int);
 int fn_80068928(void*);
 int fn_80069F40(void*);
-int fn_80069FC4(void*);
+int CWorld_LoadEffects(void*);
 int fn_8006CAD8(void*);
 void fn_8006D308(void*);
 void fn_801CE824(void*, char*);
-char* fn_801CE3A8(void*, char*, int);
+char* CSurfaceTable_FindType(void*, char*, int);
 void fn_801B4D80(void*);
 void fn_802E7B90(void*);
-void fn_801BCD70(int);                   // profiler begin
-void fn_801BCE44(int);                   // profiler end
+void Profiler_Start(int);                   // profiler begin
+void Profiler_Stop(int);                   // profiler end
 int fn_8006800C(void*, void*);
 int fn_802DD1E0(void*, void*);
 int fn_802FBDB4(void*, void*);
@@ -117,20 +114,20 @@ int fn_8006A754(void*, int, int);
 int fn_80087A0C(void*, char*);
 void fn_801CD1E0(void*, int, char*, char*);
 int fn_80067FA8(void*, char*);
-int fn_80190CB4(char*, char*);          // strcat
+int strcat(char*, char*);          // strcat
 char* fn_800994A0(void*, char*);
 char* fn_80082AB4(void*);
-void fn_802DD274(char*, char*, float, float);
+void Water__AddInteractingActor(char*, char*, float, float);
 int fn_80068B68(void*);
-int fn_8025BB40(void*, float);
-int fn_8025BBB4(void*, float);
-int fn_8025BC0C(void*, float);
+int Audio__SetMasterSfxVolume(void*, float);
+int Audio__SetMasterMusicVolume(void*, float);
+int Audio__SetMasterDialogVolume(void*, float);
 void fn_8006D520(void*, int);
 void fn_802992A8(int);
 void fn_8011C6CC(void*);
 void fn_8007177C(int, void*);
 void fn_801C6760(void*);
-void fn_800886C4(void*);
+void Environment__ClearEntityList(void*);
 void fn_8006D18C(void*);
 void fn_80066AC8(void*, int);
 void fn_80056A40(void*);
@@ -142,68 +139,68 @@ void fn_8029C088(void*, int);
 void fn_8029A88C(void*);
 void fn_802F7BEC(void*, int);
 void fn_80070A18(void*);
-void fn_802B8D10(int);
-void fn_80299960(void);
+void TextureAnim__SetAllEnabled(int);
+void Fade__KillAll(void);
 void fn_80299590(int, int, int);
-void fn_80054EBC(void*, char*, char*, int, int);
+void PersistentData__SetValue(void*, char*, char*, int, int);
 void fn_802D6DF4(void*);
-void fn_802D7018(void*, char*);
-float fn_802D2388(void);
-float fn_802D23D4(void);
-void fn_802D3004(void*, float, float);
+void CTextItem_SetText(void*, char*);
+float GetScreenWidthF(void);
+float GetScreenHeightF(void);
+void CMenuItem_SetPos(void*, float, float);
 void fn_802D89C8(void*, float, float, float, float, float);
-void fn_802D309C(void*, float, float);
+void CMenuItem_SetSize(void*, float, float);
 void fn_802D3EAC(void*);
-void fn_802D3EEC(void*, int);
+void Sphere__EnsureAnimSet(void*, int);
 void fn_802C71CC(void*, int);
 void fn_802C6DA8(void*, float, float);
-void fn_802C722C(void*, int);
+void UiAnimator__Restart(void*, int);
 void fn_80278B1C(void*);
 char* fn_8028B3F8(void);
-char* fn_8029D534(void*, char*, float);
+char* ShadowMgr__CreateShadow(void*, char*, float);
 void fn_8029D5BC(void*, int);
 }
 
 // Load the current level into the world o. Returns 0 if a required part fails to load.
-extern "C" int fn_80065ABC(World* o)
+extern "C" int CWorld_Load(World* o)
 {
     if (lbl_80404EE8 && lbl_80404EE4) o->info->mode = 7;
     if (!o->info->mode) o->info->mode = 1;
-    o->info->level = lbl_803C64B8[0];
-    o->info->actors[0] = lbl_80404EDC->actorA;
+    o->info->level = gRequestedLevel[0];
+    o->info->actors[0] = gGame->actorA;
     int music = 0;
-    unsigned fl = lbl_80399440[lbl_80404F64->info->level].flags;
-    if ((fl & 0x10) || (lbl_80404EDC->noMusic && (fl & 0x40))) music = 1;
+    unsigned fl = gLevels[gWorld->info->level].flags;
+    if ((fl & 0x10) || (gGame->noMusic && (fl & 0x40))) music = 1;
     if (music) {
-        o->info->actors[1] = lbl_80404EDC->actorB;
+        o->info->actors[1] = gGame->actorB;
         o->info->count = 2;
     } else {
         o->info->count = 1;
     }
     lbl_804058C8 = 0;
-    fn_801BCCA8(0x22, "Game logic", 0);
-    fn_801BCCA8(0x23, "Engine advance", 0);
-    fn_801BCCA8(0x24, "Render manager", 0);
-    fn_801BCCA8(0x25, "Env. actor init", 0);
-    fn_801BCCA8(0x26, "Water init", 0);
+    Profiler_SetName(0x22, "Game logic", 0);
+    Profiler_SetName(0x23, "Engine advance", 0);
+    Profiler_SetName(0x24, "Render manager", 0);
+    Profiler_SetName(0x25, "Env. actor init", 0);
+    Profiler_SetName(0x26, "Water init", 0);
     fn_802752B8(1);
     lbl_80405684 = 1;
     fn_801B8A0C();
-    fn_802A52D0(lbl_803D6AD4);
+    ts_Init(gScriptSystem);
     fn_80070DB8(o);
     if (!fn_8028C864("particles\\Tak2Particles.dbl")) return 0;
     fn_802C78D8("fonts\\karavan");
-    if (lbl_80399440[o->info->level].flags & 0x80) fn_80055000(lbl_80404EDC->vars, "takanimal", 0);
-    fn_80056064(lbl_80404EDC->f549c, lbl_80399440[o->info->level].loadValue);
+    if (gLevels[o->info->level].flags & 0x80) fn_80055000(gGame->vars, "takanimal", 0);
+    fn_80056064(gGame->f549c, gLevels[o->info->level].loadValue);
     fn_8006D1E4(o);
     fn_801BC6C4();
-    fn_8029955C();
+    LoadIdleCallback();
     fn_8006D858(o, 0x200);
-    fn_8029955C();
-    fn_80055E38(lbl_80404EDC->f549c, fn_80068908(o));
-    fn_801C66FC(fn_80068908(o));
+    LoadIdleCallback();
+    fn_80055E38(gGame->f549c, CWorld_GetLevelDir(o));
+    VariableContext__LoadWorldDbv(CWorld_GetLevelDir(o));
     fn_802D237C(640.0f, 480.0f);
-    switch (lbl_80399440[o->info->level].water) {
+    switch (gLevels[o->info->level].water) {
     case 0:
         break;
     case 2:
@@ -213,30 +210,30 @@ extern "C" int fn_80065ABC(World* o)
         if (!fn_8028C864("particles\\Tak2WaterParticles.dbl")) return 0;
         break;
     }
-    fn_8029955C();
+    LoadIdleCallback();
     o->hud->Load();
-    fn_8029955C();
-    lbl_80405778 = fn_80253A80(::operator new(0xdc));
-    fn_80253C70(lbl_80405778);
-    fn_8029955C();
+    LoadIdleCallback();
+    gActorMgr = CActorMgr_ctor(::operator new(0xdc));
+    Profiler__InitStageTimingBars(gActorMgr);
+    LoadIdleCallback();
     o->f38f8 = (Vis*)fn_800879A0(::operator new(8));
     o->f38fc = fn_8008871C(::operator new(1));
-    lbl_804056D4 = fn_801CD958(::operator new(4));
-    fn_801CADA8(lbl_803D53E4);
-    fn_801CB128(lbl_803D53E4, "");
+    gTuning = fn_801CD958(::operator new(4));
+    fn_801CADA8(gDataPath);
+    LoadContext__SetBasePath(gDataPath, "");
     fn_8004F318();
     o->f44 = 2;
     o->f50 = 0;
     for (int i = 0; i < 2; i++) o->f48[i] = 0;
-    fn_8029955C();
-    fn_802F3C6C(lbl_803E0370);
-    fn_802B3F94(lbl_80399440[o->info->level].sky);
+    LoadIdleCallback();
+    DisplayShake__Reset(lbl_803E0370);
+    fn_802B3F94(gLevels[o->info->level].sky);
     fn_80053FF4();
-    fn_801CA50C(lbl_803D5340, 0xffff0000, fn_80070900);
-    fn_801CA53C(lbl_803D5340, o->f4, 0x40000);
-    fn_8028BF4C(lbl_803D5328, -0x101, -2, -1);
-    for (int i = 0; lbl_8039AA98[i].name; i++) fn_8028C054(lbl_803D5328, lbl_8039AA98[i].name, lbl_8039AA98[i].id);
-    fn_8029955C();
+    CEventDispatcher_Init(gEvents, 0xffff0000, fn_80070900);
+    CEventDispatcher_Register(gEvents, o->f4, 0x40000);
+    EventNameRegistry__Initialize(lbl_803D5328, -0x101, -2, -1);
+    for (int i = 0; lbl_8039AA98[i].name; i++) EventAddName(lbl_803D5328, lbl_8039AA98[i].name, lbl_8039AA98[i].id);
+    LoadIdleCallback();
     lbl_8040576C = 0x23;
     lbl_804056EC = 0xffff0054;
     lbl_804056F8 = 0x20027;
@@ -249,36 +246,36 @@ extern "C" int fn_80065ABC(World* o)
     lbl_8040570C = 0xffff;
     lbl_804056E8 = 0x2002d;
     if (!fn_8006A5AC(o)) return 0;
-    fn_8029955C();
+    LoadIdleCallback();
     if (!fn_80067A48(o, o->info->level)) return 0;
-    fn_8029955C();
+    LoadIdleCallback();
     if (!fn_80068928(o)) return 0;
-    fn_8029955C();
+    LoadIdleCallback();
     if (!fn_80069F40(o)) return 0;
-    fn_8029955C();
-    if (!fn_80069FC4(o)) return 0;
-    fn_8029955C();
+    LoadIdleCallback();
+    if (!CWorld_LoadEffects(o)) return 0;
+    LoadIdleCallback();
     if (!fn_8006CAD8(o)) return 0;
-    fn_8029955C();
+    LoadIdleCallback();
     fn_8006D308(o);
-    fn_8029955C();
-    fn_801CE824(lbl_8040577C, "tables\\SurfSurf.tbd");
-    o->surf[0] = fn_801CE3A8(lbl_80405780, "Hot", -1);
-    o->surf[1] = fn_801CE3A8(lbl_80405780, "Lava", -1);
-    o->surf[2] = fn_801CE3A8(lbl_80405780, "Slow", -1);
-    o->surf[3] = fn_801CE3A8(lbl_80405780, "IceSlide", -1);
-    o->surf[4] = fn_801CE3A8(lbl_80405780, "Mud", -1);
-    fn_8029955C();
+    LoadIdleCallback();
+    fn_801CE824(gSurfaceMaterials, "tables\\SurfSurf.tbd");
+    o->surf[0] = CSurfaceTable_FindType(gSurfaces, "Hot", -1);
+    o->surf[1] = CSurfaceTable_FindType(gSurfaces, "Lava", -1);
+    o->surf[2] = CSurfaceTable_FindType(gSurfaces, "Slow", -1);
+    o->surf[3] = CSurfaceTable_FindType(gSurfaces, "IceSlide", -1);
+    o->surf[4] = CSurfaceTable_FindType(gSurfaces, "Mud", -1);
+    LoadIdleCallback();
     fn_801B4D80(lbl_803D3C58);
     fn_802E7B90(lbl_803E0300);
-    fn_801BCD70(0x26);
+    Profiler_Start(0x26);
     char box[0x100];
     fn_8006800C(o, box);
-    fn_802DD1E0(lbl_80405948, box);
-    fn_8029955C();
-    fn_802FBDB4(lbl_804060DC, box);
-    fn_8029955C();
-    fn_801BCE44(0x26);
+    fn_802DD1E0(gWater, box);
+    LoadIdleCallback();
+    fn_802FBDB4(gSplashes, box);
+    LoadIdleCallback();
+    Profiler_Stop(0x26);
     if (o->f3878 && o->info->level == 0x34) {
         o->f3878->Load("shell\\frontend.dbl");
         o->f387c->Load("shell\\gadgets.dbl");
@@ -286,27 +283,27 @@ extern "C" int fn_80065ABC(World* o)
     }
     fn_800669A0(o);
     fn_8006E660(o);
-    lbl_80404EDC->fe8 = 0;
-    lbl_80404EDC->fe4 = 0.0f;
-    fn_8029955C();
+    gGame->fe8 = 0;
+    gGame->fe4 = 0.0f;
+    LoadIdleCallback();
     unsigned i;
     for (i = 0; i < o->info->count; i++) {
-        int keep = (lbl_80399440[o->info->level].flags >> 7) & 1;
+        int keep = (gLevels[o->info->level].flags >> 7) & 1;
         if (!keep && o->info->actors[i]) o->info->actors[i] = 0;
         fn_8006A754(o, o->info->actors[i], 1);
     }
     for (i = o->info->count; i < o->info->count + o->info->extra; i++) fn_8006A754(o, o->info->actors[i], 0);
-    fn_8029955C();
+    LoadIdleCallback();
     int ok = 1;
-    fn_801BCD70(0x25);
+    Profiler_Start(0x25);
     o->f3900 = 0;
-    fn_80087A0C(o->f38f8, fn_80068908(o));
-    fn_801BCE44(0x25);
-    fn_801CD1E0(lbl_803D53E4, o->info->count + o->info->extra, o->f54, o->f6c);
-    fn_8029955C();
+    fn_80087A0C(o->f38f8, CWorld_GetLevelDir(o));
+    Profiler_Stop(0x25);
+    fn_801CD1E0(gDataPath, o->info->count + o->info->extra, o->f54, o->f6c);
+    LoadIdleCallback();
     char name[0x100];
     fn_80067FA8(o, name);
-    fn_80190CB4(name, fn_80068908(o));
+    strcat(name, CWorld_GetLevelDir(o));
     char* w = fn_800994A0(::operator new(0x1e8), name);
     o->f38f4 = (V18*)w;
     if (!F(int, w, 0x118)) ok = 0;
@@ -314,39 +311,39 @@ extern "C" int fn_80065ABC(World* o)
         if (w) ((V18*)w)->Dtor(3);
         o->f38f4 = 0;
     }
-    fn_8029955C();
+    LoadIdleCallback();
     if (o->info->level == 0x2e || o->info->level == 0x33) o->f2c = fn_80082AB4(::operator new(0x44));
     for (unsigned i = 0; i < o->playerCount; i++) {
         Player* p = o->players[i];
-        if (p) fn_802DD274(lbl_80405948, (char*)p, 15.0f, 0.6f);
+        if (p) Water__AddInteractingActor(gWater, (char*)p, 15.0f, 0.6f);
     }
-    fn_8029955C();
+    LoadIdleCallback();
     if (!fn_80068B68(o)) return 0;
-    fn_8029955C();
-    fn_8029955C();
-    fn_8025BB40(lbl_80405788, o->info->volA);
-    fn_8025BBB4(lbl_80405788, o->info->volB);
-    fn_8025BC0C(lbl_80405788, o->info->volA);
+    LoadIdleCallback();
+    LoadIdleCallback();
+    Audio__SetMasterSfxVolume(gSound, o->info->volA);
+    Audio__SetMasterMusicVolume(gSound, o->info->volB);
+    Audio__SetMasterDialogVolume(gSound, o->info->volA);
     fn_8006D520(o, 1);
-    lbl_803D525C.Reset();
-    fn_8029955C();
+    gTime.Reset();
+    LoadIdleCallback();
     fn_802992A8(2);
     o->f1bbc = 0.0f;
-    fn_8029955C();
+    LoadIdleCallback();
     o->f40c = 0;
     fn_8011C6CC(o->players[0]->f5bf8);
-    fn_8029955C();
-    fn_8007177C(lbl_80404EDC->f54a4, o->f38f8);
-    fn_8029955C();
+    LoadIdleCallback();
+    fn_8007177C(gGame->f54a4, o->f38f8);
+    LoadIdleCallback();
     o->f38f8->f4 = 0;
-    fn_801C6760(fn_80068908(o));
+    fn_801C6760(CWorld_GetLevelDir(o));
     fn_802752B8(0);
     lbl_80405684 = 0;
-    fn_8029955C();
-    fn_800886C4(o->f38f8);
+    LoadIdleCallback();
+    Environment__ClearEntityList(o->f38f8);
     fn_8006D18C(o);
-    if (lbl_803C64B8[0] == 0x34) fn_80066AC8(o, 0);
-    fn_80056A40(lbl_80404EDC->f549c);
+    if (gRequestedLevel[0] == 0x34) fn_80066AC8(o, 0);
+    fn_80056A40(gGame->f549c);
     fn_80299138(1, fn_8006CAFC, (char*)o);
     fn_80299138(4, fn_8006CBD8, (char*)o);
     for (int i = 0; i < o->viewCount; i++) {
@@ -356,28 +353,28 @@ extern "C" int fn_80065ABC(World* o)
     }
     fn_802F7BEC(o->f1684, 1);
     fn_80070A18(o);
-    fn_802B8D10(1);
+    TextureAnim__SetAllEnabled(1);
     lbl_804058C8 = 1;
-    fn_80299960();
+    Fade__KillAll();
     fn_80299590(2, 0, 0);
     o->f3910 = o->f40c + 3;
-    fn_80054EBC(lbl_80404EDC->vars, "visited", "", o->info->level, 1);
-    fn_80055000(lbl_80404EDC->vars, "savegameDisabled", 0);
+    PersistentData__SetValue(gGame->vars, "visited", "", o->info->level, 1);
+    fn_80055000(gGame->vars, "savegameDisabled", 0);
     if (o->info->mode == 7) {
         fn_802D6DF4(o->Scr()->title);
-        fn_802D7018(o->Scr()->title, lbl_80399440[o->info->level].name);
+        CTextItem_SetText(o->Scr()->title, gLevels[o->info->level].name);
         char* txt = o->Scr()->title;
-        float x = fn_802D2388() * 0.5f;
-        fn_802D3004(txt, x, fn_802D23D4() * 0.85f);
+        float x = GetScreenWidthF() * 0.5f;
+        CMenuItem_SetPos(txt, x, GetScreenHeightF() * 0.85f);
         fn_802D89C8(o->Scr()->title, 40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
-        fn_802D309C(o->Scr()->title, 0.5f, 0.5f);
+        CMenuItem_SetSize(o->Scr()->title, 0.5f, 0.5f);
         fn_802D3EAC(o->Scr()->title);
-        fn_802D3EEC(o->Scr()->title, 0);
+        Sphere__EnsureAnimSet(o->Scr()->title, 0);
         fn_802C71CC(o->Scr()->text + 0x304, 1);
         fn_802C6DA8(o->Scr()->text + 0x304, 0.0f, 1.0f);
         fn_802C6DA8(o->Scr()->text + 0x304, 2.0f, 1.0f);
         fn_802C6DA8(o->Scr()->text + 0x304, 5.0f, 0.0f);
-        fn_802C722C(o->Scr()->text + 0x304, 0);
+        UiAnimator__Restart(o->Scr()->text + 0x304, 0);
     }
     for (i = 0; i < 2; i++) o->f394[i] = 1;
     lbl_803D617C.f38 = 1;
@@ -386,10 +383,10 @@ extern "C" int fn_80065ABC(World* o)
     if (sh) {
         for (unsigned i = 0; i < o->playerCount; i++) {
             Player* p = o->players[i];
-            if (p) fn_8029D5BC(fn_8029D534(p->model, sh, 1.0f), 1);
+            if (p) fn_8029D5BC(ShadowMgr__CreateShadow(p->model, sh, 1.0f), 1);
         }
     }
-    Clock* c = &lbl_803D525C;
+    Clock* c = &gTime;
     if (c->f8 > c->f48) c->f8 -= c->f48;
     return 1;
 }

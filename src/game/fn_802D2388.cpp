@@ -1,11 +1,11 @@
 extern "C" {
-extern float lbl_80405934;                 // virtual screen width (0 = real)
-extern int lbl_803A9380[];               // screen width, height
+extern float gScreenWidthOverride;                 // virtual screen width (0 = real)
+extern int gScreenWidth[];               // screen width, height
 }
 // Screen width for widget coordinates.
-extern "C" float fn_802D2388(void)
+extern "C" float GetScreenWidthF(void)
 {
-    float v = lbl_80405934;
-    if (v == 0.0f) return (float)lbl_803A9380[0];
+    float v = gScreenWidthOverride;
+    if (v == 0.0f) return (float)gScreenWidth[0];
     return v;
 }

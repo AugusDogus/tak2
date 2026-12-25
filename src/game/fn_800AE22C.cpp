@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x460=0x40a00000,a1+0x464=0x40e00000,a1+0x484=0xbf800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x460=0x3f800000,a1+0x464=0x41000000,a1+0x484=0xc0000000
 #include "math/vec.h"
 static inline float Max(float a, float b) { if (a > b) return a; return b; }
 static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }

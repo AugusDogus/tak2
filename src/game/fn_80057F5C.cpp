@@ -130,33 +130,33 @@ struct Text {
 struct Banner { S32 on; F32 showAt; F32 scrollAt; F32 y; F32 height; GP(Text) text; };
 struct Clock { char p[0x24]; F32 now; };
 extern "C" {
-extern Clock lbl_803D525C;              // frame timer
+extern Clock gTime;              // frame timer
 extern F32 lbl_803D5280[];            // game time
 extern char lbl_803500E8[];             // banner text
 extern float lbl_80350340[], lbl_80350344[], lbl_80350348[], lbl_8035034C[];
 extern const float lbl_80350350[], lbl_80350354[];
 extern float lbl_80350358[], lbl_8035035C[], lbl_80350360[], lbl_80350364[];
-void* fn_801BB8D8(unsigned int);        // operator new
-Text* fn_802D6D08(void*);               // text ctor
-float fn_802D2388(void);                // screen width
-float fn_802D23D4(void);                // screen height
+void* Heap_New(unsigned int);        // operator new
+Text* CTextItem_ctor(void*);               // text ctor
+float GetScreenWidthF(void);                // screen width
+float GetScreenHeightF(void);                // screen height
 void fn_8005812C(Banner*);
 }
 
 // Show the scrolling banner text: create it if needed, lay it out at the bottom, schedule
 // the scroll.
 extern "C" void fn_80057F5C(Banner* b) {
-    if (!b->text) b->text = fn_802D6D08(fn_801BB8D8(0x1ec));
+    if (!b->text) b->text = CTextItem_ctor(Heap_New(0x1ec));
     b->y = lbl_80350340[0];
     b->text->SetColor(0xff, 0xff, 0xff, 0xff);
     b->text->SetScale(lbl_80350344[0], lbl_80350344[0]);
     b->text->SetAlign(lbl_80350348[0], lbl_8035034C[0]);
-    b->text->SetPos(fn_802D2388() * lbl_80350348[0], fn_802D23D4() - b->y);
+    b->text->SetPos(GetScreenWidthF() * lbl_80350348[0], GetScreenHeightF() - b->y);
     b->text->SetSpacing(lbl_8035034C[0]);
     b->text->SetText(lbl_803500E8);
     b->text->Draw();
     b->height = b->text->Height();
-    b->showAt = lbl_803D525C.now + lbl_80350350[0];
-    b->scrollAt = lbl_803D525C.now + lbl_80350354[0];
+    b->showAt = gTime.now + lbl_80350350[0];
+    b->scrollAt = gTime.now + lbl_80350354[0];
     b->on = 1;
 }

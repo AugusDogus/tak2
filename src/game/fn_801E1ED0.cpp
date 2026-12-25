@@ -5,7 +5,7 @@ extern F32 lbl_803D555C[3];
 extern const F32 lbl_8037CAB0[];
 }
 // Returns the next 3-float record at the cursor, or a static default record (filled with FLT_MAX on first use).
-extern "C" F32* fn_801E1ED0(char* o)
+extern "C" F32* PropertyStream__ReadVector(char* o)
 {
     if (!lbl_80405F90) {
         float v = lbl_8037CAB0[0];

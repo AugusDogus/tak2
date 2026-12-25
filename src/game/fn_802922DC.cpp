@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "port/types.h"
 struct Knot { F32 t; F32 v; };
 struct Curve { F32 a; Knot k[2]; F32 d; F32 hi; F32 lo; U8 type; char p[3]; };

@@ -1,19 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0,fn_8016AE94=0 PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0,fn_8016AE94=0 PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x3f800000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0,fn_8016AE94=1 PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0,fn_8016AE94=1 PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x3f800000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=0 PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=0 PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x3f800000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=1 PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=1 PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x3f800000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=0 PPC_AFTER=fn_8016ABE8:a1+0=0x3f19999a;fn_8016ABE8:a1+4=0x3e4ccccd;fn_8016ABE8:a1+8=0xbecccccd PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=0 PPC_AFTER=fn_8016ABE8:a1+0=0x40a00000;fn_8016ABE8:a1+4=0x3e4ccccd;fn_8016ABE8:a1+8=0xbecccccd PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=0 PPC_AFTER=fn_8016ABE8:a1+0=0x3f19999a;fn_8016ABE8:a1+4=0x3fc00000;fn_8016ABE8:a1+8=0xbecccccd PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=0 PPC_AFTER=fn_8016ABE8:a1+0=0x40a00000;fn_8016ABE8:a1+4=0x3fc00000;fn_8016ABE8:a1+8=0xbecccccd PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=1 PPC_AFTER=fn_8016ABE8:a1+0=0x3f19999a;fn_8016ABE8:a1+4=0x3e4ccccd;fn_8016ABE8:a1+8=0xbecccccd PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=1 PPC_AFTER=fn_8016ABE8:a1+0=0x40a00000;fn_8016ABE8:a1+4=0x3e4ccccd;fn_8016ABE8:a1+8=0xbecccccd PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=1 PPC_AFTER=fn_8016ABE8:a1+0=0x3f19999a;fn_8016ABE8:a1+4=0x3fc00000;fn_8016ABE8:a1+8=0xbecccccd PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.016666668 PPC_RET=fn_8026C52C=0x92600000,fn_8016AE94=1 PPC_AFTER=fn_8016ABE8:a1+0=0x40a00000;fn_8016ABE8:a1+4=0x3fc00000;fn_8016ABE8:a1+8=0xbecccccd PPC_POKE=a1+0=0x92610000,0x92610034=0x3f000000,0x92610038=0x00000000,0x9261003c=0xbf000000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -44,15 +28,15 @@ struct Paths;
 extern "C" {
 extern F32 lbl_80406F88;                // pi / 180
 extern char lbl_80351D48[];             // path class name
-Paths* fn_8026C034(void);
+Paths* GetPathMgr(void);
 int fn_8026C1CC(Paths*, const char*);
-Rail* fn_8026C52C(Paths*, Vec3f, int);  // nearest path of a class
+Rail* PathManager__FindNearestPath(Paths*, Vec3f, int);  // nearest path of a class
 Vec3f fn_8016ABE8(Rail* rail, float t);
 Vec3f fn_8016AD48(Rail* rail, float t);
 int fn_8016AE94(Rail* rail, float t, Vec3f* v);
 void fn_80170A74(Ride*, Mtx44*);
 Vec3f fn_80171310(Ride* s, int plain);
-float fn_8018D25C(float);               // cosf
+float cosf(float);               // cosf
 }
 static inline Vec3f& Self(Vec3f& v) { return v; }
 static inline Vec3f Cross(const Vec3f& a, const Vec3f& b)
@@ -71,7 +55,7 @@ static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 extern "C" void fn_8017343C(Ride* s, float dt)
 {
     Vec3f at, d;
-    Rail* rail = fn_8026C52C(fn_8026C034(), s->player->pos, fn_8026C1CC(fn_8026C034(), lbl_80351D48));
+    Rail* rail = PathManager__FindNearestPath(GetPathMgr(), s->player->pos, fn_8026C1CC(GetPathMgr(), lbl_80351D48));
     if (rail) {
         float t = rail->Nearest(s->player->pos);
         at = fn_8016ABE8(rail, t);
@@ -87,7 +71,7 @@ extern "C" void fn_8017343C(Ride* s, float dt)
                 up.Set(0.0f, 1.0f, 0.0f);
                 side = Cross(tan, up);
                 up = Cross(side, tan);
-                if (!(Dot(head, up) <= fn_8018D25C(ToRad(90.0f)))) {
+                if (!(Dot(head, up) <= cosf(ToRad(90.0f)))) {
                     s->state = 1;
                     s->railTime = 0.1f;
                     s->rail = rail;

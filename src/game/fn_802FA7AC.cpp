@@ -4,18 +4,18 @@ extern char lbl_8038B3F8[];
 extern char lbl_80384500[];
 void fn_802FC7C8(void*);
 void fn_802FA97C(void*);
-int fn_801BAC74(void*);
-void fn_801BBA44(void*);
+int MemFree(void*);
+void Heap_DeleteArray(void*);
 void fn_802BF038(int, int);
 void fn_80306BF8(void*, int);
-void fn_802C0BD8(void*, int);
-void fn_802BD880(void*, int);
+void SwooshStreak__DestroyResource(void*, int);
+void ProcModel__Destroy(void*, int);
 void fn_80306C44(void*, int);
 }
 // Array elements get the flag 0 where a member gets 2.
-struct FormatElem { GP(void) p; ~FormatElem() { fn_802C0BD8(this, 0); } };
-struct Format { GP(void) p; ~Format() { fn_802C0BD8(this, 2); } };
-struct Buffer { S32 w[7]; ~Buffer() { fn_802BD880(this, 2); } };
+struct FormatElem { GP(void) p; ~FormatElem() { SwooshStreak__DestroyResource(this, 0); } };
+struct Format { GP(void) p; ~Format() { SwooshStreak__DestroyResource(this, 2); } };
+struct Buffer { S32 w[7]; ~Buffer() { ProcModel__Destroy(this, 2); } };
 struct TableA { S32 w[12]; ~TableA() { fn_80306BF8(this, 2); } };
 struct TableC { S32 w[6]; ~TableC() { fn_80306BF8(this, 2); } };
 struct TableB { S32 w[6]; ~TableB() { fn_80306C44(this, 2); } };
@@ -45,9 +45,9 @@ struct O : Base {
         vt = lbl_8038B3F8;
         fn_802FC7C8(this);
         fn_802FA97C(this);
-        if (p144) fn_801BAC74(p144);
-        if (p15c) fn_801BAC74(p15c);
-        if (p1d8) fn_801BBA44(p1d8);
+        if (p144) MemFree(p144);
+        if (p15c) MemFree(p15c);
+        if (p1d8) Heap_DeleteArray(p1d8);
         if (h43c) fn_802BF038(h43c, 0);
         if (p458) delete (char*)p458;
     }

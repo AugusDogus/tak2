@@ -1,14 +1,14 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_80388D18[];              // vtable
-char* fn_802D208C(char*);                // base constructor
+char* CMenuItem_ctor(char*);                // base constructor
 int fn_802D65E4(char*);                 // member constructor
 void fn_802D6DF4(char*);
 }
 // Constructor.
-extern "C" char* fn_802D6D08(char* p)
+extern "C" char* CTextItem_ctor(char* p)
 {
-    fn_802D208C(p);
+    CMenuItem_ctor(p);
     F(char*, p, 0x198) = lbl_80388D18;
     fn_802D65E4(p + 0x1a0);
     fn_802D6DF4(p);

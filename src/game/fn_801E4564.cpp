@@ -16,13 +16,13 @@ struct O {
 };
 extern "C" {
 extern S32 lbl_80405BDC;
-extern char lbl_803D55F4[];
+extern char gAttrReader[];
 int fn_801E2198(O* o);
 void fn_801E1DFC(void* g);
-void fn_801E1E00(void* g, const char* s);
-float fn_801E1E30(void* g, const char* a, const char* b);
+void AttribReader_BeginSection(void* g, const char* s);
+float Attr_ReadFloat(void* g, const char* a, const char* b);
 int fn_801E4CF0(O* o, float f);
-void* fn_801BB8D8(unsigned n);   // operator new
+void* Heap_New(unsigned n);   // operator new
 Res* fn_801E18B4(void* mem, const char* s, int v);
 void fn_801E18E4(Res* p, int flags);
 }
@@ -39,14 +39,14 @@ extern "C" int fn_801E4564(O* o)
     o->f51c = 0;
     o->f594 = 0;
     if (o->f264) {
-        fn_801E1DFC(lbl_803D55F4);
-        fn_801E1E00(lbl_803D55F4, "mover_info");
-        float r = fn_801E1E30(lbl_803D55F4, "mover_step_up", "stepup_height");
+        fn_801E1DFC(gAttrReader);
+        AttribReader_BeginSection(gAttrReader, "mover_info");
+        float r = Attr_ReadFloat(gAttrReader, "mover_step_up", "stepup_height");
         if (r != 3.39e+38f) fn_801E4CF0(o, r);
     } else {
         fn_801E4CF0(o, 0.0f);
     }
-    o->res = fn_801E18B4(fn_801BB8D8(sizeof(Res)), "riderbone", o->ent->id);
+    o->res = fn_801E18B4(Heap_New(sizeof(Res)), "riderbone", o->ent->id);
     if (!o->res->loaded) {
         if (o->res) fn_801E18E4(o->res, 3);
         o->res = 0;

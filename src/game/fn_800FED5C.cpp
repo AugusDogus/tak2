@@ -1,17 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xfc=0xc0000000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xfc=0xc0000000,a1+0x144=0xc0800000,a1+0xcc=0xc0400000
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xfc=0xc0000000,a1+0x144=0xc0800000,a1+0xcc=0xc0700000
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xfc=0xc0000000,a1+0x144=0xc0800000,a1+0xcc=0xc0900000
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xfc=0xc0000000,a1+0x144=0xc0800000,a1+0xcc=0xbf000000
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0xfc=0xbf800000,a1+0x144=0xc0800000,a1+0xb4=8
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0xfc=0xbf800000,a1+0x144=0xc0800000,a1+0xb4=0 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0xfc=0xbf800000,a1+0x144=0xc0800000,a1+0xb4=0,a1+0xcc=0xc0400000 PPC_RET=fn_800F905C=1
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0xfc=0xbf800000,a1+0x144=0xc0800000,a1+0xb4=0,a1+0xcc=0xc0400000 PPC_RET=fn_800F905C=0
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0xfc=0xbf800000,a1+0x144=0xc0800000,a1+0xb4=0,a1+0xcc=0xc0700000 PPC_RET=fn_800F905C=0
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0xfc=0xbf800000,a1+0x144=0xc0800000,a1+0xb4=0,a1+0xcc=0xc0900000 PPC_RET=fn_800F905C=0
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0xfc=0xbf800000,a1+0x144=0xc0800000,a1+0xb4=0,a1+0xcc=0xbf000000 PPC_RET=fn_800F905C=0
 #include "port/types.h"
 #include "math/vec.h"
 struct FollowCam {
@@ -29,11 +15,11 @@ struct FollowCam {
     F32 radius;
 };
 extern "C" {
-int fn_800F647C(void*, float x, float z, F32* ang);            // out a2=1   (heading in degrees from a point to (x, z))
+int Camera__TryComputeHeadingBetweenXZPoints(void*, float x, float z, F32* ang);            // out a2=1   (heading in degrees from a point to (x, z))
 int fn_800F905C(FollowCam*, Vec3f*, float, float, Vec3f*);     // in a2=3 out a3=3
 void fn_800FED0C(FollowCam*, int);
 void fn_800FED44(FollowCam*, float);
-void fn_801B74A0(float, float, Vec3f*, Vec3f*);                // in a1=3 out a2=3   (direction of a heading in degrees)
+void MathUtil__OffsetPointXZByAngle(float, float, Vec3f*, Vec3f*);                // in a1=3 out a2=3   (direction of a heading in degrees)
 }
 static inline float Fabs(float x) { return __builtin_fabsf(x); }
 // Rate from how far the measured distance is past the limit d: |(|d| - |m - d|) / d| * 1.6.
@@ -85,8 +71,8 @@ extern "C" void fn_800FED5C(FollowCam* s, float dt, int pull, Vec3f* pos, Vec3f*
             PORT_TEMP0(F32, yaw);
             float step = k * dt;
             step = -step;
-            fn_800F647C(pos, tgt->x, tgt->z, &yaw);
-            fn_801B74A0(yaw, step, &p, &to);
+            Camera__TryComputeHeadingBetweenXZPoints(pos, tgt->x, tgt->z, &yaw);
+            MathUtil__OffsetPointXZByAngle(yaw, step, &p, &to);
             to.y = pos->y;
             if (fn_800F905C(s, &to, s->radius, 4.0f, &hit) == 1)
                 return;

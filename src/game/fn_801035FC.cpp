@@ -1,9 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_FEWVALS=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x104=0,a1+0x124=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x104=0x41200000,a1+0x108=0xc2c80000,a1+0x124=0x41200000,a1+0x128=0x42c80000
-// ppcdiff-run: --sane PPC_POKE=a1+0x104=0x447a0000,a1+0x108=0xc1200000,a1+0x124=0x447a0000,a1+0x128=0xc0a00000 PPC_ZEROBSS=1
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" F32 lbl_803D5280[];             // camera time

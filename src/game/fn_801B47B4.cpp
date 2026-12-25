@@ -32,7 +32,7 @@ struct Bone {
 struct Elem { GP(void) vt; Bone bone; void Set(const Bone& b) { bone = b; } };
 struct Pose { GP(void) vt; S32 kind; GP(Elem) elems; U32 count; S32 v10, v14; };
 extern "C" {
-void fn_802C36F4(Pose*, int);            // destructor
+void CollisionVolumeSet__Destroy(Pose*, int);            // destructor
 Pose* fn_802C3650(void*, int, int);      // constructor
 }
 // vptr at +0 (base with only virtuals), pose at +4
@@ -41,7 +41,7 @@ struct Skel : SkelBase { GP(Pose) pose; };
 // Replace the pose by a copy of n bones (none when src is 0).
 extern "C" int fn_801B47B4(Skel* s, const Bone* src, int n)
 {
-    if (s->pose) fn_802C36F4(s->pose, 3);
+    if (s->pose) CollisionVolumeSet__Destroy(s->pose, 3);
     if (!src) {
         s->pose = 0;
         return 1;

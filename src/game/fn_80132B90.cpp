@@ -1,4 +1,3 @@
-// ppcdiff_c: frange=2
 #include "port/types.h"
 #include "math/vec.h"
 struct Player { char p0[0x64]; Vec3f vel; char p70[0x2d4 - 0x70]; F32 gravity; char p2d8[0x3a4 - 0x2d8]; Vec3f oldVel; };

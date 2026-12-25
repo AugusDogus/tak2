@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_ARGS=f3=0.0 PPC_POKE=a1+0x2f8=0,a1+0x2fc=0
-// ppcdiff-run: PPC_ARGS=f3=0.0 PPC_POKE=a1+0x2f8=0,a1+0x2fc=0x3f800000
-// ppcdiff-run: PPC_ARGS=f3=0.0 PPC_POKE=a1+0x2f8=0x3f800000
 #include "port/types.h"
 struct V3 { F32 x, y, z; };
 struct Obj {

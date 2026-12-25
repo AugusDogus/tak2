@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" float fn_8018CF54(float x);  // sqrtf (libm)
+extern "C" float sqrtf(float x);  // sqrtf (libm)
 
 // True if f is zero/denormal, or negligible relative to ref (compares float exponents).
 static inline bool IsZero(float f, float ref) {
@@ -31,7 +31,7 @@ struct Vec3f {
     Vec3f operator*=(float s) { *this = *this * s; return *this; }
     float Sum() const { float s = X(); s += Y(); s += Z(); return s; }
     const Vec3f& Ref() const { return *this; }
-    float Length() const { return fn_8018CF54((*this * *this).Ref().Sum()); }
+    float Length() const { return sqrtf((*this * *this).Ref().Sum()); }
     void Normalize() {
         float l = Length();
         if (!IsZero(l, 1.0f)) *this *= 1.0f / l;
@@ -60,12 +60,12 @@ struct M4;
 struct RMtx;
 extern "C" {
 RMtx* fn_802C137C(RMtx*, const RMtx*);  // copy of a render matrix
-M4* fn_8000FBA0(M4*, const M4*);         // out-of-line copy of M4::operator=
-float fn_8018D424(float);                // sin
-float fn_8018D25C(float);                // cos
-float fn_8018D35C(float);                // floor
-float fn_8018C698(float, float);         // fmod
-float fn_802F4430(char*, float, float);  // noise
+M4* Mtx44_Copy(M4*, const M4*);         // out-of-line copy of M4::operator=
+float sinf(float);                // sin
+float cosf(float);                // cos
+float floorf(float);                // floor
+float fmodf(float, float);         // fmod
+float PerlinNoise__TileableNoise1(char*, float, float);  // noise
 extern const F32 lbl_80406F6C;           // 2 * pi
 extern char lbl_803E3BFC[];              // noise generator state
 extern S32 lbl_803D6BF0[];               // debug: force the flat colour
@@ -90,8 +90,8 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -143,7 +143,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
 };
 // Render matrix.
@@ -229,14 +229,14 @@ struct Curve {
     F32 n;
     float Nearest(float t)
     {
-        t = fn_8018C698(t, 1.0f);
+        t = fmodf(t, 1.0f);
         return tbl[(int)(t * n + 0.5f)];
     }
     float Lerp(float t)
     {
-        float x = fn_8018C698(t, 1.0f) * n;
-        float fl = fn_8018D35C(x);
-        float ce = fn_8018D35C(x + 1.0f);
+        float x = fmodf(t, 1.0f) * n;
+        float fl = floorf(x);
+        float ce = floorf(x + 1.0f);
         float a = tbl[(int)fl];
         float b = tbl[(int)ce];
         return (b - a) * (x - fl) + a;
@@ -250,9 +250,9 @@ struct Wave {
     float Eval(float t, float ph)
     {
         switch (kind) {
-        case 1: return amp * fn_8018D424(t * freq + ph);
-        case 2: return amp * fn_8018D25C(t * freq + ph);
-        case 3: return amp * fn_802F4430(lbl_803E3BFC, fn_8018C698(t * freq + ph, freq), freq);
+        case 1: return amp * sinf(t * freq + ph);
+        case 2: return amp * cosf(t * freq + ph);
+        case 3: return amp * PerlinNoise__TileableNoise1(lbl_803E3BFC, fmodf(t * freq + ph, freq), freq);
         case 4: return amp * c.Nearest(t + ph);
         case 5: return amp * c.Lerp(t + ph);
         }
@@ -346,8 +346,8 @@ extern "C" void fn_80309E04(Fx* p, RMtx* M)
         U32 col = Pack(c, a);
         if (lbl_803D6BF0[0]) col = 0x80000080;
         float s;
-        if (p->period == 0.0f) s = fn_8018D424(p->shift);
-        else s = fn_8018D424(p->shift + p->age / p->period);
+        if (p->period == 0.0f) s = sinf(p->shift);
+        else s = sinf(p->shift + p->age / p->period);
         M4 R;
         float w = p->twist * p->level * p->level * s * lbl_80406F6C;
         float q = 1.0f - t / p->life;
@@ -361,7 +361,7 @@ extern "C" void fn_80309E04(Fx* p, RMtx* M)
             float ph;
             if (p->randomPhase == 0) ph = t;
             else ph = p->phase[n];
-            Vec3f pt = Vec3f(fn_8018D424(ang), fn_8018D25C(ang), 0.0f) * t;
+            Vec3f pt = Vec3f(sinf(ang), cosf(ang), 0.0f) * t;
             Vec3f side = Cross(Vec3f(0.0f, 1.0f, 0.0f), p->dir);
             side.Normalize();
             Vec3f up = Cross(p->dir, side);
@@ -392,10 +392,3 @@ extern "C" void fn_80309E04(Fx* p, RMtx* M)
     }
     fn_802C0E3C(p->vb);
 }
-// ppcdiff-run: PPC_POKE=a1+0x84=2,a1+0x80=3
-// ppcdiff-run: PPC_POKE=a1+0x84=4,a1+0x80=2,a1+0x8c=0x3f000000,a1+0x90=0x3f800000,0x8040610C=0,0x80406110=0,0x803D6BF0=0,a1+0xf8=0
-// ppcdiff-run: PPC_POKE=a1+0x84=4,a1+0x80=2,a1+0x8c=0x3f000000,a1+0x90=0x3f800000,0x8040610C=1,0x80406110=1,0x803D6BF0=1,a1+0x9c=1,a1+0xa4=0x91520000
-// ppcdiff-run: PPC_POKE=a1+0x84=0,a1+0x80=2
-// ppcdiff-run: PPC_POKE=a1+0x84=-1,a1+0x80=2
-// ppcdiff-run: PPC_POKE=a1+0x84=1,a1+0x80=0
-// ppcdiff-sweep: poke=0x91500000 PPC_POKE=a1+0x84=3,a1+0x80=2,a1+0x8c=0x3f000000,a1+0x90=0x3f800000,a1+0x94=0x91500000,0x9150000c=0x91510000,a1+0x9c=0

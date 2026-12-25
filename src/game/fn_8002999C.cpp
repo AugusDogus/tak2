@@ -2,13 +2,13 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
-char* fn_801D5FBC(void*, void*, int);
-char* fn_802AB73C(void*, void*, S32*);
-void fn_801BBA44(void*);
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
+char* ts_PopActor(void*, void*, int);
+char* ts_PopString(void*, void*, S32*);
+void Heap_DeleteArray(void*);
 
 void fn_8020B5C8(void*, int);
 void fn_80252418(void*);
@@ -23,10 +23,10 @@ struct Obj {
 };
 
 // Script (object, hide): hide or show the object.
-extern "C" void fn_8002999C(char* a, void* b) {
+extern "C" void Simple__HidePtr(char* a, void* b) {
     int h = 1;
-    char* o = fn_801D5FBC(a, b, 0);
-    if (fn_802AB650(a, b) == 0) h = 0;
+    char* o = ts_PopActor(a, b, 0);
+    if (ts_PopInt(a, b) == 0) h = 0;
     ((Obj*)o)->SetHidden(h);
     fn_8020B5C8(o, h);
     if (h) fn_80252418(o);

@@ -1,11 +1,11 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-void fn_801BBA44(void* p);   // operator delete[]
+void Heap_DeleteArray(void* p);   // operator delete[]
 void fn_802809F4(void* o, int a);
 }
 // Reallocates the pointer table (n entries, cleared) and runs the post step.
-extern "C" void fn_802808FC(char* o, int n, int a)
+extern "C" void MeshLOD__Initialize(char* o, int n, int a)
 {
     char* t = PORT_F(char*, o, 8);
     if (t) delete[] t;

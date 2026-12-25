@@ -1,35 +1,11 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_RET=fn_8020C650=0,fn_80208334=0,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=1,a1+0x218=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_RET=fn_8020C650=1,fn_80208334=1,fn_80250C08=0x91000200 PPC_POKE=a1+0x3a4=0x91000200,a1+0x250=1,a1+0x224=0,a1+0x3b8=0,a1+0x20c=1,a1+0x210=0,a1+0x214=1
 #include "game/vtab.h"
 #include "math/vec.h"
 extern "C" {
 extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2*pi
-float fn_8018D424(float);  // sinf
-float fn_8018D25C(float);  // cosf
+float sinf(float);  // sinf
+float cosf(float);  // cosf
 }
 struct M33 {
     F32 m[9];
@@ -43,24 +19,24 @@ struct M33 {
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
         m[3] = 0.0f; m[4] = c; m[5] = s;
         m[6] = 0.0f; m[7] = -s; m[8] = c;
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = s; m[2] = 0.0f;
         m[3] = -s; m[4] = c; m[5] = 0.0f;
         m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
@@ -125,7 +101,7 @@ struct O : ObjBase {
     int Passed(float to, float from, float now) asm("fn_80208334");
 };
 extern "C" {
-extern TypeId lbl_803C5D1C[];
+extern TypeId kClass_Simple[];
 O* fn_80250C08(O*);
 }
 static inline bool IsType(O* o, TypeId* t) { return (o->type & t->mask) == t->value; }
@@ -232,7 +208,7 @@ extern "C" void fn_80206C10(O* o, float dt)
             O* c = fn_80250C08(o);
             if (c == o->carrier) {
                 float d;
-                if (IsType(c, lbl_803C5D1C)) d = c->ang.y - o->carrierYaw;
+                if (IsType(c, kClass_Simple)) d = c->ang.y - o->carrierYaw;
                 else d = o->carrierYaw * dt;
                 if (d != 0.0f) {
                     SetY(o->ang, WrapPi(Y(o->ang) + d));

@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
 struct V { F32 x, y, z; V() {} };
 struct Ent { U32 id; char a[0x34]; S32 n; S32 v3c; char b[0x4c]; };

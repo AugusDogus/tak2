@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-int fn_80275CBC(int);
+int Database__GetLinkedValueForObject(int);
 }
-extern "C" int fn_802A5D24(int pa3) { return fn_80275CBC(pa3); }
+extern "C" int fn_802A5D24(int pa3) { return Database__GetLinkedValueForObject(pa3); }

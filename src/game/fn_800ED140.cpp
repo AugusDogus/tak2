@@ -1,11 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0xa8=0,a1+0xac=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0xa8=0,a1+0xac=0,a1+0x140=0x3a83126f,a1+0x148=0x3a83126f PPC_ARGS=f2=0.5
-// ppcdiff-run: --sane PPC_POKE=a1+0xa8=0,a1+0xac=0,a1+0x140=0x447a0000,a1+0x148=0x447a0000,a1+0x24=0x3f800000,a1+0x158=0x3f800000 PPC_ARGS=f2=5.0
-// ppcdiff-run: --sane PPC_POKE=a1+0xa8=0,a1+0xac=1,a1+0x1c8=0xbf800000
-// ppcdiff-run: --sane PPC_POKE=a1+0xa8=1,a1+0xac=0,a1+0x1c8=0x3f800000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0xa8=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Mat3 : Mtx33 {

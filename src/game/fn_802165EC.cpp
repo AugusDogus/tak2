@@ -4,9 +4,9 @@ struct Cam;
 extern "C" {
 extern char lbl_8037F4F8[];
 extern S32 lbl_80405730;
-int fn_802D6D08(Cam* p);
+int CTextItem_ctor(Cam* p);
 void fn_802D8A88(Cam* p, float f);
-void fn_802D3004(Cam* p, float a, float b);
+void CMenuItem_SetPos(Cam* p, float a, float b);
 }
 struct Cam { char d[0x1ec]; };
 struct O {
@@ -20,8 +20,8 @@ extern "C" O* fn_802165EC(O* o)
     o->f4 = 0;
     o->f8 = 0;
     o->vt = lbl_8037F4F8;
-    fn_802D6D08(&o->a);
-    fn_802D6D08(&o->b);
+    CTextItem_ctor(&o->a);
+    CTextItem_ctor(&o->b);
     o->id = lbl_80405730++;
     o->f20 = 0.0f;
     o->f24 = 0.0f;
@@ -29,9 +29,9 @@ extern "C" O* fn_802165EC(O* o)
     o->f2c = 120.0f;
     o->v.Set(0.0f, 0.0f, 0.0f);
     fn_802D8A88(&o->a, 25.0f);
-    fn_802D3004(&o->a, 10.0f, 320.0f);
+    CMenuItem_SetPos(&o->a, 10.0f, 320.0f);
     fn_802D8A88(&o->b, 25.0f);
-    fn_802D3004(&o->b, 10.0f, 295.0f);
+    CMenuItem_SetPos(&o->b, 10.0f, 295.0f);
     o->f408 = 0;
     return o;
 }

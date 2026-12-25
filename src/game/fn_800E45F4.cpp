@@ -69,7 +69,7 @@ inline void Pool::Rewind()
     limit = size;
 }
 extern "C" {
-extern char lbl_80344E50[], lbl_80344E68[], lbl_80381640[], lbl_8037FC10[], lbl_80384B20[];
+extern char lbl_80344E50[], lbl_80344E68[], CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[];
 }
 struct Result : Chunk {
     GP(void) vt;
@@ -103,14 +103,14 @@ struct Entity;
 struct Ray;
 struct Part;
 extern "C" {
-extern EntityId lbl_803C5CAC;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BCC;
+extern EntityId kClass_68000000;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, kLayerC0000000, kLayer10000000;
 extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FC8;
 extern const U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
 extern F32 lbl_80405900, lbl_80405908;
-extern GP(World) lbl_80405750;
-void fn_8021D378(World*, Result*, Pool*, Entity*);
-void fn_80004020(void*, int);
+extern GP(World) gCollision;
+void CCollisionMgr_Cast(World*, Result*, Pool*, Entity*);
+void CQuery__dtor(void*, int);
 }
 struct ShapeList { char pad[0x18]; S32 count; S32 f1c; GP(S32) ids; };
 struct Entity {
@@ -122,13 +122,13 @@ struct Entity {
     GP(char) vt;
     Entity(const EntityId& i)
     {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -141,7 +141,7 @@ struct Filter {
     void Set(Ray* r) { ray = r; }
 };
 struct QueryVt : Entity {
-    QueryVt(const EntityId& i) : Entity(i) { vt = lbl_8037FC10; }
+    QueryVt(const EntityId& i) : Entity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -151,7 +151,7 @@ struct Query : QueryVt {
     Mark mark;
     Query(const EntityId& i) : QueryVt(i)
     {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         list = 0;
         owned = 0;
         f24 = 1;
@@ -228,7 +228,7 @@ struct QueryXZ : QueryXZVt {
     void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
     void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
     void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
-    QueryXZ(const EntityId& i = lbl_803C5CAC) : QueryXZVt(i) {
+    QueryXZ(const EntityId& i = kClass_68000000) : QueryXZVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
@@ -247,7 +247,7 @@ struct World {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -255,7 +255,7 @@ struct World {
         return n;
     }
 };
-static inline Result* Cast(Entity* q) { lbl_80405750->pool.Rewind(); return lbl_80405750->Find(q); }
+static inline Result* Cast(Entity* q) { gCollision->pool.Rewind(); return gCollision->Find(q); }
 static inline float X(const Vec3f& v) { return v.x; }
 static inline float Y(const Vec3f& v) { return v.y; }
 static inline float Z(const Vec3f& v) { return v.z; }
@@ -335,7 +335,7 @@ extern "C" {
 extern F32 lbl_803D5278[];          // frame time
 extern Vec3f lbl_803D3C4C;          // gravity
 extern const U8 lbl_80406467;       // wheel state: on the ground
-extern GP(char) lbl_80404F64;
+extern GP(char) gWorld;
 void fn_801AF0B8(Vehicle*);
 void fn_800EBB84(Wheel*);
 void fn_800E5EB8(Vehicle*, Wheel*, float);
@@ -350,7 +350,7 @@ extern "C" void fn_800E45F4(Vehicle* s)
     fn_801AF0B8(s);
     if (s->frozen) {
         PORT_TEMP0(QueryXZ, q);
-        q.f14 = lbl_80405BF4;
+        q.f14 = kLayerC0000000;
         const Vec3f& pos = s->pos;
         q.Above(pos, 0.25f);
         if (Cast(&q)) s->groundY = q.ray.hit.y;
@@ -364,7 +364,7 @@ extern "C" void fn_800E45F4(Vehicle* s)
                 fn_800E5EB8(s, &s->axle[i].side[j].w, 0.0f);
             }
         }
-        fn_80004020(&q, 2);
+        CQuery__dtor(&q, 2);
         return;
     }
     int i, j;
@@ -379,7 +379,7 @@ extern "C" void fn_800E45F4(Vehicle* s)
         s->AddTorque(s->turn);
         SetY(s->turn, 0.0f);
     }
-    if (!air && s->driven && fn_80066B3C(lbl_80404F64) && s->clock > s->airDelay) {
+    if (!air && s->driven && fn_80066B3C(gWorld) && s->clock > s->airDelay) {
         if (s->rider->thrust != 0.0f) {
             float push = lbl_803D5278[0] * 50000.0f;
             Vec3f t(s->rider->thrust * push, 0.0f, 0.0f);
@@ -404,18 +404,3 @@ extern "C" void fn_800E45F4(Vehicle* s)
     }
     s->speed = s->vel.Length();
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x94=0x40a00000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x2bc8=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a1=0x92500000 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x94=0x40a00000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x2bc8=1,a1+0x2aec=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_AFTER=fn_8021D378:a2+0x14=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x2bc8=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a1=0x92500000 PPC_AFTER=fn_8021D378:a2+0x14=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x2bc8=1,a1+0x2aec=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=0 PPC_POKE=a1+0x2bc8=0,a1+0x610=0xff000000,a1+0xebc=0xff000000,a1+0x1770=0xff000000,a1+0x201c=0xff000000,a1+0x430=0,a1+0x42c=0x92600000,a1+0x584=0x41200000,a1+0x4a8=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=0 PPC_POKE=a1+0x2bc8=0,a1+0x610=0xff000000,a1+0xebc=0xff000000,a1+0x1770=0xff000000,a1+0x201c=0xff000000,a1+0x430=1,a1+0x42c=0x92600000,a1+0x584=0x41200000,a1+0x4a8=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=a1+0x2bc8=0,a1+0x610=0xff000000,a1+0xebc=0xff000000,a1+0x1770=0xff000000,a1+0x201c=0xff000000,a1+0x430=0,a1+0x42c=0x92600000,a1+0x584=0x41200000,a1+0x4a8=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=a1+0x2bc8=0,a1+0x610=0xff000000,a1+0xebc=0xff000000,a1+0x1770=0xff000000,a1+0x201c=0xff000000,a1+0x430=1,a1+0x42c=0x92600000,a1+0x584=0x41200000,a1+0x4a8=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=0 PPC_POKE=a1+0x2bc8=0,a1+0x610=0,a1+0xebc=0,a1+0x1770=0,a1+0x201c=0xff000000,a1+0x430=0,a1+0x42c=0x92600000,a1+0x584=0x41200000,a1+0x4a8=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=0 PPC_POKE=a1+0x2bc8=0,a1+0x610=0,a1+0xebc=0,a1+0x1770=0,a1+0x201c=0xff000000,a1+0x430=1,a1+0x42c=0x92600000,a1+0x584=0x41200000,a1+0x4a8=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=a1+0x2bc8=0,a1+0x610=0,a1+0xebc=0,a1+0x1770=0,a1+0x201c=0xff000000,a1+0x430=0,a1+0x42c=0x92600000,a1+0x584=0x41200000,a1+0x4a8=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=a1+0x2bc8=0,a1+0x610=0,a1+0xebc=0,a1+0x1770=0,a1+0x201c=0xff000000,a1+0x430=1,a1+0x42c=0x92600000,a1+0x584=0x41200000,a1+0x4a8=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=a1+0x2bc8=0,a1+0x610=0xff000000,a1+0xebc=0xff000000,a1+0x1770=0xff000000,a1+0x201c=0xff000000,a1+0x430=1,a1+0x42c=0x92600000,a1+0x584=0x41200000,a1+0x4a8=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1 PPC_POKE=a1+0x2bc8=0,a1+0x610=0xff000000,a1+0xebc=0xff000000,a1+0x1770=0xff000000,a1+0x201c=0xff000000,a1+0x430=1,a1+0x42c=0x92600000,0x92600008=0,a1+0x2b1c=0,a1+0x2aec=0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_CMPVALS=1

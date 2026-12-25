@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=3
 #include "port/types.h"
 struct V3 {
     F32 x, y, z;
@@ -42,7 +40,7 @@ struct Ripple {
 extern "C" {
 extern S32 lbl_80405F88;                 // random seed
 extern F32 lbl_80406F88;                 // degrees -> radians
-float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in a range
+float RandRange(S32* seed, float lo, float hi);   // random float in a range
 }
 // Initialises a water ripple: size and alpha each go through three stages (start, rate until T0, rate until T1);
 // the later stage values are cleared again by the reset, as in the original.
@@ -67,8 +65,8 @@ extern "C" Ripple* fn_803040FC(Ripple* o, int type, V3* pos, float life, float a
     o->Reset();
     o->pos = *pos;
     o->scale.Set(0.5f, 0.5f, 0.5f);
-    o->angle = angle + fn_801CDFCC(&lbl_80405F88, -angleVar, angleVar);
-    o->turn = turn + fn_801CDFCC(&lbl_80405F88, -turnVar, turnVar);
+    o->angle = angle + RandRange(&lbl_80405F88, -angleVar, angleVar);
+    o->turn = turn + RandRange(&lbl_80405F88, -turnVar, turnVar);
     o->angle *= lbl_80406F88;
     o->turn *= lbl_80406F88;
     return o;

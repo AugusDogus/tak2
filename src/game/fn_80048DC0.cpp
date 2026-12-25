@@ -127,48 +127,48 @@ struct List {
     virtual char* Get(unsigned int);   // vtable +0x60
 };
 extern "C" {
-extern GP(List) lbl_804055C4;
+extern GP(List) gInput;
 void fn_80043F4C(Wd*);
-void fn_802D2230(void*, void*);         // attach child
+void CMenuItem_AddChild(void*, void*);         // attach child
 void fn_802D24E4(void*, void*, int, int, int, int);
-float fn_802D2388(void);                // screen width
-float fn_802D23D4(void);                // screen height
+float GetScreenWidthF(void);                // screen width
+float GetScreenHeightF(void);                // screen height
 void fn_802D3130(void*, float, float);
-void fn_802D32EC(void*, float, float, float, float);   // colour
+void CMenuItem_SetColor(void*, float, float, float, float);   // colour
 void fn_802D31F4(void*, int);
 void fn_802D3024(void*, float, float);
 void fn_802D8A88(void*, float);
 void fn_802D8ADC(void*, float);
 void fn_802D8AF8(void*, float);
-void fn_802D309C(void*, float, float);
+void CMenuItem_SetSize(void*, float, float);
 void fn_802D8B30(void*, float, float);
 void fn_802D8B10(void*, float);
 void fn_802D8B20(void*, float);
-void fn_802D3EEC(void*, int);
+void Sphere__EnsureAnimSet(void*, int);
 }
 
 // Memory card screen setup: background and title text pages, then flag every list entry.
 extern "C" void fn_80048DC0(Wd* w) {
     fn_80043F4C(w);
     char* bg = (char*)w + 0x46668;
-    fn_802D2230(w, bg);
+    CMenuItem_AddChild(w, bg);
     char* txt = (char*)w + 0x46804;
-    fn_802D2230(w, txt);
+    CMenuItem_AddChild(w, txt);
     fn_802D24E4(bg, w->Resource(), 0x12345678, 0, 1, 1);
-    float sw = fn_802D2388();
-    fn_802D3130(bg, sw, fn_802D23D4());
-    fn_802D32EC(bg, 0.0f, 0.0f, 0.0f, 0.0f);
+    float sw = GetScreenWidthF();
+    fn_802D3130(bg, sw, GetScreenHeightF());
+    CMenuItem_SetColor(bg, 0.0f, 0.0f, 0.0f, 0.0f);
     fn_802D31F4(bg, -0x96);
     fn_802D3024(txt, 0.5f, 0.5f);
     fn_802D8A88(txt, 34.0f);
     fn_802D8ADC(txt, -4.0f);
     fn_802D8AF8(txt, -8.0f);
-    fn_802D309C(txt, 0.5f, 0.5f);
-    float x = fn_802D2388() * 0.85f;
-    fn_802D8B30(txt, x, fn_802D23D4() * 0.85f);
-    fn_802D8B10(txt, fn_802D2388() * 0.85f);
+    CMenuItem_SetSize(txt, 0.5f, 0.5f);
+    float x = GetScreenWidthF() * 0.85f;
+    fn_802D8B30(txt, x, GetScreenHeightF() * 0.85f);
+    fn_802D8B10(txt, GetScreenWidthF() * 0.85f);
     fn_802D8B20(txt, 0.5f);
-    fn_802D3EEC(txt, 0);
+    Sphere__EnsureAnimSet(txt, 0);
     F(int, w, 0x469f0) = 0;
-    for (unsigned int i = 0; i < lbl_804055C4->Count(); i++) F(int, lbl_804055C4->Get(i), 0xe0) = 1;
+    for (unsigned int i = 0; i < gInput->Count(); i++) F(int, gInput->Get(i), 0xe0) = 1;
 }

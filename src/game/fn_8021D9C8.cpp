@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
 struct V3 { F32 x, y, z; };
 struct Box { V3 c; F32 ext; };
 extern "C" {

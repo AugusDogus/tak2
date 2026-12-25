@@ -1,11 +1,5 @@
 #include "port/types.h"
 #include "game/vtab.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-sweep: poke=0x92301004 PPC_POKE=0x80404F64=0x92300000,0x92300000=0,0x923003a0=0x92301000,0x923003e4=1,0x923003dc=0x92302000 PPC_CMPVALS=1
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92300000,0x92300000=0,0x923003a0=0x92301000,0x923003e4=1,0x923003dc=0x92302000,0x92301004=0x17,0x923080b4=0xc
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92300000,0x92300000=0,0x923003a0=0x92301000,0x923003e4=1,0x923003dc=0x92302000,0x92301004=0x17,0x923080b4=0xd
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92300000,0x92300000=0,0x923003a0=0x92301000,0x923003e4=1,0x923003dc=0x92302000,0x92301004=0x17,0x923080b4=0xc,0x923003e4=2
 struct Panel {                          // widget with a title, vptr at 0x198
     char pad0[0x198];
     VS1(a)
@@ -67,8 +61,8 @@ struct Game {
 };
 
 extern "C" {
-extern GP(Game) lbl_80404F64;
-void fn_802D32EC(Widget*, float, float, float, float);
+extern GP(Game) gWorld;
+void CMenuItem_SetColor(Widget*, float, float, float, float);
 void fn_802CE57C(ButtonList*);
 void fn_802CED3C(ButtonList*, float, float, float);
 void fn_802CED24(ButtonList*, int, int, int, int);
@@ -77,12 +71,12 @@ void fn_802CEC3C(ButtonList*, float, float, float, float);
 void fn_802CEC54(ButtonList*, float, float, float, float);
 void fn_802CED14(ButtonList*, float, float);
 void fn_802D30A8(ButtonList*, float, float);
-void fn_802CE8B8(ButtonList*, const char*, int);
+void BaseMenu_AddItem(ButtonList*, const char*, int);
 void fn_802CF2AC(ButtonList*, int);
-float fn_802D2388(void);
-float fn_802D23D4(void);
+float GetScreenWidthF(void);
+float GetScreenHeightF(void);
 float fn_802D4064(ButtonList*);
-void fn_802D3004(ButtonList*, float, float);
+void CMenuItem_SetPos(ButtonList*, float, float);
 void fn_802CF2C4(ButtonList*, int, void*, int, int);
 void fn_802CF37C(ButtonList*, int, float, float);
 void fn_802CF414(ButtonList*, int, float, float);
@@ -106,7 +100,7 @@ extern "C" void fn_8004C9D4(InfoScreen* s) {
     s->SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
     s->SetColor(0.0f, 0.0f, 0.0f, 0.0f);
     s->SetMargins(0.0f, 0.0f, 0.0f, 40.0f);
-    fn_802D32EC(&s->title, 1.0f, 1.0f, 1.0f, 1.0f);
+    CMenuItem_SetColor(&s->title, 1.0f, 1.0f, 1.0f, 1.0f);
     fn_802CE57C(&s->list);
     fn_802CED3C(&s->list, 28.0f, -4.0f, 0.0f);
     fn_802CED24(&s->list, 1, 0xff, 2, 2);
@@ -115,227 +109,227 @@ extern "C" void fn_8004C9D4(InfoScreen* s) {
     fn_802CEC54(&s->list, 0.87f, 0.66f, 0.24f, 1.0f);
     fn_802CED14(&s->list, 1.0f, 1.0f);
     fn_802D30A8(&s->list, 0.0f, 0.0f);
-    Player* player = lbl_80404F64->Get(0);
-    switch (lbl_80404F64->level->id) {
+    Player* player = gWorld->Get(0);
+    switch (gWorld->level->id) {
     case 0x28:
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802CE8B8(&s->list, "Turn/Pitch in Air", 0x120);
-        fn_802CE8B8(&s->list, "Jump/Glide", 0x119);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Turn/Pitch in Air", 0x120);
+        BaseMenu_AddItem(&s->list, "Jump/Glide", 0x119);
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
         break;
     case 0x21:
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802CE8B8(&s->list, "Turn/Aim", 0x120);
-        fn_802CE8B8(&s->list, "Shoot", 0x118);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Turn/Aim", 0x120);
+        BaseMenu_AddItem(&s->list, "Shoot", 0x118);
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
         break;
     case 0x29:
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802CE8B8(&s->list, "Turn/Aim", 0x120);
-        fn_802CE8B8(&s->list, "Launch Flea", 0x119);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Turn/Aim", 0x120);
+        BaseMenu_AddItem(&s->list, "Launch Flea", 0x119);
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
         break;
     case 9:
     case 0x25:
-        fn_802CE8B8(&s->list, "Launch Stone", 0x118);
-        fn_802CE8B8(&s->list, "Brake/Back up", 0x11a);
-        fn_802CE8B8(&s->list, "Gas", 0x119);
-        fn_802CE8B8(&s->list, "Turn/Pitch in Air", 0x120);
-        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
+        BaseMenu_AddItem(&s->list, "Launch Stone", 0x118);
+        BaseMenu_AddItem(&s->list, "Brake/Back up", 0x11a);
+        BaseMenu_AddItem(&s->list, "Gas", 0x119);
+        BaseMenu_AddItem(&s->list, "Turn/Pitch in Air", 0x120);
+        BaseMenu_AddItem(&s->list, "Mana Boost", 0x11c);
         fn_802CF2AC(&s->list, 2);
-        w = fn_802D2388() * 0.7f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        w = GetScreenWidthF() * 0.7f;
+        h = GetScreenHeightF() * 0.63f;
+        CMenuItem_SetPos(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
         break;
     case 0x1c:
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Turn", 0x120);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Turn", 0x120);
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
         break;
     case 0x1d:
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
-        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Turn/Move", 0x120);
+        BaseMenu_AddItem(&s->list, "Mana Boost", 0x11c);
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
         break;
     case 0x24:
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
-        fn_802CE8B8(&s->list, "Attack", 0x118);
-        fn_802CE8B8(&s->list, "Grenade", 0x117);
-        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Turn/Move", 0x120);
+        BaseMenu_AddItem(&s->list, "Attack", 0x118);
+        BaseMenu_AddItem(&s->list, "Grenade", 0x117);
+        BaseMenu_AddItem(&s->list, "Mana Boost", 0x11c);
         fn_802CF2AC(&s->list, 2);
-        w = fn_802D2388() * 0.7f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        w = GetScreenWidthF() * 0.7f;
+        h = GetScreenHeightF() * 0.63f;
+        CMenuItem_SetPos(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
         break;
     case 0x23:
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
-        fn_802CE8B8(&s->list, "Attack", 0x118);
-        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
-        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Turn/Move", 0x120);
+        BaseMenu_AddItem(&s->list, "Attack", 0x118);
+        BaseMenu_AddItem(&s->list, "Throw/Ranged", 0x117);
+        BaseMenu_AddItem(&s->list, "Mana Boost", 0x11c);
         fn_802CF2AC(&s->list, 2);
-        w = fn_802D2388() * 0.7f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        w = GetScreenWidthF() * 0.7f;
+        h = GetScreenHeightF() * 0.63f;
+        CMenuItem_SetPos(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
         break;
     case 0x22:
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
-        fn_802CE8B8(&s->list, "Tongue Grab", 0x118);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Turn/Move", 0x120);
+        BaseMenu_AddItem(&s->list, "Tongue Grab", 0x118);
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
         break;
     case 8:
-        fn_802CE8B8(&s->list, "Attack", 0x118);
+        BaseMenu_AddItem(&s->list, "Attack", 0x118);
         // fall through
     case 2:
     case 0x26:
     case 0x27:
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Duck", 0x11a);
-        fn_802CE8B8(&s->list, "Turn/Speed Control", 0x120);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Duck", 0x11a);
+        BaseMenu_AddItem(&s->list, "Turn/Speed Control", 0x120);
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
         break;
     case 0x15:
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Duck", 0x11a);
-        fn_802CE8B8(&s->list, "Turn/Speed Control", 0x120);
-        fn_802CE8B8(&s->list, "Juju hover", 0x11c);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Duck", 0x11a);
+        BaseMenu_AddItem(&s->list, "Turn/Speed Control", 0x120);
+        BaseMenu_AddItem(&s->list, "Juju hover", 0x11c);
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
         break;
     case 0x18:
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Brake", 0x117);
-        fn_802CE8B8(&s->list, "Turn Left/Right", 0x120);
-        fn_802CE8B8(&s->list, "Attack", 0x118);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Brake", 0x117);
+        BaseMenu_AddItem(&s->list, "Turn Left/Right", 0x120);
+        BaseMenu_AddItem(&s->list, "Attack", 0x118);
         fn_802CF2AC(&s->list, 1);
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
+        CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
         break;
     case 0x1e:
     case 0x20:
-        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
-        fn_802CE8B8(&s->list, "Attack", 0x118);
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
-        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
+        BaseMenu_AddItem(&s->list, "Turn/Move", 0x120);
+        BaseMenu_AddItem(&s->list, "Attack", 0x118);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Throw/Ranged", 0x117);
+        BaseMenu_AddItem(&s->list, "Mana Boost", 0x11c);
         fn_802CF2AC(&s->list, 2);
-        w = fn_802D2388() * 0.7f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        w = GetScreenWidthF() * 0.7f;
+        h = GetScreenHeightF() * 0.63f;
+        CMenuItem_SetPos(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
         break;
     case 0x1f:
-        fn_802CE8B8(&s->list, "Turn/Move", 0x120);
-        fn_802CE8B8(&s->list, "Attack", 0x118);
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Mana Boost", 0x11c);
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Turn/Move", 0x120);
+        BaseMenu_AddItem(&s->list, "Attack", 0x118);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Mana Boost", 0x11c);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
         break;
     case 0x19:
     case 0x1a:
     case 0x1b:
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Grind", 0x117);
-        fn_802CE8B8(&s->list, "Turn/Brake", 0x120);
-        fn_802CE8B8(&s->list, "Grab", 0x118);
-        fn_802CE8B8(&s->list, "Drift Left In Air", 0x11e);
-        fn_802CE8B8(&s->list, "Drift Right In Air", 0x11d);
-        fn_802CE8B8(&s->list, "Turbo", 0x121);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Grind", 0x117);
+        BaseMenu_AddItem(&s->list, "Turn/Brake", 0x120);
+        BaseMenu_AddItem(&s->list, "Grab", 0x118);
+        BaseMenu_AddItem(&s->list, "Drift Left In Air", 0x11e);
+        BaseMenu_AddItem(&s->list, "Drift Right In Air", 0x11d);
+        BaseMenu_AddItem(&s->list, "Turbo", 0x121);
         fn_802CF2AC(&s->list, 2);
-        w = fn_802D2388() * 0.7f;
-        h = fn_802D23D4() * 0.63f;
-        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        w = GetScreenWidthF() * 0.7f;
+        h = GetScreenHeightF() * 0.63f;
+        CMenuItem_SetPos(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
         break;
     case 0:
-        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
-        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Throw/Ranged", 0x117);
+        BaseMenu_AddItem(&s->list, "Use Weapon", 0x118);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.36f + s->top);
         break;
     case 1:
     case 4:
-        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
-        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Use", 0x11a);
-        fn_802CE8B8(&s->list, "Juju", 0x11c);
-        fn_802CE8B8(&s->list, "Ready Jibolba", 0x121);
-        w = fn_802D2388() * 0.7f;
-        h = fn_802D23D4() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Throw/Ranged", 0x117);
+        BaseMenu_AddItem(&s->list, "Use Weapon", 0x118);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Use", 0x11a);
+        BaseMenu_AddItem(&s->list, "Juju", 0x11c);
+        BaseMenu_AddItem(&s->list, "Ready Jibolba", 0x121);
+        w = GetScreenWidthF() * 0.7f;
+        h = GetScreenHeightF() * 0.63f;
         fn_802CF2AC(&s->list, 2);
-        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
         break;
     case 3:
-        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
-        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Juju", 0x11c);
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Throw/Ranged", 0x117);
+        BaseMenu_AddItem(&s->list, "Use Weapon", 0x118);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Juju", 0x11c);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.36f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.36f + s->top);
         break;
     case 5:
-        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
-        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Juju", 0x11c);
-        fn_802CE8B8(&s->list, "Weapon Select", 0x11d);
-        w = fn_802D2388() * 0.5f;
-        h = fn_802D23D4() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Throw/Ranged", 0x117);
+        BaseMenu_AddItem(&s->list, "Use Weapon", 0x118);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Juju", 0x11c);
+        BaseMenu_AddItem(&s->list, "Weapon Select", 0x11d);
+        w = GetScreenWidthF() * 0.5f;
+        h = GetScreenHeightF() * 0.63f;
         fn_802CF2AC(&s->list, 1);
-        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.36f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.36f + s->top);
         break;
     case 0x17:
         if (player->form != 0xc) {
-            fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
-            fn_802CE8B8(&s->list, "Use Weapon", 0x118);
-            fn_802CE8B8(&s->list, "Jump", 0x119);
-            fn_802CE8B8(&s->list, "Use", 0x11a);
-            fn_802CE8B8(&s->list, "Juju", 0x11c);
-            fn_802CE8B8(&s->list, "Weapon Select", 0x11d);
-            w = fn_802D2388() * 0.7f;
-            h = fn_802D23D4() * 0.63f;
+            BaseMenu_AddItem(&s->list, "Throw/Ranged", 0x117);
+            BaseMenu_AddItem(&s->list, "Use Weapon", 0x118);
+            BaseMenu_AddItem(&s->list, "Jump", 0x119);
+            BaseMenu_AddItem(&s->list, "Use", 0x11a);
+            BaseMenu_AddItem(&s->list, "Juju", 0x11c);
+            BaseMenu_AddItem(&s->list, "Weapon Select", 0x11d);
+            w = GetScreenWidthF() * 0.7f;
+            h = GetScreenHeightF() * 0.63f;
             fn_802CF2AC(&s->list, 2);
-            fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+            CMenuItem_SetPos(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
         } else {
-            fn_802CE8B8(&s->list, "Throw", 0x117);
-            fn_802CE8B8(&s->list, "Catch/Blue Magic", 0x118);
-            fn_802CE8B8(&s->list, "Catch/Blue Magic", 0x11a);
-            fn_802CE8B8(&s->list, "Move Left/Right", 0x120);
-            w = fn_802D2388() * 0.5f;
-            h = fn_802D23D4() * 0.63f;
+            BaseMenu_AddItem(&s->list, "Throw", 0x117);
+            BaseMenu_AddItem(&s->list, "Catch/Blue Magic", 0x118);
+            BaseMenu_AddItem(&s->list, "Catch/Blue Magic", 0x11a);
+            BaseMenu_AddItem(&s->list, "Move Left/Right", 0x120);
+            w = GetScreenWidthF() * 0.5f;
+            h = GetScreenHeightF() * 0.63f;
             fn_802CF2AC(&s->list, 1);
-            fn_802D3004(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
+            CMenuItem_SetPos(&s->list, w * 0.52f, fn_802D4064(&s->list) * 0.38f + s->top);
         }
         break;
     case 7:
@@ -345,29 +339,29 @@ extern "C" void fn_8004C9D4(InfoScreen* s) {
     case 0x12:
     case 0x13:
     case 0x16:
-        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
-        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Use", 0x11a);
-        fn_802CE8B8(&s->list, "Juju", 0x11c);
-        fn_802CE8B8(&s->list, "Weapon Select", 0x11d);
-        w = fn_802D2388() * 0.7f;
-        h = fn_802D23D4() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Throw/Ranged", 0x117);
+        BaseMenu_AddItem(&s->list, "Use Weapon", 0x118);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Use", 0x11a);
+        BaseMenu_AddItem(&s->list, "Juju", 0x11c);
+        BaseMenu_AddItem(&s->list, "Weapon Select", 0x11d);
+        w = GetScreenWidthF() * 0.7f;
+        h = GetScreenHeightF() * 0.63f;
         fn_802CF2AC(&s->list, 2);
-        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
         break;
     default:
-        fn_802CE8B8(&s->list, "Throw/Ranged", 0x117);
-        fn_802CE8B8(&s->list, "Use Weapon", 0x118);
-        fn_802CE8B8(&s->list, "Jump", 0x119);
-        fn_802CE8B8(&s->list, "Use", 0x11a);
-        fn_802CE8B8(&s->list, "Juju", 0x11c);
-        fn_802CE8B8(&s->list, "Weapon Select", 0x11d);
-        fn_802CE8B8(&s->list, "Ready Jibolba", 0x121);
-        w = fn_802D2388() * 0.7f;
-        h = fn_802D23D4() * 0.63f;
+        BaseMenu_AddItem(&s->list, "Throw/Ranged", 0x117);
+        BaseMenu_AddItem(&s->list, "Use Weapon", 0x118);
+        BaseMenu_AddItem(&s->list, "Jump", 0x119);
+        BaseMenu_AddItem(&s->list, "Use", 0x11a);
+        BaseMenu_AddItem(&s->list, "Juju", 0x11c);
+        BaseMenu_AddItem(&s->list, "Weapon Select", 0x11d);
+        BaseMenu_AddItem(&s->list, "Ready Jibolba", 0x121);
+        w = GetScreenWidthF() * 0.7f;
+        h = GetScreenHeightF() * 0.63f;
         fn_802CF2AC(&s->list, 2);
-        fn_802D3004(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
+        CMenuItem_SetPos(&s->list, w * 0.5f, fn_802D4064(&s->list) * 0.6f + s->top);
         break;
     }
     s->SetSize(w, h);

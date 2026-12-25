@@ -1,13 +1,13 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" int fn_8030C594(void);                   // rand
-static inline float Rnd() { return (float)(fn_8030C594() % 512 - 256) * 0.00390625f; }
+extern "C" int rand(void);                   // rand
+static inline float Rnd() { return (float)(rand() % 512 - 256) * 0.00390625f; }
 struct Vec2 {
     F32 x, y;
     Vec2() {}
     void Normalize()
     {
-        float inv = 1.0f / fn_8018CF54(x * x + y * y);
+        float inv = 1.0f / sqrtf(x * x + y * y);
         x *= inv;
         y *= inv;
     }
@@ -53,7 +53,7 @@ extern "C" Perlin* fn_802F3DB4(Perlin* n)
         n->g3[i] = RandomDir3();
     }
     while (--i) {
-        j = fn_8030C594() % 256;
+        j = rand() % 256;
         k = n->p[i];
         n->p[i] = n->p[j];
         n->p[j] = k;

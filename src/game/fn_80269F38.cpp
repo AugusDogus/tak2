@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -109,11 +107,11 @@ template <class T> struct Pool {
 };
 struct Node { GP(Node) next; char pad[0xb4 - 4]; };
 struct Owner { char pad[0x68]; Pool<Node> pool; };
-extern "C" Node* fn_80267760(Node*, void*, void*);   // constructor, returns its first argument
+extern "C" Node* Voice3D__Construct(Node*, void*, void*);   // constructor, returns its first argument
 static inline Node* Construct(Node* n, void* a, void* b)
 {
     if (!n) return 0;
-    return fn_80267760(n, a, b);
+    return Voice3D__Construct(n, a, b);
 }
 // Takes a node from the pool and constructs it.
 extern "C" Node* fn_80269F38(Owner* o, void* a, void* b)

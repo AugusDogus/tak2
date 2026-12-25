@@ -34,7 +34,7 @@ struct RingRef {
     GP(Trail)& At(int k) { return r->At(k); }
 };
 struct Owner { char pad[0x1c]; RingRef trails; };
-extern "C" void fn_802F68A8(Trail*, Chunk*);
+extern "C" void LevelObjectList__FreeEntry(Trail*, Chunk*);
 extern "C" void fn_802F7658(Owner* o) {
     for (int k = 3; k >= 0; k--) {
         Chunk* best = 0;
@@ -48,6 +48,6 @@ extern "C" void fn_802F7658(Owner* o) {
             }
         }
         if (!best) return;
-        if (!best->IsLocked()) fn_802F68A8(owner, best);
+        if (!best->IsLocked()) LevelObjectList__FreeEntry(owner, best);
     }
 }

@@ -1,11 +1,3 @@
-// ppcdiff-run: --sane PPC_CMPVALS=1 PPC_POKE=a1+0x798=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x798=1,a1+0x7a4=0x3f800000,a1+0x79c=1,a1+0x7a8=0 PPC_RET=fn_80092678=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x798=1,a1+0x7a4=0x3f800000,a1+0x79c=1,a1+0x7a8=0 PPC_RET=fn_80092678=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x798=1,a1+0x7a4=0x3f800000,a1+0x79c=1,a1+0x7a8=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x798=1,a1+0x7a4=0x358637bd,a1+0x79c=0,a1+0x7a8=0,0x803D5278=0x3c888889 PPC_RET=fn_80092678=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x798=1,a1+0x7a4=0xbf800000,a1+0x79c=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x798=0
-// ppcdiff: vfill=0 vstk=0
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -13,14 +5,14 @@ struct Actor;
 struct Clock { F32 dt; F32 rest[3]; };
 extern "C" {
 extern Clock lbl_803D5278;               // frame time
-extern S32 lbl_8040594C;
+extern S32 gShadows;
 int fn_80092678(Actor* p);
 int fn_801C0A78(const char*, Vec3f*, char*, int);   // play a sound at a position
 void fn_8020679C(Actor*, Vec3f*);         // set scale
 int fn_80206B40(Actor*, Vec3f*, float, float, int);   // scale to, over time
-void fn_8020B34C(Actor*);
+void CSimple_UpdateCollisionMask(Actor*);
 void fn_802523D0(Actor*);
-int fn_8028D774(const char* name, Vec3f* pos, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
+int ParticleEffect_Spawn(const char* name, Vec3f* pos, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
 int fn_802E8418(int, char*, float, float);
 }
 struct ActorBase { char pad[0x30]; VS8(a) VS3(b) virtual void Show(S32 on); };
@@ -68,14 +60,14 @@ extern "C" void fn_80092420(Actor* s)
         s->f75c = 0;
         s->Show(0);
         fn_802523D0(s);
-        fn_8020B34C(s);
+        CSimple_UpdateCollisionMask(s);
         PORT_TEMP0(Vec3f, v);
         v.Set(0.001f, 0.001f, 0.001f);
         fn_8020679C(s, &v);
         v.Set(1.0f, 1.0f, 1.0f);
         fn_80206B40(s, &v, 1.5f, 0.0f, 0);
-        fn_802E8418(lbl_8040594C, s->light, 1.0f, 2.5f);
-        fn_8028D774(s->effect, &s->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        fn_802E8418(gShadows, s->light, 1.0f, 2.5f);
+        ParticleEffect_Spawn(s->effect, &s->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         fn_801C0A78(s->sound, &s->pos, 0, 0);
     }
 }

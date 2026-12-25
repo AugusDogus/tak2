@@ -1,14 +1,14 @@
 #include "port/types.h"
 extern "C" {
-char* fn_80191044(char*, const char*, int);   // strncpy
-int fn_80190E70(const char*);            // strlen
-int fn_80190EDC(const char*, const char*, int);   // strncmp
+char* strncpy(char*, const char*, int);   // strncpy
+int strlen(const char*);            // strlen
+int strncasecmp(const char*, const char*, int);   // strncmp
 }
 // 1 when path ends with name ('/' and '\\' equal).
-extern "C" int fn_80273ED8(const char* name, const char* path)
+extern "C" int Database__PathSuffixMatches(const char* name, const char* path)
 {
     char buf[0x100];
-    fn_80191044(buf, name, 0x100);
+    strncpy(buf, name, 0x100);
     char* p = buf;
     if (*p) {
         int i = 0x100;
@@ -17,10 +17,10 @@ extern "C" int fn_80273ED8(const char* name, const char* path)
             if (!*++p) break;
         } while (--i);
     }
-    unsigned n = fn_80190E70(buf);
+    unsigned n = strlen(buf);
     unsigned m;
-    if (!path[0xff]) m = fn_80190E70(path);
+    if (!path[0xff]) m = strlen(path);
     else m = 0x100;
     if (n > m) return 0;
-    return fn_80190EDC(buf, path + (m - n), n) == 0;
+    return strncasecmp(buf, path + (m - n), n) == 0;
 }

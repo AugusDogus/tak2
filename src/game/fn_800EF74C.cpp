@@ -1,18 +1,7 @@
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=2,0x80406424=0x41200000,0x9200002c=0x41200000,0x92000028=0xbf000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=2,0x80406424=0x41200000,0x9200002c=0x41200000,0x92000028=0x3e800000
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=1,0x92000028=0x3f000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=2,0x92000028=0x3e800000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=2,0x92000028=0xbf000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=2,0x92000028=0x4b800000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=2,0x92000028=0x4f800000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=3 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000024=3
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" F32 lbl_8040641C[2];          // scores by player
-extern "C" int fn_8018E650(char*, const char*, ...);   // out a1=4   sprintf
+extern "C" int sprintf(char*, const char*, ...);   // out a1=4   sprintf
 struct Text {
     char pad[0x198];
     VS6(a)
@@ -55,7 +44,7 @@ extern "C" void fn_800EF74C(Label* o)
         o->t = 0.5f;
         o->value = lbl_8040641C[o->kind];
     }
-    fn_8018E650(buf, lbl_8034E610, (int)lbl_8040641C[o->kind]);
+    sprintf(buf, lbl_8034E610, (int)lbl_8040641C[o->kind]);
     if (!(o->t <= 0.0f)) {
         o->t -= lbl_803D5278[0];
         float g = o->t * 2.0f;

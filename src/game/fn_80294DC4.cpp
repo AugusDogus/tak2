@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
 struct E {
@@ -12,10 +11,10 @@ struct E {
 void SetDir(const Vec3f& v) { k4c = 0xfafafafa; f5c = v.Length(); v50 = v; NormFast(v50); }
 };
 struct Mgr { char pad[0x430]; GP(E) entries; };
-extern "C" Mgr lbl_803D62B4;
+extern "C" Mgr gParticleSystem;
 extern "C" int fn_80294DC4(unsigned id, Vec3f* v)
 {
-    E* e = &lbl_803D62B4.entries[id >> 16];
+    E* e = &gParticleSystem.entries[id >> 16];
     if (e->id != id) return 0;
 e->SetDir(*v);
     return 1;

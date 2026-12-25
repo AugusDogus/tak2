@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 struct Ob { char d[0x54]; VS1(a) virtual int State(); };
-extern "C" char* fn_80267200(int a, char* p)
+extern "C" char* SoundGroup__CastToVoice3D(int a, char* p)
 {
     char* r;
     if (p) {

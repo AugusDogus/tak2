@@ -10,7 +10,7 @@ struct V { char d[0x10];
     virtual void A();
 };
 struct N { GP(N) parent; GP(N) first; GP(N) next; GP(N) prev; };
-extern "C" void fn_802CC428(char* self, char* ch)
+extern "C" void EzNode__AddChild(char* self, char* ch)
 {
     if (!ch || ch == self) return;
     ((V*)ch)->A();

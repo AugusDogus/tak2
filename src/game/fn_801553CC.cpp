@@ -4,8 +4,8 @@ extern "C" U32 lbl_803C5DFC[];
 extern "C" int fn_801169A4(char*, U32*, int, char*, float, float, int, float);
 extern "C" int fn_80087078(char*);
 extern "C" int fn_801550A4(char*);
-extern "C" void fn_8005559C(char*, int, float, int);
-extern "C" GP(char) lbl_80404EDC;
+extern "C" void CGameMgr_ShowHint(char*, int, float, int);
+extern "C" GP(char) gGame;
 struct Vars { S32 v[32]; void Set(int i, int x) { v[i] = x; } };
 struct S { S32 a; GP(Vars) vars; GP(char) o; S32 active; };
 extern "C" void fn_801553CC(S* p) {
@@ -17,5 +17,5 @@ extern "C" void fn_801553CC(S* p) {
         s = 0x11;
     } else p->vars->Set(15, 0);
     p->vars->Set(15, 0);
-    fn_8005559C(lbl_80404EDC + 0x516c, s, t, 0);
+    CGameMgr_ShowHint(gGame + 0x516c, s, t, 0);
 }

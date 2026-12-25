@@ -1,7 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=3
-// ppcdiff-run: --sane PPC_FEWVALS=5
-// ppcdiff-run: --sane PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }

@@ -3,14 +3,14 @@
 struct S { char a[0xbc]; GP(void) vbc; };
 extern "C" {
 extern S lbl_803DAE68;
-void fn_802B7750(int a);
-int fn_801BAC74(void* p);
+void TextureMgr__UnloadAll(int a);
+int MemFree(void* p);
 }
 extern "C" void fn_802B77B8(void)
 {
     S* s = &lbl_803DAE68;
     if (s->vbc) {
-        fn_802B7750(1);
-        fn_801BAC74(s->vbc);
+        TextureMgr__UnloadAll(1);
+        MemFree(s->vbc);
     }
 }

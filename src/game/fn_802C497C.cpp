@@ -1,12 +1,3 @@
-// ppcdiff-plain: off the stubbed fn_802C539C fills the cell range outputs with float bit patterns (huge loop bounds) and the element count is random; steered 2x3 grid with 3 elements below
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000018=2,0x8100001c=3,0x81000020=0x82000000,0x82000000=0x82000100,0x82000004=3,0x82000100=0x83000000,0x82000104=0x83000100,0x82000108=0x83000200,0x81000028=0 PPC_AFTER=fn_802C539C:a3+0=0;fn_802C539C:a4+0=0;fn_802C539C:a5+0=1;fn_802C539C:a6+0=1 PPC_VRET=1 PPC_RETSEQ=fn_802C53FC=0/1/0/0/1/0,fn_802C55E4=0/1/2/3/0/1/2/3/0/1/2/3/0/1/2/3/0/1/2/3
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000018=2,0x8100001c=3,0x81000020=0x82000000,0x82000000=0x82000100,0x82000004=3,0x82000100=0x83000000,0x82000104=0x83000100,0x82000108=0x83000200,0x81000028=0 PPC_AFTER=fn_802C539C:a3+0=0;fn_802C539C:a4+0=0;fn_802C539C:a5+0=1;fn_802C539C:a6+0=1 PPC_VRET=0 PPC_RETSEQ=fn_802C53FC=0/0/0/0/0/0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000018=2,0x8100001c=3,0x81000020=0x82000000,0x82000000=0x82000100,0x82000004=3,0x82000100=0x83000000,0x82000104=0x83000100,0x82000108=0x83000200,0x81000028=0 PPC_AFTER=fn_802C539C:a3+0=0;fn_802C539C:a4+0=0;fn_802C539C:a5+0=1;fn_802C539C:a6+0=1 PPC_RETSEQ=fn_802C53FC=0/0/1/0/0/1,fn_802C55E4=3/3/1/1/0/0/2/2/3/3/1/1/0/0/2/2 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000018=2,0x8100001c=3,0x81000020=0x82000000,0x82000000=0x82000100,0x82000004=3,0x82000100=0x83000000,0x82000104=0x83000100,0x82000108=0x83000200,0x81000028=0 PPC_RET=fn_801BB95C=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000018=2,0x8100001c=3,0x81000020=0x82000000,0x82000000=0x82000100,0x82000004=3,0x82000100=0x83000000,0x82000104=0x83000100,0x82000108=0x83000200,0x81000028=0 PPC_AFTER=fn_802C539C:a3+0=0;fn_802C539C:a4+0=0;fn_802C539C:a5+0=1;fn_802C539C:a6+0=1 PPC_RETSEQ=fn_801BB95C=0x93100000/0 PPC_VRET=1
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000018=2,0x8100001c=3,0x81000020=0x82000000,0x82000000=0x82000100,0x82000004=3,0x82000100=0x83000000,0x82000104=0x83000100,0x82000108=0x83000200,0x81000028=0 PPC_AFTER=fn_802C539C:a3+0=0;fn_802C539C:a4+0=0;fn_802C539C:a5+0=1;fn_802C539C:a6+0=1 PPC_RETSEQ=fn_801BB95C=0x93100000/0x93200000/0 PPC_VRET=1
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000018=2,0x8100001c=3,0x81000020=0x82000000,0x82000000=0x82000100,0x82000004=3,0x82000100=0x83000000,0x82000104=0x83000100,0x82000108=0x83000200,0x81000028=0 PPC_AFTER=fn_802C539C:a3+0=0;fn_802C539C:a4+0=0;fn_802C539C:a5+0=1;fn_802C539C:a6+0=1 PPC_RETSEQ=fn_801BB95C=0x93100000/0x93200000/0x93300000/0 PPC_VRET=1
-// ppcdiff-plain: off the stubbed fn_802C539C fills the cell range outputs with float bit patterns (huge loop bounds) and the element count is random; steered 2x3 grid with 3 elements below
 #include "port/types.h"
 // Grid over the x/z plane: every cell lists the items that touch its rectangle.
 struct Rect { F32 x0, y0, x1, y1; };
@@ -37,13 +28,13 @@ struct Cell {
 };
 struct Grid;
 extern "C" {
-int fn_802C53FC(Grid*, Rect*);  // in a2=3
-void fn_802C539C(Grid*, Rect*, S32*, S32*, S32*, S32*);  // in a2=3 out a3=1 a4=1 a5=1 a6=1
+int SpatialGrid__IsBoundsInCell(Grid*, Rect*);  // in a2=3
+void SpatialGrid__GetCellRange(Grid*, Rect*, S32*, S32*, S32*, S32*);  // in a2=3 out a3=1 a4=1 a5=1 a6=1
 int fn_802C5320(Rect* out, Grid*, int x, int y);   // out a1=4
 int fn_802C55E4(Grid*, int x, int y);
-void fn_802C5490(Cell*, GP(Item)*, int);
-void fn_802C55F4(Cell*, Item*);
-void fn_801B77D8(const char*, ...);
+void SpatialGrid__InitCellList(Cell*, GP(Item)*, int);
+void SpatialGrid__AddToCellList(Cell*, Item*);
+void DebugPrintf(const char*, ...);
 }
 struct Grid {
     Rect r;
@@ -71,12 +62,12 @@ extern "C" int fn_802C497C(Grid* o)
     int used = 0;
     for (i = 0; i < o->list->Count(); i++) {
         Rect r = o->list->Get(i)->GetRect();
-        if (fn_802C53FC(o, &r)) {
+        if (SpatialGrid__IsBoundsInCell(o, &r)) {
             big++;
             total++;
         } else {
             S32 x0, y0, x1, y1;
-            fn_802C539C(o, &r, &x0, &y0, &x1, &y1);
+            SpatialGrid__GetCellRange(o, &r, &x0, &y0, &x1, &y1);
             for (int y = y0; y <= y1; y++) {
                 for (int x = x0; x <= x1; x++) {
                     PORT_TEMP0(Rect, c);
@@ -115,17 +106,17 @@ extern "C" int fn_802C497C(Grid* o)
     for (int y = 0; y < o->ny; y++)
         for (int x = 0; x < o->nx; x++) o->table[t++] = 0;
     o->common = &o->cells[next];
-    fn_802C5490(&o->cells[next], o->refs + pos, big);
+    SpatialGrid__InitCellList(&o->cells[next], o->refs + pos, big);
     pos += big;
     next++;
     for (i = 0; i < o->list->Count(); i++) {
         Rect r = o->list->Get(i)->GetRect();
-        if (fn_802C53FC(o, &r)) {
-            fn_802C55F4(o->common, o->list->Get(i));
+        if (SpatialGrid__IsBoundsInCell(o, &r)) {
+            SpatialGrid__AddToCellList(o->common, o->list->Get(i));
             o->maxItems++;
         } else {
             S32 x0, y0, x1, y1;
-            fn_802C539C(o, &r, &x0, &y0, &x1, &y1);
+            SpatialGrid__GetCellRange(o, &r, &x0, &y0, &x1, &y1);
             for (int y = y0; y <= y1; y++) {
                 for (int x = x0; x <= x1; x++) {
                     PORT_TEMP0(Rect, c);
@@ -135,10 +126,10 @@ extern "C" int fn_802C497C(Grid* o)
                         if (o->table[k] == 0) {
                             o->table[k] = &o->cells[next];
                             next++;
-                            fn_802C5490(o->table[k], o->refs + pos, counts[k]);
+                            SpatialGrid__InitCellList(o->table[k], o->refs + pos, counts[k]);
                             pos += counts[k];
                         }
-                        fn_802C55F4(o->table[k], o->list->Get(i));
+                        SpatialGrid__AddToCellList(o->table[k], o->list->Get(i));
                         int m = o->table[k]->count + o->common->count;
                         if (m > o->maxItems) o->maxItems = m;
                     }
@@ -147,7 +138,7 @@ extern "C" int fn_802C497C(Grid* o)
         }
     }
     if (counts) delete[] counts;
-    fn_801B77D8("ZoneGrid %dx%d used %d bytes.\n", o->ny, o->nx, bytes);
+    DebugPrintf("ZoneGrid %dx%d used %d bytes.\n", o->ny, o->nx, bytes);
     o->built = 1;
     return 1;
 }

@@ -12,7 +12,7 @@ struct Ch {
     virtual void s53();
 };
 struct O { char a[0x260]; GP(Ch) p0[18]; GP(Ch) p1[18]; GP(Ch) p2[18]; GP(Ch) p3[18]; char b[0xc4]; S32 v444; };
-extern "C" void fn_802D2A60(void* p);
+extern "C" void CMenuItem_Draw(void* p);
 extern "C" void fn_802CB6EC(O* o)
 {
     int n = 18;
@@ -25,6 +25,6 @@ extern "C" void fn_802CB6EC(O* o)
         q++;
         c->s53();
     } while (--n);
-    fn_802D2A60((char*)o + 0xc4);
+    CMenuItem_Draw((char*)o + 0xc4);
     o->v444 = n;
 }

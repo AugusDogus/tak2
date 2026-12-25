@@ -1,4 +1,4 @@
 #include "port/types.h"
-extern "C" int fn_802936D0(char*);
-extern "C" int fn_802935D0(char*);
-extern "C" int fn_800EA4F4(char* p) { if (PORT_F(GP(char), p, 0x234) && !fn_802936D0(PORT_F(GP(char), p, 0x234))) fn_802935D0(PORT_F(GP(char), p, 0x234)); }
+extern "C" int Emitter__IsActive(char*);
+extern "C" int Emitter__Activate(char*);
+extern "C" int fn_800EA4F4(char* p) { if (PORT_F(GP(char), p, 0x234) && !Emitter__IsActive(PORT_F(GP(char), p, 0x234))) Emitter__Activate(PORT_F(GP(char), p, 0x234)); }

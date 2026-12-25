@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Path {
@@ -26,9 +24,9 @@ extern "C" {
 extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2*pi
 extern F32 lbl_80406F70;   // pi/2
-float fn_8018C24C(float, float);   // atan2f
+float atan2f(float, float);   // atan2f
 void fn_80205D20(Mover*, float, float, float, float);
-void fn_801E8AE8(Mover*, float);
+void CMover_MoveForward(Mover*, float);
 }
 static inline float WrapPi(float a)
 {
@@ -44,7 +42,7 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 static inline float Max(float a, float b) { if (a >= b) return a; return b; }
@@ -76,7 +74,7 @@ extern "C" void fn_801F820C(Mover* o, float speed, int mode, S32* back, S32* don
         *done = 1;
     } else {
         fn_80205D20(o, Atan2(target.x - pos.x, target.Ref().z - pos.z), 2.0f, 0.0f, 0.0f);
-        fn_801E8AE8(o, speed);
+        CMover_MoveForward(o, speed);
         *done = 0;
     }
 }

@@ -1,4 +1,4 @@
 #include "port/types.h"
-extern "C" int fn_802AB650(char*, int);
-extern "C" void fn_801C0E70(S32*);
-extern "C" void fn_80096ECC(char* p, int i) { S32 h = fn_802AB650(p, i); if (h) fn_801C0E70(&h); }
+extern "C" int ts_PopInt(char*, int);
+extern "C" void SfxLoop_Stop(S32*);
+extern "C" void Sound__Kill3DSfxLoop(char* p, int i) { S32 h = ts_PopInt(p, i); if (h) SfxLoop_Stop(&h); }

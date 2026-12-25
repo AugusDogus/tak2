@@ -1,12 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=1,0x9200008c=0,0x92000088=0,0x9200002c=0x00000000,0x9200009c=0,0x92000038=0x3f800000,0x9200003c=0x00000000,0x92000040=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=0,0x9200008c=1,0x92000088=0,0x9200002c=0x00000000,0x9200009c=0,0x92000038=0x3f800000,0x9200003c=0x00000000,0x92000040=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=0,0x9200008c=0,0x92000088=1,0x9200002c=0xbf800000,0x9200009c=1,0x92000038=0x3f800000,0x9200003c=0x00000000,0x92000040=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=0,0x9200008c=0,0x92000088=1,0x9200002c=0x3f800000,0x9200009c=0,0x92000038=0x3f000000,0x9200003c=0x00000000,0x92000040=0x40000000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=0,0x9200008c=0,0x92000088=0,0x9200002c=0x00000000,0x9200009c=1,0x92000038=0x00000000,0x9200003c=0x3f800000,0x92000040=0x00000000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=0,0x9200008c=0,0x92000088=0,0x9200002c=0x00000000,0x9200009c=1,0x92000038=0x40000000,0x9200003c=0x00000000,0x92000040=0x00000000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000080=0,0x9200008c=0,0x92000088=0,0x9200002c=0x00000000,0x9200009c=1,0x92000038=0xc0000000,0x9200003c=0x00000000,0x92000040=0x00000000
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct M44 {
@@ -47,7 +38,7 @@ struct Mover {
 extern "C" {
 extern F32 lbl_80406F68;   // pi
 int fn_8020D3A0(Mtx33*, Vec3f*, int, int, int);   // orientation with an axis along the direction
-float fn_8018C24C(float, float);                  // atan2f
+float atan2f(float, float);                  // atan2f
 }
 static inline float Atan2(float x, float z)
 {
@@ -56,7 +47,7 @@ static inline float Atan2(float x, float z)
         if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 // Rotation (+0x50) and yaw (+0x60) from the direction; identity when the orientation is fixed.

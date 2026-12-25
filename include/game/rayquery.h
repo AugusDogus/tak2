@@ -1,9 +1,9 @@
 #ifndef GAME_RAYQUERY_H
 #define GAME_RAYQUERY_H
-// Ray query against the collision world (reconstructed from fn_800034B4 / fn_8000AF5C, where its
-// constructor and the pool node allocation are inlined). The layout is read by fn_8021D378 and
-// destroyed by fn_80004020, so offsets must stay exact:
-//   Q +0x00 filter (copy of lbl_803C5CAC), +0x30 vptr, +0x38 shape link, +0x48 pool mark,
+// Ray query against the collision world (reconstructed from fn_800034B4 / Gator__CheckLeap, where its
+// constructor and the pool node allocation are inlined). The layout is read by CCollisionMgr_Cast and
+// destroyed by CQuery__dtor, so offsets must stay exact:
+//   Q +0x00 filter (copy of kClass_68000000), +0x30 vptr, +0x38 shape link, +0x48 pool mark,
 //   R = Q+0x5c: +0x04 start, +0x10 direction, +0x1c flags, +0x20/+0x24 params, +0x34 hit point.
 #include "math/vec.h"
 #include "game/pool.h"
@@ -13,18 +13,18 @@
 
 extern "C" {
 #ifndef TAK2_HOST
-extern S32 lbl_803C5CAC[];
+extern S32 kClass_68000000[];
 #else
-#define lbl_803C5CAC ((S32*)GM(0x803C5CAC))
+#define kClass_68000000 ((S32*)GM(0x803C5CAC))
 #endif
 #ifndef TAK2_HOST
-extern S32 lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BCC;
+extern S32 kLayerNone, kLayerAll, kLayer20000000, kLayerC0000000, kLayer10000000;
 #else
-#define lbl_80405BBC (*(S32*)GM(0x80405BBC))
-#define lbl_80405BEC (*(S32*)GM(0x80405BEC))
-#define lbl_80405BC8 (*(S32*)GM(0x80405BC8))
-#define lbl_80405BF4 (*(S32*)GM(0x80405BF4))
-#define lbl_80405BCC (*(S32*)GM(0x80405BCC))
+#define kLayerNone (*(S32*)GM(0x80405BBC))
+#define kLayerAll (*(S32*)GM(0x80405BEC))
+#define kLayer20000000 (*(S32*)GM(0x80405BC8))
+#define kLayerC0000000 (*(S32*)GM(0x80405BF4))
+#define kLayer10000000 (*(S32*)GM(0x80405BCC))
 #endif
 #ifndef TAK2_HOST
 extern U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4;
@@ -42,10 +42,10 @@ extern U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
 #define lbl_80406FD8 (*(U32*)GM(0x80406FD8))
 #endif
 #ifndef TAK2_HOST
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B20[], lbl_80344E68[], lbl_80344E50[];
+extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[], lbl_80344E68[], lbl_80344E50[];
 #else
-#define lbl_80381640 ((char*)GM(0x80381640))
-#define lbl_8037FC10 ((char*)GM(0x8037FC10))
+#define CStageEntity__vtable ((char*)GM(0x80381640))
+#define CQuery__vtable ((char*)GM(0x8037FC10))
 #define lbl_80384B20 ((char*)GM(0x80384B20))
 #define lbl_80344E68 ((char*)GM(0x80344E68))
 #define lbl_80344E50 ((char*)GM(0x80344E50))
@@ -57,13 +57,13 @@ extern F32 lbl_80405900, lbl_80405908;
 #define lbl_80405908 (*(F32*)GM(0x80405908))
 #endif
 #ifndef TAK2_HOST
-extern GP(char) lbl_80405750;          // collision manager; node pool at +4
+extern GP(char) gCollision;          // collision manager; node pool at +4
 #else
-#define lbl_80405750 (*(GP(char)*)GM(0x80405750))          // collision manager; node pool at +4
+#define gCollision (*(GP(char)*)GM(0x80405750))          // collision manager; node pool at +4
 #endif
-void* fn_801BB8D8(int);
-void fn_8021D378(void* mgr, void* node, void* pool, void* query);
-void fn_80004020(void* query, int flags);
+void* Heap_New(int);
+void CCollisionMgr_Cast(void* mgr, void* node, void* pool, void* query);
+void CQuery__dtor(void* query, int flags);
 }
 
 struct RayQuery { S32 q[0x98 / 4]; };
@@ -71,24 +71,24 @@ struct RayQuery { S32 q[0x98 / 4]; };
 static inline unsigned RqIns(unsigned x, unsigned v, unsigned m) { return (x & ~m) | (v & m); }
 
 // Build a query for a ray from `start` along (0, dirY, 0). `extra` adds collision mask bits
-// (fn_8000CE64 passes lbl_80405BCC).
+// (Frog__ReactToHit passes kLayer10000000).
 static inline void RayQueryInit(RayQuery* rq, const Vec3f& start, float dirY, float zero, int extra = 0) {
     char* Q = (char*)rq;
     char* R = Q + 0x5c;
-    RQF(int, Q, 0x00) = lbl_803C5CAC[0];
-    RQF(int, Q, 0x04) = lbl_803C5CAC[1];
-    RQF(int, Q, 0x08) = lbl_803C5CAC[2];
-    RQF(int, Q, 0x0c) = lbl_803C5CAC[3];
-    RQF(int, Q, 0x10) = lbl_80405BBC;
-    RQF(int, Q, 0x14) = lbl_80405BEC;
-    RQF(int, Q, 0x18) = lbl_80405BBC;
-    RQF(int, Q, 0x1c) = lbl_80405BBC;
-    RQF(int, Q, 0x20) = lbl_80405BBC;
+    RQF(int, Q, 0x00) = kClass_68000000[0];
+    RQF(int, Q, 0x04) = kClass_68000000[1];
+    RQF(int, Q, 0x08) = kClass_68000000[2];
+    RQF(int, Q, 0x0c) = kClass_68000000[3];
+    RQF(int, Q, 0x10) = kLayerNone;
+    RQF(int, Q, 0x14) = kLayerAll;
+    RQF(int, Q, 0x18) = kLayerNone;
+    RQF(int, Q, 0x1c) = kLayerNone;
+    RQF(int, Q, 0x20) = kLayerNone;
     RQF(int, Q, 0x24) = 1;
     RQF(int, Q, 0x28) = 0;
     RQF(int, Q, 0x2c) = 0;
-    RQF(void*, Q, 0x30) = lbl_80381640;
-    RQF(void*, Q, 0x30) = lbl_8037FC10;
+    RQF(void*, Q, 0x30) = CStageEntity__vtable;
+    RQF(void*, Q, 0x30) = CQuery__vtable;
     RQF(void*, Q, 0x38) = lbl_80344E68;
     RQF(int, Q, 0x3c) = 0;
     RQF(int, Q, 0x48) = 0;
@@ -96,7 +96,7 @@ static inline void RayQueryInit(RayQuery* rq, const Vec3f& start, float dirY, fl
     RQF(int, Q, 0x50) = 0;
     RQF(int, Q, 0x54) = 0;
     RQF(int, Q, 0x58) = -1;
-    RQF(int, Q, 0x10) |= lbl_80405BC8;
+    RQF(int, Q, 0x10) |= kLayer20000000;
     RQF(int, Q, 0x40) = 0;
     RQF(int, Q, 0x44) = 0;
     RQF(int, Q, 0x24) = 1;
@@ -130,7 +130,7 @@ static inline void RayQueryInit(RayQuery* rq, const Vec3f& start, float dirY, fl
                                          lbl_80406FAC, lbl_80406FD0), lbl_80406FC4, lbl_80406FD8);
     RQF(float, R, 0x08) = lbl_80405900;
     RQF(float, R, 0x24) = lbl_80405908;
-    RQF(int, Q, 0x14) = lbl_80405BF4 | extra;
+    RQF(int, Q, 0x14) = kLayerC0000000 | extra;
     RQF(Vec3f, R, 0x04) = start;
     RQF(Vec3f, R, 0x10) = Vec3f(zero, dirY, zero);
     RQF(float, R, 0x20) = zero;
@@ -141,7 +141,7 @@ static inline Vec3f& RayQueryHit(RayQuery* rq) { return RQF(Vec3f, rq, 0x5c + 0x
 
 // Run the query; returns nonzero if anything was hit.
 static inline int RayQueryCast(RayQuery* rq) {
-    char* mgr = lbl_80405750;
+    char* mgr = gCollision;
     char* pool = mgr + 0x4;
     char* blk = RQF(char*, pool, 0x30);
     RQF(int, pool, 0xc) = RQF(int, blk, 0xc);
@@ -163,13 +163,13 @@ static inline int RayQueryCast(RayQuery* rq) {
         }
         if (n) { RQF(int, n, 0x14) = 0; RQF(void*, n, 0x10) = lbl_80344E50; RQF(char*, n, 0x0) = pool; }
     } else {
-        n = (char*)fn_801BB8D8(0x18);
+        n = (char*)Heap_New(0x18);
         RQF(char*, n, 0x0) = pool;
         RQF(char*, n, 0x14) = pool;
         RQF(void*, n, 0x10) = lbl_80344E50;
     }
     if (!n) return 0;
-    fn_8021D378(mgr, n, pool, rq);
+    CCollisionMgr_Cast(mgr, n, pool, rq);
     if (RQF(int, n, 0x14) == 0) {
         PoolDelete(n);
         return 0;

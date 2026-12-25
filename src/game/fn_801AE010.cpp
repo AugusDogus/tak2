@@ -9,18 +9,18 @@ typedef struct {
     S32 pad3;
     S32 results[2];
 } MemoryCard;
-int fn_80317774(int, S32*, S32*);
-int fn_801AE11C(MemoryCard*, int);
+int CARDFreeBlocks(int, S32*, S32*);
+int MemoryCard__TranslateCardResult(MemoryCard*, int);
 }
-extern "C" int fn_801AE010(MemoryCard* self, int slot, S32* outA, S32* outB)
+extern "C" int MemoryCard__GetFreeSpaceInSlot(MemoryCard* self, int slot, S32* outA, S32* outB)
 {
     S32 b;
     S32 a;
-    int r = fn_80317774(slot, &a, &b);
+    int r = CARDFreeBlocks(slot, &a, &b);
     *outA = b;
     char* vt = self->owner;
     *outB = PORT_FNAT(int, (void*, int), vt, 0x34)((char*)self + PORT_F(S16, vt, 0x30), a);
-    int res = fn_801AE11C(self, r);
+    int res = MemoryCard__TranslateCardResult(self, r);
     self->results[slot] = res;
     return res;
 }

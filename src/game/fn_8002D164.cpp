@@ -1,13 +1,13 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404F64;
-char* fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
-char* fn_801D5FBC(void*, void*, int);
-char* fn_802AB73C(void*, void*, S32*);
+extern GP(char) gWorld;
+char* ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
+char* ts_PopActor(void*, void*, int);
+char* ts_PopString(void*, void*, S32*);
 void* memset(void*, int, unsigned int);
 void* memcpy(void*, const void*, ...);
 void* memmove(void*, const void*, unsigned int);
@@ -54,8 +54,8 @@ struct EntryList {
 };
 
 // Script (list): delete a script entry list.
-extern "C" void fn_8002D164(char* a, void* b) {
-    EntryList* l = (EntryList*)fn_802AB650(a, b);
+extern "C" void Final__TGAIListDestroy(char* a, void* b) {
+    EntryList* l = (EntryList*)ts_PopInt(a, b);
     if (l) {
         l->Clear();
         delete l;

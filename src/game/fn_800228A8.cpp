@@ -2,16 +2,16 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
-char* fn_801D5FBC(void*, void*, int);
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
+char* ts_PopActor(void*, void*, int);
 
 extern char lbl_80346EA0[];   // "PPAppear"
 extern F32 lbl_80346EAC[];
-void* fn_80293088(const char* name, Vec3f* pos, void*, int, int, int, int, int, int);  // spawn
-void fn_8020B34C(void*);
+void* ParticleEmitter_Create(const char* name, Vec3f* pos, void*, int, int, int, int, int, int);  // spawn
+void CSimple_UpdateCollisionMask(void*);
 void fn_8020B5C8(void*, int);
 void fn_80252418(void*);
 }
@@ -24,10 +24,10 @@ struct Obj {
 };
 
 // Script (object): make the object vanish.
-extern "C" void fn_800228A8(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
+extern "C" void DinkyDart__DisablePlate(char* a, void* b) {
+    char* o = ts_PopActor(a, b, 0);
     F(int, o, 0x520) = 0;
-    fn_8020B34C(o);
+    CSimple_UpdateCollisionMask(o);
     ((Obj*)o)->SetHidden(1);
     fn_8020B5C8(o, 1);
     fn_80252418(o);

@@ -2,7 +2,7 @@
 #include "math/vec.h"
 extern "C" {
 int fn_80237A84(float);
-int fn_80237AB8(int, int, int);
+int Triangle__IsInsideFromEdgeSigns(int, int, int);
 }
 struct Segment { Vec3f a, b; };
 static inline float X(const Vec3f& v) { return v.x; }
@@ -46,7 +46,7 @@ static inline int InXZ(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec
     int s0 = Side(b.x, b.z, p.x, p.z, a.x, a.z);
     int s1 = Side(c.x, c.z, p.x, p.z, b.x, b.z);
     int s2 = Side(a.x, a.z, p.x, p.z, c.x, c.z);
-    return fn_80237AB8(s0, s1, s2);
+    return Triangle__IsInsideFromEdgeSigns(s0, s1, s2);
 }
 // Segment against the triangle a, b, c (tested from above); keeps the hit if it is nearer than *best.
 extern "C" void fn_802FAD08(const Segment* s, const Vec3f* a, const Vec3f* b, const Vec3f* c, Vec3f* out, F32* best)

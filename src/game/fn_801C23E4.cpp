@@ -12,19 +12,19 @@ extern "C" {
 extern char lbl_8037A5BC[], lbl_8037A5DC[], lbl_8037A5FC[], lbl_8037A600[], lbl_8037A610[],
     lbl_8037A61C[], lbl_8037A624[], lbl_8037A62C[];
 char* fn_801C1E9C(void*, const char*);   // element by name
-int fn_80190DEC(char*, const char*);    // strcpy
-int fn_80190E70(const char*);            // strlen
-int fn_80190CB4(char*, const char*);    // strcat
-void fn_801C461C(void*, const char*, char*);   // build path
+int strcpy(char*, const char*);    // strcpy
+int strlen(const char*);            // strlen
+int strcat(char*, const char*);    // strcat
+void CmdCon__BuildVarPath(void*, const char*, char*);   // build path
 const char* fn_801B8BA0(const char*);
 int fn_801B8BE0(void);
 void fn_801B8BD8(int);
-char* fn_801BF5C4(const char*, int, int);    // open stream
+char* File_Open(const char*, int, int);    // open stream
 void fn_801BFB08(char*, const char*, ...);   // stream printf
 Var* fn_801C6424(char*, S32*);           // next variable
-void fn_801BF510(char*, int);            // stream dtor
-void fn_801C1AE4(void*, const char*, ...);   // warning
-void fn_801C1B80(void*, const char*, ...);   // info
+void File_Close(char*, int);            // stream dtor
+void CmdCon__PrintError(void*, const char*, ...);   // warning
+void CmdCon__PrintNotify(void*, const char*, ...);   // info
 }
 // Save element name's variables to file (default: the element's own file; "./x" is relative to it).
 extern "C" int fn_801C23E4(void* o, const char* name, const char* file)
@@ -39,25 +39,25 @@ extern "C" int fn_801C23E4(void* o, const char* name, const char* file)
         file = F(char*, e, 0x24);
         if (!file) file = name;
     } else if (file[0] == '.' && (file[1] == '/' || file[1] == '\\') && F(char*, e, 0x24)) {
-        fn_80190DEC(tmp, F(char*, e, 0x24));
-        for (int i = fn_80190E70(tmp) - 1; i >= 0; i--) {
+        strcpy(tmp, F(char*, e, 0x24));
+        for (int i = strlen(tmp) - 1; i >= 0; i--) {
             char c = tmp[i];
             if (c == '/' || c == '\\') {
                 tmp[i + 1] = 0;
-                fn_80190CB4(tmp, file + 2);
+                strcat(tmp, file + 2);
                 file = tmp;
                 break;
             }
         }
     }
-    fn_801C461C(o, file, path);
+    CmdCon__BuildVarPath(o, file, path);
     const char* p = fn_801B8BA0(path);
     int old = fn_801B8BE0();
     fn_801B8BD8(0);
-    char* s = fn_801BF5C4(p, 1, 1);
+    char* s = File_Open(p, 1, 1);
     fn_801B8BD8(old);
     if (!s) {
-        fn_801C1AE4(o, lbl_8037A5BC, p);
+        CmdCon__PrintError(o, lbl_8037A5BC, p);
         return 0;
     }
     fn_801BFB08(s, lbl_8037A5DC, e);
@@ -74,7 +74,7 @@ extern "C" int fn_801C23E4(void* o, const char* name, const char* file)
         else fn_801BFB08(s, lbl_8037A61C, v->Name(), val);
     }
     fn_801BFB08(s, lbl_8037A624);
-    if (s) fn_801BF510(s, 3);
-    fn_801C1B80(o, lbl_8037A62C, e, p);
+    if (s) File_Close(s, 3);
+    CmdCon__PrintNotify(o, lbl_8037A62C, e, p);
     return 1;
 }

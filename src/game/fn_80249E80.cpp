@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
 #include "port/types.h"
 struct Vec {
     F32 x, y, z;
@@ -24,14 +23,14 @@ struct Chain {
     S32 steps;
 };
 extern "C" {
-int fn_802AD408(int);
+int Bone__IsRenderable(int);
 void fn_8023ED30(Chain*);
-void fn_8023F760(Chain*);
+void BoneChain__ApplyRootTransform(Chain*);
 }
 // Puts all nodes back on the bones, at rest.
 extern "C" void fn_80249E80(Chain* o)
 {
-    if (fn_802AD408(o->bones[1].id)) {
+    if (Bone__IsRenderable(o->bones[1].id)) {
         fn_8023ED30(o);
         o->nodes[0].pos = o->bones[0].pos;
         o->nodes[0].vel.Zero();
@@ -43,6 +42,6 @@ extern "C" void fn_80249E80(Chain* o)
         }
         o->steps = 0;
         o->time = 0.0f;
-        fn_8023F760(o);
+        BoneChain__ApplyRootTransform(o);
     }
 }

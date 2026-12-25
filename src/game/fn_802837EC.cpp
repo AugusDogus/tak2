@@ -2,14 +2,14 @@
 struct T { U16 count; U16 flags; };
 struct Q { U16 pad; U16 flags; S32 f4; };
 extern "C" {
-void fn_80275A18(T*);
-void* fn_80275B34(T*, int);
+void Database__FixupPointerArray(T*);
+void* dblGetItem(T*, int);
 void fn_80283A18(void*);
 }
 extern "C" int fn_802837EC(T* t, Q* q, GP(void)* a, GP(void)* b)
 {
-    fn_80275A18(t);
-    for (unsigned short i = 0; i < t->count; i++) fn_80283A18(fn_80275B34(t, i));
+    Database__FixupPointerArray(t);
+    for (unsigned short i = 0; i < t->count; i++) fn_80283A18(dblGetItem(t, i));
     q->flags &= ~1;
     *a = t;
     *b = (void*)q->f4;

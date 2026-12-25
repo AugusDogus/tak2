@@ -111,16 +111,16 @@ struct Scr {
 };
 struct Pad { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Reset(); };   // +0x20
 extern "C" {
-extern GP(char) lbl_80404F64;
+extern GP(char) gWorld;
 extern int lbl_80404EE4, lbl_80404EE8;
-extern GP(Pad) lbl_804055C4;
+extern GP(Pad) gInput;
 void fn_802D24E4(void*, int, int, int, int, int);
 void fn_802D30D4(void*);
 void fn_802D30C8(void*, float, float);
-void fn_802D309C(void*, float, float);
+void CMenuItem_SetSize(void*, float, float);
 void fn_802D3024(void*, float, float);
 void fn_802D31F4(void*, int);
-void fn_802D7018(void*, const char*);
+void CTextItem_SetText(void*, const char*);
 void fn_802D8ADC(void*, float);
 void fn_802D8A88(void*, float);
 void fn_802D3ED8(void*, int, int, int, int);
@@ -129,23 +129,23 @@ void fn_802D3DB4(void*);
 // Title screen: load the logo and the blinking "Press START" text (owns its literals).
 extern "C" void fn_8005F4BC(Scr* s)
 {
-    if (!lbl_80404EE4 && !lbl_80404EE8) lbl_804055C4->Reset();
+    if (!lbl_80404EE4 && !lbl_80404EE8) gInput->Reset();
     char* logo = (char*)s + 0x14f0;
     char* text = (char*)s + 0x168c;
     s->Load("shell\\titlescr.dbl");
     fn_802D24E4(logo, s->Tex(), 0, 0, 1, 1);
     fn_802D30D4(logo);
     fn_802D30C8(logo, 1.2f, 1.2f);
-    fn_802D309C(logo, 0.5f, 0.5f);
+    CMenuItem_SetSize(logo, 0.5f, 0.5f);
     fn_802D3024(logo, 0.5f, 0.4f);
     fn_802D31F4(logo, 0x7000);
-    fn_802D7018(text, "Press START");
+    CTextItem_SetText(text, "Press START");
     fn_802D8ADC(text, -4.0f);
     fn_802D3024(text, 0.5f, 0.85f);
-    fn_802D309C(text, 0.5f, 0.5f);
+    CMenuItem_SetSize(text, 0.5f, 0.5f);
     fn_802D8A88(text, 32.0f);
     fn_802D31F4(text, 0x4000);
     fn_802D3ED8(text, 1, 0xff, 2, 2);
     fn_802D3DB4(text);
-    F(int, F(char*, lbl_80404F64, 0x3a0), 0x20) = 1;
+    F(int, F(char*, gWorld, 0x3a0), 0x20) = 1;
 }

@@ -1,6 +1,6 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern int lbl_803C64B8[];
+extern int gRequestedLevel[];
 void fn_80071000(char*);
 int fn_80071FB4(char*);
 int fn_8007220C(char*);
@@ -12,7 +12,7 @@ extern "C" int fn_80071C78(char* o)
     fn_80071000(o);
     int r = fn_80071FB4(o);
     if (!r) {
-        lbl_803C64B8[0] = F(int, F(char*, o, 0x20), 0x40);
+        gRequestedLevel[0] = F(int, F(char*, o, 0x20), 0x40);
         r = fn_8007220C(o);
         if (!r) fn_80071314(o, 0);
     }

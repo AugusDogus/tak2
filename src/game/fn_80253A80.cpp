@@ -44,4 +44,4 @@ struct Stage : StageBase {
     Garbage garbage;
     Stage() : pool(0x40), l14(this), l20(this), l2c(this), l38(this), l44(this), l50(this), l5c(this), l68(this), l74(this) {}
 };
-extern "C" void* fn_80253A80(void* p) { return new (p) Stage; }
+extern "C" void* CActorMgr_ctor(void* p) { return new (p) Stage; }

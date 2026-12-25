@@ -6,7 +6,7 @@ extern char lbl_80381240[];
 typedef struct { S32 a, b, c, d; } Q4;
 }
 // Constructor: base init, table pointer, cleared fields and two zero records (+0x1c, +0x54).
-extern "C" int fn_80246224(char *arg0, int arg1, int arg2) {
+extern "C" int Attachment__Construct(char *arg0, int arg1, int arg2) {
     fn_8023E4B0((int) arg0, arg1, arg2);
     PORT_F(S32, arg0, 0x48) = 0;
     PORT_F(GP(char), arg0, 0x18) = lbl_80381240;

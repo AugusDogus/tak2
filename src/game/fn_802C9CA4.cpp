@@ -10,4 +10,4 @@ struct V {
 };
 struct W : V { };
 struct P { char pad[0x18]; W arr[4]; };
-extern "C" void fn_802C9CA4(P* p, int i, int b) { p->arr[i].Call(b); }
+extern "C" void BaseMenu__SetColumnText(P* p, int i, int b) { p->arr[i].Call(b); }

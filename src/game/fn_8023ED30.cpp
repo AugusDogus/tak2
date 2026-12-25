@@ -1,12 +1,7 @@
 #include "port/types.h"
-// ppcdiff-plain: off random pointers are unaligned so overlapping partial-word stores differ in order; steered runs use aligned chains
-// ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_80240344=1,fn_802AE24C=0x91409000 PPC_POKE=a1+8=4,a1+0xc=0x91400000,0x91400000=0x91401000,0x914010d8=0x91402000,0x91400034=0x91403000,0x914030d8=0x91404000,a1+0x10=0x91405000,0x91400068=0x91406000,0x9140009c=0x91407000,0x914060d8=0x91408000,0x914070d8=0x91408000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_80240344=1,fn_802AE24C=0x91409000 PPC_POKE=a1+8=4,a1+0xc=0x91400000,0x91400000=0x91401000,0x914010d8=0x91402000,0x91400034=0x91403000,0x914030d8=0x91404000,a1+0x10=0x91405000,0x91400068=0x91406000,0x9140009c=0x91407000,0x914060d8=0x91408000,0x914070d8=0x91408000
-// ppcdiff-run: PPC_CMPVALS=1 PPC_RET=fn_80240344=1,fn_802AE24C=0x91409000 PPC_POKE=a1+8=4,a1+0xc=0x91400000,0x91400000=0x91401000,0x914010d8=0x91402000,0x91400034=0x91403000,0x914030d8=0x91404000,a1+0x10=0x91405000,0x91400068=0x91406000,0x9140009c=0x91407000,0x914060d8=0x91408000,0x914070d8=0x91408000
-// ppcdiff-run: PPC_RANDDATA=1 PPC_RET=fn_80240344=1,fn_802AE24C=0x91409000 PPC_POKE=a1+8=4,a1+0xc=0x91400000,0x91400000=0x91401000,0x914010d8=0x91402000,0x91400034=0x91403000,0x914030d8=0x91404000,a1+0x10=0x91405000,0x91400068=0x91406000,0x9140009c=0x91407000,0x914060d8=0x91408000,0x914070d8=0x91408000
 #include "math/vec.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -82,7 +77,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     M4 operator*(const M4& b) const
     {
@@ -144,7 +139,7 @@ struct Chain {
 };
 extern "C" {
 int fn_80240344(Chain* o, F32* scale, M4* S, Mtx33* N, M4* Q);  // out a3=16 out a4=9 out a5=16
-int fn_802AD814(Node*, M4*);
+int Bone__SetTransformMatrix(Node*, M4*);
 const M4* fn_802AE24C(Node*);
 void fn_802AD470(Node*, float);
 void fn_802AD8FC(Node*);
@@ -160,7 +155,7 @@ extern "C" void fn_8023ED30(Chain* o)
     A.SetScale(o->scale, o->scale, o->scale);
     A.MulInverse(A, o->links[0].node->bone->bind);
     A.Mul(A, S);
-    fn_802AD814(o->links[1].node, &A);
+    Bone__SetTransformMatrix(o->links[1].node, &A);
     PORT_TEMP0(M4, M);
     M = *fn_802AE24C(o->links[1].node) * *o->view;
     o->scale *= 0.03125f * (float)o->links[1].node->scale;

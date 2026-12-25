@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" float fn_801CDF9C(void* rng, float x);
 // A random float between a and b.
-extern "C" float fn_801CDFCC(void* rng, float a, float b)
+extern "C" float RandRange(void* rng, float a, float b)
 {
     float r;
     if (a > b)

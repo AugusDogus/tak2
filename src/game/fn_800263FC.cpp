@@ -3,10 +3,10 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { U32 value, mask; };
 extern "C" {
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
-char* fn_801D5FBC(void*, void*, int);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
+char* ts_PopActor(void*, void*, int);
 
 }
 struct Obj {
@@ -21,12 +21,12 @@ struct Obj {
 };
 
 // Script (object, x, y, z): teleport the object.
-extern "C" void fn_800263FC(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
+extern "C" void Simple__SetPosition(char* a, void* b) {
+    char* o = ts_PopActor(a, b, 0);
     Vec3f* p = &F(Vec3f, o, 0x34);
-    p->x = fn_802AB6B8(a, b);
-    p->y = fn_802AB6B8(a, b);
-    p->z = fn_802AB6B8(a, b);
+    p->x = ts_PopFloat(a, b);
+    p->y = ts_PopFloat(a, b);
+    p->z = ts_PopFloat(a, b);
     ((Obj*)o)->Moved();
     ((Obj*)o)->Sync();
 }

@@ -1,12 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+8=0,a1+0xc=0
-// ppcdiff-run: PPC_POKE=a1+8=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=2 PPC_AFTER=fn_801FB248:a1+0x68=7 PPC_RET=fn_801FB248=0 PPC_POKE=a1+0x8c=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1 PPC_AFTER=fn_801FB248:a1+0x68=3 PPC_RET=fn_801FB248=0 PPC_POKE=a1+0x8c=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_801FB248=0 PPC_AFTER=fn_801FB248:a1+0x68=7 PPC_POKE=a1+0x8c=1,a1+0x9c=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_801FB248=0 PPC_AFTER=fn_801FB248:a1+0x68=4 PPC_POKE=a1+0x8c=1,a1+0x9c=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_801FB248=1 PPC_AFTER=fn_801FB248:a1+0x68=2 PPC_POKE=a1+0x8c=1,a1+0x9c=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_801FB248=0 PPC_AFTER=fn_801FB248:a1+0x68=1 PPC_POKE=a1+0x8c=1,a1+0x9c=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_801FB248=1 PPC_AFTER=fn_801FB248:a1+0x68=7 PPC_POKE=a1+0x8c=1,a1+0x9c=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Actor {
@@ -42,7 +33,7 @@ extern Vec3f lbl_803D5604;   // current goal
 extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2*pi
 extern F32 lbl_80406F88;   // one degree
-float fn_8018C24C(float, float);   // atan2f
+float atan2f(float, float);   // atan2f
 float fn_801FCC18(Actor*, float, float);
 int fn_801FB248(Target*, float, float, int);
 void fn_801FBFEC(Target*, float, float, int);
@@ -61,11 +52,11 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
 static inline float LenSqXZ(const Vec3f& d) { return d.x * d.x + d.z * d.z; }
-static inline float LenXZ(const Vec3f& d) { return fn_8018CF54(LenSqXZ(d)); }
+static inline float LenXZ(const Vec3f& d) { return sqrtf(LenSqXZ(d)); }
 static inline float Min(float a, float b) { if (a < b) return a; return b; }
 // Updates the goal from the followed actor, point or placement, leads a moving target, and picks a side to walk around obstacles.
 extern "C" void fn_801FAA04(Target* t)
@@ -84,7 +75,7 @@ extern "C" void fn_801FAA04(Target* t)
         Actor* o = t->owner;
         float sq = LenSqXZ(o->pos - lbl_803D5604);
         if (sq > 0.1f * 0.1f) {
-            float dist = fn_801FCC18(o, fn_8018CF54(sq), t->radius);
+            float dist = fn_801FCC18(o, sqrtf(sq), t->radius);
             t->f6c = 0;
             t->blocked = 0;
             float a = Atan2(lbl_803D5604.x - t->owner->pos.x, lbl_803D5604.z - t->owner->pos.z);

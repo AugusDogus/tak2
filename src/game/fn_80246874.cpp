@@ -32,7 +32,7 @@ struct Arr { char** data; int count; };
             F(Arr*, p, 8) = 0; \
         } \
     }
-extern "C" void fn_80246874(char* o, int flag)
+extern "C" void ProtagonistGroup__Destroy(char* o, int flag)
 {
     char* p = o + 0x4c;
     CLEAR(p)

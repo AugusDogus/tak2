@@ -74,31 +74,31 @@ struct Flags {
     Flags operator&(const Flags& o) const { return Flags(v & o.v); }
 };
 extern "C" {
-extern Flags lbl_80405BF0, lbl_80405BE4;
-extern char lbl_8034555C[], lbl_803D53E4[];
-char* fn_802AB73C(void*, void*, S32*);
-int fn_80190C20(const char*, const char*);              // strcmp
+extern Flags kLayer1FBFFFFF, kLayer00400000;
+extern char lbl_8034555C[], gDataPath[];
+char* ts_PopString(void*, void*, S32*);
+int strcasecmp(const char*, const char*);              // strcmp
 int fn_801CBF50(void*, Array<GP(char)>*, const char*, int); // find all objects by name
 char* fn_80099AD4(void*, int, Vec3f*, int);              // effect constructor
-void fn_8020B34C(void*);                                 // start effect
+void CSimple_UpdateCollisionMask(void*);                                 // start effect
 }
 static inline char* Spawn(Vec3f pos) { return fn_80099AD4(::operator new(0x648), 0xd, &pos, -2); }
 static inline void SetFlags(char* fx, const Flags& f) { F(Flags, fx, 0x37c) = f; }
 // Script: spawn effect 0xd at every object named arg0.
-extern "C" void fn_80006AE4(void* a, void* b) {
+extern "C" void Night4__SpawnManaForSectionFromBasename(void* a, void* b) {
     int own;
-    char* name = fn_802AB73C(a, b, &own);
+    char* name = ts_PopString(a, b, &own);
     Array<GP(char)>* objs = new Array<GP(char)>(8, 8);
     int n = 0;
-    if (name && fn_80190C20(name, lbl_8034555C)) n = fn_801CBF50(lbl_803D53E4, objs, name, 0);
+    if (name && strcasecmp(name, lbl_8034555C)) n = fn_801CBF50(gDataPath, objs, name, 0);
     for (int i = 0; i < n; i++) {
         char* fx = Spawn(F(Vec3f, (*objs)[i], 0x0));
         Flags mask(0x04000012);
         Flags f;
-        Flags all = lbl_80405BF0 | lbl_80405BE4;
+        Flags all = kLayer1FBFFFFF | kLayer00400000;
         f = all & mask;
         F(Flags, fx, 0x37c) = f;
-        fn_8020B34C(fx);
+        CSimple_UpdateCollisionMask(fx);
     }
     if (objs) {
         objs->Clear();

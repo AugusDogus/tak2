@@ -2,7 +2,7 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_80404F64;              // game globals (+0x3dc players, +0x3e4 count)
+extern GP(char) gWorld;              // game globals (+0x3dc players, +0x3e4 count)
 int fn_8003A998(char*);
 int fn_8003A0A0(char*);
 int fn_8003A27C(char*);
@@ -15,7 +15,7 @@ void fn_800399C8(char*);
 }
 struct Globals { char pad[0x3dc]; GP(char) players[2]; U32 count; };
 static inline char* Player(unsigned i) {
-    Globals* g = (Globals*)lbl_80404F64;
+    Globals* g = (Globals*)gWorld;
     return i < g->count ? g->players[i] : 0;
 }
 

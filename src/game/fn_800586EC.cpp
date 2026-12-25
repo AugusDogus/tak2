@@ -106,29 +106,29 @@ struct Sub {
     virtual void Open();   // vtable +0x330
 };
 extern "C" {
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(char) gWorld;              // game globals
 extern char lbl_8036EB30[];             // vtable
-void* fn_801BB8D8(unsigned int);        // operator new
+void* Heap_New(unsigned int);        // operator new
 int fn_8005F8B4(void*);
-int fn_802D208C(void*);                // page ctor
-int fn_802D6D08(void*);                // text ctor
-void fn_802D2230(void*, void*);         // attach child
+int CMenuItem_ctor(void*);                // page ctor
+int CTextItem_ctor(void*);                // text ctor
+void CMenuItem_AddChild(void*, void*);         // attach child
 }
 static inline char* NewSub() {
-    char* o = (char*)fn_801BB8D8(0x1878);
+    char* o = (char*)Heap_New(0x1878);
     fn_8005F8B4(o);
     F(char*, o, 0x198) = lbl_8036EB30;
-    fn_802D208C(o + 0x14f0);
-    fn_802D6D08(o + 0x168c);
+    CMenuItem_ctor(o + 0x14f0);
+    CTextItem_ctor(o + 0x168c);
     return o;
 }
 
 // Open the level-0x34 sub-screen (created on first use) and attach it.
 extern "C" void fn_800586EC(char* w) {
-    if (F(int, F(char*, lbl_80404F64, 0x3a0), 0x4) == 0x34) {
+    if (F(int, F(char*, gWorld, 0x3a0), 0x4) == 0x34) {
         GP(char)* slot = &F(char*, w, 0x6cf08);
         *slot = NewSub();
     }
     if (F(Sub*, w, 0x6cf08)) F(Sub*, w, 0x6cf08)->Open();
-    fn_802D2230(w, F(void*, w, 0x6cf08));
+    CMenuItem_AddChild(w, F(void*, w, 0x6cf08));
 }

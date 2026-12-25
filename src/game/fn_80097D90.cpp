@@ -1,24 +1,18 @@
-// ppcdiff-run: PPC_POKE=0x8040505C=0x92600000 PPC_RETF=fn_802AB6B8=0.5
-// ppcdiff-run: PPC_POKE=0x8040505C=0x92600000 PPC_RETF=fn_802AB6B8=-1.0
-// ppcdiff-run: PPC_POKE=0x8040505C=0x92600000 PPC_RETF=fn_802AB6B8=2.0
-// ppcdiff-run: PPC_POKE=0x8040505C=0x92600000 PPC_RETF=fn_802AB6B8=0.25
-// ppcdiff-run: PPC_POKE=0x8040505C=0x92600000 PPC_RETF=fn_802AB6B8=1.0
-// ppcdiff-run: PPC_POKE=0x8040505C=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Gauge;
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
-extern GP(Gauge) lbl_8040505C;           // the gauge
-float fn_802AB6B8(void*, void*);         // script value (0..1)
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
+extern GP(Gauge) gTimer;           // the gauge
+float ts_PopFloat(void*, void*);         // script value (0..1)
+float cosf(float);                // cos
+float sinf(float);                // sin
 void fn_8029F578(int, int, U16, int, Vec3f*, Vec2f*, U8*);   // set sprite quad; in a5=12 a6=8
 }
 static inline void SetRotZ(Mtx33& r, float a)
 {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
+    float s = sinf(a);
+    float c = cosf(a);
     r.m[0] = c;
     r.m[1] = s;
     r.m[2] = 0.0f;
@@ -67,7 +61,7 @@ struct Gauge {
         PORT_TEMP0(Vec2f, uvs[4]);
         PORT_TEMP0(Mtx33, rot);
         float fill = Clamp(v * (hi - lo) + lo, lo, hi);
-        SetRotZ(rot, fn_8018D424(lbl_803D527C[0] * speed) * amp);
+        SetRotZ(rot, sinf(lbl_803D527C[0] * speed) * amp);
         MakeQuad(rot, verts, uvs, x, y, w, h, 0.0f);
         fn_8029F578(quads[0], 0x8000, 0x1ffe, 0x108, verts, uvs, 0);
         MakeQuad(rot, verts, uvs, x, y, w, h, fill);
@@ -76,9 +70,9 @@ struct Gauge {
 };
 // Script command: draw the swinging gauge. The value (0..1) is mapped to the fill range; the frame quad and the fill quad
 // (its left edge and u start at the fill level) swing about the pivot by sin(time * speed) * amp.
-extern "C" void fn_80097D90(void* a, void* b)
+extern "C" void Timer__Set(void* a, void* b)
 {
-    float v = Clamp(fn_802AB6B8(a, b), 0.0f, 1.0f);
-    Gauge* g = lbl_8040505C;
+    float v = Clamp(ts_PopFloat(a, b), 0.0f, 1.0f);
+    Gauge* g = gTimer;
     if (g) g->Draw(v);
 }

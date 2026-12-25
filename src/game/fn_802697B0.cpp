@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "game/alloc.h"
-extern "C" { extern char lbl_80382128[]; void fn_8026956C(void* o); void fn_80268DB8(void* o, int a); }
+extern "C" { extern char lbl_80382128[]; void fn_8026956C(void* o); void SoundGroup__Destroy(void* o, int a); }
 template <class T> struct Array {
     GP(T) data;
     S32 count;
@@ -34,5 +34,5 @@ extern "C" void fn_802697B0(O* o, int a) {
     o->vt = lbl_80382128;
     fn_8026956C(o);
     o->pool.~Pool<Node>();
-    fn_80268DB8(o, a);
+    SoundGroup__Destroy(o, a);
 }

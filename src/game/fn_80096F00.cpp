@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" float fn_802AB6B8(char*, int);
-extern "C" char* fn_802AB650(char*, int);
+extern "C" float ts_PopFloat(char*, int);
+extern "C" char* ts_PopInt(char*, int);
 extern "C" int fn_801C0DB0(char*, float);
-extern "C" void fn_80096F00(char* p, int i) { float f = fn_802AB6B8(p, i); char* h = fn_802AB650(p, i); if (h) fn_801C0DB0(h, f); }
+extern "C" void Sound__ChangePitch(char* p, int i) { float f = ts_PopFloat(p, i); char* h = ts_PopInt(p, i); if (h) fn_801C0DB0(h, f); }

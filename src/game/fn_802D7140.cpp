@@ -1,7 +1,6 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct Vec3 {
     F32 x, y, z;
     Vec3() {}
@@ -83,7 +82,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     // *this = *this * scale(x, y, z)
     void PostScale(float x, float y, float z)
@@ -289,20 +288,20 @@ struct TextWidget : Widget {
     GP(ListenerV) listener;              // +0x1e8
 };
 extern "C" {
-extern F32 lbl_80405934, lbl_80405938; // virtual screen size (0 = real)
-extern S32 lbl_803A9380[];               // screen width, height
+extern F32 gScreenWidthOverride, gScreenHeightOverride; // virtual screen size (0 = real)
+extern S32 gScreenWidth[];               // screen width, height
 int fn_802D6940(Text*);                  // string length
-int fn_802D68E8(Text*, int);             // character i
+int EzString__GetChar(Text*, int);             // character i
 float fn_802C8148(Font*);                // ascent
 float fn_802C8150(Font*);                // descent
-int fn_8029F1D4(int);                  // select sprite texture set
-int fn_802D4B74(Widget*);            // draw depth
+int EffectHandle__SelectTextureSet(int);                  // select sprite texture set
+int Sphere__GetAccumulatedLayer(Widget*);            // draw depth
 int fn_8029F2E4(int, int, int, int, Vec3*, UV*, Rgba*, int);   // create sprite
 int fn_8029F578(int, int, int, int, Vec3*, UV*, Rgba*);   // set sprite quad
-int fn_8029F8F0(int);
-int fn_8029F92C(int);                   // hide sprite
-int fn_8029F9D8(int);                   // destroy sprite
-int fn_8029F760(int, U32*, GP(Vec3)*, GP(UV)*, GP(Rgba)*);   // sprite buffers
+int EffectHandle__ClearFrontPriority(int);
+int EffectHandle__SetFrontPriority(int);                   // hide sprite
+int EffectHandle__Release(int);                   // destroy sprite
+int EffectHandle__GetInfo(int, U32*, GP(Vec3)*, GP(UV)*, GP(Rgba)*);   // sprite buffers
 }
 // The bits of a float as an integer: a cheap test of its sign and an ordered compare of positive values.
 static inline int Bits(float x)
@@ -375,7 +374,7 @@ extern "C" void fn_802D7140(TextWidget* w, int measure, F32* bounds)
     float u0, v0, u1, v1;
     int i, j;
     for (i = 0; i < len; i++) {
-        unsigned c = (U8)fn_802D68E8(&w->text, i);
+        unsigned c = (U8)EzString__GetChar(&w->text, i);
         float eps = 1.0000000116860974e-07f;   // set at the top of the body, long before its use
         if (!measure) {
             u0 = w->font->g[c].u0;
@@ -410,7 +409,7 @@ extern "C" void fn_802D7140(TextWidget* w, int measure, F32* bounds)
         float y1 = y0 + gh * scale;
         if (Bits(w->wrap) > 0 && !(x1 <= w->wrap) && c > 0x20) {
             for (j = i; j > lastBreak; j--) {
-                if ((U8)fn_802D68E8(&w->text, j) <= 0x20) {
+                if ((U8)EzString__GetChar(&w->text, j) <= 0x20) {
                     lastBreak = j;
                     i = j;
                     brk = 1;
@@ -565,16 +564,16 @@ extern "C" void fn_802D7140(TextWidget* w, int measure, F32* bounds)
         bounds[5] = totalH - bounds[1];
     }
     if (measure) return;
-    float isw = lbl_80405934;
-    float ish = lbl_80405938;
-    if (isw == 0.0f) isw = (float)lbl_803A9380[0];
-    if (ish == 0.0f) ish = (float)lbl_803A9380[1];
+    float isw = gScreenWidthOverride;
+    float ish = gScreenHeightOverride;
+    if (isw == 0.0f) isw = (float)gScreenWidth[0];
+    if (ish == 0.0f) ish = (float)gScreenWidth[1];
     M = w->world;
     isw = 1.0f / isw;
     ish = 1.0f / ish;
     M.PostScale(isw, ish, 1.0f);
-    fn_8029F1D4(w->font->tex);
-    int depth = fn_802D4B74(w);
+    EffectHandle__SelectTextureSet(w->font->tex);
+    int depth = Sphere__GetAccumulatedLayer(w);
     if (w->notify && w->listener) w->listener->Layout(-offX, maxX, -offY, totalH, n, G);
     for (i = 0; i < w->nGlyphs; i++) {
         for (j = 0; j < 4; j++) {
@@ -594,11 +593,11 @@ extern "C" void fn_802D7140(TextWidget* w, int measure, F32* bounds)
             G[i].sprite = fn_8029F2E4(w->font->texId, 0, (U16)depth, 0, pos, uv, rgba, -1);
         } else {
             fn_8029F578(G[i].sprite, 0, (U16)depth, 0, pos, uv, rgba);
-            fn_8029F8F0(G[i].sprite);
+            EffectHandle__ClearFrontPriority(G[i].sprite);
         }
     }
     for (i = n; i < w->nGlyphs; i++)
-        if (G[i].sprite) fn_8029F92C(G[i].sprite);
+        if (G[i].sprite) EffectHandle__SetFrontPriority(G[i].sprite);
     if (!w->shadow) {
         w->Finish();
         return;
@@ -613,7 +612,7 @@ extern "C" void fn_802D7140(TextWidget* w, int measure, F32* bounds)
         int s = G[i].sprite;
         if (!s) {
             if (shadows[i]) {
-                fn_8029F9D8(shadows[i]);
+                EffectHandle__Release(shadows[i]);
                 shadows[i] = 0;
             }
             continue;
@@ -622,10 +621,10 @@ extern "C" void fn_802D7140(TextWidget* w, int measure, F32* bounds)
         GP(Vec3) q;
         GP(UV) quv;
         GP(Rgba) qc;
-        fn_8029F760(s, &flags, &q, &quv, &qc);
+        EffectHandle__GetInfo(s, &flags, &q, &quv, &qc);
         if (flags & 0x40) {
             if (shadows[i]) {
-                fn_8029F9D8(shadows[i]);
+                EffectHandle__Release(shadows[i]);
                 shadows[i] = 0;
             }
             continue;
@@ -640,7 +639,7 @@ extern "C" void fn_802D7140(TextWidget* w, int measure, F32* bounds)
             shadows[i] = fn_8029F2E4(w->font->texId, 0, (U16)(depth - 1), 0, pos, uv, rgba, -1);
         } else {
             fn_8029F578(shadows[i], 0, (U16)(depth - 1), 0, pos, uv, rgba);
-            fn_8029F8F0(shadows[i]);
+            EffectHandle__ClearFrontPriority(shadows[i]);
         }
     }
 }

@@ -15,7 +15,7 @@ typedef unsigned char ub1;
     c -= a; c -= b; c ^= (b >> 15); \
 }
 
-extern "C" ub4 fn_801BFEA8(register ub1* k, register ub4 length, register ub4 initval)
+extern "C" ub4 Hash__Buffer32(register ub1* k, register ub4 length, register ub4 initval)
 {
     register ub4 a, b, c, len;
     len = length;

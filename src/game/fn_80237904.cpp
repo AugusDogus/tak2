@@ -6,7 +6,7 @@ typedef struct Rect {
     F32 x1, y1, x2, y2;
 } Rect;
 
-void fn_80237904(Rect *r) {
+void Rect__ExpandToSquare(Rect *r) {
     float x2 = r->x2;
     float x1 = r->x1;
     float y2 = r->y2;

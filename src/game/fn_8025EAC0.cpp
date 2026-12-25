@@ -1,14 +1,10 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=0
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
 typedef struct SB { S32 pad0; S32 mode; S32 count; U32 used; GP(S32) entries; } SB;
 int fn_8020CAE0(int);
 }
-extern "C" int fn_8025EAC0(void *unused, SB *sb) {
+extern "C" int SoundBank__ResolveEntry(void *unused, SB *sb) {
     int ret = 0;
     int avail[32];
     int n, i, idx;

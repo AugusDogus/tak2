@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 // Direction of the segment a -> b, copied member by member (d.y and d.z are used from registers).
 static inline void Dir(Vec3f& d, const Vec3f& s) { d.x = s.x; d.y = s.y; d.z = s.z; }

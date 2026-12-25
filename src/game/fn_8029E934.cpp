@@ -1,17 +1,17 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-void fn_802B8CE4(int a, int b);
+void TextureMgr__FreeRenderTarget(int a, int b);
 void fn_8028BBF4(int a);
 void fn_8028BA24(int a);
 }
-extern "C" void fn_8029E934(char* o, int i)
+extern "C" void ShadowMgr__ReleaseLightSlot(char* o, int i)
 {
     int off = i * 4;
     char* p1 = o + 0x7c;
     int v1 = PORT_F(S32, p1, off);
     if (v1) {
-        fn_802B8CE4(0, v1);
+        TextureMgr__FreeRenderTarget(0, v1);
         PORT_F(S32, p1, off) = 0;
     }
     char* p2 = o + 0x1c;

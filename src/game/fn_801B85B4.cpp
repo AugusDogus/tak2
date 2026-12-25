@@ -1,6 +1,6 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" { void fn_801B93A0(int); int fn_801B7F34(int); }
-extern "C" int fn_801B85B4(char* e) {
+extern "C" int Archive__CloseBackingSource(char* e) {
     int fl = F(int, e, 0);
     int f = fl & 1;
     if (f) {

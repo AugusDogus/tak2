@@ -3,4 +3,4 @@
 extern "C" {
 void fn_80130734(int);
 }
-extern "C" void fn_80129B1C(char* p) { fn_80130734(F(int, p, 0xf0)); }
+extern "C" void EndProneGetup(char* p) { fn_80130734(F(int, p, 0xf0)); }

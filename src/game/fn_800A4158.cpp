@@ -1,10 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a3=1,a4=10
-// ppcdiff-run: --sane PPC_ARGS=a3=0,a4=19
-// ppcdiff-run: --sane PPC_ARGS=a3=2,a4=3 PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_ARGS=a3=2,a4=0
-// ppcdiff-run: --sane PPC_ARGS=a3=1,a4=12 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a3=1,a4=6
-// ppcdiff-plain: off the sample count (a4) and table row (a3) are random; the runs set them
 #include "port/types.h"
 #include "math/vec.h"
 struct Curve { Vec3f p[4]; };

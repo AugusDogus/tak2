@@ -3,9 +3,9 @@
 #include "math/vec.h"
 struct M4;
 extern "C" {
-float fn_8018D424(float x);              // sinf
-float fn_8018D25C(float x);              // cosf
-int fn_8000FBA0(M4*, const M4*);         // out a1=16 in a2=16   4x4 copy
+float sinf(float x);              // sinf
+float cosf(float x);              // cosf
+int Mtx44_Copy(M4*, const M4*);         // out a1=16 in a2=16   4x4 copy
 }
 struct M33 {
     F32 m[9];
@@ -17,8 +17,8 @@ struct M33 {
         return *this;
     }
     void SetRotY(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -114,11 +114,11 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -126,7 +126,7 @@ struct M4 {
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -134,7 +134,7 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -201,9 +201,9 @@ struct Actor : Thing {
     Vec3f turn;                  // 0x3dc
 };
 extern "C" {
-extern TypeId lbl_803C5D1C[2];
+extern TypeId kClass_Simple[2];
 Vec3f fn_8023BF5C(Actor* a, int node);
-Vec3f fn_8023BE98(Actor* a, int node);
+Vec3f CActor_GetBonePos(Actor* a, int node);
 void* fn_8023B9D0(Actor* a, int node);
 int fn_802AF788(void*, M4*);             // out a2=16
 void fn_80250C5C(Actor*, int);
@@ -221,8 +221,8 @@ extern "C" void fn_8020A470(Actor* o)
         Vec3f off = o->offset * o->rot;
         Vec3f at;
         if (o->blend == 0.0f) at = fn_8023BF5C(o->parent, o->node);
-        else if (o->blend == 1.0f) at = fn_8023BE98(o->parent, o->node);
-        else at = fn_8023BF5C(o->parent, o->node) + o->blend * (fn_8023BE98(o->parent, o->node) - fn_8023BF5C(o->parent, o->node));
+        else if (o->blend == 1.0f) at = CActor_GetBonePos(o->parent, o->node);
+        else at = fn_8023BF5C(o->parent, o->node) + o->blend * (CActor_GetBonePos(o->parent, o->node) - fn_8023BF5C(o->parent, o->node));
         o->pos = at + off;
         if (o->useNode) {
             PORT_TEMP0(M4, w);
@@ -238,7 +238,7 @@ extern "C" void fn_8020A470(Actor* o)
             SetRow(o->rot, 2, GetRow(m, 2));
         }
         o->Moved();
-        if (Is(o->parent, lbl_803C5D1C[0])) {
+        if (Is(o->parent, kClass_Simple[0])) {
             o->ang = o->parent->ang;
             AddY(o->ang, o->yaw);
         }

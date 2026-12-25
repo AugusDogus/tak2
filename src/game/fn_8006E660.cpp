@@ -1,31 +1,23 @@
 #include "port/types.h"
-// ppcdiff-sweep: poke=0x92600004 PPC_POKE=a1+0x3a0=0x92600000,0x80404EDC=0x92300000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0
-// ppcdiff-run: PPC_ARGS=a1=1
-// ppcdiff-run: PPC_ARGS=a1=2
 struct Cfg { char pad[0x10]; S32 lang; };
 struct WorldDef { S32 id; GP(char) name; char pad8[0x1c - 8]; S32 music; U32 flags; char pad24[0x34 - 0x24]; };
 struct LevelInfo { S32 pad0; S32 world; };
 struct Game { char pad[0x3a0]; GP(LevelInfo) info; char pad3a4[0x38fc - 0x3a4]; S32 player; };
 struct Settings { char pad[0xf0]; S32 lowmem; char padf4[0x15c - 0xf4]; char phase[4]; };
 extern "C" {
-extern Cfg lbl_803D53E4;                 // resource config
-extern WorldDef lbl_80399440[];          // level table
-extern GP(Settings) lbl_80404EDC;
-extern GP(Game) lbl_80404F64;
+extern Cfg gDataPath;                 // resource config
+extern WorldDef gLevels[];          // level table
+extern GP(Settings) gGame;
+extern GP(Game) gWorld;
 extern GP(void) lbl_80406424;
 extern GP(void) lbl_80406428;
 extern GP(void) lbl_8040642C;
 extern GP(void) lbl_80406440;
 extern GP(void) lbl_80406444;
-int fn_801CB92C(Cfg*, const char*, int, int);     // load a config section
-void* fn_80273AA0(const char*, int, int);         // load a resource
+int LoadModelDBL(Cfg*, const char*, int, int);     // load a config section
+void* dblLoad(const char*, int, int);         // load a resource
 int fn_801BFD8C(const char*, int, int);           // load a sound bank
-int fn_80054FD4(char*, const char*);
+int CPersistentData_GetInt(char*, const char*);
 void fn_8004F34C(const char*);
 void fn_80088748(int, int, int);
 void fn_8006E1BC(void);
@@ -36,8 +28,8 @@ void fn_8006E434(void);
 void fn_8006E4D4(void);
 void fn_8006E5EC(void);
 }
-#define C(n) fn_801CB92C(&lbl_803D53E4, n, 0, 0)
-#define R(n) fn_80273AA0(n, 0, 0)
+#define C(n) LoadModelDBL(&gDataPath, n, 0, 0)
+#define R(n) dblLoad(n, 0, 0)
 #define B(n) fn_801BFD8C(n, 0, 0)
 #define LV g->info->world
 
@@ -45,7 +37,7 @@ void fn_8006E5EC(void);
 // resources and sound banks; keeps a few loaded resources in globals (lbl_80406424.. lbl_80406444).
 extern "C" void fn_8006E660(Game* g)
 {
-    fn_80054FD4(lbl_80404EDC->phase, "phase");
+    CPersistentData_GetInt(gGame->phase, "phase");
     if (LV != 0x1b && LV != 0x19 && LV != 0x1a) {
         C("SpawnFeather");
         C("BlueFeather");
@@ -187,7 +179,7 @@ extern "C" void fn_8006E660(Game* g)
         C("dinkygood");
         C("dinkybad");
     }
-    if ((lbl_80399440[LV].flags & 0x80) && lbl_80404F64->info->world != 0x2a)
+    if ((gLevels[LV].flags & 0x80) && gWorld->info->world != 0x2a)
         lbl_8040642C = R("worlds\\d_phnx\\meters.dbl");
     switch (LV) {
     case 0x2b:
@@ -320,7 +312,7 @@ extern "C" void fn_8006E660(Game* g)
         C("sunsprite");
         R("environ\\sunsprite\\sunsprite.adb");
         C("phoenix");
-        if (!lbl_80404EDC->lowmem) {
+        if (!gGame->lowmem) {
             C("needlz");
             C("pinz");
             B("var\\nefeath.var");
@@ -550,7 +542,7 @@ extern "C" void fn_8006E660(Game* g)
         C("propmoonjujuadd");
         break;
     }
-    if (lbl_80399440[LV].flags & 0x400) {
+    if (gLevels[LV].flags & 0x400) {
         R("Environ\\catapult\\catapult.adb");
         R("Environ\\catapult\\catapult.sdb");
         R("Environ\\catapult\\catapult.mdb");
@@ -560,7 +552,7 @@ extern "C" void fn_8006E660(Game* g)
         B("var\\catapult.var");
         fn_8004F34C("fluff\\catapultsprites.dbl");
     }
-    if ((lbl_80399440[LV].flags & 0x80) && lbl_80404F64->info->world != 0x2a)
+    if ((gLevels[LV].flags & 0x80) && gWorld->info->world != 0x2a)
         R("worlds\\d_phnx\\meters.dbl");
     fn_80088748(g->player, LV, 0);
     if (LV >= 0xe && LV <= 0x17) {

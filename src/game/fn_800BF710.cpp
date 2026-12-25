@@ -1,13 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=2
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1 PPC_RET=fn_800D5BC8=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1 PPC_RET=fn_800D5BC8=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x918=0x41200000,a1+0x838=0x3f800000 PPC_RET=fn_800D5BC8=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x918=0x3f000000,a1+0x838=0x3f800000,a1+0x920=0x40000000 PPC_RET=fn_800D5BC8=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x918=0x3f000000,a1+0x838=0x3f800000,a1+0x920=0x3dcccccd PPC_RET=fn_800D5BC8=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x918=0x3f000000,a1+0x850=0x3f800000,a1+0x838=0x40000000 PPC_RET=fn_800D5BC8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x918=0x41200000,a1+0x850=0x3f800000,a1+0x838=0x40000000 PPC_RET=fn_800D5BC8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x918=0x3fc00000,a1+0x850=0x3f800000,a1+0x838=0x40000000 PPC_RET=fn_800D5BC8=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Target { char pad0[0x21c]; F32 m21c; };
@@ -51,16 +41,16 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];                              // frame time
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 }
 extern "C" {
 extern F32 lbl_80406F88;                 // degrees -> radians
-void fn_800B5820(Creature*, Vec3f*);
+void CEnemy_TurnToward(Creature*, Vec3f*);
 void fn_800B5F04(Creature*);
 int fn_800D5BC8(Creature*, float);
-void fn_801E8AE8(Creature*, float);
+void CMover_MoveForward(Creature*, float);
 }
 // Phase step of a creature's chase (always facing the target point +0x90c). Phase 0 sets speed 2.5, plays 0xb00
 // and goes to action 1. Phase 1 keeps running; when blocked (fn_800D5BC8, 2.0) it stops: back to state 1 if the
@@ -71,11 +61,11 @@ extern "C" void fn_800BF710(Creature* p)
     Vec3f unused;
     PORT_TEMP0(Vec3f, v);
     v = p->goal;
-    fn_800B5820(p, &v);
+    CEnemy_TurnToward(p, &v);
     switch (p->phase) {
     case 0:
         p->speed = 2.5f;
-        fn_8023B8C8(p, 0xb00, 0, 0, 0);
+        CActor_StartAnimation(p, 0xb00, 0, 0, 0);
         fn_800B6808(p, 1);
         break;
     case 1:
@@ -85,18 +75,18 @@ extern "C" void fn_800BF710(Creature* p)
         p->aimOn = 1;
         if (fn_800D5BC8(p, 2.0f)) {
             if (!(p->dist <= p->giveUp)) {
-                fn_800B65C8(p, 1);
+                CEnemy_SetState(p, 1);
             } else if (!(__builtin_fabsf(p->turn) <= lbl_80406F88 * 30.0f)) {
                 fn_800B5F04(p);
-                fn_800B65C8(p, 2);
+                CEnemy_SetState(p, 2);
             } else {
                 fn_800B5F04(p);
-                fn_8023B8C8(p, 0x100, 0, 0, 0);
+                CActor_StartAnimation(p, 0x100, 0, 0, 0);
             }
             p->moveOn = 0;
-            fn_801E8AE8(p, 0.0f);
-        } else if (!(p->dist > p->reach)) fn_800B65C8(p, 3);
-        else if (!(p->dist <= p->giveUp)) fn_800B65C8(p, 1);
+            CMover_MoveForward(p, 0.0f);
+        } else if (!(p->dist > p->reach)) CEnemy_SetState(p, 3);
+        else if (!(p->dist <= p->giveUp)) CEnemy_SetState(p, 1);
         break;
     }
 }

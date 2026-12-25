@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" F32 lbl_80358670[];
-extern "C" char* fn_802AB73C(char*, int, S32*);
-extern "C" float fn_802AB6B8(char*, int);
-extern "C" int fn_801C09A4(char*, float, S32*, float);
-extern "C" void fn_802AB564(char*, int, int);
-extern "C" void fn_80096A84(char* p, int i) { S32 own; char* h = fn_802AB73C(p, i, &own); float f = fn_802AB6B8(p, i); S32 r = 0; fn_801C09A4(h, f, &r, lbl_80358670[0]); fn_802AB564(p, i, r); if (own && h) delete[] h; }
+extern "C" char* ts_PopString(char*, int, S32*);
+extern "C" float ts_PopFloat(char*, int);
+extern "C" int Sfx_Play2D(char*, float, S32*, float);
+extern "C" void ts_PushInt(char*, int, int);
+extern "C" void Sound__Play2DSfxLoop(char* p, int i) { S32 own; char* h = ts_PopString(p, i, &own); float f = ts_PopFloat(p, i); S32 r = 0; Sfx_Play2D(h, f, &r, lbl_80358670[0]); ts_PushInt(p, i, r); if (own && h) delete[] h; }

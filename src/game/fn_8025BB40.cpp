@@ -4,7 +4,7 @@
 extern "C" {
 void fn_80262460(float);
 
-int fn_8025BB40(float vol) {
+int Audio__SetMasterSfxVolume(float vol) {
     float lo = 0.0f;
     float hi = 1.0f;
     float v = lo;

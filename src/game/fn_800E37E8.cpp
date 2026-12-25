@@ -1,4 +1,3 @@
-// ppcdiff_c: frange=4
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"

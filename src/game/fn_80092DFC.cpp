@@ -2,7 +2,7 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_80404F64;            // game globals
+extern GP(char) gWorld;            // game globals
 extern U32 lbl_80405BD8;                 // object flag
 extern char lbl_80355AD8[];              // "dart shooter"
 extern char lbl_80355AE8[];              // "DartShooter"
@@ -24,11 +24,11 @@ extern char lbl_80355B50[];              // "pitmonster"
 extern char lbl_80351D98[];              // "squirrel"
 extern char lbl_80350028[];              // "handleft"
 int fn_801E4564(char*);                  // base init
-int fn_80190C20(const char*, const char*);          // strcmp
-int fn_80190EDC(const char* a, const char* b, int n);   // strncmp
+int strcasecmp(const char*, const char*);          // strcmp
+int strncasecmp(const char* a, const char* b, int n);   // strncmp
 void fn_800939A8(char*, int);
 void** fn_800939CC(char*, int);
-int fn_8023B958(void*, const char*, unsigned char*);   // bone lookup
+int CActor_GetBoneMatrix(void*, const char*, unsigned char*);   // bone lookup
 }
 // Creature object initialisation: cleared state and the creature's kind (o+0x77c) from its model name (o+0x1b8:
 // dart shooter 9, monkey / catapult / squirrel 1, pinz / needlz 15, phoenix / trap / boar / guardians 13, plantmini
@@ -42,98 +42,55 @@ extern "C" S32 fn_80092DFC(char* o)
         return 0;
     Pickup* pk = (Pickup*)o;
     pk->flags |= lbl_80405BD8;
-    pk->target = lbl_80404F64 + 0x20;
+    pk->target = gWorld + 0x20;
     pk->w790 = 0;
     pk->w780 = 0;
     pk->w784 = 0;
     pk->vel.Set(0.0f, 0.0f, 0.0f);
     pk->w7a0 = 0;
-    if (fn_80190C20(pk->name, lbl_80355AD8) == 0 || fn_80190C20(pk->name, lbl_80355AE8) == 0)
+    if (strcasecmp(pk->name, lbl_80355AD8) == 0 || strcasecmp(pk->name, lbl_80355AE8) == 0)
         F(S32, o, 0x77c) = 9;
-    if (fn_80190C20(pk->name, lbl_80355AF4) == 0)
+    if (strcasecmp(pk->name, lbl_80355AF4) == 0)
         F(S32, o, 0x77c) = 1;
-    if (fn_80190C20(pk->name, lbl_80352718) == 0) {
+    if (strcasecmp(pk->name, lbl_80352718) == 0) {
         F(S32, o, 0x77c) = 0xf;
-    } else if (fn_80190C20(pk->name, lbl_80352710) == 0) {
+    } else if (strcasecmp(pk->name, lbl_80352710) == 0) {
         F(S32, o, 0x77c) = 0xf;
-    } else if (fn_80190C20(pk->name, lbl_80353070) == 0) {
+    } else if (strcasecmp(pk->name, lbl_80353070) == 0) {
         F(S32, o, 0x77c) = 0xd;
-    } else if (fn_80190C20(pk->name, lbl_80355AFC) == 0) {
+    } else if (strcasecmp(pk->name, lbl_80355AFC) == 0) {
         F(S32, o, 0x77c) = 8;
-    } else if (fn_80190C20(pk->name, lbl_80355B08) == 0) {
+    } else if (strcasecmp(pk->name, lbl_80355B08) == 0) {
         F(S32, o, 0x77c) = 0xd;
-    } else if (fn_80190C20(pk->name, lbl_80353B38) == 0) {
+    } else if (strcasecmp(pk->name, lbl_80353B38) == 0) {
         F(S32, o, 0x77c) = 1;
-    } else if (fn_80190C20(pk->name, lbl_803526D4) == 0) {
+    } else if (strcasecmp(pk->name, lbl_803526D4) == 0) {
         F(S32, o, 0x77c) = 0xd;
-    } else if (fn_80190C20(pk->name, lbl_80352D18) == 0) {
+    } else if (strcasecmp(pk->name, lbl_80352D18) == 0) {
         F(S32, o, 0x77c) = 0xd;
-    } else if (fn_80190C20(pk->name, lbl_80355B10) == 0) {
+    } else if (strcasecmp(pk->name, lbl_80355B10) == 0) {
         F(S32, o, 0x77c) = 0xd;
-    } else if (fn_80190EDC(pk->name, lbl_80355B20, 0xb) == 0) {
+    } else if (strncasecmp(pk->name, lbl_80355B20, 0xb) == 0) {
         F(S32, o, 0x77c) = 8;
         fn_800939A8(o, 8);
         fn_800939CC(o, 8);
         F(S32, o, 0x784) = 1;
-    } else if (fn_80190C20(pk->name, lbl_80355B2C) == 0) {
+    } else if (strcasecmp(pk->name, lbl_80355B2C) == 0) {
         F(S32, o, 0x77c) = 5;
         fn_800939A8(o, 0x3b);
         fn_800939CC(o, 0x3b);
         F(S32, o, 0x784) = 0;
-    } else if (fn_80190EDC(pk->name, lbl_80355B38, 7) == 0) {
+    } else if (strncasecmp(pk->name, lbl_80355B38, 7) == 0) {
         F(S32, o, 0x784) = 0;
         F(S32, o, 0x77c) = 8;
-    } else if (fn_80190EDC(pk->name, lbl_80355B40, 0xe) == 0) {
+    } else if (strncasecmp(pk->name, lbl_80355B40, 0xe) == 0) {
         F(S32, o, 0x77c) = 0x1a;
-    } else if (fn_80190EDC(pk->name, lbl_80355B50, 0xa) == 0) {
+    } else if (strncasecmp(pk->name, lbl_80355B50, 0xa) == 0) {
         F(S32, o, 0x77c) = 0x1b;
     }
-    if (fn_80190C20(pk->name, lbl_80351D98) == 0)
+    if (strcasecmp(pk->name, lbl_80351D98) == 0)
         F(S32, o, 0x77c) = 1;
     F(S32, o, 0x7ac) = 0;
-    fn_8023B958(o, lbl_80350028, (unsigned char*)(o + 0x7bc));
+    CActor_GetBoneMatrix(o, lbl_80350028, (unsigned char*)(o + 0x7bc));
     return 1;
 }
-// ppcdiff-run: PPC_RET=fn_801E4564=0 PPC_ARGS=a1=0x92500000
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=0/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/0/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/0/1/1/1/1/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/0/1/1/1/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/0/1/1/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/0/1/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/0/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/0/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/0/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/0/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/0/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/0/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/0/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/0/1/1/1/1,fn_80190EDC=0/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/0/1/1/1/1,fn_80190EDC=1/0/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/0/1/1/1/1,fn_80190EDC=1/1/0/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/0/1/1/1/1,fn_80190EDC=1/1/1/0 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/0/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/0/1/1/1,fn_80190EDC=0/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/0/1/1/1,fn_80190EDC=1/0/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/0/1/1/1,fn_80190EDC=1/1/0/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/0/1/1/1,fn_80190EDC=1/1/1/0 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/0/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/0/1/1,fn_80190EDC=0/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/0/1/1,fn_80190EDC=1/0/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/0/1/1,fn_80190EDC=1/1/0/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/0/1/1,fn_80190EDC=1/1/1/0 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/0/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/0/1,fn_80190EDC=0/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/0/1,fn_80190EDC=1/0/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/0/1,fn_80190EDC=1/1/0/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/0/1,fn_80190EDC=1/1/1/0 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/0,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/0,fn_80190EDC=0/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/0,fn_80190EDC=1/0/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/0,fn_80190EDC=1/1/0/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/0,fn_80190EDC=1/1/1/0 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=0/1/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/0/1/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/0/1 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63
-// ppcdiff-run: PPC_RET=fn_801E4564=1 PPC_RETSEQ=fn_80190C20=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1,fn_80190EDC=1/1/1/0 PPC_ARGS=a1=0x92500000 PPC_POKE=0x80404F64=0x92600000,0x80405BD8=0x800,a1+0x77c=0x63

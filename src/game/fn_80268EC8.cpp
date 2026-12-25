@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" int fn_802684C0(void* n);
 // Counts the active nodes of the list at +0x48 (linked by +0x50).
-extern "C" int fn_80268EC8(char* o)
+extern "C" int SoundGroup__CountActiveChannels(char* o)
 {
     char* n = PORT_F(char*, o, 0x48);
     int c = 0;

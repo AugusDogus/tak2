@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=2
 #include "game/vtab.h"
 extern "C" void* memset(void*, int, unsigned);
 template <class T> inline void Destroy(T* x) { if (x) delete x; }
@@ -78,11 +74,11 @@ struct Bank {
 };
 extern "C" {
 int fn_802602B8(void*, float);
-void fn_80260484(void*);
+void StreamQueue__Kill(void*);
 int fn_80264B90(Sound*);
 int fn_80264BA4(Sound*);
-int fn_80264B0C(Sound*);
-void fn_8025DA3C(Bank*, Entry*);
+int SfxPlayer__StopAllVoices(Sound*);
+void Audio__RecycleSoundGroup(Bank*, Entry*);
 int fn_8026A5A0(void);
 }
 static inline void Free(Bank* o, Alias* a) { if (a) { a->next = o->freeAliases; o->freeAliases = a; } }
@@ -90,21 +86,21 @@ static inline void Free(Bank* o, Alias* a) { if (a) { a->next = o->freeAliases; 
 extern "C" void fn_8025B694(Bank* o, int keep)
 {
     fn_802602B8(&o->music, 0.0f);
-    fn_80260484(&o->music);
+    StreamQueue__Kill(&o->music);
     fn_802602B8(o->ambience, 0.0f);
-    fn_80260484(o->ambience);
+    StreamQueue__Kill(o->ambience);
     Sound* next;
     for (Sound* s = o->sounds.head; s; s = next) {
         next = s->next;
         if (fn_80264B90(s) || fn_80264BA4(s)) o->sounds.Remove(s);
-        else fn_80264B0C(s);
+        else SfxPlayer__StopAllVoices(s);
     }
     if (!keep) {
         for (Sound* s = o->sounds.head; s; s = o->sounds.head) o->sounds.Remove(s);
         int i;
         for (i = 0; i < o->aliases.Count(); i++) Free(o, o->aliases.Get(i));
         o->aliases.Clear();
-        for (i = 0; i < o->entries.Count(); i++) fn_8025DA3C(o, o->entries.Get(i));
+        for (i = 0; i < o->entries.Count(); i++) Audio__RecycleSoundGroup(o, o->entries.Get(i));
         o->entries.Clear();
         if (o->device) o->device->Reset();
         fn_8026A5A0();

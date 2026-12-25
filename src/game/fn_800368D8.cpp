@@ -5,9 +5,9 @@ extern "C" {
 extern const F32 lbl_8034BB10[];
 int fn_8003A998(char*);
 int fn_80038374(char*, int, int, int); // read next token of the given kind
-char* fn_80281F08(void*, int);         // name of entry i
-int fn_80190E70(const char*);          // strlen
-int fn_80190EDC(const char*, const char*, int);   // strncmp
+char* AnimationTable__GetById(void*, int);         // name of entry i
+int strlen(const char*);          // strlen
+int strncasecmp(const char*, const char*, int);   // strncmp
 void fn_802A6700(void*, int, int, int, int);
 int fn_8003A0A0(char*);
 int fn_8003A27C(char*);
@@ -91,8 +91,8 @@ extern "C" int fn_800368D8(char* p, float t) {
             int i = 0;
             char* name = p + 0x1a8;
             for (; i < *F(U16*, F(char*, p, 0x2c), 0x168); i++) {
-                char* n = fn_80281F08(F(void*, F(char*, p, 0x2c), 0x168), i);
-                if (!fn_80190EDC(name, n, fn_80190E70(name))) {
+                char* n = AnimationTable__GetById(F(void*, F(char*, p, 0x2c), 0x168), i);
+                if (!strncasecmp(name, n, strlen(name))) {
                     found = 1;
                     break;
                 }

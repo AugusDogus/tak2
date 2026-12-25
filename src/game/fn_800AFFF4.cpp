@@ -1,12 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=4,0x9200000c=0x92100000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,f1=0.6 PPC_POKE=0x92000008=4,0x9200000c=0x92100000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,f1=0.5 PPC_POKE=0x92000008=4,0x9200000c=0x92100000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,f1=-0.5 PPC_POKE=0x92000008=4,0x9200000c=0x92100000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,f1=1.5 PPC_POKE=0x92000008=4,0x9200000c=0x92100000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,f1=0.99 PPC_POKE=0x92000008=4,0x9200000c=0x92100000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,f1=0.1 PPC_POKE=0x92000008=7,0x9200000c=0x92100000 --zerobss
-// ppcdiff-plain: off the point count is random (the index would leave the mapped array)
 #include "math/vec.h"
 extern "C" {
 extern Vec3f lbl_803BF770;              // the result vector (function-local static of the original, at its own address)

@@ -1,8 +1,4 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x5f0=4,a1+0x27dc=4
-// ppcdiff-run: --sane PPC_POKE=a1+0x5f0=3,a1+0x27dc=4,a1+0x27e0=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x5f0=5,a1+0x27dc=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x5f0=0,a1+0x27dc=2
-// ppcdiff-plain: off the direction count +0x5f0 is random
+#include "math/plain_calls.h"
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
@@ -33,13 +29,13 @@ struct State {
     F32 f295c;
 };
 extern "C" {
-void fn_8011512C(Player*, const char*, float, int);
+void AvatarSetScriptVarFloat(Player*, const char*, float, int);
 void fn_8013E61C(char*);
 void fn_80140C1C(Config*);
 void fn_8015CA20(char* p);
 void fn_801609F4(char* p);
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
+float cosf(float);                // cos
+float sinf(float);                // sin
 }
 // Re-reads the tuning of the player state block (s; owner at +0): refreshes the config (+0x128), publishes its
 // +0x60 on the owner, caches the cosines of the two slope limits (+0x54, +0x58 degrees -> +0x27d4, +0x27d8),
@@ -49,17 +45,17 @@ extern "C" void fn_80130564(State* s)
 {
     Config* c = &s->cfg;
     fn_80140C1C(c);
-    fn_8011512C(s->pl, "hardFallSpeed", s->cfg.t->hardFallSpeed, 0);
-    s->cosMax = fn_8018D25C(s->cfg.t->maxSlope * lbl_80406F88);
-    s->cosMin = fn_8018D25C(s->cfg.t->minSlope * lbl_80406F88);
+    AvatarSetScriptVarFloat(s->pl, "hardFallSpeed", s->cfg.t->hardFallSpeed, 0);
+    s->cosMax = cosf(s->cfg.t->maxSlope * lbl_80406F88);
+    s->cosMin = cosf(s->cfg.t->minSlope * lbl_80406F88);
     if (s->numDirs != c->numDirs) {
         s->numDirs = c->numDirs;
         delete[] s->dirs;
         s->dirs = new Vec2f[s->numDirs];
         for (int i = 0; i < s->numDirs; i++) {
             float a = (float)i * lbl_80406F6C / (float)s->numDirs;
-            s->dirs[i].x = fn_8018D424(a);
-            s->dirs[i].y = fn_8018D25C(a);
+            s->dirs[i].x = sinf(a);
+            s->dirs[i].y = cosf(a);
         }
     }
     fn_8013E61C(s->c14d0);

@@ -18,11 +18,11 @@ extern "C" {
 void* memset(void*, int, unsigned);
 void DCFlushRange(void*, unsigned);
 void DCInvalidateRange(void*, unsigned);
-void fn_80263A00(O*);
+void AxStream__UploadBuffer(O*);
 void fn_80263AB8(void);
 int DVDReadAsyncPrio(void*, void*, unsigned, unsigned, void*, int);
 }
-extern "C" void fn_8026390C(O* o, unsigned chunk) {
+extern "C" void AxStream__ReadChunk(O* o, unsigned chunk) {
     F* f = o->file;
     unsigned remain = f->end - f->pos;
     if (remain == 0) {
@@ -31,7 +31,7 @@ extern "C" void fn_8026390C(O* o, unsigned chunk) {
         DCInvalidateRange(o->buf, 0x4000);
         o->i6c = 1;
         o->i7c = 1;
-        if (o->i78 == 0) fn_80263A00(o);
+        if (o->i78 == 0) AxStream__UploadBuffer(o);
     } else {
         o->i60 = chunk;
         unsigned n = remain;

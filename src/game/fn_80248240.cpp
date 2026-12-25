@@ -3,11 +3,11 @@ struct E { char pad[0x14]; S32 f14; };
 struct N { char pad[0x40]; GP(E) e; GP(N) next; };
 struct H { GP(N) first; };
 struct Pr { GP(E) e; U32 c; };
-extern "C" { extern S32 lbl_803D525C[]; }
+extern "C" { extern S32 gTime[]; }
 // Finds the group most nodes of the list belong to (not yet stamped this step), stamps and returns it.
 extern "C" E* fn_80248240(int unused, H* h)
 {
-    int g = lbl_803D525C[0];
+    int g = gTime[0];
     unsigned cnt = 0;
     Pr tab[32];
     for (N* n = h->first; n; n = n->next) {

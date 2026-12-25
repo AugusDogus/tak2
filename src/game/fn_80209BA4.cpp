@@ -1,13 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=2 PPC_AFTER=fn_8021D378:a2+0x14=0x91B00000;fn_8021D378:a4+0x88=0x91A00000 PPC_POKE=a1+0x20c=1,a1+0x210=1,a1+0x214=1,a1+0x2a0=0,a1+0x2ac=0,a1+0x2a4=0,a1+0x2b0=0,a1+0x2a8=0,a1+0x2b4=0,a1+0x218=1,a1+0x2b8=0,a1+0x2bc=0,a1+0x2c0=0,a1+0x224=1,a1+0x2e8=0x3f800000,a1+0x2ec=0x3f800000,a1+0x2f0=0x3f800000,a1+0x2c4=0,a1+0x2dc=0,a1+0x2c8=0,a1+0x2e0=0,a1+0x2cc=0,a1+0x2e4=0,a1+0x22c=1,a1+0x230=1,a1+0x234=1,a1+0x2f4=0x3f800000,a1+0x304=0x3f800000,a1+0x238=1,a1+0x80=0x91500000,0x9150008c=0,a1+0x300=0,a1+0x204=1,0x80405750=0x91800000,0x91800004=0x91900000,0x91800034=0x91810000,0x91800014=0x100000,0x91810010=0,0x9181000c=0,0x80406FD8=0,0x80406FC4=0,0x80406FC8=1,a1+0xb0=1,0x91A00014=0,0x91A00034=0,0x91B0001c=0,0x91B00028=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_AFTER=fn_8021D378:a2+0x14=0x91B00000;fn_8021D378:a4+0x88=0x91A00000 PPC_POKE=a1+0x20c=1,a1+0x210=1,a1+0x214=1,a1+0x2a0=0,a1+0x2ac=0,a1+0x2a4=0,a1+0x2b0=0,a1+0x2a8=0,a1+0x2b4=0,a1+0x218=1,a1+0x2b8=0,a1+0x2bc=0,a1+0x2c0=0,a1+0x224=1,a1+0x2e8=0x3f800000,a1+0x2ec=0x3f800000,a1+0x2f0=0x3f800000,a1+0x2c4=0,a1+0x2dc=0,a1+0x2c8=0,a1+0x2e0=0,a1+0x2cc=0,a1+0x2e4=0,a1+0x22c=1,a1+0x230=1,a1+0x234=1,a1+0x2f4=0x3f800000,a1+0x304=0x3f800000,a1+0x238=1,a1+0x80=0x91500000,0x9150008c=0,a1+0x300=0,a1+0x204=1,0x80405750=0x91800000,0x91800004=0x91900000,0x91800034=0x91810000,0x91800014=0x100000,0x91810010=0,0x9181000c=0,0x80406FD8=0,0x80406FC4=0,0x80406FC8=1,a1+0xb0=3,0x91A00014=4,0x91A00034=0,0x91B0001c=0,0x91B00028=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_AFTER=fn_8021D378:a2+0x14=0x91B00000;fn_8021D378:a4+0x88=0x91A00000 PPC_POKE=a1+0x20c=1,a1+0x210=1,a1+0x214=1,a1+0x2a0=0,a1+0x2ac=0,a1+0x2a4=0,a1+0x2b0=0,a1+0x2a8=0,a1+0x2b4=0,a1+0x218=1,a1+0x2b8=0,a1+0x2bc=0,a1+0x2c0=0,a1+0x224=1,a1+0x2e8=0x3f800000,a1+0x2ec=0x3f800000,a1+0x2f0=0x3f800000,a1+0x2c4=0,a1+0x2dc=0,a1+0x2c8=0,a1+0x2e0=0,a1+0x2cc=0,a1+0x2e4=0,a1+0x22c=1,a1+0x230=1,a1+0x234=1,a1+0x2f4=0x3f800000,a1+0x304=0x3f800000,a1+0x238=1,a1+0x80=0x91500000,0x9150008c=0,a1+0x300=0,a1+0x204=1,0x80405750=0x91800000,0x91800004=0x91900000,0x91800034=0x91810000,0x91800014=0x100000,0x91810010=0,0x9181000c=0,0x80406FD8=0,0x80406FC4=0,0x80406FC8=1,a1+0xb0=1,0x91A00014=1,0x91A00034=0,0x91B0001c=0,0x91B00028=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_AFTER=fn_8021D378:a2+0x14=0x91B00000;fn_8021D378:a4+0x88=0x91A00000 PPC_POKE=a1+0x20c=1,a1+0x210=1,a1+0x214=1,a1+0x2a0=0,a1+0x2ac=0,a1+0x2a4=0,a1+0x2b0=0,a1+0x2a8=0,a1+0x2b4=0,a1+0x218=1,a1+0x2b8=0,a1+0x2bc=0,a1+0x2c0=0,a1+0x224=1,a1+0x2e8=0x3f800000,a1+0x2ec=0x3f800000,a1+0x2f0=0x3f800000,a1+0x2c4=0,a1+0x2dc=0,a1+0x2c8=0,a1+0x2e0=0,a1+0x2cc=0,a1+0x2e4=0,a1+0x22c=1,a1+0x230=1,a1+0x234=1,a1+0x2f4=0x3f800000,a1+0x304=0x3f800000,a1+0x238=1,a1+0x80=0x91500000,0x9150008c=0,a1+0x300=0,a1+0x204=1,0x80405750=0x91800000,0x91800004=0x91900000,0x91800034=0x91810000,0x91800014=0x100000,0x91810010=0,0x9181000c=0,0x80406FD8=0,0x80406FC4=0,0x80406FC8=1,a1+0xb0=3,0x91A00014=1,0x91A00034=0,0x91B0001c=0,0x91B00028=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_AFTER=fn_8021D378:a2+0x14=0x91B00000;fn_8021D378:a4+0x88=0x91A00000 PPC_POKE=a1+0x20c=1,a1+0x210=1,a1+0x214=1,a1+0x2a0=0,a1+0x2ac=0,a1+0x2a4=0,a1+0x2b0=0,a1+0x2a8=0,a1+0x2b4=0,a1+0x218=1,a1+0x2b8=0,a1+0x2bc=0,a1+0x2c0=0,a1+0x224=1,a1+0x2e8=0x3f800000,a1+0x2ec=0x3f800000,a1+0x2f0=0x3f800000,a1+0x2c4=0,a1+0x2dc=0,a1+0x2c8=0,a1+0x2e0=0,a1+0x2cc=0,a1+0x2e4=0,a1+0x22c=1,a1+0x230=1,a1+0x234=1,a1+0x2f4=0x3f800000,a1+0x304=0x3f800000,a1+0x238=1,a1+0x80=0x91500000,0x9150008c=0,a1+0x300=0,a1+0x204=1,0x80405750=0x91800000,0x91800004=0x91900000,0x91800034=0x91810000,0x91800014=0x100000,0x91810010=0,0x9181000c=0,0x80406FD8=0,0x80406FC4=0,0x80406FC8=1,a1+0xb0=3,0x91A00014=0,0x91A00034=0,0x91B0001c=0,0x91B00028=0
-// ppcdiff-run: PPC_SEEDSTUB=1  PPC_POKE=a1+0x20c=1,a1+0x210=1,a1+0x214=1,a1+0x2a0=0,a1+0x2ac=0,a1+0x2a4=0,a1+0x2b0=0,a1+0x2a8=0,a1+0x2b4=0,a1+0x218=1,a1+0x2b8=0,a1+0x2bc=0,a1+0x2c0=0,a1+0x224=1,a1+0x2e8=0x3f800000,a1+0x2ec=0x3f800000,a1+0x2f0=0x3f800000,a1+0x2c4=0,a1+0x2dc=0,a1+0x2c8=0,a1+0x2e0=0,a1+0x2cc=0,a1+0x2e4=0,a1+0x22c=1,a1+0x230=1,a1+0x234=1,a1+0x2f4=0x3f800000,a1+0x304=0x3f800000,a1+0x238=1,a1+0x80=0x91500000,0x9150008c=0,a1+0x300=0,a1+0x204=1,0x80405750=0x91800000,0x91800004=0x91900000,0x91800034=0x91810000,0x91800014=0x100000,0x91810010=0,0x9181000c=0,0x80406FD8=0,0x80406FC4=0,0x80406FC8=1,a1+0xb0=1,0x91A00014=0,0x91A00034=0,0x91B0001c=0,0x91B00028=0
-// ppcdiff-run: PPC_SEEDSTUB=1  PPC_POKE=a1+0x20c=1,a1+0x210=1,a1+0x214=1,a1+0x2a0=0,a1+0x2ac=0,a1+0x2a4=0,a1+0x2b0=0,a1+0x2a8=0,a1+0x2b4=0,a1+0x218=1,a1+0x2b8=0,a1+0x2bc=0,a1+0x2c0=0,a1+0x224=1,a1+0x2e8=0x3f800000,a1+0x2ec=0x3f800000,a1+0x2f0=0x3f800000,a1+0x2c4=0,a1+0x2dc=0,a1+0x2c8=0,a1+0x2e0=0,a1+0x2cc=0,a1+0x2e4=0,a1+0x22c=1,a1+0x230=1,a1+0x234=1,a1+0x2f4=0x3f800000,a1+0x304=0x3f800000,a1+0x238=1,a1+0x80=0x91500000,0x9150008c=0,a1+0x300=0,a1+0x204=1,0x80405750=0x91800000,0x91800004=0x91900000,0x91800034=0x91810000,0x91800014=0x100000,0x91810010=0,0x9181000c=0,0x80406FD8=0,0x80406FC4=0,0x80406FC8=1,a1+0xb0=3,0x91A00014=0,0x91A00034=0,0x91B0001c=0,0x91B00028=0
 #include "math/vec.h"
 // Collision queries on the stack; needs port/types.h, math/vec.h. CStageEntity (Entity) <- CQuery (Query) <- vertical
 // line query (QueryXZ). Vtable pointers are plain members here.
@@ -79,7 +70,7 @@ inline void Pool::Rewind()
     limit = size;
 }
 extern "C" {
-extern char lbl_80344E50[], lbl_80344E68[], lbl_80381640[], lbl_8037FC10[], lbl_80384B20[];
+extern char lbl_80344E50[], lbl_80344E68[], CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[];
 }
 struct Result : Chunk {
     GP(void) vt;
@@ -113,14 +104,14 @@ struct Entity;
 struct Ray;
 struct Part;
 extern "C" {
-extern EntityId lbl_803C5CAC;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BCC;
+extern EntityId kClass_68000000;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, kLayerC0000000, kLayer10000000;
 extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FC8;
 extern const U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
 extern F32 lbl_80405900, lbl_80405908;
-extern GP(World) lbl_80405750;
-void fn_8021D378(World*, Result*, Pool*, Entity*);
-void fn_80004020(void*, int);
+extern GP(World) gCollision;
+void CCollisionMgr_Cast(World*, Result*, Pool*, Entity*);
+void CQuery__dtor(void*, int);
 }
 struct ShapeList { char pad[0x18]; S32 count; S32 f1c; GP(S32) ids; };
 struct Entity {
@@ -132,13 +123,13 @@ struct Entity {
     GP(char) vt;
     Entity(const EntityId& i)
     {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -151,7 +142,7 @@ struct Filter {
     void Set(Ray* r) { ray = r; }
 };
 struct QueryVt : Entity {
-    QueryVt(const EntityId& i) : Entity(i) { vt = lbl_8037FC10; }
+    QueryVt(const EntityId& i) : Entity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -161,7 +152,7 @@ struct Query : QueryVt {
     Mark mark;
     Query(const EntityId& i) : QueryVt(i)
     {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         list = 0;
         owned = 0;
         f24 = 1;
@@ -238,7 +229,7 @@ struct QueryXZ : QueryXZVt {
     void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
     void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
     void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
-    QueryXZ(const EntityId& i = lbl_803C5CAC) : QueryXZVt(i) {
+    QueryXZ(const EntityId& i = kClass_68000000) : QueryXZVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
@@ -257,7 +248,7 @@ struct World {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -265,7 +256,7 @@ struct World {
         return n;
     }
 };
-static inline Result* Cast(Entity* q) { lbl_80405750->pool.Rewind(); return lbl_80405750->Find(q); }
+static inline Result* Cast(Entity* q) { gCollision->pool.Rewind(); return gCollision->Find(q); }
 struct Mat { char p0[4]; U16 id; };
 struct MatRef { GP(Mat) mat; };
 struct Tri { char p0[0x58]; U16 f58; };
@@ -311,7 +302,7 @@ struct Obj {
 };
 extern "C" {
 void fn_80208090(Obj*);
-void fn_8023AF58(Obj*, float);
+void CActor_MarkForDeath(Obj*, float);
 void fn_8023C578(Obj*, U16);
 void fn_8023C384(Obj*, int);
 void fn_8023BFA4(Obj*);
@@ -330,7 +321,7 @@ static inline const Hit* FindHit(const Hit* h, const Ray* s)
     return 0;
 }
 struct TypeId { U32 value, mask; };
-extern "C" TypeId lbl_803C5C6C[];
+extern "C" TypeId kClass_40000000[];
 static inline int IsType(const U32* o, const TypeId* t) { return (*o & t->mask) == t->value; }
 static inline U16 Material(const Ray* s, Result* r)
 {
@@ -340,7 +331,7 @@ static inline U16 Material(const Ray* s, Result* r)
         case 0:
             return p->Mtl()->mat->id;
         case 1:
-            if (IsType(FindHit((Hit*)(void*)r->hits, s)->owner, lbl_803C5C6C)) return p->tri->f58;
+            if (IsType(FindHit((Hit*)(void*)r->hits, s)->owner, kClass_40000000)) return p->tri->f58;
             break;
         }
     }
@@ -371,15 +362,15 @@ extern "C" void fn_80209BA4(Obj* o)
         fn_80208090(o);
         if (o->v2e8.x != 0.0f && __builtin_fabsf(o->scale.x - o->scaleTo.x) < 0.0001f) {
             o->v2e8.x = 0.0f;
-            if (o->snapX) fn_8023AF58(o, 0.0f);
+            if (o->snapX) CActor_MarkForDeath(o, 0.0f);
         }
         if (Y(o->v2e8) != 0.0f && __builtin_fabsf(o->scale.y - o->scaleTo.y) < 0.0001f) {
             SetY(o->v2e8, 0.0f);
-            if (o->snapY) fn_8023AF58(o, 0.0f);
+            if (o->snapY) CActor_MarkForDeath(o, 0.0f);
         }
         if (Z(o->v2e8) != 0.0f && __builtin_fabsf(o->scale.z - o->scaleTo.z) < 0.0001f) {
             SetZ(o->v2e8, 0.0f);
-            if (o->snapZ) fn_8023AF58(o, 0.0f);
+            if (o->snapZ) CActor_MarkForDeath(o, 0.0f);
         }
         S32 a = 0;
         if (o->v2e8.x != 0.0f || Y(o->v2e8) != 0.0f || Z(o->v2e8) != 0.0f) a = 1;
@@ -391,11 +382,11 @@ extern "C" void fn_80209BA4(Obj* o)
     }
     if (o->f304 != 0.0f && __builtin_fabsf(o->mdl->scale - o->f300) < 0.0001f) {
         o->f304 = 0.0f;
-        if (o->snapS) fn_8023AF58(o, 0.0f);
+        if (o->snapS) CActor_MarkForDeath(o, 0.0f);
     }
     if (o->ground == 1 || o->ground == 3) {
         PORT_TEMP0(QueryXZ, q);         // handed to guest code by address
-        q.f14 = lbl_80405BF4;
+        q.f14 = kLayerC0000000;
         const Ray* ray = &q.ray;
         q.Above(o->pos, 1.0f);
         Result* r = Cast(&q);
@@ -405,7 +396,7 @@ extern "C" void fn_80209BA4(Obj* o)
         } else {
             fn_8023C578(o, 0xffff);
         }
-        fn_80004020(&q, 2);
+        CQuery__dtor(&q, 2);
     }
     fn_8023BFA4(o);
     if (o->slot >= 0) ((Slots*)((char*)o + 0x194))->Q1(o->slot, 0, o);

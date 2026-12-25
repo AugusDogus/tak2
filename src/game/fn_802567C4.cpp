@@ -5,7 +5,7 @@ extern char lbl_803810A8[];
 int fn_801CE59C(void* o);
 }
 // Constructor: base init, table pointer and cleared fields.
-extern "C" char* fn_802567C4(char* o)
+extern "C" char* SurfacePairMap__Construct(char* o)
 {
     fn_801CE59C(o);
     int z = 0;

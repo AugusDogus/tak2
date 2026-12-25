@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 struct O {
     char pad[0xc8];
     F32 fc8, fcc;

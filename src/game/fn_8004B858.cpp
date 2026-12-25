@@ -141,10 +141,10 @@ struct Pads {
 };
 struct LevelInfo { char pad[0x20]; S32 flags; char pad2[0x10]; };
 extern "C" {
-extern GP(char) lbl_80404F64;              // game globals
-extern GP(char) lbl_80404EDC;              // HUD
-extern GP(Pads) lbl_804055C4;
-extern LevelInfo lbl_80399440[];        // level table
+extern GP(char) gWorld;              // game globals
+extern GP(char) gGame;              // HUD
+extern GP(Pads) gInput;
+extern LevelInfo gLevels[];        // level table
 extern char lbl_8034C650[];
 extern char lbl_8034C63C[];
 extern F32 lbl_8034DF50[];
@@ -156,27 +156,27 @@ int fn_8003CF38(int);
 int fn_8003D034(int);
 int fn_8003D1BC(int);
 int fn_8003D130(int);
-int fn_801C09A4(const char*, float, int, float);   // play sound
+int Sfx_Play2D(const char*, float, int, float);   // play sound
 }
 
 // Menu input: poll the controlling pad(s) and dispatch up/down/left/right/select/back.
 extern "C" void fn_8004B858(Wd* w) {
     if (!w->Active()) return;
     int pads = 1;
-    int id = F(int, F(char*, lbl_80404F64, 0x3a0), 0x4);
-    if ((lbl_80399440[id].flags & 0x80) && id != 0x2a && F(int, lbl_80404EDC, 0xf0)) pads = 2;
+    int id = F(int, F(char*, gWorld, 0x3a0), 0x4);
+    if ((gLevels[id].flags & 0x80) && id != 0x2a && F(int, gGame, 0xf0)) pads = 2;
     int shared = 1;
-    if ((lbl_80399440[F(int, F(char*, lbl_80404F64, 0x3a0), 0x4)].flags & 0x80) && F(int, lbl_80404EDC, 0xf0)) shared = 2;
+    if ((gLevels[F(int, F(char*, gWorld, 0x3a0), 0x4)].flags & 0x80) && F(int, gGame, 0xf0)) shared = 2;
     for (int i = 0; i < pads; i++) {
-        if (shared == 2 && F(int, lbl_80404EDC, 0xc0) != i) continue;
-        void* c = lbl_804055C4->Connected(i) ? lbl_804055C4->Get(i) : 0;
+        if (shared == 2 && F(int, gGame, 0xc0) != i) continue;
+        void* c = gInput->Connected(i) ? gInput->Get(i) : 0;
         if (!c) continue;
         if (fn_8003CD40(i)) {
-            fn_801C09A4(lbl_8034C650, lbl_8034DF50[0], 0, lbl_8034DF54[0]);
+            Sfx_Play2D(lbl_8034C650, lbl_8034DF50[0], 0, lbl_8034DF54[0]);
             w->Up();
         }
         if (fn_8003CE3C(i)) {
-            fn_801C09A4(lbl_8034C63C, lbl_8034DF50[0], 0, lbl_8034DF58[0]);
+            Sfx_Play2D(lbl_8034C63C, lbl_8034DF50[0], 0, lbl_8034DF58[0]);
             w->Down();
         }
         if (fn_8003CF38(i)) w->Left();

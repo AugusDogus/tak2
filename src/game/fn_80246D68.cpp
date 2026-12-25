@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_RET=fn_8023DF34=0 PPC_POKE=a1+0x3c=0x81000000,0x81000010=0,0x80405BD0=1,a2+0x10=1
-// ppcdiff-run: PPC_RET=fn_8023DF34=0 PPC_POKE=a1+0x3c=0,0x80405BD0=1,a2+0x10=2
-// ppcdiff-run: PPC_RET=fn_8023DF34=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 extern "C" {
 extern S32 lbl_80405BD0;

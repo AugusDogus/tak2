@@ -9,8 +9,8 @@ struct Curve {
 };
 extern "C" {
 extern S32 lbl_804057B0;
-void fn_801BCD70(int);
-void fn_801BCE44(int);
+void Profiler_Start(int);
+void Profiler_Stop(int);
 float fn_8026DCDC(Curve*, float);
 int fn_8026DE20(Curve*, float);
 int fn_8026BB24(Curve*);
@@ -18,7 +18,7 @@ int fn_8026BB24(Curve*);
 // Point of the curve at distance t; caches the segment and its parameter for the derivative.
 extern "C" Vec3f fn_8026EC24(Curve* c, float t)
 {
-    fn_801BCD70(lbl_804057B0);
+    Profiler_Start(lbl_804057B0);
     t = fn_8026DCDC(c, t);
     int i = fn_8026DE20(c, t);
     float u;
@@ -38,6 +38,6 @@ extern "C" Vec3f fn_8026EC24(Curve* c, float t)
     Vec3f r;
     r = *p0 * a + *p1 * b + *p2 * d + *p3 * e;
     c->t = t; c->u = u; c->p0 = p0; c->p1 = p1; c->p2 = p2; c->p3 = p3;
-    fn_801BCE44(lbl_804057B0);
+    Profiler_Stop(lbl_804057B0);
     return r;
 }

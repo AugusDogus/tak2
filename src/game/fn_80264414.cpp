@@ -1,10 +1,10 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" char* fn_80264C58(int, int);
+extern "C" char* SfxPlayer__GetVoice(int, int);
 struct Ob { char d[0x54]; VS1(a) virtual int State(); };
-extern "C" char* fn_80264414(int pa3, int pa4)
+extern "C" char* Sfx3DPlayer__GetVoice(int pa3, int pa4)
 {
-    char* p = fn_80264C58(pa3, pa4);
+    char* p = SfxPlayer__GetVoice(pa3, pa4);
     char* r;
     if (p) {
         if (((Ob*)p)->State() == 1) r = p;

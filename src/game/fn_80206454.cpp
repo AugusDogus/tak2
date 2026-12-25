@@ -2,7 +2,7 @@
 extern "C" {
 extern F32 lbl_8037DBD8[], lbl_8037DBDC[];
 extern F32 lbl_80406F68;   // pi
-float fn_8018C24C(float x, float z);   // atan2
+float atan2f(float x, float z);   // atan2
 void fn_80205B5C(void* o, float y, float a, float b);
 }
 // Heading from the object to the point to the object (x/z), then forwards it with the two arguments.
@@ -16,7 +16,7 @@ extern "C" void fn_80206454(char* o, F32* p, float a, float b)
         else if (dx > lbl_8037DBD8[0]) yaw = lbl_80406F68 * lbl_8037DBDC[0];
         else yaw = -lbl_80406F68 * lbl_8037DBDC[0];
     } else {
-        yaw = fn_8018C24C(dx, dz);
+        yaw = atan2f(dx, dz);
     }
     fn_80205B5C(o, yaw, a, b);
 }

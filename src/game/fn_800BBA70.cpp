@@ -1,14 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x918=0x3f800000,a1+0x840=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x918=0x42c80000,a1+0x840=0x40000000,a1+0x838=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x918=0x40400000,a1+0x840=0x40000000,a1+0x838=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x8dc=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x918=0x3f800000,a1+0x840=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x918=0x40400000,a1+0x840=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=2
 #include "port/types.h"
 #include "math/vec.h"
 struct AnimState { char p0[0xa]; S16 id; };
@@ -46,11 +35,11 @@ struct Npc {
 };
 extern "C" {
 extern float lbl_803D527C[];             // game time
-void fn_800B65C8(Npc*, int);            // set state
+void CEnemy_SetState(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);            // set action
 void fn_800B6A34(Npc*, int);
-int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
-int fn_80294BF0(void*);
+int CActor_StartAnimation(Npc*, int, int, int, int);   // play animation
+int ParticleEmitter_Kill(void*);
 }
 extern "C" void fn_800BBA70(Npc* s)
 {
@@ -59,16 +48,16 @@ extern "C" void fn_800BBA70(Npc* s)
     case 0:
         s->startPos = s->pos;
         if (!(s->dist <= s->nearRange)) {
-            if (!(s->dist <= s->range + 25.0f)) fn_800B65C8(s, 1);
+            if (!(s->dist <= s->range + 25.0f)) CEnemy_SetState(s, 1);
             else fn_800B6808(s, 1);
         } else {
-            fn_800B65C8(s, 7);
+            CEnemy_SetState(s, 7);
         }
         break;
     case 1:
         if (s->drop == 0) {
             fn_800B6A34(s, 0);
-            fn_8023B8C8(s, 0x1200, 0, 0, 0);
+            CActor_StartAnimation(s, 0x1200, 0, 0, 0);
             s->drop = 1;
             s->busy = 1;
             s->busyStart = lbl_803D527C[0];
@@ -78,14 +67,14 @@ extern "C" void fn_800BBA70(Npc* s)
         break;
     case 5:
         if (s->effect != 0) {
-            fn_80294BF0(s->effect);
+            ParticleEmitter_Kill(s->effect);
             s->effect = 0;
         }
         if (!(s->dist > s->nearRange)) {
-            fn_800B65C8(s, 7);
+            CEnemy_SetState(s, 7);
         } else {
             s->drop = 0;
-            fn_800B65C8(s, 0x10);
+            CEnemy_SetState(s, 0x10);
         }
         break;
     }

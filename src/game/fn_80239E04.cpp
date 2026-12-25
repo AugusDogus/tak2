@@ -1,6 +1,6 @@
 #include "port/types.h"
 // Sets +0x184 on every node under the root.
-extern "C" void fn_80239E04(char* o, int v)
+extern "C" void BoneChainSet__SetUpdateMode(char* o, int v)
 {
     char* n = PORT_F(char*, o, 0);
     if (n) do {

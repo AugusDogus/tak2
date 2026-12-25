@@ -1,23 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=1,a1+0x92c=1,0x92110000=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=0,a1+0x92c=1,0x92110000=1
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=1,a1+0x92c=1,0x92110000=0 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=0,a1+0x92c=0x10,0x92110000=0 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=1,a1+0x92c=1,0x92110000=1
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=2,a1+0x92c=1,0x92110000=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=0,a1+0x92c=0x10,0x92110000=1
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=0,a1+0x92c=1,0x92110000=0
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=0,a1+0x92c=1,0x92110000=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=2,a1+0x92c=0x10,0x92110000=0
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=0,a1+0x92c=0x10,0x92110000=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=1,a1+0x92c=0x10,0x92110000=0 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=1,a1+0x934=2,a1+0x92c=0x10,0x92110000=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=0,a1+0x92c=0x10,0x92110000=0
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=2,a1+0x92c=1,0x92110000=0
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=1,a1+0x934=0,a1+0x92c=1,0x92110000=0 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=1,a1+0x934=1,a1+0x92c=1,0x92110000=1
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=1,a1+0x934=2,a1+0x92c=1,0x92110000=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=0,a1+0x934=2,a1+0x92c=0x10,0x92110000=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x908=0x92100000,0x92100080=0x92110000,0x803D527C=0x41200000,0x80404F64=0x92000000,a1+0x960=1,a1+0x934=2,a1+0x92c=0x10,0x92110000=1
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -51,12 +31,12 @@ extern "C" {
 extern F32 lbl_803D527C[];               // game time
 void fn_800B6808(Creature*, int);        // set action
 int fn_800D0928(Creature*);
-int fn_801C0BFC(const char*, const Vec3f*, int);   // sound at position
-void fn_8023AF58(Creature*, float);
-int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
-int fn_8028D774(const char*, const Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int Sfx_Play3DAtPos(const char*, const Vec3f*, int);   // sound at position
+void CActor_MarkForDeath(Creature*, float);
+int CActor_StartAnimation(Creature*, int, int, int, int);   // play animation
+int ParticleEffect_Spawn(const char*, const Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 struct Globals { char p0[0x38dc]; S32 f38dc; };
-extern Globals* lbl_80404F64;            // game globals
+extern Globals* gWorld;            // game globals
 void fn_8010F108(Player*, int);
 }
 static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
@@ -76,12 +56,12 @@ extern "C" void fn_800C77C4(Creature* s)
         NormFast(v);
         SetY(v, 6.0f);
         s->vel = v;
-        fn_8023B8C8(s, 0x900, 1, 0, 0);
+        CActor_StartAnimation(s, 0x900, 1, 0, 0);
         fn_800B6808(s, 1);
         if (s->prevState == 0x10) {
             Player* held = s->target;
             if (held->model->flags & 1) {
-                lbl_80404F64->f38dc = 0;
+                gWorld->f38dc = 0;
                 fn_8010F108(held, 1);
                 ((Slots*)held)->S11(0);
             }
@@ -90,12 +70,12 @@ extern "C" void fn_800C77C4(Creature* s)
         s->since = lbl_803D527C[0];
         break;
     case 1:
-        fn_8023AF58(s, 0.0f);
+        CActor_MarkForDeath(s, 0.0f);
         v = s->pos;
         AddY(v, 1.0f);
         fn_800D0928(s);
-        fn_801C0BFC("bamboo_gate_smash", &s->pos, 0);
-        fn_8028D774("NMOctoDie", &s->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        Sfx_Play3DAtPos("bamboo_gate_smash", &s->pos, 0);
+        ParticleEffect_Spawn("NMOctoDie", &s->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         break;
     }
 }

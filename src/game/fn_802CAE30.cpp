@@ -1,10 +1,10 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-double fn_8018F6F8(const char*);   // atof
-const char* fn_802D6284(const char*, ...);   // format into a static buffer
+double atof(const char*);   // atof
+const char* CMenuItem_Printf(const char*, ...);   // format into a static buffer
 int fn_802D6458(const char*, const char*);   // strcmp
-void fn_802D2A60(void*);
+void CMenuItem_Draw(void*);
 }
 // Menu entry (vptr at +0x10). Slot n sits at vtable offset 8 + 8 * n.
 struct Entry {
@@ -89,7 +89,7 @@ extern "C" void fn_802CAE30(Menu* o) {
                 o->bar[i]->Show();
                 o->text[i]->Show();
                 if (it->Text(1))
-                    o->text[i]->SetText(fn_802D6284("%s (%s)", it->Text(0), it->Text(1)));
+                    o->text[i]->SetText(CMenuItem_Printf("%s (%s)", it->Text(0), it->Text(1)));
                 else
                     o->text[i]->SetText(it->Text(0));
                 o->fill[i]->SetColor(0, 0, 0, 0x80);
@@ -112,10 +112,10 @@ extern "C" void fn_802CAE30(Menu* o) {
                     if (fn_802D6458("DebugMenu", it->Name()) == 0) {
                         float lo = ((Slider*)it)->min;
                         float range = ((Slider*)it)->max - lo;
-                        o->fill[i]->SetPos(((float)fn_8018F6F8(it->Text(1)) - lo) * 100.0f / range + 8.0f, o->fill[i]->Height());
+                        o->fill[i]->SetPos(((float)atof(it->Text(1)) - lo) * 100.0f / range + 8.0f, o->fill[i]->Height());
                         o->fill[i]->SetFlags(-100);
                     } else {
-                        o->fill[i]->SetPos((float)fn_8018F6F8(it->Text(1)) * 100.0f + 8.0f, o->fill[i]->Height());
+                        o->fill[i]->SetPos((float)atof(it->Text(1)) * 100.0f + 8.0f, o->fill[i]->Height());
                     }
                     o->fill[i]->Show();
                 } else {
@@ -134,5 +134,5 @@ extern "C" void fn_802CAE30(Menu* o) {
             }
         }
     }
-    fn_802D2A60(o->root);
+    CMenuItem_Draw(o->root);
 }

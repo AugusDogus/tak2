@@ -1,9 +1,9 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-int fn_8029F1D4(int);
-int fn_8029F760(int, int, GP(F32)*, GP(F32)*, GP(U8)*);
-int fn_8029F7D0(int);
+int EffectHandle__SelectTextureSet(int);
+int EffectHandle__GetInfo(int, int, GP(F32)*, GP(F32)*, GP(U8)*);
+int EffectHandle__GetTexBind(int);
 int fn_8029F2E4(int, int, int, int, F32*, F32*, U8*, int);
 void fn_802D21F8(void*);
 }
@@ -30,15 +30,15 @@ extern "C" int fn_802D5CAC(Base* self)
     o->tex = PORT_NEW_ARR(S32, o->numSrc);
     if (!o->tex) return 0;
     o->numTex = o->numSrc;
-    fn_8029F1D4(o->f14);
+    EffectHandle__SelectTextureSet(o->f14);
     GP(F32) pos;
     GP(F32) uv;
     GP(U8) colors;
     for (int i = 0; i < o->numTex; i++) {
-        fn_8029F760(o->src[i], 0, &pos, &uv, &colors);
-        o->tex[i] = fn_8029F2E4(fn_8029F7D0(o->src[i]), 0, 0, 0x200, pos, uv, colors, -1);
+        EffectHandle__GetInfo(o->src[i], 0, &pos, &uv, &colors);
+        o->tex[i] = fn_8029F2E4(EffectHandle__GetTexBind(o->src[i]), 0, 0, 0x200, pos, uv, colors, -1);
         if (o->tex[i]) {
-            fn_8029F760(o->tex[i], 0, 0, 0, &colors);
+            EffectHandle__GetInfo(o->tex[i], 0, 0, 0, &colors);
             for (int k = 0; k < 4; k++) {
                 colors[k * 4] = 0;
                 colors[k * 4 + 1] = 0;

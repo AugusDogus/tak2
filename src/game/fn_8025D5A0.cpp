@@ -31,16 +31,16 @@ struct Ring {
 struct L { N* head; N* tail; int flag; int count; };
 struct O { char pad[0x180]; X* x; char pad1[4]; Ring* ring; char pad2[0x3c]; L list; };
 extern "C" {
-void fn_802606C8(void*);
+void StreamQueue__Update(void*);
 int fn_80264BA4(N*);
-void fn_80269290(int);
+void SoundGroup__Update(int);
 }
 extern "C" void fn_8025D5A0(O* o)
 {
     if (o->x) {
         o->x->A();
-        fn_802606C8(o);
-        fn_802606C8((char*)o + 0xcc);
+        StreamQueue__Update(o);
+        StreamQueue__Update((char*)o + 0xcc);
         N* n = o->list.head;
         if (n) do {
             N* next = n->next;
@@ -60,6 +60,6 @@ extern "C" void fn_8025D5A0(O* o)
             n = next;
         } while (n);
         int cnt = o->ring->count;
-        for (int i = 0; i < cnt; i++) fn_80269290(o->ring->Get(i));
+        for (int i = 0; i < cnt; i++) SoundGroup__Update(o->ring->Get(i));
     }
 }

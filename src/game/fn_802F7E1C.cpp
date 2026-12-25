@@ -2,7 +2,7 @@
 struct V3 { S32 x, y, z; };
 static inline int& I(char* b, int off) { return *(S32*)(b + off); }
 static inline float& Fl(char* b, int off) { return *(F32*)(b + off); }
-extern "C" void fn_802F7E1C(char* o, unsigned i, int a, int b, V3* p, V3* q, float f1, float f2) {
+extern "C" void WorldLighting__SetLight(char* o, unsigned i, int a, int b, V3* p, V3* q, float f1, float f2) {
     if (i <= 4) {
         int off = i * 0x28;
         I(o + 0x48, off) = a;

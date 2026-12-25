@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { int fn_80190C20(const char* a, const char* b); }
+extern "C" { int strcasecmp(const char* a, const char* b); }
 struct Ent { GP(const char) name; U16 id; U16 b; };
 struct Ring {
     GP(Ent) data;
@@ -21,7 +21,7 @@ struct Ring {
 inline int Cmp(const char* name, Ring* r, int i)
 {
     if (i >= r->count) return -1;
-    return fn_80190C20(name, r->At(i).name);
+    return strcasecmp(name, r->At(i).name);
 }
 extern "C" int fn_8028D1B0(const char* name, S32* o1, S32* o2, Ring* r, int n)
 {

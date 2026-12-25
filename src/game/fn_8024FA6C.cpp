@@ -8,13 +8,13 @@ struct M16 {
     }
 };
 struct O { char pad[0xa4]; S32 ia4; M16 ma8; char pad2[0xf8 - 0xe8]; M16 mf8; M16 m138; };
-extern "C" int fn_8020EA44(M16*, M16*);
-extern "C" int fn_8024FA6C(O* o, int flag, M16* m) {
+extern "C" int Matrix__InvertOrthonormal(M16*, M16*);
+extern "C" int DynamicBoneChain__SetRootTransform(O* o, int flag, M16* m) {
     o->ia4 = flag;
     if (flag) {
         o->ma8 = *m;
     } else {
         o->mf8 = *m;
-        fn_8020EA44(m, &o->m138);
+        Matrix__InvertOrthonormal(m, &o->m138);
     }
 }

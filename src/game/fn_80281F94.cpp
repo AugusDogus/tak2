@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 // Unlinks the node from its owner's list (head at +4 of the owner, linked by +8) and clears the owner.
-extern "C" void fn_80281F94(char* n)
+extern "C" void SceneNode__Unlink(char* n)
 {
     char* o = PORT_F(char*, n, 0xc);
     char* h = PORT_F(char*, o, 4);

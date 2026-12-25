@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_VRET=1 PPC_FEWVALS=2
-// ppcdiff-run: PPC_SEEDSTUB=1
 #include "math/vec.h"
 struct Emitter {
     U32 id;
@@ -61,11 +58,11 @@ struct Manager {
     S32 next588;
 };
 extern "C" {
-extern Manager lbl_803D62B4;
+extern Manager gParticleSystem;
 extern F32 lbl_80406058[1];
-Emitter* fn_8028D6C4(int);
+Emitter* Emitter__AllocEntry(int);
 float fn_801CDF9C(F32* p, float x);
-int fn_802935D0(unsigned);
+int Emitter__Activate(unsigned);
 }
 // Creates a particle emitter. type: 1 and 4 orbit the anchor, 2 and 3 emit along the velocity, 5 is a special emitter,
 // 6 fades with the player distance.
@@ -74,11 +71,11 @@ extern "C" int fn_80292C40(int kind, unsigned type, int tex, Vec3f* anchor, Vec3
                            float life, float nearDist, int s0, int fixed, U16 pool, int side, float farDist, float t1,
                            float t2, float t3, float t4, float t5, float t6)
 {
-    int x584 = lbl_803D62B4.next584;
-    lbl_803D62B4.next584 = 0;
-    int x588 = lbl_803D62B4.next588;
-    lbl_803D62B4.next588 = 0;
-    Emitter* e = fn_8028D6C4(pool);
+    int x584 = gParticleSystem.next584;
+    gParticleSystem.next584 = 0;
+    int x588 = gParticleSystem.next588;
+    gParticleSystem.next588 = 0;
+    Emitter* e = Emitter__AllocEntry(pool);
     if (!e) return 0;
     e->kind = kind;
     e->flags = (e->flags & ~7) | (U16)type | 0x100;
@@ -112,7 +109,7 @@ extern "C" int fn_80292C40(int kind, unsigned type, int tex, Vec3f* anchor, Vec3
     e->scale1 = t4;
     e->fade2 = t5;
     e->scale2 = t6;
-    fn_802935D0(e->id);
+    Emitter__Activate(e->id);
     e->aim = 0;
     e->vel = 0;
     switch (type) {

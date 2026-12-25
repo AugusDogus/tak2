@@ -1,15 +1,15 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-void* fn_80273AA0(const char*, int, int);   // find resource
-void fn_802752C4(void*, int);
-int fn_802A5348(void*, int, const char*, int, int);
+void* dblLoad(const char*, int, int);   // find resource
+void Database__SetPersistent(void*, int);
+int AnimScript__LoadThread(void*, int, const char*, int, int);
 }
 struct Loader { char d[0x1d0]; };
 
 // Load a data file and run the 0x25 loader over it.
 extern "C" int fn_80053CB8(void*, const char* name) {
-    fn_802752C4(fn_80273AA0(name, 0, 0), 1);
+    Database__SetPersistent(dblLoad(name, 0, 0), 1);
     Loader l;
-    fn_802A5348(&l, 3, name, 0x25, 0);
+    AnimScript__LoadThread(&l, 3, name, 0x25, 0);
 }

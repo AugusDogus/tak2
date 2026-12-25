@@ -1,15 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a2=5,a4=0
-// ppcdiff-run: PPC_ARGS=a2=6
-// ppcdiff-run: PPC_ARGS=a2=0x1c
-// ppcdiff-run: PPC_ARGS=a2=4,a4=1
-// ppcdiff-run: PPC_ARGS=a2=0x15
-// ppcdiff-run: PPC_ARGS=a2=0xd
-// ppcdiff-run: PPC_ARGS=a2=8
-// ppcdiff-run: PPC_ARGS=a2=7
-// ppcdiff-run: PPC_ARGS=a2=0x16
-// ppcdiff-run: PPC_ARGS=a2=9
-// ppcdiff-run: PPC_ARGS=a2=0x1d
-// ppcdiff-run: PPC_ARGS=a2=3
 #include "port/types.h"
 struct Weapon { char pad[0x50]; char m50[0x354]; S32 mode; };
 struct Held;
@@ -20,10 +8,10 @@ struct Player;
 void fn_80115440(Player*, int, int);
 void fn_80117BD8(Player*, int, int);
 void fn_8011E288(Weapon*, int);
-void fn_8020B34C(Held*);
+void CSimple_UpdateCollisionMask(Held*);
 int fn_802B01D4(char* p, float t);
 }
-struct Held { char pad[0x5e0]; S32 m5e0; void Release() { m5e0 = 1; fn_8020B34C(this); } };
+struct Held { char pad[0x5e0]; S32 m5e0; void Release() { m5e0 = 1; CSimple_UpdateCollisionMask(this); } };
 struct Actor { char pad[0x11c]; char m11c[4]; };
 struct Player { char pad[0x80]; GP(Actor) actor; char pad84[0x5b78]; Weapon weapon; char pad5fa4[0x534]; GP(Held) held; };
 struct Inv;

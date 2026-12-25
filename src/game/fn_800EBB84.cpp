@@ -105,8 +105,8 @@ extern "C" void fn_800EBB84(Wheel* w)
         axis = w->worldFrame.Row1();
         float k = Dot(axis, w->hitNormal);
         k = k * k;
-        SetY(w->v1b0, w->sideA / fn_8018CF54(w->sideB * k + w->sideC));
-        SetY(w->v1bc, w->f20 / fn_8018CF54(w->f1c * k + w->f18));
+        SetY(w->v1b0, w->sideA / sqrtf(w->sideB * k + w->sideC));
+        SetY(w->v1bc, w->f20 / sqrtf(w->f1c * k + w->f18));
         w->f158 = Dot(w->hitNormal, w->hitPos - w->worldAnchor - axis * w->rest) * Y(w->v1b0) - Dot(w->hitNormal, rel) * Y(w->v1bc);
         w->f154 = Dot(w->hitNormal, w->grip - w->hitPos) * Y(w->v1b0) + w->f158;
         if (!(w->f154 <= 0.0f) && !(w->f158 <= 0.0f)) {

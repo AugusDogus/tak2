@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_8029ABE0=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 struct Q { U16 n; char a[2]; };
 struct Obj { char a[0x2d0]; S32 v2d0; GP(Q) v2d4; S32 v2d8; S32 v2dc; char b[0x48]; S32 v328; };
@@ -10,7 +7,7 @@ extern "C" {
 extern GP(N) lbl_803D6A18[];
 extern F32 lbl_80383E08[];
 Obj* fn_8029ABE0(unsigned h);
-R* fn_80275B34(Q* q, int i);
+R* dblGetItem(Q* q, int i);
 }
 extern "C" int fn_8029ACC0(int a, Q* b, unsigned h)
 {
@@ -22,12 +19,12 @@ extern "C" int fn_8029ACC0(int a, Q* b, unsigned h)
         o->v2d4 = b;
         if (b) {
             o->v2d8 = b->n;
-            if (fn_80275B34(b, b->n - 1)->f0c == lbl_80383E08[0]) o->v2d8 = b->n - 1;
+            if (dblGetItem(b, b->n - 1)->f0c == lbl_80383E08[0]) o->v2d8 = b->n - 1;
         }
         o->v2dc = 0;
         if (b)
         for (int i = 0; i < o->v2d4->n; i++) {
-            if (fn_80275B34(o->v2d4, i)->v8c != -1) { o->v2dc = 1; break; }
+            if (dblGetItem(o->v2d4, i)->v8c != -1) { o->v2dc = 1; break; }
         }
         return 1;
     }

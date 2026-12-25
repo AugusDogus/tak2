@@ -1,6 +1,6 @@
 #include "port/types.h"
 // Initialises the fields (a one at +0xc).
-extern "C" char* fn_802383FC(char* o)
+extern "C" char* FmvQueue__Construct(char* o)
 {
     int z = 0;
     char* v = o + 4;

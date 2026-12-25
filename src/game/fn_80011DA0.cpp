@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-int fn_802AB650(int, int);
+int ts_PopInt(int, int);
 }
-extern "C" void fn_80011DA0(int pa3, int pa4) { fn_802AB650(pa3, pa4); }
+extern "C" void Simple__ConfirmCategoryRhinoTarget(int pa3, int pa4) { ts_PopInt(pa3, pa4); }

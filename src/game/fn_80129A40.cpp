@@ -6,7 +6,7 @@ struct Actor { char p0[0x40]; Rot rot; Vel vel; };
 struct Tune { char p0[0x5f4]; F32 back; };
 struct State { GP(Actor) o; char p4[0xec]; GP(Tune) tune; char pf4[0x5c]; S32 f150; };
 // Pushes the actor back along its facing direction and clears the state's flag.
-extern "C" void fn_80129A40(State* p)
+extern "C" void WallSplatRepel(State* p)
 {
     Vec3f d;
     d = p->o->rot.Fwd();

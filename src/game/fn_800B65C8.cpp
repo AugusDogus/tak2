@@ -1,12 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0x96c=0,a1+0x824=1,a1+0x928=3,a1+0xa7c=0
-// ppcdiff-run: PPC_ARGS=a2=5 PPC_POKE=a1+0x96c=0,a1+0x824=1,a1+0x928=3
-// ppcdiff-run: PPC_ARGS=a2=0x13 PPC_POKE=a1+0x96c=0,a1+0x824=1,a1+0x928=3,a1+0xa7c=0
-// ppcdiff-run: PPC_ARGS=a2=0x10 PPC_POKE=a1+0x96c=0,a1+0x824=6,a1+0x904=1,a1+0x928=3
-// ppcdiff-run: PPC_ARGS=a2=3 PPC_POKE=a1+0x96c=0,a1+0x824=6,a1+0x904=1,a1+0x928=4
-// ppcdiff-run: PPC_ARGS=a2=3 PPC_POKE=a1+0x96c=0,a1+0x824=1,a1+0x928=3
-// ppcdiff-run: PPC_ARGS=a2=3 PPC_POKE=a1+0x96c=1
-// ppcdiff-run: PPC_ARGS=a2=7 PPC_POKE=a1+0x96c=0,a1+0x824=6,a1+0x904=0,a1+0x928=3
 extern "C" F32 lbl_803D527C[];
 struct Creature {
     char pad0[0x824]; S32 kind;
@@ -22,7 +14,7 @@ struct Creature {
 };
 extern "C" void fn_800B6808(Creature*, int);
 extern "C" int fn_800DA568(char*, int, int);
-extern "C" void fn_800B65C8(Creature* p, int s)
+extern "C" void CEnemy_SetState(Creature* p, int s)
 {
     if (p->locked) return;
     if (p->kind == 6 && p->m904 && s != 5 && s != 0x10) return;

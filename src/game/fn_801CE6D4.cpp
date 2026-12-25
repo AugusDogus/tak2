@@ -1,9 +1,9 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-int fn_801CED04(void* rd, int);
+int TableReader__Open(void* rd, int);
 int fn_801CEDE4(void* rd, char* buf, int n);
-void fn_801CED5C(void* rd);
+void TableReader__Close(void* rd);
 int fn_801CEBB8(void* o, char* line, S32* key, S32* val);
 }
 // Listener: link at +4, vptr at +8 (slot 2 = Parse(line, section)).
@@ -24,7 +24,7 @@ extern "C" int fn_801CE6D4(Cfg* o, int pa4)
     char buf[0x100];
     int key;
     int val;
-    fn_801CED04(&o->rd, pa4);
+    TableReader__Open(&o->rd, pa4);
     bool ok = o->rd != 0;
     if (!ok) return 0;
     int cur = -1;
@@ -36,6 +36,6 @@ extern "C" int fn_801CE6D4(Cfg* o, int pa4)
                 if (n->Parse(buf, cur)) break;
         }
     }
-    fn_801CED5C(&o->rd);
+    TableReader__Close(&o->rd);
     return 1;
 }

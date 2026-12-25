@@ -2,25 +2,25 @@
 extern "C" {
 extern char lbl_8036EF50[];     // vtable
 extern char* lbl_80404F60;      // list of these objects
-int fn_802D208C(void*);        // sprite ctor
-int fn_802D6D08(void*);        // text ctor
+int CMenuItem_ctor(void*);        // sprite ctor
+int CTextItem_ctor(void*);        // text ctor
 }
 // Constructor: sprite base, a text, six sprites and four texts, then append to the global list.
 extern "C" char* fn_8005F8B4(char* p)
 {
-    fn_802D208C(p);
+    CMenuItem_ctor(p);
     F(char*, p, 0x198) = lbl_8036EF50;
-    fn_802D6D08(p + 0x19c);
-    fn_802D208C(p + 0x388);
-    fn_802D208C(p + 0x524);
-    fn_802D208C(p + 0x6c0);
-    fn_802D208C(p + 0x85c);
-    fn_802D208C(p + 0x9f8);
-    fn_802D208C(p + 0xb94);
-    fn_802D6D08(p + 0xd30);
-    fn_802D6D08(p + 0xf1c);
-    fn_802D6D08(p + 0x1108);
-    fn_802D6D08(p + 0x12f4);
+    CTextItem_ctor(p + 0x19c);
+    CMenuItem_ctor(p + 0x388);
+    CMenuItem_ctor(p + 0x524);
+    CMenuItem_ctor(p + 0x6c0);
+    CMenuItem_ctor(p + 0x85c);
+    CMenuItem_ctor(p + 0x9f8);
+    CMenuItem_ctor(p + 0xb94);
+    CTextItem_ctor(p + 0xd30);
+    CTextItem_ctor(p + 0xf1c);
+    CTextItem_ctor(p + 0x1108);
+    CTextItem_ctor(p + 0x12f4);
     char* q = lbl_80404F60;
     F(char*, p, 0x14e0) = 0;
     if (!q) {

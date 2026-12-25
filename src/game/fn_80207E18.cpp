@@ -1,3 +1,4 @@
+#include "math/plain_calls.h"
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
@@ -59,6 +60,6 @@ extern "C" void fn_80207E18(O* o)
 {
     float d = LenSq(o->hi);
     float r = o->radius * Max3(o->scale);
-    o->inst->radius = fn_8018CF54(Max(d, r * r));
+    o->inst->radius = sqrtf(Max(d, r * r));
     o->inst->Bounds();
 }

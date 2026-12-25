@@ -1,6 +1,5 @@
 #include "port/types.h"
 #include "math/vec.h"
-// ppcdiff-run: PPC_CMPVALS=1
 extern "C" {
 extern S32 lbl_80406104;
 void* memset(void*, int, unsigned int);

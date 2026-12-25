@@ -13,7 +13,7 @@ struct Lods { char pad0[0x1c]; U8 mask[1]; };
 struct Obj;
 typedef void (Obj::*Fold)(Vec3f*, int);
 struct Obj {
-    void Keep(Vec3f*, int) asm("fn_802B1670");
+    void Keep(Vec3f*, int) asm("SecondaryModel__GetVertexPosition");
     GP(void) vt; GP(Model) model; GP(void) owner; GP(Inst) inst; GP(Ref) refs; GP(Mesh) buffers;
     char pad18[0x2c]; GP(Lods) lods; GP(void) view; U8 flags;
 };

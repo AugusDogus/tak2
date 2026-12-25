@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Item {
     char data[0x198];
@@ -119,15 +118,15 @@ struct Item {
     virtual void Last();            // vtable +0x390
 };
 extern "C" {
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(char) gGame;              // HUD
 int fn_802D2358(void*);                 // number of children
 Item* fn_8003DC0C(char*, int);          // menu item n
 void fn_802D2690(void*);
-void fn_802D3EEC(void*, int);
-void fn_802C7000(void*);                // clear keys
+void Sphere__EnsureAnimSet(void*, int);
+void UiAnimator__ClearKeys(void*);                // clear keys
 void fn_802C71CC(void*, int);
 void fn_802C6DA8(void*, float, float);  // add key
-void fn_802C722C(void*, int);
+void UiAnimator__Restart(void*, int);
 void fn_802D3DC0(void*);
 }
 
@@ -139,21 +138,21 @@ extern "C" void fn_8003E6D4(char* s) {
     Item* it = fn_8003DC0C(m, 0);
     for (int i = 0; i < n; i++) {
         fn_802D2690((char*)it + 0x85c);
-        if (!F(void*, it, 0x824)) fn_802D3EEC((char*)it + 0x6c0, 0);
-        if (!F(int, lbl_80404EDC, 0xac)) {
+        if (!F(void*, it, 0x824)) Sphere__EnsureAnimSet((char*)it + 0x6c0, 0);
+        if (!F(int, gGame, 0xac)) {
             char* a = F(char*, it, 0x824) + 0x304;
-            fn_802C7000(a);
+            UiAnimator__ClearKeys(a);
             fn_802C71CC(F(char*, it, 0x824) + 0x304, 1);
             float t = (float)i * 0.2f;
             fn_802C6DA8(F(char*, it, 0x824) + 0x304, t, 0.0f);
             fn_802C6DA8(F(char*, it, 0x824) + 0x304, t + 1.0f, 1.0f);
-            fn_802C722C(F(char*, it, 0x824) + 0x304, 0);
+            UiAnimator__Restart(F(char*, it, 0x824) + 0x304, 0);
         } else {
-            fn_802D3EEC((char*)it + 0x524, 0);
-            fn_802C7000(F(char*, it, 0x688) + 0x304);
+            Sphere__EnsureAnimSet((char*)it + 0x524, 0);
+            UiAnimator__ClearKeys(F(char*, it, 0x688) + 0x304);
             fn_802C6DA8(F(char*, it, 0x688) + 0x304, 0.0f, 0.0f);
             fn_802C6DA8(F(char*, it, 0x688) + 0x304, (float)i * 0.2f + 1.0f, 1.0f);
-            fn_802C722C(F(char*, it, 0x688) + 0x304, 0);
+            UiAnimator__Restart(F(char*, it, 0x688) + 0x304, 0);
         }
         it = it->Next();
     }

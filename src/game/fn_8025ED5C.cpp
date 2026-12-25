@@ -1,9 +1,9 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-void fn_801BBA44(void*);
+void Heap_DeleteArray(void*);
 }
-extern "C" void fn_8025ED5C(void *arg0) {
+extern "C" void SoundBank__Release(void *arg0) {
     int i;
     int off;
     int zero;
@@ -31,7 +31,7 @@ extern "C" void fn_8025ED5C(void *arg0) {
         }
         tail = PORT_F(GP(void), arg0, 8);
         if (tail != 0) {
-            fn_801BBA44(tail);
+            Heap_DeleteArray(tail);
         }
         PORT_F(GP(void), arg0, 8) = 0;
     }

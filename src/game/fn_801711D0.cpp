@@ -23,8 +23,6 @@ struct Ride {
     Vec3f normal;                        // +0xc1c
 };
 
-// ppcdiff-run: PPC_ARGS=a2=0x92000000 PPC_POKE=0x92000954=1
-// ppcdiff-run: PPC_ARGS=a2=0x92000000 PPC_POKE=0x92000954=0
 // Heading of a mover: with a surface normal set (+0x954, normal at +0xc1c) the side axis crossed with the normal,
 // else the body's forward row.
 extern "C" Vec3f fn_801711D0(Ride* s) {

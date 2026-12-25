@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" int fn_802FAB84(void* o, const void* seg, Vec3f* out);

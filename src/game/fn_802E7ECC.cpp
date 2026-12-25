@@ -1,6 +1,6 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
-extern "C" void *fn_802E7ECC(void *arg0) {
+extern "C" void *Render__Construct(void *arg0) {
     void *a = arg0;
     S32 *p;
     PORT_F(S32, a, 4) = 0;

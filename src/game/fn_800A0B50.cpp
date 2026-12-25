@@ -4,7 +4,7 @@
 #include "game/vtab.h"
 extern "C" {
 extern F32 lbl_804055D0;
-extern GP(char) lbl_80405780;         // name table
+extern GP(char) gSurfaces;         // name table
 int fn_80257444(char*, char*, int, int);
 }
 struct WorldObj { char pad[0x30]; VS8(a) VS8(b) VS1(c) virtual void s17(); };
@@ -101,7 +101,7 @@ extern "C" void fn_800A0B50(Obj* p)
     p->SetXform(mid, id);
     lbl_804055D0 = 14.0f;
     char name[0x40] = "throne";
-    p->material = fn_80257444(lbl_80405780, name, -1, 0x40);
+    p->material = fn_80257444(gSurfaces, name, -1, 0x40);
     p->SetMass(10.0f);
     p->SetInertia(10000.0f);
     p->f360 = 0;

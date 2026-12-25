@@ -1,2 +1,2 @@
-extern "C" { void fn_80265080(void*); int fn_8026553C(void*); }
-extern "C" void fn_80264DBC(char* p) { fn_80265080(p); fn_8026553C(p + 0x70); }
+extern "C" { void AmbientMixer__StopVoices(void*); int AmbientTrack__Reset(void*); }
+extern "C" void fn_80264DBC(char* p) { AmbientMixer__StopVoices(p); AmbientTrack__Reset(p + 0x70); }

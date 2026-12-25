@@ -108,11 +108,11 @@ struct Wd {
 };
 extern "C" {
 extern const F32 lbl_8034D298[];
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 }
 
 // Fade out the dialog (+0x3b7b0) and go back.
 extern "C" void fn_80044E80(Wd* w) {
-    fn_802CDD90((char*)w + 0x3b7b0, lbl_8034D298[0], 0);
+    BaseMenu_Transition((char*)w + 0x3b7b0, lbl_8034D298[0], 0);
     w->Next();
 }

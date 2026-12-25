@@ -1,13 +1,11 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
 void* memcpy(void*, const void*, U32);
 void* memmove(void*, const void*, U32);
 void* memset(void*, int, U32);
-void* fn_801BB95C(unsigned int);
-void fn_801BB9E0(void*);
+void* Heap_NewArray(unsigned int);
+void Heap_Delete(void*);
 }
 template <class T> struct Array {
     GP(T) data;
@@ -17,11 +15,11 @@ template <class T> struct Array {
         if (count == cap) {
             unsigned oldSize = count * sizeof(T);
             unsigned newSize = (count + grow) * sizeof(T);
-            T* p = (T*)fn_801BB95C(newSize);
+            T* p = (T*)Heap_NewArray(newSize);
             if (p == 0) return;
             if (data) {
                 memcpy(p, data, oldSize);
-                if (data) fn_801BB9E0(data);
+                if (data) Heap_Delete(data);
             }
             data = p;
             cap = cap + grow;
@@ -42,7 +40,7 @@ struct Model {
     Model& operator=(const Model& o) { Set(o.a, o.b); return *this; }
 };
 extern "C" Model* fn_801CB364(int, int, int, int);
-extern "C" int fn_802EC188(Array<Model>* models, int a, int b)
+extern "C" int GroundDecalMgr__LoadDecalModel(Array<Model>* models, int a, int b)
 {
     Model* p = fn_801CB364(a, b, 0, 0);
     if (p == 0) return 0;

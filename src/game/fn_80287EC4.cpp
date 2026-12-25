@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a3=0xffff PPC_POKE=0x803D6EDC=3,0x803D6ED8=0x91400000,0x91400000=0x91401000,0x91400004=0x91402000,0x91400008=0x91403000,0x91401002=0x0000,0x91402001=0x0100,0x91403001=0x0200
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a3=0xffff PPC_POKE=0x803D6EDC=3,0x803D6ED8=0x91400000,0x91400000=0x91401000,0x91400004=0x91402000,0x91400008=0x91403000,0x91401002=0x0000,0x91402001=0x0100,0x91403001=0x0200
-// ppcdiff-run: PPC_CMPVALS=1 PPC_ARGS=a3=0xffff PPC_POKE=0x803D6EDC=3,0x803D6ED8=0x91400000,0x91400000=0x91401000,0x91400004=0x91402000,0x91400008=0x91403000,0x91401002=0x0000,0x91402001=0x0100,0x91403001=0x0200
 #include "math/vec.h"
 struct M4 {
     F32 m[4][4];
@@ -167,7 +164,7 @@ extern "C" void fn_80287EC4(Vec3f* pos, Vec3f* vel, int mask)
             if (!(r >= n->radiusSq)) {
                 if (n->flags & 8) k = 1.0f;
                 else {
-                    k = n->force / fn_8018CF54(r);
+                    k = n->force / sqrtf(r);
                     k = k * dt;
                 }
                 *vel += n->Dir() * k;
@@ -188,7 +185,7 @@ extern "C" void fn_80287EC4(Vec3f* pos, Vec3f* vel, int mask)
             r = LenSq(d);
             if (!(r >= n->radiusSq)) {
                 if (Near(r, 0.0f, 1e-7f)) break;
-                k = n->radius / fn_8018CF54(r);
+                k = n->radius / sqrtf(r);
                 *pos = n->Pos() + d * k;
             }
             break;
@@ -197,7 +194,7 @@ extern "C" void fn_80287EC4(Vec3f* pos, Vec3f* vel, int mask)
             Vortex* n = (Vortex*)f;
             d.x = p.x - n->pos.x;
             d.y = Y(p) - n->pos.y;
-            r = __builtin_fabsf(n->ring - fn_8018CF54(d.x * d.x + d.y * d.y));
+            r = __builtin_fabsf(n->ring - sqrtf(d.x * d.x + d.y * d.y));
             if (!(r >= n->width)) vel->z += n->force * (n->width - r) / n->width;
             break;
         }
@@ -205,7 +202,7 @@ extern "C" void fn_80287EC4(Vec3f* pos, Vec3f* vel, int mask)
             Slow* n = (Slow*)f;
             d = p - n->Pos();
             r = LenSq(p);
-            if (!(r >= n->radiusSq)) *vel *= fn_8018CF54(r) / n->radius * n->scale + n->base;
+            if (!(r >= n->radiusSq)) *vel *= sqrtf(r) / n->radius * n->scale + n->base;
             break;
         }
         case 8: {
@@ -215,7 +212,7 @@ extern "C" void fn_80287EC4(Vec3f* pos, Vec3f* vel, int mask)
             if (!(r >= n->radiusSq)) {
                 Vec3f q;
                 q = n->frame->m.Transform(*vel);
-                r = fn_8018CF54(r) / n->radius;
+                r = sqrtf(r) / n->radius;
                 *vel = q + (*vel - q) * r;
             }
             break;

@@ -1,11 +1,11 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern char* lbl_80404F64;              // game globals
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-char* fn_801D5FBC(void*, void*, int);   // script object argument
+extern char* gWorld;              // game globals
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+char* ts_PopActor(void*, void*, int);   // script object argument
 }
 
 struct Comp {
@@ -18,14 +18,9 @@ struct Comp {
 
 // Script (object, v): 1 if v is one of the object's +0x5bf8 component states or has a positive
 // weight.
-extern "C" void fn_80019884(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
-    int v = fn_802AB650(a, b);
-    if (F(Comp*, o, 0x5bf8)->Active(v)) fn_802AB564(a, b, 1);
-    else fn_802AB564(a, b, 0);
+extern "C" void Avatar__CheckForInventoryItem(char* a, void* b) {
+    char* o = ts_PopActor(a, b, 0);
+    int v = ts_PopInt(a, b);
+    if (F(Comp*, o, 0x5bf8)->Active(v)) ts_PushInt(a, b, 1);
+    else ts_PushInt(a, b, 0);
 }
-// ppcdiff-run: PPC_RET=fn_802AB650=3,fn_801D5FBC=0x92600000 PPC_POKE=0x92605bf8=0x92700000,0x927001b0=3,0x927001b8=0,0x9270003c=0
-// ppcdiff-run: PPC_RET=fn_802AB650=3,fn_801D5FBC=0x92600000 PPC_POKE=0x92605bf8=0x92700000,0x927001b0=0,0x927001b8=3,0x9270003c=0
-// ppcdiff-run: PPC_RET=fn_802AB650=3,fn_801D5FBC=0x92600000 PPC_POKE=0x92605bf8=0x92700000,0x927001b0=0,0x927001b8=0,0x9270003c=0x3f800000
-// ppcdiff-run: PPC_RET=fn_802AB650=3,fn_801D5FBC=0x92600000 PPC_POKE=0x92605bf8=0x92700000,0x927001b0=0,0x927001b8=0,0x9270003c=0
-// ppcdiff-run: PPC_RET=fn_802AB650=3,fn_801D5FBC=0x92600000 PPC_POKE=0x92605bf8=0x92700000,0x927001b0=0,0x927001b8=0,0x9270003c=0xbf800000

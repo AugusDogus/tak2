@@ -2,9 +2,9 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_803D617C[];
-extern char lbl_803D5340[];
+extern char gEvents[];
 void fn_80278990(char*, char*);
-void fn_801CA81C(char*, int, int, char*, int);
+void CEventDispatcher_SendTo(char*, int, int, char*, int);
 }
 // Free the sound emitter and, unless silent, post message 0x3013c with the owner.
 extern "C" void fn_8007C150(char* o, void* a, void* b, int silent)
@@ -14,5 +14,5 @@ extern "C" void fn_8007C150(char* o, void* a, void* b, int silent)
         if (F(char*, o, 0x420)) delete F(char*, o, 0x420);
         F(char*, o, 0x420) = 0;
     }
-    if (silent == 0) fn_801CA81C(lbl_803D5340, 0x3013c, 0, o, F(int, o, 0x374));
+    if (silent == 0) CEventDispatcher_SendTo(gEvents, 0x3013c, 0, o, F(int, o, 0x374));
 }

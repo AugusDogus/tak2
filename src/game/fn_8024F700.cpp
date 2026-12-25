@@ -4,7 +4,7 @@ extern "C" {
 extern const U32 lbl_80407058;
 extern const U32 lbl_80407054;
 void fn_801BDB9C(Vec*, int, float);
-void fn_801BE7D0(Vec*, Vec*, int, float);
+void DebugDraw__Cylinder(Vec*, Vec*, int, float);
 void fn_801BDA74(Vec*, Vec*, int);
 void fn_801BDB48(Vec*, int, float);
 }
@@ -48,9 +48,9 @@ extern "C" void fn_8024F700(Chain* o, int color, int lines)
                 drawn = 1;
             }
         } else if (!o->Fixed(i)) {
-            fn_801BE7D0(&o->bones[i - 1].pos, &o->bones[i].pos, c, o->scale * o->size * o->nodes[i].radius);
+            DebugDraw__Cylinder(&o->bones[i - 1].pos, &o->bones[i].pos, c, o->scale * o->size * o->nodes[i].radius);
             float outer = o->size * 1.414f;
-            fn_801BE7D0(&o->bones[i - 1].pos, &o->bones[i].pos, c + 8, o->scale * outer * o->nodes[i].radius);
+            DebugDraw__Cylinder(&o->bones[i - 1].pos, &o->bones[i].pos, c + 8, o->scale * outer * o->nodes[i].radius);
             drawn = 1;
         }
         if (lines) {

@@ -122,19 +122,19 @@ struct Wd {
     virtual void Close();   // vtable +0x3b0
 };
 extern "C" {
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(char) gWorld;              // game globals
 void fn_80070D2C(void*, int);
 }
 
 // Close the pause/menu screen for the current level type (1, 5: game menu; 7: level menu).
 extern "C" void fn_80044D14(void) {
-    switch (F(int, F(char*, lbl_80404F64, 0x3a0), 0x20)) {
+    switch (F(int, F(char*, gWorld, 0x3a0), 0x20)) {
     case 7:
-        F(Wd*, lbl_80404F64, 0x388c)->Close();
+        F(Wd*, gWorld, 0x388c)->Close();
         break;
     case 1:
     case 5:
-        fn_80070D2C(lbl_80404F64, 1);
+        fn_80070D2C(gWorld, 1);
         break;
     }
 }

@@ -3,7 +3,7 @@
 extern "C" {
 struct EzNode { GP(EzNode) parent; char pad[4]; GP(EzNode) next; GP(EzNode) prev; GP(char) vt; };
 }
-extern "C" void fn_802CC57C(EzNode* self, EzNode* other)
+extern "C" void EzNode__InsertAfter(EzNode* self, EzNode* other)
 {
     if (other == 0) return;
     if (other == self) return;

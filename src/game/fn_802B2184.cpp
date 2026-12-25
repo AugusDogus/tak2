@@ -11,7 +11,7 @@ void fn_802C0B2C(int, int); void fn_802C0B54(int, int); void fn_802C0B7C(int, in
 void fn_802C0BA4(int, int);
 }
 // Apply value v to slot j of channel i unless the slot is locked or already clean with that value.
-extern "C" void fn_802B2184(int i, int j, int v)
+extern "C" void TextureStageState__Change(int i, int j, int v)
 {
     Slot* s = &lbl_803DABB8[i][j];
     if (s->locked) return;

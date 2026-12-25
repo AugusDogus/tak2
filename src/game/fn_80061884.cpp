@@ -134,23 +134,23 @@ struct Wd {
 };
 struct Spr;
 extern "C" {
-extern GP(char) lbl_80404F64;
+extern GP(char) gWorld;
 void fn_80061688(char*);
 void fn_8006172C(char*);
 void fn_80061500(char*);
 void fn_80061614(char*);
-float fn_802D2388(void);                 // screen width
-float fn_802D23D4(void);                 // screen height
-void fn_802C7000(char*);                 // clear keys
+float GetScreenWidthF(void);                 // screen width
+float GetScreenHeightF(void);                 // screen height
+void UiAnimator__ClearKeys(char*);                 // clear keys
 void fn_802C6DA8(char*, float, float);
 void fn_802D19DC(char*, int);
 void fn_800612EC(char* self, Spr* icon, int id, float size, float x, float y, Spr* label,
                  float a, float b, float w, float c);
 // non-virtual sprite/text calls (the original calls these directly)
 void fn_802D24E4(char*, int tex, int id, int, int, int);   // init
-void fn_802D309C(char*, float, float);   // anchor
+void CMenuItem_SetSize(char*, float, float);   // anchor
 void fn_802D3024(char*, float, float);   // position
-void fn_802D3004(char*, float, float);   // position (pixels)
+void CMenuItem_SetPos(char*, float, float);   // position (pixels)
 void fn_802D3010(char*, F32*, F32*);   // get position; out a2=1 a3=1
 void fn_802D3198(char*, float);          // width
 void fn_802D31A0(char*, float);          // height
@@ -160,21 +160,21 @@ void fn_802D30D4(char*);
 void fn_802D31EC(char*, float);          // rotation
 void fn_802D3284(char*, float);
 void fn_802D31F4(char*, int);            // flags
-void fn_802D32EC(char*, float, float, float, float);
+void CMenuItem_SetColor(char*, float, float, float, float);
 void fn_802D348C(char*, float);
 void fn_802D3E30(char*);
 void fn_802D3EAC(char*);
 float fn_802D405C(char*);
-void fn_802D7018(char*, const char*);    // text
+void CTextItem_SetText(char*, const char*);    // text
 void fn_802D89C8(char*, float, float, float, float, float);
 void fn_802D8B10(char*, float);
 void fn_802D8B20(char*, float);
 }
 #define W(off) ((Wd*)(s + (off)))
-static inline char* Game() { return lbl_80404F64; }
+static inline char* Game() { return gWorld; }
 static inline char* Res() { return F(GP(char), Game(), 0x388c); }
 static inline int Tex(int off) { return F(S32, Res(), off); }
-static inline void SetText(char* w, const char* t) { fn_802D7018(w, t); }
+static inline void SetText(char* w, const char* t) { CTextItem_SetText(w, t); }
 static inline void SetWrap(Wd* w, float v) { w->SetV3f8(v); }
 
 // Menu screen setup: reset state (level index from the game, or -1 past 23), build the
@@ -185,7 +185,7 @@ extern "C" void fn_80061884(char* s)
     F(S32, s, 0x3e7c) = 0;
     F(F32, s, 0x3e84) = 0.0f;
     F(S32, s, 0x3e80) = 0;
-    F(S32, s, 0x1a0) = F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4);
+    F(S32, s, 0x1a0) = F(S32, F(GP(char), gWorld, 0x3a0), 4);
     if (F(S32, s, 0x1a0) > 0x17) F(S32, s, 0x1a0) = -1;
     F(S32, s, 0x1a4) = 0;
     F(S32, s, 0x1ac) = 30;
@@ -197,7 +197,7 @@ extern "C" void fn_80061884(char* s)
     int i;
     for (i = 0; i < 3; i++) F(S32, s, 0x1b8 + i * 4) = 0;
     F(S32, s, 0x1c4) = 0;
-    float sw = fn_802D2388(), sh = fn_802D23D4();
+    float sw = GetScreenWidthF(), sh = GetScreenHeightF();
     W(0)->Init(Tex(0x19c), 0x12345678, 0, 1, 1);
     W(0)->SetPos(0.0f, 0.0f);
     W(0)->SetSize(sw, sh);
@@ -205,10 +205,10 @@ extern "C" void fn_80061884(char* s)
     W(0)->SetV120(0.0f, 0.0f, 0.0f, 0.4f);
     W(0)->SetFlags(0x7000);
     W(0)->SetV1c0(0);
-    fn_802C7000(F(GP(char), s, 0x164) + 0x304);
-    fn_802C7000(F(GP(char), s, 0x164) + 0x334);
-    fn_802C7000(F(GP(char), s, 0x164) + 0x364);
-    fn_802C7000(F(GP(char), s, 0x164) + 0x394);
+    UiAnimator__ClearKeys(F(GP(char), s, 0x164) + 0x304);
+    UiAnimator__ClearKeys(F(GP(char), s, 0x164) + 0x334);
+    UiAnimator__ClearKeys(F(GP(char), s, 0x164) + 0x364);
+    UiAnimator__ClearKeys(F(GP(char), s, 0x164) + 0x394);
     fn_802C6DA8(F(GP(char), s, 0x164) + 0x304, 0.0f, 0.2f);
     fn_802C6DA8(F(GP(char), s, 0x164) + 0x334, 0.0f, 0.2f);
     fn_802C6DA8(F(GP(char), s, 0x164) + 0x364, 0.0f, 0.2f);
@@ -232,15 +232,15 @@ extern "C" void fn_80061884(char* s)
     W(0x2e14)->SetV160(1.0f, 1.0f, 0.0f, 0.0f);
     for (i = 0; i < 4; i++) {
         Wd* c = W(0x2940 + i * 0x19c);
-        c->SetSize(fn_802D2388() * 0.5f, fn_802D23D4() * 0.5f);
+        c->SetSize(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.5f);
         c->SetFlags(0x7001);
     }
     // title
     fn_802D24E4(s + 0x2fb0, Tex(0x1a8), 10, 0, 1, 1);
-    fn_802D309C(s + 0x2fb0, 0.5f, 0.0f);
+    CMenuItem_SetSize(s + 0x2fb0, 0.5f, 0.0f);
     fn_802D3024(s + 0x2fb0, 0.5f, 0.325f);
-    fn_802D3198(s + 0x2fb0, fn_802D2388() * 0.6f);
-    fn_802D31A0(s + 0x2fb0, fn_802D23D4() * 0.5f);
+    fn_802D3198(s + 0x2fb0, GetScreenWidthF() * 0.6f);
+    fn_802D31A0(s + 0x2fb0, GetScreenHeightF() * 0.5f);
     fn_802D31F4(s + 0x2fb0, 0x7001);
     // two rows of three entries
     float dx = 0.45454545f, y1 = 0.22f, size = 1.2f, fw = 50.0f, fh = -4.0f, off = 0.0f;
@@ -254,43 +254,43 @@ extern "C" void fn_80061884(char* s)
     // captions
     fn_802D3024(s + 0x16f8, 0.5f, y2 - 0.14f);
     fn_802D89C8(s + 0x16f8, 32.0f, -1.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(s + 0x16f8, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x16f8, 0.5f, 0.5f);
     fn_802D3EAC(s + 0x16f8);
     fn_802D31F4(s + 0x16f8, 0x7006);
     fn_802D8B20(s + 0x16f8, 0.5f);
-    SetWrap(W(0x16f8), fn_802D2388() * 0.54f);
+    SetWrap(W(0x16f8), GetScreenWidthF() * 0.54f);
     SetText(s + 0x16f8, "Snowboard Air Time - One and Two Player");
     float y3 = 0.7f;
     fn_802D3024(s + 0x18e4, 0.5f, y3);
     fn_802D89C8(s + 0x18e4, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(s + 0x18e4, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x18e4, 0.5f, 0.5f);
     fn_802D3EAC(s + 0x18e4);
     fn_802D31F4(s + 0x18e4, 0x7008);
     fn_802D8B20(s + 0x18e4, 0.5f);
-    SetWrap(W(0x18e4), fn_802D2388() * 0.54f);
+    SetWrap(W(0x18e4), GetScreenWidthF() * 0.54f);
     // left/right arrows with their labels
     float y4 = 0.84f;
     fn_802D24E4(s + 0x314c, Tex(0x1a8), 5, 0, 1, 1);
     fn_802D30D4(s + 0x314c);
-    fn_802D309C(s + 0x314c, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x314c, 0.5f, 0.5f);
     fn_802D3024(s + 0x314c, 0.25f, y4);
     fn_802D31EC(s + 0x314c, -90.0f);
     fn_802D31F4(s + 0x314c, 0x7009);
     fn_802D24E4(s + 0x32e8, Tex(0x1a8), 5, 0, 1, 1);
     fn_802D30D4(s + 0x32e8);
-    fn_802D309C(s + 0x32e8, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x32e8, 0.5f, 0.5f);
     fn_802D3024(s + 0x32e8, 0.75f, y4);
     fn_802D31EC(s + 0x32e8, 90.0f);
     fn_802D31F4(s + 0x32e8, 0x7009);
     fn_802D3024(s + 0x1ad0, 0.29f, y4);
     fn_802D89C8(s + 0x1ad0, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(s + 0x1ad0, 0.0f, 0.5f);
+    CMenuItem_SetSize(s + 0x1ad0, 0.0f, 0.5f);
     fn_802D3EAC(s + 0x1ad0);
     fn_802D31F4(s + 0x1ad0, 0x700a);
     SetText(s + 0x1ad0, "Previous Card");
     fn_802D3024(s + 0x1cbc, 0.71f, y4);
     fn_802D89C8(s + 0x1cbc, 25.0f, -2.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(s + 0x1cbc, 1.0f, 0.5f);
+    CMenuItem_SetSize(s + 0x1cbc, 1.0f, 0.5f);
     fn_802D3EAC(s + 0x1cbc);
     fn_802D31F4(s + 0x1cbc, 0x700a);
     SetText(s + 0x1cbc, "Next Card");
@@ -298,34 +298,34 @@ extern "C" void fn_80061884(char* s)
     float one = 1.0f, edge = 0.1f, gap = 0.04f, y5 = 0.9f, mid = 0.43f;
     fn_802D24E4(s + 0x1ea8, Tex(0x19c), 23, 0, 1, 1);
     fn_802D30D4(s + 0x1ea8);
-    fn_802D309C(s + 0x1ea8, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x1ea8, 0.5f, 0.5f);
     fn_802D3024(s + 0x1ea8, edge, y5);
     fn_802D31F4(s + 0x1ea8, 0x700b);
     fn_802D3024(s + 0x2044, edge + gap, y5);
     fn_802D89C8(s + 0x2044, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(s + 0x2044, 0.0f, 0.5f);
+    CMenuItem_SetSize(s + 0x2044, 0.0f, 0.5f);
     fn_802D3EAC(s + 0x2044);
     fn_802D31F4(s + 0x2044, 0x700b);
     SetText(s + 0x2044, "Mix");
     fn_802D24E4(s + 0x2230, Tex(0x19c), 22, 0, 1, 1);
     fn_802D30D4(s + 0x2230);
-    fn_802D309C(s + 0x2230, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x2230, 0.5f, 0.5f);
     fn_802D3024(s + 0x2230, one - edge, y5);
     fn_802D31F4(s + 0x2230, 0x700b);
     fn_802D3024(s + 0x23cc, one - edge - gap, y5);
     fn_802D89C8(s + 0x23cc, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(s + 0x23cc, one, 0.5f);
+    CMenuItem_SetSize(s + 0x23cc, one, 0.5f);
     fn_802D3EAC(s + 0x23cc);
     fn_802D31F4(s + 0x23cc, 0x700b);
     SetText(s + 0x23cc, "Back");
     fn_802D24E4(s + 0x25b8, Tex(0x19c), 25, 0, 1, 1);
     fn_802D30D4(s + 0x25b8);
-    fn_802D309C(s + 0x25b8, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x25b8, 0.5f, 0.5f);
     fn_802D3024(s + 0x25b8, mid, y5);
     fn_802D31F4(s + 0x25b8, 0x700b);
     fn_802D3024(s + 0x2754, mid + gap, y5);
     fn_802D89C8(s + 0x2754, 40.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(s + 0x2754, 0.0f, 0.5f);
+    CMenuItem_SetSize(s + 0x2754, 0.0f, 0.5f);
     fn_802D3EAC(s + 0x2754);
     fn_802D31F4(s + 0x2754, 0x700b);
     SetText(s + 0x2754, "Help");
@@ -333,61 +333,61 @@ extern "C" void fn_80061884(char* s)
     float x, y;
     fn_802D24E4(s + 0x3620, Tex(0x1a8), 5, 0, 1, 1);
     fn_802D30D4(s + 0x3620);
-    fn_802D309C(s + 0x3620, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x3620, 0.5f, 0.5f);
     fn_802D30C8(s + 0x3620, 0.7f, 0.7f);
     fn_802D31F4(s + 0x3620, 0x700b);
     fn_802D3010(s + 0xc60, &x, &y);   // out a2=1 a3=1
-    fn_802D3004(s + 0x3620, x, y - 70.0f);
+    CMenuItem_SetPos(s + 0x3620, x, y - 70.0f);
     fn_802D24E4(s + 0x37bc, Tex(0x1a8), 5, 0, 1, 1);
     fn_802D30D4(s + 0x37bc);
     fn_802D3284(s + 0x37bc, 180.0f);
-    fn_802D309C(s + 0x37bc, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x37bc, 0.5f, 0.5f);
     fn_802D30C8(s + 0x37bc, 0.7f, 0.7f);
     fn_802D31F4(s + 0x37bc, 0x700b);
     fn_802D3010(s + 0xc60, &x, &y);   // out a2=1 a3=1
-    fn_802D3004(s + 0x37bc, x, y + 70.0f);
+    CMenuItem_SetPos(s + 0x37bc, x, y + 70.0f);
     fn_802D31EC(s + 0x37bc, 180.0f);
     fn_802D24E4(s + 0x3958, Tex(0x1a8), 5, 0, 1, 1);
     fn_802D30D4(s + 0x3958);
     fn_802D3284(s + 0x3958, -90.0f);
-    fn_802D309C(s + 0x3958, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x3958, 0.5f, 0.5f);
     fn_802D30C8(s + 0x3958, 0.7f, 0.7f);
     fn_802D31F4(s + 0x3958, 0x700b);
     fn_802D3010(s + 0xc60, &x, &y);   // out a2=1 a3=1
-    fn_802D3004(s + 0x3958, x - 70.0f, y);
+    CMenuItem_SetPos(s + 0x3958, x - 70.0f, y);
     fn_802D31EC(s + 0x3958, 270.0f);
     fn_802D24E4(s + 0x3af4, Tex(0x1a8), 5, 0, 1, 1);
     fn_802D30D4(s + 0x3af4);
     fn_802D3284(s + 0x3af4, 90.0f);
-    fn_802D309C(s + 0x3af4, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x3af4, 0.5f, 0.5f);
     fn_802D30C8(s + 0x3af4, 0.7f, 0.7f);
     fn_802D31F4(s + 0x3af4, 0x700b);
     fn_802D3010(s + 0xc60, &x, &y);   // out a2=1 a3=1
-    fn_802D3004(s + 0x3af4, x + 70.0f, y);
+    CMenuItem_SetPos(s + 0x3af4, x + 70.0f, y);
     fn_802D31EC(s + 0x3af4, 90.0f);
     // tilted banner
     fn_802D3024(s + 0x3c90, 0.5f, 0.55f);
     fn_802D89C8(s + 0x3c90, 140.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-    fn_802D309C(s + 0x3c90, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x3c90, 0.5f, 0.5f);
     fn_802D31F4(s + 0x3c90, 0x7004);
     fn_802D348C(s + 0x3c90, 0.5f);
     SetText(s + 0x3c90, "Mixed");
     fn_802D31EC(s + 0x3c90, -30.0f);
     // dialog box and its text
     fn_802D24E4(s + 0x3e88, Tex(0x1a8), 0x12345678, 0, 1, 1);
-    float bw = fn_802D2388() * 0.5f;
-    fn_802D3130(s + 0x3e88, bw, fn_802D23D4() * 0.25f);
-    fn_802D309C(s + 0x3e88, 0.5f, 0.5f);
-    fn_802D32EC(s + 0x3e88, 0.0f, 0.0f, 0.0f, one);
+    float bw = GetScreenWidthF() * 0.5f;
+    fn_802D3130(s + 0x3e88, bw, GetScreenHeightF() * 0.25f);
+    CMenuItem_SetSize(s + 0x3e88, 0.5f, 0.5f);
+    CMenuItem_SetColor(s + 0x3e88, 0.0f, 0.0f, 0.0f, one);
     fn_802D3024(s + 0x3e88, 0.5f, 0.52f);
     fn_802D31F4(s + 0x3e88, 0x700d);
     fn_802D3E30(s + 0x3e88);
     fn_802D3024(s + 0x4024, 0.5f, 0.52f);
-    fn_802D309C(s + 0x4024, 0.5f, 0.5f);
+    CMenuItem_SetSize(s + 0x4024, 0.5f, 0.5f);
     fn_802D89C8(s + 0x4024, 25.0f, -2.0f, 0.0f, fn_802D405C(s + 0x3e88) * 0.9f, 25.0f);
     fn_802D3EAC(s + 0x4024);
     fn_802D31F4(s + 0x4024, 0x700e);
-    fn_802D8B10(s + 0x4024, fn_802D2388() * 0.46f);
+    fn_802D8B10(s + 0x4024, GetScreenWidthF() * 0.46f);
     fn_802D8B20(s + 0x4024, 0.5f);
     fn_802D3E30(s + 0x4024);
 }

@@ -1,7 +1,7 @@
 #include "port/types.h"
 struct N { GP(void) data; GP(N) prev; GP(N) next; char pad[0x28]; };
 struct LH { GP(N) head; GP(N) tail; S32 pad; S32 count; };
-extern "C" { extern LH lbl_803D40C4; extern LH lbl_803D40D4; extern LH lbl_803D40E4; extern S32 lbl_80405F20; int fn_801BAC74(void*); }
+extern "C" { extern LH lbl_803D40C4; extern LH lbl_803D40D4; extern LH lbl_803D40E4; extern S32 lbl_80405F20; int MemFree(void*); }
 static inline void Unlink(LH* l, N* n) {
     if (l->head == n) l->head = n->next;
     else n->prev->next = n->next;
@@ -26,11 +26,11 @@ static inline void PushFront(LH* l, N* n) {
     l->count++;
 }
 // Release the payloads of all nodes on the two active lists and return the nodes to the free list.
-extern "C" void fn_801BBCC8() {
+extern "C" void Task__KillAll() {
     if (lbl_803D40C4.head) {
         do {
             N* n = lbl_803D40C4.head;
-            fn_801BAC74(n->data);
+            MemFree(n->data);
             n->data = 0;
             Unlink(&lbl_803D40C4, n);
             PushFront(&lbl_803D40D4, n);
@@ -39,7 +39,7 @@ extern "C" void fn_801BBCC8() {
     if (lbl_803D40E4.head) {
         do {
             N* n = lbl_803D40E4.head;
-            fn_801BAC74(n->data);
+            MemFree(n->data);
             n->data = 0;
             Unlink(&lbl_803D40E4, n);
             PushFront(&lbl_803D40D4, n);

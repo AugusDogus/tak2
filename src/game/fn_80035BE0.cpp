@@ -3,7 +3,7 @@
 struct Quat { F32 x, y, z, w; };
 extern "C" {
 extern const F32 lbl_8034BAFC[];     // 0.0
-void* fn_8029AC10(int);
+void* SceneMgr__FindSceneByType(int);
 void fn_8029D2B0(void*, void*, void*);
 int fn_8003A498(char*);
 int fn_80038374(char*, int, int, int); // read next token of the given kind
@@ -12,7 +12,7 @@ int fn_80038530(char*);
 
 // Command type 13: register the stored range, optional value (unused) and flags, then finish.
 extern "C" int fn_80035BE0(char* p) {
-    fn_8029D2B0(fn_8029AC10(0), p + 0x11c, p + 0x12c);
+    fn_8029D2B0(SceneMgr__FindSceneByType(0), p + 0x11c, p + 0x12c);
     fn_8003A498(p);
     Quat q = F(Quat, p, 0xc8);
     q.w = lbl_8034BAFC[0];

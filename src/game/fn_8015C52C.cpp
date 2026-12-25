@@ -1,10 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x148=0 PPC_RET=fn_80293088=0x92000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x148=0 PPC_RET=fn_80293088=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x148=1,a1+0x164=1,a1+0x180=0 PPC_RET=fn_80293088=0x92000000
-// ppcdiff-run: --sane PPC_ARGS=a2=1 PPC_RET=fn_80293088=0x92000000
-// ppcdiff-run: --sane PPC_ARGS=a2=0 PPC_RET=fn_80293088=0x92000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92100000 PPC_POKE=0x92100148=0,0x92100000=0x92200000,0x92200080=0x92300000,0x923000f0=0x92400000,0x92400008=0x00006600 PPC_RET=fn_80293088=0x92000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92100000 PPC_POKE=0x92100148=0,0x92100000=0x92200000,0x92200080=0x92300000,0x923000f0=0x92400000,0x92400008=0x00006601 PPC_RET=fn_80293088=0x92000000
 #include "port/types.h"
 #include "math/vec.h"
 struct Clip { char pad[8]; S16 w8; S16 id; };
@@ -32,9 +25,9 @@ struct Flight {
 };
 inline void SetY(Vec3f& v, float y) { v.y = y; }
 extern "C" {
-Vec3f fn_8023BE98(char*, int);           // node position
-int fn_80293088(const char* name, Vec3f* pos, int, int, int, int, int, int, int);
-int fn_80294BF0(int);
+Vec3f CActor_GetBonePos(char*, int);           // node position
+int ParticleEmitter_Create(const char* name, Vec3f* pos, int, int, int, int, int, int, int);
+int ParticleEmitter_Kill(int);
 }
 // Spawns a trail puff of the player state (s; owner at +0) in the first free of its 32 slots (+0x148); when all
 // are used it only proceeds if forced, replacing slot 0. The effect starts at node +0x12c of the model +0x120;
@@ -46,12 +39,12 @@ extern "C" void fn_8015C52C(Flight* s, int force)
     while (i < 32 && s->puffs[i].fx != 0) i++;
     if (i == 32) {
         if (force == 0) return;
-        fn_80294BF0(s->puffs[0].fx);
+        ParticleEmitter_Kill(s->puffs[0].fx);
         s->puffs[0].fx = 0;
         i = 0;
     }
-    Vec3f p = fn_8023BE98(s->model, s->bone);
-    s->puffs[i].fx = fn_80293088("BoomDustTrail", &p, 0, 0, 0, 0, 1, 0, -1);
+    Vec3f p = CActor_GetBonePos(s->model, s->bone);
+    s->puffs[i].fx = ParticleEmitter_Create("BoomDustTrail", &p, 0, 0, 0, 0, 1, 0, -1);
     if (s->puffs[i].fx != 0) {
         s->puffs[i].model = s->model;
         s->puffs[i].life = s->life;

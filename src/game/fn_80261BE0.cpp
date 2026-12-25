@@ -16,7 +16,7 @@ void DCStoreRange(void*, int);
 void DCInvalidateRange(void*, int);
 void ARStartDMA(int, void*, int, int);
 int ARGetDMAStatus(void);
-void fn_8025E2F8(void*, void*);
+void SoundDriver__InitSampleFormat(void*, void*);
 int fn_80262BFC(void*, void*, void*, int, void*);
 }
 extern "C" Obj* fn_80261BE0(Owner* o, int unused, Src* s)
@@ -32,7 +32,7 @@ extern "C" Obj* fn_80261BE0(Owner* o, int unused, Src* s)
     Tmp tmp;
     tmp.a = 7;
     tmp.b = 0x5622;
-    fn_8025E2F8(&tmp, s);
+    SoundDriver__InitSampleFormat(&tmp, s);
     Obj* obj = (Obj*)new Big;
     fn_80262BFC(obj, o->p64, s, dst, &tmp);
     obj->vt = lbl_80382710;

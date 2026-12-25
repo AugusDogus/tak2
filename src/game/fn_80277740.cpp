@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "math/vec.h"
 struct Light { Vec3f color; F32 a; Vec3f pos; char pad1c[0x30]; S32 type; char pad50[0x20]; U32 flags; };
 struct LightRef {

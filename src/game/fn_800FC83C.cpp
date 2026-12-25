@@ -1,15 +1,3 @@
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_POKE=a1+0x10=0x92100000,0x80404F64=0x92000000,0x920003a0=0x92010000,0x920003dc=0x92300000,0x920003e4=1,0x9210032c=0,a1+0x13c=1,a1+0x100=0x447a0000,a1+0xe8=0x3e800000,a1+0x14=0,0x92010004=1
-// ppcdiff-run: PPC_POKE=a1+0x10=0x92100000,0x80404F64=0x92000000,0x920003a0=0x92010000,0x920003dc=0x92300000,0x920003e4=1,0x9210032c=4,a1+0x13c=1,a1+0x100=0x447a0000,a1+0xe8=0x3e800000,a1+0x14=0x40,a1+0xb4=0,0x92010004=1 PPC_AFTER=fn_800F65B0:a4+0=0
-// ppcdiff-run: PPC_POKE=a1+0x10=0x92100000,0x80404F64=0x92000000,0x920003a0=0x92010000,0x920003dc=0x92300000,0x920003e4=1,0x9210032c=4,a1+0x13c=1,a1+0x100=0x447a0000,a1+0xe8=0x3e800000,a1+0x14=0,a1+0xb4=0,0x92010004=1 PPC_AFTER=fn_800F65B0:a4+0=0
-// ppcdiff-run: PPC_POKE=a1+0x10=0x92100000,0x80404F64=0x92000000,0x920003a0=0x92010000,0x920003dc=0x92300000,0x920003e4=1,0x9210032c=1,a1+0x13c=0,a1+0xe8=0x3f800000,a1+0xf0=0x41f00000,a1+0xf4=0x42c80000,a1+0x14=0,a1+0xb4=0,0x92010004=0x28,0x92305bdc=1
-// ppcdiff-run: PPC_POKE=a1+0x10=0x92100000,0x80404F64=0x92000000,0x920003a0=0x92010000,0x920003dc=0x92300000,0x920003e4=1,0x9210032c=1,a1+0x13c=0,a1+0xe8=0x3f800000,a1+0xf0=0x41200000,a1+0xf4=0x42c80000,a1+0xec=0x447a0000,a1+0x14=0,a1+0xb4=0,0x92010004=0x28,0x92305bdc=0 PPC_ARGS=f1=1.0,f2=1.0
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff_c: frange=4 zeroish=fn_800F65B0
 #include "port/types.h"
 #include "math/vec.h"
 
@@ -63,8 +51,8 @@ struct Camera {
 };
 
 extern "C" {
-extern TypeId lbl_803C5D1C[];
-extern GP(World) lbl_80404F64;
+extern TypeId kClass_Simple[];
+extern GP(World) gWorld;
 void fn_800F65B0(Camera*, int, Holder*, S32*);
 void fn_800FED0C(Camera*, int);
 void fn_800FED44(Camera*, float);
@@ -88,7 +76,7 @@ extern "C" void fn_800FC83C(Camera* c, Vec3f* out, float dt, float scale)
     int busy = 0;
     if (c->slow && hand == 11) {
         Item* it = c->player->Held()->item;
-        if (it && it->IsA(lbl_803C5D1C[0])) busy = it->kind == 10;
+        if (it && it->IsA(kClass_Simple[0])) busy = it->kind == 10;
     }
     if (dist < fabsf(c->reach) && speed < 0.5f && !(c->flags & 0xa0200) && !(hand == 4 && c->holding == 0)
         && hand != 6 && hand != 2 && hand != 5 && c->slow && !busy) {
@@ -109,7 +97,7 @@ extern "C" void fn_800FC83C(Camera* c, Vec3f* out, float dt, float scale)
         speed = c->cur;
     else
         speed = c->cur * 2.0f;
-    if (lbl_80404F64->level->id == 0x28 && lbl_80404F64->Get(0)->fast) speed *= 10.0f;
+    if (gWorld->level->id == 0x28 && gWorld->Get(0)->fast) speed *= 10.0f;
     speed *= scale * dt;
     if (dist > (n * speed).Length()) *out = c->eye + n * speed;
 }

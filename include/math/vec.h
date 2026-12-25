@@ -7,7 +7,7 @@
 // (GCC 2.95 inlining): operators build results with the 3-float constructor, and operator*=
 // returns by VALUE, as the original does. Keep new members inline and in this style.
 
-extern "C" float fn_8018CF54(float x);  // sqrtf (libm)
+extern "C" float sqrtf(float x);  // sqrtf (libm)
 
 // Float literals land in the including TU's .rodata. A single-function unit cannot own the
 // original TU's constant pool, so it can point these at the original constants instead,
@@ -59,13 +59,13 @@ struct Vec3f {
                      x * M.m[2] + y * M.m[5] + z * M.m[8]);
     }
     Vec3f operator*=(float s) { *this = *this * s; return *this; }  // by value, as in the original
-    // Returns the sum by value through a temporary, as in the original (fn_80005FD4).
+    // Returns the sum by value through a temporary, as in the original (Planetarium__TowerFindGunkBonePosHide).
     Vec3f operator+=(const Vec3f& o) { Vec3f t = *this + o; *this = t; return t; }
 
     float Sum() const { return x + y + z; }
     // Ref() matters: the original sums through a reference to the squared temporary.
     const Vec3f& Ref() const { return *this; }
-    float Length() const { return fn_8018CF54((*this * *this).Ref().Sum()); }
+    float Length() const { return sqrtf((*this * *this).Ref().Sum()); }
     void Normalize() {
         float l = Length();
         if (!IsZero(l, VEC_ONE)) *this *= VEC_ONE / l;

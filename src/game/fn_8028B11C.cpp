@@ -2,9 +2,9 @@
 #include "game/vtab.h"
 extern "C" {
 extern char lbl_803D6260[];
-void fn_8028AB9C(void* p);
+void SceneLights__SetAmbientColor(void* p);
 }
 extern "C" void fn_8028B11C(void)
 {
-    fn_8028AB9C(lbl_803D6260);
+    SceneLights__SetAmbientColor(lbl_803D6260);
 }

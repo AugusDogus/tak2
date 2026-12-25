@@ -18,7 +18,7 @@ extern Mgr lbl_803D6D58;
 char* fn_80273484(Entry*);
 }
 // Start a filtered entry search in group gid; 0 when the group is missing or nothing passes.
-extern "C" char* fn_802735E8(int gid, unsigned short kind, char* text, int id, U16* outKind,
+extern "C" char* Database__FindObjectByType(int gid, unsigned short kind, char* text, int id, U16* outKind,
                              GP(char)* outText, S32* outSize, S32* outId)
 {
     Group* g;

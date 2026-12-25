@@ -10,15 +10,15 @@ struct VertBuf {
 };
 extern "C" {
 void* memset(void*, int, unsigned);
-int fn_802C0C28(VertBuf*, int, int, VertFmt*);
+int VertexBufferRef__Create(VertBuf*, int, int, VertFmt*);
 void fn_802C0C7C(VertBuf*);
 void fn_802C0E3C(VertBuf*);
 }
 struct Mesh;
 VertBuf* VbCtor(void*) asm("fn_802C0BCC");
-Mesh* MeshCtor(void*) asm("fn_802BD850");
+Mesh* MeshCtor(void*) asm("ProcModel__Construct");
 extern "C" {
-int fn_802BD944(Mesh*, int);
+int ProcModel__AllocateGeometry(Mesh*, int);
 void fn_802BDD68(Mesh*, VertBuf*);
 int fn_802BDA0C(Mesh*, U16*, int);
 }
@@ -31,8 +31,8 @@ extern "C" void fn_8029C6AC(O* o)
         VertFmt fmt;
         memset(&fmt, 0, sizeof(fmt));
         fmt.v[0] = 2;
-        fn_802C0C28(o->vb, 4, 1, &fmt);
-        fn_802BD944(o->mesh, 0);
+        VertexBufferRef__Create(o->vb, 4, 1, &fmt);
+        ProcModel__AllocateGeometry(o->mesh, 0);
         fn_802BDD68(o->mesh, o->vb);
         U16 idx[4] = { 0, 1, 2, 3 };
         fn_802BDA0C(o->mesh, idx, 4);

@@ -1,7 +1,7 @@
 extern "C" {
-extern int lbl_80405624; extern char lbl_803D48C0[];
+extern int gFileError; extern char lbl_803D48C0[];
 int DVDReadAsyncPrio(void*, void*, int, int, void*, int);
-void* memcpy(...); void DCStoreRange(void*, int); int fn_801B97B0(int, int);
+void* memcpy(...); void DCStoreRange(void*, int); int DVD__MapStatusToFileError(int, int);
 void fn_801B964C(int, char*);
 }
 extern "C" void fn_801B964C(int result, char* cb) {
@@ -9,8 +9,8 @@ extern "C" void fn_801B964C(int result, char* cb) {
     if (result < 0) {
         s[5] = 0;
         if (result == -3) return;
-        int st = fn_801B97B0(result, 3);
-        lbl_80405624 = st;
+        int st = DVD__MapStatusToFileError(result, 3);
+        gFileError = st;
         s[7] = st;
         return;
     }
@@ -29,6 +29,6 @@ extern "C" void fn_801B964C(int result, char* cb) {
         DCStoreRange(dst, len);
     }
     s[5] = rem;
-    lbl_80405624 = rem;
+    gFileError = rem;
     s[7] = rem;
 }

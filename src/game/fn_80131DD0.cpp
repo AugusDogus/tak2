@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff_c: vsret=3 vargs=3
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -62,7 +60,7 @@ struct State {
     char p28b0[0x20];
     S32 f28d0;
 };
-extern "C" int fn_802ABEEC(Model*, int);
+extern "C" int ts_GetCurrentScript(Model*, int);
 
 // Latch the follow target (p+0x2824/0x2828) and derive its aim vectors (p+0x2868..0x28a8).
 extern "C" void fn_80131DD0(State* p)
@@ -72,7 +70,7 @@ extern "C" void fn_80131DD0(State* p)
     p->f28d0 = 1;
     p->cur.mover = p->hit.mover;
     p->cur.dist = p->hit.dist;
-    if ((S16)fn_802ABEEC(p->pl->model, 0) == 0x3e00) {
+    if ((S16)ts_GetCurrentScript(p->pl->model, 0) == 0x3e00) {
         if (!(p->speed <= 2.0f)) p->speed = 2.0f;
     }
     p->curSpeed = p->speed;

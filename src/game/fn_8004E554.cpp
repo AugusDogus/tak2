@@ -2,13 +2,13 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Secret { S32 name; S32 a, b; };
 extern "C" {
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(char) gGame;              // HUD
 extern Secret lbl_80390F2C[];           // secrets table (12-byte entries)
 extern GP(const char) lbl_8039A314[];      // secret names
 extern char lbl_8034E1D8[];             // level flag name format
 extern char lbl_8034E1E4[];             // secret flag name format
-int fn_8018E650(char*, const char*, ...);   // sprintf
-unsigned int fn_80054FD4(void*, const char*);   // look up a flag word by name
+int sprintf(char*, const char*, ...);   // sprintf
+unsigned int CPersistentData_GetInt(void*, const char*);   // look up a flag word by name
 void fn_80055000(void*, const char*, unsigned int);   // store a flag word by name
 }
 

@@ -8,13 +8,13 @@ struct Obj {
     Vec3f p1;                           // +0x148
 };
 extern "C" {
-void fn_802AB564(void*, void*, int);
+void ts_PushInt(void*, void*, int);
 void fn_8002E950(void*, int, float, float);
 int fn_803092F0(Vec3f* pos, Vec3f* vel, int, int, float, float, float, float, float, float, float,
                 int, float, void* ctl, Vec4f* c0, Vec4f* c1,
                 Vec4f* c2, float, float, int, float, float);
 Obj* fn_8020C470(void*);
-void* fn_80293088(const char* name, Vec3f* pos, void*, int, int, int, int, int, int);  // spawn
+void* ParticleEmitter_Create(const char* name, Vec3f* pos, void*, int, int, int, int, int, int);  // spawn
 }
 
 struct Ctl {
@@ -27,7 +27,7 @@ struct Ctl {
 
 // Script (object): spray particles along the object's segment (+0x13c -> +0x148) and spawn
 // "VortexSwirl" at the object; push the particle system.
-extern "C" void fn_80023294(char* a, void* b) {
+extern "C" void DreamCollapse__Create(char* a, void* b) {
     Vec3f pos(0.0f, 0.0f, 0.0f);
     Vec3f vel(0.0f, 0.0f, 1.0f);
     Obj* o = fn_8020C470(a);
@@ -44,6 +44,6 @@ extern "C" void fn_80023294(char* a, void* b) {
     int ps = fn_803092F0(&pos, &vel, 0x14, 0x1e, slope, h * 0.99f, h, 0.0f, 0.0f, 0.0f, 5.0f,
                          0, 0.1f, ctl, &c0, &c1,
                          &c2, 1.0f, 0.0f, 1, 0.75f, dz);
-    fn_80293088("VortexSwirl", &o->pos, 0, 0, 0, 0, 0, 0, -1);
-    fn_802AB564(a, b, ps);
+    ParticleEmitter_Create("VortexSwirl", &o->pos, 0, 0, 0, 0, 0, 0, -1);
+    ts_PushInt(a, b, ps);
 }

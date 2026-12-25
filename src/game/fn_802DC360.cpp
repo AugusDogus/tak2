@@ -1,3 +1,3 @@
 #include "port/types.h"
-extern "C" { void* fn_801BB8D8(int); int fn_802CB840(void*); }
-extern "C" void fn_802DC360() { fn_802CB840(fn_801BB8D8(0x4a4)); }
+extern "C" { void* Heap_New(int); int DebugMenu__ctor(void*); }
+extern "C" void fn_802DC360() { DebugMenu__ctor(Heap_New(0x4a4)); }

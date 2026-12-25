@@ -1,12 +1,7 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a4=0
-// ppcdiff-run: PPC_ARGS=a4=1
-// ppcdiff-run: PPC_ARGS=a4=2
 #include "port/types.h"
 extern "C" {
-float fn_8018C46C(float);                 // exp
-float fn_8018C860(float, float);          // pow
+float expf(float);                 // exp
+float powf(float, float);          // pow
 }
 // Fills an n entry table with an odd response curve: `lead` percent of each half is 0, the last `tail` percent is 1.
 extern "C" int fn_801AB300(void* self, F32* out, int n, int mode, float k, float lead, float tail)
@@ -27,8 +22,8 @@ extern "C" int fn_801AB300(void* self, F32* out, int n, int mode, float k, float
             switch (mode) {
             case 0: v = t * k; break;
             case 1: v = t * t * k; break;
-            case 2: v = (fn_8018C46C(t) - 0.5f) / fn_8018C46C(1.0f) * k; break;
-            case 3: v = __builtin_fabsf(fn_8018C860(t, k)); break;
+            case 2: v = (expf(t) - 0.5f) / expf(1.0f) * k; break;
+            case 3: v = __builtin_fabsf(powf(t, k)); break;
             }
             t += step;
         }

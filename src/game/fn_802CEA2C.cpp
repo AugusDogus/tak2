@@ -115,15 +115,15 @@ struct Cd { char d[0x10];
 struct O { char pad[0xa728]; };
 extern "C" {
 extern char lbl_80385240[];
-void fn_802D22FC(void*);
+void Sphere__RemoveFromParent(void*);
 Cd* fn_802CC668(void*);
 }
 extern "C" void fn_802CEA2C(W* w)
 {
     char* c = (char*)w;
     w->A(lbl_80385240);
-    fn_802D22FC(c + 0xa728);
-    fn_802D22FC(c + 0xa8c4);
+    Sphere__RemoveFromParent(c + 0xa728);
+    Sphere__RemoveFromParent(c + 0xa8c4);
     while (fn_802CC668(c + 0xaa70)) {
         Cd* x = fn_802CC668(c + 0xaa70);
         if (x) delete x;

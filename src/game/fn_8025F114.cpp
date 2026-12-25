@@ -39,13 +39,13 @@ struct W { char d[0x60];
 };
 extern "C" {
 extern char lbl_803819FC[];
-void fn_8025EC9C(void*, int, void*);
-void* fn_801B8D84(void*, S32*, S32*);
-void fn_8029955C(void);
+void Dba__BuildPath(void*, int, void*);
+void* UberFile_OpenAsync(void*, S32*, S32*);
+void LoadIdleCallback(void);
 int fn_801B914C(void*, int, int, int, S32*);
-int fn_801B91B0(void*, int);
-int fn_80273BEC(void*, int, int, int, int, int);
-void* fn_80274F60(int, void*, int, int);
+int FileHandle__Close(void*, int);
+int Database__LoadFromMemory(void*, int, int, int, int, int);
+void* dblFindSection(int, void*, int, int);
 }
 extern "C" void* fn_8025F114(W* w, void* a)
 {
@@ -53,16 +53,16 @@ extern "C" void* fn_8025F114(W* w, void* a)
     int i88;
     int i8c;
     int i90;
-    fn_8025EC9C(a, w->A(), buf);
-    void* r = fn_801B8D84(buf, &i88, &i8c);
+    Dba__BuildPath(a, w->A(), buf);
+    void* r = UberFile_OpenAsync(buf, &i88, &i8c);
     void* ret;
     if (r) {
     do {
-        fn_8029955C();
+        LoadIdleCallback();
     } while (fn_801B914C(r, 0, 0, 0, &i90) != 1);
-    fn_801B91B0(r, 0);
-    int v = fn_80273BEC(buf, i88, i8c, 0, 0, 0);
-    ret = fn_80274F60(0x302, lbl_803819FC, v, 0);
+    FileHandle__Close(r, 0);
+    int v = Database__LoadFromMemory(buf, i88, i8c, 0, 0, 0);
+    ret = dblFindSection(0x302, lbl_803819FC, v, 0);
     } else ret = 0;
     return ret;
 }

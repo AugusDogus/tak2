@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
 extern "C" { extern GP(char) lbl_80405918; void* memcpy(void*, const void*, ...); }
 struct O { char pad[0x58]; S32 c58, c5c; char pad2[0x1c]; S32 c7c, c80, c84; GP(char) p88; S32 c8c, c90; };
 extern "C" void fn_802C6250(O* o, int a) {

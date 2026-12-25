@@ -1,9 +1,9 @@
 extern "C" {
-void fn_80323520(int, int, int, int);    // GXSetBlendMode(type, src, dst, op)
+void GXSetBlendMode(int, int, int, int);    // GXSetBlendMode(type, src, dst, op)
 void fn_802B20C0(int, int);              // set render state entry
 }
 // Blend mode for render state 3. Ids 7 and 9 pass an uninitialised type, as the original does.
-extern "C" void fn_802BB3A4(int v)
+extern "C" void RenderState__SetBlendMode(int v)
 {
     int type;
     int src = 0, dst = 0;
@@ -16,6 +16,6 @@ extern "C" void fn_802BB3A4(int v)
     case 1:
     default: type = 1; src = 4; dst = 5; break;
     }
-    fn_80323520(type, src, dst, 5);
+    GXSetBlendMode(type, src, dst, 5);
     fn_802B20C0(3, v);
 }

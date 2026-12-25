@@ -1,20 +1,19 @@
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" int fn_8023B99C(char*, const char*);
-extern "C" Vec3f fn_8023BE98(char*, int);
+extern "C" int CActor_GetBoneMatrixAlt(char*, const char*);
+extern "C" Vec3f CActor_GetBonePos(char*, int);
 extern "C" char lbl_80354E14[];
 extern "C" char lbl_80350034[];
 extern "C" void fn_8017D44C(char* p) {
     switch (PORT_F(S32, p, 0x194)) {
     case 13: {
         char* o = PORT_F(GP(char), p, 0);
-        PORT_F(Vec3f, p, 0x178) = fn_8023BE98(o, fn_8023B99C(o, lbl_80354E14));
+        PORT_F(Vec3f, p, 0x178) = CActor_GetBonePos(o, CActor_GetBoneMatrixAlt(o, lbl_80354E14));
         break;
     }
     case 1: {
         char* o = PORT_F(GP(char), p, 0);
-        PORT_F(Vec3f, p, 0x178) = fn_8023BE98(o, fn_8023B99C(o, lbl_80350034));
+        PORT_F(Vec3f, p, 0x178) = CActor_GetBonePos(o, CActor_GetBoneMatrixAlt(o, lbl_80350034));
         break;
     }
     }

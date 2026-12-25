@@ -20,7 +20,7 @@ struct Tex {
     char pada5[3];
 };
 // LOD parameters of mip level lod.
-extern "C" void fn_802C0A08(Tex* t, int lod, S32* a, S32* b, S32* c, S32* d)
+extern "C" void TexBind__ComputeTmemCacheRegions(Tex* t, int lod, S32* a, S32* b, S32* c, S32* d)
 {
     *a = lod << 16;
     *b = 0;

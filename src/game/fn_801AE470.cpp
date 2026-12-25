@@ -15,7 +15,7 @@ struct Pad {
 };
 extern "C" {
 void fn_801AB1F4(Pad*);      // last frame = now
-void fn_801AB210(Pad*);      // stick to d-pad
+void Controller__DeriveStickDirections(Pad*);      // stick to d-pad
 }
 extern "C" void fn_801AE470(Pad* o)
 {
@@ -55,5 +55,5 @@ extern "C" void fn_801AE470(Pad* o)
     o->Set(11, 0);
     o->Set(15, 0);
     o->Set(17, 0);
-    fn_801AB210(o);
+    Controller__DeriveStickDirections(o);
 }

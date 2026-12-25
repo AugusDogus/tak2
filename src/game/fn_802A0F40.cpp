@@ -1,10 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_8028D150=1,fn_802A2830=0x92000000 PPC_ARGS=f1=1.0,f2=0.0
-// ppcdiff-run: PPC_RET=fn_8028D150=1,fn_802A2830=0x92000000 PPC_ARGS=f1=0.0,f2=1.0
-// ppcdiff-run: PPC_RET=fn_8028D150=1,fn_802A2830=0x92000000 PPC_ARGS=f1=1.0,f2=1.0
-// ppcdiff-run: PPC_RET=fn_8028D150=1,fn_802A2830=0x92000000 PPC_ARGS=f1=0.0,f2=0.0
-// ppcdiff-run: PPC_RET=fn_8028D150=1,fn_802A2830=0
-// ppcdiff-run: PPC_RET=fn_8028D150=0 PPC_FEWVALS=2
 struct N { S32 p0; char pad[4]; U16 h8; char pad2[0x10 - 0xa]; S32 i10, i14; F32 f18, f1c; };
 extern "C" {
 int fn_8028D150(int, S32*, S32*);

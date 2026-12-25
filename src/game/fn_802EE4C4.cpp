@@ -25,4 +25,4 @@ struct O {
         fn_802EEB94(this, a, b, c);
     }
 };
-extern "C" O* fn_802EE4C4(void* p) { return new (p) O; }
+extern "C" O* LeafSystem__Construct(void* p) { return new (p) O; }

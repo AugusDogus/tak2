@@ -2,7 +2,7 @@
 extern "C" { extern char lbl_80382250[]; extern char lbl_80382318[]; void fn_8026012C(void* o); }
 struct N { char pad[0x64]; GP(N) prev; GP(N) next; };
 struct L { GP(N) head; GP(N) tail; S32 flag; S32 count; };
-extern "C" void fn_80260044(char* o, int a) {
+extern "C" void StreamQueue__Destroy(char* o, int a) {
     *(GP(char)*)(o + 0xb0) = lbl_80382250;
     fn_8026012C(o);
     L* l = (L*)(o + 0xa0);

@@ -18,11 +18,11 @@ struct View { char p0[0xc]; Lens lens; };
 struct Camera { char p0[0x10]; GP(char) obj; };
 extern "C" {
 extern F32 lbl_80406F68;        // pi
-Vec3f fn_8023BE98(char*, int);
+Vec3f CActor_GetBonePos(char*, int);
 Vec3f fn_8023BF5C(char*, int);
-float fn_8018D04C(float);
-View* fn_8029AC10(int);
-View* fn_8029AC60(View*, int);
+float atanf(float);
+View* SceneMgr__FindSceneByType(int);
+View* SceneMgr__FindSceneInListByType(View*, int);
 void fn_8021428C(Vec3f*, Vec3f*, Vec3f*, M4*);
 }
 static inline float Deg(float r) { return r * (360.0f / (lbl_80406F68 + lbl_80406F68)); }
@@ -33,12 +33,12 @@ extern "C" void fn_80217CA8(Camera* o, M4* out)
         out->SetIdentity();
         return;
     }
-    Vec3f to = fn_8023BE98(o->obj, 1);
+    Vec3f to = CActor_GetBonePos(o->obj, 1);
     Vec3f from = fn_8023BF5C(o->obj, 1);
     float len = (to - from).Length();
-    float a = fn_8018D04C(17.5f / (len * 100.0f));
+    float a = atanf(17.5f / (len * 100.0f));
     float fov = Deg((a + a) * 0.75f);
-    for (View* p = fn_8029AC10(0); p; p = fn_8029AC60(p, 0)) p->lens.SetFov(fov);
+    for (View* p = SceneMgr__FindSceneByType(0); p; p = SceneMgr__FindSceneInListByType(p, 0)) p->lens.SetFov(fov);
     Vec3f up(0.0f, 1.0f, 0.0f);
     fn_8021428C(&from, &to, &up, out);
 }

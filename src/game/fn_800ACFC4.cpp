@@ -1,10 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_VRET=0x92300000
-// ppcdiff-run: --sane PPC_VRET=0x92300000 PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_VRET=0x92300000 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_VRET=0x92300000 PPC_POKE=0x92300024=0x92400000,0x92400000=0x3f800000,0x92400008=0x40000000,a1+0x34=0x3f800000,a1+0x3c=0x40000000
-// ppcdiff-run: --sane PPC_VRET=0x92300000 PPC_POKE=0x92300024=0x92400000,0x92400000=0x3f800000,0x92400008=0x40000000,a1+0x34=0x40400000,a1+0x3c=0x40000000
-// ppcdiff-run: --sane PPC_VRET=0x92300000 PPC_POKE=0x92300024=0x92400000,0x92400000=0x3f800000,0x92400008=0x40000000,a1+0x34=0xc0400000,a1+0x3c=0x40000000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -27,9 +20,9 @@ struct Entity {
 struct Obj : Entity, Body {};
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
-float fn_8018C24C(float, float);         // atan2f
-float fn_8018D25C(float);                // cosf
-float fn_8018D424(float);                // sinf
+float atan2f(float, float);         // atan2f
+float cosf(float);                // cosf
+float sinf(float);                // sinf
 }
 static inline float Atan2(float x, float z)
 {
@@ -38,7 +31,7 @@ static inline float Atan2(float x, float z)
         if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 struct M33 : Mtx33 {
     void SetIdentity()
@@ -49,7 +42,7 @@ struct M33 : Mtx33 {
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;

@@ -34,29 +34,29 @@ extern char lbl_80351DB4[];   // "platform"
 extern char lbl_80351DC0[];   // "water"
 extern char lbl_80351DC8[];   // "GM-"
 extern char lbl_80351DCC[];   // "GM_"
-extern DataFile lbl_803D53E4;     // level data file
+extern DataFile gDataPath;     // level data file
 extern Lst lbl_803D617C;
-extern GP(char) lbl_80405750;
-extern GP(char) lbl_80405774;
-extern GP(char) lbl_8040577C;
-extern GP(char) lbl_80405780;
+extern GP(char) gCollision;
+extern GP(char) gWorldObj410;
+extern GP(char) gSurfaceMaterials;
+extern GP(char) gSurfaces;
 extern S32 lbl_804057B4;
 int fn_80067FA8(char*, char*);
-char* fn_80068908(char*);
-int fn_80190CB4(char*, char*);   // strcat
+char* CWorld_GetLevelDir(char*);
+int strcat(char*, char*);   // strcat
 int fn_801CB330(DataFile*, char*, int);
 int fn_8021C004(char*, int);
 void fn_80256EBC(char*, int, char*);
-int fn_80256860(char*, char*);
+int SurfacePairMap__Build(char*, char*);
 void fn_80248C88(char*, char*);
-int fn_80274F60(int, char*, int, int);
+int dblFindSection(int, char*, int, int);
 void fn_8026C008(void);
-char* fn_8026C034(void);
+char* GetPathMgr(void);
 int fn_8026C088(char*, char*, int, int);
 int fn_8026C1F0(char*, int);
 void fn_80278358(Lst*);
 }
-#define Name(s, bit, kind) fn_8026C088(fn_8026C034(), s, bit, kind)
+#define Name(s, bit, kind) fn_8026C088(GetPathMgr(), s, bit, kind)
 
 // Load the level's data file and surface table, then register the object-name prefixes the level
 // type (+0x3a0 -> +0x4) uses (cameras, targets, paths, creatures...) with their flag bits, plus
@@ -65,15 +65,15 @@ extern "C" int fn_80067A48(char* o)
 {
     char path[0x100];
     fn_80067FA8(o, path);
-    fn_80190CB4(path, fn_80068908(o));
-    if (!fn_801CB330(&lbl_803D53E4, path, 0) || !fn_8021C004(lbl_80405750, lbl_803D53E4.h))
+    strcat(path, CWorld_GetLevelDir(o));
+    if (!fn_801CB330(&gDataPath, path, 0) || !fn_8021C004(gCollision, gDataPath.h))
         return 0;
     char tbl[0x100];
     *(Str20*)tbl = lbl_80351CB4;
-    fn_80256EBC(lbl_80405780, lbl_803D53E4.h, tbl);
-    fn_80256860(lbl_8040577C, lbl_80405780);
-    fn_80248C88(lbl_80405774, lbl_80351CC8);
-    lbl_804057B4 = fn_80274F60(0x203, lbl_8034BD84, lbl_803D53E4.h, 0);
+    fn_80256EBC(gSurfaces, gDataPath.h, tbl);
+    SurfacePairMap__Build(gSurfaceMaterials, gSurfaces);
+    fn_80248C88(gWorldObj410, lbl_80351CC8);
+    lbl_804057B4 = dblFindSection(0x203, lbl_8034BD84, gDataPath.h, 0);
     fn_8026C008();
     switch (F(int, F(char*, o, 0x3a0), 4)) {
     case 0xc:
@@ -134,7 +134,7 @@ extern "C" int fn_80067A48(char* o)
     Name(lbl_80351DC8, 4, 1);
     Name(lbl_80351DCC, 8, 1);
     Name(lbl_80351D74, 0x10, 1);
-    fn_8026C1F0(fn_8026C034(), lbl_804057B4);
+    fn_8026C1F0(GetPathMgr(), lbl_804057B4);
     fn_80278358(&lbl_803D617C);
     lbl_803D617C.f38 = 0;
     return 1;

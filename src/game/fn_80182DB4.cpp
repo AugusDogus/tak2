@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_80118D64(int);
+void PlaySplatVoiceOver(int);
 }
-extern "C" void fn_80182DB4(int a, int b, int c) { fn_80118D64(c); }
+extern "C" void ScriptThunk_PlaySplatVoiceOver(int a, int b, int c) { PlaySplatVoiceOver(c); }

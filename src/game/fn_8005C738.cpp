@@ -2,8 +2,8 @@
 extern "C" {
 void fn_802CEA2C(void*);
 void fn_802CDFF0(void*, const char*);
-void fn_802CED68(void*, const char*);
-void fn_802CE8B8(void*, char*, int);
+void BaseMenu_SetMessage(void*, const char*);
+void BaseMenu_AddItem(void*, char*, int);
 void fn_802CF0E8(void*, int);
 void fn_802CDA1C(void*, float, int);
 void fn_802CEAD4(void*, int);
@@ -24,9 +24,9 @@ extern "C" void fn_8005C738(char* s, const char* title, const char* text, char* 
     char* d = Dlg(s);
     fn_802CEA2C(d);
     fn_802CDFF0(d, title);
-    fn_802CED68(d, text);
-    fn_802CE8B8(d, tex1, id1);
-    fn_802CE8B8(d, tex2, id2);
+    BaseMenu_SetMessage(d, text);
+    BaseMenu_AddItem(d, tex1, id1);
+    BaseMenu_AddItem(d, tex2, id2);
     fn_802CF0E8(d, id2);
     fn_802CDA1C(d, 0.75f, 0);
     fn_802CEAD4(d, id2);

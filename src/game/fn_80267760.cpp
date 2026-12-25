@@ -25,7 +25,7 @@ struct O {
     F32 f98, f9c, fa0, fa4, fa8, fac;
     S32 ib0;
 };
-extern "C" O* fn_80267760(O* o, int pa4, int pa5) {
+extern "C" O* Voice3D__Construct(O* o, int pa4, int pa5) {
     fn_80268384(o, pa4, pa5);
     o->vp = lbl_803824C8;
     float z = lbl_80381E48[0];

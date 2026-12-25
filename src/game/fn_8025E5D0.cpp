@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-float fn_8025E5D0(void *arg0) {
+float SoundDef__GetMaxDistance(void *arg0) {
     float scale = 0.01f;
     float v = (float) (double) (signed char) PORT_F(U8, arg0, 0xD) * scale;
     float lo = 0.0f;

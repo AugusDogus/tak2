@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a3=0
-// ppcdiff-run: PPC_ARGS=a3=1
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Save {

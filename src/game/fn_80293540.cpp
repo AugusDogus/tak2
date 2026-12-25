@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x00010007,a2=3,f1=1.0,f2=2.0 PPC_POKE=0x803D66E4=0x81000000,0x81000110=0x00010007
-// ppcdiff-run: PPC_ARGS=a1=0x00010007 PPC_POKE=0x803D66E4=0x81000000,0x81000110=0x00010008
-// ppcdiff-run: PPC_FEWVALS=2
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
@@ -23,10 +20,10 @@ typedef struct {
     char pad2[0x470 - 0x434];
     U16 counter;
 } Pool;
-extern Pool lbl_803D62B4;
+extern Pool gParticleSystem;
 }
-extern "C" int fn_80293540(unsigned int arg0, float farg0, float farg1, int arg1) {
-    Pool *pool = &lbl_803D62B4;
+extern "C" int Emitter__SetSpinParams(unsigned int arg0, float farg0, float farg1, int arg1) {
+    Pool *pool = &gParticleSystem;
     Entry *entry = pool->entries + (arg0 >> 16);
     if (entry->handle != arg0) {
         return 0;

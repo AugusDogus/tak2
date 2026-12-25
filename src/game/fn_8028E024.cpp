@@ -21,34 +21,34 @@ struct Mgr {
 struct Proj { S32 f0; F32 f4; char pad8[8]; F32 nearZ; F32 farZ; };
 struct Cam { char pad0[0xc]; Proj proj; };
 extern "C" {
-extern Mgr lbl_803D62B4;
+extern Mgr gParticleSystem;
 extern S32 lbl_803D6BE8[];
 extern S32 lbl_803D681C[];
-extern S32 lbl_804058E4;
+extern S32 gGfxContext;
 extern char lbl_803D5FB8[];
 extern char lbl_80405824[1];
 int fn_802B1C34(int);
-Cam* fn_8029AC10(int);
-Cam* fn_8029AC60(Cam*, int);
+Cam* SceneMgr__FindSceneByType(int);
+Cam* SceneMgr__FindSceneInListByType(Cam*, int);
 Vec3f* fn_8028AC10(void);
-void fn_8028AC1C(Vec3f, float);
+void SceneLights__ApplyAmbient(Vec3f, float);
 void fn_802BA2C4(int);
-void fn_802B96B4(void);
-void fn_802B1920(int, int);
-void fn_802B973C(void*);
+void MatrixStack__LoadIdentity(void);
+void RenderState__Change(int, int);
+void MatrixStack__Load(void*);
 void fn_802B1CE8(void);
-void fn_802B1D78(void);
-void fn_802BD578(int, int);
+void RenderState__SetDefaults(void);
+void TevMaterial__Bind(int, int);
 void fn_802B23A0(int);
-void fn_802BA170(void);
+void MatrixStack__Push(void);
 M4* fn_802BA2CC(int);
 int fn_80297F04(S32*);
-void fn_8031F520(void);
-void fn_8031EC98(int, int);
-void fn_802BD6CC(int, int, void*);
+void GXClearVtxDesc(void);
+void GXSetVtxDesc(int, int);
+void Gfx__SetMaterialChannel(int, int, void*);
 int fn_8028E4C4(int, int, S32*);
-void fn_802BA254(void);
-int fn_80297EB0(void);
+void MatrixStack__Pop(void);
+int ParticleMgr__FlushVertexBuffers(void);
 int fn_802B1C0C(int);
 void fn_8028AC74(void);
 }
@@ -57,27 +57,27 @@ extern "C" void fn_8028E024(Cam* cam)
 {
     int i;
     for (i = 0; i < 20; i++)
-        if (lbl_803D62B4.slot[i] && lbl_803D62B4.lists[i].head) break;
+        if (gParticleSystem.slot[i] && gParticleSystem.lists[i].head) break;
     if (i == 20) return;
-    lbl_803D62B4.fogOn = fn_802B1C34(9) && lbl_803D6BE8[0];
+    gParticleSystem.fogOn = fn_802B1C34(9) && lbl_803D6BE8[0];
     Proj* p = &cam->proj;
-    lbl_803D62B4.nearZ = p->nearZ;
-    lbl_803D62B4.farZ = p->farZ;
-    lbl_803D62B4.invRange = 1.0f / (lbl_803D62B4.farZ - lbl_803D62B4.nearZ);
-    lbl_803D62B4.scale = 100.0f / p->f4;
+    gParticleSystem.nearZ = p->nearZ;
+    gParticleSystem.farZ = p->farZ;
+    gParticleSystem.invRange = 1.0f / (gParticleSystem.farZ - gParticleSystem.nearZ);
+    gParticleSystem.scale = 100.0f / p->f4;
     int idx = 0;
-    Cam* c = fn_8029AC10(0);
+    Cam* c = SceneMgr__FindSceneByType(0);
     while (c && c != cam) {
         idx++;
-        c = fn_8029AC60(c, 0);
+        c = SceneMgr__FindSceneInListByType(c, 0);
     }
-    if (lbl_803D62B4.fade.on) {
+    if (gParticleSystem.fade.on) {
         float f = 1.0f;
-        if (!(lbl_803D62B4.fade.time >= lbl_803D62B4.fade.in)) f = lbl_803D62B4.fade.time / lbl_803D62B4.fade.in;
-        else if (!(lbl_803D62B4.fade.time <= lbl_803D62B4.fade.out))
-            f -= (lbl_803D62B4.fade.time - lbl_803D62B4.fade.out) / (lbl_803D62B4.fade.length - lbl_803D62B4.fade.out);
-        float light = (lbl_803D62B4.fade.light - 1.0f) * f + 1.0f;
-        float fog = (lbl_803D62B4.fade.fog - 1.0f) * f + 1.0f;
+        if (!(gParticleSystem.fade.time >= gParticleSystem.fade.in)) f = gParticleSystem.fade.time / gParticleSystem.fade.in;
+        else if (!(gParticleSystem.fade.time <= gParticleSystem.fade.out))
+            f -= (gParticleSystem.fade.time - gParticleSystem.fade.out) / (gParticleSystem.fade.length - gParticleSystem.fade.out);
+        float light = (gParticleSystem.fade.light - 1.0f) * f + 1.0f;
+        float fog = (gParticleSystem.fade.fog - 1.0f) * f + 1.0f;
         Vec3f v;
         v.x = fn_8028AC10()->x * light;
         v.y = fn_8028AC10()->y * light;
@@ -85,46 +85,46 @@ extern "C" void fn_8028E024(Cam* cam)
         v.x = Min(v.x, 1.0f);
         v.y = Min(v.y, 1.0f);
         v.z = Min(v.z, 1.0f);
-        fn_8028AC1C(v, fog);
+        SceneLights__ApplyAmbient(v, fog);
     }
     fn_802BA2C4(1);
-    fn_802B96B4();
-    fn_802B1920(0x18, 1);
+    MatrixStack__LoadIdentity();
+    RenderState__Change(0x18, 1);
     fn_802BA2C4(1);
-    fn_802B973C(lbl_803D5FB8);
+    MatrixStack__Load(lbl_803D5FB8);
     fn_802B1CE8();
-    fn_802B1D78();
-    fn_802BD578(lbl_804058E4, 0xf);
+    RenderState__SetDefaults();
+    TevMaterial__Bind(gGfxContext, 0xf);
     fn_802B23A0(0);
     fn_802BA2C4(2);
-    fn_802BA170();
-    fn_802B96B4();
-    fn_802B1920(0x15, 0xa);
-    fn_802B1920(2, 2);
+    MatrixStack__Push();
+    MatrixStack__LoadIdentity();
+    RenderState__Change(0x15, 0xa);
+    RenderState__Change(2, 2);
     fn_802BA2C4(0);
-    fn_802BA170();
-    lbl_803D62B4.view = *fn_802BA2CC(0);
-    lbl_803D62B4.eye = lbl_803D62B4.view.Pos();
-    lbl_803D62B4.depth = lbl_803D62B4.eye.Ref().z;
+    MatrixStack__Push();
+    gParticleSystem.view = *fn_802BA2CC(0);
+    gParticleSystem.eye = gParticleSystem.view.Pos();
+    gParticleSystem.depth = gParticleSystem.eye.Ref().z;
     S32 count = 0;
-    lbl_803D62B4.f474 = 0;
-    lbl_803D62B4.f47c = 0;
+    gParticleSystem.f474 = 0;
+    gParticleSystem.f47c = 0;
     fn_80297F04(&count);
-    fn_802B1920(2, 2);
-    fn_8031F520();
-    fn_8031EC98(9, 3);
-    fn_8031EC98(0xb, 3);
-    fn_8031EC98(0xd, 2);
-    fn_802BD6CC(lbl_804058E4, 1, lbl_80405824);
+    RenderState__Change(2, 2);
+    GXClearVtxDesc();
+    GXSetVtxDesc(9, 3);
+    GXSetVtxDesc(0xb, 3);
+    GXSetVtxDesc(0xd, 2);
+    Gfx__SetMaterialChannel(gGfxContext, 1, lbl_80405824);
     for (int j = 0; j < 20; j++)
-        if (lbl_803D62B4.slot[j]) fn_8028E4C4(j, idx, &count);
+        if (gParticleSystem.slot[j]) fn_8028E4C4(j, idx, &count);
     fn_802BA2C4(0);
-    fn_802BA254();
+    MatrixStack__Pop();
     fn_802B23A0(0);
     fn_802BA2C4(2);
-    fn_802BA254();
-    fn_80297EB0();
+    MatrixStack__Pop();
+    ParticleMgr__FlushVertexBuffers();
     fn_802B1C0C(0x16);
-    fn_802B1920(6, 1);
+    RenderState__Change(6, 1);
     if (lbl_803D681C[0]) fn_8028AC74();
 }

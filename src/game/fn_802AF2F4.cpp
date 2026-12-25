@@ -2,12 +2,12 @@
 #include "game/vtab.h"
 struct O { char a[0xc0]; GP(O) c0; };
 extern "C" {
-O* fn_802AD9D8(void* o, unsigned i);
+O* Skeleton__GetBoneById(void* o, unsigned i);
 F32* fn_802AE24C(O* o);
 }
-extern "C" int fn_802AF2F4(void* o, unsigned i, F32* out)
+extern "C" int Skeleton__GetBoneWorldRotation(void* o, unsigned i, F32* out)
 {
-    O* e = fn_802AD9D8(o, i);
+    O* e = Skeleton__GetBoneById(o, i);
     if (e) {
         O* t = e->c0;
         if (!t) t = e;

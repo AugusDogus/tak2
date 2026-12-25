@@ -18,7 +18,7 @@ struct P {
 struct O { char pad[0x10]; GP(P) p; S32 f14; S32 f18; };
 extern "C" void fn_802AD530(P*);
 extern "C" void fn_802ADAF8(void*);
-extern "C" void fn_802ADA04(O* o) {
+extern "C" void Bone__UpdateTransform(O* o) {
     P* p = o->p;
     if (p->flags & 0x800000) {
         p->a = p->b;

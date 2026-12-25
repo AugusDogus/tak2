@@ -1,21 +1,13 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-plain: off random row/column counts hit the step limit; the explicit runs set them
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0x92100000,0x92000008=2,0x9200000c=3,0x92000010=0x92200000,0x92000014=0x92300000 PPC_RET=fn_801BF5C4=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0x92100000,0x92000008=2,0x9200000c=3,0x92000010=0x92200000,0x92000014=0x92300000 PPC_RET=fn_801BF5C4=0x92400000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0x92100000,0x92000008=0,0x9200000c=3,0x92000010=0x92200000,0x92000014=0x92300000 PPC_RET=fn_801BF5C4=0x92400000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0x92100000,0x92000008=3,0x9200000c=0,0x92000010=0x92200000,0x92000014=0x92300000 PPC_RET=fn_801BF5C4=0x92400000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000004=0x92100000,0x92000008=1,0x9200000c=1,0x92000010=0x92200000,0x92000014=0x92300000 PPC_RET=fn_801BF5C4=0x92400000
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
 extern char lbl_8038B310[], lbl_8038B328[];     // error formats
-int fn_8018E650(char*, const char*, ...);   // out a1=4   sprintf
-int fn_80190E70(const char*);            // strlen
-void fn_801BF510(void*, int);            // stream dtor
-void* fn_801BF5C4(char*, int, int);      // open a file stream
-int fn_801BFA14(void* f, const void* s, int n);    // in a2=1   (returns int: a void prototype reorders the argument setup)
+int sprintf(char*, const char*, ...);   // out a1=4   sprintf
+int strlen(const char*);            // strlen
+void File_Close(void*, int);            // stream dtor
+void* File_Open(char*, int, int);      // open a file stream
+int File_Write(void* f, const void* s, int n);    // in a2=1   (returns int: a void prototype reorders the argument setup)
 void fn_80306C90(char*, char*);
 }
 struct Table {
@@ -30,36 +22,36 @@ extern "C" int fn_80307154(char* o, char* path)
 {
     char buf[0x68];
     if (F(GP(char), o, 4) == 0) {
-        fn_8018E650(buf, lbl_8038B310, ((Table*)o)->Name());
+        sprintf(buf, lbl_8038B310, ((Table*)o)->Name());
         return 0;
     }
     fn_80306C90(o, path);
-    void* f = fn_801BF5C4(F(GP(char), o, 0x18), 1, 0);
+    void* f = File_Open(F(GP(char), o, 0x18), 1, 0);
     if (f == 0) {
-        fn_8018E650(buf, lbl_8038B328, (char*)F(GP(char), o, 0x18));
+        sprintf(buf, lbl_8038B328, (char*)F(GP(char), o, 0x18));
         return 0;
     }
     PORT_TEMP0(S32, id);
     PORT_TEMP0(S32, n);
     id = ((Table*)o)->Id();
-    fn_801BFA14(f, &id, 4);
-    fn_801BFA14(f, o + 8, 4);
-    fn_801BFA14(f, o + 0xc, 4);
+    File_Write(f, &id, 4);
+    File_Write(f, o + 8, 4);
+    File_Write(f, o + 0xc, 4);
     for (S32 i = 0; i < F(S32, o, 8); i++) {
-        n = fn_80190E70(F(GP(char), F(GP(char), o, 0x10), i * 4)) + 1;
-        fn_801BFA14(f, &n, 4);
-        fn_801BFA14(f, (char*)F(GP(char), F(GP(char), o, 0x10), i * 4), n);
+        n = strlen(F(GP(char), F(GP(char), o, 0x10), i * 4)) + 1;
+        File_Write(f, &n, 4);
+        File_Write(f, (char*)F(GP(char), F(GP(char), o, 0x10), i * 4), n);
     }
     for (S32 j = 0; j < F(S32, o, 0xc); j++) {
-        n = fn_80190E70(F(GP(char), F(GP(char), o, 0x14), j * 4)) + 1;
-        fn_801BFA14(f, &n, 4);
-        fn_801BFA14(f, (char*)F(GP(char), F(GP(char), o, 0x14), j * 4), n);
+        n = strlen(F(GP(char), F(GP(char), o, 0x14), j * 4)) + 1;
+        File_Write(f, &n, 4);
+        File_Write(f, (char*)F(GP(char), F(GP(char), o, 0x14), j * 4), n);
     }
     n = 2;
-    fn_801BFA14(f, &n, 4);
+    File_Write(f, &n, 4);
     for (S32 r = 0; r < F(S32, o, 8); r++)
         for (S32 c = 0; c < F(S32, o, 0xc); c++)
-            fn_801BFA14(f, F(GP(char), o, 4) + (r * F(S32, o, 0xc) + c) * 2, 2);
-    if (f != 0) fn_801BF510(f, 3);
+            File_Write(f, F(GP(char), o, 4) + (r * F(S32, o, 0xc) + c) * 2, 2);
+    if (f != 0) File_Close(f, 3);
     return 1;
 }

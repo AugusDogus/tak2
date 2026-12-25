@@ -1,7 +1,7 @@
 #include "port/types.h"
 struct O { char pad[0xc]; F32 fc, f10, f14, f18, f1c, f20; };
 extern "C" {
-extern GP(void) lbl_804056A0;
+extern GP(void) gConsole;
 
 
 
@@ -18,11 +18,11 @@ extern char lbl_80383804[];
 int fn_802B1394(void);
 void fn_802B1374(void);
 int fn_80280E64(void);
-int fn_80280E90(void);
+int MeshLOD__CosSquaredToDegrees(void);
 int fn_801C1D78(void*, char*);
 int fn_801C211C(void*, char*, char*);
-int fn_801C2CD4(void*, char*, char*, F32*, char*, void*, void*, int, int, int);
-int fn_801C239C(void*, char*);
+int VarRealUnit__Create(void*, char*, char*, F32*, char*, void*, void*, int, int, int);
+int CConsole_ExecVarFile(void*, char*);
 }
 extern "C" void fn_802809F4(O* o, char* nm) {
     o->fc = 1e+02f; o->f10 = 4e+02f;
@@ -31,14 +31,14 @@ extern "C" void fn_802809F4(O* o, char* nm) {
     o->f1c = 2.5e+03f;
     o->f20 = 0.42f;
     
-    fn_801C1D78(lbl_804056A0, nm);
-    fn_801C211C(lbl_804056A0, nm, nm);
-    fn_801C2CD4(lbl_804056A0, nm, lbl_80383798, &o->fc, lbl_803837A4, (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
-    fn_801C2CD4(lbl_804056A0, nm, lbl_803837AC, &o->f10, lbl_803837A4, (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
-    fn_801C2CD4(lbl_804056A0, nm, lbl_803837B8, &o->f14, lbl_803837A4, (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
-    fn_801C2CD4(lbl_804056A0, nm, lbl_803837C4, &o->f18, lbl_803837A4, (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
-    fn_801C2CD4(lbl_804056A0, nm, lbl_803837D8, &o->f1c, lbl_803837A4, (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
-    fn_801C2CD4(lbl_804056A0, nm, lbl_803837EC, &o->f20, lbl_80383804, (void*)fn_80280E64, (void*)fn_80280E90, 0, -1, 0);
-    fn_801C239C(lbl_804056A0, nm);
-    fn_801C1D78(lbl_804056A0, nm);
+    fn_801C1D78(gConsole, nm);
+    fn_801C211C(gConsole, nm, nm);
+    VarRealUnit__Create(gConsole, nm, lbl_80383798, &o->fc, lbl_803837A4, (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
+    VarRealUnit__Create(gConsole, nm, lbl_803837AC, &o->f10, lbl_803837A4, (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
+    VarRealUnit__Create(gConsole, nm, lbl_803837B8, &o->f14, lbl_803837A4, (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
+    VarRealUnit__Create(gConsole, nm, lbl_803837C4, &o->f18, lbl_803837A4, (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
+    VarRealUnit__Create(gConsole, nm, lbl_803837D8, &o->f1c, lbl_803837A4, (void*)fn_802B1394, (void*)fn_802B1374, 0, -1, 0);
+    VarRealUnit__Create(gConsole, nm, lbl_803837EC, &o->f20, lbl_80383804, (void*)fn_80280E64, (void*)MeshLOD__CosSquaredToDegrees, 0, -1, 0);
+    CConsole_ExecVarFile(gConsole, nm);
+    fn_801C1D78(gConsole, nm);
 }

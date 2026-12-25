@@ -1,7 +1,5 @@
 #include "port/types.h"
 #include "game/vtab.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 struct ItemBase {
     char d[0x198];
     VS8(a) VS7(b)

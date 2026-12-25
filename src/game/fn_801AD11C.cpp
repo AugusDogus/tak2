@@ -1,10 +1,10 @@
 #include "port/types.h"
 #define F(T, p, off) PORT_F(T, p, off)
 extern "C" {
-int fn_80317774(int, S32*, S32*);             // probe the card slot (memory size, sector size)
-int fn_801AE11C(char*, int);                  // map a card error to a status
-int fn_8031A75C(int, char*, char*);           // mount
-void fn_8031A878(char*);
+int CARDFreeBlocks(int, S32*, S32*);             // probe the card slot (memory size, sector size)
+int MemoryCard__TranslateCardResult(char*, int);                  // map a card error to a status
+int CARDOpen(int, char*, char*);           // mount
+void CARDClose(char*);
 }
 #define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(GP(char), o, vo), d))
 #define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(GP(char), o, vo), (d) + 4)
@@ -16,20 +16,20 @@ struct Card { char pad[0x6c]; S32 stat[2]; };
 
 // Check card `chan`: *need = space for `n`; probe and mount the card and record the status per channel (+0x6c):
 // the probe error's status, 0 (mount failed or ok), 4 (too small) or 5 (no free entry).
-extern "C" int fn_801AD11C(char* o, int chan, int n, U32* need) {
+extern "C" int MemoryCard__CheckSpaceInSlot(char* o, int chan, int n, U32* need) {
     *need = Need(o, n);
     PORT_TEMP0(S32, size);
     PORT_TEMP0(S32, free);
-    int r = fn_80317774(chan, &size, &free);
+    int r = CARDFreeBlocks(chan, &size, &free);
     if (r) {
-        int s = fn_801AE11C(o, r);
+        int s = MemoryCard__TranslateCardResult(o, r);
         STAT(o)[chan] = s;
         return s;
     }
     U32 have = Need(o, size);
-    r = fn_8031A75C(chan, F(GP(char), o, 0x64), o + 0x74);
+    r = CARDOpen(chan, F(GP(char), o, 0x64), o + 0x74);
     if (!r) {
-        fn_8031A878(o + 0x74);
+        CARDClose(o + 0x74);
         STAT(o)[chan] = r;
         return 0;
     }

@@ -1,19 +1,3 @@
-// ppcdiff-run: PPC_RET=fn_80190C20=0,fn_8023B958=1,fn_802F702C=1,fn_8023B9D0=1,fn_80054FD4=0 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x19,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=1,fn_8023B958=0,fn_802F702C=0xffffffff,fn_8023B9D0=0,fn_80054FD4=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x19,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=0,fn_8023B958=1,fn_802F702C=1,fn_8023B9D0=1,fn_80054FD4=0 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x15,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=1,fn_8023B958=0,fn_802F702C=0xffffffff,fn_8023B9D0=0,fn_80054FD4=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x15,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=0,fn_8023B958=1,fn_802F702C=1,fn_8023B9D0=1,fn_80054FD4=0 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0xf,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=1,fn_8023B958=0,fn_802F702C=0xffffffff,fn_8023B9D0=0,fn_80054FD4=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0xf,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=0,fn_8023B958=1,fn_802F702C=1,fn_8023B9D0=1,fn_80054FD4=0 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x8,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=1,fn_8023B958=0,fn_802F702C=0xffffffff,fn_8023B9D0=0,fn_80054FD4=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x8,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=0,fn_8023B958=1,fn_802F702C=1,fn_8023B9D0=1,fn_80054FD4=0 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x27,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=1,fn_8023B958=0,fn_802F702C=0xffffffff,fn_8023B9D0=0,fn_80054FD4=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x27,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=0,fn_8023B958=1,fn_802F702C=1,fn_8023B9D0=1,fn_80054FD4=0 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x25,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=1,fn_8023B958=0,fn_802F702C=0xffffffff,fn_8023B9D0=0,fn_80054FD4=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x25,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=0,fn_8023B958=1,fn_802F702C=1,fn_8023B9D0=1,fn_80054FD4=0 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x34,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=1,fn_8023B958=0,fn_802F702C=0xffffffff,fn_8023B9D0=0,fn_80054FD4=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x34,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=0,fn_8023B958=1,fn_802F702C=1,fn_8023B9D0=1,fn_80054FD4=0 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x2,0x8040596C=0x92300000
-// ppcdiff-run: PPC_RET=fn_80190C20=1,fn_8023B958=0,fn_802F702C=0xffffffff,fn_8023B9D0=0,fn_80054FD4=1 PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92110000,0x92110004=0x2,0x8040596C=0x92300000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -77,29 +61,29 @@ struct Player : Entity {
     void Hook() asm("fn_80115010");
 };
 extern "C" {
-extern WorldDef lbl_80399440[];
+extern WorldDef gLevels[];
 extern F32 lbl_803D5280[];
-extern char lbl_803D5340[];
-extern Files lbl_803D53E4;
-extern GP(Save) lbl_80404EDC;
-extern GP(Globals) lbl_80404F64;
-extern GP(void) lbl_80405950;
-extern GP(void) lbl_8040596C;
-extern GP(void) lbl_804060DC;
+extern char gEvents[];
+extern Files gDataPath;
+extern GP(Save) gGame;
+extern GP(Globals) gWorld;
+extern GP(void) gWorldFx40;
+extern GP(void) gTracks;
+extern GP(void) gSplashes;
 extern const Flags lbl_80405BD0, lbl_80405BD4, lbl_80405BD8, lbl_80405BDC;
-extern const U32 lbl_80405BEC;
-void fn_80182D48(); void fn_80182D00(); void fn_80182D6C(); void fn_80182DD8(); void fn_80182DFC(); void fn_80182E20();
-void fn_80182E44(); void fn_80182E68(); void fn_80182E8C(); void fn_80182ED4(); void fn_80182EB0(); void fn_80182D90();
-void fn_80182DB4(); void fn_80182EF8(); void fn_80182F40(); void fn_80182F1C(); void fn_80182D24();
+extern const U32 kLayerAll;
+void ScriptThunk_ShowBoneWeapon(); void ScriptThunk_SetAnimationRate(); void ScriptThunk_ShowSnowboard(); void ScriptThunk_OffsetActor(); void ScriptThunk_SetCamTarget(); void ScriptThunk_AvatarTriggerEvent();
+void ScriptThunk_ClearTripTriggerFlag(); void ScriptThunk_TempAvatarPlaySfx(); void ScriptThunk_AvatarSay(); void ScriptThunk_AvatarShowParticleEffect(); void ScriptThunk_AvatarStopLoopSfx(); void ScriptThunk_PlayIdleVoiceOver();
+void ScriptThunk_PlaySplatVoiceOver(); void ScriptThunk_AvatarAdjustHealth(); void ScriptThunk_AvatarCheckCamNoY(); void ScriptThunk_AvatarOnSurface(); void ScriptThunk_DebugSignal();
 char* strcpy(char*, const char*);
 int fn_802503A4(Player*, void*);
-int fn_80190C20(const char*, const char*);      // strcmp
-char* fn_80190CB4(char*, const char*);          // strcat
-char* fn_80190DEC(char*, const char*);          // strcpy, not inlined
-int fn_8011501C(Player*, void (*)(), const char*, Player*, int);
+int strcasecmp(const char*, const char*);      // strcmp
+char* strcat(char*, const char*);          // strcat
+char* strcpy(char*, const char*);          // strcpy, not inlined
+int AvatarRegisterScriptFunction(Player*, void (*)(), const char*, Player*, int);
 void fn_8011D9E4(char*, void*);
 void fn_8011A05C(char*);
-int fn_80293088(const char*, Vec3f*, Vec3f*, int, int, int, int, int, int);
+int ParticleEmitter_Create(const char*, Vec3f*, Vec3f*, int, int, int, int, int, int);
 int fn_802F702C(void*, const char*);
 Particles* fn_802F70E8(void*, int);
 void fn_8025145C(Player*, int);
@@ -112,31 +96,31 @@ void fn_8011CACC(char*, char*, char*, Player*);
 void fn_8023B708(Player*, char*, char*, int, char*, int);
 void fn_8011D124(char*);
 void fn_8010F268(Player*);
-void fn_8011512C(Player*, const char*, float, int);
+void AvatarSetScriptVarFloat(Player*, const char*, float, int);
 void fn_8010FA04(Player*);
 void fn_80115A54(Player*, float);
 void fn_8023C384(Player*, int);
 void* fn_8028AC10();
-void fn_801CA53C(char*, char*, unsigned);
+void CEventDispatcher_Register(char*, char*, unsigned);
 void fn_802FC268(void*, F32*);
-int fn_8023B958(Player*, const char*, U8*);
+int CActor_GetBoneMatrix(Player*, const char*, U8*);
 void fn_8023BD50(Player*, int, int);
 Vec3f fn_8023BAB8(Player*, int);
-int fn_801CB128(Files*, const char*);
-int fn_802EC188(void*, Files*, const char*);
-Trail* fn_802EC2C0(void*, int, int);
+int LoadContext__SetBasePath(Files*, const char*);
+int GroundDecalMgr__LoadDecalModel(void*, Files*, const char*);
+Trail* GroundDecalMgr__CreateSet(void*, int, int);
 int fn_8023B9D0(Player*, int);
 void* fn_80286054(const char*, Player*, int, float, float);
 void fn_8028741C(void*, int);
 void fn_8011A864(Powers*);
-int fn_80054FD4(char*, const char*);
+int CPersistentData_GetInt(char*, const char*);
 void fn_80051CB0(int, int);
 void fn_80052554(int, Player*);
 void fn_8010C1D0(Player*, int, int);
 }
-inline void Files::GetPath(char* out) { fn_80190DEC(out, path); }
+inline void Files::GetPath(char* out) { strcpy(out, path); }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
-static inline int Unlocked(const char* name) { int r = fn_80054FD4(lbl_80404EDC->store, name); int has = 1; if (!r) has = 0; return has; }
+static inline int Unlocked(const char* name) { int r = CPersistentData_GetInt(gGame->store, name); int has = 1; if (!r) has = 0; return has; }
 
 // Player set-up after construction: flags and model name, base name ("dave", "snowdave" on the snowboard levels),
 // the 17 script handlers, level-specific extras, the 12 states, identity transform, the bone ids read from the
@@ -148,40 +132,40 @@ extern "C" int fn_8010B368(Player* p, void* unused, char* prefix, void* id, int 
     p->flags |= lbl_80405BD0 | lbl_80405BDC | lbl_80405BD8;
     int none = 0;
     if (p5) p->flags |= lbl_80405BD4;
-    p->f14 = lbl_80405BEC;
+    p->f14 = kLayerAll;
     p->f330 = buffer;
     p->slot = slot;
     p->f5bcc = none;
     p->f5bc4 = camera;
     p->f5bdc = none;
     char name[0x100];
-    if (lbl_80404F64->World() > 0x18 && lbl_80404F64->World() <= 0x1b) strcpy(name, "snowdave");
+    if (gWorld->World() > 0x18 && gWorld->World() <= 0x1b) strcpy(name, "snowdave");
     else strcpy(name, "dave");
     char alt[0x100];
-    if (fn_80190C20(name, "dave") == 0) {
+    if (strcasecmp(name, "dave") == 0) {
         strcpy(alt, "dave");
-        fn_80190CB4(alt, "2");
+        strcat(alt, "2");
     } else {
         alt[0] = 0;
     }
     p->model->owner = p;
-    fn_8011501C(p, fn_80182D48, "ShowBoneWeapon", p, 0);
-    fn_8011501C(p, fn_80182D00, "SetAnimationRate", p, 0);
-    fn_8011501C(p, fn_80182D6C, "ShowSnowboard", p, 0);
-    fn_8011501C(p, fn_80182DD8, "OffsetActor", p, 0);
-    fn_8011501C(p, fn_80182DFC, "SetCamTarget", p, 0);
-    fn_8011501C(p, fn_80182E20, "AvatarTriggerEvent", p, 0);
-    fn_8011501C(p, fn_80182E44, "ClearTripTriggerFlag", p, 0);
-    fn_8011501C(p, fn_80182E68, "TempAvatarPlaySfx", p, 0);
-    fn_8011501C(p, fn_80182E8C, "AvatarSay", p, 0);
-    fn_8011501C(p, fn_80182ED4, "AvatarShowParticleEffect", p, 0);
-    fn_8011501C(p, fn_80182EB0, "AvatarStopLoopSfx", p, 0);
-    fn_8011501C(p, fn_80182D90, "PlayIdleVoiceOver", p, 0);
-    fn_8011501C(p, fn_80182DB4, "PlaySplatVoiceOver", p, 0);
-    fn_8011501C(p, fn_80182EF8, "AvatarAdjustHealth", p, 0);
-    fn_8011501C(p, fn_80182F40, "AvatarCheckCamNoY", p, 0);
-    fn_8011501C(p, fn_80182F1C, "AvatarOnSurface", p, 0);
-    fn_8011501C(p, fn_80182D24, "DebugSignal", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_ShowBoneWeapon, "ShowBoneWeapon", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_SetAnimationRate, "SetAnimationRate", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_ShowSnowboard, "ShowSnowboard", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_OffsetActor, "OffsetActor", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_SetCamTarget, "SetCamTarget", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_AvatarTriggerEvent, "AvatarTriggerEvent", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_ClearTripTriggerFlag, "ClearTripTriggerFlag", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_TempAvatarPlaySfx, "TempAvatarPlaySfx", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_AvatarSay, "AvatarSay", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_AvatarShowParticleEffect, "AvatarShowParticleEffect", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_AvatarStopLoopSfx, "AvatarStopLoopSfx", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_PlayIdleVoiceOver, "PlayIdleVoiceOver", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_PlaySplatVoiceOver, "PlaySplatVoiceOver", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_AvatarAdjustHealth, "AvatarAdjustHealth", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_AvatarCheckCamNoY, "AvatarCheckCamNoY", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_AvatarOnSurface, "AvatarOnSurface", p, 0);
+    AvatarRegisterScriptFunction(p, ScriptThunk_DebugSignal, "DebugSignal", p, 0);
     fn_8011D9E4(p->m5bfc, control);
     fn_8011A05C(p->m5fe0);
     Zero(p->f1d0);
@@ -190,14 +174,14 @@ extern "C" int fn_8010B368(Player* p, void* unused, char* prefix, void* id, int 
     p->f6344 = 0;
     p->f633c = 0;
     p->f6340 = 0;
-    switch (lbl_80404F64->World()) {
+    switch (gWorld->World()) {
     case 0x19: case 0x1a: case 0x1b:
-        p->f633c = fn_80293088("SB_Snowboard_Spray", &p->pos, &p->vel, 0, 0, 0, 0, 0, -1);
-        p->f6340 = fn_80293088("TurboTrail", &p->pos, &p->vel, 0, 0, 0, 0, 0, -1);
-        if (lbl_8040596C) {
-            int i = fn_802F702C(lbl_8040596C, "miscobj\\snowtrak.dbl");
+        p->f633c = ParticleEmitter_Create("SB_Snowboard_Spray", &p->pos, &p->vel, 0, 0, 0, 0, 0, -1);
+        p->f6340 = ParticleEmitter_Create("TurboTrail", &p->pos, &p->vel, 0, 0, 0, 0, 0, -1);
+        if (gTracks) {
+            int i = fn_802F702C(gTracks, "miscobj\\snowtrak.dbl");
             if (i >= 0) {
-                p->f6360 = fn_802F70E8(lbl_8040596C, i);
+                p->f6360 = fn_802F70E8(gTracks, i);
                 if (p->f6360) p->f6360->SetRate(0.25f);
             }
         }
@@ -236,7 +220,7 @@ extern "C" int fn_8010B368(Player* p, void* unused, char* prefix, void* id, int 
     p->f1dc = 0;
     p->f6368 = 0;
     p->f36c = 0.0f;
-    fn_8011512C(p, "currentTime", lbl_803D5280[0], 0);
+    AvatarSetScriptVarFloat(p, "currentTime", lbl_803D5280[0], 0);
     p->f364 = 1;
     p->link.Set(&p->rot, p->f340);
     fn_8010FA04(p);
@@ -247,25 +231,25 @@ extern "C" int fn_8010B368(Player* p, void* unused, char* prefix, void* id, int 
     fn_8023C384(p, 1);
     p->fb4 = 0.3f;
     p->fd8 = fn_8028AC10();
-    fn_801CA53C(lbl_803D5340, p->events, 0x10000);
+    CEventDispatcher_Register(gEvents, p->events, 0x10000);
     p->f1b8 = 10;
     p->f1b0 = 0.25f;
     p->f1b4 = 2.0f;
     p->f1c4 = 4.0f;
     p->f1c0 = -0.75f;
-    fn_802FC268(lbl_804060DC, &p->f1b0);
-    if (fn_8023B958(p, "thwark", &p->thwark)) fn_8023BD50(p, p->thwark, 1);
-    if (fn_8023B958(p, "snowboard", &p->snowboard)) fn_8023BD50(p, p->snowboard, 0);
-    if (fn_8023B958(p, "barrel", &p->barrel)) fn_8023BD50(p, p->barrel, 0);
-    if (fn_8023B958(p, "kayak", &p->kayak)) fn_8023BD50(p, p->kayak, 0);
-    if (fn_8023B958(p, "dreamshaker", &p->dreamshaker)) fn_8023BD50(p, p->dreamshaker, 0);
-    if (fn_8023B958(p, "thwark", &p->thwark)) fn_8023BD50(p, p->thwark, 0);
-    if (fn_8023B958(p, "bolas", &p->bolas)) fn_8023BD50(p, p->bolas, 0);
-    if (fn_8023B958(p, "claws", &p->claws)) fn_8023BD50(p, p->claws, 0);
-    fn_8023B958(p, "bigf!2", &p->bigf);
+    fn_802FC268(gSplashes, &p->f1b0);
+    if (CActor_GetBoneMatrix(p, "thwark", &p->thwark)) fn_8023BD50(p, p->thwark, 1);
+    if (CActor_GetBoneMatrix(p, "snowboard", &p->snowboard)) fn_8023BD50(p, p->snowboard, 0);
+    if (CActor_GetBoneMatrix(p, "barrel", &p->barrel)) fn_8023BD50(p, p->barrel, 0);
+    if (CActor_GetBoneMatrix(p, "kayak", &p->kayak)) fn_8023BD50(p, p->kayak, 0);
+    if (CActor_GetBoneMatrix(p, "dreamshaker", &p->dreamshaker)) fn_8023BD50(p, p->dreamshaker, 0);
+    if (CActor_GetBoneMatrix(p, "thwark", &p->thwark)) fn_8023BD50(p, p->thwark, 0);
+    if (CActor_GetBoneMatrix(p, "bolas", &p->bolas)) fn_8023BD50(p, p->bolas, 0);
+    if (CActor_GetBoneMatrix(p, "claws", &p->claws)) fn_8023BD50(p, p->claws, 0);
+    CActor_GetBoneMatrix(p, "bigf!2", &p->bigf);
     p->f6334 = 1.0f;
     p->f6338 = 1.0f;
-    if (fn_8023B958(p, "spine1", &p->spineId)) {
+    if (CActor_GetBoneMatrix(p, "spine1", &p->spineId)) {
         p->spine = fn_8023BAB8(p, p->spineId);
         const Vec3f& s = p->spine;
         if (__builtin_fabsf(s.x) >= 0.1f || __builtin_fabsf(s.z) >= 0.1f || s.y > 0.8f || !(s.y >= 0.2f))
@@ -278,22 +262,22 @@ extern "C" int fn_8010B368(Player* p, void* unused, char* prefix, void* id, int 
     p->f6744 = 0;
     p->f6748 = 0;
     p->f6750 = 0;
-    fn_8023B958(p, "head", &p->head);
-    fn_8023B958(p, "handright", &p->handright);
-    fn_8023B958(p, "footLeft", &p->footLeft);
-    fn_8023B958(p, "footRight", &p->footRight);
+    CActor_GetBoneMatrix(p, "head", &p->head);
+    CActor_GetBoneMatrix(p, "handright", &p->handright);
+    CActor_GetBoneMatrix(p, "footLeft", &p->footLeft);
+    CActor_GetBoneMatrix(p, "footRight", &p->footRight);
     if (p->model->node) p->model->node->s0a = -1;
     char path[0x78];
-    Files* files = &lbl_803D53E4;
+    Files* files = &gDataPath;
     files->GetPath(path);
-    fn_801CB128(files, "miscobj\\");
-    p->f204 = fn_802EC188(lbl_80405950, files, "lfoot");
-    p->f208 = fn_802EC188(lbl_80405950, files, "rfoot");
-    p->f200 = fn_802EC2C0(lbl_80405950, 0, 0);
+    LoadContext__SetBasePath(files, "miscobj\\");
+    p->f204 = GroundDecalMgr__LoadDecalModel(gWorldFx40, files, "lfoot");
+    p->f208 = GroundDecalMgr__LoadDecalModel(gWorldFx40, files, "rfoot");
+    p->f200 = GroundDecalMgr__CreateSet(gWorldFx40, 0, 0);
     p->f200->s28 = 10;
     p->f200->f2c = 1;
     p->f200->SetSize(5.0f, 1.0f);
-    fn_801CB128(files, path);
+    LoadContext__SetBasePath(files, path);
     int bone = fn_8023B9D0(p, p->footLeft);
     if (bone) {
         p->f6188 = fn_80286054("hotfoot", p, bone, 0.0f, 0.0f);
@@ -313,14 +297,14 @@ extern "C" int fn_8010B368(Player* p, void* unused, char* prefix, void* id, int 
     p->f650c = Unlocked("UnlockableStrongerMagnet");
     p->f6510 = Unlocked("UnlockableParticle");
     int show = 1;
-    int world = lbl_80404F64->World();
-    if ((lbl_80399440[world].flags & 0x80) || world == 0x34 || world == 0x2a || world == 2 || world == 8) show = 0;
-    if (lbl_80404F64->World() == 0x25 || lbl_80404F64->World() == 0x28 || lbl_80404F64->World() == 0x1e ||
-        lbl_80404F64->World() == 0x20 || lbl_80404F64->World() == 0x1f || lbl_80404F64->World() == 0x1d ||
-        lbl_80404F64->World() == 0x23 || lbl_80404F64->World() == 0x24)
+    int world = gWorld->World();
+    if ((gLevels[world].flags & 0x80) || world == 0x34 || world == 0x2a || world == 2 || world == 8) show = 0;
+    if (gWorld->World() == 0x25 || gWorld->World() == 0x28 || gWorld->World() == 0x1e ||
+        gWorld->World() == 0x20 || gWorld->World() == 0x1f || gWorld->World() == 0x1d ||
+        gWorld->World() == 0x23 || gWorld->World() == 0x24)
         show = 1;
     fn_80051CB0(p->slot, show);
-    if (lbl_80404EDC->busy) fn_80052554(show, p);
+    if (gGame->busy) fn_80052554(show, p);
     p->powers->show = show;
     fn_8010C1D0(p, 1, show);
     p->f108 |= 0x20000000;

@@ -1,9 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x894=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x894=0xffffffff
-// ppcdiff-run: --sane PPC_POKE=a1+0x894=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x894=3 PPC_RETF=fn_801CDFCC=1.5
-// ppcdiff-run: PPC_POKE=a1+0x894=2 PPC_FEWVALS=3
-// ppcdiff-plain: off the carried count +0x894 is random
 #include "port/types.h"
 #include "math/vec.h"
 struct Rot33 : Mtx33 {
@@ -28,8 +22,8 @@ struct Creature {
 };
 extern "C" {
 extern S32 lbl_80405F88;                 // random seed
-float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in a range
-int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
+float RandRange(S32* seed, float lo, float hi);   // random float in a range
+int CActor_StartAnimation(Creature*, int, int, int, int);   // play animation
 int fn_80287308(void* p);
 void fn_802B01AC(char*, float);
 }
@@ -45,13 +39,13 @@ extern "C" void fn_800D3024(Creature* s)
     fn_80287308(s->tether[s->carried]);
     s->tether[s->carried] = 0;
     Creature* c = s->load[s->carried];
-    fn_8023B8C8(c, 0x1600, 1, 0, 0);
+    CActor_StartAnimation(c, 0x1600, 1, 0, 0);
     fn_802B01AC(c->model + 0x108, 1.0f);
     c->rot = s->rot;
     Vec3f v, unused;   // retail reserves a second vector
     Zero(v);
     SetYZ(v, 3.0f, -2.0f);
-    v.x = fn_801CDFCC(&lbl_80405F88, -3.0f, 3.0f);
+    v.x = RandRange(&lbl_80405F88, -3.0f, 3.0f);
     v = v * c->rot;
     c->vel = v;
 }

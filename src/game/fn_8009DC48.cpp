@@ -12,7 +12,7 @@ struct Obj {
     char p84[0x40c - 0x84];
     GP(char) entry;
 };
-extern "C" char* fn_8009FC94(Obj*, const char*, int);
+extern "C" char* Plant__AcquireReference(Obj*, const char*, int);
 extern "C" void fn_8009D3D8(Obj*);
 // Finds the table entry (+0x40c) by the name of the object's model (the first one of a model list) when it is not
 // known yet, then runs fn_8009D3D8.
@@ -21,10 +21,10 @@ extern "C" void fn_8009DC48(Obj* o)
     if (!o->entry) {
         if (o->model->flags & 4) {
             if (o->model->First()->name && o->model->First()->name[0])
-                o->entry = fn_8009FC94(o, o->model->First()->name, 0);
+                o->entry = Plant__AcquireReference(o, o->model->First()->name, 0);
         } else {
             if (o->model->names->name && o->model->names->name[0])
-                o->entry = fn_8009FC94(o, o->model->names->name, 0);
+                o->entry = Plant__AcquireReference(o, o->model->names->name, 0);
         }
         if (!o->entry)
             return;

@@ -1,9 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a3=1
-// ppcdiff-run: PPC_ARGS=a3=1 PPC_POKE=a1+0x78=0,a1+0x7c=0,a1+0x80=0,a1+0xac=0
-// ppcdiff-run: PPC_ARGS=a3=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=a3=0
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_POKE=a2+0x44=0,a2+0x48=0,a2+0x4c=0,a2+0x50=0
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_FEWVALS=3
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"

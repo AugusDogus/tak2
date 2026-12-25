@@ -1,7 +1,7 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-char* fn_80191044(char*, const char*, unsigned int);
+char* strncpy(char*, const char*, unsigned int);
 extern char lbl_80382618[];
 struct SoundList { S32 head, tail, owned, count; };
 typedef struct SoundGroup {
@@ -14,13 +14,13 @@ typedef struct SoundGroup {
 } SoundGroup;
 }
 static inline void Init(SoundList* l) { l->tail = 0; l->head = 0; l->owned = 1; l->count = 0; }
-extern "C" SoundGroup* fn_80268D3C(SoundGroup* g, const char* name, int id, int d, int e)
+extern "C" SoundGroup* SoundGroup__Construct(SoundGroup* g, const char* name, int id, int d, int e)
 {
     g->vt = lbl_80382618;
     g->id = id;
     g->f44 = e;
     Init(&g->list);
-    fn_80191044(g->name, name, 63);
+    strncpy(g->name, name, 63);
     g->name[63] = 0;
     g->f58 = d;
     g->f5c = 0;

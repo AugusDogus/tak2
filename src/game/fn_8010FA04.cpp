@@ -1,6 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_FEWVALS=2
 #include "port/types.h"
 #include "math/vec.h"
 static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }

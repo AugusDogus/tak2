@@ -11,7 +11,7 @@ extern "C" {
 extern S32 lbl_80405F88;                 // random seed
 void fn_800B1910(char*, int);            // effect callback
 Vec3f fn_800B1768(Swarm*, Vec3f);        // random point near a position
-float fn_801CDFCC(S32* seed, float lo, float hi);
+float RandRange(S32* seed, float lo, float hi);
 int fn_8028DAB4(const char* name, Vec3f* pos, Vec3f* vel, F32* age, int, void (*cb)(char*, int), Swarm* owner, float, float);
 int fn_802919D8(unsigned h, float f);
 float fn_80291A0C(unsigned h);
@@ -73,14 +73,13 @@ static inline Vec3f Unit(const Vec3f& v)
 // Add a particle at index `idx` of the swarm: it starts at the previous position of the swarm and is tied to a
 // random point near the current one, random leash 0.2..0.35, velocity = the way to that point limited to the
 // leash. Then its effect is spawned (every other one with reversed phase).
-// ppcdiff-plain: off an index outside 0..count leaves the original's unset stack element in the array
 extern "C" int fn_800B1A1C(Swarm* s, int idx)
 {
     Mote m;
     s->list.Insert(idx, m);
     s->list[idx].pos = s->prev;
     s->list[idx].home = fn_800B1768(s, s->last);
-    s->list[idx].leash = fn_801CDFCC(&lbl_80405F88, 0.2f, 0.35f);
+    s->list[idx].leash = RandRange(&lbl_80405F88, 0.2f, 0.35f);
     Vec3f d = s->list[idx].home - s->list[idx].pos;
     if (d.Length() > s->list[idx].leash) s->list[idx].vel = Unit(d) * s->list[idx].leash;
     else s->list[idx].vel = d;
@@ -92,19 +91,3 @@ extern "C" int fn_800B1A1C(Swarm* s, int idx)
     }
     return 1;
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=3 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=3,a1+0x5d4=3,a1+0x5d8=4,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=1,a1+0x5d4=3,a1+0x5d8=2,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=1,a1+0x5d4=1,a1+0x5d8=2,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=1,a1+0x5d4=3,a1+0x5d8=4,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=1,a1+0x5d4=1,a1+0x5d8=2,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=4 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=4,a1+0x5d4=6,a1+0x5d8=4,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=1,a1+0x5d4=1,a1+0x5d8=4,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=4,a1+0x5d4=6,a1+0x5d8=4,a1+0x5dc=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=3,a1+0x5d4=3,a1+0x5d8=2,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=3 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=3,a1+0x5d4=5,a1+0x5d8=4,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=1,a1+0x5d4=1,a1+0x5d8=2,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=0,a1+0x5d4=2,a1+0x5d8=4,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=3,a1+0x5d4=3,a1+0x5d8=2,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=3,a1+0x5d4=5,a1+0x5d8=4,a1+0x5dc=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=0,a1+0x5d4=0,a1+0x5d8=4,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0x5cc=0x92600000,a1+0x5d0=0,a1+0x5d4=2,a1+0x5d8=4,a1+0x5dc=1

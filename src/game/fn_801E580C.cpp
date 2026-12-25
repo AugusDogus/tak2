@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
@@ -51,7 +50,7 @@ Vec3f fn_801E5030(Actor*, float);
 float fn_801F85D8(Actor*);
 void fn_80206C10(Actor*, float);
 void fn_801F9CA8(Actor*);
-void fn_801B69C4(Path*, Vec3f*, Vec3f*, float, float);
+void MathUtil__AdvanceBallisticPath(Path*, Vec3f*, Vec3f*, float, float);
 void fn_801E2C4C(Actor*, float);
 }
 // Moves the character for one step: sums the accelerations, then follows its ballistic path or integrates the velocity.
@@ -69,7 +68,7 @@ extern "C" void fn_801E580C(Actor* o, float dt)
     Path* p = &o->path;
     if (p->active) {
         if (o->f520) fn_801F9CA8(o);
-        fn_801B69C4(p, &o->pos, &o->vel, 0.0f, dt);
+        MathUtil__AdvanceBallisticPath(p, &o->pos, &o->vel, 0.0f, dt);
     } else if (!o->f594) {
         if (o->f4f0 && o->grounded) {
             float k = -o->friction;

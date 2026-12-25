@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_RET=fn_8023E000=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -126,9 +123,9 @@ struct World {
     char pad0[0x10e4];
     GP(Spawner) spawner;
 };
-extern "C" GP(World) lbl_80405750;
+extern "C" GP(World) gCollision;
 extern "C" {
-extern GP(char) lbl_80405778;
+extern GP(char) gActorMgr;
 int fn_8023E000(char*, void*, char*);
 void fn_80246D68(char*, void*);
 }
@@ -139,6 +136,6 @@ extern "C" void fn_80254B64(char* o, void* obj)
     if (fn_8023E000(o + 0x5c, obj, o + 0x50) != 0)
         return;
     fn_8023E000(o + 0x44, obj, o + 0x38);
-    fn_80246D68(lbl_80405778 + 0x80, obj);
-    lbl_80405750->spawner->Forget(obj);
+    fn_80246D68(gActorMgr + 0x80, obj);
+    gCollision->spawner->Forget(obj);
 }

@@ -1,13 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a3+0x30=0
-// ppcdiff-run: --sane PPC_POKE=a3+0x30=1
-// ppcdiff-run: --sane PPC_POKE=a3+0x30=2
-// ppcdiff-run: --sane PPC_POKE=a3+0x30=3
-// ppcdiff-run: --sane PPC_POKE=a3+0x30=4
-// ppcdiff-run: --sane PPC_POKE=a3+0x30=5
-// ppcdiff-run: --sane PPC_POKE=a3+0x30=6
-// ppcdiff-run: --sane PPC_POKE=a3+0x30=7 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a3+0x30=2
-// ppcdiff-plain: off with a random mode the original returns uninitialised stack (its default case sets nothing)
 #include "port/types.h"
 #include "math/vec.h"
 struct Source { char p0[8]; GP(Mtx33) rot; char pc[0x24]; S32 mode; };

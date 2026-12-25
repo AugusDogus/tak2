@@ -8,15 +8,15 @@ struct Slot { char a[4]; Blk b; U32 fl_dummy; };
 extern "C" {
 extern char lbl_803D6238[];
 char* fn_8028B264(void* p);
-void fn_801BBC00(void* l, void* p);
+void SList__PushFront(void* l, void* p);
 void fn_802BA81C(void* p);
-void fn_8028B2EC(void);
+void SceneLights__RebuildCache(void);
 }
 extern "C" int fn_8028AD28(Blk* src)
 {
     char* n = fn_8028B264(src);
     if (!n) return 0;
-    fn_801BBC00(lbl_803D6238, n);
+    SList__PushFront(lbl_803D6238, n);
     Blk* d = (Blk*)(n + 4);
     *d = *src;
     if (PORT_F(U32, n, 4) & 4) {
@@ -25,6 +25,6 @@ extern "C" int fn_8028AD28(Blk* src)
         *v *= VEC_ONE / l;
     }
     fn_802BA81C(n + 4);
-    fn_8028B2EC();
+    SceneLights__RebuildCache();
     return PORT_F(S32, n, 0x38);
 }

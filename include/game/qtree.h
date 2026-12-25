@@ -1,12 +1,12 @@
 #ifndef GAME_QTREE_H
 #define GAME_QTREE_H
-// Collision quadtree query types (from fn_8001C8D0): Region2 rectangle, QNode::Query, QTree::Find.
+// Collision quadtree query types (from Sheep__MovingForward): Region2 rectangle, QNode::Query, QTree::Find.
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/array.h"
-extern "C" void fn_802378E0(float* rect, void* poly);
+extern "C" void Rect__SetFromAabbXZ(float* rect, void* poly);
 
-// 2D (XZ) region: rectangle, origin + size, or a polygon converted by fn_802378E0.
+// 2D (XZ) region: rectangle, origin + size, or a polygon converted by Rect__SetFromAabbXZ.
 struct Region2 {
     int type;
     float x0, z0, x1, z1;
@@ -33,7 +33,7 @@ struct Region2 {
             break;
         }
         case 2:
-            fn_802378E0(&x0, poly);
+            Rect__SetFromAabbXZ(&x0, poly);
             break;
         }
     }
@@ -49,7 +49,7 @@ struct Region2 {
             break;
         }
         case 2:
-            fn_802378E0(&x0, poly);
+            Rect__SetFromAabbXZ(&x0, poly);
             break;
         }
     }
@@ -57,9 +57,9 @@ struct Region2 {
 
 
 struct QNode;
-// The query functions take the region's float box (&r.x0), not the Region2 itself (fn_8001C8D0, fn_80116428).
+// The query functions take the region's float box (&r.x0), not the Region2 itself (Sheep__MovingForward, fn_80116428).
 struct QBox { float x0, z0, x1, z1; };
-extern "C" void fn_8002E788(QNode*, Array<GP(char)>*, QBox*);
+extern "C" void SpatialTree__CollectEntriesOverlappingBounds(QNode*, Array<GP(char)>*, QBox*);
 
 struct QItem {   // guest data
     char pad[0x14];
@@ -83,10 +83,10 @@ struct QNode {   // guest data
     void Query(Array<GP(char)>* out, QBox* r) {
         if (Overlaps(r)) {
             for (QItem* it = items; it; it = it->next) out->Add(it->obj);
-            if (kids[0]) fn_8002E788(kids[0], out, r);
-            if (kids[1]) fn_8002E788(kids[1], out, r);
-            if (kids[2]) fn_8002E788(kids[2], out, r);
-            if (kids[3]) fn_8002E788(kids[3], out, r);
+            if (kids[0]) SpatialTree__CollectEntriesOverlappingBounds(kids[0], out, r);
+            if (kids[1]) SpatialTree__CollectEntriesOverlappingBounds(kids[1], out, r);
+            if (kids[2]) SpatialTree__CollectEntriesOverlappingBounds(kids[2], out, r);
+            if (kids[3]) SpatialTree__CollectEntriesOverlappingBounds(kids[3], out, r);
         }
     }
 };

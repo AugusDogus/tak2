@@ -1,21 +1,3 @@
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=0,a1+0x85c=0,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x4000000
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=0,a1+0x85c=0,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x9000000
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=1,a1+0x85c=1,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x4000000
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=1,a1+0x85c=1,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x9000000
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=1,a1+0x85c=0,a1+0x908=0,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x4000000
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=1,a1+0x85c=0,a1+0x908=0,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x9000000
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=1,a1+0x908=0x92100000,0x80405708=0x10,0x80404F64=0x92200000,0x92200000=0,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x4000000
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=1,a1+0x908=0x92100000,0x80405708=0x10,0x80404F64=0x92200000,0x92200000=0,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x9000000
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=1,a1+0x908=0x92100000,0x80405708=0,0x80404F64=0x92200000,0x922003a0=0x92210000,0x92210004=7,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x4000000
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=1,a1+0x908=0x92100000,0x80405708=0,0x80404F64=0x92200000,0x922003a0=0x92210000,0x92210004=7,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x9000000
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=0,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x4000000
-// ppcdiff-sweep: prange=0x92000824:0:11 PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x864=0,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x9000000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x824=0xffffffff
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x824=6,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x09000000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x824=6,a1+0x80=0x92300000,0x923000f0=0x92310000,0x9231000a=0x00000000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x824=7
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=0,a1+0x934=3
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x960=1
 #include "port/types.h"
 #include "math/vec.h"
 struct AnimState { char p0[0xa]; S16 id; };
@@ -95,33 +77,33 @@ struct Fol {
 struct Level { S32 f0; S32 id; };
 struct World { char p0[0x3a0]; GP(Level) level; };
 extern "C" {
-extern GP(World) lbl_80404F64;
-extern Flags lbl_80407070, lbl_80405C20, lbl_80405BCC;
+extern GP(World) gWorld;
+extern Flags lbl_80407070, lbl_80405C20, kLayer10000000;
 extern S32 lbl_80405708;
 extern S32 lbl_80405F88;               // RNG
 extern F32 lbl_80406F6C;               // 2 pi
 extern F32 lbl_803D527C[];             // game time
-void fn_800B5820(Npc*, Vec3f*);
-void fn_800B65C8(Npc*, int);            // set state
+void CEnemy_TurnToward(Npc*, Vec3f*);
+void CEnemy_SetState(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 int fn_800D0D74(Npc*, int);
 float fn_800D4478(Npc*);
 int fn_800D7AF4(Npc*, float, float, float, float);
-float fn_8018D25C(float);              // cosf
-float fn_8018D424(float);              // sinf
-float fn_801CDFCC(S32* seed, float lo, float hi);
-void fn_801E8AE8(Npc*, float);
+float cosf(float);              // cosf
+float sinf(float);              // sinf
+float RandRange(S32* seed, float lo, float hi);
+void CMover_MoveForward(Npc*, float);
 int fn_80206B40(Npc*, Vec3f*, float, float, int);
-void fn_8020B34C(Npc*);
+void CSimple_UpdateCollisionMask(Npc*);
 void fn_8020B538(Npc*, float, float);
-int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
+int CActor_StartAnimation(Npc*, int, int, int, int);   // play animation
 void fn_8025145C(Npc*, int);
 int fn_80251500(Npc*, const char*);
 void fn_80251C28(Npc*);
 int fn_80251C44(Npc*, const char*, Vec3f*);
 void fn_80252418(Npc*);
-void* fn_8026C034();
-int fn_8026C3A4(void*, const char*, int);
+void* GetPathMgr();
+int PathManager__FindPath(void*, const char*, int);
 }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
 static inline void SetZ(Vec3f& v, float z) { v.z = z; }
@@ -144,9 +126,9 @@ extern "C" void fn_800B8D04(Npc* s)
             fn_800D7AF4(s, 0.5f, 0.8f, 0.5f, 0.7f);
             fn_8020B538(s, 0.5f, 0.8f);
             if (s->f864 != 0) {
-                fn_801E8AE8(s, 2.5f);
-                fn_8023B8C8(s, 0x1600, 0, 0, 0);
-                fn_800B65C8(s, 1);
+                CMover_MoveForward(s, 2.5f);
+                CActor_StartAnimation(s, 0x1600, 0, 0, 0);
+                CEnemy_SetState(s, 1);
                 s->busy = 1;
                 s->busyStart = lbl_803D527C[0];
                 return;
@@ -155,9 +137,9 @@ extern "C" void fn_800B8D04(Npc* s)
         case 2: {
             s->f250 = 1;
             s->f24c = 1;
-            fn_8020B34C(s);
+            CSimple_UpdateCollisionMask(s);
             s->f860 = 1;
-            fn_800B65C8(s, 1);
+            CEnemy_SetState(s, 1);
             Vec3f v(0.0f, 0.0f, 0.0f);
             fn_800D7AF4(s, 0.65f, 1.0f, 0.65f, 0.7f);
             if (s->f85c != 0) return;
@@ -166,7 +148,7 @@ extern "C" void fn_800B8D04(Npc* s)
             return;
         }
         case 1:
-            if (lbl_80404F64->level->id == 7) s->f128 = lbl_80407070;
+            if (gWorld->level->id == 7) s->f128 = lbl_80407070;
             fn_8025145C(s, 9);
             fn_80251500(s, "thighright");
             fn_80251500(s, "thighleft");
@@ -191,10 +173,10 @@ extern "C" void fn_800B8D04(Npc* s)
             s->SetRange(15.0f);
             s->SetReach(7.0f);
             if (s->f864 != 0) {
-                int r = fn_8026C3A4(fn_8026C034(), "GM_WarriorSpawnPath", -1);
+                int r = PathManager__FindPath(GetPathMgr(), "GM_WarriorSpawnPath", -1);
                 if (r != 0) {
                     ((Fol*)((char*)s + 0x40c))->SetTarget(r);
-                    fn_800B65C8(s, 0x15);
+                    CEnemy_SetState(s, 0x15);
                     return;
                 }
             }
@@ -202,25 +184,25 @@ extern "C" void fn_800B8D04(Npc* s)
         case 7:
             fn_800D7AF4(s, 0.9f, 1.0f, 0.9f, 0.7f);
             fn_8020B538(s, 1.0f, 1.0f);
-            fn_800B65C8(s, 1);
+            CEnemy_SetState(s, 1);
             return;
         case 6: {
             Vec3f v;
             Vec3f unused;
             s->SetTarget(AsActor(s->target));
-            s->f14 = lbl_80405C20 | lbl_80405BCC;
+            s->f14 = lbl_80405C20 | kLayer10000000;
             int zero = 0;
-            float a = fn_801CDFCC(&lbl_80405F88, 0.0f, lbl_80406F6C);
+            float a = RandRange(&lbl_80405F88, 0.0f, lbl_80406F6C);
             s->aimYaw = a;
-            float sn = fn_8018D424(a);
-            float cs = fn_8018D25C(a);
+            float sn = sinf(a);
+            float cs = cosf(a);
             v.x = sn;
             SetZ(v, cs);
             v = s->pos + v * 4.0f;
             SetY(v, 0.0f);
             {
                 PORT_TEMP(Vec3f, p)(v);
-                fn_800B5820(s, &p);
+                CEnemy_TurnToward(s, &p);
             }
             fn_800B6808(s, 5);
             s->fa2c = 0.0f;
@@ -240,12 +222,12 @@ extern "C" void fn_800B8D04(Npc* s)
             s->carry = 4;
             s->model->f8c = 0.0f;
             fn_800D7AF4(s, 1.0f, 1.0f, 1.0f, 0.7f);
-            fn_800B65C8(s, 1);
+            CEnemy_SetState(s, 1);
             fn_8020B538(s, 0.5f, 0.8f);
             return;
         case 8: {
             fn_800D7AF4(s, 0.9f, 0.5f, 0.9f, 0.84999996f);
-            fn_800B65C8(s, 1);
+            CEnemy_SetState(s, 1);
             fn_8020B538(s, 0.5f, 0.5f);
             PORT_TEMP(Vec3f, v)(0.0f, 0.0f, 0.0f);
             v.Set(0.5f, 0.5f, 0.5f);
@@ -255,7 +237,7 @@ extern "C" void fn_800B8D04(Npc* s)
         case 3:
             s->f878 = 1;
             fn_800D7AF4(s, 1.0f, 1.0f, 1.0f, -100.0f);
-            fn_800B65C8(s, 1);
+            CEnemy_SetState(s, 1);
             return;
         case 9:
             s->f878 = 1;
@@ -267,27 +249,27 @@ extern "C" void fn_800B8D04(Npc* s)
             s->f878 = 1;
             s->carry = 4;
             s->model->f8c = 0.0f;
-            fn_800B65C8(s, 1);
+            CEnemy_SetState(s, 1);
             fn_800D7AF4(s, 1.0f, 1.0f, 1.0f, 0.7f);
-            fn_800B65C8(s, 1);
+            CEnemy_SetState(s, 1);
             return;
         case 11:
             s->f860 = 1;
             s->f534 = 0.0f;
-            fn_800B65C8(s, 1);
+            CEnemy_SetState(s, 1);
             return;
         }
-        fn_800B65C8(s, 1);
+        CEnemy_SetState(s, 1);
         break;
     case 5:
         if (s->stance != 6) return;
         s->f534 = 0.0f;
         if (s->Anim() != 0x900) {
             s->PosW().y += 2.0f;
-            fn_8023B8C8(s, 0x100, 0, 0, 0);
+            CActor_StartAnimation(s, 0x100, 0, 0, 0);
             fn_8020B538(s, 0.7f, 0.7f);
         }
-        fn_800B65C8(s, 1);
+        CEnemy_SetState(s, 1);
         break;
     default:
         fn_800B6808(s, 0);

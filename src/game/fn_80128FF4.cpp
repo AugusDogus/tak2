@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff: vfill=1 vstk=1
-// ppcdiff-run: --sane PPC_RET=fn_8020EA44=1
-// ppcdiff-run: --sane PPC_RET=fn_8020EA44=0
-// ppcdiff-run: --sane PPC_RET=fn_8020EA44=1 PPC_FEWVALS=3
 #include "math/vec.h"
 #include "game/vtab.h"
 struct M4 {
@@ -23,8 +19,8 @@ struct M4 {
     }
     void Invert();
 };
-extern "C" int fn_8020EA44(M4* m, M4* inv);       // in a1=16 out a2=16   4x4 inverse
-inline void M4::Invert() { PORT_TEMP0(M4, inv); if (fn_8020EA44(this, &inv)) *this = inv; }
+extern "C" int Matrix__InvertOrthonormal(M4* m, M4* inv);       // in a1=16 out a2=16   4x4 inverse
+inline void M4::Invert() { PORT_TEMP0(M4, inv); if (Matrix__InvertOrthonormal(this, &inv)) *this = inv; }
 static inline Vec3f operator*(const Vec3f& v, const M4& M)
 {
     return Vec3f(v.x * M.m[0] + v.y * M.m[4] + v.z * M.m[8] + M.m[12],

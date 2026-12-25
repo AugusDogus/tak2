@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=a1+0x50=0,0x80405B70=0,0x80405B74=0
-// ppcdiff-run: PPC_POKE=a1+0x50=0,0x80405B70=1,0x80405B74=1
-// ppcdiff-run: PPC_POKE=a1+0x50=0,0x80405B70=1,0x80405B74=0
 #include "math/vec.h"
 struct Quad;
 struct Letterbox {

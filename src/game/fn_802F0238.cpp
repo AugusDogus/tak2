@@ -49,14 +49,14 @@ struct Patch { Vec3f pos; F32 fc; F32 rad; char pad14[8]; S32 on; GP(Blob) blobs
 extern "C" {
 void fn_802F0490(Vec3f* c, float rad, float h, M4* o, U16* col);
 void fn_802EEE64(void*, Blob*, int);
-void fn_802F4530(State*, int);
+void LeafSystem__InitLeafInstance(State*, int);
 }
 extern "C" void fn_802F0238(void* o, Patch* s)
 {
     for (int i = 0; i < s->count; i++) {
         U16 col;
         fn_802F0490(&s->pos, s->rad, s->Arr()[i].st.H(), &s->blobs[i].m, &col);
-        fn_802F4530(&s->blobs[i].st, 1);
+        LeafSystem__InitLeafInstance(&s->blobs[i].st, 1);
         fn_802EEE64(o, &s->blobs[i], col);
         s->blobs[i].Bounds();
     }

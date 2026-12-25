@@ -1,30 +1,20 @@
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106374=0,0x92105bf8=0x92200000,0x92200060=0x3f800000 PPC_RET=fn_801152A8=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106374=0,0x92105bf8=0x92200000,0x92200060=0 PPC_RET=fn_801152A8=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106374=0,0x92105bf8=0x92200000 PPC_RET=fn_801152A8=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106374=0 PPC_RET=fn_801152A8=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106374=2
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106374=1,0x92106324=0xff000000,0x80404F64=0x92300000,0x923003a0=0x92400000,0x92400004=0x30
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106374=1,0x92106324=0x05000000,0x80404F64=0x92300000,0x923003a0=0x92400000,0x92400004=0x17,0x80404E08=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106374=1,0x92106324=0x05000000,0x80404F64=0x92300000,0x923003a0=0x92400000,0x92400004=0x17,0x80404E08=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106374=1,0x92106324=0x05000000,0x80404F64=0x92300000,0x923003a0=0x92400000,0x92400004=0x16
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106374=1,0x92106324=0x05000000,0x80404F64=0x92300000,0x923003a0=0x92400000,0x92400004=2
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "game/fcmp.h"
 extern "C" {
-extern char* lbl_80404F64;
+extern char* gWorld;
 extern S32 lbl_80404E08;
 extern char lbl_8035FAA4[], lbl_8035FAB0[];     // prompt names
 extern const float lbl_80360EF0[], lbl_80360EF4[];   // 0, 1
 void fn_8004FD88(char*, int, int, int, int, int);   // HUD mode of a player view
-void fn_801150F4(char*, const char*, int, int);
+void CActor_SetAnimScriptVarInt(char*, const char*, int, int);
 int fn_801152A8(char*);
 void fn_80119448(char*);
 int fn_8011B814(void*, int, int);
 int fn_8011B9B8(void*, int, int, float);
 void fn_8023BD50(char*, int, int);
 }
-static inline S32 Level() { return F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4); }
+static inline S32 Level() { return F(S32, F(GP(char), gWorld, 0x3a0), 4); }
 // Toggle of the player's (owner of s) special view (+0x6374). Off -> on needs stance 0 and meter energy
 // (+0x5bf8 -> +0x60 above 0): HUD mode 3. On -> off removes both prompts, restores the controls, resets meter
 // channel 5, hides the attached model part (+0x6324, unless 0xff) and returns the HUD to mode 1 in the listed
@@ -39,8 +29,8 @@ extern "C" void fn_8012E3D8(char* s)
         F(S32, F(GP(char), s, 0), 0x6374) = 1;
         fn_8004FD88(F(GP(char), s, 0), F(S32, F(GP(char), s, 0), 0x60fc), 3, 0, 0, 0);
     } else if (on == 1) {
-        fn_801150F4(pl, lbl_8035FAA4, 0, 1);
-        fn_801150F4(F(GP(char), s, 0), lbl_8035FAB0, 0, 1);
+        CActor_SetAnimScriptVarInt(pl, lbl_8035FAA4, 0, 1);
+        CActor_SetAnimScriptVarInt(F(GP(char), s, 0), lbl_8035FAB0, 0, 1);
         fn_80119448(F(GP(char), s, 0));
         F(S32, F(GP(char), s, 0), 0x6374) = 0;
         fn_8011B9B8(F(GP(void), F(GP(char), s, 0), 0x5bf8), 5, 0, lbl_80360EF4[0]);

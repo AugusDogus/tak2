@@ -1,15 +1,15 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-void fn_802AB564(void*, void*, int);
-char* fn_801D5FBC(void*, void*, int);
-char* fn_8012A244(void*);
+void ts_PushInt(void*, void*, int);
+char* ts_PopActor(void*, void*, int);
+char* CAvatar_GetMount(void*);
 }
 
 // Script (holder, object): 1 if the holder is in weapon mode 4 holding the object.
-extern "C" void fn_8002843C(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
-    char* t = fn_801D5FBC(a, b, 1);
+extern "C" void Planetarium__IsRidingCannon(char* a, void* b) {
+    char* o = ts_PopActor(a, b, 0);
+    char* t = ts_PopActor(a, b, 1);
     int r = 0;
-    if (F(int, o, 0x32c) == 4) r = fn_8012A244(F(void*, o, 0x41c)) == t;
-    fn_802AB564(a, b, r);
+    if (F(int, o, 0x32c) == 4) r = CAvatar_GetMount(F(void*, o, 0x41c)) == t;
+    ts_PushInt(a, b, r);
 }

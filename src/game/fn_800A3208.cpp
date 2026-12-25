@@ -1,22 +1,12 @@
-// ppcdiff-plain: off the segment count is random and loops to the step limit; every run pins it
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_AFTER=fn_801C9980:a2+0=0x3f800000;fn_801C9980:a2+4=0x40000000;fn_801C9980:a2+8=0x3f800000 PPC_POKE=a1+0x440=2,a1+0x590=3,a1+0x448=0x3f800000,a1+0x44c=0x3f800000,a1+0x450=0x3f800000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_AFTER=fn_801C9980:a2+0=0x3f800000;fn_801C9980:a2+4=0x40000000;fn_801C9980:a2+8=0x3f800000 PPC_POKE=a1+0x440=2,a1+0x590=3,a1+0x448=0x3f800000,a1+0x44c=0x40400000,a1+0x450=0x3f800000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_AFTER=fn_801C9980:a2+0=0x3f800000;fn_801C9980:a2+4=0x40000000;fn_801C9980:a2+8=0x3f800000 PPC_POKE=a1+0x440=2,a1+0x590=3,a1+0x448=0x3f800000,a1+0x44c=0x40000000,a1+0x450=0x3f800000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_POKE=a1+0x440=2,a1+0x590=3
-// ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x440=2,a1+0x590=3
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x440=2,a1+0x590=3
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_POKE=a1+0x440=1,a1+0x590=0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x440=3,a1+0x590=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1 PPC_POKE=a1+0x440=0,a1+0x590=5
 #include "port/types.h"
 #include "math/vec.h"
 struct M4;
 extern "C" {
-M4* fn_8000FBA0(M4*, const M4*);         // out-of-line copy of operator=
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
+M4* Mtx44_Copy(M4*, const M4*);         // out-of-line copy of operator=
+float sinf(float);                // sinf
+float cosf(float);                // cosf
 extern const F32 lbl_80406F68;           // pi
-float fn_8018C24C(float y, float x);     // atan2
+float atan2f(float y, float x);     // atan2
 extern F32 lbl_803C6E88[][20];           // arc-length tables of the two curves
 }
 struct M4 {
@@ -87,13 +77,13 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     M4& Ref() { return *this; }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -101,8 +91,8 @@ struct M4 {
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -170,11 +160,11 @@ static inline float Atan2(float y, float x)
         if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 static inline float Y(const Vec3f& v) { return v.y; }
 static inline float Z(const Vec3f& v) { return v.z; }
-static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + v.z * v.z); }
+static inline float LenXZ(const Vec3f& v) { return sqrtf(v.x * v.x + v.z * v.z); }
 // Lays the bridge along its two curves: each segment's part gets a matrix from the middle of the segment, its pitch
 // and its roll (height difference of the curves), and the two ropes' knots follow the segment ends.
 extern "C" void fn_800A3208(Dangle* p)

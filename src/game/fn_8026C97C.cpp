@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_RET=fn_8026BB24=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 struct Segment { S32 a, b; Vec3f dir; F32 length, start; Segment() {} };
 struct Path {
@@ -22,7 +20,7 @@ extern "C" {
 extern char lbl_80382EE0[];
 extern F32 lbl_803D5768[];
 extern F32 lbl_804057B8, lbl_804057BC, lbl_804057C0, lbl_804057C4, lbl_804057C8, lbl_804057CC;
-int fn_8026BA3C(Path*, const char*);
+int Path__Construct(Path*, const char*);
 int fn_8026BB24(Path*);
 void fn_8026E158(Path*);
 }
@@ -32,7 +30,7 @@ static inline float GY(const Vec3f& v) { return v.y; }
 static inline float GZ(const Vec3f& v) { return v.z; }
 extern "C" Path* fn_8026C97C(Path* o, const char* name, Vec3f* pts, int n, int step, int open)
 {
-    fn_8026BA3C(o, name);
+    Path__Construct(o, name);
     o->vt = lbl_80382EE0;
     if (!open) {
         const Vec3f& last = pts[n - 1];

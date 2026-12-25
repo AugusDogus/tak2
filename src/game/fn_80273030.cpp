@@ -7,12 +7,12 @@ extern char lbl_803D6D5C[];              // group pool
 extern char lbl_803831C4[];
 Group* fn_801BBBB8(char*);               // pool alloc
 void fn_80272D20(void);                  // out of memory
-void fn_801BBC00(GList*, Group*);        // append
+void SList__PushFront(GList*, Group*);        // append
 void fn_801BBAB8(char*, int);            // list ctor
 void fn_80273894(Group*, char*);
 }
 // Group with id (created with key when missing), 0 when out of memory.
-extern "C" Group* fn_80273030(int id, unsigned short key)
+extern "C" Group* Database__GetOrCreateType(int id, unsigned short key)
 {
     Group* g;
     for (g = lbl_803D6D68.head; g; g = g->next)
@@ -23,7 +23,7 @@ extern "C" Group* fn_80273030(int id, unsigned short key)
             fn_80272D20();
             return 0;
         }
-        fn_801BBC00(&lbl_803D6D68, g);
+        SList__PushFront(&lbl_803D6D68, g);
         g->id = id;
         g->key = key;
         g->flags = 0;

@@ -1,9 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "math/vec.h"
 #include "game/widget.h"
 // Game clock (+0x0c milliseconds, +0x1c frame time, +0x3c speed mode).
@@ -30,30 +25,30 @@ struct Pads { virtual void v0(); virtual void v1(); virtual void v2(); virtual v
 struct CamCtl { char pad[0xc]; virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual int Mode(); };
 struct Music { char pad[0x7c]; S32 f7c; };
 extern "C" {
-extern Clock lbl_803D525C;
+extern Clock gTime;
 extern F32 lbl_803D5278[];               // real frame time
 extern F32 lbl_8040506C;
 extern F32 lbl_80404F6C;
-extern GP(World) lbl_80404F64;
-extern GP(Save) lbl_80404EDC;               // save data
-extern GP(char) lbl_80405778;
-extern GP(Cam) lbl_8040572C;               // player cameras (0xe0 each)
-extern GP(Pads) lbl_804055C4;
-extern GP(Music) lbl_80405788;               // music
-extern GP(char) lbl_80405948;
-extern GP(char) lbl_8040594C;
-extern GP(char) lbl_80405950;
-extern GP(char) lbl_80405954;
-extern GP(char) lbl_804060DC;
+extern GP(World) gWorld;
+extern GP(Save) gGame;               // save data
+extern GP(char) gActorMgr;
+extern GP(Cam) gCameraMgr;               // player cameras (0xe0 each)
+extern GP(Pads) gInput;
+extern GP(Music) gSound;               // music
+extern GP(char) gWater;
+extern GP(char) gShadows;
+extern GP(char) gWorldFx40;
+extern GP(char) gWorldFx612;
+extern GP(char) gSplashes;
 extern char lbl_803E0370[];
 extern char lbl_803D617C[];              // light list
 extern GP(char) lbl_80399EDC[];             // level music names
 extern GP(char) lbl_8039AA7C[];             // attract-mode movies
-extern F32 lbl_803A9380[];
+extern F32 gScreenWidth[];
 void fn_80299610(int, int, int);
-void fn_801BCAAC(void);
-void fn_801BCD70(int);                   // profiler begin
-void fn_801BCE44(int);                   // profiler end
+void Profiler_Print(void);
+void Profiler_Start(int);                   // profiler begin
+void Profiler_Stop(int);                   // profiler end
 void fn_8006AAA8(void*);
 void fn_80054084(void);
 int fn_8006B484(void*);
@@ -64,38 +59,38 @@ void fn_8006D948(void*);
 void fn_80088718(char*);
 void fn_800554DC(void*, float);
 void fn_80058188(void*, float);
-void fn_802C6948(float);
+void UiAnimator__UpdateAll(float);
 void fn_8006E140(void*, float);
-void fn_8009FE00(void);
+void Plant__RefreshParameters(void);
 void fn_801BC2BC(int, float, float);
-void fn_80254DB4(char*);
+void CActorMgr_Advance(char*);
 void fn_8003BDDC(int);
 void fn_800995DC(char*);
 void fn_8029992C(int, int);
-int fn_8029989C(int);
+int Fade__IsFadingOut(int);
 void fn_800680E4(void*, int, int);
-int fn_801AB198(void);
-void fn_80260484(void*);
-char* fn_802383FC(void*);                // movie player ctor
-int fn_8023857C(char*, char*, int);
+int Controller__HasAnyInput(void);
+void StreamQueue__Kill(void*);
+char* FmvQueue__Construct(void*);                // movie player ctor
+int FmvQueue__AddMovie(char*, char*, int);
 int fn_802384E8(char*, void (*)(void));
 int fn_802387BC(char*, S32*);
 void fn_802388AC(char*);
-void fn_80238424(char*, int);
+void FmvQueue__Destroy(char*, int);
 void fn_8004F378(void);
-int fn_80190E70(char*);                  // strlen
+int strlen(char*);                  // strlen
 void fn_8025DC20(void*, char*, int, float, float);
 void fn_80214814(void*);
 int fn_80053F68(int);
 int fn_802DD678(char*, Seg*, HitRec*, int);   // in a2=6f
-float fn_8018D424(float);                // sinf
+float sinf(float);                // sinf
 void fn_802B3F2C(float);
 int fn_80054618(int, int, int);
 void fn_800F6478(void*);
 int fn_802F55DC(float, float, float, float);
-void fn_802F591C(void*, void*);
-void fn_802E8100(void*, void*);
-void fn_802EC13C(void*, void*);
+void LevelObjectList__UpdateAll(void*, void*);
+void Render__UpdateObjects(void*, void*);
+void GroundDecalMgr__Update(void*, void*);
 void fn_802F3B00(char*);
 void fn_802DD3E4(void*, void*);
 void fn_802FC0DC(void*, void*);
@@ -105,7 +100,7 @@ void fn_80066D00(void*);
 void fn_80082F7C(char*);
 void fn_80272438(void);
 void fn_8006B48C(void*);
-char* fn_8026C034(void);
+char* GetPathMgr(void);
 void fn_8026C868(char*);
 void fn_802D2420(void);
 void fn_80299188(void);
@@ -130,17 +125,17 @@ static inline void StepFlash(float d)
 // based subsystems, the attract-mode movie after 30s idle on the title level, then (unless
 // paused) per-player cameras and the underwater check with its wobble, rendering passes, level
 // specials and the HUD. Returns 0 while paused (+0x28) (owns its literals).
-extern "C" int fn_80066D60(World* o)
+extern "C" int CWorld_Advance(World* o)
 {
-    float dt = lbl_803D525C.frame;
+    float dt = gTime.frame;
     if (++o->frame >= o->endFrame) {
         fn_80299610(0, 0, 0);
         o->endFrame = 0x7fffffff;
     }
-    if (o->f38bc) fn_801BCAAC();
-    fn_801BCD70(0x22);
+    if (o->f38bc) Profiler_Print();
+    Profiler_Start(0x22);
     fn_8006AAA8(o);
-    StepFlash(lbl_803D525C.frame);
+    StepFlash(gTime.frame);
     fn_80054084();
     if (!fn_8006B484(o)) fn_8006B2F0(o);
     fn_800EDE28();
@@ -148,63 +143,63 @@ extern "C" int fn_80066D60(World* o)
     else fn_80067760(o, dt);
     fn_8006D948(o);
     fn_80088718(o->f38f8);
-    fn_800554DC(lbl_80404EDC->hud, lbl_803D525C.frame);
-    fn_80058188(o->f1bf0, lbl_803D525C.frame);
-    fn_802C6948((float)lbl_803D525C.ms * 0.001f);
-    fn_8006E140(o, lbl_803D525C.frame);
-    fn_8009FE00();
-    fn_801BC2BC(lbl_803D525C.mode == 0, (float)lbl_803D525C.ms * 0.001f, lbl_803D525C.frame);
-    if (lbl_80404F64->f394) fn_80254DB4(lbl_80405778);
-    fn_8003BDDC(lbl_80404EDC->heapA);
+    fn_800554DC(gGame->hud, gTime.frame);
+    fn_80058188(o->f1bf0, gTime.frame);
+    UiAnimator__UpdateAll((float)gTime.ms * 0.001f);
+    fn_8006E140(o, gTime.frame);
+    Plant__RefreshParameters();
+    fn_801BC2BC(gTime.mode == 0, (float)gTime.ms * 0.001f, gTime.frame);
+    if (gWorld->f394) CActorMgr_Advance(gActorMgr);
+    fn_8003BDDC(gGame->heapA);
     if (o->f38f4 && !o->f34) fn_800995DC(o->f38f4);
     if (o->f40) {
         fn_8029992C(0, 0);
-        if (!fn_8029989C(0)) {
+        if (!Fade__IsFadingOut(0)) {
             o->f40 = 0;
             fn_800680E4(o, -1, -1);
         }
     }
     if (o->level->kind == 1) {
         int input = 0;
-        if (lbl_804055C4->Held(0)) {
-            lbl_804055C4->Clear(0);
-            input = fn_801AB198();
+        if (gInput->Held(0)) {
+            gInput->Clear(0);
+            input = Controller__HasAnyInput();
         }
         float ft = lbl_803D5278[0];
-        if (!input && !lbl_80404EDC->attract) lbl_80404EDC->idle += ft;
-        else lbl_80404EDC->idle = 0.0f;
-        if (lbl_80404EDC->idle > 30.0f) {
-            lbl_80404EDC->attract = 1;
-            fn_80260484(lbl_80405788);
-            char* m = fn_802383FC(::operator new(0x14));
+        if (!input && !gGame->attract) gGame->idle += ft;
+        else gGame->idle = 0.0f;
+        if (gGame->idle > 30.0f) {
+            gGame->attract = 1;
+            StreamQueue__Kill(gSound);
+            char* m = FmvQueue__Construct(::operator new(0x14));
             S32 done = 0;
-            fn_8023857C(m, lbl_8039AA7C[lbl_80404EDC->movie], 1);
-            if (++lbl_80404EDC->movie > 3) lbl_80404EDC->movie = 0;
+            FmvQueue__AddMovie(m, lbl_8039AA7C[gGame->movie], 1);
+            if (++gGame->movie > 3) gGame->movie = 0;
             fn_802384E8(m, fn_8004F378);
             while (!done && fn_802387BC(m, &done)) {}
             fn_802388AC(m);
-            if (m) fn_80238424(m, 3);
-            lbl_80404EDC->attract = 0;
+            if (m) FmvQueue__Destroy(m, 3);
+            gGame->attract = 0;
             char* song = lbl_80399EDC[0];
-            if (fn_80190E70(song)) fn_8025DC20(lbl_80405788, song, 1, 4.0f, 0.0f);
-            lbl_80405788->f7c = 0;
-            lbl_80404EDC->idle = 0.0f;
+            if (strlen(song)) fn_8025DC20(gSound, song, 1, 4.0f, 0.0f);
+            gSound->f7c = 0;
+            gGame->idle = 0.0f;
             o->level->kind = 1;
         }
     }
     if (!o->paused) {
-        if (lbl_80404F64->f398) {
+        if (gWorld->f398) {
             for (unsigned i = 0; i < o->level->cams; i++) {
-                fn_80214814(&lbl_8040572C[i]);
-                if (o->level->players > o->level->cams) fn_80214814(&lbl_8040572C[1]);
+                fn_80214814(&gCameraMgr[i]);
+                if (o->level->players > o->level->cams) fn_80214814(&gCameraMgr[1]);
                 o->eff[i].t += dt * 0.4f;
                 int pl = fn_80053F68(i);
                 HitRec hit;
-                Vec3f top = lbl_8040572C[i].pos;
+                Vec3f top = gCameraMgr[i].pos;
                 Vec3f bottom = top;
                 top.y += 1000.0f;
                 Seg s(bottom, top);
-                if (fn_802DD678(lbl_80405948, &s, &hit, 0)) {
+                if (fn_802DD678(gWater, &s, &hit, 0)) {
                     o->f3870 = 1;
                     o->under[i] = 1;
                 } else {
@@ -212,30 +207,30 @@ extern "C" int fn_80066D60(World* o)
                     o->under[i] = 0;
                 }
                 if (o->f3870) {
-                    Clock* c = &lbl_803D525C;
+                    Clock* c = &gTime;
                     float t = lbl_80404F6C + c->frame * 1.5f;
                     lbl_80404F6C = t;
                     float amp = 2.1f;
                     float t2 = t * 0.33f;
-                    float w1 = fn_8018D424(t);
-                    float w2 = fn_8018D424(t2);
+                    float w1 = sinf(t);
+                    float w2 = sinf(t2);
                     fn_802B3F2C(w2 * amp + (w1 * amp + o->wobble[i]));
                 }
-                CamCtl* ctl = lbl_8040572C[i].ctl;
+                CamCtl* ctl = gCameraMgr[i].ctl;
                 int mode;
                 if (!ctl) mode = 0; else mode = ctl->Mode();
                 if (mode == 10 && fn_80054618(pl, 0x12, 0)) fn_800F6478(&o->e260[i]);
             }
         }
-        Cam* cams = lbl_8040572C;
-        fn_802F55DC(lbl_803A9380[6], 1.3333334f, lbl_803A9380[4], lbl_803A9380[5]);
-        fn_802F591C(o->f1bac, cams);
-        fn_802E8100(lbl_8040594C, cams);
-        fn_802EC13C(lbl_80405950, cams);
+        Cam* cams = gCameraMgr;
+        fn_802F55DC(gScreenWidth[6], 1.3333334f, gScreenWidth[4], gScreenWidth[5]);
+        LevelObjectList__UpdateAll(o->f1bac, cams);
+        Render__UpdateObjects(gShadows, cams);
+        GroundDecalMgr__Update(gWorldFx40, cams);
         fn_802F3B00(lbl_803E0370);
-        if (lbl_80405948) fn_802DD3E4(lbl_80405948, cams);
-        if (lbl_804060DC) fn_802FC0DC(lbl_804060DC, cams);
-        fn_802EE810(lbl_80405954, cams, 0);
+        if (gWater) fn_802DD3E4(gWater, cams);
+        if (gSplashes) fn_802FC0DC(gSplashes, cams);
+        fn_802EE810(gWorldFx612, cams, 0);
         o->hud->Refresh();
         fn_80066C10(o);
         if (o->level->id == 0x2a) fn_80066D00(o);
@@ -244,16 +239,16 @@ extern "C" int fn_80066D60(World* o)
             o->f3a4 = 0;
         }
         if (o->f2c) fn_80082F7C(o->f2c);
-        fn_801BCD70(0x23);
+        Profiler_Start(0x23);
         fn_80272438();
-        fn_801BCE44(0x23);
+        Profiler_Stop(0x23);
         fn_8006B48C(o);
-        if (fn_8026C034()) fn_8026C868(fn_8026C034());
+        if (GetPathMgr()) fn_8026C868(GetPathMgr());
         fn_802D2420();
-        fn_801BCD70(0x24);
+        Profiler_Start(0x24);
         fn_80299188();
-        fn_801BCE44(0x24);
-        fn_801BCE44(0x22);
+        Profiler_Stop(0x24);
+        Profiler_Stop(0x22);
         if (o->hud->ready) o->hud->s120();
     }
     if (o->paused) return 0;
@@ -264,6 +259,3 @@ extern "C" int fn_80066D60(World* o)
     }
     return 1;
 }
-// ppcdiff-run: PPC_POKE=a1+0x3a0=0x92600000,0x92600020=1,0x80404EDC=0x92300000,0x923000e8=0,0x923000e4=0x42200000,0x923000fc=3 PPC_VRET=0 PPC_AFTER=fn_802387BC:a2+0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x3a0=0x92600000,0x92600020=1,0x92600004=0x2a,0x80404EDC=0x92300000,0x923000e8=0,0x923000e4=0x42200000,0x923000fc=1 PPC_VRET=0 PPC_RET=fn_802387BC=0
-// ppcdiff-run: PPC_POKE=a1+0x3a0=0x92600000,0x92600018=2,0x92600010=3,0x92600004=0x2a,a1+0x28=0,0x80404F64=0x92400000,0x92400398=1 PPC_VRET=10 PPC_RET=fn_80054618=1 PPC_SEEDSTUB=1

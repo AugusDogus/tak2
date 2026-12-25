@@ -117,7 +117,7 @@ struct Widget {
     virtual void PreDraw();   // +0x320
 };
 // Widget::Draw.
-extern "C" void fn_802D2A60(Widget* w)
+extern "C" void CMenuItem_Draw(Widget* w)
 {
     w->PreDraw();
     if (!w->children && (!w->x50 || !w->x114)) {

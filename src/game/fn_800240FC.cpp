@@ -1,11 +1,10 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-char* fn_802AB73C(void*, void*, S32*);
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+char* ts_PopString(void*, void*, S32*);
 void* fn_801D5A28(const char*);          // find object by name
 int fn_80214620(void*, int);             // camera mode switch
 void fn_80102178(void*, void*);          // set look target
@@ -21,7 +20,7 @@ struct Globals {
     char* Get(unsigned i) { return i < count ? players[i] : 0; }
     int Num() { return info->players; }
 };
-extern "C" GP(Globals) lbl_80404F64;
+extern "C" GP(Globals) gWorld;
 
 static inline void CopyMtx(Mtx33& d, const Mtx33& s) {
     d.m[0] = s.m[0]; d.m[1] = s.m[1]; d.m[2] = s.m[2];
@@ -63,16 +62,16 @@ struct Camera {
 
 // Script (on, x, y, z, name): for every player camera, switch to look-at mode 6 aimed at the
 // named object (or the player itself) with offset (x, y, z); off switches back to mode 10.
-extern "C" void fn_800240FC(char* a, void* b) {
-    int on = fn_802AB650(a, b);
-    float x = fn_802AB6B8(a, b);
-    float y = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
+extern "C" void Camera__SetSpectatorMode(char* a, void* b) {
+    int on = ts_PopInt(a, b);
+    float x = ts_PopFloat(a, b);
+    float y = ts_PopFloat(a, b);
+    float z = ts_PopFloat(a, b);
     int own = 0;
-    void* tgt = fn_801D5A28(fn_802AB73C(a, b, &own));
+    void* tgt = fn_801D5A28(ts_PopString(a, b, &own));
     Vec3f v;
-    for (int i = 0; i < lbl_80404F64->Num(); i++) {
-        char* p = lbl_80404F64->Get(i);
+    for (int i = 0; i < gWorld->Num(); i++) {
+        char* p = gWorld->Get(i);
         Camera* cam = PORT_F(GP(Camera), p, 0x5bc4);
         if (on) {
             if (tgt) {

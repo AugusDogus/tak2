@@ -7,7 +7,7 @@ extern S32 lbl_804058D8;                 // current stack
 extern S32 lbl_804060B8;
 }
 // Push the current matrix stack (duplicate the top).
-extern "C" void fn_802BA170(void)
+extern "C" void MatrixStack__Push(void)
 {
     Mtx44* t = lbl_803DAF58[lbl_804058D8].top;
     t[1] = t[0];

@@ -79,9 +79,9 @@ struct V {
     virtual void Fire_pad75();
     virtual void Fire(int, int);
 };
-extern "C" V* fn_802C9634(void* a, void* b);
-extern "C" V* fn_802CBE64(void* a, void* b, int c) {
-    V* o = fn_802C9634(a, b);
+extern "C" V* BaseMenu__AddItem(void* a, void* b);
+extern "C" V* DebugMenu__AddS8Item(void* a, void* b, int c) {
+    V* o = BaseMenu__AddItem(a, b);
     if (o) o->Fire(1, c);
     return o;
 }

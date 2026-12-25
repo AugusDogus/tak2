@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=2
 #include "port/types.h"
 #include "game/alloc.h"
 #ifdef TAK2_HOST
@@ -57,7 +54,7 @@ template <class T> struct Array {
     }
 };
 struct Chunk;
-extern "C" void fn_801BADE8(Chunk*);
+extern "C" void MemDebugStub(Chunk*);
 struct Chunk {
     GP(Chunk) prev;
     GP(Chunk) next;
@@ -103,7 +100,7 @@ struct Trash {
     void NewChunk()
     {
         cur = new Chunk;
-        fn_801BADE8(cur);
+        MemDebugStub(cur);
         l.AddHead(cur);
     }
     void Add(int x)

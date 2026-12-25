@@ -2,8 +2,8 @@
 #include "game/vtab.h"
 struct P { char a[0x18]; S32 v18; };
 struct O { char a[0x40]; F32 m[16]; char b[0x48]; GP(O) c8; char c[4]; GP(P) p0d0; char d[8]; U32 dc; };
-extern "C" { void fn_802AD320(O* o); }
-extern "C" int fn_802AD814(O* o, F32* src)
+extern "C" { void Bone__MarkHierarchyDirty(O* o); }
+extern "C" int Bone__SetTransformMatrix(O* o, F32* src)
 {
     if (o) {
         F32* d = o->m;
@@ -29,7 +29,7 @@ extern "C" int fn_802AD814(O* o, F32* src)
         if (!(orig & 0x800000)) {
             O* c = o->c8;
             o->dc = f | 0x800000;
-            if (c) fn_802AD320(c);
+            if (c) Bone__MarkHierarchyDirty(c);
         }
         o->p0d0->v18 = 1;
     }

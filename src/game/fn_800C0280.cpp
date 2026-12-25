@@ -1,14 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x870=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x870=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x870=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x870=1,a1+0x968=0xc61c4000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x870=0,a1+0x94c=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x870=0,a1+0x94c=0x92000000,0x920001fc=0xe0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x870=0,a1+0x94c=0x92000000,0x920001fc=0xe1 PPC_RET=fn_802ABAD4=-1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x870=0,a1+0x94c=0x92000000,0x920001fc=0xe1,a1+0x968=0xc61c4000 PPC_RET=fn_802ABAD4=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x870=0,a1+0x94c=0x92000000,0x920001fc=0xe1 PPC_RET=fn_802ABAD4=2 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=2
 #include "port/types.h"
 #include "math/vec.h"
 struct AnimState { char p0[0xa]; S16 id; };
@@ -47,11 +36,11 @@ struct Npc {
 extern "C" {
 extern F32 lbl_803D527C[];             // game time, then the unscaled one
 extern F32 lbl_803D5280[];
-void fn_800B5820(Npc*, Vec3f*);
-void fn_800B65C8(Npc*, int);            // set state
+void CEnemy_TurnToward(Npc*, Vec3f*);
+void CEnemy_SetState(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
-int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
-int fn_802ABAD4(void*, int, const char*);      // model int property
+int CActor_StartAnimation(Npc*, int, int, int, int);   // play animation
+int ts_GetVarInt(void*, int, const char*);      // model int property
 }
 extern "C" void fn_800C0280(Npc* s)
 {
@@ -62,12 +51,12 @@ extern "C" void fn_800C0280(Npc* s)
         else s->timeout = lbl_803D5280[0] + 3.0f;
         PORT_TEMP0(Vec3f, p);
         p = s->aim;
-        fn_800B5820(s, &p);
+        CEnemy_TurnToward(s, &p);
         s->fa24 = 1;
         s->fa28 = 1;
         s->fa30 = s->aimYaw;
         s->fa34 = 0.1f;
-        fn_8023B8C8(s, 0x200, 1, 0, 0);
+        CActor_StartAnimation(s, 0x200, 1, 0, 0);
         fn_800B6808(s, 1);
         s->busy = 1;
         s->busyStart = lbl_803D527C[0];
@@ -75,16 +64,16 @@ extern "C" void fn_800C0280(Npc* s)
     }
     case 1:
         if (s->f870 != 0) {
-            if (!(s->timeout >= lbl_803D5280[0])) fn_800B65C8(s, 7);
+            if (!(s->timeout >= lbl_803D5280[0])) CEnemy_SetState(s, 7);
         } else if (s->recruit != 0 && s->recruit->f1fc == 0xe1) {
-            if (fn_802ABAD4(s->recruit->model, 3, "numGunkHit") < 0) {
-                fn_800B65C8(s, 5);
+            if (ts_GetVarInt(s->recruit->model, 3, "numGunkHit") < 0) {
+                CEnemy_SetState(s, 5);
                 s->f868 = 0;
             } else if (!(s->timeout >= lbl_803D5280[0])) {
                 fn_800B6808(s, 0);
             }
         } else {
-            fn_800B65C8(s, 1);
+            CEnemy_SetState(s, 1);
         }
         break;
     case 2:

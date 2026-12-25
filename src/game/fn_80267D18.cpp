@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_80268328(int);
+void Voice3D__ApplySpatialization(int);
 }
-extern "C" void fn_80267D18(int pa3) { fn_80268328(pa3); }
+extern "C" void fn_80267D18(int pa3) { Voice3D__ApplySpatialization(pa3); }

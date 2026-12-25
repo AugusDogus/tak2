@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0x2000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200004=0,0x80399460=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Level { char pad0[0x20]; U32 flags; char pad24[0x10]; };
@@ -12,15 +10,15 @@ struct Divider {
 };
 struct UV { F32 u, v; UV() {} void Set(float a, float b) { u = a; v = b; } };
 extern "C" {
-extern Game* lbl_80404F64;
-extern Level lbl_80399440[];             // level table, flags at +0x20
+extern Game* gWorld;
+extern Level gLevels[];             // level table, flags at +0x20
 extern char lbl_8036A170[];              // vtable
 extern S32 lbl_80406444;                 // divider texture
-int fn_8029F1D4(S32);
+int EffectHandle__SelectTextureSet(S32);
 void* fn_8029F2E4(S32, int, int, int, Vec3f*, UV*, int, int);   // create a screen quad
 int fn_8029F8BC(void*, int);            // quad alpha
 }
-static inline int SplitVertical() { return (lbl_80399440[lbl_80404F64->level->index].flags >> 13) & 1; }
+static inline int SplitVertical() { return (gLevels[gWorld->level->index].flags >> 13) & 1; }
 // Constructor of the split-screen divider (o): a bar 0.12 wide across the middle of the screen, vertical when the
 // level has flag 0x2000 and horizontal otherwise (centre/size kept in +0..+0xc), drawn as one textured quad
 // (+0x10) with alpha 0. Returns o.
@@ -62,7 +60,7 @@ extern "C" Divider* fn_800F3078(Divider* o)
         o->w = 1.0f;
         o->h = w;
     }
-    fn_8029F1D4(lbl_80406444);
+    EffectHandle__SelectTextureSet(lbl_80406444);
     uvs[0].Set(0.0f, 0.0f);
     uvs[1].Set(1.0f, 0.0f);
     uvs[2].Set(1.0f, 1.0f);

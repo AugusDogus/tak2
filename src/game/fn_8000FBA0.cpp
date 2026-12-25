@@ -1,6 +1,6 @@
 #include "port/types.h"
 // 4x4 float matrix copy; returns the destination.
-extern "C" F32* fn_8000FBA0(F32* d, const F32* s) {
+extern "C" F32* Mtx44_Copy(F32* d, const F32* s) {
     d[0] = s[0];
     d[1] = s[1];
     d[2] = s[2];

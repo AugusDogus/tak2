@@ -1,16 +1,6 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0xc8=0x92500000,0x92500080=0x92510000,0x92500064=0,0x92500068=0xbf800000,0x9250006c=0x3f800000,0x92510104=0,0x9260015c=0x92620000,0x92620000=0,0x92620004=0,0x92620008=0,0x925001f8=5 PPC_AFTER=fn_8023BE98:a1+0=0;fn_8023BE98:a1+4=0;fn_8023BE98:a1+8=0 PPC_RETF=fn_802AB6B8=1000
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802AB650=0x92600000,fn_802DD678=1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0xc8=0x92500000,0x92500080=0x92510000,0x92500064=0,0x92500068=0xbf800000,0x9250006c=0x3f800000,0x92510104=0x40,0x925001f8=0xffffffff PPC_RETF=fn_802AB6B8=1000 PPC_AFTER=fn_8023BE98:a1+4=0;fn_802DD678:a3+4=0x41200000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802AB650=0x92600000,fn_802DD678=0,fn_802FC184=2 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0xc8=0x92500000,0x92500080=0x92510000,0x92500064=0,0x92500068=0xbf800000,0x9250006c=0x3f800000,0x92510104=0x40,0x925001f8=0xffffffff PPC_RETF=fn_802AB6B8=1000 PPC_AFTER=fn_8023BE98:a1+4=0
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802AB650=0x92600000,fn_802DD678=0,fn_802FC184=0xffffffff PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0xc8=0x92500000,0x92500080=0x92510000,0x92500064=0,0x92500068=0xbf800000,0x9250006c=0x3f800000,0x92510104=0x40,0x925001f8=0xffffffff PPC_RETF=fn_802AB6B8=-1000 PPC_AFTER=fn_8023BE98:a1+4=0;fn_8021D378:a2+0x14=0x92a00000;fn_8021D378:a4+0x90=0x40000000;fn_8021D378:a4+0x94=0x41200000;fn_8021D378:a4+0x98=0xc0400000
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0xc8=0x92500000,0x92500080=0x92510000,0x92500064=0,0x92500068=0xbf800000,0x9250006c=0x3f800000,0x92510104=0x140,0x925001f8=0xffffffff PPC_RETF=fn_802AB6B8=-1000 PPC_AFTER=fn_8021D378:a2+0x14=0x92a00000;fn_8021D378:a4+0x90=0x40000000;fn_8021D378:a4+0x94=0x41200000;fn_8021D378:a4+0x98=0xc0400000;fn_8023BE98:a1+4=0x41200000 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0xc8=0x92500000,0x92500080=0x92510000,0x92500064=0,0x92500068=0xbf800000,0x9250006c=0x3f800000,0x92510104=0x140,0x925001f8=0xffffffff PPC_RETF=fn_802AB6B8=-1000 PPC_AFTER=fn_8021D378:a2+0x14=0
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000 PPC_POKE=a1+0xc8=0x92500000,0x92500080=0x92510000,0x92500064=0,0x92500068=0xbf800000,0x9250006c=0x3f800000,0x92510104=0x40,0x92500068=0x3f800000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "math/vec.h"
-// Collision queries on the stack (fn_800034B4, fn_8000AF5C). needs port/types.h, math/vec.h
+// Collision queries on the stack (fn_800034B4, Gator__CheckLeap). needs port/types.h, math/vec.h
 struct Pool;
 struct Mark;
 struct Chunk { GP(Pool) pool; S32 prev, self, end; };   // block header
@@ -75,7 +65,7 @@ inline void Pool::Rewind()
     limit = size;
 }
 extern "C" {
-extern char lbl_80344E50[], lbl_80344E68[], lbl_80381640[], lbl_8037FC10[], lbl_80384B20[];
+extern char lbl_80344E50[], lbl_80344E68[], CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[];
 }
 struct Result {
     GP(Pool) pool;
@@ -106,16 +96,16 @@ struct Flags {
 struct Bits { S32 v; };   // collision layers
 struct EntityId { S32 w[4]; };
 extern "C" {
-extern EntityId lbl_803C5CAC;
-extern Bits lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BCC;
+extern EntityId kClass_68000000;
+extern Bits kLayerNone, kLayerAll, kLayer20000000, kLayerC0000000, kLayer10000000;
 extern U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4;
 extern U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
 extern F32 lbl_80405908;
 struct World;
-extern GP(World) lbl_80405750;
+extern GP(World) gCollision;
 struct Entity;
-void fn_8021D378(World*, Result*, Pool*, Entity*);
-void fn_80004020(void*, int);
+void CCollisionMgr_Cast(World*, Result*, Pool*, Entity*);
+void CQuery__dtor(void*, int);
 }
 struct Shape;
 struct ShapeList { char pad[0x18]; S32 count; S32 f1c; GP(GP(Shape)) items; };
@@ -128,13 +118,13 @@ struct Entity {
     GP(void) vt;
     Entity(const EntityId& i, void* table)
     {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC.v;
-        f14 = lbl_80405BEC.v;
-        f18 = lbl_80405BBC.v;
-        f1c = lbl_80405BBC.v;
-        f20 = lbl_80405BBC.v;
+        f10 = kLayerNone.v;
+        f14 = kLayerAll.v;
+        f18 = kLayerNone.v;
+        f1c = kLayerNone.v;
+        f20 = kLayerNone.v;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -153,9 +143,9 @@ struct Query : Entity {
     GP(ShapeList) list;
     S32 owned;
     Mark mark;
-    Query(void* table) : Entity(lbl_803C5CAC, lbl_8037FC10)
+    Query(void* table) : Entity(kClass_68000000, CQuery__vtable)
     {
-        f10 |= lbl_80405BC8.v;
+        f10 |= kLayer20000000.v;
         list = 0;
         owned = 0;
         f24 = 1;
@@ -186,7 +176,7 @@ struct Query : Entity {
         f2c = s;
         filter.Set(s);
     }
-    void Destroy(int) asm("fn_80004020");
+    void Destroy(int) asm("CQuery__dtor");
 };
 static inline void SetBits(U32& f, U32 v, U32 m) { f = (f & ~m) | (v & m); }
 static inline U32 Ins(U32 f, U32 v, U32 m) { return (f & ~m) | (v & m); }
@@ -239,7 +229,7 @@ struct World {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -274,21 +264,21 @@ struct Hit { Vec3f pos, normal; GP(char) surface; };
 struct Segment { Vec3f a, b; Segment(const Vec3f& x, const Vec3f& y) : a(x), b(y) {} };
 extern "C" {
 extern F32 lbl_80406F68;   // pi
-extern char lbl_803D5340[];
-extern GP(void) lbl_80405948;
-extern GP(void) lbl_804060DC;
-extern GP(Game) lbl_80404F64;
+extern char gEvents[];
+extern GP(void) gWater;
+extern GP(void) gSplashes;
+extern GP(Game) gWorld;
 extern Vec3f lbl_803D613C;              // landing velocity
-Actor* fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-float fn_8018C24C(float, float);
+Actor* ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+float atan2f(float, float);
 void fn_80205680(void*, float);
 void fn_80205600(void*, float);
-int fn_8023B958(void*, const char*, unsigned char*);
-Vec3f fn_8023BE98(void* actor, int node);
-void fn_801CA81C(void*, int, int, void*, void*);
-void fn_8020B34C(void*);
+int CActor_GetBoneMatrix(void*, const char*, unsigned char*);
+Vec3f CActor_GetBonePos(void* actor, int node);
+void CEventDispatcher_SendTo(void*, int, int, void*, void*);
+void CSimple_UpdateCollisionMask(void*);
 void fn_8020B4F8(void*);
 void fn_802057D4(void*, float, float, float);
 int fn_802DD678(void*, Segment*, Hit*, int);
@@ -301,59 +291,59 @@ static inline float Atan2(float y, float x) {
         if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 static inline float Y(const Vec3f& v) { return v.y; }
-static inline float LenXZ(const Vec3f& d) { return fn_8018CF54(d.x * d.x + d.z * d.z); }
+static inline float LenXZ(const Vec3f& d) { return sqrtf(d.x * d.x + d.z * d.z); }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 static inline float Pitch(const Vec3f& v) { float y = v.y; return -Atan2(y, LenXZ(v)); }
 
 // Script, per frame during a leap at target arg0 (arg1 = height below which to probe for an
 // early impact). Returns 0 while flying, 2 on an early impact, 3 on landing.
-extern "C" void fn_8000AF5C(Script* a, void* b) {
-    Actor* o = fn_802AB650(a, b);
-    float probeBelow = fn_802AB6B8(a, b);
+extern "C" void Gator__CheckLeap(Script* a, void* b) {
+    Actor* o = ts_PopInt(a, b);
+    float probeBelow = ts_PopFloat(a, b);
     Actor* self = a->self;
     fn_80205680(self, Yaw(self->vel));
     fn_80205600(self, Pitch(self->vel));
     if (!(self->model->flags & 0x40)) {
         // reached the target: tell it, and play the grab animation once
         unsigned char node;
-        fn_8023B958(self, "nose", &node);
-        Vec3f np = fn_8023BE98(self, node);
+        CActor_GetBoneMatrix(self, "nose", &node);
+        Vec3f np = CActor_GetBonePos(self, node);
         Vec3f tp(o->center->x, o->center->y, o->center->z);
         Vec3f d = np - tp;
         if (!((d * d).Ref().Sum() >= 1.0f)) {
-            fn_801CA81C(lbl_803D5340, 0x300ad, 0, self, o);
+            CEventDispatcher_SendTo(gEvents, 0x300ad, 0, self, o);
             self->model->flags |= 0x40;
             self->anim->Play("gator_bite");
         }
     }
     if (!(Y(self->vel) >= 0.0f) && self->f1f8 != -1) {
         self->f1f8 = -1;
-        fn_8020B34C(self);
+        CSimple_UpdateCollisionMask(self);
     }
     int result = 0;
     self->SetMove(self->vel);
     if (!(Y(self->vel) >= 0.0f)) {
         unsigned char node;
-        fn_8023B958(self, "nose", &node);
-        Vec3f np = fn_8023BE98(self, node);
+        CActor_GetBoneMatrix(self, "nose", &node);
+        Vec3f np = CActor_GetBonePos(self, node);
         if (!(self->model->flags & 0x100) && !(np.y >= probeBelow)) {
             Hit hit;
             Segment s(np, np);
             s.a.y = np.y + 5.0f;
-            if (fn_802DD678(lbl_80405948, &s, &hit, 0) || fn_802FC184(lbl_804060DC, &s, &hit, 0) != -1) {
+            if (fn_802DD678(gWater, &s, &hit, 0) || fn_802FC184(gSplashes, &s, &hit, 0) != -1) {
                 self->model->flags ^= 0x80;
                 result = 2;
                 Vec3f p = self->pos;
                 p.y = hit.pos.y;
-                fn_80088880(lbl_80404F64->splash, 0, &p);
+                fn_80088880(gWorld->splash, 0, &p);
             }
         }
         if (self->model->flags & 0x100) {
             // landing check: ground just below the node
-            lbl_80405750->pool.Rewind();
+            gCollision->pool.Rewind();
             PORT_TEMP0(QueryXZ, q);
             q.Update();
             q.shape.hi = lbl_80405908;
@@ -361,11 +351,11 @@ extern "C" void fn_8000AF5C(Script* a, void* b) {
             SetBits(q.shape.flags, lbl_80406FBC, lbl_80406FD4);
             SetBits(q.shape.flags, lbl_80406FAC, lbl_80406FD0);
             SetBits(q.shape.flags, lbl_80406FC4, lbl_80406FD8);
-            q.f14 = lbl_80405BF4.v;
+            q.f14 = kLayerC0000000.v;
             Vec3f& st = q.shape.start;
             Vec3f& di = q.shape.dir;
             RayFrom(st, di, np, 0.25f);
-            if (lbl_80405750->Find(&q)) {
+            if (gCollision->Find(&q)) {
                 if (!(np.y - q.shape.point.y >= 0.25f)) {
                     result = 3;
                     self->vel = lbl_803D613C;
@@ -377,5 +367,5 @@ extern "C" void fn_8000AF5C(Script* a, void* b) {
         }
     }
     if (result) self->f538 = 0;
-    fn_802AB564(a, b, result);
+    ts_PushInt(a, b, result);
 }

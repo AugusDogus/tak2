@@ -6,7 +6,7 @@ void* fn_801C01B8(const char*);          // in-memory file
 void* fn_801C0208(const char*);          // archived file
 }
 // Look name up as an in-memory file, else in the archives; 0 when neither has it.
-extern "C" FileRef* fn_801C0398(const char* name)
+extern "C" FileRef* Model__FindLoaded(const char* name)
 {
     lbl_80405F74.mem = fn_801C01B8(name);
     if (lbl_80405F74.mem) lbl_80405F74.arc = 0;

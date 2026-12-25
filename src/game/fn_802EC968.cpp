@@ -63,7 +63,7 @@ extern "C" {
 extern M4 lbl_803E744C;                 // projection
 void fn_802ECE70(GlowSet*, const M4*, const Vec3f*, const Vec3f*, U32*, const Vec3f*, Glow*);
 int fn_802ED5A4(GlowSet*, const M4*, const Vec3f*, const Vec3f*, const Vec3f*, Halo*);
-int fn_8029F92C(Sprite*);
+int EffectHandle__SetFrontPriority(Sprite*);
 }
 
 // Per-frame pass over the lens glows and halos of a scene: projects them with view * projection and hides the unused sprites.
@@ -86,9 +86,9 @@ extern "C" void fn_802EC968(GlowSet* o, const M4& view)
         PORT_TEMP0(U32, used);
         used = 0;
         for (U32 i = 0; i < o->count && used < 10; i++) fn_802ECE70(o, &vp, &cam, &fwd, &used, &eye, &o->glows[i]);
-        for (U32 j = used; j < 10; j++) fn_8029F92C(o->sprites[j]);
+        for (U32 j = used; j < 10; j++) EffectHandle__SetFrontPriority(o->sprites[j]);
     }
     for (Halo* h = o->halos; h; h = h->next) {
-        if (!fn_802ED5A4(o, &vp, &cam, &fwd, &eye, h)) fn_8029F92C(h->sprite);
+        if (!fn_802ED5A4(o, &vp, &cam, &fwd, &eye, h)) EffectHandle__SetFrontPriority(h->sprite);
     }
 }

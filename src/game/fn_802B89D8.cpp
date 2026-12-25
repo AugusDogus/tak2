@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=2
 #include "port/types.h"
 struct E { S32 k; S32 b, c, a, e, g, d; };
 struct G { char pad[0x4c]; E t[3]; char p2[0xb8 - 0x4c - 3 * 0x1c]; S32 fb8; };

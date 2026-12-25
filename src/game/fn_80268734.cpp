@@ -9,5 +9,5 @@ struct V {
     virtual void v5();
     virtual float v6();
 };
-// The virtual returns a float the caller fn_80267440 compares (retlive 2026-10-06).
+// The virtual returns a float the caller VoiceReclaim__IsQuieter compares (retlive 2026-10-06).
 extern "C" float fn_80268734(V* o) { return o->v6(); }

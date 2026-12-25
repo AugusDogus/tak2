@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "game/vtab.h"
 struct G { char pad[8]; VS1(a) virtual void S1(); virtual void S2(int, int, int, int); };
 struct Rect { S32 l, t, r, b; int W() const { return r - l; } };

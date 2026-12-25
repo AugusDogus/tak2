@@ -1,15 +1,12 @@
 #include "port/types.h"
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x4ac=0x92000000 PPC_RET=fn_80293088=0x92100000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0x4ac=0x92000000
 #define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
 #include "game/vtab.h"
 extern "C" {
 void fn_80252418(char*);                        // stop the sound
-void fn_801CA6EC(void*, int, void*, void*, void*);   // send a message
-void* fn_80293088(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);   // in a2=3   spawn an effect
-extern char lbl_803D5340[];                     // message dispatcher
+void CEventDispatcher_Send(void*, int, void*, void*, void*);   // send a message
+void* ParticleEmitter_Create(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);   // in a2=3   spawn an effect
+extern char gEvents[];                     // message dispatcher
 extern const char lbl_8035EB94[];               // "Zipline_Planet"
 extern const F32 lbl_8035EBA4[];              // 0.5
 }
@@ -35,6 +32,6 @@ extern "C" void fn_800F3780(char* o, char* target)
     dst.m[6] = src.m[6]; dst.m[7] = src.m[7]; dst.m[8] = src.m[8];
     fn_80252418(o);
     F(S32, o, 0x67c) = 0;
-    fn_801CA6EC(lbl_803D5340, 0x20012, 0, o, 0);
-    F(GP(void), o, 0x704) = fn_80293088(lbl_8035EB94, &F(Vec3f, o, 0x34), 0, 0, 0, 0, 0, 0, -1);
+    CEventDispatcher_Send(gEvents, 0x20012, 0, o, 0);
+    F(GP(void), o, 0x704) = ParticleEmitter_Create(lbl_8035EB94, &F(Vec3f, o, 0x34), 0, 0, 0, 0, 0, 0, -1);
 }

@@ -11,12 +11,12 @@ struct N { char pad[1]; unsigned char b1; char pad2[0xc - 2]; GP(C) pc; };
 extern "C" {
 extern S32 lbl_804057EC;
 P* fn_8027606C(N*);
-void* fn_801BA0CC(int, int);
+void* MemAlloc(int, int);
 void* memset(void*, int, unsigned);
 void fn_80283E0C(void*, void*, int, void*, int, int, int);
 void fn_80283FE4(void*, void*);
 }
-extern "C" void fn_80277234(N* o) {
+extern "C" void RenderInstance__AllocInstanceData(N* o) {
     if (!(o->b1 & 0x20)) {
         P* p = fn_8027606C(o);
         int g = lbl_804057EC;
@@ -24,13 +24,13 @@ extern "C" void fn_80277234(N* o) {
             o->pc = (C*)g;
             lbl_804057EC = 0;
         } else if (p->h2 & 0x40) {
-            C* c = (C*)fn_801BA0CC(0x1c, 8);
+            C* c = (C*)MemAlloc(0x1c, 8);
             *c = *p->c;
             o->pc = c;
-            char* arr = (char*)fn_801BA0CC(c->h0 * 0xe0, 8);
+            char* arr = (char*)MemAlloc(c->h0 * 0xe0, 8);
             c->p10 = arr;
             fn_80283E0C(arr, arr, 0, c, c->i4, c->i4, 0);
-            void* t = fn_801BA0CC(c->h2 * 8, 8);
+            void* t = MemAlloc(c->h2 * 8, 8);
             c->p14 = t;
             memset(t, 0, c->h2 * 8);
             fn_80283FE4(arr, c->p14);

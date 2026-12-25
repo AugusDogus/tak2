@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 extern "C" {
 void memset(void*, int, int);

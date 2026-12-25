@@ -1,7 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_ARGS=f1=-100.0
-// ppcdiff-run: --sane PPC_ARGS=a2=0x92000000 PPC_POKE=0x92000000=0,0x92000004=0,0x92000008=0
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Creature {

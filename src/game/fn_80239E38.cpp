@@ -1,6 +1,6 @@
 #include "port/types.h"
 // Sets +0x178 on every node under the root.
-extern "C" int fn_80239E38(char* o, float f)
+extern "C" int BoneChainSet__SetExternalForceScale(char* o, float f)
 {
     char* n = PORT_F(char*, o, 0);
     if (n) do {

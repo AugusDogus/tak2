@@ -38,7 +38,7 @@ extern unsigned lbl_80407034, lbl_80406FE8, lbl_80407018, lbl_80406F9C, lbl_8040
 #define lbl_80406FFC (Ref<unsigned>(GM(0x80406FFC)))
 #define lbl_80407048 (Ref<unsigned>(GM(0x80407048)))
 #endif
-void* fn_801BB8D8(int);
+void* Heap_New(int);
 void fn_801C14E8(char*);
 int fn_80226984(char*);
 void fn_8022BB40(char*);
@@ -66,7 +66,7 @@ static inline char* Carve(char* p, int size) {
 }
 static inline char* NewNode(char* pool, int size) {
     if (pool) return Carve(pool, size);
-    return (char*)fn_801BB8D8(size);
+    return (char*)Heap_New(size);
 }
 // Initialise the common header of a pair record: pool, vtable, kind and the two shapes (order per class), flags cleared.
 static inline void PairHead(char* n, char* pool, char* vt, int kind, char* s1, char* s2) {

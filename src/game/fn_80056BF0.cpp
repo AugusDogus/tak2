@@ -1,14 +1,11 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "math/vec.h"
 struct M4;
 extern "C" {
-float fn_8018D424(float);              // sinf
-float fn_8018D25C(float);              // cosf
-float fn_8018C24C(float, float);       // atan2f
-int fn_8000FBA0(M4*, const M4*);       // out-of-line copy of operator=
+float sinf(float);              // sinf
+float cosf(float);              // cosf
+float atan2f(float, float);       // atan2f
+int Mtx44_Copy(M4*, const M4*);       // out-of-line copy of operator=
 extern U8 lbl_803D6C40[];              // frames per 1/60 s of the fixed step
 unsigned fn_801BC6C4(void);            // milliseconds
 }
@@ -80,11 +77,11 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -92,7 +89,7 @@ struct M4 {
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -116,15 +113,15 @@ struct M33 {
         return *this;
     }
     void SetRotX(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
         m[3] = 0.0f; m[4] = c; m[5] = s;
         m[6] = 0.0f; m[7] = -s; m[8] = c;
     }
     void SetRotY(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -214,10 +211,10 @@ struct Icons { S32 a, b, c, d; };
 struct QuadCol { F32 a; char p4[0x20]; F32 b; };
 struct Quad { Vec3f v[4]; };
 extern "C" {
-extern GP(PadMgr) lbl_804055C4;
+extern GP(PadMgr) gInput;
 extern char lbl_804048C0[];
 extern Icons lbl_804048B0;
-extern Clock lbl_803D525C;
+extern Clock gTime;
 extern Actor lbl_803C5544;
 extern M4 lbl_803C5554;                // camera matrix
 extern Vec3f lbl_803C5710, lbl_803C578C, lbl_803C5798, lbl_803C57A4, lbl_803D6148;
@@ -236,25 +233,25 @@ extern F32 lbl_80406F68;               // pi
 extern F32 lbl_80406F88;               // degrees -> radians
 extern S32 lbl_804063A0, lbl_804063A4;
 extern GP(void) lbl_80406400;
-char* fn_8019C594(void);               // current game state
-int fn_802AF10C(Skel*, S32*, const char*);
+char* OSGetCurrentThread(void);               // current game state
+int Skeleton__FindBoneByName(Skel*, S32*, const char*);
 int fn_802AF19C(Skel*, U8*, const char*);
 Vec3f fn_80057E20(float);              // point on the camera path
 int fn_802AFFB4(Track*);
-int fn_802AF658(Skel*, int, Vec3f*);   // out a3=3
+int Skeleton__GetBoneModelPosition(Skel*, int, Vec3f*);   // out a3=3
 void fn_8028C858(int);
-int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int ParticleEffect_Spawn(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 void fn_802AD470(int, float);
-int fn_802935D0(int);
-int fn_80293654(int);
+int Emitter__Activate(int);
+int Emitter__Deactivate(int);
 void fn_802A6700(Actor*, int, int, int, int);
 int fn_802B0D6C(char*, int, int);
 int fn_8028AE7C(int, Vec3f*);
-int fn_8029F9D8(int);
+int EffectHandle__Release(int);
 int fn_80057DDC(void);
 void fn_80299138(int, int (*)(void), char*);
 void fn_802D24B4(void);
-void fn_802D2A60(void*);
+void CMenuItem_Draw(void*);
 void fn_802D2420(void);
 void fn_8028DC5C(void);
 void fn_80299188(void);
@@ -267,11 +264,11 @@ static inline float Atan2(float y, float x)
         if (y > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 static inline float Min(float a, float b) { if (a < b) return a; return b; }
 static inline void Negate(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
-static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + v.z * v.z); }
+static inline float LenXZ(const Vec3f& v) { return sqrtf(v.x * v.x + v.z * v.z); }
 
 // Front-end scene tick (only while the front-end state is current): advance the game clock,
 // load the scene's sounds once, move the camera along its path (speed 0.05/0.1 or the set rate,
@@ -281,23 +278,23 @@ static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + v.z *
 // set the model's animation rate, update the listeners, run the fade, then render.
 extern "C" void fn_80056BF0(void)
 {
-    if (fn_8019C594() != lbl_804048C0) return;
-    PadMgr* mgr = lbl_804055C4;
+    if (OSGetCurrentThread() != lbl_804048C0) return;
+    PadMgr* mgr = gInput;
     mgr->Update();
     mgr->Update2();
     float dt = 0.0f;
     if (lbl_80404F44) {
         if (!lbl_80404F40) {
             dt = (fn_801BC6C4() - lbl_804063A8) * 0.001f;
-            lbl_803D525C.Tick();
+            gTime.Tick();
             lbl_804063B0 += dt;
         }
         if (!lbl_80404F1C) {
-            fn_802AF10C(lbl_803C5544.skel, &lbl_80404F1C, "neck");
-            fn_802AF10C(lbl_803C5544.skel, &lbl_80404F20, "footleft");
-            fn_802AF10C(lbl_803C5544.skel, &lbl_80404F24, "footright");
-            fn_802AF10C(lbl_803C5544.skel, &lbl_80404F28, "handleft");
-            fn_802AF10C(lbl_803C5544.skel, &lbl_80404F2C, "handright");
+            Skeleton__FindBoneByName(lbl_803C5544.skel, &lbl_80404F1C, "neck");
+            Skeleton__FindBoneByName(lbl_803C5544.skel, &lbl_80404F20, "footleft");
+            Skeleton__FindBoneByName(lbl_803C5544.skel, &lbl_80404F24, "footright");
+            Skeleton__FindBoneByName(lbl_803C5544.skel, &lbl_80404F28, "handleft");
+            Skeleton__FindBoneByName(lbl_803C5544.skel, &lbl_80404F2C, "handright");
             fn_802AF19C(lbl_803C5544.skel, &lbl_80404F30, "footleft");
             fn_802AF19C(lbl_803C5544.skel, &lbl_80404F31, "footright");
         }
@@ -331,11 +328,11 @@ extern "C" void fn_80056BF0(void)
                 lbl_804063B4 = 1;
                 id = lbl_80404F30;
             }
-            fn_802AF658(lbl_803C5544.skel, id, &v);
+            Skeleton__GetBoneModelPosition(lbl_803C5544.skel, id, &v);
             v += lbl_803C5710;
             v.y -= 0.14f;
             fn_8028C858(0);
-            fn_8028D774("foot_grass", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            ParticleEffect_Spawn("foot_grass", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             fn_8028C858(1);
         }
         lbl_804063B8 = pos;
@@ -355,17 +352,17 @@ extern "C" void fn_80056BF0(void)
         // pads
         float x, y, rx, ry;
         int b34, b2c, b44, b4c, b54;
-        if (lbl_804055C4->GetPad()) {
-            y = lbl_804055C4->GetPad()->Axis(1);
-            x = lbl_804055C4->GetPad()->Axis(0);
-            rx = lbl_804055C4->GetPad()->Axis(3);
-            ry = lbl_804055C4->GetPad()->Axis(2);
-            b34 = lbl_804055C4->GetPad()->b34;
-            b2c = lbl_804055C4->GetPad()->b2c;
-            b44 = lbl_804055C4->GetPad()->b44;
-            lbl_804055C4->GetPad();
-            b4c = lbl_804055C4->GetPad()->b4c;
-            b54 = lbl_804055C4->GetPad()->b54;
+        if (gInput->GetPad()) {
+            y = gInput->GetPad()->Axis(1);
+            x = gInput->GetPad()->Axis(0);
+            rx = gInput->GetPad()->Axis(3);
+            ry = gInput->GetPad()->Axis(2);
+            b34 = gInput->GetPad()->b34;
+            b2c = gInput->GetPad()->b2c;
+            b44 = gInput->GetPad()->b44;
+            gInput->GetPad();
+            b4c = gInput->GetPad()->b4c;
+            b54 = gInput->GetPad()->b54;
         } else {
             y = x = 0.0f;
             rx = ry = 0.0f;
@@ -381,7 +378,7 @@ extern "C" void fn_80056BF0(void)
         else if (lbl_80405BB4 > lbl_80406F68) lbl_80405BB4 = lbl_80406F68;
         { float k = x * 1.2f; lbl_80405BB8 += dt * k; }
         float wob = lbl_80406F88 * 5.0f;
-        wob *= fn_8018D25C(lbl_804063B0 * 2.0f);
+        wob *= cosf(lbl_804063B0 * 2.0f);
         M33 m;
         m.SetRotX(lbl_80405BB4 + wob);
         {
@@ -426,13 +423,13 @@ extern "C" void fn_80056BF0(void)
             lbl_803C57A4.y -= 0.1f;
             lbl_803C57A4.z += 0.3f;
             if (!lbl_804063DC) {
-                if (lbl_80404F0C) fn_802935D0(lbl_80404F0C);
-                if (lbl_80404F10) fn_802935D0(lbl_80404F10);
+                if (lbl_80404F0C) Emitter__Activate(lbl_80404F0C);
+                if (lbl_80404F10) Emitter__Activate(lbl_80404F10);
                 lbl_804063DC = 1;
             }
         } else if (lbl_804063DC) {
-            if (lbl_80404F0C) fn_80293654(lbl_80404F0C);
-            if (lbl_80404F10) fn_80293654(lbl_80404F10);
+            if (lbl_80404F0C) Emitter__Deactivate(lbl_80404F0C);
+            if (lbl_80404F10) Emitter__Deactivate(lbl_80404F10);
             lbl_804063DC = 0;
         }
         // music variant
@@ -455,7 +452,7 @@ extern "C" void fn_80056BF0(void)
     lbl_804063A8 = fn_801BC6C4();
     if (lbl_804048B0.b) {
         if (lbl_804063B0 >= lbl_804063AC) {
-            fn_8029F9D8(lbl_804048B0.b);
+            EffectHandle__Release(lbl_804048B0.b);
             lbl_804048B0.b = 0;
         } else {
             lbl_803C57BC.v[3].x = lbl_803C57BC.v[0].x = lbl_804063B0 / lbl_804063AC * 0.39999998f + 0.3f;
@@ -463,7 +460,7 @@ extern "C" void fn_80056BF0(void)
     }
     fn_80299138(2, fn_80057DDC, 0);
     fn_802D24B4();
-    fn_802D2A60(lbl_80406400);
+    CMenuItem_Draw(lbl_80406400);
     fn_802D2420();
     fn_8028DC5C();
     fn_80299188();

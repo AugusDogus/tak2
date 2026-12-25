@@ -1,21 +1,13 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_AFTER=fn_801CA6EC:a3+0x10=0x92600000 PPC_POKE=0x92600034=0,0x9260003c=0,a1+0x40=0,a1+0x48=0,0x92600058=0,0x92600060=0 PPC_RETFSEQ=fn_802AB6B8=0/0/0
-// ppcdiff-run: PPC_AFTER=fn_801CA6EC:a3+0x10=0x92600000 PPC_POKE=0x92600034=0,0x9260003c=0,a1+0x40=0,a1+0x48=0,0x92600058=0x3f800000,0x92600060=0 PPC_RETFSEQ=fn_802AB6B8=0/0/0
-// ppcdiff-run: PPC_AFTER=fn_801CA6EC:a3+0x10=0x92600000 PPC_POKE=0x92600034=0,0x9260003c=0,a1+0x40=0,a1+0x48=0,0x92600058=0xbf800000,0x92600060=0 PPC_RETFSEQ=fn_802AB6B8=1/0/0
-// ppcdiff-run: PPC_AFTER=fn_801CA6EC:a3+0x10=0x92600000 PPC_POKE=0x92600034=0,0x9260003c=0,a1+0x40=0,a1+0x48=0,0x92600058=0,0x92600060=0x3f800000 PPC_RETFSEQ=fn_802AB6B8=-1/0/0
-// ppcdiff-run: PPC_AFTER=fn_801CA6EC:a3+0x10=0x92600000 PPC_POKE=0x92600034=0,0x9260003c=0,a1+0x40=0,a1+0x48=0,0x92600058=0x3f800000,0x92600060=0x3f800000 PPC_RETFSEQ=fn_802AB6B8=0/0/1e9 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_AFTER=fn_801CA6EC:a3+0x10=0x92600000 PPC_POKE=0x92600034=0,0x9260003c=0,a1+0x40=0,a1+0x48=0,0x92600058=0x7fc00000,0x92600060=0x3f800000 PPC_RETFSEQ=fn_802AB6B8=1/0/0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern char lbl_803D5340[];             // message dispatcher
+extern char gEvents[];             // message dispatcher
 extern float lbl_80406F68, lbl_80406F6C;  // pi, 2pi
-void fn_801CA6EC(void*, int, void*, void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB5A4(void*, void*, float);
-float fn_8018C24C(float, float);        // atan2f
+void CEventDispatcher_Send(void*, int, void*, void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushFloat(void*, void*, float);
+float atan2f(float, float);        // atan2f
 }
 struct ScriptPos {                       // at script +0x10
     char pad[0x30]; F32 x, y, z;
@@ -34,13 +26,13 @@ static inline float Atan2(float y, float x) {
         if (y > z) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 
 static inline void ReadVec(Vec3f* v, void* a, void* b) {
-    v->x = fn_802AB6B8(a, b);
-    v->y = fn_802AB6B8(a, b);
-    v->z = fn_802AB6B8(a, b);
+    v->x = ts_PopFloat(a, b);
+    v->y = ts_PopFloat(a, b);
+    v->z = ts_PopFloat(a, b);
 }
 
 static inline float Sane(float a) {
@@ -56,7 +48,7 @@ static inline float WrapPi(float a) {
 // Script (x, y, z): find the nearest object (message 0x10000 from the script position) and
 // return the signed angle from its facing to the point (x, z), wrapped to [-pi, pi].
 // The found object is not null-checked, as in the original.
-extern "C" void fn_80012A50(char* a, void* b) {
+extern "C" void GetNearestAvatarAngleToPos(char* a, void* b) {
     Vec3f p;
     ReadVec(&p, a, b);
     FindMsg m;
@@ -65,11 +57,11 @@ extern "C" void fn_80012A50(char* a, void* b) {
     Vec3f v = ((ScriptPos*)(a + 0x10))->Pos();
     Vec3f* pv = &v;
     m.pos = *pv;
-    fn_801CA6EC(lbl_803D5340, 0x10000, &m, F(void*, a, 0xc8), 0);
+    CEventDispatcher_Send(gEvents, 0x10000, &m, F(void*, a, 0xc8), 0);
     char* o = m.found;
     *pv = ((Rot*)(o + 0x40))->Fwd();
     float yaw = Atan2(v.x, v.z);
     Vec3f* pp = &p;
     float d = Atan2(pp->x - F(float, o, 0x34), pp->z - F(float, o, 0x3c)) - yaw;
-    fn_802AB5A4(a, b, WrapPi(Sane(d)));
+    ts_PushFloat(a, b, WrapPi(Sane(d)));
 }

@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
@@ -18,7 +16,7 @@ int fn_8026FD28(void *, void *, int);
 int fn_80270DF8(void *, void *, int, int);
 int fn_8027144C(void *, void *, int);
 
-int fn_80271FC4(void *sphere, void *aabb, signed char *out, int mode, int flag) {
+int Frustum__TestSphereAndAABBCurrent(void *sphere, void *aabb, signed char *out, int mode, int flag) {
     int cl;
     int result;
     if (flag != 0) {

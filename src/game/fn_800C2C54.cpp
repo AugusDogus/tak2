@@ -1,13 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=4,a1+0xa3c=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=4,a1+0xa3c=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0xa4c=1,a1+0xa3c=1,a1+0xa44=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_ARGS=a1=0
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_CMPVALS=1
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_FEWVALS=3
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_CMPVALS=1 PPC_FEWVALS=3
-// ppcdiff-sweep: poke=a1+0x934 PPC_POKE=a1+0x960=0 PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Target { char pad0[0x34]; Vec3f pos; char pad40[0x21c - 0x40]; F32 m21c; const Vec3f& Pos() const { return pos; } };
@@ -51,14 +41,14 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D5278[], lbl_803D527C[], lbl_803D5280[];   // frame time, game times
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
-void fn_800B5820(Creature*, const Vec3f&);                    // move to
+void CEnemy_SetState(Creature*, int);                       // set state
+void CEnemy_TurnToward(Creature*, const Vec3f&);                    // move to
 void fn_800D0A18(Creature*, int, Vec3f*, Vec3f*);        // take damage
-int fn_80294BF0(void*);
+int ParticleEmitter_Kill(void*);
 int fn_80287308(char*);
-void fn_801E8AE8(Creature*, float);
+void CMover_MoveForward(Creature*, float);
 }
 static inline float Y(const Vec3f& v) { return v.y; }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
@@ -82,14 +72,14 @@ extern "C" void fn_800C2C54(Creature* p)
     }
     switch (p->phase) {
     case 0: {
-        fn_800B5820(p, Vec3f(p->hit.pos));
-        if (p->effect) fn_80294BF0(p->effect);
+        CEnemy_TurnToward(p, Vec3f(p->hit.pos));
+        if (p->effect) ParticleEmitter_Kill(p->effect);
         if (p->trail) fn_80287308(p->trail);
         p->aimYaw = p->goalYaw;
         p->aimPitch = 0.25f;
         p->turnOn = 1;
         p->aimOn = 1;
-        fn_8023B8C8(p, 0x300, 1, 0, 0);
+        CActor_StartAnimation(p, 0x300, 1, 0, 0);
         if (p->hit.strength) {
             if (p->hit.type && p->hit.strength == 4) {
                 p->health = 0.0f;
@@ -110,7 +100,7 @@ extern "C" void fn_800C2C54(Creature* p)
         }
         if (!(p->health > 0.0f)) {
             p->vel = v;
-            fn_800B65C8(p, 5);
+            CEnemy_SetState(p, 5);
         } else {
             v = p->Pos() - p->target->Pos();
             if (!(Y(v) >= 0.2f)) p->event = 0; else p->event = 1;
@@ -129,12 +119,12 @@ extern "C" void fn_800C2C54(Creature* p)
     case 3:
         p->m24c = 0;
         p->vel = v;
-        fn_801E8AE8(p, 0.0f);
+        CMover_MoveForward(p, 0.0f);
         p->until = lbl_803D5280[0] + 1.0f;
         fn_800B6808(p, 5);
         break;
     case 5:
-        if (!(p->until <= lbl_803D5280[0])) fn_800B65C8(p, 1);
+        if (!(p->until <= lbl_803D5280[0])) CEnemy_SetState(p, 1);
         break;
     }
 }

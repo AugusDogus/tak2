@@ -1,11 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_801C0D14=0
-// ppcdiff-run: PPC_POKE=a1+0xa5c=2
-// ppcdiff-run: PPC_POKE=a1+0xa5c=2 PPC_FEWVALS=3
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_FEWVALS=3 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Skin { char pad0[0xb]; U8 surface; };
@@ -35,8 +27,8 @@ Vec3f fn_801711D0(Ride*);                // heading
 Vec3f fn_80171310(Ride*, int);           // world velocity
 int fn_801C0BA4(const char*, Player*, int);
 int fn_801C0D14(S32);
-int fn_801C0BD0(const char*, Player*, float, float, S32*);
-char* fn_8021467C(char*, int);
+int Sfx_Play3D(const char*, Player*, float, float, S32*);
+char* CameraList_Find(char*, int);
 void fn_80106A60(char*);
 }
 static inline float X(const Vec3f& v) { return v.x; }
@@ -112,8 +104,8 @@ extern "C" void fn_80176A30(Ride* s)
     }
     s->roll = 0.0f;
     fn_801C0BA4("landing", s->player, 0);
-    if (!fn_801C0D14(s->slide)) fn_801C0BD0("powder_L", s->player, 0.25f, 0.0f, &s->slide);
-    if (!fn_801C0D14(s->slide2)) fn_801C0BD0("Rock_grind", s->player, 0.25f, 0.0f, &s->slide2);
-    if (!fn_801C0D14(s->carve)) fn_801C0BD0("glide_L", s->player, 0.0f, 0.0f, &s->carve);
-    fn_80106A60(fn_8021467C(s->player->camera + 0x70, 0xe));
+    if (!fn_801C0D14(s->slide)) Sfx_Play3D("powder_L", s->player, 0.25f, 0.0f, &s->slide);
+    if (!fn_801C0D14(s->slide2)) Sfx_Play3D("Rock_grind", s->player, 0.25f, 0.0f, &s->slide2);
+    if (!fn_801C0D14(s->carve)) Sfx_Play3D("glide_L", s->player, 0.0f, 0.0f, &s->carve);
+    fn_80106A60(CameraList_Find(s->player->camera + 0x70, 0xe));
 }

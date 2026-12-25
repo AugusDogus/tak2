@@ -13,12 +13,12 @@ struct O {
 extern "C" {
 extern char lbl_80382368[];
 extern char lbl_803823A8[];
-O* fn_80265AA0(O*, char*);
+O* EnvSoundSource__Construct(O*, char*);
 char* fn_802C3DA8(char*, int, W*, float);
-void fn_801B77D8(const char*, ...);
+void DebugPrintf(const char*, ...);
 }
 extern "C" O* fn_80265BB0(O* o, int id, char* name, W* pos, float f1, float f2, float f3, float f4, float f5, int n7, int n8) {
-    fn_80265AA0(o, name);
+    EnvSoundSource__Construct(o, name);
     fn_802C3DA8((char*)o + 0x2c, id, pos, f1);
     o->vp30 = lbl_80382368;
     o->vp28 = lbl_803823A8;
@@ -28,7 +28,7 @@ extern "C" O* fn_80265BB0(O* o, int id, char* name, W* pos, float f1, float f2, 
     o->f50 = f5;
     o->i54 = n7 * 1000;
     o->i58 = n8 * 1000;
-    if (o->Timed()) fn_801B77D8("Found a min/max trigger time for source %s [%d %d]\n", name, o->i54, o->i58);
+    if (o->Timed()) DebugPrintf("Found a min/max trigger time for source %s [%d %d]\n", name, o->i54, o->i58);
     o->i5c = 0;
     return o;
 }

@@ -17,22 +17,22 @@ struct Actor {
 struct Level { S32 f0; S32 type; };
 struct Game { char pad[0x3a0]; GP(Level) level; };
 extern "C" {
-extern GP(Game) lbl_80404F64;
+extern GP(Game) gWorld;
 extern F32 lbl_80347414[];
-Actor* fn_801D5FBC(void* a, void* b, int c);
-float fn_802AB6B8(void* a, void* b);
+Actor* ts_PopActor(void* a, void* b, int c);
+float ts_PopFloat(void* a, void* b);
 int fn_8012A23C(int x);
 void* fn_8012A260(void* item);
 void fn_800E7C10(void* o);
 void fn_800E7CA0(void* o);
 void fn_8010F7AC(Actor* a, int x);
 int fn_80146D00(S32* p, int x);
-void fn_8002B2DC(void* a, void* b) {
+void RiftWorld_LaunchTakIntoRift(void* a, void* b) {
     int mode = 1;
-    Actor* self = fn_801D5FBC(a, b, 0);
-    Actor* other = fn_801D5FBC(a, b, 0);
-    float speed = fn_802AB6B8(a, b);
-    int type = lbl_80404F64->level->type;
+    Actor* self = ts_PopActor(a, b, 0);
+    Actor* other = ts_PopActor(a, b, 0);
+    float speed = ts_PopFloat(a, b);
+    int type = gWorld->level->type;
     if (type == 0x15) {
         mode = 2;
     } else if (type == 9) {

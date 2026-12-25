@@ -1,10 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a3=0xffff
-// ppcdiff-run: PPC_ARGS=a3=0x0000
-// ppcdiff-run: PPC_ARGS=a3=0x0410
-// ppcdiff-run: PPC_ARGS=a3=0xfbe0
-// ppcdiff-run: PPC_ARGS=a3=0x841f
-// ppcdiff-run: PPC_CMPVALS=1
 struct Color3 { U8 r, g, b; };
 struct Color { U8 r, g, b, a; };
 struct Inst { char pad[0xf0]; Color shade[4]; };

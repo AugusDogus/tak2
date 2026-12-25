@@ -8,24 +8,24 @@ extern "C" {
 extern Mgr lbl_803D6A08;
 extern GP(W) lbl_804057E4;
 void fn_802BA2C4(int);
-void fn_802B973C(void* m);   // load a 4x4 matrix
-void fn_8031FD50(int, int, int);
-void fn_8032013C(void);
-void fn_802B1920(int, int);
-void fn_80323820(void*, int);
+void MatrixStack__Load(void* m);   // load a 4x4 matrix
+void GXSetArray(int, int, int);
+void GXFlush(void);
+void RenderState__Change(int, int);
+void GXCallDisplayList(void*, int);
 }
 // a = the 4x4 matrix to load (the caller passes its current matrix)
 extern "C" void fn_802B557C(Mesh* o, void* a)
 {
     fn_802BA2C4(1);
-    fn_802B973C(a);
-    fn_8031FD50(9, o->pos, 0xc);
-    fn_8031FD50(0xd, o->uv, 8);
-    fn_8032013C();
+    MatrixStack__Load(a);
+    GXSetArray(9, o->pos, 0xc);
+    GXSetArray(0xd, o->uv, 8);
+    GXFlush();
     for (Packet* n = o->packets; n; n = n->next) {
         if (n->flags & 0x20) {
-            fn_802B1920(2, n->flags & 2 ? 2 : 1);
-            fn_80323820(n->data, n->size);
+            RenderState__Change(2, n->flags & 2 ? 2 : 1);
+            GXCallDisplayList(n->data, n->size);
             if (lbl_803D6A08.stats) {
                 lbl_803D6A08.stats->tris += n->tris;
                 if (lbl_804057E4->flags & 4)

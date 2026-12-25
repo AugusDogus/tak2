@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
 #include "math/vec.h"
 struct Chunk { S32 pool, prev, self, end; };
 struct Mark { S32 node, prev, next, top, last; };
@@ -41,7 +40,7 @@ struct World {
 extern "C" {
 extern U32 lbl_80406FAC, lbl_80406FB4, lbl_80406FBC, lbl_80406FC0;
 extern U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
-extern GP(World) lbl_80405750;
+extern GP(World) gCollision;
 extern char lbl_8037A2E0[];                  // all-hits result vtable
 int fn_801C14E8(char*);                      // hit array init
 int fn_80226984(void*);                      // cast; in a1=8
@@ -120,7 +119,7 @@ extern "C" int fn_801C1054(RayCast* self, const Vec3f* a, const Vec3f* b)
     ray.SetSeg(*a, *b);
     ray.SetKind(lbl_80406FB4);
     ray.SetMode(lbl_80406FC0);
-    World* w = lbl_80405750;
+    World* w = gCollision;
     w->pool.Rewind();
     self->result = NewHits(&w->pool, &ray, w->cells);
     if (!self->result) return 0;

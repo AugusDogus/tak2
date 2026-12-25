@@ -10,8 +10,8 @@ extern TokenDef lbl_80373BB4[];         // token kinds
 extern S32 lbl_80404E68;                // number of token kinds
 }
 extern "C" {
-char* fn_80190DEC(char*, const char*);  // strcpy
-int fn_80190E70(const char*);           // strlen
+char* strcpy(char*, const char*);  // strcpy
+int strlen(const char*);           // strlen
 }
 static inline int ReadInt(char* p) {
     int a = *F(S32*, p, 0x20);
@@ -46,7 +46,7 @@ extern "C" int fn_8003A6E0(char* p, int) {
     for (i = 0; i < lbl_80404E68; i++)
         if (lbl_80373BB4[i].kind == F(int, p, 0x198)) break;
     if (i == lbl_80404E68) return 0;
-    fn_80190DEC(p + 0x134, lbl_80373BB4[i].name);
+    strcpy(p + 0x134, lbl_80373BB4[i].name);
     int type = lbl_80373BB4[i].type;
     switch (type) {
     case 0:
@@ -59,8 +59,8 @@ extern "C" int fn_8003A6E0(char* p, int) {
         break;
     case 2:
         F(int, p, 0x19c) = type;
-        fn_80190DEC(p + 0x1a8, F(char*, p, 0x20));
-        F(char*, p, 0x20) += (fn_80190E70(p + 0x1a8) + 4) & ~3;
+        strcpy(p + 0x1a8, F(char*, p, 0x20));
+        F(char*, p, 0x20) += (strlen(p + 0x1a8) + 4) & ~3;
         break;
     default:
         return 0;

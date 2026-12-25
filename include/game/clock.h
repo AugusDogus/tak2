@@ -2,12 +2,12 @@
 #define GAME_CLOCK_H
 // Frame clock update shared by fn_80056BF0 and the application loop fn_801AB854 (inlined there three
 // times): reads the tick counter, clamps the step, derives the fixed-step length and advances the
-// accumulators of the clock block lbl_803D525C.
+// accumulators of the clock block gTime.
 extern "C" {
 #ifndef TAK2_HOST
-extern char lbl_803D525C[];
+extern char gTime[];
 #else
-#define lbl_803D525C ((char*)GM(0x803D525C))
+#define gTime ((char*)GM(0x803D525C))
 #endif
 #ifndef TAK2_HOST
 extern unsigned char lbl_803D6C40;       // fixed frame length (1/60 s units)
@@ -20,7 +20,7 @@ unsigned fn_801BC6C4();
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #endif
 static inline void ClockHead() {
-    char* k = lbl_803D525C;
+    char* k = gTime;
     unsigned now = fn_801BC6C4();
     F(unsigned, k, 4) = now;
     if (now < F(unsigned, k, 8)) F(unsigned, k, 8) = now;
@@ -42,7 +42,7 @@ static inline void ClockHead() {
     }
 }
 static inline void ClockTail() {
-    char* k = lbl_803D525C;
+    char* k = gTime;
     unsigned st = F(unsigned, k, 0x10);
     float fs = (float)st * 0.001f;
     float r = F(float, k, 0x34) * fs + F(float, k, 0x38) * F(float, k, 0x28);

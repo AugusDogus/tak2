@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_80138B84(int, int);
+void VariableHeightJump(int, int);
 }
-extern "C" void fn_8018280C(int a, int b, int c) { fn_80138B84(c, b); }
+extern "C" void ScriptThunk_VariableHeightJump(int a, int b, int c) { VariableHeightJump(c, b); }

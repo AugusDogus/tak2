@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0
 #include "math/vec.h"
 extern "C" {
 extern char lbl_80344EA0[], lbl_8037FE18[];

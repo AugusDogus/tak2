@@ -109,16 +109,16 @@ struct Spr {
     virtual int Tex();   // vtable +0x350
 };
 extern "C" {
-void fn_802D2230(void*, void*);
+void CMenuItem_AddChild(void*, void*);
 void fn_802D24E4(void*, int, int, int, int, int);
-void fn_802D309C(void*, float, float);
+void CMenuItem_SetSize(void*, float, float);
 void fn_802D3024(void*, float, float);
 void fn_802D30C8(void*, float, float);
 void fn_802D3130(void*, float, float);
-void fn_802D3004(void*, float, float);
+void CMenuItem_SetPos(void*, float, float);
 void fn_802D31F4(void*, int);
-void fn_802D3728(void*, int, float, float, float, float);
-void fn_802D3EEC(void*, int);
+void Sphere__SetCornerColor(void*, int, float, float, float, float);
+void Sphere__EnsureAnimSet(void*, int);
 }
 // Element background: a frame sprite (image id) and the meter bar inside it with its four corner
 // colours (owns its literals).
@@ -126,20 +126,20 @@ extern "C" void fn_800600E8(Spr* s, int id)
 {
     char* frame = (char*)s + 0x388;
     char* bar = (char*)s + 0x524;
-    fn_802D2230(s, frame);
-    fn_802D2230(frame, bar);
+    CMenuItem_AddChild(s, frame);
+    CMenuItem_AddChild(frame, bar);
     fn_802D24E4(frame, s->Tex(), id, 0, 1, 1);
-    fn_802D309C(frame, 0.46875f, 0.7890625f);
+    CMenuItem_SetSize(frame, 0.46875f, 0.7890625f);
     fn_802D3024(frame, 0.9f, 0.85f);
     fn_802D30C8(frame, 0.8f, 0.65f);
     fn_802D24E4(bar, s->Tex(), 0x12345678, 0, 1, 1);
     fn_802D3130(bar, 34.0f, 143.0f);
-    fn_802D309C(bar, 0.5f, 1.0f);
-    fn_802D3004(bar, 61.0f, 152.0f);
+    CMenuItem_SetSize(bar, 0.5f, 1.0f);
+    CMenuItem_SetPos(bar, 61.0f, 152.0f);
     fn_802D31F4(bar, -0x65);
-    fn_802D3728(bar, 0, 0.7f, 0.0f, 0.3f, 1.0f);
-    fn_802D3728(bar, 1, 0.7f, 0.0f, 0.3f, 1.0f);
-    fn_802D3728(bar, 2, 1.0f, 1.0f, 0.5f, 1.0f);
-    fn_802D3728(bar, 3, 1.0f, 1.0f, 0.5f, 1.0f);
-    fn_802D3EEC(bar, 0);
+    Sphere__SetCornerColor(bar, 0, 0.7f, 0.0f, 0.3f, 1.0f);
+    Sphere__SetCornerColor(bar, 1, 0.7f, 0.0f, 0.3f, 1.0f);
+    Sphere__SetCornerColor(bar, 2, 1.0f, 1.0f, 0.5f, 1.0f);
+    Sphere__SetCornerColor(bar, 3, 1.0f, 1.0f, 0.5f, 1.0f);
+    Sphere__EnsureAnimSet(bar, 0);
 }

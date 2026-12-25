@@ -1,6 +1,6 @@
 #include "port/types.h"
 // Digit value of c (hex digits allowed when hex is set).
-extern "C" int fn_801C4CAC(void* v, char c, int hex, S32* out)
+extern "C" int VarInt__ParseDigit(void* v, char c, int hex, S32* out)
 {
     int d = c - '0';
     if ((unsigned char)d <= 9) {

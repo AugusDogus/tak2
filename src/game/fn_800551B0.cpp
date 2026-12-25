@@ -134,10 +134,10 @@ struct Trigger { GP(const char) name; S32 value; char p8; unsigned char kind; ch
 extern "C" {
 extern Trigger lbl_8039AAD0[];
 extern char lbl_8034F4EC[];             // end marker
-extern GP(char) lbl_80404F64;              // game globals
-int fn_80190C20(const char*, const char*);   // strcmp
-int fn_80190D44(const char*, const char*);
-int fn_800552DC(Store*, const char*);
+extern GP(char) gWorld;              // game globals
+int strcasecmp(const char*, const char*);   // strcmp
+int strcmp(const char*, const char*);
+int PersistentData__TallyDataByNameImpl(Store*, const char*);
 int fn_8006D5D8(void*, int, int);      // fire a game event
 }
 
@@ -145,11 +145,11 @@ int fn_8006D5D8(void*, int, int);      // fire a game event
 extern "C" void fn_800551B0(Store* s, Entry* e) {
     int i = 0;
     if (!e) return;
-    for (; fn_80190D44(lbl_8039AAD0[i].name, lbl_8034F4EC); i++) {
-        if (fn_80190C20(lbl_8039AAD0[i].name, e->name)) continue;
+    for (; strcmp(lbl_8039AAD0[i].name, lbl_8034F4EC); i++) {
+        if (strcasecmp(lbl_8039AAD0[i].name, e->name)) continue;
         if (lbl_8039AAD0[i].value == -1) {
-            if (fn_800552DC(s, e->name) != lbl_8039AAD0[i].count) continue;
-            fn_8006D5D8(lbl_80404F64, lbl_8039AAD0[i].event, 2);
+            if (PersistentData__TallyDataByNameImpl(s, e->name) != lbl_8039AAD0[i].count) continue;
+            fn_8006D5D8(gWorld, lbl_8039AAD0[i].event, 2);
             return;
         }
         if (lbl_8039AAD0[i].value != e->value) {
@@ -157,8 +157,8 @@ extern "C" void fn_800551B0(Store* s, Entry* e) {
             if ((unsigned int)(lbl_8039AAD0[i].kind - 1) > 1) continue;
         }
         if (e->flag != lbl_8039AAD0[i].count) return;
-        (*(GP(Wd)*)(lbl_80404F64 + 0x388c))->Refresh();
-        if (lbl_8039AAD0[i].event) fn_8006D5D8(lbl_80404F64, lbl_8039AAD0[i].event, 2);
+        (*(GP(Wd)*)(gWorld + 0x388c))->Refresh();
+        if (lbl_8039AAD0[i].event) fn_8006D5D8(gWorld, lbl_8039AAD0[i].event, 2);
         return;
     }
 }

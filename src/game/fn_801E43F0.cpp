@@ -1,15 +1,15 @@
 #include "port/types.h"
 extern "C" {
-extern char lbl_8037E1A8[], lbl_8037E188[], lbl_8037E0B8[], lbl_8037E250[];
+extern char lbl_8037E1A8[], lbl_8037E188[], lbl_8037E0B8[], CMover__vtable[];
 int fn_801E2090(void* o, int);
-void* fn_801BB95C(unsigned n);   // operator new[]
+void* Heap_NewArray(unsigned n);   // operator new[]
 }
 struct V3 { F32 x, y, z; };
 struct List {
     GP(void) data;
     S32 n, a, cap, b, c;
     void Init(int k) {
-        data = fn_801BB95C(k * 4);
+        data = Heap_NewArray(k * 4);
         n = 0;
         a = k;
         cap = k;
@@ -49,7 +49,7 @@ extern "C" char* fn_801E43F0(O* o, int pa4)
     o->v1ac = lbl_8037E188;
     o->v4ac = lbl_8037E0B8;
     o->f4ec = -9.8f;
-    o->v30 = lbl_8037E250;
+    o->v30 = CMover__vtable;
     o->list.Init(8);
     o->f574 = 0;
     o->f578 = 0;

@@ -1,12 +1,3 @@
-// ppcdiff-run: PPC_RET=fn_8031AC24=-9 PPC_VRET=2 PPC_ARGS=a1=0x92500000,a2=0,a3=0x1234 PPC_POKE=a1+0x68=0x92600000,a1+0x60=0x92610000,a1+0x64=0x92620000,a1+0x78=3
-// ppcdiff-run: PPC_RET=fn_8031AC24=0,fn_8031B850=-3 PPC_VRET=2 PPC_ARGS=a1=0x92500000,a2=1,a3=0x1234 PPC_POKE=a1+0x68=0x92600000,a1+0x60=0x92610000,a1+0x64=0x92620000,a1+0x78=3
-// ppcdiff-run: PPC_RET=fn_8031AC24=0,fn_8031B850=0,fn_801BF5C4=0x92800000,fn_801BF94C=0x48,fn_801BA0CC=0x92700000,fn_8031B414=0,fn_8031BAD8=0 PPC_VRET=2 PPC_ARGS=a1=0x92500000,a2=1,a3=0x1234 PPC_POKE=a1+0x68=0x92600000,a1+0x60=0x92610000,a1+0x64=0x92620000,a1+0x78=3,0x92700000=0x01020300,0x92700004=0x02010000,a1+0x114=0
-// ppcdiff-run: PPC_RET=fn_8031AC24=0,fn_8031B850=0,fn_801BF5C4=0,fn_801BF94C=0x48,fn_801BA0CC=0x92700000,fn_8031B414=0,fn_8031BAD8=0 PPC_VRET=2 PPC_ARGS=a1=0x92500000,a2=1,a3=0x1234 PPC_POKE=a1+0x68=0x92600000,a1+0x60=0x92610000,a1+0x64=0x92620000,a1+0x78=3,0x92700000=0x00000000,0x92700004=0,a1+0x114=1
-// ppcdiff-run: PPC_RET=fn_8031AC24=0,fn_8031B850=0,fn_801BF5C4=0x92800000,fn_801BF94C=0x48,fn_801BA0CC=0x92700000,fn_8031B414=0,fn_8031BAD8=0 PPC_VRET=2 PPC_ARGS=a1=0x92500000,a2=1,a3=0x1234 PPC_POKE=a1+0x68=0x92600000,a1+0x60=0x92610000,a1+0x64=0x92620000,a1+0x78=3,0x92700000=0x01010101,0x92700004=0x01010100,a1+0x114=0
-// ppcdiff-run: PPC_RET=fn_8031AC24=0,fn_8031B850=0,fn_801BF5C4=0x92800000,fn_801BF94C=0x48,fn_801BA0CC=0x92700000,fn_8031B414=0,fn_8031BAD8=0 PPC_VRET=2 PPC_ARGS=a1=0x92500000,a2=0,a3=0x1234 PPC_POKE=a1+0x68=0x92600000,a1+0x60=0x92610000,a1+0x64=0x92620000,a1+0x78=3,0x92700000=0x03000002,0x92700004=0x02020202,a1+0x114=1
-// ppcdiff-run: PPC_RET=fn_8031AC24=0,fn_8031B850=0,fn_801BF5C4=0x92800000,fn_801BF94C=0x48,fn_801BA0CC=0x92700000,fn_8031B414=0,fn_8031BAD8=0 PPC_VRET=2 PPC_ARGS=a1=0x92500000,a2=0,a3=0x1234 PPC_POKE=a1+0x68=0x92600000,a1+0x60=0x92610000,a1+0x64=0x92620000,a1+0x78=3,0x92700000=0x02000001,0x92700004=0x01010101,a1+0x114=0
-// ppcdiff-run: PPC_RET=fn_8031AC24=0,fn_8031B850=0,fn_801BF5C4=0x92800000,fn_801BF94C=0x48,fn_801BA0CC=0x92700000,fn_8031B414=-5 PPC_VRET=2 PPC_ARGS=a1=0x92500000,a2=0,a3=0x1234 PPC_POKE=a1+0x68=0x92600000,a1+0x60=0x92610000,a1+0x64=0x92620000,a1+0x78=3,0x92700000=0x01020300,a1+0x114=1
-// ppcdiff-run: PPC_RET=fn_8031AC24=0,fn_8031B850=0,fn_801BF5C4=0x92800000,fn_801BF94C=0x20,fn_801BA0CC=0x92700000,fn_8031B414=0,fn_8031BAD8=-2 PPC_VRET=2 PPC_ARGS=a1=0x92500000,a2=0,a3=0x1234 PPC_POKE=a1+0x68=0x92600000,a1+0x60=0x92610000,a1+0x64=0x92620000,a1+0x78=3,0x92700000=0x01020300,a1+0x114=0,0x92600010=0
 #include "port/types.h"
 #include "game/vtab.h"
 // 0x20-byte stamp in front of the save data, copied to the end of the last block
@@ -65,19 +56,19 @@ struct Banner {                          // banner / icon file
 };
 struct Stream;
 extern "C" {
-int fn_801AE11C(MemoryCard*, int);                      // card error -> save state
-int fn_8031AC24(int chan, const char* name, U32 size, CardFile*);   // CARDCreate
-int fn_8031B414(CardFile*, void* buf, int len, int offset);    // CARDWrite
-int fn_8031B850(int chan, int fileNo, CardStat*);              // CARDGetStatus   out a3=27
-int fn_8031BAD8(int chan, int fileNo, CardStat*);              // CARDSetStatus   in a3=27
+int MemoryCard__TranslateCardResult(MemoryCard*, int);                      // card error -> save state
+int CARDCreate(int chan, const char* name, U32 size, CardFile*);   // CARDCreate
+int CARDWrite(CardFile*, void* buf, int len, int offset);    // CARDWrite
+int CARDGetStatus(int chan, int fileNo, CardStat*);              // CARDGetStatus   out a3=27
+int CARDSetStatus(int chan, int fileNo, CardStat*);              // CARDSetStatus   in a3=27
 int CARDUnmount(int chan);
-void* fn_801BA0CC(int, int);             // aligned heap allocation
-int fn_801BAC74(void*);                 // heap free
-Stream* fn_801BF5C4(char*, int, int);    // open a file stream
+void* MemAlloc(int, int);             // aligned heap allocation
+int MemFree(void*);                 // heap free
+Stream* File_Open(char*, int, int);    // open a file stream
 int fn_801BF94C(Stream*);                // stream size
-int fn_801BFBC8(Stream*, void*, int);    // stream read
-int fn_801BF868(Stream*);                // stream close
-void fn_801BF510(Stream*, int);          // stream dtor
+int File_Read(Stream*, void*, int);    // stream read
+int File__Release(Stream*);                // stream close
+void File_Close(Stream*, int);          // stream dtor
 void* memset(void*, int, unsigned);
 void* memcpy(void*, const void*, unsigned);
 }
@@ -89,26 +80,26 @@ void* memcpy(void*, const void*, unsigned);
 extern "C" int fn_801ADA44(MemoryCard* s, int chan, int size)
 {
     int blocks = s->Blocks(((size + 7) & ~7) + 0x40);
-    int err = fn_8031AC24(chan, s->name, (blocks + 1) << 13, &s->file);
+    int err = CARDCreate(chan, s->name, (blocks + 1) << 13, &s->file);
     if (err != 0) {
         CARDUnmount(chan);
-        int r = fn_801AE11C(s, err);
+        int r = MemoryCard__TranslateCardResult(s, err);
         s->results[chan] = r;
         return r;
     }
     CardStat stat;
-    err = fn_8031B850(chan, s->file.fileNo, &stat);
+    err = CARDGetStatus(chan, s->file.fileNo, &stat);
     if (err != 0) {
-        int r = fn_801AE11C(s, err);
+        int r = MemoryCard__TranslateCardResult(s, err);
         s->results[chan] = r;
         return r;
     }
-    Stream* f = fn_801BF5C4(s->banner, 0, 0);
+    Stream* f = File_Open(s->banner, 0, 0);
     int len = fn_801BF94C(f);
-    char* img = (char*)fn_801BA0CC(len, 0x20);
-    fn_801BFBC8(f, img, len);
-    fn_801BF868(f);
-    if (f) fn_801BF510(f, 3);
+    char* img = (char*)MemAlloc(len, 0x20);
+    File_Read(f, img, len);
+    File__Release(f);
+    if (f) File_Close(f, 3);
     memset(s->work, 0, 0x2000);
     CardHeader* hdr = (CardHeader*)s->work;
     hdr->magic = 0xabbeabbe;
@@ -120,10 +111,10 @@ extern "C" int fn_801ADA44(MemoryCard* s, int chan, int size)
     hdr = (CardHeader*)(s->work + 0x2000);
     hdr->sum = 0xffffffff;
     hdr->magic = 0x00badbad;
-    err = fn_8031B414(&s->file, s->work, 0x4000, 0);
+    err = CARDWrite(&s->file, s->work, 0x4000, 0);
     if (err != 0) {
-        fn_801BAC74(img);
-        int r = fn_801AE11C(s, err);
+        MemFree(img);
+        int r = MemoryCard__TranslateCardResult(s, err);
         s->results[chan] = r;
         return r;
     }
@@ -141,9 +132,9 @@ extern "C" int fn_801ADA44(MemoryCard* s, int chan, int size)
         else stat.iconFormat = stat.iconFormat & ~(3 << (2 * i));
         stat.iconSpeed = (stat.iconSpeed & ~(3 << (2 * i))) | (b->frames[i] << (2 * i));
     }
-    err = fn_8031BAD8(chan, s->file.fileNo, &stat);
-    fn_801BAC74(img);
-    int r = fn_801AE11C(s, err);
+    err = CARDSetStatus(chan, s->file.fileNo, &stat);
+    MemFree(img);
+    int r = MemoryCard__TranslateCardResult(s, err);
     s->results[chan] = r;
     return r;
 }

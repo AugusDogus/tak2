@@ -1,15 +1,11 @@
 #include "port/types.h"
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x10=0
-// ppcdiff-run: --sane PPC_VRET=0x92000000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_VRET=0x92000000
 #define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
 #include "game/vtab.h"
 extern "C" {
 extern F32 lbl_80406F88;           // degrees -> radians
 extern const F32 lbl_80406F8C;           // radians -> degrees
-extern GP(char) lbl_8040572C;               // camera table
+extern GP(char) gCameraMgr;               // camera table
 extern char lbl_803C60B0[];              // breadcrumb table
 void* memset(void*, int, unsigned);
 void fn_800F6C7C(char*, float, float, float, Vec3f*, Vec3f*, float, int);   // in a2=3 out a3=3
@@ -41,8 +37,8 @@ extern "C" void fn_800FC350(char* v)
     vw->yawDeg = ang->y * lbl_80406F88;
     vw->prev = *pos;
     vw->fbc = 0.0f;
-    fn_802152D8(lbl_8040572C);
-    F(S32, lbl_8040572C, 0x84) = 0;
+    fn_802152D8(gCameraMgr);
+    F(S32, gCameraMgr, 0x84) = 0;
     vw->centre = *((Actor*)F(GP(char), v, 0x10))->Centre();
     memset(lbl_803C60B0, 0, 0x320);
     vw->fec = 16.0f;

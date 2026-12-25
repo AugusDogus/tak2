@@ -1,16 +1,16 @@
 #include "port/types.h"
 extern "C" {
-extern S32 lbl_80405788;
+extern S32 gSound;
 extern const F32 lbl_8037B090[];
-int fn_801CA030(void* o);
-void fn_801C0E70(void* slot);
+int AvatarVoice__PollSound(void* o);
+void SfxLoop_Stop(void* slot);
 int fn_802602B8(char* p, float f);
 }
 // Update then release the handle at +8; when +0xc is set, applies a constant to the global at +0xcc. Returns the update result.
-extern "C" int fn_801CA098(char* o)
+extern "C" int AvatarVoice__Stop(char* o)
 {
-    int r = fn_801CA030(o);
-    fn_801C0E70(o + 8);
-    if (PORT_F(S32, o, 0xc)) fn_802602B8((char*)lbl_80405788 + 0xcc, lbl_8037B090[0]);
+    int r = AvatarVoice__PollSound(o);
+    SfxLoop_Stop(o + 8);
+    if (PORT_F(S32, o, 0xc)) fn_802602B8((char*)gSound + 0xcc, lbl_8037B090[0]);
     return r;
 }

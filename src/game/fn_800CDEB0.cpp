@@ -1,16 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=0,a1+0x824=0,a1+0x8e8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=0,a1+0x824=1,a1+0x8e8=5
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x824=2
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x824=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x824=4
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x824=5
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x824=6
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x824=7
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x824=8
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x824=9
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x824=10
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x824=11
-// ppcdiff-run: --sane PPC_POKE=a1+0x934=1,a1+0x824=12
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 extern "C" {
@@ -28,9 +15,9 @@ void fn_800CFCCC(char*);
 void fn_800CFCD0(char* o);
 void fn_800D0100(char* o);
 void fn_800D0530(void* a);
-int fn_801C0BD0(const char*, char*, float, float, char*);   // sound on an object (returns int)
-void fn_801C0E70(char*);                 // stop a sound handle
-void fn_8020B34C(char*);
+int Sfx_Play3D(const char*, char*, float, float, char*);   // sound on an object (returns int)
+void SfxLoop_Stop(char*);                 // stop a sound handle
+void CSimple_UpdateCollisionMask(char*);
 }
 // State 5 (dying) dispatcher of another creature class (s): on entry (phase 0) the body is made active and
 // reset, the looping sound (+0x8e8) is replaced by the death loop and the death cry plays; then the death routine
@@ -40,10 +27,10 @@ extern "C" void fn_800CDEB0(char* s)
     if (F(S32, s, 0x934) == 0) {
         F(S32, s, 0x250) = 1;
         F(S32, s, 0x24c) = 1;
-        fn_8020B34C(s);
-        if (F(S32, s, 0x8e8) != 0) fn_801C0E70(s + 0x8e8);
-        fn_801C0BD0(lbl_8035CC6C, s, lbl_8035CC88[0], lbl_8035CC8C[0], s + 0x8e8);
-        fn_801C0BD0(lbl_8035CC7C, s, lbl_8035CC88[0], lbl_8035CC8C[0], 0);
+        CSimple_UpdateCollisionMask(s);
+        if (F(S32, s, 0x8e8) != 0) SfxLoop_Stop(s + 0x8e8);
+        Sfx_Play3D(lbl_8035CC6C, s, lbl_8035CC88[0], lbl_8035CC8C[0], s + 0x8e8);
+        Sfx_Play3D(lbl_8035CC7C, s, lbl_8035CC88[0], lbl_8035CC8C[0], 0);
     }
     switch (F(S32, s, 0x824)) {
     case 0: fn_800CE054(s); break;

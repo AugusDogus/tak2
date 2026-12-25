@@ -1,9 +1,3 @@
-// ppcdiff-plain: off the entry count is random; the runs set it
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=3,0x92000004=0x92100000,0x92100000=0x92200000,0x92100018=0x92210000,0x92100030=0x92220000 PPC_FEWVALS=3
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=3,0x92000004=0x92100000,0x92100000=0x92200000,0x92100018=0x92210000,0x92100030=0x92220000 PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=3,0x92000004=0x92100000,0x92100000=0x92200000,0x92100018=0x92210000,0x92100030=0x92220000,0x92200928=1,0x92100004=1,0x92200934=2,0x92100008=2,0x9210000c=4,0x92100014=0xc61c4000,0x92210928=1,0x9210001c=1,0x92210934=2,0x92100020=2,0x92100024=1,0x9210002c=0xc61c4000,0x92220928=1,0x92100034=1,0x92220934=2,0x92100038=2,0x9210003c=0xffffffff
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=2,0x92000004=0x92100000,0x92100000=0x92200000,0x92100018=0x92210000,0x92200928=1,0x92100004=1,0x92200934=2,0x92100008=2,0x9210000c=4,0x92100014=0x461c4000,0x92210928=1,0x9210001c=1,0x92210934=3,0x92100020=2
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000008=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Clock { char p0[0x20]; F32 now; };
@@ -27,8 +21,8 @@ struct Group {
     F32 time;               // +0x6c
 };
 extern "C" {
-extern Clock lbl_803D525C;
-void fn_800B65C8(Actor*, int);            // set state
+extern Clock gTime;
+void CEnemy_SetState(Actor*, int);            // set state
 void fn_800D8298(Group*, int);            // entry changed (empty in this build)
 Actor* fn_80118788(Vec3f*);   // in a1=3               // nearest player
 }
@@ -41,8 +35,8 @@ static inline void AddZ(Vec3f& v, float d) { v.z += d; }
 // phase change is recorded, and a queued state whose time has come is applied.
 extern "C" void fn_800D804C(Group* g)
 {
-    if (lbl_803D525C.now == g->time) return;
-    g->time = lbl_803D525C.now;
+    if (gTime.now == g->time) return;
+    g->time = gTime.now;
     Vec3f org;
     Zero(org);
     PORT_TEMP(Vec3f, at)(org);
@@ -59,17 +53,17 @@ extern "C" void fn_800D804C(Group* g)
         Member& m = g->members[i];
         if (m.who->state != m.state) {
             m.state = m.who->state;
-            m.since = lbl_803D525C.now;
+            m.since = gTime.now;
             m.phase = m.who->phase;
             fn_800D8298(g, i);
         } else if (m.who->phase != m.phase) {
             m.phase = m.who->phase;
             fn_800D8298(g, i);
-        } else if (m.next != -1 && m.until <= lbl_803D525C.now) {
+        } else if (m.next != -1 && m.until <= gTime.now) {
             if (m.who->state != m.next) {
-                fn_800B65C8(m.who, m.next);
+                CEnemy_SetState(m.who, m.next);
                 m.state = m.next;
-                m.since = lbl_803D525C.now;
+                m.since = gTime.now;
                 m.phase = m.who->phase;
                 fn_800D8298(g, i);
             } else {

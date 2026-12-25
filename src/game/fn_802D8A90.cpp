@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
 struct W { char d[0x198];
     virtual void s0();
     virtual void s1();

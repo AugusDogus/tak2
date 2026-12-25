@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_ZEROBSS=1
-// ppcdiff-run: PPC_CMPVALS=1
 #include "game/vtab.h"
 #include "math/vec.h"
 struct TypeId { S32 value, mask; };
@@ -78,15 +76,15 @@ struct Save {
     U32 f94 : 1;
 };
 extern "C" {
-extern TypeId lbl_803C5C8C[];
+extern TypeId kClass_Actor[];
 int fn_8023D0B8(Obj*);
 int fn_8023D0C0(Obj*);
 int fn_802A5FA4(Anim*, char*);
 Target* fn_802A5D44(int);
-int fn_802A6598(Anim*, int);
-int fn_802A65C0(Anim*, int);
-int fn_801D5F04(Anim*, int, int, int);
-int fn_802A6400(Anim*, char*, int);
+int AnimScript__GetPreRestoreEntryPoint(Anim*, int);
+int AnimScript__GetPostRestoreEntryPoint(Anim*, int);
+int AnimScript__CallActorLabelWithResult(Anim*, int, int, int);
+int AnimScript__RestoreState(Anim*, char*, int);
 void fn_802A6700(Anim*, int, int, int, int);
 }
 // Saves the object with its animation state to a buffer, or restores it. Returns the size of the record.
@@ -108,7 +106,7 @@ extern "C" int fn_8023D11C(Obj* o, Save* s, int save)
         s->size = 0;
         s->target = 0;
         Target* t = o->target;
-        if (t && (t->kind & lbl_803C5C8C[0].mask) == lbl_803C5C8C[0].value)
+        if (t && (t->kind & kClass_Actor[0].mask) == kClass_Actor[0].value)
             s->target = t->id;
         for (int i = 0; i < 4; i++) {
             s->cur[i] = a->cur[i];
@@ -139,11 +137,11 @@ extern "C" int fn_8023D11C(Obj* o, Save* s, int save)
             o->target = fn_802A5D44(s->target);
         o->Reset();
         int r = -2;
-        int k = fn_802A6598(o->anim, 3);
+        int k = AnimScript__GetPreRestoreEntryPoint(o->anim, 3);
         if (k != -1)
-            r = fn_801D5F04(o->anim, k, o->f124, 0);
+            r = AnimScript__CallActorLabelWithResult(o->anim, k, o->f124, 0);
         if (r == -2) {
-            fn_802A6400(o->anim, (char*)s + fn_8023D0B8(o), s->size);
+            AnimScript__RestoreState(o->anim, (char*)s + fn_8023D0B8(o), s->size);
             for (int i = 0; i < 4; i++) {
                 a->cur[i] = s->cur[i];
                 a->next[i] = s->next[i];
@@ -157,9 +155,9 @@ extern "C" int fn_8023D11C(Obj* o, Save* s, int save)
                 a->tracks[i].a = s->tracks[i].a;
             }
         }
-        k = fn_802A65C0(o->anim, 3);
+        k = AnimScript__GetPostRestoreEntryPoint(o->anim, 3);
         if (k != -1)
-            fn_801D5F04(o->anim, k, o->f124, 1);
+            AnimScript__CallActorLabelWithResult(o->anim, k, o->f124, 1);
     }
     return fn_8023D0C0(o);
 }

@@ -5,12 +5,12 @@ typedef struct Mat4 {
     F32 m[16];
 } Mat4;
 void *fn_802C137C(void*, void*);
-void fn_802BA304(void);
+void MatrixStack__Upload(void);
 extern S32 lbl_803DAF58[];
 extern S32 lbl_804058D8;
 }
 // Multiply the current stack's top by m (top = m * top).
-extern "C" void fn_802B97D8(F32 *arg0) {
+extern "C" void MatrixStack__MultMatrix(F32 *arg0) {
     Mat4 a;
     Mat4 b;
     Mat4 c;
@@ -111,5 +111,5 @@ extern "C" void fn_802B97D8(F32 *arg0) {
     top[13] = ap[13];
     top[14] = ap[14];
     top[15] = ap[15];
-    fn_802BA304();
+    MatrixStack__Upload();
 }

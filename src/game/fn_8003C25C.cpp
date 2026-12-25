@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Color { unsigned char r, g, b, a; };
 extern "C" {

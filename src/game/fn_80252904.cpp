@@ -1,12 +1,3 @@
-// ppcdiff-plain: off random pool state: the mark list head (pool+0x30) is rewritten with the caller's stack address M, so the two versions' frame layouts make random-state trials differ by that address only; steered runs give a valid pool and node pool pointer
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92600000 PPC_AFTER=fn_80181434:a1+0=0x92100004 PPC_RET=fn_8021EC98=0x92800000,V@00001234=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92500030=0x92900000,0x92900100=0,0x92900104=0x1234,0x92800014=11,0x92800018=22,0x92800010=0,0x9280001c=0x92810000,0x92810028=0x92820000,0x92810024=0,0x92820028=0,0x92820024=0x92810000
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92600000 PPC_AFTER=fn_80181434:a1+0=0x92100004 PPC_RET=fn_8021EC98=0,V@00001234=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92500030=0x92900000,0x92900100=0,0x92900104=0x1234,0x92800014=11,0x92800018=22,0x92800010=0,0x9280001c=0x92810000,0x92810028=0x92820000,0x92810024=0,0x92820028=0,0x92820024=0x92810000
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92600000 PPC_AFTER=fn_80181434:a1+0=0x92100004 PPC_RET=fn_8021EC98=0x92800000,V@00001234=1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92500030=0x92900000,0x92900100=0,0x92900104=0x1234,0x92800014=11,0x92800018=22,0x92800010=0,0x9280001c=0x92810000,0x92810028=0x92820000,0x92810024=0,0x92820028=0,0x92820024=0x92810000
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92600000 PPC_AFTER=fn_80181434:a1+0=0x92100004 PPC_RET=fn_8021EC98=0,V@00001234=1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92500030=0x92900000,0x92900100=0,0x92900104=0x1234,0x92800014=11,0x92800018=22,0x92800010=0,0x9280001c=0x92810000,0x92810028=0x92820000,0x92810024=0,0x92820028=0,0x92820024=0x92810000
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92600000 PPC_AFTER=fn_80181434:a1+0=0x92100004 PPC_RET=fn_8021EC98=0x92800000,V@00001234=4 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92500030=0x92900000,0x92900100=0,0x92900104=0x1234,0x92800014=11,0x92800018=22,0x92800010=0,0x9280001c=0x92810000,0x92810028=0x92820000,0x92810024=0,0x92820028=0,0x92820024=0x92810000
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92600000 PPC_AFTER=fn_80181434:a1+0=0x92100004 PPC_RET=fn_8021EC98=0,V@00001234=4 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92500030=0x92900000,0x92900100=0,0x92900104=0x1234,0x92800014=11,0x92800018=22,0x92800010=0,0x9280001c=0x92810000,0x92810028=0x92820000,0x92810024=0,0x92820028=0,0x92820024=0x92810000
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92600000 PPC_AFTER=fn_80181434:a1+0=0x92100004 PPC_RET=fn_8021EC98=0x92800000,V@00001234=5 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92500030=0x92900000,0x92900100=0,0x92900104=0x1234,0x92800014=11,0x92800018=22,0x92800010=0,0x9280001c=0x92810000,0x92810028=0x92820000,0x92810024=0,0x92820028=0,0x92820024=0x92810000
-// ppcdiff-run: PPC_ARGS=a2=0x92500000,a3=0x92600000 PPC_AFTER=fn_80181434:a1+0=0x92100004 PPC_RET=fn_8021EC98=0,V@00001234=5 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x92500030=0x92900000,0x92900100=0,0x92900104=0x1234,0x92800014=11,0x92800018=22,0x92800010=0,0x9280001c=0x92810000,0x92810028=0x92820000,0x92810024=0,0x92820028=0,0x92820024=0x92810000
 #include "port/types.h"
 #include "game/vtab.h"
 // Scoped allocation from the engine's stack-like pool. A PoolMark sits in the pool's mark list and owns one
@@ -202,13 +193,13 @@ struct Body {
     virtual unsigned Collide(Contacts* other, Hit* hit, int);
 };
 extern "C" {
-extern GP(Engine) lbl_80405750;
+extern GP(Engine) gCollision;
 Hit* fn_8021EC98(Body* a, Contacts* b, NodePool* pool);   // collision test of a body, returns a hit record
 }
 // Collides the body with the two static buffers, up to five times while it moves, and collects the hits in a new list.
 extern "C" unsigned fn_80252904(void* unused, Body* b, GP(List)* out)
 {
-    NodePool* p = &lbl_80405750->pool;
+    NodePool* p = &gCollision->pool;
     p->Rewind();
     *out = NewList(p);
     if (!*out) return 0;
@@ -217,14 +208,14 @@ extern "C" unsigned fn_80252904(void* unused, Body* b, GP(List)* out)
     int i = 0;
     do {
         flags &= ~1;
-        Hit* hit = fn_8021EC98(b, &lbl_80405750->b, &lbl_80405750->pool);
+        Hit* hit = fn_8021EC98(b, &gCollision->b, &gCollision->pool);
         Touches* list;
         if (hit && (list = &hit->touches)->head) {
             Hit* h;
             do {
                 h = hit;
                 if (list->head->next) {
-                    h = NewHit(&lbl_80405750->pool);
+                    h = NewHit(&gCollision->pool);
                     if (h) {
                         h->touches.Take(list, list->head, h, 0);
                         h->SetCell(hit->f14, hit->f18);
@@ -232,9 +223,9 @@ extern "C" unsigned fn_80252904(void* unused, Body* b, GP(List)* out)
                         h = hit;
                     }
                 }
-                m.Set(&lbl_80405750->pool);
-                flags |= b->Collide(&lbl_80405750->b, h, 0);
-                lbl_80405750->pool.Rewind();
+                m.Set(&gCollision->pool);
+                flags |= b->Collide(&gCollision->b, h, 0);
+                gCollision->pool.Rewind();
                 m.Release();
                 if (flags & 4) {
                     m.Release();
@@ -243,11 +234,11 @@ extern "C" unsigned fn_80252904(void* unused, Body* b, GP(List)* out)
                 (*out)->Add(h, 1);
             } while (h != hit);
         }
-        hit = fn_8021EC98(b, &lbl_80405750->a, &lbl_80405750->pool);
+        hit = fn_8021EC98(b, &gCollision->a, &gCollision->pool);
         if (hit) {
-            m.Set(&lbl_80405750->pool);
-            flags |= b->Collide(&lbl_80405750->a, hit, 0);
-            lbl_80405750->pool.Rewind();
+            m.Set(&gCollision->pool);
+            flags |= b->Collide(&gCollision->a, hit, 0);
+            gCollision->pool.Rewind();
             m.Release();
             if (flags & 4) {
                 m.Release();

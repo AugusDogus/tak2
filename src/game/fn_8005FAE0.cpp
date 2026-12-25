@@ -32,10 +32,10 @@ struct Spr {
     virtual void Ve0(float, float);   // vtable +0xe0
 };
 extern "C" {
-void fn_802D2230(void*, void*);
-void fn_802D3EEC(void*, int);
-float fn_802D2388();
-float fn_802D23D4();
+void CMenuItem_AddChild(void*, void*);
+void Sphere__EnsureAnimSet(void*, int);
+float GetScreenWidthF();
+float GetScreenHeightF();
 }
 // HUD element layout: attach the three icon sprites and two texts to the element, each icon's
 // label to its icon, full-screen size, centred (owns its literal).
@@ -45,18 +45,18 @@ extern "C" void fn_8005FAE0(Spr* s)
     char* i1 = (char*)s + 0x9f8;
     char* i2 = (char*)s + 0xb94;
     F(int, s, 0x14e4) = 0;
-    fn_802D2230(s, i0);
-    fn_802D2230(s, i1);
-    fn_802D2230(s, i2);
-    fn_802D2230(s, (char*)s + 0x12f4);
-    fn_802D2230(s, (char*)s + 0x19c);
-    fn_802D2230(i0, (char*)s + 0xd30);
-    fn_802D2230(i1, (char*)s + 0xf1c);
-    fn_802D2230(i2, (char*)s + 0x1108);
-    fn_802D3EEC(i0, -1);
-    fn_802D3EEC(i1, -1);
-    fn_802D3EEC(i2, -1);
-    s->SetSize(fn_802D2388(), fn_802D23D4());
+    CMenuItem_AddChild(s, i0);
+    CMenuItem_AddChild(s, i1);
+    CMenuItem_AddChild(s, i2);
+    CMenuItem_AddChild(s, (char*)s + 0x12f4);
+    CMenuItem_AddChild(s, (char*)s + 0x19c);
+    CMenuItem_AddChild(i0, (char*)s + 0xd30);
+    CMenuItem_AddChild(i1, (char*)s + 0xf1c);
+    CMenuItem_AddChild(i2, (char*)s + 0x1108);
+    Sphere__EnsureAnimSet(i0, -1);
+    Sphere__EnsureAnimSet(i1, -1);
+    Sphere__EnsureAnimSet(i2, -1);
+    s->SetSize(GetScreenWidthF(), GetScreenHeightF());
     s->Ve0(0.5f, 0.5f);
     s->Vb0(0.5f, 0.5f);
 }

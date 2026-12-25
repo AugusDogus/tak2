@@ -169,9 +169,9 @@ struct Date { int year, month, day, hour, min, sec, h12, order; };
 struct SaveInfo { int a; int level; char pad[0x6c]; Date date; char pad2[0xc]; };
 struct LevelInfo { char pad[8]; const char* name; char pad2[0x28]; };
 extern "C" {
-extern char* lbl_80404EDC;              // HUD
-extern char* lbl_80404F64;              // game globals
-extern LevelInfo lbl_80399440[];        // level table
+extern char* gGame;              // HUD
+extern char* gWorld;              // game globals
+extern LevelInfo gLevels[];        // level table
 extern char lbl_8034CFF0[];
 extern char lbl_8034D9C4[];             // "All of your save game locations are in use, ..."
 extern char lbl_8034DA34[];             // "New adventure"
@@ -186,43 +186,43 @@ extern char lbl_8034DAC0[];             // "%s\n%04d/%02d/%02d"
 extern char lbl_8034DAD4[];             // "%s\n%02d/%02d/%04d"
 int fn_802CF198(void*);                 // focused button
 void fn_802CDFF0(void*, const char*);   // dialog title
-void fn_802CED68(void*, const char*);   // dialog text
+void BaseMenu_SetMessage(void*, const char*);   // dialog text
 void fn_802D3494(void*, float, float, float, float);   // colour
 void fn_800743A4(void*, int);
 int fn_80071CEC(void*);                 // slot empty
-int fn_800747B0(void*);
+int SaveGame__FindLastValidSlot(void*);
 void fn_802D30A8(void*, float, float);  // position
 int fn_80073C10(void*, SaveInfo*);      // read slot info
-int fn_8018E650(char*, const char*, ...);   // sprintf
-const char* fn_802D6284(const char*, ...);  // format into a static buffer
+int sprintf(char*, const char*, ...);   // sprintf
+const char* CMenuItem_Printf(const char*, ...);  // format into a static buffer
 void fn_802C8A1C(void*, int, const char*, void*, int);
 void fn_802C8E6C(void*, int, float, float);
 void fn_802C8DD0(void*, int, float);
 void fn_802D8B20(void*, float);
 void fn_802C8E28(void*, int, float, float);
-extern Busy* lbl_804055B0;
-extern Card* lbl_804055C0;
-extern char* lbl_80405788;
+extern Busy* gEngine;
+extern Card* gGfx;
+extern char* gSound;
 extern char lbl_8034BB90[];
 extern Pair lbl_8034D30C[];             // message id
 void fn_801BC144(int);                  // yield
 void fn_801BC184(float);                // wait
-int fn_800743D4(void*);                 // read the save slots
+int SaveGame__ScanStorageSlots(void*);                 // read the save slots
 int fn_800745F4(void*);
 int fn_80074358(void*);
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 void fn_800435B0(void*, int, int);
 void fn_802CF0D8(void*, void (*)(int, Wd*), void*);   // result callback
 void fn_800463DC(int, Wd*);
-void fn_802D32EC(void*, float, float, float, float);   // colour
+void CMenuItem_SetColor(void*, float, float, float, float);   // colour
 int fn_802602B8(void*, float);
-void fn_80260484(void*);
-extern Timer lbl_803D525C;              // frame timer
+void StreamQueue__Kill(void*);
+extern Timer gTime;              // frame timer
 extern char lbl_8034D1C4[];
 int fn_800746F0(void*, int);            // write a slot
 int fn_80071A48(void*);
-float fn_802D2388(void);                // screen width
-float fn_802D23D4(void);                // screen height
+float GetScreenWidthF(void);                // screen width
+float GetScreenHeightF(void);                // screen height
 void fn_802D3130(void*, float, float);
 void fn_800682D0(void*, int, int, int);
 }
@@ -233,33 +233,33 @@ extern "C" void fn_800476C8(char* w) {
     if (r == 0x213) {
         char* d = w + 0x2cc04;
         fn_802CDFF0(d, lbl_8034CFF0);
-        fn_802CED68(d, lbl_8034D9C4);
+        BaseMenu_SetMessage(d, lbl_8034D9C4);
         fn_802D3494(w + 0x37710, 1.0f, 1.0f, 1.0f, 0.0f);
         return;
     }
     r -= 0x210;
     if ((unsigned)r > 2) return;
-    char* hud = lbl_80404EDC;
+    char* hud = gGame;
     F(int, F(char*, hud, 0x54a4), 0x48) = r;
     fn_800743A4(F(char*, hud, 0x54a4), F(int, F(char*, hud, 0x54a4), 0x48));
-    if (fn_80071CEC(F(char*, lbl_80404EDC, 0x54a4))) {
-        if (F(int, lbl_80404F64, 0x3888)) {
-            fn_800747B0(F(char*, lbl_80404EDC, 0x54a4));
-            fn_802CED68(w + 0x2cc04, lbl_8034DA34);
+    if (fn_80071CEC(F(char*, gGame, 0x54a4))) {
+        if (F(int, gWorld, 0x3888)) {
+            SaveGame__FindLastValidSlot(F(char*, gGame, 0x54a4));
+            BaseMenu_SetMessage(w + 0x2cc04, lbl_8034DA34);
             fn_802CDFF0(w + 0x2cc04, lbl_8034DA34);
         } else {
             fn_802CDFF0(w + 0x2cc04, lbl_8034DA44);
-            fn_802CED68(w + 0x2cc04, lbl_8034DA4C);
+            BaseMenu_SetMessage(w + 0x2cc04, lbl_8034DA4C);
         }
         fn_802D30A8(w + 0x32884, 0.0f, 0.0f);
         fn_802D3494(w + 0x37710, 1.0f, 1.0f, 1.0f, 0.0f);
         return;
     }
-    if (F(int, lbl_80404F64, 0x3888)) fn_802CDFF0(w + 0x2cc04, lbl_8034DA64);
+    if (F(int, gWorld, 0x3888)) fn_802CDFF0(w + 0x2cc04, lbl_8034DA64);
     else fn_802CDFF0(w + 0x2cc04, lbl_8034DA78);
     SaveInfo info;
-    if (!fn_80073C10(F(char*, lbl_80404EDC, 0x54a4), &info)) {
-        fn_802CED68(w + 0x2cc04, lbl_80399440[info.level].name);
+    if (!fn_80073C10(F(char*, gGame, 0x54a4), &info)) {
+        BaseMenu_SetMessage(w + 0x2cc04, gLevels[info.level].name);
         fn_802D30A8(w + 0x32884, 0.0f, -30.0f);
         Date t = info.date;
         char buf[32];
@@ -272,24 +272,24 @@ extern "C" void fn_800476C8(char* w) {
             if (t.h12 && t.hour > 12) t.hour -= 12;
         }
         if (t.h12) {
-            if (am) fn_8018E650(buf, lbl_8034DA88, t.hour, t.min, t.sec);
-            else fn_8018E650(buf, lbl_8034DA9C, t.hour, t.min, t.sec);
+            if (am) sprintf(buf, lbl_8034DA88, t.hour, t.min, t.sec);
+            else sprintf(buf, lbl_8034DA9C, t.hour, t.min, t.sec);
         } else {
-            fn_8018E650(buf, lbl_8034DAB0, t.hour, t.min, t.sec);
+            sprintf(buf, lbl_8034DAB0, t.hour, t.min, t.sec);
         }
         switch (t.order) {
         case 0:
-            fn_802C8A1C(w + 0x37710, 0, fn_802D6284(lbl_8034DAC0, buf, t.year, t.month, t.day),
-                        F(void*, F(char*, lbl_80404F64, 0x388c), 0x19c), 0x12345678);
+            fn_802C8A1C(w + 0x37710, 0, CMenuItem_Printf(lbl_8034DAC0, buf, t.year, t.month, t.day),
+                        F(void*, F(char*, gWorld, 0x388c), 0x19c), 0x12345678);
             break;
         case 2:
-            fn_802C8A1C(w + 0x37710, 0, fn_802D6284(lbl_8034DAD4, buf, t.day, t.month, t.year),
-                        F(void*, F(char*, lbl_80404F64, 0x388c), 0x19c), 0x12345678);
+            fn_802C8A1C(w + 0x37710, 0, CMenuItem_Printf(lbl_8034DAD4, buf, t.day, t.month, t.year),
+                        F(void*, F(char*, gWorld, 0x388c), 0x19c), 0x12345678);
             break;
         case 1:
         default:
-            fn_802C8A1C(w + 0x37710, 0, fn_802D6284(lbl_8034DAD4, buf, t.month, t.day, t.year),
-                        F(void*, F(char*, lbl_80404F64, 0x388c), 0x19c), 0x12345678);
+            fn_802C8A1C(w + 0x37710, 0, CMenuItem_Printf(lbl_8034DAD4, buf, t.month, t.day, t.year),
+                        F(void*, F(char*, gWorld, 0x388c), 0x19c), 0x12345678);
             break;
         }
         fn_802C8E6C(w + 0x37710, 0, 0.7f, 0.7f);
@@ -306,64 +306,64 @@ extern "C" const char lbl_8034DB04[] = "Save Game";   // also used by fn_8005DB8
 // Memory card action "save": check the card and open the slot list, or save straight away when
 // autosaving.
 extern "C" void fn_80047B48(Wd* w) {
-    if (!F(int, lbl_80404F64, 0x3884)) {
+    if (!F(int, gWorld, 0x3884)) {
         fn_801BC144(0);
-        lbl_804055B0->flag = 1;
+        gEngine->flag = 1;
         w->ShowChecking();
         fn_801BC184(2.0f);
-        int r = lbl_804055C0->Check(0);
-        lbl_804055B0->flag = 0;
+        int r = gGfx->Check(0);
+        gEngine->flag = 0;
         if (!r) {
-            char* hud = lbl_80404EDC;
+            char* hud = gGame;
             F(int, hud, 0xe0) = 1;
-            r = fn_800743D4(F(void*, hud, 0x54a4));
+            r = SaveGame__ScanStorageSlots(F(void*, hud, 0x54a4));
             if (r == 0 || r == 2) {
-                r = lbl_804055C0->Check(0);
-                if (r == 2) r = fn_800745F4(F(void*, lbl_80404EDC, 0x54a4));
+                r = gGfx->Check(0);
+                if (r == 2) r = fn_800745F4(F(void*, gGame, 0x54a4));
             }
         }
         if (r) {
             w->Fail(r);
             return;
         }
-        fn_802CDD90((char*)w + 0x6548, 0.2f, 0);
+        BaseMenu_Transition((char*)w + 0x6548, 0.2f, 0);
         char* pg = (char*)w + 0x17400;
         fn_800435B0(pg, 0, 1);
         fn_802CDFF0(pg, lbl_8034DB04);
         fn_802CF0D8((char*)w + 0x220f8, fn_800463DC, w);
-        fn_802D32EC(pg, 0.0f, 0.0f, 0.0f, 0.0f);
-        fn_802D32EC((char*)w + 0x1a310, 1.0f, 1.0f, 1.0f, 1.0f);
+        CMenuItem_SetColor(pg, 0.0f, 0.0f, 0.0f, 0.0f);
+        CMenuItem_SetColor((char*)w + 0x1a310, 1.0f, 1.0f, 1.0f, 1.0f);
         w->Refresh();
-        fn_802602B8(lbl_80405788 + 0xcc, 0.0f);
-        fn_80260484(lbl_80405788 + 0xcc);
+        fn_802602B8(gSound + 0xcc, 0.0f);
+        StreamQueue__Kill(gSound + 0xcc);
     } else {
         fn_801BC144(0);
-        lbl_804055B0->flag = 1;
+        gEngine->flag = 1;
         w->Status(lbl_8034BB90, "Autosave in progress");
         fn_801BC184(2.0f);
-        int r = lbl_804055C0->Check(0);
-        lbl_804055B0->flag = 0;
+        int r = gGfx->Check(0);
+        gEngine->flag = 0;
         if (r) {
             w->Status(lbl_8034BB90, "PROBLEM:  Autosave failed.");
-            F(int, lbl_80404EDC, 0xe0) = 0;
+            F(int, gGame, 0xe0) = 0;
             return;
         }
-        char* hud = lbl_80404EDC;
+        char* hud = gGame;
         F(int, hud, 0xe0) = 1;
-        r = fn_800743D4(F(void*, hud, 0x54a4));
+        r = SaveGame__ScanStorageSlots(F(void*, hud, 0x54a4));
         if (r == 2) {
-            fn_80074358(F(void*, lbl_80404EDC, 0x54a4));
-            lbl_804055C0->Check(0);
-            r = fn_800745F4(F(void*, lbl_80404EDC, 0x54a4));
-            F(int, F(char*, lbl_80404EDC, 0x54a4), 0x48) = 0;
+            fn_80074358(F(void*, gGame, 0x54a4));
+            gGfx->Check(0);
+            r = fn_800745F4(F(void*, gGame, 0x54a4));
+            F(int, F(char*, gGame, 0x54a4), 0x48) = 0;
         }
         if (r) {
             w->Status(lbl_8034BB90, "PROBLEM:  Autosave failed.");
             return;
         }
-        Panel* pn = F(Panel*, lbl_80404EDC, 0x54a4);
+        Panel* pn = F(Panel*, gGame, 0x54a4);
         pn->slot[pn->cur] = 1;
-        fn_802CDD90((char*)w + 0x19c, 0.2f, 0);
+        BaseMenu_Transition((char*)w + 0x19c, 0.2f, 0);
         Pair m = lbl_8034D30C[0];
         w->Message(&m);
     }
@@ -371,87 +371,87 @@ extern "C" void fn_80047B48(Wd* w) {
 
 // Save into the selected slot (or autosave): wait for the card, write, report the result.
 extern "C" void fn_80047EC0(Wd* w) {
-    Panel* pn = F(Panel*, lbl_80404EDC, 0x54a4);
+    Panel* pn = F(Panel*, gGame, 0x54a4);
     switch (pn->cur + 0x210) {
     case 0x210: pn->cur = 0; break;
     case 0x211: pn->cur = 1; break;
     case 0x212: pn->cur = 2; break;
     }
-    lbl_804055B0->flag = 1;
-    if (!F(int, lbl_80404F64, 0x3884)) {
+    gEngine->flag = 1;
+    if (!F(int, gWorld, 0x3884)) {
         float t = 1.5f;
         w->ShowChecking();
-        int r = lbl_804055C0->Check(0);
+        int r = gGfx->Check(0);
         while (t > 0.0f && !r) {
             fn_801BC144(0);
-            t -= (float)lbl_803D525C.ms * 0.001f;
-            r = lbl_804055C0->Check(0);
+            t -= (float)gTime.ms * 0.001f;
+            r = gGfx->Check(0);
         }
-        fn_802CDD90((char*)w + 0x6548, 0.2f, 0);
+        BaseMenu_Transition((char*)w + 0x6548, 0.2f, 0);
         if (!r) {
-            r = fn_800746F0(F(Panel*, lbl_80404EDC, 0x54a4), F(Panel*, lbl_80404EDC, 0x54a4)->cur);
+            r = fn_800746F0(F(Panel*, gGame, 0x54a4), F(Panel*, gGame, 0x54a4)->cur);
             if (!r) {
                 t = 1.5f;
                 w->Status("Saving Game", lbl_8034D1C4);
-                r = fn_800746F0(F(Panel*, lbl_80404EDC, 0x54a4), F(Panel*, lbl_80404EDC, 0x54a4)->cur);
+                r = fn_800746F0(F(Panel*, gGame, 0x54a4), F(Panel*, gGame, 0x54a4)->cur);
                 while (t > 0.0f && !r) {
                     fn_801BC144(0);
-                    t -= (float)lbl_803D525C.ms * 0.001f;
-                    r = fn_800746F0(F(Panel*, lbl_80404EDC, 0x54a4), F(Panel*, lbl_80404EDC, 0x54a4)->cur);
+                    t -= (float)gTime.ms * 0.001f;
+                    r = fn_800746F0(F(Panel*, gGame, 0x54a4), F(Panel*, gGame, 0x54a4)->cur);
                 }
                 if (!r) {
-                    fn_800743A4(F(Panel*, lbl_80404EDC, 0x54a4), F(Panel*, lbl_80404EDC, 0x54a4)->cur);
-                    r = fn_80071A48(F(Panel*, lbl_80404EDC, 0x54a4));
+                    fn_800743A4(F(Panel*, gGame, 0x54a4), F(Panel*, gGame, 0x54a4)->cur);
+                    r = fn_80071A48(F(Panel*, gGame, 0x54a4));
                     if (!r) {
-                        Panel* p = F(Panel*, lbl_80404EDC, 0x54a4);
+                        Panel* p = F(Panel*, gGame, 0x54a4);
                         p->slot[p->cur] = 0;
                     }
                 }
             }
         }
-        lbl_804055B0->flag = 0;
-        fn_802CDD90((char*)w + 0x19c, 0.2f, 0);
-        fn_802CDD90((char*)w + 0x6548, 0.2f, 0);
+        gEngine->flag = 0;
+        BaseMenu_Transition((char*)w + 0x19c, 0.2f, 0);
+        BaseMenu_Transition((char*)w + 0x6548, 0.2f, 0);
         if (r) {
             w->SaveFailed(r);
             return;
         }
-        fn_802602B8(lbl_80405788 + 0xcc, 0.0f);
-        fn_80260484(lbl_80405788 + 0xcc);
+        fn_802602B8(gSound + 0xcc, 0.0f);
+        StreamQueue__Kill(gSound + 0xcc);
         w->Status("Saving Successful!", "Your game has been saved.");
-        float x = fn_802D2388() * 0.5f;
-        fn_802D3130((char*)w + 0x19c, x, fn_802D23D4() * 0.33f);
-        lbl_804055B0->flag = 1;
+        float x = GetScreenWidthF() * 0.5f;
+        fn_802D3130((char*)w + 0x19c, x, GetScreenHeightF() * 0.33f);
+        gEngine->flag = 1;
         fn_801BC184(3.0f);
-        fn_802CDD90((char*)w + 0x19c, 0.2f, 0);
-        char* g = lbl_80404F64;
+        BaseMenu_Transition((char*)w + 0x19c, 0.2f, 0);
+        char* g = gWorld;
         F(int, F(char*, g, 0x388c), 0x6cf28) = 0;
         fn_800682D0(g, 1, 1, 1);
-        lbl_804055B0->flag = 0;
+        gEngine->flag = 0;
     } else {
         float t = 1.0f;
-        int r = lbl_804055C0->Check(0);
+        int r = gGfx->Check(0);
         while (t > 0.0f && !r) {
             fn_801BC144(0);
-            t -= (float)lbl_803D525C.ms * 0.001f;
-            r = lbl_804055C0->Check(0);
+            t -= (float)gTime.ms * 0.001f;
+            r = gGfx->Check(0);
         }
         if (!r) {
-            fn_800743A4(F(Panel*, lbl_80404EDC, 0x54a4), F(Panel*, lbl_80404EDC, 0x54a4)->cur);
-            r = fn_80071A48(F(Panel*, lbl_80404EDC, 0x54a4));
-            Panel* p = F(Panel*, lbl_80404EDC, 0x54a4);
+            fn_800743A4(F(Panel*, gGame, 0x54a4), F(Panel*, gGame, 0x54a4)->cur);
+            r = fn_80071A48(F(Panel*, gGame, 0x54a4));
+            Panel* p = F(Panel*, gGame, 0x54a4);
             p->slot[p->cur] = 0;
         }
-        lbl_804055B0->flag = 0;
+        gEngine->flag = 0;
         if (r) {
             w->Status(lbl_8034BB90, "PROBLEM:  Autosave failed.");
-            F(int, lbl_80404EDC, 0xe0) = 0;
+            F(int, gGame, 0xe0) = 0;
             return;
         }
         w->Status(lbl_8034BB90, "Autosave completed.");
-        F(int, lbl_80404EDC, 0xe0) = 1;
+        F(int, gGame, 0xe0) = 1;
         fn_801BC184(3.0f);
-        fn_802CDD90((char*)w + 0x19c, 0.2f, 0);
-        F(int, F(char*, lbl_80404F64, 0x388c), 0x6cf28) = 0;
+        BaseMenu_Transition((char*)w + 0x19c, 0.2f, 0);
+        F(int, F(char*, gWorld, 0x388c), 0x6cf28) = 0;
     }
 }

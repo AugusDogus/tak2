@@ -13,7 +13,7 @@ Var* fn_801C530C(void*, int, const char*, void*, int, int);
 }
 static inline int Mounted() { return lbl_804056A8 != 0; }
 // Register a variable (0x44 object) of element ename stored at ptr.
-extern "C" int fn_801C2EC4(void* o, const char* ename, const char* vname, void* ptr, int a, int b, int c)
+extern "C" int VarBool__Create(void* o, const char* ename, const char* vname, void* ptr, int a, int b, int c)
 {
     char* e = fn_801C4464(o, ename);
     if (!e) return 0;

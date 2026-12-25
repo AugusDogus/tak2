@@ -1,9 +1,3 @@
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x2824=1,a1+0x28bc=0,a1+0x2810=1 PPC_RET=fn_8011A730=1,fn_80119BE8=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x2824=1,a1+0x28bc=0,a1+0x2810=1 PPC_RET=fn_8011A730=0,fn_80119BE8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x2824=0,a1+0x28bc=1,a1+0x2810=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x2824=5,a1+0x28bc=5,a1+0x2810=1 PPC_RET=fn_80119BE8=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_POKE=a1+0x2824=1,a1+0x28bc=0,a1+0x2810=1 PPC_RET=fn_80119BE8=1 PPC_FEWVALS=3
 #include "port/types.h"
 struct Trail { char p0[0x1b8]; S32 busy; int Busy() const { return busy != 0; } };
 struct Rig { char p0[0x104]; S32 on; };
@@ -19,7 +13,7 @@ struct State {
 };
 extern "C" {
 extern F32 lbl_803D5278[];               // frame time
-void fn_801150F4(Player*, const char*, int, int);
+void CActor_SetAnimScriptVarInt(Player*, const char*, int, int);
 int fn_80119BE8(char*, int);
 int fn_8011A730(Trail*);
 int fn_8011B0F8(Trail*, int, float);
@@ -72,5 +66,5 @@ extern "C" void fn_80136478(State* o)
         }
     }
     if (!o->pl->trail->Busy())
-        fn_801150F4(o->pl, "bIsMidAirDashing", o->swinging, 0);
+        CActor_SetAnimScriptVarInt(o->pl, "bIsMidAirDashing", o->swinging, 0);
 }

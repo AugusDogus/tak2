@@ -1,15 +1,15 @@
 #include "port/types.h"
 extern "C" {
 extern char lbl_80387B50[];
-int fn_802D208C(void*);
+int CMenuItem_ctor(void*);
 int fn_802C8158(void*);
-void fn_802D2230(void*, void*);
+void CMenuItem_AddChild(void*, void*);
 }
 extern "C" char* fn_802C898C(char* o)
 {
     int n = 11;
     char* p = o + 0x19c;
-    fn_802D208C(o);
+    CMenuItem_ctor(o);
     *(GP(char)*)(o + 0x198) = lbl_80387B50;
     do {
         fn_802C8158(p);
@@ -19,7 +19,7 @@ extern "C" char* fn_802C898C(char* o)
     unsigned i = 0;
     p = o + 0x19c;
     do {
-        fn_802D2230(o, p);
+        CMenuItem_AddChild(o, p);
         i++;
         p += 0x540;
     } while (i <= 11);

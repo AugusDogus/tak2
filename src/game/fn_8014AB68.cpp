@@ -4,11 +4,11 @@ extern "C" {
 extern char lbl_803636BC[], lbl_803636DC[], lbl_803636F4[], lbl_8036370C[], lbl_80363720[], lbl_80363730[], lbl_80363748[], lbl_80363760[], lbl_80363780[], lbl_803637A0[], lbl_803637C4[], lbl_803637E0[], lbl_80363804[], lbl_80363824[], lbl_80363848[], lbl_80363864[], lbl_80363880[], lbl_80363898[], lbl_803638AC[], lbl_803638C8[], lbl_803638E4[], lbl_80363908[], lbl_8036392C[], lbl_80363954[], lbl_80363974[], lbl_8036399C[], lbl_803639C0[], lbl_803639E4[], lbl_80363A00[], lbl_80363A1C[], lbl_80363A34[], lbl_80363A48[], lbl_80363A64[], lbl_80363A80[], lbl_80363AA4[], lbl_80363AC8[], lbl_80363AF0[], lbl_80363B10[], lbl_80363B38[];
 extern F32 lbl_80363B5C[], lbl_80363B60[], lbl_80363B64[], lbl_80363B68[], lbl_80363B6C[], lbl_80363B70[], lbl_80363B74[], lbl_80363B78[], lbl_80363B7C[], lbl_80363B80[], lbl_80363B84[], lbl_80363B88[], lbl_80363B90[];
 extern F32 lbl_80406F70;
-void fn_8011D1C4(char* tbl, char* slot, char* name, float a, float b, float c, int flag);
-int fn_80281F08(int, int);
-unsigned fn_802AFE64(int o);   // takes the previous call's result, left in r3 (protoscan LEFTOVER, 2026-10-07)
+void AvatarConfig__RegisterFloatSetting(char* tbl, char* slot, char* name, float a, float b, float c, int flag);
+int AnimationTable__GetById(int, int);
+unsigned Animation__GetLength(int o);   // takes the previous call's result, left in r3 (protoscan LEFTOVER, 2026-10-07)
 }
-#define Reg(p, off, name, flag, a, b, c) fn_8011D1C4(F(char*, p, 0) + 0x22c, (p) + (off), name, a, b, c, flag)
+#define Reg(p, off, name, flag, a, b, c) AvatarConfig__RegisterFloatSetting(F(char*, p, 0) + 0x22c, (p) + (off), name, a, b, c, flag)
 
 // Registers the animation/state slots of the actor p (p+0x190 .. p+0x228, one entry per slot name with a flag and
 // three float parameters in the shared table of its first member +0x22c) and sets up the list heads.
@@ -57,6 +57,6 @@ extern "C" void fn_8014AB68(char* p) {
     Reg(p, 0x220, lbl_80363AF0, 0, 0.16f, 0.0f, 2.0f);
     Reg(p, 0x224, lbl_80363B10, 0, 0.0f, 0.0f, 2.0f);
     Reg(p, 0x228, lbl_80363B38, 0, 2.0f, 0.0f, 1e+01f);
-    int h = fn_80281F08(F(int, F(char*, F(char*, p, 0), 0x80), 0x168), 0x3e80013);
-    F(float, p, 0x254) = (float)fn_802AFE64(h) * 0.0033333334f;
+    int h = AnimationTable__GetById(F(int, F(char*, F(char*, p, 0), 0x80), 0x168), 0x3e80013);
+    F(float, p, 0x254) = (float)Animation__GetLength(h) * 0.0033333334f;
 }

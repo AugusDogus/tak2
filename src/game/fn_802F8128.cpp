@@ -20,7 +20,7 @@ struct VertBuf {
 };
 struct Mesh;
 VertBuf* VbCtor(void*) asm("fn_802C0BCC");
-Mesh* MeshCtor(void*) asm("fn_802BD850");
+Mesh* MeshCtor(void*) asm("ProcModel__Construct");
 extern "C" {
 void* memset(void*, int, unsigned);
 extern S32 lbl_804060E8, lbl_804060EC, lbl_80406100, lbl_80406104, lbl_80406108, lbl_804060FC, lbl_804060F8;
@@ -30,8 +30,8 @@ extern GP(VertBuf) lbl_804060E4;
 extern GP(F32) lbl_804060F0;
 extern Mtx44 lbl_803E74AC;
 extern const F32 lbl_80406F6C;
-int fn_802BD944(Mesh*, int);
-int fn_802C0C28(VertBuf*, int, int, VertFmt*);
+int ProcModel__AllocateGeometry(Mesh*, int);
+int VertexBufferRef__Create(VertBuf*, int, int, VertFmt*);
 void fn_802BDD68(Mesh*, VertBuf*);
 int fn_802BDA0C(Mesh*, U16*, unsigned);
 void fn_802C0C7C(VertBuf*);
@@ -51,12 +51,12 @@ extern "C" void fn_802F8128(int w, int h, int mode, float size) {
     if (mode == 4) lbl_80406104 = 0x12;
     lbl_803E74AC.SetIdentity();
     lbl_804060E0 = MeshCtor(operator new(0x1c));
-    fn_802BD944(lbl_804060E0, 0);
+    ProcModel__AllocateGeometry(lbl_804060E0, 0);
     VertFmt fmt;
     memset(&fmt, 0, sizeof(fmt));
     fmt.v[0] = 2;
     lbl_804060E4 = VbCtor(operator new(4));
-    fn_802C0C28(lbl_804060E4, (lbl_804060E8 + 1) * (lbl_804060EC + 1), 9, &fmt);
+    VertexBufferRef__Create(lbl_804060E4, (lbl_804060E8 + 1) * (lbl_804060EC + 1), 9, &fmt);
     fn_802BDD68(lbl_804060E0, lbl_804060E4);
     U16* idx = new U16[(lbl_804060EC + 1) * 2];
     int i, j;

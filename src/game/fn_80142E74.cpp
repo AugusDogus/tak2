@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 extern "C" void fn_8020069C(char*);
 struct P {

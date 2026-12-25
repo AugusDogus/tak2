@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-float fn_801CD85C(void *arg0, F32 *arg1) {
+float CameraLOD__GetNearestCameraDistance(void *arg0, F32 *arg1) {
     int n = *(S32 *)((char *)arg0 + 0x3C);
     float best = 3.39e+38f;
     if (n > 0) {

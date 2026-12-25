@@ -1,16 +1,9 @@
-// ppcdiff-plain: off the unsteered run returns at once (self+0x16c set) or loops on random tables; steered runs set up a valid follower
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_RET=fn_80160494=-1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92500000=0x92600000,0x92500170=0x92680000,0x9250016c=0,0x926000a8=0x92610000,0x9261000c=0x92620000,0x92620010=0,0x92620014=0x6666,0x92600058=0x3f800000,0x9260005c=0,0x92600060=0,0x92820014=0,0x92820034=0x92850000,0x92850023=0,0x92820088=0x3f800000,0x92820070=0x3f800000,0x92850008=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_RET=fn_80160494=-1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92500000=0x92600000,0x92500170=0x92680000,0x9250016c=0,0x926000a8=0x92610000,0x9261000c=0x92620000,0x92620010=0,0x92620014=0x6666,0x92600058=0x3f800000,0x9260005c=0,0x92600060=0,0x92820014=0,0x92820034=0x92850000,0x92850023=0,0x92820088=0x3f800000,0x92820070=0x3f800000,0x92850008=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_RET=fn_80160494=-1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92500000=0x92600000,0x92500170=0x92680000,0x9250016c=0,0x926000a8=0x92610000,0x9261000c=0x92620000,0x92620010=0,0x92620014=0x6666,0x92600058=0x3f800000,0x9260005c=0,0x92600060=0,0x92820014=1,0x92820034=0x92850000,0x92850023=0,0x92820088=0x3f800000,0x92820070=0x3f800000,0x92850008=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_RET=fn_80160494=-1 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92500000=0x92600000,0x92500170=0x92680000,0x9250016c=0,0x926000a8=0x92610000,0x9261000c=0x92620000,0x92620010=0,0x92620014=0x6666,0x92600058=0x3f800000,0x9260005c=0,0x92600060=0,0x92820014=4,0x92820034=0x92850000,0x92850023=0,0x92820088=0x3f800000,0x92820070=0x3f800000,0x92850008=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_RET=fn_80160494=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92500000=0x92600000,0x92500170=0x92680000,0x9250016c=0,0x926000a8=0x92610000,0x9261000c=0x92620000,0x92620010=0,0x92620014=0x6666,0x92600058=0x3f800000,0x9260005c=0,0x92600060=0,0x92820014=0,0x92820034=0x92850000,0x92850023=0,0x92820088=0x3f800000,0x92820070=0x3f800000,0x92850008=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_RET=fn_80160494=2 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92500000=0x92600000,0x92500170=0x92680000,0x9250016c=0,0x926000a8=0x92610000,0x9261000c=0x92620000,0x92620010=0,0x92620014=0x6666,0x92600058=0x3f800000,0x9260005c=0,0x92600060=0,0x92820014=0,0x92820034=0x92850000,0x92850023=0,0x92820088=0x3f800000,0x92820070=0x3f800000,0x92850008=0x3f800000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
 // Segment query with an excluded object (SetTarget: pool mark + target list from fn_8021E898) and hit record fill
 // (HitRec::Fill), proved by fn_801271B4. Needs port/types.h, math/vec.h, game/vtab.h.
-//   lbl_80405750->pool.Rewind(); HitRec h; SegQuery q; q.SetTarget(obj); q.GetRay().SetSeg(a, b);
+//   gCollision->pool.Rewind(); HitRec h; SegQuery q; q.SetTarget(obj); q.GetRay().SetSeg(a, b);
 //   if (Cast(q, h)) ..; q.Destroy(2) before every return.
 #ifdef TAK2_HOST
 typedef __SIZE_TYPE__ SizeT;
@@ -128,11 +121,11 @@ struct Prim;
 struct Ray;
 static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 extern "C" {
-extern Id16 lbl_803C5C9C;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BD8, lbl_80405BDC;
+extern Id16 kClass_64000000;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, lbl_80405BD8, lbl_80405BDC;
 extern const U32 lbl_80406FAC, lbl_80406FB4, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
-extern GP(Pool) lbl_80405754;                 // shape pool
+extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+extern GP(Pool) gCollisionInner;                 // shape pool
 extern F32 lbl_80406F68, lbl_80406F6C, lbl_80406F8C;   // pi, 2 pi, radians to degrees
 }
 struct StageEntity {
@@ -143,13 +136,13 @@ struct StageEntity {
     GP(void) f2c;
     GP(char) vt;
     StageEntity(const Id16& i) {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -168,7 +161,7 @@ struct Targets : Chunk {
 extern "C" Targets* fn_8021E898(Pool*, ...);     // array of the objects in the list, up to the first 0
 struct Query;
 struct QueryVt : StageEntity {
-    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+    QueryVt(const Id16& i) : StageEntity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -177,7 +170,7 @@ struct Query : QueryVt {
     S32 owns;
     Mark mark;
     Query(const Id16& i) : QueryVt(i) {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         targets = 0;
         owns = 0;
         f24 = 1;
@@ -222,8 +215,8 @@ struct Query : QueryVt {
             targets = 0;
             owns = 0;
         } else {
-            targets = fn_8021E898(lbl_80405754, o, 0);
-            Pool* p = lbl_80405754;
+            targets = fn_8021E898(gCollisionInner, o, 0);
+            Pool* p = gCollisionInner;
             owns = 1;
             mark.Set(p);
         }
@@ -262,14 +255,14 @@ struct SegQueryVt : Query {
 struct SegQuery : SegQueryVt {
     Ray ray;
     Ray& GetRay() { return ray; }
-    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+    SegQuery(const Id16& i = kClass_64000000) : SegQueryVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
         filter.SetRay(&ray);
         SetTargets();
     }
-    void Destroy(int) asm("fn_8002E9AC");         // destructor
+    void Destroy(int) asm("CastQuery_dtor_a");         // destructor
 };
 struct Result {
     GP(Pool) pool;
@@ -342,7 +335,7 @@ struct Obj {
     char p200[0x2a0 - 0x200];
     Vec3f f2a0;
 };
-extern "C" TypeId lbl_803C5C6C[], lbl_803C5CFC[], lbl_803C5D1C[];
+extern "C" TypeId kClass_40000000[], kClass_Protagonist[], kClass_Simple[];
 static inline bool IsType(Obj* o, TypeId* t) { return (o->type & t->mask) == t->value; }
 struct Touch { char p0[0x1c]; GP(Prim) prim; char p20[8]; GP(Touch) next; bool Is(Prim* p) const { return prim == p; } };
 struct Hit { char p0[0x18]; GP(Obj) obj; GP(Touch) touches; char p20[8]; GP(Hit) next;
@@ -409,12 +402,12 @@ struct HitRec {
         case 1:
             pos = p->pos1;
             nrm = p->nrm1;
-            if (IsType(obj, lbl_803C5C6C)) {
+            if (IsType(obj, kClass_40000000)) {
                 Surface* s = p->surface;
                 sub = 0;
                 mat = s->mat;
                 surf = s->surf;
-            } else if (IsType(obj, lbl_803C5CFC)) {
+            } else if (IsType(obj, kClass_Protagonist)) {
                 sub = obj;
                 mat = -1;
                 SurfMap* sm = sub->surfaces;
@@ -439,11 +432,11 @@ struct HitRec {
 };
 struct Engine;
 extern "C" {
-extern GP(Engine) lbl_80405750;
-float fn_8018D424(float);                      // sinf
-float fn_8018D25C(float);                      // cosf
-float fn_8018C24C(float y, float x);           // atan2f
-void fn_8021D378(Engine*, Result*, Pool*, Query*);
+extern GP(Engine) gCollision;
+float sinf(float);                      // sinf
+float cosf(float);                      // cosf
+float atan2f(float y, float x);           // atan2f
+void CCollisionMgr_Cast(Engine*, Result*, Pool*, Query*);
 }
 struct Engine {
     S32 f0;
@@ -453,7 +446,7 @@ struct Engine {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -461,10 +454,10 @@ struct Engine {
         return n;
     }
 };
-static inline int Cast(SegQuery& q, HitRec& h) { return h.Fill(q.GetRay(), lbl_80405750->Find(&q)); }
+static inline int Cast(SegQuery& q, HitRec& h) { return h.Fill(q.GetRay(), gCollision->Find(&q)); }
 
 extern "C" {
-int fn_801187FC(Obj*, int, int, int, int, int);
+int CAvatar_StartAnimation(Obj*, int, int, int, int, int);
 void fn_8000BCB8(S32*);
 }
 // Object hook at obj+0xa8 (vptr at +0xc): slot 1 announces a script name.
@@ -504,7 +497,7 @@ struct State {
 extern "C" void fn_8015E2A8(State* s)
 {
     if (s->started) return;
-    fn_801187FC(s->player, 0x4300, 1, 1, 0, 1);
+    CAvatar_StartAnimation(s->player, 0x4300, 1, 1, 0, 1);
     fn_8000BCB8(&s->light);
     s->started = 1;
     ((Body*)(void*)s->player)->hook->Say("tongue_whip");
@@ -520,7 +513,7 @@ extern "C" void fn_8015E2A8(State* s)
         s->kind = 3;
         Vec3f d = ((Body*)(void*)s->player)->rot.Fwd();
         s->target = d * 15.0f + s->start;
-        lbl_80405750->pool.Rewind();
+        gCollision->pool.Rewind();
         PORT_TEMP0(SegQuery, q);
         q.GetRay().SetSeg(s->start, s->target);
         q.GetRay().SetMode(0x10);

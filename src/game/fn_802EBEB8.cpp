@@ -2,16 +2,16 @@
 #include "port/types.h"
 
 extern "C" {
-void * fn_801BB95C(unsigned int);
+void * Heap_NewArray(unsigned int);
 void memset(void *, int, unsigned int);
 
-void *fn_802EBEB8(void *self) {
+void *GroundDecalMgr__Construct(void *self) {
     int four = 4;
     int zero = 0;
     void *buf;
     int one = 1;
     void *buf_b;
-    buf = fn_801BB95C(32);
+    buf = Heap_NewArray(32);
     PORT_F(GP(void), self, 0) = buf;
     PORT_F(S32, self, 0x10) = one;
     PORT_F(S32, self, 4) = zero;

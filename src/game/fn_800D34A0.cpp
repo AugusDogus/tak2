@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=4
-// ppcdiff-run: --sane PPC_POKE=a1+0x824=1
 #include "math/vec.h"
 struct NodeXform {
     F32 m[16];
@@ -22,8 +20,8 @@ struct Creature {
 extern "C" {
 extern S32 lbl_80405F88;                // RNG
 char* fn_80099AD4(void*, int, Vec3f, int);      // spawn debris object
-void* fn_801BB8D8(int);                  // new
-float fn_801CDFCC(S32* seed, float lo, float hi);
+void* Heap_New(int);                  // new
+float RandRange(S32* seed, float lo, float hi);
 Node* fn_8023B9F8(Creature*, const char*);   // find node
 extern char lbl_80354E30[], lbl_8035BB18[];     // node names
 }
@@ -36,18 +34,18 @@ extern "C" int fn_800D34A0(Creature* s)
     Vec3f base;
     if (s->kind == 4) base = fn_8023B9F8(s, lbl_80354E30)->mtx.Pos();
     else base = fn_8023B9F8(s, lbl_8035BB18)->mtx.Pos();
-    float ox = fn_801CDFCC(&lbl_80405F88, -3.0f, 3.0f);
-    float oz = fn_801CDFCC(&lbl_80405F88, -3.0f, 3.0f);
+    float ox = RandRange(&lbl_80405F88, -3.0f, 3.0f);
+    float oz = RandRange(&lbl_80405F88, -3.0f, 3.0f);
     for (int i = -3; i <= 2; i += 2) {
         for (int j = -3; j <= 2; j += 2) {
             Vec3f v;
             Zero(v);
-            v.x = fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f) + (float)i + ox;
-            v.y = fn_801CDFCC(&lbl_80405F88, -0.25f, 0.75f);
-            v.z = fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f) + (float)j + oz;
+            v.x = RandRange(&lbl_80405F88, -1.0f, 1.0f) + (float)i + ox;
+            v.y = RandRange(&lbl_80405F88, -0.25f, 0.75f);
+            v.z = RandRange(&lbl_80405F88, -1.0f, 1.0f) + (float)j + oz;
             v = v + base;
             v = v + s->Pos();
-            fn_80099AD4(fn_801BB8D8(0x648), 0xd, v, s->owner);
+            fn_80099AD4(Heap_New(0x648), 0xd, v, s->owner);
         }
     }
 }

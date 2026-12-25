@@ -11,20 +11,20 @@ typedef struct MatrixStackState {
     S32 depth;
 } MatrixStackState;
 
-void fn_8030E18C(F32 *, float, float, float, float);
-void fn_802B97D8(F32 *);
+void C_MTXPerspective(F32 *, float, float, float, float);
+void MatrixStack__MultMatrix(F32 *);
 extern MatrixStackState lbl_803DAF58[];
 extern S32 lbl_804058D8;
 extern S32 lbl_804060B8;
 
-void fn_802B9C4C(float a, float b, float c, float d) {
+void MatrixStack__Perspective(float a, float b, float c, float d) {
     F32 m[16];
     F32 t[16];
     F32 *p;
     if (c == d) {
         return;
     }
-    fn_8030E18C(m, a, b, c, d);
+    C_MTXPerspective(m, a, b, c, d);
     lbl_804060B8 = 0;
     lbl_803DAF58[lbl_804058D8].projTop[0] = 0;
     p = m;
@@ -60,6 +60,6 @@ void fn_802B9C4C(float a, float b, float c, float d) {
     p[13] = t[13];
     p[14] = t[14];
     p[15] = t[15];
-    fn_802B97D8(p);
+    MatrixStack__MultMatrix(p);
 }
 }

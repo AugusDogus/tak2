@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" float fn_8018CF54(float x);   // sqrtf
+extern "C" float sqrtf(float x);   // sqrtf
 // True if f is zero/denormal, or negligible relative to ref (compares float exponents).
 static inline bool IsZero(float f, float ref) {
     unsigned e = (*(unsigned*)&f >> 23) & 0xff;
@@ -25,7 +25,7 @@ struct Vec3f {
     Vec3f operator+=(const Vec3f& o) { Vec3f t = *this + o; *this = t; return t; }
     float Sum() const { return x + y + z; }
     const Vec3f& Ref() const { return *this; }
-    float Length() const { return fn_8018CF54((*this * *this).Ref().Sum()); }
+    float Length() const { return sqrtf((*this * *this).Ref().Sum()); }
 };
 struct M33 : Mtx33 {
     M33() {}

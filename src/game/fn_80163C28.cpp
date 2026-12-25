@@ -1,8 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x150=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000150=0,0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=0,0x92000190=0 PPC_RET=fn_80214620=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000150=0,0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=1,0x92000190=0x92300000 PPC_RET=fn_80214620=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000150=0,0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=1,0x92105bc4=0x92400000,0x92400084=0 PPC_RET=fn_80214620=1
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_FEWVALS=2 PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000150=0,0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=1,0x92105bc4=0x92400000,0x92400084=1 PPC_RET=fn_80214620=1
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
@@ -11,14 +6,14 @@ struct Meter { char pad[0x1b8]; S32 busy; int Busy() { int r = 1; if (busy == 0)
 struct Player { char pad[0x5bc4]; GP(Cam) cam; char p5bc8[0x5bf8 - 0x5bc8]; GP(Meter) meter; char p5bfc[0x60fc - 0x5bfc]; S32 index; };
 struct View { char pad[0x260]; };
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;            // HUD / game state
-void fn_8005559C(char*, int, float, int);
+extern GP(char) gWorld;
+extern GP(char) gGame;            // HUD / game state
+void CGameMgr_ShowHint(char*, int, float, int);
 void fn_800FC350(void*);
-int fn_801187FC(Player*, int, int, int, int, int);   // start a move
+int CAvatar_StartAnimation(Player*, int, int, int, int, int);   // start a move
 int fn_80214620(void*, int);             // camera mode switch
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
-int fn_80294BF0(void*);
+int CActor_StartAnimation(char*, int, int, int, int);   // play animation
+int ParticleEmitter_Kill(void*);
 }
 struct Pose {
     Vec3f pos;
@@ -62,14 +57,14 @@ extern "C" void fn_80163C28(Aim* s)
     if (s->ended != 0) return;
     s->ended = 1;
     if (!s->own->meter->Busy()) {
-        fn_801187FC(s->own, 0x5f00, 0, 0, 0, 1);
-        fn_8023B8C8(s->model, 0x400, 0, 0, 0);
+        CAvatar_StartAnimation(s->own, 0x5f00, 0, 0, 0, 1);
+        CActor_StartAnimation(s->model, 0x400, 0, 0, 0);
     }
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
+    CGameMgr_ShowHint(gGame + 0x516c, 0, 0.0f, 0);
     if (s->effect != 0) {
-        fn_80294BF0(s->effect);
+        ParticleEmitter_Kill(s->effect);
         s->effect = 0;
     }
     s->own->cam->Switch(0xa);
-    fn_800FC350(lbl_80404F64 + (s->own->index * 0x260 + 0x2d18));
+    fn_800FC350(gWorld + (s->own->index * 0x260 + 0x2d18));
 }

@@ -13,12 +13,12 @@ struct Ob { char d[0xe8];
 };
 struct O { char pad[8]; GP(Ob) objs[4]; char pad2[0x40]; S32 i58; S32 i5c; };
 extern "C" {
-void fn_801A8FE4(void*);
+void PADControlAllMotors(void*);
 void PADReset(unsigned);
 }
 extern "C" void fn_801AE978(O* o)
 {
-    if (o->i58) fn_801A8FE4((char*)o + 0x48);
+    if (o->i58) PADControlAllMotors((char*)o + 0x48);
     if (o->i5c) PADReset(o->i5c);
     GP(Ob)* p = o->objs;
     do {

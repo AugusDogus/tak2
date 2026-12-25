@@ -22,7 +22,7 @@ struct Config {
 };
 extern "C" {
 void* memset(void*, int, unsigned);
-void fn_802DD9C8(void*, Stage*);
+void WaterSurface__ResetLayer(void*, Stage*);
 }
 extern "C" void fn_802DD8BC(void* a, Config* o) {
     memset(o, 0, sizeof(Config));
@@ -53,5 +53,5 @@ extern "C" void fn_802DD8BC(void* a, Config* o) {
     o->fdc = 100.0f;
     o->i80 = 1;
     o->i84 = 1;
-    for (int i = 0; i < 6; i++) fn_802DD9C8(a, &o->stages[i]);
+    for (int i = 0; i < 6; i++) WaterSurface__ResetLayer(a, &o->stages[i]);
 }

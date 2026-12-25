@@ -18,7 +18,7 @@ void fn_802C1404(char*);
 void* memset(void*, int, unsigned);
 void fn_802B6F70(O*, int);
 }
-extern "C" O* fn_802B6C9C(O* o) {
+extern "C" O* View__InitOffscreen(O* o) {
     fn_802C1404(o->sub8c);
     memset(o, 0, 0x278);
     if (o->fc != lbl_80384854[0]) { o->fc = lbl_80384854[0]; o->i88 = 1; o->i68 = 1; }

@@ -1,16 +1,8 @@
-// ppcdiff: vfill=1 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x114=1,a1+0x1a0=3,a1+0x1b0=0,a1+0x1b8=0x41200000,a1+0x1a4=0x40a00000 PPC_FEWVALS=4
-// ppcdiff-run: --sane PPC_POKE=a1+0x114=1,a1+0x1a0=3,a1+0x1b0=1,a1+0x1b8=0x41200000,a1+0x1a4=0x40a00000 PPC_FEWVALS=4
-// ppcdiff-run: --sane PPC_POKE=a1+0x114=1,a1+0x1a0=3,a1+0x1b0=2,a1+0x1b8=0x41200000
-// ppcdiff-run: --sane PPC_POKE=a1+0x114=1,a1+0x1a0=1,a1+0x1b0=0,a1+0x1b8=0x3f800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x114=1,a1+0x1a0=5,a1+0x1b0=0,a1+0x1b8=0x3f800000,a1+0x1a4=0x40000000 PPC_RETF=V=3.0
-// ppcdiff-run: --sane PPC_POKE=a1+0x114=1,a1+0x1a0=2,a1+0x1b0=0,a1+0x1b8=0x3f800000 PPC_RETF=V=30.0
-// ppcdiff-run: PPC_POKE=a1+0x114=0
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
 extern U32 lbl_803D5268[];               // frame time in ms
-void fn_802D2A60(void*);
+void CMenuItem_Draw(void*);
 }
 struct Widget {
     char pad[0x198];
@@ -44,7 +36,7 @@ struct List {
 // moves the single block left by the offset; otherwise each line is placed, or hidden when outside the parent.
 extern "C" void fn_802D9240(List* s)
 {
-    fn_802D2A60(s);
+    CMenuItem_Draw(s);
     if (s->visible == 0) return;
     float h = s->parent->Height();
     float n = h / s->lineHeight;

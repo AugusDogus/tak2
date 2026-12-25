@@ -28,6 +28,3 @@ extern "C" int fn_800843D8(char* o)
     Vec3f v = F(Vec3f, o, 0x70) * -0.95f;
     ((Body*)o)->AddTorque(v);
 }
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,0x92600000=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,0x92600000=0x92610000,0x9261003c=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x34c=0x92600000,0x92600000=0x92610000,0x9261003c=0x40000000,a1+0x19c=0x3f000000 PPC_SEEDSTUB=1

@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a2=1
 #include "math/vec.h"
 struct Metric { U32 pad[4]; S32 is3d; };
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }

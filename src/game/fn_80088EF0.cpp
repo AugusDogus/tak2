@@ -1,12 +1,12 @@
 extern "C" {
-extern char lbl_803D55F4[];
-extern char lbl_803D53E4[];
+extern char gAttrReader[];
+extern char gDataPath[];
 char* fn_801E1F28(char*);
 int fn_801CBA50(char*, char*, int, int);
 }
 // Load the config file named by the current instance settings, if any.
-extern "C" void fn_80088EF0(void)
+extern "C" void EnvLoad_SoundField(void)
 {
-    char* s = fn_801E1F28(lbl_803D55F4);
-    if (s) fn_801CBA50(lbl_803D53E4, s, 0, 0);
+    char* s = fn_801E1F28(gAttrReader);
+    if (s) fn_801CBA50(gDataPath, s, 0, 0);
 }

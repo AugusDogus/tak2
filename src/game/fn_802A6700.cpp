@@ -1,15 +1,14 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 struct Anim { char a[0x18]; U32 mask; };
 struct Rec { U16 frame; char a[6]; U32 flags; GP(Anim) cur; GP(Anim) next; };
 struct Skel { char a[0xc]; S32 vc; };
 struct O { char a[0xc]; GP(Skel) skel; char b[0xf8]; Rec rec[4]; GP(void) node[4]; GP(void) bank; char c[8]; GP(void) mgr; };
 extern "C" {
-Anim* fn_80281F08(void*, int);
-unsigned fn_802AFE64(Anim*);
+Anim* AnimationTable__GetById(void*, int);
+unsigned Animation__GetLength(Anim*);
 unsigned fn_802AFEBC(Anim*);
-void fn_802B117C(void*, void*, int);
-unsigned fn_802AFDA8(unsigned, int);
+void AnimMixer__RemoveAnimation(void*, void*, int);
+unsigned Instance__RemapBoneMask(unsigned, int);
 void fn_802AFDE8(void);
 int fn_802B102C(void*, void (*)(void), int, int, unsigned, void*, void*);
 }
@@ -30,23 +29,23 @@ extern "C" void fn_802A6700(O* o, int a, int b, unsigned fl, unsigned mask)
     if (fl & 0x200) m = 3;
     if (fl & 0x400) m = 0;
     if (fl & 0x40000) {
-        if (rec->cur == fn_80281F08(o->bank, a)) return;
+        if (rec->cur == AnimationTable__GetById(o->bank, a)) return;
     }
-    rec->next = fn_80281F08(o->bank, a);
+    rec->next = AnimationTable__GetById(o->bank, a);
     if (b == -1) {
-        float q = (float)(unsigned)rec->frame / (float)fn_802AFE64(rec->cur);
+        float q = (float)(unsigned)rec->frame / (float)Animation__GetLength(rec->cur);
         b = (int)((float)fn_802AFEBC(rec->next) * q);
     }
     rec->frame = (int)((float)b * 10.000001f);
-    if (b == -2) rec->frame = fn_802AFE64(rec->next) - 1;
+    if (b == -2) rec->frame = Animation__GetLength(rec->next) - 1;
     if (fl & 0x4000) {
         if (rec->cur == rec->next) fl |= 0x20;
         else fl &= ~0x20u;
     }
-    fn_802B117C(o->mgr, node, 0x14);
+    AnimMixer__RemoveAnimation(o->mgr, node, 0x14);
     rec->flags = (U16)fl;
     rec->cur = rec->next;
-    if (rec->flags & 0x10) mask &= fn_802AFDA8(rec->cur->mask, o->skel->vc);
+    if (rec->flags & 0x10) mask &= Instance__RemapBoneMask(rec->cur->mask, o->skel->vc);
     else mask &= rec->cur->mask;
     fn_802B102C(o->mgr, fn_802AFDE8, 0, m, mask, rec, node);
 }

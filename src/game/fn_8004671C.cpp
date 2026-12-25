@@ -9,7 +9,7 @@ extern "C" {
 extern GP(Scr) lbl_80404E9C;               // list of memory card screens
 extern S32 lbl_80405F20;                // current task
 extern Action lbl_8034D08C[];           // default action
-void fn_801BC1C4(void);                 // end task
+void Task__Exit(void);                 // end task
 }
 
 // Memory card task body: run the pending action of every screen owned by this task (the
@@ -21,5 +21,5 @@ extern "C" void fn_8004671C(void) {
             (s->*F(Action, s, 0x46660))();
         }
     }
-    fn_801BC1C4();
+    Task__Exit();
 }

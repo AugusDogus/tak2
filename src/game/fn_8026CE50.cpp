@@ -1,13 +1,13 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-void fn_801BCD70(int);
+void Profiler_Start(int);
 int fn_8026DE20(int, float);
-void fn_801BCE44(int);
+void Profiler_Stop(int);
 extern S32 lbl_804057B0;
 typedef struct { F32 x, y, z; } V3;
 }
-extern "C" V3 *fn_8026CE50(V3 *arg0, char *arg1, float dist) {
+extern "C" V3 *SplinePath__EvaluateAtDistance(V3 *arg0, char *arg1, float dist) {
     V3 tmp;
     V3 pos;
     V3 scaled;
@@ -18,7 +18,7 @@ extern "C" V3 *fn_8026CE50(V3 *arg0, char *arg1, float dist) {
     float dx, dy, dz;
     float sx, sy, sz;
     int idx;
-    fn_801BCD70(lbl_804057B0);
+    Profiler_Start(lbl_804057B0);
     if (*(F32*)(arg1 + 0x40) != dist) {
         idx = fn_8026DE20((int) arg1, dist);
         *(F32*)(arg1 + 0x40) = dist;
@@ -42,7 +42,7 @@ extern "C" V3 *fn_8026CE50(V3 *arg0, char *arg1, float dist) {
         tmp = pos;
         *(V3*)(arg1 + 0x30) = tmp;
     }
-    fn_801BCE44(lbl_804057B0);
+    Profiler_Stop(lbl_804057B0);
     *arg0 = *(V3*)(arg1 + 0x30);
     return arg0;
 }

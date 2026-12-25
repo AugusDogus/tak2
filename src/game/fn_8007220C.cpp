@@ -7,9 +7,9 @@ struct Heap { char pad[0xc]; virtual int v0(); virtual int Probe(int); virtual v
     virtual int Create(char*); };
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(Heap) lbl_804055C0;
+extern GP(Heap) gGfx;
 void fn_80071290(char*, int);
-int fn_80071F20(char*, char*, char*);
+int SaveGame__VerifySmallBlockHash(char*, char*, char*);
 int fn_80071F68(char*, char*, char*);
 char* fn_801CF2D0(char*, char*);
 }
@@ -17,13 +17,13 @@ char* fn_801CF2D0(char*, char*);
 extern "C" int fn_8007220C(char* o)
 {
     fn_80071290(o, F(int, F(char*, o, 0x20), 8));
-    int r = lbl_804055C0->Mount(F(int, o, 0x28));
+    int r = gGfx->Mount(F(int, o, 0x28));
     if (r) return r;
-    lbl_804055C0->Probe(0);
-    lbl_804055C0->Unmount(0);
-    r = lbl_804055C0->Read(F(char*, o, 0x40), 0x11810, 1);
+    gGfx->Probe(0);
+    gGfx->Unmount(0);
+    r = gGfx->Read(F(char*, o, 0x40), 0x11810, 1);
     if (r) return r;
-    if (fn_80071F20(o, F(char*, o, 0x40), F(char*, o, 0x30)) && fn_80071F68(o, F(char*, o, 0x40), F(char*, o, 0x34))) {
+    if (SaveGame__VerifySmallBlockHash(o, F(char*, o, 0x40), F(char*, o, 0x30)) && fn_80071F68(o, F(char*, o, 0x40), F(char*, o, 0x34))) {
         F(char*, o, 0x18) = fn_801CF2D0(F(char*, o, 0x1c) + F(int, F(char*, o, 0x20), 0x5c), F(char*, o, 0x18));
         F(int, o, 0x14) = 4;
         return 0;

@@ -42,4 +42,4 @@ struct V {
     virtual void Call_pad37();
     virtual void Call();
 };
-extern "C" void fn_8025D774(char* p) { V* v = F(V*, p, 0x180); if (v) v->Call(); }
+extern "C" void Audio__ResumeAfterMovie(char* p) { V* v = F(V*, p, 0x180); if (v) v->Call(); }

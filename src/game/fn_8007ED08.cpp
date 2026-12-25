@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 #include "game/vtab.h"
 struct Clock { char pad[0x1c]; F32 dt; char pad20[4]; F32 now; };
@@ -55,16 +54,16 @@ struct Body : BodyBase {
     GP(Body) owner; char pad378[0x3dc - 0x378]; GP(Body) target;
 };
 extern "C" {
-extern Clock lbl_803D525C;
+extern Clock gTime;
 extern Rng lbl_80405F88;
-float fn_801CDFCC(Rng*, float, float);   // random float in [a, b)
+float RandRange(Rng*, float, float);   // random float in [a, b)
 void fn_80093CFC(Body*);
 void fn_8007FDD0(Body*);
 int fn_8020D3A0(M33*, Vec3f*, int, int, int);   // orientation with an axis along dir; out a1=9
-int fn_8020CD84(M33*, M33*);             // 3x3 transpose; out a2=9
+int Matrix3__Transpose(M33*, M33*);             // 3x3 transpose; out a2=9
 void fn_801B05A4(Body*);
 }
-inline void M33::Invert() { M33 t; if (fn_8020CD84(this, &t)) *this = t; }
+inline void M33::Invert() { M33 t; if (Matrix3__Transpose(this, &t)) *this = t; }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 static inline void AddY(Vec3f& v, float y) { v.y += y; }
 static inline bool Normalize(Vec3f& v)
@@ -82,7 +81,7 @@ static inline bool Normalize(Vec3f& v)
 // velocity, push toward the aim point and brake along the velocity (owns its literals).
 extern "C" void fn_8007ED08(Body* o)
 {
-    Clock* c = &lbl_803D525C;
+    Clock* c = &gTime;
     o->timer += c->dt;
     if (o->start + 0.75f > c->now) {
         o->Push(&o->spot, &o->local);
@@ -108,9 +107,9 @@ extern "C" void fn_8007ED08(Body* o)
         d = o->owner->pos - o->pos;
         if (o->timer > 0.25f) {
             Vec3f r; r.x = 0.0f; r.y = 0.0f; r.z = 0.0f;
-            r.x = fn_801CDFCC(&lbl_80405F88, -7.5f, 7.5f);
-            r.y = fn_801CDFCC(&lbl_80405F88, -2.0f, 0.0f);
-            r.z = fn_801CDFCC(&lbl_80405F88, -1.0f, 5.0f);
+            r.x = RandRange(&lbl_80405F88, -7.5f, 7.5f);
+            r.y = RandRange(&lbl_80405F88, -2.0f, 0.0f);
+            r.z = RandRange(&lbl_80405F88, -1.0f, 5.0f);
             r = r * o->owner->rot;
             d += r;
             o->spot = d;

@@ -1,9 +1,9 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-void fn_80275A18(char* a);
+void Database__FixupPointerArray(char* a);
 int fn_802834B8(char* a, char* b, GP(char)* outA, S32* outB) {
-    fn_80275A18(a);
+    Database__FixupPointerArray(a);
     F(unsigned short, b, 0x2) &= ~1;
     *outA = a;
     *outB = F(int, b, 0x4);

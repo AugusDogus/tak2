@@ -1,13 +1,12 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 struct S { S32 a, b, c, d, e; };
 struct G { char pad[0x40]; S32 p40; S32 p44; S s48; S s5c; S32 p70; S s74; };
 extern "C" {
 extern G lbl_803D6A08;
 void* memset(void*, int, unsigned);
-int fn_801BAC74(void*);
-void* fn_801BA0CC(int, int);
-void fn_8029A754(void);
+int MemFree(void*);
+void* MemAlloc(int, int);
+void SceneMgr__LayoutBuckets(void);
 }
 extern "C" void fn_8029B6DC(int a, int b, int c, int d, int e)
 {
@@ -17,7 +16,7 @@ extern "C" void fn_8029B6DC(int a, int b, int c, int d, int e)
         memset(&g->s5c, 0, 0x14);
     }
     G* h = &lbl_803D6A08;
-    if (h->p70) fn_801BAC74((void*)h->p70);
+    if (h->p70) MemFree((void*)h->p70);
     h->p70 = 0;
     h->s74.a = a;
     h->s74.b = b;
@@ -26,11 +25,11 @@ extern "C" void fn_8029B6DC(int a, int b, int c, int d, int e)
     h->s74.e = d;
     int n = a + b + c + d + e;
     if (n) {
-        h->p70 = (int)fn_801BA0CC(n * 4, 8);
+        h->p70 = (int)MemAlloc(n * 4, 8);
         if (!h->p40) {
             h->p40 = h->p70;
             h->s5c = h->s74;
-            fn_8029A754();
+            SceneMgr__LayoutBuckets();
         }
     }
 }

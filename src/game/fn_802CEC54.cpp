@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 struct W { char d[0x198];
     virtual void s0();
     virtual void s1();
@@ -178,7 +175,7 @@ struct Ob { char d[0x10];
 };
 extern "C" {
 Ob* fn_802CC668(void*);
-void fn_802D32EC(void*, float, float, float, float);
+void CMenuItem_SetColor(void*, float, float, float, float);
 }
 struct P { char pad[0xaa84]; GP(Ob) cur; };
 struct F { char pad[0xaa8c]; F32 f[8]; };
@@ -193,7 +190,7 @@ extern "C" void fn_802CEC54(W* w, float a, float b, float c, float d)
     Ob* n = fn_802CC668(p - 0x5590);
     if (n) do {
         if (n == ((P*)w)->cur)
-            fn_802D32EC((char*)n + 0x18, *(F32*)((&((char*)w)[0x10000]) - 0x5564), *(F32*)((&((char*)w)[0x10000]) - 0x5560), *(F32*)((&((char*)w)[0x10000]) - 0x555c), *(F32*)((&((char*)w)[0x10000]) - 0x5558));
+            CMenuItem_SetColor((char*)n + 0x18, *(F32*)((&((char*)w)[0x10000]) - 0x5564), *(F32*)((&((char*)w)[0x10000]) - 0x5560), *(F32*)((&((char*)w)[0x10000]) - 0x555c), *(F32*)((&((char*)w)[0x10000]) - 0x5558));
         n = n->Next();
     } while (n);
     w->A();

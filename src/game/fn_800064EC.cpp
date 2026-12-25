@@ -2,13 +2,13 @@
 #include "math/vec.h"
 extern "C" {
 extern int lbl_80390900[42];                 // skeleton node ids searched
-char* fn_801D5FBC(void*, void*, int);
-float fn_802AB6B8(void*, void*);
+char* ts_PopActor(void*, void*, int);
+float ts_PopFloat(void*, void*);
 char* fn_8023B9F8(void*, int);               // node by id
-int fn_802AD408(void*);                      // node usable
-void fn_802AD37C(void*, int);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
+int Bone__IsRenderable(void*);                      // node usable
+void Bone__SetHidden(void*, int);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
 }
 
 static inline const Vec3f& Pos(char* a) { return F(Vec3f, a, 0x34); }
@@ -21,19 +21,19 @@ static inline void NodeLocal(Vec3f& p, char* node) {
 
 // Script: nearest UNUSABLE skeleton node of actor arg0 to point (arg1..arg3); result is whether
 // it is unusable, node world position in the return registers; within range arg4 it is re-enabled.
-// (Mirror of fn_80005FD4.)
+// (Mirror of Planetarium__TowerFindGunkBonePosHide.)
 // Note: node 0 seeds the search without the actor rotation (as in the original).
-static inline void Inline1(void* a, void* b, Vec3f& p) { fn_802AB5A4(a, b, p.x); fn_802AB5A4(a, b, p.y); fn_802AB5A4(a, b, p.z); }
-extern "C" void fn_800064EC(void* a, void* b) {
+static inline void Inline1(void* a, void* b, Vec3f& p) { ts_PushFloat(a, b, p.x); ts_PushFloat(a, b, p.y); ts_PushFloat(a, b, p.z); }
+extern "C" void Planetarium__TowerFindGunkBonePosShow(void* a, void* b) {
     int bestI = 0;
-    char* actor = fn_801D5FBC(a, b, 0);
+    char* actor = ts_PopActor(a, b, 0);
     Vec3f p;
     Vec3f q;
     Vec3f d;
-    q.x = fn_802AB6B8(a, b);
-    q.y = fn_802AB6B8(a, b);
-    q.z = fn_802AB6B8(a, b);
-    float range = fn_802AB6B8(a, b);
+    q.x = ts_PopFloat(a, b);
+    q.y = ts_PopFloat(a, b);
+    q.z = ts_PopFloat(a, b);
+    float range = ts_PopFloat(a, b);
 
     NodeLocal(p, fn_8023B9F8(actor, lbl_80390900[0]));
     p += Pos(actor);
@@ -47,7 +47,7 @@ extern "C" void fn_800064EC(void* a, void* b) {
         p += Pos(actor);
         d = q - p;
         __typeof__((d * d).Ref().Sum()) t1 = (d * d).Ref().Sum(); if (t1 < best) {
-            if (!fn_802AD408(node)) {
+            if (!Bone__IsRenderable(node)) {
                 bestI = i;
                 best = (d * d).Ref().Sum();
             }
@@ -57,8 +57,8 @@ extern "C" void fn_800064EC(void* a, void* b) {
     NodeLocal(p, node);
     p = p * Rot(actor);
     p += Pos(actor);
-    int missing = fn_802AD408(node) ^ 1;
-    fn_802AB564(a, b, missing);
-    if (missing && best < range) fn_802AD37C(node, 1);
+    int missing = Bone__IsRenderable(node) ^ 1;
+    ts_PushInt(a, b, missing);
+    if (missing && best < range) Bone__SetHidden(node, 1);
     Inline1(a, b, p);
 }

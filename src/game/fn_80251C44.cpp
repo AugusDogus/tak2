@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
 #include "math/vec.h"
 struct Mat3 : Mtx33 {
     // Diagonal scale matrix.
@@ -25,14 +24,14 @@ struct O {
     GP(Table) t;
     GP(S32) ids;
 };
-extern "C" int fn_8023B958(O*, int, unsigned char*);
+extern "C" int CActor_GetBoneMatrix(O*, int, unsigned char*);
 extern "C" int fn_8023B9D0(O*, int);
 // Scales the bounds of the part that the slot a belongs to.
 extern "C" int fn_80251C44(O* o, int a, Vec3f* s)
 {
     if (!o->t) return 0;
     unsigned char b;
-    if (!fn_8023B958(o, a, &b)) return 0;
+    if (!CActor_GetBoneMatrix(o, a, &b)) return 0;
     int id = fn_8023B9D0(o, b);
     unsigned i;
     for (i = 0; i < o->t->n; i++)

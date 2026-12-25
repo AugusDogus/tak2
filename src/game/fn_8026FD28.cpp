@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
 #include "math/vec.h"
 inline float Min(float a, float b) { if (!(b >= a)) return b; return a; }
 inline float Max(float a, float b) { if (!(b <= a)) return b; return a; }

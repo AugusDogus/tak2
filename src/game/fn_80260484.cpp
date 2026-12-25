@@ -3,7 +3,7 @@ extern "C" { void fn_80261038(void* o); }
 struct N { char pad[0x64]; GP(N) prev; GP(N) next; };
 struct L { GP(N) head; GP(N) tail; S32 flag; S32 count; };
 struct O { char pad[0x50]; S32 c50; char pad2[0x30]; S32 c84; S32 pad88; S32 c8c; char pad3[0x10]; L l; };
-extern "C" void fn_80260484(O* o) {
+extern "C" void StreamQueue__Kill(O* o) {
     L* l = &o->l;
     fn_80261038(o);
     if (l->head) {

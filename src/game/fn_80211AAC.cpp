@@ -55,7 +55,7 @@ extern "C" void fn_80211AAC(BanjoCamera* c, void* out)
     look = fn_80211FB8(c, &move);
     c->eye = fn_80212554(c, &c->eye, &look);
     float dist = (c->eye - c->target->pos).Length();
-    if (!(dist <= fn_8018CF54(lbl_80405710 * lbl_80405710 + lbl_8040571C * lbl_8040571C) * 1.5f)) c->Reset(0);
+    if (!(dist <= sqrtf(lbl_80405710 * lbl_80405710 + lbl_8040571C * lbl_8040571C) * 1.5f)) c->Reset(0);
     if (!(c->easeLeft <= 0.0f)) {
         float k = dt / c->easeLeft;
         if (!(k <= 1.0f)) k = 1.0f;

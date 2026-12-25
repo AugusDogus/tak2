@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { void fn_80238D28(void* p); void fn_80238BA4(void* p, int a); void fn_8025D774(int a); extern S32 lbl_80405788; }
+extern "C" { void fn_80238D28(void* p); void fn_80238BA4(void* p, int a); void Audio__ResumeAfterMovie(int a); extern S32 gSound; }
 struct N { char pad[0x84]; GP(N) prev; GP(N) next; };
 struct L { GP(N) head; GP(N) tail; S32 flag; S32 count; };
 struct O { GP(void) p0; L l; };
@@ -21,5 +21,5 @@ extern "C" void fn_802388AC(O* o) {
         if (o->p0) fn_80238BA4(o->p0, 3);
         o->p0 = 0;
     }
-    fn_8025D774(lbl_80405788);
+    Audio__ResumeAfterMovie(gSound);
 }

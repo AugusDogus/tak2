@@ -9,4 +9,4 @@ struct V {
 };
 struct W : V { };
 struct P { char pad[0x18]; W arr[4]; };
-extern "C" void fn_802C9D30(P* p, int i) { p->arr[i].v4(); }
+extern "C" void BaseMenu__ClearColumn(P* p, int i) { p->arr[i].v4(); }

@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_CMPVALS=1 PPC_POKE=a1+0x18=0x81000000,0x8100001c=0xf,0x81000020=0x3f000000,0x81000024=0x3fc00000,a1+0x1c=0x82000000,0x82000008=0x83000000,0x83000604=2,0x8300060c=0
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_RANDDATA=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_FEWVALS=4 PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Tri;

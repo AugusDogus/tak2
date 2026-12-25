@@ -2,13 +2,13 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_8040572C;             // spawn point table (0xe0-byte entries)
+extern GP(char) gCameraMgr;             // spawn point table (0xe0-byte entries)
 extern const F32 lbl_8034BDCC[];
 int fn_80214620(void*, int);
-void* fn_8021467C(void*, int);
+void* CameraList_Find(void*, int);
 void fn_800FC350(void*);
 void fn_80217568(void*, Vec3f*);
-char* fn_8029AC10(int);                // camera
+char* SceneMgr__FindSceneByType(int);                // camera
 }
 struct Rot33 { F32 m[9]; };
 struct Lens {
@@ -45,10 +45,10 @@ static inline void Copy(Rot33* d, const Rot33* s) {
     d->m[7] = s->m[7];
     d->m[8] = s->m[8];
 }
-#define ENTRY ((char*)(F(int, p, 0x64) * 0xe0 + (int)lbl_8040572C))
+#define ENTRY ((char*)(F(int, p, 0x64) * 0xe0 + (int)gCameraMgr))
 static inline void Blend(char* p, int id) {
     char* e = (char*)(F(int, p, 0x64) * 0xe0);
-    e += (int)lbl_8040572C;
+    e += (int)gCameraMgr;
     if (fn_80214620(e + 0x70, id)) {
         F(float, e, 0x8c) = lbl_8034BDCC[0];
         if (F(int, e, 0x84)) {
@@ -64,11 +64,11 @@ static inline void Blend(char* p, int id) {
 extern "C" void fn_8003BAF4(char* p) {
     if (F(unsigned, p, 0x4c) & 0x40000) {
         Blend(p, 10);
-        fn_800FC350(fn_8021467C(ENTRY + 0x70, 10));
+        fn_800FC350(CameraList_Find(ENTRY + 0x70, 10));
     } else {
         Blend(p, F(int, p, 0x68));
     }
-    fn_80217568(fn_8021467C(ENTRY + 0x70, 4), &F(Vec3f, p, 0x6c));
-    ((Lens*)(fn_8029AC10(0) + 0xc))->SetFov(F(float, p, 0x78));
-    ((Lens*)(fn_8029AC10(0) + 0xc))->SetAspect(F(float, p, 0x7c));
+    fn_80217568(CameraList_Find(ENTRY + 0x70, 4), &F(Vec3f, p, 0x6c));
+    ((Lens*)(SceneMgr__FindSceneByType(0) + 0xc))->SetFov(F(float, p, 0x78));
+    ((Lens*)(SceneMgr__FindSceneByType(0) + 0xc))->SetAspect(F(float, p, 0x7c));
 }

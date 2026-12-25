@@ -20,32 +20,32 @@ struct O {
 extern "C" {
 extern char lbl_8037E8D8[];
 extern char lbl_8037E8B8[];
-extern char lbl_8037E980[];
+extern char CSimple__vtable[];
 extern char lbl_80373600[];
-extern S32 lbl_803C5D1C[];
-extern S32 lbl_8040594C;
+extern S32 kClass_Simple[];
+extern S32 gShadows;
 extern S32 lbl_804056EC;
 XB* fn_80250C08(O*);
 int fn_80250BD4(O*, int);
 int fn_802E8364(int, S32*);
 void fn_8020B464(O*, int, int, O*);
-void fn_801CA458(char*, int);
-void fn_8025013C(O*, int);
+void EventListener__Destroy(char*, int);
+void CProtagonist__dtor(O*, int);
 }
-extern "C" void fn_80201F68(O* o, int a) {
+extern "C" void CSimple__dtor(O* o, int a) {
     o->v190 = lbl_8037E8D8;
     o->v1ac = lbl_8037E8B8;
-    o->v30 = lbl_8037E980;
+    o->v30 = CSimple__vtable;
     XB* x = fn_80250C08(o);
     if (x) {
-        if ((x->f0 & lbl_803C5D1C[1]) == lbl_803C5D1C[0]) x->Do(o);
+        if ((x->f0 & kClass_Simple[1]) == kClass_Simple[0]) x->Do(o);
         fn_80250BD4(o, 0);
     }
     if (o->f3f4) {
-        if (lbl_8040594C) fn_802E8364(lbl_8040594C, &o->f3f4);
+        if (gShadows) fn_802E8364(gShadows, &o->f3f4);
     }
     if (lbl_804056EC) fn_8020B464(o, lbl_804056EC, 0, o);
-    fn_801CA458((char*)o + 0x194, 0);
+    EventListener__Destroy((char*)o + 0x194, 0);
     o->v190 = lbl_80373600;
-    fn_8025013C(o, a);
+    CProtagonist__dtor(o, a);
 }

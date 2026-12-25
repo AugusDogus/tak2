@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 extern "C" char lbl_8036E278[];               // vtable of this component
 extern "C" char lbl_8036E380[], lbl_8036E368[];   // vtables of the two event handler kinds

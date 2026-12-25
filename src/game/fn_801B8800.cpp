@@ -1,5 +1,5 @@
 extern "C" {
 void fn_801BC884(void);
-void fn_801BBCC8(void);
+void Task__KillAll(void);
 }
-extern "C" void fn_801B8800(void) { fn_801BC884(); fn_801BBCC8(); }
+extern "C" void fn_801B8800(void) { fn_801BC884(); Task__KillAll(); }

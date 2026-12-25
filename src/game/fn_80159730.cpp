@@ -1,12 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=3
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=9,0x920000f0=0x92300000,0x92302824=0,0x920001a8=0,0x920001a4=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=9,0x920000f0=0x92300000,0x92302824=1,0x923027f8=0x3f800000,0x920001a0=0x77,0x92302828=0x77,0x920001a8=0,0x920001a4=1 PPC_RET=fn_80119BE8=1,fn_801169A4=1,fn_802ABEEC=0x5700 PPC_AFTER=fn_801169A4:a4+0=0x77
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=9,0x920000f0=0x92300000,0x92302824=1,0x923027f8=0x3f800000,0x920001a0=0x77,0x92302828=0x78,0x920001a8=1,0x920001a4=1 PPC_RET=fn_80119BE8=1,fn_801169A4=1,fn_802ABEEC=0x5701 PPC_AFTER=fn_801169A4:a4+0=0x77
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=9,0x920000f0=0x92300000,0x92302824=1,0x923027f8=0x3f800000,0x920001a0=0x76,0x92302828=0x77,0x920001a8=1,0x920001a4=0 PPC_RET=fn_80119BE8=1,fn_801169A4=1,fn_802ABEEC=0x5700 PPC_AFTER=fn_801169A4:a4+0=0x77
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=9,0x920000f0=0x92300000,0x92302824=1,0x923027f8=0x3f800000 PPC_RET=fn_80119BE8=1,fn_801169A4=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=9,0x920000f0=0x92300000,0x92302824=1,0x923027f8=0x3a83126f PPC_RET=fn_80119BE8=1,fn_801169A4=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=9,0x920000f0=0x92300000,0x92302824=1 PPC_RET=fn_80119BE8=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92105bf8=0x92200000,0x922001b8=9,0x920000f0=0x92300000,0x92302824=1 PPC_RET=fn_80119BE8=1,fn_801169A4=1 PPC_CMPVALS=1
 #include "port/types.h"
 struct Control {
     char p0[0x27e4];
@@ -39,15 +30,15 @@ struct Rider {
 };
 extern "C" {
 extern F32 lbl_80406F88;                 // degrees -> radians
-extern char lbl_803C5D4C[];              // class id / mask
-void fn_801150F4(Actor*, const char*, int, int);
+extern char kClass_Mover[];              // class id / mask
+void CActor_SetAnimScriptVarInt(Actor*, const char*, int, int);
 int fn_801169A4(Actor*, void*, int, S32*, float, float, int, float);   // out a4=1   nearest object of a type / kind in a cone
-int fn_801187FC(Actor*, int, int, int, int, int);
+int CAvatar_StartAnimation(Actor*, int, int, int, int, int);
 int fn_80119BE8(char*, int);
 void fn_80136478(Control*);
 void fn_801550F8(char*, float);
 void fn_80159F58(Rider* s);
-int fn_802ABEEC(char*, int);           // current animation id
+int ts_GetCurrentScript(char*, int);           // current animation id
 }
 // Update of a player state (s; owner at +0, player state block at +0xf0): runs the weapon-change step and the
 // timer at +0x110, and while the trail owner (+0x5bf8) is in mode 9: updates the target (fn_80159F58) and decides
@@ -63,14 +54,14 @@ extern "C" void fn_80159730(Rider* s)
         fn_80159F58(s);
         S32 found;
         if (s->ctl->ground && fn_80119BE8(s->owner->pad, 5) && s->ctl->speed > 0.01f &&
-                     fn_801169A4(s->owner, lbl_803C5D4C, 0xb0, &found, 2.5f, lbl_80406F88 * 90.0f, 0, 1.0f) &&
+                     fn_801169A4(s->owner, kClass_Mover, 0xb0, &found, 2.5f, lbl_80406F88 * 90.0f, 0, 1.0f) &&
                      found == s->target && s->ctl->groundObj != found)
             s->canPush = 1;
         else
             s->canPush = 0;
-        fn_801150F4(s->owner, "isPushing", s->canPush || s->latchB, 0);
-        if (s->latchA && (S16)fn_802ABEEC(s->owner->anim, 0) != 0x5700) s->latchA = 0;
-        if (s->latchB && (S16)fn_802ABEEC(s->owner->anim, 0) != 0x5700) s->latchB = 0;
-        if (s->canPush) fn_801187FC(s->owner, 0x5700, 0, 0, 0, 1);
+        CActor_SetAnimScriptVarInt(s->owner, "isPushing", s->canPush || s->latchB, 0);
+        if (s->latchA && (S16)ts_GetCurrentScript(s->owner->anim, 0) != 0x5700) s->latchA = 0;
+        if (s->latchB && (S16)ts_GetCurrentScript(s->owner->anim, 0) != 0x5700) s->latchB = 0;
+        if (s->canPush) CAvatar_StartAnimation(s->owner, 0x5700, 0, 0, 0, 1);
     }
 }

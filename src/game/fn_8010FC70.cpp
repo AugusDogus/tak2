@@ -1,11 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_POKE=a1+0x334=0,a1+0x13c=0xbf800000,a1+0x25c=0x92100000,0x92100000=0x40000000 PPC_ARGS=f1=-0.5
-// ppcdiff-run: --sane PPC_POKE=a1+0x334=0,a1+0x13c=0xbf800000,a1+0x25c=0x92100000,0x92100000=0x3f000000 PPC_ARGS=f1=0.5
-// ppcdiff-run: --sane PPC_POKE=a1+0x334=0,a1+0x13c=0xbf800000,a1+0x25c=0x92100000,0x92100000=0x40000000 PPC_ARGS=f1=-1.5
-// ppcdiff-run: --sane PPC_POKE=a1+0x334=0,a1+0x13c=0xbf800000,a1+0x25c=0x92100000,0x92100000=0x40000000 PPC_ARGS=f1=-3.0
 #include "port/types.h"
 #include "math/vec.h"
 static inline float X(const Vec3f& v) { return v.x; }

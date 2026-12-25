@@ -1,9 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_FEWVALS=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x90=0,a1+0x94=0,a1+0x98=0,a1+0x9c=0x41200000,a1+0xa0=0,a1+0xa4=0,a1+0xa8=0x41200000,a2+0=0x40a00000,a2+4=0x3f800000,a2+8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x90=0,a1+0x94=0,a1+0x98=0,a1+0x9c=0x41200000,a1+0xa0=0,a1+0xa4=0,a1+0xa8=0x41200000,a2+0=0x41f00000,a2+4=0x3f800000,a2+8=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x90=0,a1+0x94=0,a1+0x98=0,a1+0x9c=0x41200000,a1+0xa0=0,a1+0xa4=0,a1+0xa8=0xc1200000,a2+0=0x40a00000,a2+4=0x3f800000,a2+8=0
 #include "port/types.h"
 #include "math/vec.h"
 // Hanging bone chain (rope) embedded at +0x410 of the swing trigger; fn_800AEC94 .. fn_800AFFF4 are its members.

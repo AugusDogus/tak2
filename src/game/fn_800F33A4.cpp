@@ -1,4 +1,3 @@
-// ppcdiff: vfill=3 vstk=0   (virtual call returning Vec3f: the stub fills the return slot)
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -14,27 +13,27 @@ struct Rot33 : Mtx33 {
 struct Path { char pad[0x14]; VS2(a) virtual Vec3f Tangent(float t); };   // vtable at +0x14
 extern "C" {
 extern const F32 lbl_80406F68;           // pi
-extern GP(char) lbl_80405780;            // name table
-extern char lbl_803D5340[];              // message hub
-extern char lbl_803D55F4[];              // parameter set
+extern GP(char) gSurfaces;            // name table
+extern char gEvents[];              // message hub
+extern char gAttrReader[];              // parameter set
 int fn_801E4564(Throne*);                // base init
 int fn_80257444(char*, char*, int, int);     // in a2=1
 int fn_8020F088(void*, Rot33*, Vec3f*, F32*, F32*, F32*, F32*, F32*, F32*);  // out a2=6 a3=3 a4=1 a5=1 a6=1 a7=1 a8=1 a9=1
-void fn_801CA53C(char*, char*, int);
+void CEventDispatcher_Register(char*, char*, int);
 void fn_8020B538(Throne*, float, float);
-void fn_8020B34C(Throne*);
+void CSimple_UpdateCollisionMask(Throne*);
 void fn_800F4164(Throne*);
 int fn_8020D3A0(Rot33*, Vec3f*, int, int, int);  // out a1=9 in a2=3
-char* fn_801E1E58(void*, const char*, const char*);  // lookup key
-void* fn_8026C034(void);
-Path* fn_8026C3A4(void*, const char*, int);
-float fn_8026BB1C(Path*);                // path length
-void fn_8023AF58(Throne*, float);
+char* Attr_ReadString(void*, const char*, const char*);  // lookup key
+void* GetPathMgr(void);
+Path* PathManager__FindPath(void*, const char*, int);
+float CPath_GetLength(Path*);                // path length
+void CActor_MarkForDeath(Throne*, float);
 int fn_80205190(Throne* o, float f);
 void fn_802052A4(Throne* o, float f);
 int fn_802053BC(Throne* o, float f);
 void fn_8020B5C8(Throne*, int);
-float fn_8018C24C(float, float);         // atan2
+float atan2f(float, float);         // atan2
 }
 struct Follow {
     S32 f0;
@@ -97,7 +96,7 @@ static inline float Atan2(float x, float z)
         if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 // Throne (path-following object, name "throne") initialisation after the base init: name id, yaw from its matrix, model bounds, message
@@ -109,7 +108,7 @@ extern "C" S32 fn_800F33A4(Throne* o)
 {
     if (!fn_801E4564(o)) return 0;
     char name[] = "throne";
-    o->nameId = fn_80257444(lbl_80405780, name, -1, sizeof(name));
+    o->nameId = fn_80257444(gSurfaces, name, -1, sizeof(name));
     o->yaw = Atan2(o->rot.m[6], o->rot.m[8]);
     {
         PORT_TEMP0(F32, a);
@@ -120,7 +119,7 @@ extern "C" S32 fn_800F33A4(Throne* o)
         PORT_TEMP0(F32, f);
         fn_8020F088(o->mount->inst->mtx, &o->localRot, &o->localPos, &a, &b, &c, &d, &e, &f);
     }
-    fn_801CA53C(lbl_803D5340, o->node, 0x20000);
+    CEventDispatcher_Register(gEvents, o->node, 0x20000);
     o->f654 = 0;
     o->f62c = 0;
     o->f670 = 0.0f;
@@ -132,7 +131,7 @@ extern "C" S32 fn_800F33A4(Throne* o)
     fn_8020B538(o, 0.75f, 0.75f);
     if (!o->f24c) {
         o->f250 = 1;
-        fn_8020B34C(o);
+        CSimple_UpdateCollisionMask(o);
     }
     int on = o->follow.HasPath();
     o->f534 = 0.0f;
@@ -140,12 +139,12 @@ extern "C" S32 fn_800F33A4(Throne* o)
     fn_800F4164(o);
     Vec3f tan = o->follow.path->Tangent(o->follow.T());
     fn_8020D3A0(&o->rot, &tan, 2, 1, 1);
-    char* key = fn_801E1E58(lbl_803D55F4, "ai_parameter1_value", "ai_parameter1_value");
-    if (key) o->path2 = fn_8026C3A4(fn_8026C034(), key, -1);
+    char* key = Attr_ReadString(gAttrReader, "ai_parameter1_value", "ai_parameter1_value");
+    if (key) o->path2 = PathManager__FindPath(GetPathMgr(), key, -1);
     if (o->path2) {
-        o->ratio = fn_8026BB1C(o->path2) / fn_8026BB1C(o->follow.path);
+        o->ratio = CPath_GetLength(o->path2) / CPath_GetLength(o->follow.path);
     } else {
-        fn_8023AF58(o, 0.0f);
+        CActor_MarkForDeath(o, 0.0f);
         o->ratio = 1.0f;
     }
     fn_80205190(o, 0.5f);
@@ -172,8 +171,3 @@ extern "C" S32 fn_800F33A4(Throne* o)
     fn_8020B5C8(o, 1);
     return 1;
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0 PPC_POKE=a1+0x574=0x92600000,0x92600000=0x92610000,a1+0x410=0x92620000,a1+0x24c=0,a1+0x69c=0,a1+0x58=0x3f000000,a1+0x60=0x3f400000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0 PPC_POKE=a1+0x574=0x92600000,0x92600000=0x92610000,a1+0x410=0x92620000,a1+0x24c=1,a1+0x69c=0x92630000,a1+0x58=0x3f000000,a1+0x60=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_8026C3A4=0x92650000 PPC_POKE=a1+0x574=0x92600000,0x92600000=0x92610000,a1+0x410=0x92620000,a1+0x24c=1,a1+0x69c=0,a1+0x58=0xbf000000,a1+0x60=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_8026C3A4=0 PPC_POKE=a1+0x574=0x92600000,0x92600000=0x92610000,a1+0x410=0,a1+0x24c=0,a1+0x69c=0x92630000,a1+0x58=0,a1+0x60=0

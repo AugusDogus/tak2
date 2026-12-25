@@ -17,10 +17,10 @@ extern S32 lbl_80406070;                 // file is byte-swapped
 extern char lbl_8038321C[];              // "DB"
 extern char lbl_80383220[];              // "GCN"
 void* Memcpy(void*, const void*, unsigned int) asm("memcpy");   // not expanded inline
-int fn_8018F71C(FileHdr*);               // atoi: prefix size written at the start
-void fn_8027585C(int);                   // consume
+int atoi(FileHdr*);               // atoi: prefix size written at the start
+void Database__DiscardBufferBytes(int);                   // consume
 void fn_80275914(int);
-int fn_80190D44(const char*, const char*);   // strcmp
+int strcmp(const char*, const char*);   // strcmp
 }
 static inline int Swap32(int v)
 {
@@ -37,16 +37,16 @@ static inline int Swap32(int v)
 extern "C" int fn_80275474(void)
 {
     lbl_803D6DE0.hdr = *(FileHdr*)lbl_803D6DE0.cur;
-    int skip = fn_8018F71C(&lbl_803D6DE0.hdr);
+    int skip = atoi(&lbl_803D6DE0.hdr);
     if (skip) Memcpy(&lbl_803D6DE0.hdr, lbl_803D6DE0.cur + skip, 0x20);
     if (!(lbl_803D6DE0.flags & 4)) {
-        fn_8027585C(skip + 0x20);
+        Database__DiscardBufferBytes(skip + 0x20);
     } else {
         int n = skip + 0x20;
-        if (n & 0x1f) fn_8027585C(n);
+        if (n & 0x1f) Database__DiscardBufferBytes(n);
         else fn_80275914(n);
     }
-    if (fn_80190D44(lbl_803D6DE0.hdr.magic, lbl_8038321C) && fn_80190D44(lbl_803D6DE0.hdr.magic, lbl_80383220)) {
+    if (strcmp(lbl_803D6DE0.hdr.magic, lbl_8038321C) && strcmp(lbl_803D6DE0.hdr.magic, lbl_80383220)) {
         lbl_803D6E74[0] = 3;
         return 0;
     }

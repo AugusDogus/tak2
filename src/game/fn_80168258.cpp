@@ -1,21 +1,21 @@
 #include "port/types.h"
 extern "C" {
-void fn_8011D1C4(char* tbl, char* slot, char* name, float def, float lo, float hi, int flag);
-void fn_8011D220(char* tbl, char* slot, char* name, int def, int lo, int hi, int flag);
+void AvatarConfig__RegisterFloatSetting(char* tbl, char* slot, char* name, float def, float lo, float hi, int flag);
+void AvatarConfig__RegisterIntSetting(char* tbl, char* slot, char* name, int def, int lo, int hi, int flag);
 char* strcpy(char*, const char*);
-int fn_80190E70(const char*);   // strlen
-char* fn_80190DEC(char*, const char*);   // strcpy
+int strlen(const char*);   // strlen
+char* strcpy(char*, const char*);   // strcpy
 }
 #define Cat(s) strcpy(buf + n, s)
-#define Reg1(off, a, b, c) fn_8011D1C4(tbl, p + (off), buf, a, b, c, 0)
-#define Reg2(off, a, b, c) fn_8011D220(tbl, p + (off), buf, a, b, c, 0)
+#define Reg1(off, a, b, c) AvatarConfig__RegisterFloatSetting(tbl, p + (off), buf, a, b, c, 0)
+#define Reg2(off, a, b, c) AvatarConfig__RegisterIntSetting(tbl, p + (off), buf, a, b, c, 0)
 
 // Registers the physics-tuning slots of p (+0..): each entry appends its parameter name to the table path (path
 // buffer on the stack) and registers the slot with its default/limits.
 extern "C" void fn_80168258(char* p, char* tbl, char* path) {
     char buf[100];
-    fn_80190DEC(buf, path);
-    int n = fn_80190E70(buf);
+    strcpy(buf, path);
+    int n = strlen(buf);
     Cat("GravityStrength");
     Reg1(0x0, 14.0f, 0.0f, 20.0f);
     Cat("HardSurface");

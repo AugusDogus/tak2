@@ -6,7 +6,7 @@ extern char lbl_8034BB94[];             // " \""
 extern char lbl_8034BB98[];             // "\""
 int fn_8003A6E0(char*, int);            // read next token
 const char* fn_8003A928(char*, int);    // name of a token kind
-char* fn_80190CB4(char*, const char*);  // strcat
+char* strcat(char*, const char*);  // strcat
 }
 
 // Read the next token and check it is one of kinds a, b, c (-1: any). On a mismatch the list
@@ -22,19 +22,19 @@ extern "C" int fn_80038374(char* p, int a, int b, int c) {
     char buf[100];
     buf[0] = lbl_8034BB90[0];
     if (na) {
-        fn_80190CB4(buf, lbl_8034BB94);
-        fn_80190CB4(buf, na);
-        fn_80190CB4(buf, lbl_8034BB98);
+        strcat(buf, lbl_8034BB94);
+        strcat(buf, na);
+        strcat(buf, lbl_8034BB98);
     }
     if (nb) {
-        fn_80190CB4(buf, lbl_8034BB94);
-        fn_80190CB4(buf, nb);
-        fn_80190CB4(buf, lbl_8034BB98);
+        strcat(buf, lbl_8034BB94);
+        strcat(buf, nb);
+        strcat(buf, lbl_8034BB98);
     }
     if (nc) {
-        fn_80190CB4(buf, lbl_8034BB94);
-        fn_80190CB4(buf, nc);
-        fn_80190CB4(buf, lbl_8034BB98);
+        strcat(buf, lbl_8034BB94);
+        strcat(buf, nc);
+        strcat(buf, lbl_8034BB98);
     }
     return 0;
 }

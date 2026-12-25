@@ -1,10 +1,10 @@
 extern "C" {
-int fn_80272B20(void*);
-void fn_80275DF0(void*);
+int RenderInstance__FreeInstanceData(void*);
+void RenderInstance__ReleaseRuntimeData(void*);
 }
 extern "C" int fn_801BDA3C(void* p)
 {
-    fn_80272B20(p);
-    fn_80275DF0(p);
+    RenderInstance__FreeInstanceData(p);
+    RenderInstance__ReleaseRuntimeData(p);
     return 1;
 }

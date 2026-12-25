@@ -5,9 +5,9 @@ struct List { GP(Rec) head; GP(Rec) tail; S32 count; };
 struct Mgr { List free; List used; GP(Rec) records; S32 pad1c; S32 count; char rest[0x3c - 0x24]; };
 extern "C" {
 extern Mgr lbl_803D61E8;
-char* fn_801BA0CC(int, int);             // aligned heap allocation
+char* MemAlloc(int, int);             // aligned heap allocation
 void fn_801BBAB8(List*, int);            // list ctor (link offset)
-void fn_801BBACC(List*, Rec*, int, int); // chain array elements into list
+void SList__LinkArray(List*, Rec*, int, int); // chain array elements into list
 }
 // Init: n records (0x50 bytes, link at +4) on the free list, cleared.
 static inline void Inline1(GP(Rec)* p, Rec* v) { *p = v; }
@@ -17,9 +17,9 @@ extern "C" int fn_80284200(int n)
     if (!n) return 1;
     Mgr* m = &lbl_803D61E8;
     m->count = n;
-    Inline1(&(&lbl_803D61E8)->records, (Rec*)fn_801BA0CC(n * 0x50, 8));
+    Inline1(&(&lbl_803D61E8)->records, (Rec*)MemAlloc(n * 0x50, 8));
     fn_801BBAB8(&m->free, 4);
-    fn_801BBACC(&m->free, m->records, m->count, 0x50);
+    SList__LinkArray(&m->free, m->records, m->count, 0x50);
     fn_801BBAB8(&m->used, 4);
     Rec* r = (&lbl_803D61E8)->records;
     for (int i = 0; i < (&lbl_803D61E8)->count; i++) {

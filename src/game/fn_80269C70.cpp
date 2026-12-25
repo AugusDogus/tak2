@@ -100,11 +100,11 @@ struct Base { char pad[0x64]; GP(char) vt; };
 struct Obj : Base { Pool<Node> pool; };
 extern "C" {
 extern char lbl_803820F8[];
-int fn_80268D3C(Obj*, const char*, int, int, int);
+int SoundGroup__Construct(Obj*, const char*, int, int, int);
 }
 extern "C" Obj* fn_80269C70(Obj* o, const char* name, int a, int b, int c)
 {
-    fn_80268D3C(o, name, a, b, c);
+    SoundGroup__Construct(o, name, a, b, c);
     o->vt = lbl_803820F8;
     new (&o->pool) Pool<Node>(8);
     return o;

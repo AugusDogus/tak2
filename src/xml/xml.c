@@ -50,8 +50,8 @@ char* strncpy(char*, const char*, size_t);
 size_t strlen(const char*);
 int strcmp(const char*, const char*);
 int strncmp(const char*, const char*, size_t);
-void* fn_801BA0CC(int size, int align); /* heap allocate */
-void fn_801BAC74(void*);                /* heap free */
+void* MemAlloc(int size, int align); /* heap allocate */
+void MemFree(void*);                /* heap free */
 
 extern const char _ctype_[];
 #define isalnum(c) ((_ctype_ + 1)[(unsigned)(c)] & 7)
@@ -310,7 +310,7 @@ XmlNode* XmlParse(u8* text, u32 size, int poolStrings) {
 }
 
 static void XmlAddBlock(void) {
-    XmlBlock* block = fn_801BA0CC(XML_BLOCK_SIZE, 8);
+    XmlBlock* block = MemAlloc(XML_BLOCK_SIZE, 8);
     block->size = XML_BLOCK_SIZE;
     block->used = sizeof(XmlBlock);
     block->next = 0;
@@ -381,7 +381,7 @@ void XmlFree(XmlNode* root) {
 static void XmlFreeBlocks(XmlBlock* block) {
     while (block) {
         XmlBlock* next = block->next;
-        fn_801BAC74(block);
+        MemFree(block);
         block = next;
     }
 }

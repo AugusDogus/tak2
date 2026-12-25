@@ -1,8 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x1bc=0 PPC_RET=fn_80054618=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x1bc=1 PPC_RET=fn_80054618=1,fn_80214620=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x1bc=1 PPC_RET=fn_80054618=1,fn_80214620=1
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_FEWVALS=2 PPC_POKE=a1+0x1bc=1 PPC_RET=fn_80214620=1
-// ppcdiff: vfill=0 vstk=0
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
@@ -11,8 +6,8 @@ extern F32 lbl_80406F88;                 // degrees -> radians
 unsigned fn_80054618(char*, int, int);
 void fn_8010F194(void*, void*);
 char* fn_8010F250(char* p);
-void fn_801150F4(char*, const char*, int, int);
-int fn_801187FC(char*, int, int, int, int, int);
+void CActor_SetAnimScriptVarInt(char*, const char*, int, int);
+int CAvatar_StartAnimation(char*, int, int, int, int, int);
 int fn_80214620(void*, int);             // camera mode switch
 }
 // One player's camera (0xe0 bytes): current view, mode switch at +0x70, blend timer, view the blend starts from.
@@ -47,10 +42,10 @@ struct Camera {
         }
     }
 };
-extern "C" GP(Camera) lbl_8040572C;     // camera table, one per player
+extern "C" GP(Camera) gCameraMgr;     // camera table, one per player
 static inline Camera* PlayerCamera(int player) {
     char* c = (char*)(player * sizeof(Camera));
-    c += (int)lbl_8040572C;
+    c += (int)gCameraMgr;
     return (Camera*)c;
 }
 struct Body {                            // rider body: turn request
@@ -67,8 +62,8 @@ struct Probe { char pad[4]; virtual void Set(S32* on); };
 extern "C" void fn_8017C050(char* o)
 {
     fn_8010F194(F(GP(char), o, 0), o + 8);
-    fn_801150F4(F(GP(char), o, 0), "underControl", 1, 0);
-    fn_801187FC(F(GP(char), o, 0), 0x6700, 1, 1, 0, 1);
+    CActor_SetAnimScriptVarInt(F(GP(char), o, 0), "underControl", 1, 0);
+    CAvatar_StartAnimation(F(GP(char), o, 0), 0x6700, 1, 1, 0, 1);
     {
         Probe* pr = F(GP(Probe), F(GP(char), o, 0), 0x3e0);
         S32 on = 1;

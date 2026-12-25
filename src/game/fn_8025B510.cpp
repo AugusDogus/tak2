@@ -1,7 +1,5 @@
 #include "port/types.h"
-// ppcdiff-coverage: the uncovered instructions are the ring index wraps (the index runs 0..count-1, never outside)
-// ppcdiff-run: PPC_FEWVALS=2
-extern "C" int fn_8026063C(void* o, int a);
+extern "C" int StreamQueue__SetPaused(void* o, int a);
 extern "C" void fn_80269208(void* p);
 // Growable array read with an index that wraps around.
 struct Ring {
@@ -30,7 +28,7 @@ struct O { char pad[0xcc]; char sub[0xb8]; S32 paused; RingRef ring; };
 // Pauses the second channel (and the first when a is set) and every entry of the ring.
 extern "C" void fn_8025B510(O* o, int a) {
     o->paused = 1;
-    if (a) fn_8026063C(o, 1);
-    fn_8026063C(o->sub, 1);
+    if (a) StreamQueue__SetPaused(o, 1);
+    StreamQueue__SetPaused(o->sub, 1);
     for (int i = 0; i < o->ring.Count(); i++) fn_80269208(o->ring.Get(i));
 }

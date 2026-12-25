@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_CMPVALS=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Page {
     char data[0x198];
@@ -95,24 +92,24 @@ struct LevelInfo { char pad[0x20]; S32 flags; char pad2[0x10]; };
 extern "C" {
 extern Pair lbl_803BF7E8[];
 extern GP(void) lbl_80404EA4;              // HUD resource
-extern GP(char) lbl_80404EDC;              // HUD
-extern GP(char) lbl_80404F64;              // game globals
-extern LevelInfo lbl_80399440[];        // level table
-void* fn_801BB8D8(unsigned int);        // operator new
-Page* fn_802D208C(void*);               // page ctor
+extern GP(char) gGame;              // HUD
+extern GP(char) gWorld;              // game globals
+extern LevelInfo gLevels[];        // level table
+void* Heap_New(unsigned int);        // operator new
+Page* CMenuItem_ctor(void*);               // page ctor
 }
 
 // Create the two pages of HUD pair i (frame and fill) if they do not exist yet.
 extern "C" void fn_80051848(int i) {
-    char* hud = lbl_80404EDC;
+    char* hud = gGame;
     float aspect = 1.0f;
-    int fl = lbl_80399440[F(int, F(char*, lbl_80404F64, 0x3a0), 0x4)].flags;
+    int fl = gLevels[F(int, F(char*, gWorld, 0x3a0), 0x4)].flags;
     int wide = 0;
     if ((fl & 0x10) || (F(int, hud, 0xf0) && (fl & 0x40))) wide = 1;
     if (wide) aspect = 2.0f;
     float x = 0.0f;   // never used; its constant sits before 0.5f in the retail pool
     if (!lbl_803BF7E8[i].a) {
-        lbl_803BF7E8[i].a = fn_802D208C(fn_801BB8D8(0x19c));
+        lbl_803BF7E8[i].a = CMenuItem_ctor(Heap_New(0x19c));
         lbl_803BF7E8[i].a->SetFrame(lbl_80404EA4, 0, 0, 1, 1);
         lbl_803BF7E8[i].a->SetAlign(0.5f, 0.5f);
         lbl_803BF7E8[i].a->SetPos(580.0f, 330.0f / aspect);
@@ -122,7 +119,7 @@ extern "C" void fn_80051848(int i) {
         lbl_803BF7E8[i].a->Draw();
     }
     if (!lbl_803BF7E8[i].b) {
-        lbl_803BF7E8[i].b = fn_802D208C(fn_801BB8D8(0x19c));
+        lbl_803BF7E8[i].b = CMenuItem_ctor(Heap_New(0x19c));
         lbl_803BF7E8[i].b->SetFrame(lbl_80404EA4, 1, 0, 1, 1);
         lbl_803BF7E8[i].b->SetAlign(0.5f, 0.5f);
         lbl_803BF7E8[i].b->SetPos(578.0f, 330.0f / aspect);

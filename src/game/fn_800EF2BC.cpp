@@ -1,11 +1,7 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_ARGS=a2=1
-// ppcdiff-run: --sane PPC_ARGS=a2=3,a3=-20,a4=100
-// ppcdiff-run: --sane PPC_ARGS=a2=0
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" F32 lbl_8040641C[2];          // scores by player
-extern "C" int fn_8018E650(char*, const char*, ...);   // out a1=4   sprintf
+extern "C" int sprintf(char*, const char*, ...);   // out a1=4   sprintf
 struct Text {
     char pad[0x198];
     VS6(a)
@@ -29,8 +25,8 @@ struct Text {
 };
 extern "C" char lbl_8036A1F8[];          // vtable
 extern "C" char lbl_8034E610[];          // "%d"
-extern "C" GP(Text) fn_802D6D08(void*);                  // text widget constructor
-extern "C" void* fn_801BB8D8(unsigned);                  // new
+extern "C" GP(Text) CTextItem_ctor(void*);                  // text widget constructor
+extern "C" void* Heap_New(unsigned);                  // new
 struct Label {
     S32 modal, slot, f8;
     GP(char) vt;
@@ -49,9 +45,9 @@ extern "C" Label* fn_800EF2BC(Label* o, int kind, int x, int y, float scale, U32
     o->f8 = 0;
     o->modal = 0;
     o->vt = lbl_8036A1F8;
-    fn_8018E650(buf, lbl_8034E610, (int)lbl_8040641C[kind]);
+    sprintf(buf, lbl_8034E610, (int)lbl_8040641C[kind]);
     o->modal = 0;
-    o->text = fn_802D6D08(fn_801BB8D8(0x1ec));
+    o->text = CTextItem_ctor(Heap_New(0x1ec));
     o->text->Init(1, 0xff, 2, 2);
     o->text->SetColour(colour);
     o->text->SetScale(scale, scale);

@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" float fn_8018D424(float);   // sinf
-extern "C" float fn_8018D25C(float);   // cosf
+extern "C" float sinf(float);   // sinf
+extern "C" float cosf(float);   // cosf
 struct M33 {
     F32 m[9];
     M33() {}
@@ -13,15 +13,15 @@ struct M33 {
     }
     M33& Ref() { return *this; }
     void SetRotX(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
         m[3] = 0.0f; m[4] = c; m[5] = s;
         m[6] = 0.0f; m[7] = -s; m[8] = c;
     }
     void SetRotY(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;

@@ -1,10 +1,8 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
 extern char lbl_803798E0[];              // vtable of the body base
-extern char lbl_80379690[], lbl_80379750[];     // vtables of this class
+extern char lbl_80379690[], CRigidBody__vtable[];     // vtables of this class
 int fn_802500A0(void*, void*);           // base constructor
 }
 struct V3 {
@@ -57,7 +55,7 @@ extern "C" Body* fn_801AEEB4(Body* o, void* cls)
     fn_802500A0(o, cls);
     o->r.Init();
     o->r.vt = lbl_80379690;
-    o->vt = lbl_80379750;
+    o->vt = CRigidBody__vtable;
     o->mass = 1.0f;
     o->scale = 1.0f;
     o->m1a4.SetIdentity();

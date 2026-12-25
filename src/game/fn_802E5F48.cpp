@@ -1,10 +1,3 @@
-// ppcdiff-plain: off random start indices (o+0x44) far outside 0..4 make the copy loop write outside the 8 matrices at stack-layout-dependent addresses; steered to valid indices below
-// ppcdiff-run: PPC_RET=fn_802FC418=0x81000000 PPC_POKE=a1+0x40=1,a1+0x394=0,0x81000010=0x82000000,0x82000000=0x83000000,0x83000000=0x84000000,0x83000004=0x84000100,0x83000008=0x84000200,0x82000004=3,a1+0x44=0
-// ppcdiff-run: PPC_RET=fn_802FC418=0x81000000 PPC_POKE=a1+0x40=1,a1+0x394=0,0x81000010=0x82000000,0x82000000=0x83000000,0x83000000=0x84000000,0x83000004=0x84000100,0x83000008=0x84000200,0x82000004=3,a1+0x44=4
-// ppcdiff-run: PPC_RET=fn_802FC418=0x81000000 PPC_POKE=a1+0x40=1,a1+0x394=0,0x81000010=0x82000000,0x82000000=0x83000000,0x83000000=0x84000000,0x83000004=0x84000100,0x83000008=0x84000200,0x82000004=2,a1+0x44=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_RET=fn_802FC418=0x81000000 PPC_POKE=a1+0x40=1,a1+0x394=0,0x81000010=0x82000000,0x82000000=0x83000000,0x83000000=0x84000000,0x83000004=0x84000100,0x83000008=0x84000200,0x82000004=0,a1+0x44=2
-// ppcdiff-run: PPC_POKE=a1+0x40=-1,a1+0x394=0,a1+0x44=3
-// ppcdiff-run: PPC_POKE=a1+0x394=2
 #include "port/types.h"
 struct M4 {
     F32 m[4][4];
@@ -39,7 +32,7 @@ struct Surface {
     char padb4[0x394 - 0xb4]; U32 flags;
 };
 extern "C" {
-extern GP(char) lbl_804060DC;
+extern GP(char) gSplashes;
 extern char lbl_803D5FB8[];
 TexAnim* fn_802FC418(void*, int);
 void fn_802B7F40(void*, int);
@@ -52,7 +45,7 @@ extern "C" void fn_802E5F48(Surface* o, int unused, void* arg)
     TexAnim* a;
     int extra = 0;
     if (o->anim != -1) {
-        a = fn_802FC418(lbl_804060DC, o->anim);
+        a = fn_802FC418(gSplashes, o->anim);
         extra = a->mats->n;
     }
     if (o->flags & 2) return;

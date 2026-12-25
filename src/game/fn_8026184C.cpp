@@ -1,20 +1,20 @@
 #include "port/types.h"
 extern "C" {
-int fn_8025EFF4(void*, int);
-void fn_8026249C(int);
-void fn_8019C03C(int);
-void fn_80313BF8(int);
+int SoundDriver__StoreOutputMode(void*, int);
+void SoundDriver__SetOutputModeGain(int);
+void OSSetSoundMode(int);
+void MIXSetSoundMode(int);
 }
-extern "C" int fn_8026184C(char* o, int flag)
+extern "C" int SoundDriver__SetOutputMode(char* o, int flag)
 {
-    if (!fn_8025EFF4(o, flag)) return 0;
-    fn_8026249C(*(S32*)(o + 8));
+    if (!SoundDriver__StoreOutputMode(o, flag)) return 0;
+    SoundDriver__SetOutputModeGain(*(S32*)(o + 8));
     if (flag == 0) {
-        fn_8019C03C(0);
-        fn_80313BF8(0);
+        OSSetSoundMode(0);
+        MIXSetSoundMode(0);
     } else {
-        fn_8019C03C(1);
-        fn_80313BF8(1);
+        OSSetSoundMode(1);
+        MIXSetSoundMode(1);
     }
     return 1;
 }

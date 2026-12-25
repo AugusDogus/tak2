@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" { extern Vec3f lbl_803D3C40; }
@@ -33,7 +30,7 @@ extern "C" int fn_801B1874(Body* p, Vec3f& v, Vec3f& w)
     if (!(up <= 0.0f)) {
         e = 0.5f * p->mass * up * up;
         if (!(e < p->energy)) {
-            v -= lbl_803D3C40 * (up - fn_8018CF54(2.0f * (e - p->energy) / p->mass));
+            v -= lbl_803D3C40 * (up - sqrtf(2.0f * (e - p->energy) / p->mass));
             p->energy = 0.0f;
             return 1;
         }
@@ -42,7 +39,7 @@ extern "C" int fn_801B1874(Body* p, Vec3f& v, Vec3f& w)
     }
     e = 0.5f * (p->mass * Dot(v, v) + Dot(w, w * p->inertia));
     if (!(e < p->energy)) {
-        float s = fn_8018CF54((e - p->energy) / e);
+        float s = sqrtf((e - p->energy) / e);
         v *= s;
         w *= s;
     } else {

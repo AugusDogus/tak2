@@ -6,7 +6,7 @@ inline void* operator new(unsigned, void* p) { return p; }
 #endif
 extern "C" {
 extern char lbl_803821D0[];              // sound channel vtable
-int fn_8025DAE0(void*);                  // base constructor
+int MusicStreamQueue__Construct(void*);                  // base constructor
 int fn_8025FF6C(void*);                  // channel base constructor
 void fn_8026014C(void*, const char*);     // names a channel
 }
@@ -154,7 +154,7 @@ struct Bank;
 struct Sample;
 struct Base {
     char pad0[0xcc];
-    Base() { fn_8025DAE0(this); }
+    Base() { MusicStreamQueue__Construct(this); }
 };
 struct ChannelBase {
     char pad0[0xb0];
@@ -202,4 +202,4 @@ struct Player : Base {
     }
 };
 // Constructor: base ("music" channel), "dialog" channel, two owning arrays, three node pools, a list.
-extern "C" Player* fn_8025A980(Player* o) { o->Init(); return o; }
+extern "C" Player* CSoundMgr_ctor(Player* o) { o->Init(); return o; }

@@ -35,10 +35,10 @@ template <class T> struct Array {
     }
     int Add(const T& v) { return Insert(count, v); }
 };
-extern "C" S32 fn_802AB650(char*, int);
-extern "C" void fn_80098404(char* p, int i)
+extern "C" S32 ts_PopInt(char*, int);
+extern "C" void List__Add(char* p, int i)
 {
-    S32 v = fn_802AB650(p, i);
-    Array<S32>* a = PORT_PTR(Array<S32>, fn_802AB650(p, i));
+    S32 v = ts_PopInt(p, i);
+    Array<S32>* a = PORT_PTR(Array<S32>, ts_PopInt(p, i));
     a->Add(v);
 }

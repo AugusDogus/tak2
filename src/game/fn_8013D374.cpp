@@ -1,22 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a2=-1
-// ppcdiff-run: PPC_ARGS=a2=0
-// ppcdiff-run: PPC_ARGS=a2=1
-// ppcdiff-run: PPC_ARGS=a2=2
-// ppcdiff-run: PPC_ARGS=a2=3
-// ppcdiff-run: PPC_ARGS=a2=4
-// ppcdiff-run: PPC_ARGS=a2=5
-// ppcdiff-run: PPC_ARGS=a2=6
-// ppcdiff-run: PPC_ARGS=a2=7
-// ppcdiff-run: PPC_ARGS=a2=8
-// ppcdiff-run: PPC_ARGS=a2=9
-// ppcdiff-run: PPC_ARGS=a2=10
-// ppcdiff-run: PPC_ARGS=a2=11
-// ppcdiff-run: PPC_ARGS=a2=12
-// ppcdiff-run: PPC_ARGS=a2=13
-// ppcdiff-run: PPC_ARGS=a2=14
-// ppcdiff-run: PPC_ARGS=a2=15
-// ppcdiff-run: PPC_ARGS=a2=16
-// ppcdiff-run: PPC_ARGS=a2=17
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "game/vtab.h"

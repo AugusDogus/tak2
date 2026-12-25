@@ -1,7 +1,7 @@
 #include "port/types.h"
 struct O { char pad[8]; F32 x; char pad2[4]; F32 y; };
 extern "C" int fn_802C553C(O*, float, float, float, float);
-extern "C" int fn_802C3E20(O* o, F32* b) {
+extern "C" int ZoneSphere__IntersectsRect(O* o, F32* b) {
     int r = 0;
     int in = 0;
     float x = o->x;

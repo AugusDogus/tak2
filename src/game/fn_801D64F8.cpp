@@ -1,11 +1,11 @@
 #include "port/types.h"
 extern "C" {
-int fn_802AB650(void* o, int ch);
-int fn_8023B8C8(char* p, int a, int b, int c, int d);
+int ts_PopInt(void* o, int ch);
+int CActor_StartAnimation(char* p, int a, int b, int c, int d);
 }
-// Calls fn_8023B8C8 with the channel value (16 bits) and zeros.
-extern "C" int fn_801D64F8(char* o, int ch)
+// Calls CActor_StartAnimation with the channel value (16 bits) and zeros.
+extern "C" int Actor__StartAnimation(char* o, int ch)
 {
-    int v = fn_802AB650(o, ch) & 0xffff;
-    return fn_8023B8C8(PORT_F(char*, o, 0xc8), v, 0, 0, 0);
+    int v = ts_PopInt(o, ch) & 0xffff;
+    return CActor_StartAnimation(PORT_F(char*, o, 0xc8), v, 0, 0, 0);
 }

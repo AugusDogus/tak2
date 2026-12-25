@@ -10,7 +10,7 @@ struct A {
     VS8(a) VS8(b) VS3(c)
     virtual B* s19();
 };
-extern "C" B* fn_802C9754(A* o, int x, int y)
+extern "C" B* BaseMenu__AddLabelItem(A* o, int x, int y)
 {
     B* b = o->s19();
     if (b) b->s26(y);

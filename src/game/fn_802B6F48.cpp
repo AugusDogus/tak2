@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 struct O { char a[0x24c]; S32 v24c; S32 v250; char b[0x1c]; S32 v270; S32 v274; };
-extern "C" void fn_802B6F48(O* o, int on)
+extern "C" void View__ApplyFogEnable(O* o, int on)
 {
     if (on) {
         o->v24c = o->v270;

@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x10=0x91400000,a1+0x14=0x91410000,0x91400018=3,0x91410018=2,0x9140001c=0x91420000,0x91400058=0x91430000
-// ppcdiff: vfill=3
-// ppcdiff-plain: off raw-bit inputs give random point counts (step limit) and ~1e16 floats whose byte-wise stores differ by an ulp (fused/unfused); the steered run uses small counts
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
@@ -9,8 +6,8 @@ struct Mover;
 extern "C" {
 extern S32 lbl_80405F88[2];                 // random seed
 float fn_8026CE3C(Path*, int);              // distance of point i
-float fn_8026BB1C(Path*);                   // length
-float fn_801CDFCC(void*, float, float);     // random float
+float CPath_GetLength(Path*);                   // length
+float RandRange(void*, float, float);     // random float
 void fn_801FF6BC(Mover*, Vec3f*, int, int);
 void fn_8026E8F4(Path*);
 }
@@ -21,8 +18,8 @@ struct Path : Curve {
     char pad20[0x58 - 0x20];
     GP(Vec3f) handles;
     // u is a fraction of the length
-    Vec3f PosAt(float u) { return Pos(u * fn_8026BB1C(this)); }
-    Vec3f DirAt(float u) { return Dir(u * fn_8026BB1C(this)); }
+    Vec3f PosAt(float u) { return Pos(u * CPath_GetLength(this)); }
+    Vec3f DirAt(float u) { return Dir(u * CPath_GetLength(this)); }
     Vec3f* Points() const { return points; }
     Vec3f* Handles() const { return handles; }
 };
@@ -49,10 +46,10 @@ extern "C" void fn_801FEB30(Mover* o)
     float hi = 0.0f;
     for (int i = 0; i < n; i++) {
         float u = fn_8026CE3C(o->sides[a], i);
-        u = u / fn_8026BB1C(o->sides[a]);
+        u = u / CPath_GetLength(o->sides[a]);
         Vec3f p = o->sides[b]->PosAt(u);
         Vec3f dir = o->sides[b]->DirAt(u);
-        float t = fn_801CDFCC(lbl_80405F88, Max(0.0f, last - lo), Min(1.0f, last + hi));
+        float t = RandRange(lbl_80405F88, Max(0.0f, last - lo), Min(1.0f, last + hi));
         if (n - i <= 4) {
             float k = (float)(n - i) * 0.1f;
             t = Max(t, o->blend - k);

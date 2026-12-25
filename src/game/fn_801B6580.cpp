@@ -10,7 +10,7 @@ extern "C" int fn_801B6580(Arc* s, Vec3f* p0, Vec3f* p1, Vec3f* v, float g, int 
         s->ok = 0;
         return 0;
     }
-    float sq = fn_8018CF54(disc);
+    float sq = sqrtf(disc);
     t = (v->y + sq) / ng;
     if (pick && p1->y > p0->y) t = (v->y - sq) / ng;
     v->x = (p1->x - p0->x) / t;

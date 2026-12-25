@@ -24,7 +24,7 @@ extern "C" {
 extern const float lbl_803852E8[], lbl_803852EC[], lbl_803852F0[], lbl_803852F4[], lbl_803852F8[], lbl_803852FC[];
 extern const float lbl_80385300[], lbl_80385304[], lbl_80385308[], lbl_8038530C[];
 void fn_802CD75C(void*);
-void fn_802D32EC(void*, float, float, float, float);
+void CMenuItem_SetColor(void*, float, float, float, float);
 }
 extern "C" void fn_802D0AAC(Obj* o)
 {
@@ -36,7 +36,7 @@ extern "C" void fn_802D0AAC(Obj* o)
     o->S27(0.5f, 0.5f);
     o->S21(0.5f, 0.5f);
     o->S31(0.0f, 0.0f, 0.7f, 0.4f);
-    fn_802D32EC((char*)o + 0x2f10, 1.0f, 1.0f, 0.6f, 1.0f);
+    CMenuItem_SetColor((char*)o + 0x2f10, 1.0f, 1.0f, 0.6f, 1.0f);
     o->S106(1.0f, 1.0f, 0.6f, 1.0f);
     o->S107(75.0f, 0.0f, 0.5f);
     o->S108(1, 0xff, 2, 2);

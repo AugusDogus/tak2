@@ -2,14 +2,14 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern F32 lbl_8034503C[];
-extern GP(char) lbl_80404F64;
-char* fn_8021467C(void*, int);
+extern GP(char) gWorld;
+char* CameraList_Find(void*, int);
 void fn_80217568(void*, void*);
 int fn_80066874(void);
 float fn_800679F0(float);
 int fn_80214620(void*, int);
 void fn_800FC350(void*);
-int fn_8029F9D8(void*);
+int EffectHandle__Release(void*);
 }
 
 static inline void Copy9(F32* d, const F32* s) {
@@ -21,7 +21,7 @@ struct Slot { char d[0x260]; };
 struct Game { char pad[0x2d18]; Slot slots[1]; };
 
 extern "C" void fn_80004A90(char* p) {
-    fn_80217568(fn_8021467C(F(char*, F(char*, p, 0x0), 0x5bc4) + 0x70, 4), p + 0x150);
+    fn_80217568(CameraList_Find(F(char*, F(char*, p, 0x0), 0x5bc4) + 0x70, 4), p + 0x150);
     fn_80066874();
     fn_800679F0(F(float, p, 0x160));
     char* cam = F(char*, F(char*, p, 0x0), 0x5bc4);
@@ -33,10 +33,10 @@ extern "C" void fn_80004A90(char* p) {
             Copy9(&F(float, cam, 0xa0), &F(float, cam, 0x4c));
         }
     }
-    fn_800FC350(&((Game*)lbl_80404F64)->slots[F(int, F(char*, p, 0x0), 0x60fc)]);
+    fn_800FC350(&((Game*)gWorld)->slots[F(int, F(char*, p, 0x0), 0x60fc)]);
     GP(void)* prim = &F(void*, p, 0x164);
     for (int i = 0; i < 4; i++) {
-        if (prim[i]) fn_8029F9D8(prim[i]);
+        if (prim[i]) EffectHandle__Release(prim[i]);
         prim[i] = 0;
     }
 }

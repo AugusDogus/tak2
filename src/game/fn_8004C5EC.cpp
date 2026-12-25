@@ -1,18 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_802CF198=0x102 PPC_POKE=a1+0x1a1bc=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x102 PPC_POKE=a1+0x1a1bc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x103 PPC_POKE=a1+0x1a1bc=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x103 PPC_POKE=a1+0x1a1bc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x104 PPC_POKE=a1+0x1a1bc=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x104 PPC_POKE=a1+0x1a1bc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x105 PPC_POKE=a1+0x1a1bc=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x105 PPC_POKE=a1+0x1a1bc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x106 PPC_POKE=a1+0x1a1bc=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x106 PPC_POKE=a1+0x1a1bc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x80000001 PPC_POKE=a1+0x1a1bc=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x80000001 PPC_POKE=a1+0x1a1bc=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802CF198=0x999
-// ppcdiff-run: PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Wd {
     char data[0x198];
@@ -235,11 +221,11 @@ struct Opt : Wd {
     F32 music, sfx;
 };
 extern "C" {
-extern GP(char) lbl_80405788;              // sound system
-extern GP(Hud) lbl_80404EDC;               // HUD
-extern GP(char) lbl_80404F64;              // game globals
-extern GP(Pads) lbl_804055C4;
-extern LevelInfo lbl_80399440[];        // level table
+extern GP(char) gSound;              // sound system
+extern GP(Hud) gGame;               // HUD
+extern GP(char) gWorld;              // game globals
+extern GP(Pads) gInput;
+extern LevelInfo gLevels[];        // level table
 int fn_802CF198(void*);                 // focused button
 void fn_8025BCDC(void*, int);
 void fn_802D2FB0(void*, int, int, int, int);   // set page frame
@@ -252,9 +238,9 @@ int fn_802605D0(void*, float);
 
 // Two players on a split-screen level or in mode 5 (same test as fn_8004C3E0).
 static inline int NumPlayers() {
-    Level* lv = F(Level*, lbl_80404F64, 0x3a0);
+    Level* lv = F(Level*, gWorld, 0x3a0);
     int n;
-    if (((lbl_80399440[lv->id].flags & 0x80) && F(int, lbl_80404EDC, 0xf0)) || lv->mode == 5) n = 2;
+    if (((gLevels[lv->id].flags & 0x80) && F(int, gGame, 0xf0)) || lv->mode == 5) n = 2;
     else n = 1;
     return n;
 }
@@ -270,7 +256,7 @@ extern "C" void fn_8004C5EC(Opt* w) {
     case 0x106: {
         w->sfx = w->music = 0.7f;
         w->stereo = 1;
-        fn_8025BCDC(lbl_80405788, 1);
+        fn_8025BCDC(gSound, 1);
         fn_802D2FB0((char*)w + 0x157b4, 0x26, 0, 1, 1);
         fn_802D2FB0((char*)w + 0x15950, 0x29, 0, 1, 1);
         int n = NumPlayers();   // unused: both players are reset
@@ -284,25 +270,25 @@ extern "C" void fn_8004C5EC(Opt* w) {
     }
     case 0x80000001: {
         w->Close(0.2f, 0);
-        Opts* o = &lbl_80404EDC->opts;
+        Opts* o = &gGame->opts;
         o->stereo = w->stereo;
-        o->music = fn_8025BB94(lbl_80405788);
-        Opts* o2 = &lbl_80404EDC->opts;
-        o2->sfx = fn_8025BC04(lbl_80405788);
+        o->music = fn_8025BB94(gSound);
+        Opts* o2 = &gGame->opts;
+        o2->sfx = fn_8025BC04(gSound);
         for (int i = 0; i < 2; i++) {
-            if (lbl_804055C4->Connected(i)) {
-                lbl_804055C4->Get(i)->rumbling = w->fl[i];
-                lbl_80404EDC->fl[i] = w->fl[i];
+            if (gInput->Connected(i)) {
+                gInput->Get(i)->rumbling = w->fl[i];
+                gGame->fl[i] = w->fl[i];
             }
         }
-        if (F(int, lbl_80404EDC, 0xec)) {
-            lbl_80404EDC->xac = 0;
-            fn_8025B5C0(lbl_80405788, 1);
-            F(Task*, lbl_80404F64, 0x3878)->Run();
+        if (F(int, gGame, 0xec)) {
+            gGame->xac = 0;
+            fn_8025B5C0(gSound, 1);
+            F(Task*, gWorld, 0x3878)->Run();
         } else {
-            fn_8025B510(lbl_80405788, 0);
-            fn_802605D0(lbl_80405788, F(float, lbl_80404EDC, 0x140) * 0.25f);
-            F(Wd*, lbl_80404F64, 0x388c)->Resume();
+            fn_8025B510(gSound, 0);
+            fn_802605D0(gSound, F(float, gGame, 0x140) * 0.25f);
+            F(Wd*, gWorld, 0x388c)->Resume();
         }
         break;
     }

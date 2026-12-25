@@ -6,7 +6,7 @@ int fn_802B1D60(int);
 void fn_802B20C0(int, int);              // set render state entry
 }
 // Render state 0x17: forced to 0 unless allowed.
-extern "C" void fn_802BB7B8(int v)
+extern "C" void RenderState__SetState23(int v)
 {
     int ok;
     if (!fn_802B1C34(0x17) && fn_802B1D60(0x17)) ok = 0;

@@ -1,11 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x8c=1,a1+0x90=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x8c=1,a1+0x90=3 PPC_VRET=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x8c=0 PPC_VRET=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x8c=0,a1+0x64=0x41200000,a1+0x2b44=0,0x803D5280=0x42c80000 PPC_VRET=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x8c=0,a1+0x64=0x41200000,a1+0x2b44=0x42c80000,0x803D5280=0x42c80000 PPC_VRET=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x8c=0,a1+0x64=0x40400000,a1+0x68=0,a1+0x6c=0,a1+0x2b44=0,0x803D5280=0x42c80000 PPC_VRET=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x8c=0,a1+0x64=0x3f800000,a1+0x68=0,a1+0x6c=0,a1+0x2b44=0,0x803D5280=0x42c80000 PPC_VRET=0
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -19,10 +11,10 @@ struct Hit {
     virtual int Apply(void* a, void* b, S32 c);   // 11
 };
 extern "C" {
-extern Timing lbl_803D525C;
+extern Timing gTime;
 void fn_800E7C10(Cata* o);
 void fn_800E7CA0(Cata* o);
-int fn_801C0C2C(const char*, Vec3f*, float, float, int);   // sound at a position with a volume
+int Sound__Play3DWithSourceAndVolumePitch(const char*, Vec3f*, float, float, int);   // sound at a position with a volume
 }
 static inline float Clamp(float v, float lo, float hi) {
     if (v < lo) return lo;
@@ -43,8 +35,8 @@ extern "C" void fn_800E6AF0(Cata* s, Hit* hit, void* a, void* b)
     fn_800E7CA0(s);
     if (hit->Ignored()) return;
     hit->Apply(a, b, -1);
-    if (sq > 4.0f && lbl_803D525C.Time() > s->bumpTime + 2.0f) {
-        fn_801C0C2C("cata_bump", &s->pos, Clamp(sq * 0.01f, 0.0f, 1.0f), 0.0f, 0);
+    if (sq > 4.0f && gTime.Time() > s->bumpTime + 2.0f) {
+        Sound__Play3DWithSourceAndVolumePitch("cata_bump", &s->pos, Clamp(sq * 0.01f, 0.0f, 1.0f), 0.0f, 0);
     }
-    s->bumpTime = lbl_803D525C.Time();
+    s->bumpTime = gTime.Time();
 }

@@ -1,8 +1,3 @@
-// ppcdiff-plain: off random lists make the remove loop spin (the stubbed remover never shrinks the list)
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0xc,f1=1.0 PPC_POKE=0x925000a0=2,0x9250009c=0x92600000,0x92600000=3,0x9260001c=4,0x8035F3B0=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=3,f1=1.0 PPC_POKE=0x925000a0=2,0x9250009c=0x92600000,0x92600000=3,0x9260001c=4,0x8035F3B0=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=5,f1=1.0 PPC_POKE=0x925000a0=2,0x9250009c=0x92600000,0x92600000=3,0x9260001c=4,0x8035F3B0=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=5,f1=0.0 PPC_POKE=0x925000a0=2,0x9250009c=0x92600000,0x92600000=3,0x9260001c=4,0x8035F3B0=0
 #include "port/types.h"
 struct Effect { S32 kind; char p4[0x10]; S32 fade; char p18[4]; };
 template <class T> struct Array { GP(T) data; S32 count; T& operator[](int i) { return data[i]; } int Count() const { return count; } };

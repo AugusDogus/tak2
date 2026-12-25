@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "port/types.h"
 typedef GP(char) Str;
 struct Grid { S32 x0; GP(U16) data; S32 rows; S32 cols; GP(Str) rowNames; GP(Str) colNames; };

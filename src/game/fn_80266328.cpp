@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-void fn_801BBA44(void*);
+void Heap_DeleteArray(void*);
 void fn_80264DBC(char*);
 void fn_802C46E0(void*, int);
 }
@@ -29,19 +29,19 @@ struct Player {
     char mixer[0xAC]; GP(void) loadTask; S32 loading; Slot slots[4]; List list;
 };
 extern "C" {
-void fn_80267030(Player*, Slot*);
-void fn_80266C28(Player*, int, float);
-void fn_80266328(Player* o) {
+void SfxEnvPlayer__FreeSourceLists(Player*, Slot*);
+void SfxEnvPlayer__ApplyEnvironment(Player*, int, float);
+void SfxEnvPlayer__ClearEmitters(Player* o) {
     if (o->loadTask != 0) fn_802C46E0(o->loadTask, 3);
     char* mixer = o->mixer;
     o->loadTask = 0; o->loading = 0;
-    for (int i = 0; i < 4; i++) fn_80267030(o, &o->slots[i]);
+    for (int i = 0; i < 4; i++) SfxEnvPlayer__FreeSourceLists(o, &o->slots[i]);
     for (Emitter* e = o->list.head; e != 0; e = o->list.head) o->list.Remove(e);
     if (o->task != 0) fn_802C46E0(o->task, 3);
     o->task = 0;
-    if (o->buf != 0) fn_801BBA44(o->buf);
+    if (o->buf != 0) Heap_DeleteArray(o->buf);
     o->buf = 0; o->bufSize = 0;
-    fn_80266C28(o, o->mC0, o->mC4);
+    SfxEnvPlayer__ApplyEnvironment(o, o->mC0, o->mC4);
     fn_80264DBC(mixer);
 }
 }

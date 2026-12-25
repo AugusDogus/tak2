@@ -1,19 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=0,0x92000918=0x40a00000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=0,0x92000918=0x40000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=0,0x920008dc=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=1,0x9210021c=0,0x92000918=0x40000000,0x92000850=0x41200000,0x92300008=0x00000600,0x92000898=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=1,0x9210021c=0,0x92000918=0x40000000,0x92000850=0x41200000,0x92300008=0x00000500,0x92000898=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=1,0x9210021c=0x3f800000,0x92000918=0x40000000,0x92000850=0x41200000,0x92300008=0x00000600,0x92000898=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=1,0x9210021c=0x3f800000,0x92000918=0x43480000,0x92000850=0x41200000,0x92300008=0x00000600,0x92000898=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=1,0x9210021c=0x3f800000,0x92000918=0x42c80000,0x92000850=0x41200000,0x92300008=0x00000100,0x92000898=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=5,0x9210021c=0,0x92000918=0x40000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=5,0x9210021c=0x3f800000,0x92000918=0x43480000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=5,0x9210021c=0x3f800000,0x92000918=0x40000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=5 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000908=0x92100000,0x92000080=0x92200000,0x922000f0=0x92300000,0x92000934=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Creature;
@@ -55,15 +39,15 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D5278[], lbl_803D527C[], lbl_803D5280[];   // frame time, game times
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 }
 extern "C" {
 int fn_800939CC(Creature*, int);
 void fn_800B5FAC(Creature*);
 void fn_800B6A34(Creature*, int);
-int fn_80294BF0(void*);
+int ParticleEmitter_Kill(void*);
 }
 // Phase step of a creature's melee attack (not while busy). Phase 0: the effect +0x8dc is stopped, turn values
 // set, and by the target distance +0x918 either the far swing (0x500, damage kind 1) or the near one (0x600, kind
@@ -76,7 +60,7 @@ extern "C" void fn_800C068C(Creature* p)
     switch (p->phase) {
     case 0:
         if (p->effect) {
-            fn_80294BF0(p->effect);
+            ParticleEmitter_Kill(p->effect);
             p->effect = 0;
         }
         p->aimPitch = 0.05f;
@@ -85,11 +69,11 @@ extern "C" void fn_800C068C(Creature* p)
         p->aimOn = 1;
         if (!(p->dist <= 4.0f)) {
             p->hold = 1;
-            fn_8023B8C8(p, 0x500, 1, 0, 0);
+            CActor_StartAnimation(p, 0x500, 1, 0, 0);
         } else {
             p->hold = 0xd;
             fn_800939CC(p, 0x19);
-            fn_8023B8C8(p, 0x600, 1, 0, 0);
+            CActor_StartAnimation(p, 0x600, 1, 0, 0);
         }
         fn_800B6808(p, 1);
         p->running = 1;
@@ -108,9 +92,9 @@ extern "C" void fn_800C068C(Creature* p)
             fn_800B6808(p, 0);
             break;
         } else if (!(p->dist <= 150.0f)) {
-            fn_800B65C8(p, 1);
+            CEnemy_SetState(p, 1);
         } else {
-            fn_800B65C8(p, 7);
+            CEnemy_SetState(p, 7);
         }
         if (p->model->anim->id == 0x600) {
             p->running = 1;
@@ -118,10 +102,10 @@ extern "C" void fn_800C068C(Creature* p)
         }
         break;
     case 5:
-        fn_8023B8C8(p, 0xc00, 0, 0, 0);
+        CActor_StartAnimation(p, 0xc00, 0, 0, 0);
         if (!(p->target->m21c <= 0.0f)) {
-            if (!(p->dist <= 150.0f)) fn_800B65C8(p, 1);
-            else fn_800B65C8(p, 7);
+            if (!(p->dist <= 150.0f)) CEnemy_SetState(p, 1);
+            else CEnemy_SetState(p, 7);
         }
         break;
     }

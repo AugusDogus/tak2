@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Wd {
     char data[0x198];
@@ -145,24 +142,24 @@ struct SavePanel { char pad[0x5c]; S32 busy; };
 struct Hud { char pad[0x54a4]; GP(SavePanel) panel; };
 struct FrontEnd { char pad[8]; S32 busy; };
 extern "C" {
-extern GP(FrontEnd) lbl_804055B0;
-extern GP(Card) lbl_804055C0;
-extern GP(Hud) lbl_80404EDC;              // HUD
+extern GP(FrontEnd) gEngine;
+extern GP(Card) gGfx;
+extern GP(Hud) gGame;              // HUD
 extern U32 lbl_803D5268[];         // frame time (ms)
 extern char lbl_8034D400[];             // "Deleting File"
 extern char lbl_8034D410[];             // "The Tak 2: The Staff of Dreams file is being deleted. ..."
 void fn_801BC144(int);                  // yield
 void fn_80181DD8(void*, int);
 void fn_80181DB4(void*, int);
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 }
 
 // Delete the whole game file from the memory card (progress shown at least 4 s), clear the
 // three save slots of the HUD panel, then report an error or go back.
 extern "C" void fn_800461A0(Wd* w) {
     w->ShowBox(lbl_8034D400, lbl_8034D410);
-    lbl_804055B0->busy = 1;
-    int r = lbl_804055C0->DeleteFile(0);
+    gEngine->busy = 1;
+    int r = gGfx->DeleteFile(0);
     if (r) {
         w->Fail(r);
         return;
@@ -172,21 +169,21 @@ extern "C" void fn_800461A0(Wd* w) {
         fn_801BC144(0);
         t += (float)lbl_803D5268[0] * 0.001f;
         if (!(t <= 4.0f)) break;
-        r = lbl_804055C0->Poll(0);
+        r = gGfx->Poll(0);
     }
-    SavePanel* panel = lbl_80404EDC->panel;
+    SavePanel* panel = gGame->panel;
     fn_80181DD8(panel, 0);
     for (int i = 0; i <= 2; i++) fn_80181DB4(panel, i);
     if (!r) {
-        panel = lbl_80404EDC->panel;
+        panel = gGame->panel;
         fn_80181DD8(panel, 0);
         for (int i = 0; i <= 2; i++) fn_80181DB4(panel, i);
         panel->busy = 0;
-        r = lbl_804055C0->Finish();
+        r = gGfx->Finish();
     }
-    lbl_804055B0->busy = 0;
-    fn_802CDD90((char*)w + 0x19c, 0.2f, 0);
-    fn_802CDD90((char*)w + 0x6548, 0.2f, 0);
+    gEngine->busy = 0;
+    BaseMenu_Transition((char*)w + 0x19c, 0.2f, 0);
+    BaseMenu_Transition((char*)w + 0x6548, 0.2f, 0);
     if (r) w->Error(r);
     else w->Back();
 }

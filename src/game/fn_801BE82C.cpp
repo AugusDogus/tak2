@@ -3,7 +3,7 @@
 struct Rgba { U8 r, g, b, a; };
 extern "C" {
 void fn_801BF34C(int, Rgba*);                          // debug colour index -> RGBA
-void fn_802B5854(const Vec3f*, const Vec3f*, Rgba*);   // line; in a1=3 a2=3
+void DebugDraw__QueueLine(const Vec3f*, const Vec3f*, Rgba*);   // line; in a1=3 a2=3
 int fn_8020CBE0(Mtx33*, Mtx33*);                       // 3x3 inverse; out a2=9
 }
 static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
@@ -31,15 +31,15 @@ extern "C" void fn_801BE82C(const Vec3f* a, const Vec3f* b, const Vec3f* c, int 
     float lb = e1.Length();
     float lc = e2.Length();
     if (IsZero(la, 1.0f) || IsZero(lb, 1.0f) || IsZero(lc, 1.0f)) {
-        fn_802B5854(a, b, &cb);
-        fn_802B5854(b, c, &cb);
-        fn_802B5854(c, a, &cb);
+        DebugDraw__QueueLine(a, b, &cb);
+        DebugDraw__QueueLine(b, c, &cb);
+        DebugDraw__QueueLine(c, a, &cb);
         return;
     }
     e0 *= 1.0f / la;
     e1 *= 1.0f / lb;
     e2 *= 1.0f / lc;
-    float r = fn_8018CF54((lb + lc - la) * (lc + la - lb) * (la + lb - lc) / (la + lb + lc)) * 0.5f;
+    float r = sqrtf((lb + lc - la) * (lc + la - lb) * (la + lb - lc) / (la + lb + lc)) * 0.5f;
     if (frac <= 0.0f) r = 0.0f;
     else if (!(frac >= 1.0f)) r *= frac;
     Vec3f off;
@@ -73,10 +73,10 @@ extern "C" void fn_801BE82C(const Vec3f* a, const Vec3f* b, const Vec3f* c, int 
     SetCol(M, 1, Cross(n, e2));
     if (fn_8020CBE0(&M, &Mi)) ci = *c + off * Mi;
     else ci = *c;
-    fn_802B5854(a, &ai, &cb);
-    fn_802B5854(b, &bi, &cb);
-    fn_802B5854(c, &ci, &cb);
-    fn_802B5854(&ai, &bi, &cb);
-    fn_802B5854(&bi, &ci, &cb);
-    fn_802B5854(&ci, &ai, &cb);
+    DebugDraw__QueueLine(a, &ai, &cb);
+    DebugDraw__QueueLine(b, &bi, &cb);
+    DebugDraw__QueueLine(c, &ci, &cb);
+    DebugDraw__QueueLine(&ai, &bi, &cb);
+    DebugDraw__QueueLine(&bi, &ci, &cb);
+    DebugDraw__QueueLine(&ci, &ai, &cb);
 }

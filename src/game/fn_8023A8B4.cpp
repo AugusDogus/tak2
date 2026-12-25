@@ -15,29 +15,29 @@ struct O {
     U32 p10c;
 };
 extern "C" {
-extern char lbl_80381570[];
-extern char lbl_803D5340[];
+extern char CActor__vtable[];
+extern char gEvents[];
 extern U32 lbl_8040576C;
-void fn_80239838(void*, int);
+void BoneChainSet__Destroy(void*, int);
 void fn_802B0D28(int);
 void fn_802A57D4(char*, int);
 void fn_8023AD9C(O*);
 void fn_8023E42C(O*);
 void fn_801CA8D4(char*, unsigned, int, O*);
-int fn_801BAC74(void*);
+int MemFree(void*);
 void __builtin_delete(void*);
 }
-extern "C" void fn_8023A8B4(O* o, int a) {
-    o->v30 = lbl_80381570;
-    if (o->pa0) fn_80239838(o->pa0, 3);
+extern "C" void CActor__dtor(O* o, int a) {
+    o->v30 = CActor__vtable;
+    if (o->pa0) BoneChainSet__Destroy(o->pa0, 3);
     fn_802B0D28(F(int, o->p80, 0x174));
     for (int i = 0; i <= 3; i++) {
         if (IAt(o->p80 + 0xf0, i * 4)) fn_802A57D4(o->p80, i);
     }
     fn_8023AD9C(o);
     fn_8023E42C(o);
-    if (o->p10c && lbl_8040576C) fn_801CA8D4(lbl_803D5340, o->p10c | lbl_8040576C, 0, o);
+    if (o->p10c && lbl_8040576C) fn_801CA8D4(gEvents, o->p10c | lbl_8040576C, 0, o);
     if (o->pa8) delete o->pa8;
-    fn_801BAC74(o->p80);
+    MemFree(o->p80);
     if (a & 1) __builtin_delete(o);
 }

@@ -1,17 +1,17 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern char lbl_803C5E7C[];
-extern char lbl_80368FD0[], lbl_80368FB0[], lbl_80368EE0[], lbl_80369078[];
+extern char lbl_80368FD0[], lbl_80368FB0[], lbl_80368EE0[], CExploder__vtable[];
 int fn_801E43F0(char*, char*);
 }
 // Constructor: base with type id, four vtables, cleared path/target state (owns its literals).
-extern "C" char* fn_800898EC(char* o)
+extern "C" char* CExploder__ctor(char* o)
 {
     fn_801E43F0(o, lbl_803C5E7C);
     F(char*, o, 0x190) = lbl_80368FD0;
     F(char*, o, 0x1ac) = lbl_80368FB0;
     F(char*, o, 0x4ac) = lbl_80368EE0;
-    F(char*, o, 0x30) = lbl_80369078;
+    F(char*, o, 0x30) = CExploder__vtable;
     F(int, o, 0x7ac) = 0;
     F(int, o, 0x7b0) = 1;
     F(int, o, 0x74c) = 0;

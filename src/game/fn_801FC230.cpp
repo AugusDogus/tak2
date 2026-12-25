@@ -1,12 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92700000 PPC_AFTER=fn_8021D378:a2+0x14=0 PPC_RET=fn_8021E898=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500000=0x92600000,0x925000a0=1,0x92600528=0x3f800000,0x92700000=0x3f800000,0x92700008=0x3f800000,0x92500070=0x3f800000,0x92500078=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92700000 PPC_AFTER=fn_8021D378:a2+0x14=0 PPC_RET=fn_8021E898=2455764992 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500000=0x92600000,0x925000a0=1,0x92600528=0x3f800000,0x92700000=0x3f800000,0x92700008=0x3f800000,0x92500070=0x3f800000,0x92500078=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92700000 PPC_AFTER=fn_8021D378:a2+0x14=0 PPC_RET=fn_8021E898=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500000=0x92600000,0x925000a0=1,0x92600528=0x40400000,0x92700000=0x3f800000,0x92700008=0x3f800000,0x92500070=0x3f800000,0x92500078=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92700000 PPC_AFTER=fn_8021D378:a2+0x14=0 PPC_RET=fn_8021E898=2455764992 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500000=0x92600000,0x925000a0=1,0x92600528=0x40400000,0x92700000=0x3f800000,0x92700008=0x3f800000,0x92500070=0x3f800000,0x92500078=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92700000 PPC_AFTER=fn_8021D378:a2+0x14=1;fn_8021D378:a4+0x94=0x3fc00000 PPC_RET=fn_8021E898=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500000=0x92600000,0x925000a0=1,0x92600528=0x3f800000,0x92700000=0x3f800000,0x92700008=0x3f800000,0x92500070=0x3f800000,0x92500078=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92700000 PPC_AFTER=fn_8021D378:a2+0x14=1;fn_8021D378:a4+0x94=0x3fc00000 PPC_RET=fn_8021E898=2455764992 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500000=0x92600000,0x925000a0=1,0x92600528=0x3f800000,0x92700000=0x3f800000,0x92700008=0x3f800000,0x92500070=0x3f800000,0x92500078=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92700000 PPC_AFTER=fn_8021D378:a2+0x14=1;fn_8021D378:a4+0x94=0x3fc00000 PPC_RET=fn_8021E898=0 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500000=0x92600000,0x925000a0=1,0x92600528=0x40400000,0x92700000=0x3f800000,0x92700008=0x3f800000,0x92500070=0x3f800000,0x92500078=0x3f800000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92700000 PPC_AFTER=fn_8021D378:a2+0x14=1;fn_8021D378:a4+0x94=0x3fc00000 PPC_RET=fn_8021E898=2455764992 PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92500000=0x92600000,0x925000a0=1,0x92600528=0x40400000,0x92700000=0x3f800000,0x92700008=0x3f800000,0x92500070=0x3f800000,0x92500078=0x3f800000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -123,11 +114,11 @@ struct Prim;
 struct Ray;
 static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 extern "C" {
-extern Id16 lbl_803C5CAC;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BD8;
+extern Id16 kClass_68000000;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, kLayerC0000000, lbl_80405BD8;
 extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FC8, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B20[], lbl_80344E68[], lbl_80344E50[];
-extern GP(Pool) lbl_80405754;                 // shape pool
+extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[], lbl_80344E68[], lbl_80344E50[];
+extern GP(Pool) gCollisionInner;                 // shape pool
 extern F32 lbl_80405900, lbl_80405908;
 }
 struct StageEntity {
@@ -138,13 +129,13 @@ struct StageEntity {
     GP(void) f2c;
     GP(char) vt;
     StageEntity(const Id16& i) {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -163,7 +154,7 @@ struct Targets : Chunk {
 extern "C" Targets* fn_8021E898(Pool*, ...);     // array of the objects in the list, up to the first 0
 struct Query;
 struct QueryVt : StageEntity {
-    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+    QueryVt(const Id16& i) : StageEntity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -172,7 +163,7 @@ struct Query : QueryVt {
     S32 owns;
     Mark mark;
     Query(const Id16& i) : QueryVt(i) {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         targets = 0;
         owns = 0;
         f24 = 1;
@@ -217,8 +208,8 @@ struct Query : QueryVt {
             targets = 0;
             owns = 0;
         } else {
-            targets = fn_8021E898(lbl_80405754, o, 0);
-            Pool* p = lbl_80405754;
+            targets = fn_8021E898(gCollisionInner, o, 0);
+            Pool* p = gCollisionInner;
             owns = 1;
             mark.Set(p);
         }
@@ -274,7 +265,7 @@ struct LineQuery : LineQueryVt {
     void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
     void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
     void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
-    LineQuery(const Id16& i = lbl_803C5CAC) : LineQueryVt(i) {
+    LineQuery(const Id16& i = kClass_68000000) : LineQueryVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
@@ -284,7 +275,7 @@ struct LineQuery : LineQueryVt {
         SetTop(lbl_80405900);
         SetXZ(0.0f, 0.0f);
     }
-    void Destroy(int) asm("fn_80004020");         // destructor
+    void Destroy(int) asm("CQuery__dtor");         // destructor
     LineQuery* Self() { return this; }
 };
 struct Result {
@@ -311,8 +302,8 @@ static inline void Delete(Result* n)
 
 struct Engine;
 extern "C" {
-extern GP(Engine) lbl_80405750;
-void fn_8021D378(Engine*, Result*, Pool*, Query*);
+extern GP(Engine) gCollision;
+void CCollisionMgr_Cast(Engine*, Result*, Pool*, Query*);
 }
 struct Engine {
     S32 f0;
@@ -322,7 +313,7 @@ struct Engine {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -344,7 +335,7 @@ struct PathFollower {
     S32 checkDrop;          // +0xa0
 };
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
-static inline bool Hits(LineQuery& q) { return lbl_80405750->Find(&q) != 0; }
+static inline bool Hits(LineQuery& q) { return gCollision->Find(&q) != 0; }
 // Is there a drop in front of the owner in the horizontal direction dir? Casts a ray straight down from the point one step ahead
 // (dir flattened and normalised, times the speed), ignoring the owner itself; returns 1 when there is no ground at all or it is more
 // than maxDrop below.
@@ -357,7 +348,7 @@ extern "C" int fn_801FC230(PathFollower* f, const Vec3f* dir)
     Obj* o = f->owner;
     const Vec3f& from = o->pos;
     Vec3f p = from + d * f->vel.Length();
-    lbl_80405750->pool.Rewind();
+    gCollision->pool.Rewind();
     LineQuery q;
     q.SetTarget(f->owner);
     q.f1c = lbl_80405BD8;

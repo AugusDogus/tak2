@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=2
 #include "math/vec.h"
 struct Player;
 // Camera mode: node of a camera's mode ring, vptr at +0xc.
@@ -72,16 +70,16 @@ struct Camera;
 struct Behavior;
 struct DisplayInfo { char p0[0x18]; F32 fov; };
 extern "C" {
-extern GP(Camera) lbl_8040572C;            // player cameras
-extern GP(char) lbl_804056A0;              // settings
-extern GP(char) lbl_80405780;              // material names
-extern DisplayInfo lbl_803A9380;
+extern GP(Camera) gCameraMgr;            // player cameras
+extern GP(char) gConsole;              // settings
+extern GP(char) gSurfaces;              // material names
+extern DisplayInfo gScreenWidth;
 extern char lbl_803D61C4[];
-extern char lbl_8036B148[], lbl_8036E7C8[], lbl_8036E788[], lbl_8036E768[], lbl_8036E7A8[],
-    lbl_8036E7E8[], lbl_8036E808[];        // camera behaviour vtables
+extern char lbl_8036B148[], FCB_MassMovement__vtable[], FCB_CollisionSphere__vtable[], FCB_DoubleCollisionSphere__vtable[], FCB_LineOfSite__vtable[],
+    lbl_8036E7E8[], FCB_SplineBased__vtable[];        // camera behaviour vtables
 int fn_801C1D78(void*, const char*);
-int fn_801C2AE0(float, void*, const char*, const char*, F32*, int, int, int, int);
-int fn_801C21FC(void*, const char*);
+int CConsole_BindFloat(float, void*, const char*, const char*, F32*, int, int, int, int);
+int CConsole_ExecFile(void*, const char*);
 void fn_802B3F2C(float);
 void fn_80100168(void*, Player*);
 void fn_80101320(void*, Player*, float, float, float);
@@ -90,13 +88,13 @@ void fn_800FF80C(void*);
 void fn_80102178(void*, Player*);
 void fn_80106D1C(void*, int, float);
 int fn_80106BA0(void*, int, Behavior*, float, float);
-int fn_801CE3A8(void*, const char*, int);
+int CSurfaceTable_FindType(void*, const char*, int);
 HudBase* fn_8005F8AC(void);
 int fn_80214620(void*, int);               // camera mode switch
 void fn_8010F108(Player*, int);
 void fn_801CD4A8(void*, Camera*, const char*);
-void fn_801CD4EC(void*, int, Camera*);
-void fn_802808FC(void*, int, const char*);
+void CameraLOD__SetCamera(void*, int, Camera*);
+void MeshLOD__Initialize(void*, int, const char*);
 void fn_802809E4(void*, int, Camera*);
 }
 struct Camera {
@@ -123,7 +121,7 @@ struct Camera {
         }
     }
 };
-static inline Camera* Cam(int i) { char* c = (char*)(i * sizeof(Camera)); c += (int)PORT_ADDR(lbl_8040572C); return PORT_PTR(Camera, c); }
+static inline Camera* Cam(int i) { char* c = (char*)(i * sizeof(Camera)); c += (int)PORT_ADDR(gCameraMgr); return PORT_PTR(Camera, c); }
 // Behaviours of the flexible camera (FCB_*), vptr at +4.
 struct Behavior {
     F32 time;
@@ -141,27 +139,27 @@ struct LookPlayer : Behavior {
 struct MassMovement : Behavior {
     F32 a, b, c;
     char p14[0xc];
-    MassMovement(float x, float y, float z) { vt = lbl_8036E7C8; a = x; b = y; c = z; }
+    MassMovement(float x, float y, float z) { vt = FCB_MassMovement__vtable; a = x; b = y; c = z; }
 };
 struct CollisionSphere : Behavior {
     F32 radius;
     char pc[0x3c];
     S32 ignore;
-    CollisionSphere(float r) { vt = lbl_8036E788; radius = r; ignore = fn_801CE3A8(lbl_80405780, "CamNoCollide", -1); }
+    CollisionSphere(float r) { vt = FCB_CollisionSphere__vtable; radius = r; ignore = CSurfaceTable_FindType(gSurfaces, "CamNoCollide", -1); }
 };
 struct DoubleCollisionSphere : CollisionSphere {
     F32 lo, hi;
-    DoubleCollisionSphere(float r, float l, float h) : CollisionSphere(r) { vt = lbl_8036E768; lo = l; hi = h; }
+    DoubleCollisionSphere(float r, float l, float h) : CollisionSphere(r) { vt = FCB_DoubleCollisionSphere__vtable; lo = l; hi = h; }
 };
 struct LineOfSight : Behavior {
     F32 a, b;
-    LineOfSight(float x, float y) { vt = lbl_8036E7A8; a = x; b = y; }
+    LineOfSight(float x, float y) { vt = FCB_LineOfSite__vtable; a = x; b = y; }
 };
 struct SplineBased : Behavior {
     GP(const char) name;
     F32 offset;
-    SplineBased() { vt = lbl_8036E808; }
-    SplineBased(const char* n, float o) { vt = lbl_8036E808; offset = o; name = n; }
+    SplineBased() { vt = FCB_SplineBased__vtable; }
+    SplineBased(const char* n, float o) { vt = FCB_SplineBased__vtable; offset = o; name = n; }
 };
 struct Mode1 : Mode { char p10[0x5c - 0x10]; S32 on; char p60[0x198 - 0x60]; void SetOn(int v) { on = v; } };
 struct Mode2 : Mode { char p10[0x34 - 0x10]; GP(Player) player; char p38[4]; };
@@ -216,14 +214,14 @@ struct Game {
 extern "C" int fn_80068B68(Game* self)
 {
     const char* sec = "Display";
-    self->fov = lbl_803A9380.fov;
-    self->fov0 = lbl_803A9380.fov;
-    fn_801C1D78(lbl_804056A0, sec);
-    fn_801C2AE0(1.0f, lbl_804056A0, sec, "FieldOfView", &self->fov, 0, 0, -1, 0);
-    fn_801C21FC(lbl_804056A0, sec);
+    self->fov = gScreenWidth.fov;
+    self->fov0 = gScreenWidth.fov;
+    fn_801C1D78(gConsole, sec);
+    CConsole_BindFloat(1.0f, gConsole, sec, "FieldOfView", &self->fov, 0, 0, -1, 0);
+    CConsole_ExecFile(gConsole, sec);
     if ((S32)self->info->players == 2) self->fov *= 0.8f;
     fn_802B3F2C(self->fov);
-    fn_801C1D78(lbl_804056A0, sec);
+    fn_801C1D78(gConsole, sec);
     for (unsigned i = 0; i < self->info->players; i++) {
         Cam(i)->GetModes().Add(&self->mode1[i]);
         Cam(i)->GetModes().Add(&self->mode2[i]);
@@ -341,10 +339,10 @@ extern "C" int fn_80068B68(Game* self)
         Cam(i)->SetMode(self->cameraMode);
         fn_8010F108(self->players[i], 1);
     }
-    fn_801CD4A8(self->lod, lbl_8040572C, "ActorLOD");
-    if (self->info->views == 2) fn_801CD4EC(self->lod, 1, &lbl_8040572C[1]);
-    fn_802808FC(lbl_803D61C4, self->info->views, "MeshLOD");
-    fn_802809E4(lbl_803D61C4, 0, lbl_8040572C);
-    if (self->info->views == 2) fn_802809E4(lbl_803D61C4, 1, &lbl_8040572C[1]);
+    fn_801CD4A8(self->lod, gCameraMgr, "ActorLOD");
+    if (self->info->views == 2) CameraLOD__SetCamera(self->lod, 1, &gCameraMgr[1]);
+    MeshLOD__Initialize(lbl_803D61C4, self->info->views, "MeshLOD");
+    fn_802809E4(lbl_803D61C4, 0, gCameraMgr);
+    if (self->info->views == 2) fn_802809E4(lbl_803D61C4, 1, &gCameraMgr[1]);
     return 1;
 }

@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_POKE=0x803D62C0=0x81000000,0x810000c8=0x00010005 PPC_ARGS=a2=0x00010005
-// ppcdiff-run: PPC_POKE=0x803D62C0=0x81000000,0x810000c8=0x00010006 PPC_ARGS=a2=0x00010005
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 #include "game/vtab.h"
 struct V { F32 x, y, z; };

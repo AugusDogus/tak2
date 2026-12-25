@@ -128,19 +128,19 @@ struct Wd {
     virtual void Message(Pair*);   // vtable +0x3d0
 };
 extern "C" {
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(char) gGame;              // HUD
 extern Pair lbl_8034D30C[];             // message id
 extern const F32 lbl_8034D314[];
 char* fn_802CF198(void*);
 void fn_80181DE0(void*, char*, int);
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 }
 
 // Confirmed: store the entered name into the HUD panel, close the dialog, show the message.
 extern "C" void fn_80045214(Wd* w) {
-    char* panel = F(char*, lbl_80404EDC, 0x54a4);
+    char* panel = F(char*, gGame, 0x54a4);
     fn_80181DE0(panel, fn_802CF198((char*)w + 0x220f8) - 0x210, 1);
-    fn_802CDD90((char*)w + 0x3b7b0, lbl_8034D314[0], 0);
+    BaseMenu_Transition((char*)w + 0x3b7b0, lbl_8034D314[0], 0);
     Pair m = lbl_8034D30C[0];
     w->Message(&m);
 }

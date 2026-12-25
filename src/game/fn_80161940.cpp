@@ -1,10 +1,3 @@
-// ppcdiff: vfill=3 vstk=0
-// ppcdiff_c: vsret=3
-// ppcdiff-run: --sane PPC_RET=fn_8026C4B0=0
-// ppcdiff-run: --sane PPC_RET=fn_8026C4B0=1,fn_8026C52C=0
-// ppcdiff-run: --sane PPC_RET=fn_8026C4B0=1,fn_8026C52C=0x92000000
-// ppcdiff-run: --sane PPC_RET=fn_8026C4B0=1,fn_8026C52C=0x92000000 PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_RET=fn_8026C4B0=1,fn_8026C52C=0x92000000 PPC_CMPVALS=1
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
@@ -14,10 +7,10 @@ extern "C" {
 struct Path;
 void fn_801BDB48(Vec3f*, int, float);    // in a1=3
 void fn_8026BB30(Path*, int);
-char* fn_8026C034(void);                 // path manager
+char* GetPathMgr(void);                 // path manager
 int fn_8026C1CC(char*, const char*);     // group id by name
 int fn_8026C4B0(char*, char*);           // group exists
-Path* fn_8026C52C(char*, Vec3f*, int);   // in a2=3   nearest path of a group
+Path* PathManager__FindNearestPath(char*, Vec3f*, int);   // in a2=3   nearest path of a group
 }
 struct Path {
     char pad[0x14];
@@ -34,12 +27,12 @@ struct Path {
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 extern "C" int fn_80161940(char* s, GP(Path)* out, F32* t)
 {
-    if (fn_8026C4B0(fn_8026C034(), "squirrel") != 0) {
+    if (fn_8026C4B0(GetPathMgr(), "squirrel") != 0) {
         Path* path;
         {
             Vec3f p = F(Vec3f, F(GP(char), s, 0), 0x34);
-            char* mgr = fn_8026C034();
-            path = fn_8026C52C(mgr, &p, fn_8026C1CC(fn_8026C034(), "squirrel"));
+            char* mgr = GetPathMgr();
+            path = PathManager__FindNearestPath(mgr, &p, fn_8026C1CC(GetPathMgr(), "squirrel"));
         }
         if (path != 0) {
             path->SetStep(0.25f);

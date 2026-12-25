@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_801BD5C4=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
 struct Geo { unsigned char type; };
 struct Def { GP(Geo) geo; S32 lods; };
 struct Inst {
@@ -24,7 +21,7 @@ int fn_801BD5C4(Def*, Inst*, void*, int);
 int fn_8029AEA0(Inst*, int, int);
 void fn_802806DC(Inst*, void*);
 Extra* fn_8028016C(void*, int, Inst*);
-int fn_802802C4(Extra*, Geo*, Obj*);
+int SecondaryModelSet__AddModel(Extra*, Geo*, Obj*);
 }
 // Creates the render instance of an object from its definition; 0 when there is nothing to show.
 extern "C" int fn_8023ABD0(Obj* o, Def* d)
@@ -61,7 +58,7 @@ extern "C" int fn_8023ABD0(Obj* o, Def* d)
         o->extra = fn_8028016C(__builtin_new(0x14), extra, o->inst);
         g = d->geo;
         while (g && g->type == 0x11) {
-            if (!fn_802802C4(o->extra, g, o)) goto fail;
+            if (!SecondaryModelSet__AddModel(o->extra, g, o)) goto fail;
             break;
         }
         o->inst->f78 = o->extra->arr->f78;

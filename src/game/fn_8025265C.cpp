@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
@@ -11,9 +9,9 @@ typedef struct Node {
     char pad2[20];
     GP(Node) f44;
 } Node;
-extern GP(Node) lbl_80405778;
-int fn_8025265C(void *arg) {
-    Node *n = lbl_80405778;
+extern GP(Node) gActorMgr;
+int Cast__IsProtagonist(void *arg) {
+    Node *n = gActorMgr;
     Node *g = n;
     n = n->f44;
     while (n != ((void *)0)) {

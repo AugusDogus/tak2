@@ -4,17 +4,17 @@ struct Registry {
     int ReadByte(char*, const char*, void*, int, int, int, int, int) asm("fn_801C28EC");
     int ReadInt(char*, const char*, void*, int, int, int, int, int) asm("fn_801C2714");
     int ReadUInt(char*, const char*, void*, int, int, int, int, int) asm("fn_801C2800");
-    int ReadBool(char*, const char*, void*, int, int, int) asm("fn_801C2EC4");
-    int ReadFloat(char*, const char*, F32*, int, int, int, int, float) asm("fn_801C2AE0");
+    int ReadBool(char*, const char*, void*, int, int, int) asm("VarBool__Create");
+    int ReadFloat(char*, const char*, F32*, int, int, int, int, float) asm("CConsole_BindFloat");
     int ReadString(char*, const char*, void*, int, int, int, int) asm("fn_801C307C");
     int ReadVec(char*, const char*, Vec3f*, int, int, int, int) asm("fn_801C3164");
 };
 extern "C" {
-extern GP(Registry) lbl_804056A0;        // settings registry
+extern GP(Registry) gConsole;        // settings registry
 char* fn_802FEF50(const char*, int, int, const char*);   // "%s%d_%d%s"-style key into a static buffer
 char* fn_802FEF04(const char*, int, const char*);        // "%s%d%s"-style key
 }
-inline Registry* Settings() { return lbl_804056A0; }
+inline Registry* Settings() { return gConsole; }
 
 struct Layer {
     S32 textureIndex;

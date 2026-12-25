@@ -1,7 +1,7 @@
 #include "port/types.h"
-extern "C" GP(char) lbl_80404F64;
-extern "C" GP(char) lbl_80404EDC;
-extern "C" char* fn_802AB73C(char*, int, S32*);
+extern "C" GP(char) gWorld;
+extern "C" GP(char) gGame;
+extern "C" char* ts_PopString(char*, int, S32*);
 extern "C" int fn_80054E80(char*, char*, char*, int);
-extern "C" void fn_802AB564(char*, int, int);
-extern "C" void fn_80098D0C(char* p, int i) { S32 o1, o2; char* a = fn_802AB73C(p, i, &o1); char* b = fn_802AB73C(p, i, &o2); fn_802AB564(p, i, fn_80054E80(lbl_80404EDC + 0x15c, a, b, PORT_F(S32, PORT_F(GP(char), lbl_80404F64, 0x3a0), 4))); if (o1 && a) delete[] a; if (o2 && b) delete[] b; }
+extern "C" void ts_PushInt(char*, int, int);
+extern "C" void PersistentData__Get(char* p, int i) { S32 o1, o2; char* a = ts_PopString(p, i, &o1); char* b = ts_PopString(p, i, &o2); ts_PushInt(p, i, fn_80054E80(gGame + 0x15c, a, b, PORT_F(S32, PORT_F(GP(char), gWorld, 0x3a0), 4))); if (o1 && a) delete[] a; if (o2 && b) delete[] b; }

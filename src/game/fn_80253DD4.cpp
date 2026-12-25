@@ -5,7 +5,7 @@ void fn_80246A6C(void* o);
 void fn_8023E12C(void* p);
 }
 // Refreshes the members.
-extern "C" void fn_80253DD4(char* o)
+extern "C" void Cast__Clear(char* o)
 {
     fn_80246A6C(o + 0x80);
     fn_8023E12C(o + 0x5c);

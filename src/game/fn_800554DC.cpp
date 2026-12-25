@@ -3,7 +3,7 @@
 struct Slot { F32 t; S32 a, b; };
 struct Timers { S32 a, b; Slot s[0x43]; };
 extern "C" {
-void fn_8005559C(void*, int, float, int);
+void CGameMgr_ShowHint(void*, int, float, int);
 }
 
 // Count down the 67 slot timers and the main timer; when the main timer runs out, reset.
@@ -21,7 +21,7 @@ extern "C" void fn_800554DC(char* p, float dt) {
         if (!(F(float, p, 0x328) > 0.0f)) {
             F(int, p, 0x32c) = 0;
             F(float, p, 0x328) = 0.0f;
-            fn_8005559C(p, 0, 0.0f, 0);
+            CGameMgr_ShowHint(p, 0, 0.0f, 0);
         }
     }
 }

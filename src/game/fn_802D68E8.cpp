@@ -14,7 +14,7 @@ struct Text {
     virtual char* Str();   // +0x48
 };
 // Character i of the string, 0 when there is none.
-extern "C" int fn_802D68E8(Text* t, int i)
+extern "C" int EzString__GetChar(Text* t, int i)
 {
     char* s = t->Str();
     if (s) return s[i];

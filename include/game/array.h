@@ -1,6 +1,6 @@
 #ifndef GAME_ARRAY_H
 #define GAME_ARRAY_H
-// Growable array (reconstructed from inlined code in fn_8000568C, fn_80005BEC).
+// Growable array (reconstructed from inlined code in Level__EnvActorGoToSet, AnmlTmpl__CreateCollLayerList).
 // Layout: data, count, capacity, grow step, clear-on-free flag, +0x14 unknown.
 // Portable: elements that are pointers must be written GP(X) (Array<GP(char)>, not Array<char*>); in the host build allocation goes through the game's allocator.
 #include "game/alloc.h"

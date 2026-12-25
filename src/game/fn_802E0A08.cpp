@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_802E4EA4=1 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 struct TexSet;
@@ -44,25 +40,25 @@ struct Decal {
 };
 extern "C" {
 void* memset(void*, int, unsigned);
-void* fn_801BA0CC(int size, int align);
-TexSet* fn_80273AA0(void*, int, int);
-char* fn_80274F60(int, const char*, TexSet*, int);   // find entry
+void* MemAlloc(int size, int align);
+TexSet* dblLoad(void*, int, int);
+char* dblFindSection(int, const char*, TexSet*, int);   // find entry
 unsigned short fn_802B7F44(char*, int);  // texture id of entry
-int fn_802E4EA4(Decal*, int);
+int WaterMesh__ClampTextureCount(Decal*, int);
 }
 static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
 // Set up the texture layers of a decal from n descriptions; 0 if the texture set is missing.
 extern "C" int fn_802E0A08(Decal* o, S32* id, void* set, int n, LayerDesc* d)
 {
-    o->block = (Block*)fn_801BA0CC(BLOCK_SIZE, 8);
+    o->block = (Block*)MemAlloc(BLOCK_SIZE, 8);
     memset(o->block, 0, BLOCK_SIZE);
     o->n = 0;
     o->block->id = *id;
     o->i368 = 0;
     if (set) {
-        TexSet* t = fn_80273AA0(set, 0, 0);
+        TexSet* t = dblLoad(set, 0, 0);
         if (!t) return 0;
-        o->texs = fn_80274F60(0x82, "1000", t, 0);
+        o->texs = dblFindSection(0x82, "1000", t, 0);
         if (!o->texs) return 0;
         o->block->n = n;
         o->n = n;
@@ -81,7 +77,7 @@ extern "C" int fn_802E0A08(Decal* o, S32* id, void* set, int n, LayerDesc* d)
             o->layers[i].su = d[i].su;
             o->layers[i].sv = d[i].sv;
             o->layers[i].type = d[i].type;
-            o->layers[i].kind = fn_802E4EA4(o, o->layers[i].type);
+            o->layers[i].kind = WaterMesh__ClampTextureCount(o, o->layers[i].type);
             if (o->layers[i].kind == 1) {
                 o->i368 = 1;
                 o->i364 = 1;

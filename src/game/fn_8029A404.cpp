@@ -16,9 +16,9 @@ struct Mgr {
 };
 extern "C" {
 extern Mgr lbl_803D6A08;
-char* fn_801BA0CC(int, int);             // aligned heap allocation
+char* MemAlloc(int, int);             // aligned heap allocation
 void fn_801BBAB8(List*, int);            // list ctor
-void fn_801BBACC(List*, Node*, int, int);   // chain array elements into list
+void SList__LinkArray(List*, Node*, int, int);   // chain array elements into list
 void fn_80281F58(Item*);                 // item ctor
 }
 // Init the manager: n records (0x3a8 bytes) on its free list, m items (0x18 bytes) constructed.
@@ -26,14 +26,14 @@ extern "C" void fn_8029A404(int n, int m)
 {
     memset(&lbl_803D6A08, 0, 0xac);
     lbl_803D6A08.count = n;
-    lbl_803D6A08.records = (Node*)fn_801BA0CC(n * 0x3a8, 8);
+    lbl_803D6A08.records = (Node*)MemAlloc(n * 0x3a8, 8);
     fn_801BBAB8(&lbl_803D6A08.free, 0);
-    fn_801BBACC(&lbl_803D6A08.free, lbl_803D6A08.records, lbl_803D6A08.count, 0x3a8);
+    SList__LinkArray(&lbl_803D6A08.free, lbl_803D6A08.records, lbl_803D6A08.count, 0x3a8);
     fn_801BBAB8(&lbl_803D6A08.used, 0);
     for (Node* p = lbl_803D6A08.free.head; p; p = p->next) p->inUse = 0;
     Mgr* h = &lbl_803D6A08;
     h->nItems = m;
-    h->items = (Item*)fn_801BA0CC(m * 0x18, 8);
+    h->items = (Item*)MemAlloc(m * 0x18, 8);
     for (int i = 0; i < lbl_803D6A08.nItems; i++) fn_80281F58(&lbl_803D6A08.items[i]);
     lbl_803D6A08.ready2c = 1;
     lbl_803D6A08.ready30 = 1;

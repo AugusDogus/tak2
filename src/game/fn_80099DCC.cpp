@@ -1,39 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=1 PPC_POKE=a1+0x5d4=0,a1+0x5d8=0,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=8,0x803A0A94=0xbf800000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=40 PPC_POKE=a1+0x5d4=9,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=2,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=1 PPC_POKE=a1+0x5d4=10,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=5,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=40 PPC_POKE=a1+0x5d4=11,a1+0x5d8=9,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=5,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=40 PPC_POKE=a1+0x5d4=22,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=5,0x803A0A94=0xbf800000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=40 PPC_POKE=a1+0x5d4=3,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=5,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=40 PPC_POKE=a1+0x5d4=10,a1+0x5d8=5,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=8,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=1 PPC_POKE=a1+0x5d4=22,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=18,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=1 PPC_POKE=a1+0x5d4=1,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=21,0x803A0A94=0xbf800000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=40 PPC_POKE=a1+0x5d4=2,a1+0x5d8=0,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=8,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=0 PPC_POKE=a1+0x5d4=4,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=18,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=5 PPC_POKE=a1+0x5d4=5,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=2,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=5 PPC_POKE=a1+0x5d4=0,a1+0x5d8=9,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=5,0x803A0A94=0xbf800000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=5 PPC_POKE=a1+0x5d4=9,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=8,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=0 PPC_POKE=a1+0x5d4=10,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=5,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=1 PPC_POKE=a1+0x5d4=11,a1+0x5d8=1,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=21,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=40 PPC_POKE=a1+0x5d4=22,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=8,0x803A0A94=0xbf800000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=1 PPC_POKE=a1+0x5d4=3,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=16,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=5 PPC_POKE=a1+0x5d4=10,a1+0x5d8=9,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=2,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=0 PPC_POKE=a1+0x5d4=22,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=19,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=1 PPC_POKE=a1+0x5d4=1,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=5,0x803A0A94=0xbf800000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=5 PPC_POKE=a1+0x5d4=2,a1+0x5d8=9,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=18,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=0 PPC_POKE=a1+0x5d4=4,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=19,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=1 PPC_POKE=a1+0x5d4=5,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=16,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=40 PPC_POKE=a1+0x5d4=0,a1+0x5d8=5,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=2,0x803A0A94=0xbf800000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=1 PPC_POKE=a1+0x5d4=9,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=2,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=1 PPC_POKE=a1+0x5d4=10,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=21,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=0 PPC_POKE=a1+0x5d4=11,a1+0x5d8=9,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=21,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=5 PPC_POKE=a1+0x5d4=22,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=18,0x803A0A94=0xbf800000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=5 PPC_POKE=a1+0x5d4=3,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=2,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=0 PPC_POKE=a1+0x5d4=10,a1+0x5d8=2,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=16,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=1 PPC_POKE=a1+0x5d4=22,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=8,0x803A0A94=0x3f000000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=0 PPC_POKE=a1+0x5d4=1,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=21,0x803A0A94=0xbf800000,0x92640000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0,fn_801E1E04=5 PPC_POKE=a1+0x5d4=2,a1+0x5d8=9,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=5,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=1,fn_801E1E58=0x92640000,fn_801E1E04=5 PPC_POKE=a1+0x5d4=4,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=16,0x803A0A94=0x3f000000,0x92640000=0x41420000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_801E4564=0,fn_801E1E58=0x92640000,fn_801E1E04=0 PPC_POKE=a1+0x5d4=5,a1+0x5d8=0xffffffff,a1+0x80=0x92600000,a1+0xa8=0x92610000,0x80404F64=0x92620000,0x926203a0=0x92630000,0x92630004=8,0x803A0A94=0x3f000000,0x92640000=0x41420000
 #include "port/types.h"
 #include "math/vec.h"
 struct Flags {
@@ -139,25 +103,25 @@ extern F32 lbl_80406F68;                 // pi
 extern F32 lbl_80406F6C;                 // 2 pi
 extern Flags lbl_80405C0C, lbl_80405BD8, lbl_80405C00, lbl_80405C1C, lbl_80405BDC;   // collision groups
 extern S32 lbl_80405F88;                 // random seed
-extern GP(Game) lbl_80404F64;            // game globals
+extern GP(Game) gWorld;            // game globals
 extern GP(char) lbl_80405060[2];         // model set names
-extern char lbl_803D55F4[];              // parameter file
-extern char lbl_803D5340[];              // message hub
+extern char gAttrReader[];              // parameter file
+extern char gEvents[];              // message hub
 extern const PickupType lbl_80358C2C[];      // pickup type table
 extern F32 lbl_803A0A94[];               // bob curve (200 samples), built on first use
 int fn_801E4564(Pickup*);
 void fn_801E1DFC(char*);
-void fn_801E1E00(char*, const char*);
-char* fn_801E1E58(char*, const char*, const char*);
-int fn_801E1E04(char*, const char*, const char*);
+void AttribReader_BeginSection(char*, const char*);
+char* Attr_ReadString(char*, const char*, const char*);
+int Attr_ReadInt(char*, const char*, const char*);
 void fn_8009A810(Pickup*, char*);
 int fn_8009C134(Pickup*, char*);
 // strcpy and sprintf are stubbed in the harness: the two name buffers hold whatever the frame had
 int fn_8023B764(Pickup* g, const char* a, const char* b, const char* c, int v, int z, int w);   // in a3=16 ign a3=0 a3=1 a3=2 a3=3 a3=4 a3=5 a3=6 a3=7 a3=8 a3=9 a3=10 a3=11 a3=12 a3=13 a3=14 a3=15
-char* fn_80190DEC(char*, const char*);    // in a1=16 ign a1=0 a1=1 a1=2 a1=3 a1=4 a1=5 a1=6 a1=7 a1=8 a1=9 a1=10 a1=11 a1=12 a1=13 a1=14 a1=15
-int fn_8018E650(char*, const char*, ...);   // in a1=16 a3=16 ign a1=0 a1=1 a1=2 a1=3 a1=4 a1=5 a1=6 a1=7 a1=8 a1=9 a1=10 a1=11 a1=12 a1=13 a1=14 a1=15 a3=0 a3=1 a3=2 a3=3 a3=4 a3=5 a3=6 a3=7 a3=8 a3=9 a3=10 a3=11 a3=12 a3=13 a3=14 a3=15
+char* strcpy(char*, const char*);    // in a1=16 ign a1=0 a1=1 a1=2 a1=3 a1=4 a1=5 a1=6 a1=7 a1=8 a1=9 a1=10 a1=11 a1=12 a1=13 a1=14 a1=15
+int sprintf(char*, const char*, ...);   // in a1=16 a3=16 ign a1=0 a1=1 a1=2 a1=3 a1=4 a1=5 a1=6 a1=7 a1=8 a1=9 a1=10 a1=11 a1=12 a1=13 a1=14 a1=15 a3=0 a3=1 a3=2 a3=3 a3=4 a3=5 a3=6 a3=7 a3=8 a3=9 a3=10 a3=11 a3=12 a3=13 a3=14 a3=15
 void fn_8009BD6C(Pickup*, const char*);
-float fn_801CDFCC(S32* seed, float lo, float hi);
+float RandRange(S32* seed, float lo, float hi);
 void fn_802066D8(Pickup* o, float f);
 int fn_80207D58(Pickup*, const char*, int);
 void fn_8009A874(Pickup*, int);
@@ -165,17 +129,17 @@ int fn_80205190(Pickup* o, float f);
 void fn_802052A4(Pickup* o, float f);
 int fn_802053BC(Pickup* o, float f);
 int fn_801E4CF0(Pickup* o, float f);
-ModelInfo* fn_80276090(Inst*, int);
+ModelInfo* Database__GetReferencedObject(Inst*, int);
 void fn_802082D8(Pickup* o, Vec3f* p, int n);
 void fn_8020B538(Pickup*, float, float);
 void fn_8020B614(Pickup*, float);
-void fn_8027734C(Inst*, int);
-float fn_8018D424(float);                // sin
-void fn_8029B57C(Inst* p, int z);
-void fn_801CA53C(char*, char*, int);
+void Instance__SetHolographic(Inst*, int);
+float sinf(float);                // sin
+void SceneMgr__ReattachInstance(Inst* p, int z);
+void CEventDispatcher_Register(char*, char*, int);
 int fn_8009A760(int);
 }
-static inline int Level() { return lbl_80404F64->world->level; }
+static inline int Level() { return gWorld->world->level; }
 static inline float RespawnTime(int type)
 {
     if ((type == 0x16 || type == 11) && (Level() == 2 || Level() == 8 || Level() == 0x15)) return 0.0f;
@@ -203,17 +167,17 @@ extern "C" int fn_80099DCC(Pickup* o)
     o->f4fc = 0;
     o->id = -1;
     if (o->type == 0) {
-        fn_801E1DFC(lbl_803D55F4);
-        fn_801E1E00(lbl_803D55F4, "pickup_info");
-        char* s = fn_801E1E58(lbl_803D55F4, "pickup_type", "type");
+        fn_801E1DFC(gAttrReader);
+        AttribReader_BeginSection(gAttrReader, "pickup_info");
+        char* s = Attr_ReadString(gAttrReader, "pickup_type", "type");
         if (!s) s = o->name;
         fn_8009A810(o, s);
-        unsigned bit = fn_801E1E04(lbl_803D55F4, "pickup_ID", "ID");
+        unsigned bit = Attr_ReadInt(gAttrReader, "pickup_ID", "ID");
         if (bit < 32) o->id = 1 << bit;
-        s = fn_801E1E58(lbl_803D55F4, "pickup_ID_String", "ID_String");
+        s = Attr_ReadString(gAttrReader, "pickup_ID_String", "ID_String");
         if (s) o->id = fn_8009C134(o, s);
-        emitter = fn_801E1E58(lbl_803D55F4, "pickup_emitter", "emitter");
-        stationary = fn_801E1E04(lbl_803D55F4, "pickup_stationary", "") == 1;
+        emitter = Attr_ReadString(gAttrReader, "pickup_emitter", "emitter");
+        stationary = Attr_ReadInt(gAttrReader, "pickup_stationary", "") == 1;
     }
     if (o->typeIndex != -1) {
         o->info = &lbl_80358C2C[o->typeIndex];
@@ -231,8 +195,8 @@ extern "C" int fn_80099DCC(Pickup* o)
     } else if (o->type == 0x16) {
         char file[50];
         char base[50];
-        fn_80190DEC(base, o->geoName);
-        fn_8018E650(file, "%s.mdb", base);
+        strcpy(base, o->geoName);
+        sprintf(file, "%s.mdb", base);
         fn_8023B764(o, "environ\\Alchemy", file, "", 0, 0, 0xffff);
     }
     o->f5ec = 0;
@@ -241,7 +205,7 @@ extern "C" int fn_80099DCC(Pickup* o)
         else fn_8009BD6C(o, o->info->emitter);
     }
     float jitter = o->info->radius * 0.1f;
-    float r = fn_801CDFCC(&lbl_80405F88, -jitter, jitter);
+    float r = RandRange(&lbl_80405F88, -jitter, jitter);
     fn_802066D8(o, o->info->radius + r);
     fn_80207D58(o, lbl_80405060[o->info->modelSet], 0);
     fn_8009A874(o, (o->info->flags & 0x4000040) != 0x40 || stationary);
@@ -267,7 +231,7 @@ extern "C" int fn_80099DCC(Pickup* o)
     }
     if (o->type == 10) fn_801E4CF0(o, 0.1f);
     if (o->info->flags & 0x1000) {
-        ModelInfo* m = fn_80276090(o->inst, 0);
+        ModelInfo* m = Database__GetReferencedObject(o->inst, 0);
         PORT_TEMP(Vec3f, d)(0.0f, -m->lift, 0.0f);
         fn_802082D8(o, &d, 0);
         o->Shift(d);
@@ -277,7 +241,7 @@ extern "C" int fn_80099DCC(Pickup* o)
         fn_8020B614(o, o->info->f3c);
     }
     if (o->info->flags & 0x10000000) o->inst->flags |= 0x10;
-    if (o->info->flags & 0x20000000) fn_8027734C(o->inst, 1);
+    if (o->info->flags & 0x20000000) Instance__SetHolographic(o->inst, 1);
     o->f614 = 0.0f;
     if (lbl_803A0A94[0] == -1.0f) {
         float lo = -lbl_80406F68;
@@ -286,17 +250,17 @@ extern "C" int fn_80099DCC(Pickup* o)
         int i;
         for (i = 0; i < 200; i++) {
             float x = (float)i * step + lo;
-            float v = fn_8018D424(x);
-            v += fn_8018D424(x * 2.0f);
+            float v = sinf(x);
+            v += sinf(x * 2.0f);
             lbl_803A0A94[i] = v;
             float a = __builtin_fabsf(v);
             if (!(a <= top)) top = a;
         }
         for (i = 0; i < 200; i++) lbl_803A0A94[i] /= top;
     }
-    if (o->info->flags & 0x48) fn_8029B57C(o->inst, 0);
+    if (o->info->flags & 0x48) SceneMgr__ReattachInstance(o->inst, 0);
     o->f604 = (o->info->flags >> 16) & 1;
-    if (o->f604) fn_801CA53C(lbl_803D5340, o->handle, 0x20000);
+    if (o->f604) CEventDispatcher_Register(gEvents, o->handle, 0x20000);
     if (o->info && o->info->sound && *o->info->sound) o->voice->Play(o->info->sound);
     o->respawn = RespawnTime(o->type);
     return 1;

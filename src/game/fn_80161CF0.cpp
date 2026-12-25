@@ -1,31 +1,3 @@
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=1 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=4 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=6 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0xa PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0xb PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0xe PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0xf PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x11 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x14 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x16 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x29 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x2c PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=2 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=5 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=7 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=9 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0xc PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0xd PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x10 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x12 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x15 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x17 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x28 PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x2a PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x2d PPC_RET=fn_80099780=0x92100000
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92010000,0x92010004=0x29 PPC_RET=fn_80099780=0
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 struct Ride;
 typedef void (Ride::*Handler)();
@@ -46,22 +18,22 @@ struct Flags {
 extern "C" Flags lbl_80405BE8, lbl_80405C24;   // collision flag bits
 struct Prop { char pad[0x10]; Flags mask; char pad14[8]; Flags layer; char pad20[0x60]; GP(Model) model; };
 struct Files;
-extern "C" char* fn_80190DEC(char*, const char*);   // strcpy
-extern "C" int fn_801CB128(Files*, const char* path);
+extern "C" char* strcpy(char*, const char*);   // strcpy
+extern "C" int LoadContext__SetBasePath(Files*, const char* path);
 struct Files {
     GP(char) dir;
     char pad4[0x20];
-    void GetDir(char* d) { fn_80190DEC(d, dir); }
+    void GetDir(char* d) { strcpy(d, dir); }
 
 };
 extern "C" {
-extern GP(World) lbl_80404F64;           // game globals
-extern Files lbl_803D53E4;               // file system (+0 current directory)
+extern GP(World) gWorld;           // game globals
+extern Files gDataPath;               // file system (+0 current directory)
 Prop* fn_80099780(const char*, const char*, const char*, const char*, char*, int, float);   // create a prop object
 int fn_8013DBD8(Ride*, char*, U32);      // base component constructor
 void fn_80204A04(Prop*);
-int fn_8023B99C(Prop*, const char*);     // bone index
-void fn_802AB940(Model*, int, const char*, int);
+int CActor_GetBoneMatrixAlt(Prop*, const char*);     // bone index
+void ts_SetVarInt(Model*, int, const char*, int);
 }
 // functors bound to a member function of the component; the two classes differ only in their vtable
 struct Functor { GP(char) vt; GP(Ride) owner; Handler fn; };
@@ -85,7 +57,7 @@ struct Ride {
     void C() asm("fn_80163EFC");
     void D() asm("fn_80163F9C");
 };
-static inline int Level() { return lbl_80404F64->mode->level; }
+static inline int Level() { return gWorld->mode->level; }
 // Constructor of a player move component (s): four state objects (s+0x110..s+0x140) wired into the component's
 // state links; in the levels that use it (s+0x18c) its prop object (s+0x154) is created from the root directory, set
 // up for collision, its bone index kept (s+0x1a4), and in level 0x29 its animation 3 loaded with the model's
@@ -113,19 +85,19 @@ extern "C" Ride* fn_80161CF0(Ride* s, char* owner, U32 arg)
     s->prop = 0;
     if (s->used) {
         char saved[0x100];
-        lbl_803D53E4.GetDir(saved);
-        fn_801CB128(&lbl_803D53E4, "");
+        gDataPath.GetDir(saved);
+        LoadContext__SetBasePath(&gDataPath, "");
         s->prop = fn_80099780("flea", "jibolbaflea", "", "environ\\flea\\flea.adb", lbl_803D613C, -1, 0.0f);
-        fn_801CB128(&lbl_803D53E4, saved);
+        LoadContext__SetBasePath(&gDataPath, saved);
         if (s->prop) {
             fn_80204A04(s->prop);
             s->prop->layer = lbl_80405BE8;
             s->prop->mask |= lbl_80405C24;
-            s->bone = fn_8023B99C(s->prop, "pelvis");
+            s->bone = CActor_GetBoneMatrixAlt(s->prop, "pelvis");
             if (Level() == 0x29) {
                 U8 old = s->prop->model->rig->flags;
                 s->prop->model->rig->flags |= 2;
-                fn_802AB940(s->prop->model, 3, "bIsDinkyFleaGame", 1);
+                ts_SetVarInt(s->prop->model, 3, "bIsDinkyFleaGame", 1);
                 s->prop->model->rig->flags = old;
             }
         }

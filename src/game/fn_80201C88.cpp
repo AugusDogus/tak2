@@ -19,27 +19,27 @@ struct O {
     S32 f3f8, f3fc, f400, f404, f408;
 };
 extern "C" {
-extern char lbl_803C5D1C[];
+extern char kClass_Simple[];
 extern char lbl_80373600[];
 extern char lbl_8037E8D8[];
 extern char lbl_8037E8B8[];
-extern char lbl_8037E980[];
-extern Flag lbl_80405BF0;
+extern char CSimple__vtable[];
+extern Flag kLayer1FBFFFFF;
 extern const Flag lbl_80407070;
 int fn_802500A0(O*, char*);
-int fn_801CA3F4(char*);
+int EventListener__Construct(char*);
 }
 
 extern "C" char lbl_803A8040[];
-extern "C" O* fn_80201C88(O* o)
+extern "C" O* CSimple__ctor(O* o)
 {
-    fn_802500A0(o, lbl_803C5D1C);
+    fn_802500A0(o, kClass_Simple);
     void* sub = &o->v190;
     o->v190 = lbl_80373600;
-    fn_801CA3F4(o->s194);
+    EventListener__Construct(o->s194);
     o->v190 = lbl_8037E8D8;
     o->v1ac = lbl_8037E8B8;
-    o->v30 = lbl_8037E980;
+    o->v30 = CSimple__vtable;
     int z = 0;
     o->f37c = z;
     o->f264 = z;
@@ -48,7 +48,7 @@ extern "C" O* fn_80201C88(O* o)
     o->f1b8 = z;
     o->f1d8 = z;
     lbl_803A8040[0] = z;
-    o->f37c = lbl_80405BF0.bits;
+    o->f37c = kLayer1FBFFFFF.bits;
     o->f1f8 = -1;
     o->f204 = -1;
     o->f98 = sub;

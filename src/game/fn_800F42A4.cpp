@@ -1,5 +1,3 @@
-// ppcdiff: vfill=3 vstk=0
-// ppcdiff_c: vsret=3
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -30,7 +28,7 @@ struct Mat3 {
 };
 struct Up { char p0[0x14]; VS2(a) virtual Vec3f Normal(float t); };         // surface below the walker
 struct Path { char p0[0x14]; VS1(a) virtual Vec3f At(float s); };
-extern "C" float fn_8026BB1C(Path*);                                  // length of the path
+extern "C" float CPath_GetLength(Path*);                                  // length of the path
 struct Walker {
     char p0[0x34];
     Vec3f pos;
@@ -57,7 +55,7 @@ extern "C" void fn_800F42A4(Walker* p)
     Vec3f up = p->ground->Normal(t);
     Vec3f old;
     old = p->rot.Row(0);
-    Vec3f to = p->path->At(Clamp(p->start * p->speed, 0.0f, fn_8026BB1C(p->path)));
+    Vec3f to = p->path->At(Clamp(p->start * p->speed, 0.0f, CPath_GetLength(p->path)));
     Vec3f dir = to - p->pos;
     if (dir.y < 0.0f) return;
     Norm(dir);

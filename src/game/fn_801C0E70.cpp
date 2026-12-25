@@ -1,16 +1,16 @@
 #include "port/types.h"
 extern "C" {
-void* fn_801C0F24(void*);
-int fn_80264AB4(void*, GP(void)*);
-int fn_8026A5CC(void*, int);            // release
+void* Sound__GetHandleVoice(void*);
+int SfxPlayer__StopVoice(void*, GP(void)*);
+int VoiceHandle__Destroy(void*, int);            // release
 }
 // Release a parameter handle (through its program when it has one) and clear it.
-extern "C" void fn_801C0E70(GP(void)* ph)
+extern "C" void SfxLoop_Stop(GP(void)* ph)
 {
     if (*ph) {
-        void* p = fn_801C0F24(*ph);
-        if (p) fn_80264AB4(p, ph);
-        else if (*ph) fn_8026A5CC(*ph, 3);
+        void* p = Sound__GetHandleVoice(*ph);
+        if (p) SfxPlayer__StopVoice(p, ph);
+        else if (*ph) VoiceHandle__Destroy(*ph, 3);
         *ph = 0;
     }
 }

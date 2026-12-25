@@ -12,7 +12,7 @@ typedef struct {
     GP(Bone) bones;
 } Skeleton;
 
-Bone *fn_802AD9D8(Skeleton *skeleton, int id) {
+Bone *Skeleton__GetBoneById(Skeleton *skeleton, int id) {
     if (skeleton == 0)
         return 0;
     if ((unsigned int)id < skeleton->count)

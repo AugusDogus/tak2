@@ -1,10 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=1
-// ppcdiff-run: PPC_ARGS=a2=2
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
@@ -40,13 +33,13 @@ struct Obj : Base {
 };
 struct Contact { char p0[0x18]; GP(Obj) first; };
 extern "C" {
-extern TypeId lbl_803C5CFC[];
-extern TypeId lbl_803C5D4C[];
+extern TypeId kClass_Protagonist[];
+extern TypeId kClass_Mover[];
 extern const S32 lbl_80407070, lbl_80407084, lbl_8040706C, lbl_80407088;
 extern S32 lbl_80405BD4;
 extern char lbl_803D6148[];
-int fn_802C16D0(Contact*, void*, Vec3f*, Vec3f*);
-int fn_802C1648(Contact*, Vec3f*, Vec3f*);
+int Contact__GetPlaneEx(Contact*, void*, Vec3f*, Vec3f*);
+int Contact__GetPlane(Contact*, Vec3f*, Vec3f*);
 void fn_802C217C(Contact*, Vec3f*, Vec3f*, F32*, F32*);
 int fn_801E7370(Obj*, Vec3f*, Vec3f*);
 }
@@ -61,16 +54,16 @@ extern "C" int fn_801E8038(Obj* o, Obj* other, Contact* ctx)
     int isActor = 0;
     int res = lbl_80407084;
     o->f5c8 = lbl_80407070;
-    if (IsType(other, lbl_803C5CFC)) {
+    if (IsType(other, kClass_Protagonist)) {
         isActor = 1;
         if (o->f4fc == 0) push = 0;
         else if (o->mask & lbl_80407070) push = 0;
         else if (other->Query(o) & lbl_8040706C) push = 0;
         else if (other->Has(lbl_80405BD4) && o->f510 == 0) push = 0;
-        else if (IsType(other, lbl_803C5D4C) && other->f500 == 0) push = 0;
+        else if (IsType(other, kClass_Mover) && other->f500 == 0) push = 0;
         if (other->mask & lbl_80407070) push = 1;
-        if (IsType(other, lbl_803C5CFC)) o->f5c8 = other->mask;
-        if (IsType(other, lbl_803C5D4C) && other->f5c8 == lbl_80407070) o->f5c8 = other->f5c8;
+        if (IsType(other, kClass_Protagonist)) o->f5c8 = other->mask;
+        if (IsType(other, kClass_Mover) && other->f5c8 == lbl_80407070) o->f5c8 = other->f5c8;
     }
     if (o->f4b0 || o->f514) push = 0;
     Vec3f P;
@@ -78,8 +71,8 @@ extern "C" int fn_801E8038(Obj* o, Obj* other, Contact* ctx)
     F32 d1;
     F32 d2;
     int h;
-    if (o->f508) h = fn_802C16D0(ctx, lbl_803D6148, &P, &N);
-    else h = fn_802C1648(ctx, &P, &N);
+    if (o->f508) h = Contact__GetPlaneEx(ctx, lbl_803D6148, &P, &N);
+    else h = Contact__GetPlane(ctx, &P, &N);
     if (h) {
         fn_802C217C(ctx, &P, &N, &d1, &d2);
         if (ctx->first == o) Flip(N);

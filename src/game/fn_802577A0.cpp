@@ -4,7 +4,7 @@ extern "C" {
 extern char lbl_80381108[];
 }
 // Initialises the table object: -1 fill of 64 entries, capacity fields and flags.
-extern "C" void fn_802577A0(void *self) {
+extern "C" void SurfaceMap__Construct(void *self) {
     S32 *p;
     int i;
     PORT_F(GP(char), self, 0) = lbl_80381108;

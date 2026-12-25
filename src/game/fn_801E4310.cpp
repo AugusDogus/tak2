@@ -1,16 +1,16 @@
 #include "port/types.h"
 extern "C" {
-extern char lbl_8037E1A8[], lbl_8037E188[], lbl_8037E0B8[], lbl_8037E250[];
-extern char lbl_803C5D4C[];
+extern char lbl_8037E1A8[], lbl_8037E188[], lbl_8037E0B8[], CMover__vtable[];
+extern char kClass_Mover[];
 int fn_801E2090(void* o, void* t);
-void* fn_801BB95C(unsigned n);   // operator new[]
+void* Heap_NewArray(unsigned n);   // operator new[]
 }
 struct V3 { F32 x, y, z; };
 struct List {
     GP(void) data;
     S32 n, a, cap, b, c;
     void Init(int k) {
-        data = fn_801BB95C(k * 4);
+        data = Heap_NewArray(k * 4);
         n = 0;
         a = k;
         cap = k;
@@ -42,15 +42,15 @@ struct O {
     V3 v;
 };
 // Constructor: base init, tables, a growable 8-entry array at +0x5a4 and the cleared state fields.
-extern "C" char* fn_801E4310(O* o)
+extern "C" char* CMover__ctor(O* o)
 {
-    fn_801E2090(o, lbl_803C5D4C);
+    fn_801E2090(o, kClass_Mover);
     o->f538 = 0;
     o->v190 = lbl_8037E1A8;
     o->v1ac = lbl_8037E188;
     o->v4ac = lbl_8037E0B8;
     o->f4ec = -9.8f;
-    o->v30 = lbl_8037E250;
+    o->v30 = CMover__vtable;
     o->list.Init(8);
     o->f574 = 0;
     o->f578 = 0;

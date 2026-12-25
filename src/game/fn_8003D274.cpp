@@ -27,16 +27,16 @@ struct Pads {
     virtual Device* Get(int pad);               // vtable +0x60
 };
 extern "C" {
-extern GP(Pads) lbl_804055C4;
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(Pads) gInput;
+extern GP(char) gWorld;              // game globals
 int fn_8003CD38(int);                   // player active?
 }
 
 // 1 if the player's button +0x28 is down.
 extern "C" int fn_8003D274(int player) {
     if (fn_8003CD38(player)) {
-        char* s = lbl_804055C4->State(player);
-        if (lbl_80404F64 && F(int, s, 0x2c)) return 1;
+        char* s = gInput->State(player);
+        if (gWorld && F(int, s, 0x2c)) return 1;
     }
     return 0;
 }

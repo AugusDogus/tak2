@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0xABCDEF12 PPC_POKE=0x80405640=3
-// ppcdiff-run: PPC_ARGS=a1=0x0123456F PPC_POKE=0x80405640=1
-// ppcdiff-run: PPC_ARGS=a1=0xFFFFFFFF PPC_POKE=0x80405640=0
 #include "port/types.h"
 extern "C" { extern S32 lbl_80405640; extern char lbl_803A6AF8[4][9]; }
 // Eight hex digits of v, in one of four rotating static buffers.

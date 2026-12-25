@@ -4,9 +4,9 @@ struct N { GP(N) prev; GP(N) next; };
 struct L { GP(N) head; GP(N) tail; char a[4]; S32 cnt; GP(N) free; };
 extern "C" {
 extern GP(L) lbl_803D70A0[];
-void fn_802A179C(N* n, int a);
+void SwooshGenerator__Destroy(N* n, int a);
 }
-extern "C" void fn_802A1494(N* n)
+extern "C" void SwooshGenerator__Remove(N* n)
 {
     L* l = lbl_803D70A0[0];
     if (l->head == n) l->head = n->next;
@@ -17,7 +17,7 @@ extern "C" void fn_802A1494(N* n)
     n->next = 0;
     l->cnt = l->cnt - 1;
     if (n) {
-        fn_802A179C(n, 2);
+        SwooshGenerator__Destroy(n, 2);
         n->prev = l->free;
         l->free = n;
     }

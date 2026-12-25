@@ -32,4 +32,4 @@ struct S {
     virtual void Set_pad16();
     virtual void Set(int);
 };
-extern "C" void fn_802D6BD4(S* a, G* b) { a->Set(b->Get()); }
+extern "C" void EzString__CompareNoCaseEzString(S* a, G* b) { a->Set(b->Get()); }

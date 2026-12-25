@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/alloc.h"
 extern "C" {
-extern char lbl_80369E98[], lbl_80369E78[], lbl_80369DA8[], lbl_80369F40[];   // vtables
+extern char lbl_80369E98[], lbl_80369E78[], lbl_80369DA8[], CFighter__vtable[];   // vtables
 int fn_801E43F0(void*, char*);           // base constructor
 int fn_80086240(char*, int);             // inventory constructor
 }
@@ -45,7 +45,7 @@ extern "C" Actor* fn_80092B50(Actor* p, char* type)
     PORT_F(GP(char), p, 0x190) = lbl_80369E98;
     PORT_F(GP(char), p, 0x1ac) = lbl_80369E78;
     PORT_F(GP(char), p, 0x4ac) = lbl_80369DA8;
-    PORT_F(GP(char), p, 0x30) = lbl_80369F40;
+    PORT_F(GP(char), p, 0x30) = CFighter__vtable;
     fn_80086240(p->inv, 0);
     p->parts.Init(8);
     p->f7c0 = 3;

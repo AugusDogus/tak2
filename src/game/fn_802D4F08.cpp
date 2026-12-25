@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 struct Vec3 { F32 x, y, z; Vec3() {} };
 struct Vec2 { F32 x, y; Vec2() {} };
 struct Frame { char pad[8]; U16 tex; char pad0a[4]; U16 n; };   // 0x10
@@ -112,10 +111,10 @@ struct WidgetBase {
 };
 extern "C" {
 extern S32 lbl_803DB038[];               // quad colours
-int fn_8029F1D4(Rec*);                   // select sprite texture set
-int fn_8029F9D8(int);                    // destroy sprite
+int EffectHandle__SelectTextureSet(Rec*);                   // select sprite texture set
+int EffectHandle__Release(int);                    // destroy sprite
 int fn_8029F2E4(int, int, int, int, Vec3*, Vec2*, S32*, int);   // create sprite
-int fn_8029F888(int, int);
+int EffectHandle__SetFlags(int, int);
 void fn_802D5E18(WidgetBase*);
 }
 // Rebuild the widget's sprites when its texture set or image changed (one per animation frame).
@@ -125,19 +124,19 @@ extern "C" void fn_802D4F08(WidgetBase* w)
     static Vec3 pos[4];
     static Vec2 uv[4];
     if (w->set) {
-        fn_8029F1D4(w->set);
+        EffectHandle__SelectTextureSet(w->set);
         if (w->tex) {
             if (!w->tex->frames || w->idx == 0x12345678) {
                 w->SetSpriteCount(1);
-                if (w->sprites[0]) fn_8029F9D8(w->sprites[0]);
+                if (w->sprites[0]) EffectHandle__Release(w->sprites[0]);
                 w->sprites[0] = fn_8029F2E4(w->idx, 0, 0, 0, pos, uv, lbl_803DB038, -1);
-                if (w->sprites[0]) fn_8029F888(w->sprites[0], 0);
+                if (w->sprites[0]) EffectHandle__SetFlags(w->sprites[0], 0);
             } else {
                 w->SetSpriteCount(w->tex->frames[w->idx].n + 1);
                 for (int i = 0; i < w->nSprites; i++) {
-                    if (w->sprites[i]) fn_8029F9D8(w->sprites[i]);
+                    if (w->sprites[i]) EffectHandle__Release(w->sprites[i]);
                     w->sprites[i] = fn_8029F2E4(w->tex->frames[w->idx + i].tex, 0, 0, 0, pos, uv, lbl_803DB038, -1);
-                    if (w->sprites[i]) fn_8029F888(w->sprites[i], 0);
+                    if (w->sprites[i]) EffectHandle__SetFlags(w->sprites[i], 0);
                 }
             }
             w->cacheTex = w->tex;

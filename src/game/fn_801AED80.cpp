@@ -1,2 +1,2 @@
-extern "C" int fn_801AEDA8(void*, int);
-extern "C" int fn_801AED80(void* a, int b, int c) { return fn_801AEDA8(a, c) + 1; }
+extern "C" int MemoryCard__GetBlocksForPayload(void*, int);
+extern "C" int fn_801AED80(void* a, int b, int c) { return MemoryCard__GetBlocksForPayload(a, c) + 1; }

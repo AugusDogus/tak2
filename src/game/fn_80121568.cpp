@@ -1,24 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0xbf800000 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0xbf800000 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0x3f800000 PPC_RET=fn_8012A234=0,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0xbf800000 PPC_RET=fn_8012A234=0,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0 PPC_RET=fn_8012A234=0,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0x3f800000 PPC_RET=fn_8012A234=0,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0 PPC_RET=fn_8012A234=0,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0 PPC_RET=fn_8012A234=0,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0xbf800000 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0xbf800000 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0xbf800000 PPC_RET=fn_8012A234=1,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0 PPC_RET=fn_8012A234=0,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0xbf800000 PPC_RET=fn_8012A234=0,fn_8012A23C=0,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0xbf800000 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0x3f800000 PPC_RET=fn_8012A234=1,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92400000,a1+0xf0=0x92500000,0x92500538=0x92510000,0x8040572C=0x92000000,0x92405bc4=0x92410000,0x92100068=0 PPC_RET=fn_8012A234=0,fn_8012A23C=1,fn_8012A244=0x92100000,fn_8012A260=0x92200000 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff: vfill=3 vstk=0   (the shape virtual fills its six output records)
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -52,8 +31,8 @@ struct Ride {
     F32 cam0, cam1, cam2;
 };
 extern "C" {
-extern char lbl_803D5340[];              // message hub
-extern GP(CamMgr) lbl_8040572C;          // camera manager
+extern char gEvents[];              // message hub
+extern GP(CamMgr) gCameraMgr;          // camera manager
 extern Flags lbl_80405BFC;               // "being ridden" flag bit
 void fn_800E3D24(Carrier*, int);
 void fn_800FE714(char*, int, float, float);
@@ -64,11 +43,11 @@ void fn_80119770(Player* p, int b);
 int fn_8012A15C(Handle*, char*);        // attach to a mount (0 = none)
 int fn_8012A234(Handle*);                // riding a mount object
 int fn_8012A23C(Handle*);                // riding a carrier
-Mount* fn_8012A244(Handle*);             // the mount
+Mount* CAvatar_GetMount(Handle*);             // the mount
 Carrier* fn_8012A260(Handle* h);         // the carrier
 char* fn_8012A2F0(Handle*);
-void fn_801CA6EC(void*, int, void*, void*, void*);     // post a message
-char* fn_8021467C(char*, int);
+void CEventDispatcher_Send(void*, int, void*, void*, void*);     // post a message
+char* CameraList_Find(char*, int);
 int fn_80250BD4(Player*, int);
 }
 // Dismount of the player's ride component (s; *s = player, ride handle s+0xf0): message 0x20013; an upward velocity
@@ -77,14 +56,14 @@ int fn_80250BD4(Player*, int);
 // forgets its rider, the ridden object's flag bit lbl_80405BFC is cleared and the player is detached.
 extern "C" void fn_80121568(Ride* s)
 {
-    fn_801CA6EC(lbl_803D5340, 0x20013, 0, s, fn_8012A2F0(s->handle));
+    CEventDispatcher_Send(gEvents, 0x20013, 0, s, fn_8012A2F0(s->handle));
     Vec3f v;
     if (fn_8012A234(s->handle)) {
-        v = fn_8012A244(s->handle)->vel;
+        v = CAvatar_GetMount(s->handle)->vel;
         Vec3f& r = v;
         if (!(r.y <= 0.0f)) {
             r.y = 0.0f;
-            fn_8012A244(s->handle)->vel = v;
+            CAvatar_GetMount(s->handle)->vel = v;
         }
     } else if (fn_8012A23C(s->handle)) {
         fn_80119770(s->pl, 1);
@@ -99,18 +78,18 @@ extern "C" void fn_80121568(Ride* s)
             SetY(vel, 0.0f);
             fn_8012A260(s->handle)->Body()->Set(&vel, &spin);
         }
-        fn_8021467C(lbl_8040572C->list, 0xa);
-        lbl_8040572C[s->pl->slot].on = 1;
-        char* cam = fn_8021467C(s->pl->cams->list, 0xa);
+        CameraList_Find(gCameraMgr->list, 0xa);
+        gCameraMgr[s->pl->slot].on = 1;
+        char* cam = CameraList_Find(s->pl->cams->list, 0xa);
         fn_800FE714(cam, 0, s->cam0, 3.39e38f);
         fn_800FE834(cam, 0, s->cam1);
         fn_800FE91C(cam, 0, s->cam2);
     }
     Mount* mount = 0;
-    if (fn_8012A234(s->handle)) mount = fn_8012A244(s->handle);
+    if (fn_8012A234(s->handle)) mount = CAvatar_GetMount(s->handle);
     fn_8010F520(s->pl, mount);
     if (fn_8012A234(s->handle)) {
-        fn_8012A244(s->handle)->rider = 0;
+        CAvatar_GetMount(s->handle)->rider = 0;
     } else if (fn_8012A23C(s->handle)) {
         fn_8012A260(s->handle)->rider = 0;
         fn_800E3D24(fn_8012A260(s->handle), -1);

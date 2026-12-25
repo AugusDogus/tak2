@@ -2,12 +2,12 @@
 #include "game/vtab.h"
 extern "C" {
 void fn_80268844(void* p, int v);
-void fn_8026A9B0(void* o);
+void VoiceHandle__Free(void* o);
 }
 // Releases the owner (+0), and moves the object to the free list when bit 0 of the flags is set.
-extern "C" int fn_8026A5CC(char* o, int flags)
+extern "C" int VoiceHandle__Destroy(char* o, int flags)
 {
     char* p = PORT_F(char*, o, 0);
     if (p) fn_80268844(p, 0);
-    if (flags & 1) fn_8026A9B0(o);
+    if (flags & 1) VoiceHandle__Free(o);
 }

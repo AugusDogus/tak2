@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a3=1 PPC_POKE=a1+0x1b0=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a3=1 PPC_POKE=0x920001b0=2,0x920001a4=0x92100000,0x921001a0=2
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a3=1 PPC_POKE=0x920001b0=2,0x920001a4=0x92100000,0x921001a0=0
-// ppcdiff-run: PPC_ARGS=a3=0
 #include "port/types.h"
 struct Slot { S32 amount, flags, max; };
 struct Rec { U32 flags; char pad4[0xcc]; };

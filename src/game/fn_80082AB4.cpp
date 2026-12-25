@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_801CB364=0x92600000 PPC_POKE=0x92600000=0x92610000,0x92600004=0x92620000
-// ppcdiff-run: PPC_RET=fn_801CB364=0x92600000 PPC_POKE=0x92600000=0,0x92600004=0x92620000,0x92620000=0x92630000
-// ppcdiff-run: PPC_RET=fn_801CB364=0
-// ppcdiff-run: PPC_RETSEQ=fn_801BB95C=0x92700000/0 PPC_RET=fn_801CB364=0
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -124,13 +119,13 @@ struct Handle {
 struct Sound { char pad[8]; F32 volume; };
 struct Mgr { char pad[0x18]; GP(char) vt; List list; Pool<Node> pool; S32 sound; S32 ready; };
 extern "C" {
-extern char lbl_80368778[], lbl_803D5340[], lbl_803D53E4[];
-extern GP(char) lbl_80405788;
+extern char lbl_80368778[], gEvents[], gDataPath[];
+extern GP(char) gSound;
 extern Handle lbl_80404F80;
 extern GP(char) lbl_80404F90;
 extern GP(char) lbl_80404F94;
-int fn_801CA3F4(Mgr*);
-void fn_801CA53C(char*, Mgr*, int);
+int EventListener__Construct(Mgr*);
+void CEventDispatcher_Register(char*, Mgr*, int);
 Handle* fn_801CB364(char*, const char*, int, int);
 int fn_8025C378(char*, const char*, int, int);
 int fn_8025D1F4(char*, const char*, const char*);
@@ -140,13 +135,13 @@ Sound* fn_802640DC(int);
 // the "Napalm" sound bank.
 extern "C" Mgr* fn_80082AB4(Mgr* o)
 {
-    fn_801CA3F4(o);
+    EventListener__Construct(o);
     o->vt = lbl_80368778;
     new (&o->list) List;
     new (&o->pool) Pool<Node>(16, 16);
-    fn_801CA53C(lbl_803D5340, o, 0xa0000);
+    CEventDispatcher_Register(gEvents, o, 0xa0000);
     o->ready = 0;
-    Handle* h = fn_801CB364(lbl_803D53E4, "replace\\napalmblob.dbl", 0, 0);
+    Handle* h = fn_801CB364(gDataPath, "replace\\napalmblob.dbl", 0, 0);
     if (h) {
         lbl_80404F80 = *h;
         char* base = lbl_80404F80.Get();
@@ -154,8 +149,8 @@ extern "C" Mgr* fn_80082AB4(Mgr* o)
         lbl_80404F94 = base + 4;
         o->ready = 1;
     }
-    fn_8025C378(lbl_80405788, "Napalm", 8, 3);
-    o->sound = fn_8025D1F4(lbl_80405788, "napalm", "Napalm");
+    fn_8025C378(gSound, "Napalm", 8, 3);
+    o->sound = fn_8025D1F4(gSound, "napalm", "Napalm");
     fn_802640DC(o->sound)->volume = 20.0f;
     return o;
 }

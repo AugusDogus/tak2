@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { int fn_802DCB94(int g, char* src, int a, int b, int c); extern S32 lbl_80405948; extern const F32 lbl_8038A870[]; extern const F32 lbl_8038A874[]; }
+extern "C" { int fn_802DCB94(int g, char* src, int a, int b, int c); extern S32 gWater; extern const F32 lbl_8038A870[]; extern const F32 lbl_8038A874[]; }
 struct V3 { S32 x, y, z; };
 struct S { char pad0[4]; F32 w, h; char pad1[0x404]; V3 v; F32 f; };
 struct O { char pad[0x14c]; F32 k1, k2; char pad2[8]; F32 w, h, iw, ih; V3 v; F32 f; };
@@ -16,6 +16,6 @@ extern "C" int fn_802FD2C8(O* o, int unused, S* s, int a, int b, int c) {
     o->k1 = t2b; float t2c = lbl_8038A874[0]; o->k2 = t2c; 
     
     o->f = s->f;
-    fn_802DCB94(lbl_80405948, (char*)s, a, b, c);
+    fn_802DCB94(gWater, (char*)s, a, b, c);
     return 1;
 }

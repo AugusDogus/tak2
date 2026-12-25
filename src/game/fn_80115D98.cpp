@@ -1,9 +1,9 @@
 #include "port/types.h"
 extern "C" F32 lbl_8035FAF4[];
-extern "C" char* fn_802AB73C(char*, int, S32*);
-extern "C" float fn_802AB6B8(char*, int);
-extern "C" int fn_802AB650(char*, int);
-extern "C" void fn_801C0E70(char*);
-extern "C" int fn_801C0BD0(char*, char*, float, float, char*);
-extern "C" int fn_8026A5CC(char*, int);
-extern "C" void fn_80115D98(char* p, int i) { S32 own = 1; char* h = fn_802AB73C(PORT_F(GP(char), p, 0x80), i, &own); float t = fn_802AB6B8(PORT_F(GP(char), p, 0x80), i); int k = fn_802AB650(PORT_F(GP(char), p, 0x80), i); fn_801C0E70(p + 0x6368); if (fn_801C0BD0(h, p, t, lbl_8035FAF4[0], p + 0x6368) && !k) { if (PORT_F(GP(char), p, 0x6368)) fn_8026A5CC(PORT_F(GP(char), p, 0x6368), 3); PORT_F(S32, p, 0x6368) = k; } own = 0; }
+extern "C" char* ts_PopString(char*, int, S32*);
+extern "C" float ts_PopFloat(char*, int);
+extern "C" int ts_PopInt(char*, int);
+extern "C" void SfxLoop_Stop(char*);
+extern "C" int Sfx_Play3D(char*, char*, float, float, char*);
+extern "C" int VoiceHandle__Destroy(char*, int);
+extern "C" void TempAvatarPlaySfx(char* p, int i) { S32 own = 1; char* h = ts_PopString(PORT_F(GP(char), p, 0x80), i, &own); float t = ts_PopFloat(PORT_F(GP(char), p, 0x80), i); int k = ts_PopInt(PORT_F(GP(char), p, 0x80), i); SfxLoop_Stop(p + 0x6368); if (Sfx_Play3D(h, p, t, lbl_8035FAF4[0], p + 0x6368) && !k) { if (PORT_F(GP(char), p, 0x6368)) VoiceHandle__Destroy(PORT_F(GP(char), p, 0x6368), 3); PORT_F(S32, p, 0x6368) = k; } own = 0; }

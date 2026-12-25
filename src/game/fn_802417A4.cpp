@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" float fn_8018CF54(float x);   // sqrtf
+extern "C" float sqrtf(float x);   // sqrtf
 // True if f is zero/denormal, or negligible relative to ref (compares float exponents).
 static inline bool IsZero(float f, float ref) {
     unsigned e = (*(unsigned*)&f >> 23) & 0xff;
@@ -25,7 +25,7 @@ struct Vec3f {
     Vec3f operator+=(const Vec3f& o) { Vec3f t = *this + o; *this = t; return t; }
     float Sum() const { return x + y + z; }
     const Vec3f& Ref() const { return *this; }
-    float Length() const { return fn_8018CF54((*this * *this).Ref().Sum()); }
+    float Length() const { return sqrtf((*this * *this).Ref().Sum()); }
 };
 struct M33 : Mtx33 {
     M33() {}
@@ -62,7 +62,7 @@ struct M33 : Mtx33 {
     }
 };
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -131,7 +131,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     M4 operator*(const M4& b) const
     {

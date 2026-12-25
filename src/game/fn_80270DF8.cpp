@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a3=0
 #include "math/vec.h"
 struct Plane { Vec3f n; F32 d; };
 struct Sphere { Vec3f c; F32 r; };

@@ -1,6 +1,6 @@
 #include "port/types.h"
 // Sets +0x180 on every node under the root.
-extern "C" void fn_80239DD0(char* o, float f)
+extern "C" void BoneChainSet__SetTimeScale(char* o, float f)
 {
     char* n = PORT_F(char*, o, 0);
     if (n) do {

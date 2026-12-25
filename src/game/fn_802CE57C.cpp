@@ -171,7 +171,7 @@ extern float lbl_80385230[];
 extern float lbl_80385234[];
 extern float lbl_80385238[];
 void fn_802CD75C(void*);
-void fn_802D32EC(void*, float, float, float, float);
+void CMenuItem_SetColor(void*, float, float, float, float);
 }
 struct O { float* sub; };
 extern "C" void fn_802CE57C(W* w)
@@ -184,7 +184,7 @@ extern "C" void fn_802CE57C(W* w)
     if (!x) w->C(0.5f, 0.5f);
     else w->B(x[0x2c / 4] * 0.5f, x[0x30 / 4] * 0.5f);
     w->E(0.0f, 0.0f, 0.7f, 0.4f);
-    fn_802D32EC((char*)w + 0x2f10, 1.0f, 1.0f, 0.6f, 1.0f);
+    CMenuItem_SetColor((char*)w + 0x2f10, 1.0f, 1.0f, 0.6f, 1.0f);
     w->F(1.0f, 1.0f, 0.6f, 1.0f);
     w->G(75.0f, 0.0f, 0.5f);
     w->H(1, 0xff, 2, 2);

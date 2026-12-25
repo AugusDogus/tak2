@@ -3,8 +3,8 @@
 #define GET_SIZE(s, b) s = (b)->hdr & 0x7ffffff; if ((b)->hdr & 0x4000000) s |= 0xf8000000
 struct Block { U32 hdr; };
 extern "C" {
-extern char lbl_803D49A0[];
-void fn_8019DD60(void*); void fn_8019DE3C(void*);
+extern char gHeapMutex[];
+void OSLockMutex(void*); void OSUnlockMutex(void*);
 char* fn_801BA7E4(Block*, int); char* fn_801BA9B0(char*, int, unsigned);
 }
 // Resize the allocation p to `want` bytes, keeping its alignment: shrink in place or let
@@ -13,7 +13,7 @@ char* fn_801BA7E4(Block*, int); char* fn_801BA9B0(char*, int, unsigned);
 extern "C" char* fn_801BA914(char* p, int want) {
     int size;
     int cut;
-    fn_8019DD60(lbl_803D49A0);
+    OSLockMutex(gHeapMutex);
     Block* b = (Block*)(p - 4);
     while (b->hdr == 0xffffffff) b = (Block*)((char*)b - 4);   // skip the alignment filler
     GET_SIZE(size, b);
@@ -28,6 +28,6 @@ extern "C" char* fn_801BA914(char* p, int want) {
             p = q;
         }
     } while (0);
-    fn_8019DE3C(lbl_803D49A0);
+    OSUnlockMutex(gHeapMutex);
     return p;
 }

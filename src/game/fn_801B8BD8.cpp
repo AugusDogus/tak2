@@ -1,4 +1,4 @@
 extern "C" {
-extern int lbl_80405628;
+extern int gUseGcnDataDir;
 }
-extern "C" void fn_801B8BD8(int v) { lbl_80405628 = v; }
+extern "C" void fn_801B8BD8(int v) { gUseGcnDataDir = v; }

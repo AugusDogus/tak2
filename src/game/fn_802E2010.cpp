@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "math/vec.h"
 struct Bounds {
     Vec3f mn, mx;
@@ -21,9 +20,9 @@ struct M4 {
 };
 struct D { char pad[0x60]; Bounds b; };
 struct OO { char pad[0x4c]; M4 mt; GP(D) d; char pad2[0x374 - 0x90]; S32 i374; };
-extern "C" void fn_80308400(OO*, const Vec3f&, float);
+extern "C" void WaterMesh__AddImpulseBilinear(OO*, const Vec3f&, float);
 extern "C" void fn_802E2010(OO* o, Vec3f* p, float pf1) {
     if (o->d && o->i374) {
-        if (o->d->b.Contains(*p)) fn_80308400(o, o->mt.Transform(*p), pf1);
+        if (o->d->b.Contains(*p)) WaterMesh__AddImpulseBilinear(o, o->mt.Transform(*p), pf1);
     }
 }

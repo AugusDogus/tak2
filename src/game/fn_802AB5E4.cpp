@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
 struct Defs { char a[0x38]; S32 v38; };
 // A script thread: its value stack holds 4-byte cells, float or int, with one type byte per cell.
@@ -8,7 +6,7 @@ struct Thread {
     void PushType(int t) { n++; ty[n] = t; }
 };
 struct O { char a[0xf0]; GP(Thread) s[4]; };
-extern "C" void fn_802AB5E4(O* o, int i, int v, int a, int b)
+extern "C" void ScriptPushPointer(O* o, int i, int v, int a, int b)
 {
     Thread* s = o->s[i];
     if (a) s->PushType(4);

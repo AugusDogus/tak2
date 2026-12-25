@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" float fn_8018CF54(float);
+extern "C" float sqrtf(float);
 struct FollowCam {
     char p0[0xf8];
     F32 fF8, dist, f100, height, savedHeight;
@@ -22,7 +22,7 @@ extern "C" void fn_800FE714(FollowCam* p, int mode, float d, float time) {
         if (p->distLock) {
             p->distSaved = 1;
             p->savedDist = d;
-            p->len = fn_8018CF54(d * d + p->height * p->height);
+            p->len = sqrtf(d * d + p->height * p->height);
             if (!(p->len >= 3.5f)) p->len = 3.5f;
             return;
         }
@@ -44,6 +44,6 @@ extern "C" void fn_800FE714(FollowCam* p, int mode, float d, float time) {
     p->fF8 = d + 0.7f;
     p->dist = d;
     p->f100 = d + -0.3f;
-    p->len = fn_8018CF54(d * d + p->height * p->height);
+    p->len = sqrtf(d * d + p->height * p->height);
     if (!(p->len >= 3.5f)) p->len = 3.5f;
 }

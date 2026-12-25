@@ -6,11 +6,11 @@ extern char lbl_8034D098[];             // format confirmation text
 extern char lbl_8034D10C[];             // "Attention"
 extern char lbl_8034D118[];             // "Yes"
 extern char lbl_8034D11C[];             // "No"
-void* fn_80273AA0(const char*, int, int);   // find resource
+void* dblLoad(const char*, int, int);   // find resource
 void fn_802D24E4(void*, void*, int, int, int, int);
 void fn_802D31A8(void*, float, float);
-void fn_802CED68(void*, const char*);   // dialog text
-float fn_802D2388(void);                // screen width
+void BaseMenu_SetMessage(void*, const char*);   // dialog text
+float GetScreenWidthF(void);                // screen width
 void fn_802D8B10(void*, float);
 void fn_802CEDB0(void*, float, float, float);
 void fn_802CEE10(void*, int, int, int, int);
@@ -21,8 +21,8 @@ void fn_802CE024(void*, float, float, float, float);
 void fn_802CE048(void*, float, float, float);
 void fn_802CE0A8(void*, int, int, int, int);
 void fn_802CED3C(void*, float, float, float);
-void fn_802D32EC(void*, float, float, float, float);   // colour
-void fn_802CE8B8(void*, const char*, int);   // add button
+void CMenuItem_SetColor(void*, float, float, float, float);   // colour
+void BaseMenu_AddItem(void*, const char*, int);   // add button
 void fn_802CF0E8(void*, int);
 void fn_802CDA1C(void*, float, int);
 void fn_802CD864(void*, int);
@@ -37,12 +37,12 @@ void fn_802C8BDC(void*, float, float, float);
 
 // Build the "format the memory card" confirmation dialog (+0x3b7b0) and its button hints.
 extern "C" void fn_80044090(char* p) {
-    void* res = fn_80273AA0(lbl_8034CC00, 0, 0);
+    void* res = dblLoad(lbl_8034CC00, 0, 0);
     char* dlg = p + 0x3b7b0;
     fn_802D24E4(dlg, res, 9, 0, 1, 1);
     fn_802D31A8(dlg, 80.0f, 48.0f);
-    fn_802CED68(dlg, lbl_8034D098);
-    fn_802D8B10(p + 0x41430, fn_802D2388() * 0.6f);
+    BaseMenu_SetMessage(dlg, lbl_8034D098);
+    fn_802D8B10(p + 0x41430, GetScreenWidthF() * 0.6f);
     fn_802CEDB0(dlg, 32.0f, -4.0f, 0.5f);
     fn_802CEE10(dlg, 1, 0xff, 2, 2);
     fn_802CF558(dlg, 1);
@@ -52,9 +52,9 @@ extern "C" void fn_80044090(char* p) {
     fn_802CE048(dlg, 48.0f, -4.0f, 0.5f);
     fn_802CE0A8(dlg, 1, 0xff, 2, 2);
     fn_802CED3C(dlg, 42.0f, -4.0f, 0.0f);
-    fn_802D32EC(dlg, 0.0f, 0.0f, 0.0f, 0.0f);
-    fn_802CE8B8(dlg, lbl_8034D118, 0x203);
-    fn_802CE8B8(dlg, lbl_8034D11C, 0x204);
+    CMenuItem_SetColor(dlg, 0.0f, 0.0f, 0.0f, 0.0f);
+    BaseMenu_AddItem(dlg, lbl_8034D118, 0x203);
+    BaseMenu_AddItem(dlg, lbl_8034D11C, 0x204);
     fn_802CF0E8(dlg, 0x204);
     fn_802CDA1C(dlg, 0.75f, 0);
     fn_802CD864(dlg, 1);

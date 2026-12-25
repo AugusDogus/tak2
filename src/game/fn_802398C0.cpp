@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
@@ -8,19 +7,19 @@ struct BoneTable { U16 count; char pad[2]; GP(Bone) bones; };
 struct Skeleton { char pad[0xc]; GP(BoneTable) table; };
 struct BoneChain { GP(BoneChain) child; char pad[0x34 - 4]; GP(ChainVt) vt; char pad2[0x17c - 0x38]; GP(BoneChain) next; char pad3[0xc]; };
 struct BoneChainSet { GP(BoneChain) first; char pad[8]; };
-char* fn_80191044(char*, const char*, unsigned int);
-void* fn_801BB8D8(unsigned int);
+char* strncpy(char*, const char*, unsigned int);
+void* Heap_New(unsigned int);
 BoneChain* fn_8023A170(void*);
 int fn_8023A238(BoneChain*, Skeleton*, char*);
-void fn_80239838(BoneChainSet*, int);
-int fn_80249E30(BoneChain*, BoneChain*);
+void BoneChainSet__Destroy(BoneChainSet*, int);
+int DynamicBoneChain__LinkIfSameRoot(BoneChain*, BoneChain*);
 BoneChainSet* fn_80239820(void*);
 unsigned char fn_8023A764(BoneChain*);
-void fn_80239BA8(BoneChainSet*, Skeleton*, int);
+void BoneChainSet__RegisterSkeletonCallback(BoneChainSet*, Skeleton*, int);
 }
 static inline int Has(BoneChain* c, char* name) { return c->vt->has((char*)c + c->vt->hasAdj, name); }
 static inline void Delete(BoneChain* c) { if (c) c->vt->del((char*)c + c->vt->delAdj, 3); }
-static inline void Delete(BoneChainSet* s) { if (s) fn_80239838(s, 3); }
+static inline void Delete(BoneChainSet* s) { if (s) BoneChainSet__Destroy(s, 3); }
 static inline void SetNext(BoneChain* c, BoneChain* next) { c->next = next; }
 static inline void Insert(BoneChainSet* s, BoneChain* c)
 {
@@ -37,7 +36,7 @@ static inline void Insert(BoneChainSet* s, BoneChain* c)
         p->next = c;
     }
 }
-extern "C" BoneChainSet* fn_802398C0(Skeleton* skel)
+extern "C" BoneChainSet* BoneChainSet__CreateFromModel(Skeleton* skel)
 {
     char name[16];
     BoneChainSet* set = 0;
@@ -48,10 +47,10 @@ extern "C" BoneChainSet* fn_802398C0(Skeleton* skel)
     for (int i = 0; i < table->count; i++, bone++) {
         for (int j = 0; j < 16; j++) {
             if ((unsigned char)bone->name[j] == '!') {
-                fn_80191044(name, bone->name, j);
+                strncpy(name, bone->name, j);
                 name[j] = 0;
                 if (set == 0 || !Has(set->first, name)) {
-                    BoneChain* c = fn_8023A170(fn_801BB8D8(sizeof(BoneChain)));
+                    BoneChain* c = fn_8023A170(Heap_New(sizeof(BoneChain)));
                     if (c == 0 || !fn_8023A238(c, skel, name)) {
                         Delete(c);
                         Delete(set);
@@ -61,13 +60,13 @@ extern "C" BoneChainSet* fn_802398C0(Skeleton* skel)
                     if (set != 0) {
                         same = set->first;
                         while (same != 0) {
-                            if (fn_80249E30(same, c)) break;
+                            if (DynamicBoneChain__LinkIfSameRoot(same, c)) break;
                             same = same->next;
                         }
                     }
                     if (same == 0) {
                         if (set == 0) {
-                            set = fn_80239820(fn_801BB8D8(sizeof(BoneChainSet)));
+                            set = fn_80239820(Heap_New(sizeof(BoneChainSet)));
                             if (set == 0) {
                                 Delete(c);
                                 return 0;
@@ -90,7 +89,7 @@ extern "C" BoneChainSet* fn_802398C0(Skeleton* skel)
                 k->next = c->next;
             mask |= 1 << fn_8023A764(c);
         }
-        fn_80239BA8(set, skel, mask);
+        BoneChainSet__RegisterSkeletonCallback(set, skel, mask);
     }
     return set;
 }

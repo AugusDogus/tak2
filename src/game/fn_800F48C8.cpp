@@ -35,7 +35,7 @@ struct Shape {
 };
 struct Crumb { S32 used; Vec3f pos; S32 serial; };
 extern "C" {
-extern char lbl_8036E940[];              // vtable
+extern char FollowCamera__vtable[];              // vtable
 extern Crumb lbl_803C60B0[40];           // breadcrumbs
 int fn_8022944C(Shape*, Mtx33*, Vec3f*, int);
 void* memset(void*, int, unsigned long);
@@ -84,12 +84,12 @@ struct FollowCamera {
 };
 // Constructor: zeroed state, default tuning (distance -3.25, limits 16 and 20), a box of half size 0.5 with its
 // radius, and the reach (distance and height together, at least 3.5).
-extern "C" FollowCamera* fn_800F48C8(FollowCamera* o)
+extern "C" FollowCamera* FollowCamera__ctor(FollowCamera* o)
 {
     o->f0 = 0;
     o->f4 = 0;
     o->f8 = 0;
-    o->vt = lbl_8036E940;
+    o->vt = FollowCamera__vtable;
     fn_8022944C(&o->shape, &o->rot, &o->centre, 0);
     Bounds* b = &o->bounds;
     o->target = 0;
@@ -158,7 +158,7 @@ extern "C" FollowCamera* fn_800F48C8(FollowCamera* o)
     b->lo = Neg(o->half);
     b->hi = o->half;
     o->shape.Fit(b);
-    o->reach = fn_8018CF54(o->dist * o->dist + o->height * o->height);
+    o->reach = sqrtf(o->dist * o->dist + o->height * o->height);
     if (!(o->reach >= 3.5f)) o->reach = 3.5f;
     return o;
 }

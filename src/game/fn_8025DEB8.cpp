@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { void fn_801BBA44(void* p); void* memset(void*, int, unsigned int); }
+extern "C" { void Heap_DeleteArray(void* p); void* memset(void*, int, unsigned int); }
 template <class T> struct Ring {
     GP(T) data;
     S32 count, cap, grow, clearOnFree;
@@ -18,7 +18,7 @@ struct O { char pad[0xb4]; Ring<E> a; };
 extern "C" void fn_8025DEB8(O* o) {
     for (int i = 0; i < o->a.Count(); i++) {
         void* p = o->a.At(i).p4c;
-        if (p) fn_801BBA44(p);
+        if (p) Heap_DeleteArray(p);
     }
     o->a.Clear();
 }

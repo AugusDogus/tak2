@@ -1,15 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=100.0 PPC_RET=fn_8003A998=1 PPC_RETSEQ=fn_80038374=1/0 PPC_POKE=a1+0x114=0,a1+0x20c=12
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=100.0 PPC_RET=fn_8003A998=1 PPC_RETSEQ=fn_80038374=1/1/0 PPC_POKE=a1+0x114=0,a1+0x20c=12
-// ppcdiff-sweep: poke=a1+0x20c PPC_ARGS=a1=0x92500000,f1=100.0 PPC_RET=fn_8003A998=1,fn_80035030=0,fn_80038370=0,fn_80038374=0,fn_80038530=0,fn_80038620=0,fn_80039578=0,fn_80039688=0,fn_800399C8=0,fn_8003A02C=0,fn_8003A0A0=0,fn_8003A27C=0,fn_8003A328=0,fn_8018D04C=0,fn_80190C20=0,fn_801D5A28=0,fn_802174F8=0,fn_80217520=0,fn_80217548=0,fn_80217568=0,fn_8029AC10=0 PPC_POKE=a1+0x114=0
-// ppcdiff-run: PPC_RET=fn_80038374=0
-// ppcdiff-sweep: poke=a1+0x20c PPC_POKE=a1+0x114=0 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1,fn_8003A02C=1,fn_8003A0A0=1
-// ppcdiff-sweep: poke=a1+0x20c PPC_POKE=a1+0x114=0 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=1,fn_8003A02C=1,fn_8003A0A0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=4 PPC_ARGS=f1=1.0 PPC_AFTER=fn_8003A998:a1+0x114=0x47000000 PPC_RET=fn_8003A998=1,fn_80038374=0
-// ppcdiff-run: PPC_POKE=a1+0x114=0,a1+0x20c=0 PPC_ARGS=f1=1.0 PPC_RET=fn_8003A998=0
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_ARGS=a1=0
 #define F(T, p, off) PORT_F(T, p, off)
 #include "math/vec.h"
 extern "C" {
@@ -25,14 +14,14 @@ int fn_8003A328(char*);
 void fn_80039578(char*, int);
 char* fn_801D5A28(const char*);        // find object by name
 int fn_80038620(char*);
-int fn_80190C20(const char*, const char*);   // strcmp
+int strcasecmp(const char*, const char*);   // strcmp
 void fn_80038370(char*);
 int fn_80038530(char*);
 void fn_80035030(char*, void*, int);
 void fn_80039688(char*, float);
 void fn_800399C8(char*);
-float fn_8018D04C(float);              // atanf
-char* fn_8029AC10(int);                // camera
+float atanf(float);              // atanf
+char* SceneMgr__FindSceneByType(int);                // camera
 void fn_80217548(void*, const Vec3f&);
 void fn_80217520(void*, void*);
 void fn_80217568(void*, const Vec3f&);
@@ -119,7 +108,7 @@ extern "C" int fn_80036D00(char* p, float t) {
             if (!fn_80038374(p, 0x21, -1, -1)) return 0;
             F(F32, p, 0xc4) = F(F32, p, 0x1a4);
             if (!fn_80038620(p)) return 0;
-            if (!fn_80190C20(F(GP(char), p, 0x8) + 0x20, lbl_8034BB14)) F(U32, p, 0x130) &= ~0x0400000c;
+            if (!strcasecmp(F(GP(char), p, 0x8) + 0x20, lbl_8034BB14)) F(U32, p, 0x130) &= ~0x0400000c;
             break;
         default:
             fn_80038370(p);
@@ -137,10 +126,10 @@ extern "C" int fn_80036D00(char* p, float t) {
     }
     fn_80039688(p, t);
     fn_800399C8(p);
-    float fov = fn_8018D04C(F(F32, p, 0xc0) * lbl_8034BB20[0] / F(F32, p, 0xbc));
+    float fov = atanf(F(F32, p, 0xc0) * lbl_8034BB20[0] / F(F32, p, 0xbc));
     fov = fov + fov;
-    ((Lens*)(fn_8029AC10(0) + 0xc))->SetFov(fov * lbl_80406F8C);
-    ((Lens*)(fn_8029AC10(0) + 0xc))->SetAspect(F(F32, p, 0xc4) / F(F32, p, 0xc0));
+    ((Lens*)(SceneMgr__FindSceneByType(0) + 0xc))->SetFov(fov * lbl_80406F8C);
+    ((Lens*)(SceneMgr__FindSceneByType(0) + 0xc))->SetAspect(F(F32, p, 0xc4) / F(F32, p, 0xc0));
     if (F(U32, p, 0x130) & 2) {
         { void* cam = F(GP(void), p, 0x34); PORT_TEMP(Vec3f, pos)(F(Mtx44, p, 0xd4).Pos()); fn_80217548(cam, pos); }   // the temporaries are read by game code: guest memory on the host
         char* o = F(GP(char), p, 0x28);

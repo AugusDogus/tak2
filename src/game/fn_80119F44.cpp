@@ -2,12 +2,12 @@
 struct Model { char pad[0xf0]; GP(void) channels[4]; char p100[0x74]; GP(char) skin; };
 struct Prop { S32 id; GP(Model) model; GP(char) skel; };
 extern "C" int fn_8023AEF8(char*, Model*);
-extern "C" void fn_80239838(char*, int);
+extern "C" void BoneChainSet__Destroy(char*, int);
 extern "C" int fn_8023D6B0(char*, Model*);
 extern "C" void fn_802A57D4(Model*, int);
 extern "C" void fn_802B0D28(char*);
-extern "C" int fn_80272B20(Model*);
-extern "C" int fn_801BAC74(Model*);
+extern "C" int RenderInstance__FreeInstanceData(Model*);
+extern "C" int MemFree(Model*);
 struct Props {
     GP(char) owner; GP(char) buf; Prop props[17]; S32 held;
 };
@@ -20,15 +20,15 @@ extern "C" void fn_80119F44(Props* p, int f)
     }
     if (p->buf) delete[] p->buf;
     for (int i = 1; i <= 16; i++) {
-        if (p->props[i].skel) fn_80239838(p->props[i].skel, 3);
+        if (p->props[i].skel) BoneChainSet__Destroy(p->props[i].skel, 3);
         if (p->props[i].model) {
             fn_8023D6B0(p->owner, p->props[i].model);
             for (int k = 0; k <= 3; k++) {
                 if (p->props[i].model->channels[k]) fn_802A57D4(p->props[i].model, k);
             }
             fn_802B0D28(p->props[i].model->skin);
-            fn_80272B20(p->props[i].model);
-            fn_801BAC74(p->props[i].model);
+            RenderInstance__FreeInstanceData(p->props[i].model);
+            MemFree(p->props[i].model);
         }
     }
     if (f & 1) operator delete(p);

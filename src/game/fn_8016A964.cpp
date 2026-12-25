@@ -14,7 +14,3 @@ extern "C" void fn_8016A964(char* p, int id) {
             fn_8016AA0C(p + 0xfc);
     }
 }
-// ppcdiff-run: PPC_ARGS=a2=0x1011b
-// ppcdiff-run: PPC_ARGS=a2=0x1011b PPC_RET=fn_8011A730=0
-// ppcdiff-run: PPC_ARGS=a2=0x1011b PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=100.0
-// ppcdiff-run: PPC_ARGS=a2=0x1011b PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=-100.0

@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -7,7 +5,7 @@
 extern "C" void* memcpy(void*, const void*, ...);
 #endif
 struct Chunk;
-extern "C" void fn_801BADE8(Chunk*);
+extern "C" void MemDebugStub(Chunk*);
 struct Chunk {
     GP(Chunk) prev;
     GP(Chunk) next;
@@ -53,7 +51,7 @@ struct Trash {
     void NewChunk()
     {
         cur = new Chunk;
-        fn_801BADE8(cur);
+        MemDebugStub(cur);
         l.AddHead(cur);
     }
     void Add(int x)
@@ -67,7 +65,7 @@ struct Trash {
 };
 extern "C" {
 extern GP(Trash) lbl_8040586C;
-char* fn_801BA0CC(int, int);
+char* MemAlloc(int, int);
 }
 struct D { char pad[0x2c]; S32 f2c; S32 f30; char pad2[0x88 - 0x34]; S32 f88; };
 struct O { GP(D) d; };
@@ -75,7 +73,7 @@ struct O { GP(D) d; };
 extern "C" void fn_802C0C7C(O* o)
 {
     if (o->d->f2c == 0 || o->d->f88 != 0) {
-        char* buf = fn_801BA0CC(o->d->f30, 8);
+        char* buf = MemAlloc(o->d->f30, 8);
         if (o->d->f2c) {
             memcpy(buf, PORT_PTR(char, o->d->f2c), o->d->f30);
             lbl_8040586C->Add(o->d->f2c);

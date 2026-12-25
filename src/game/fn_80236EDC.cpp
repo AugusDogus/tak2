@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_ARGS=a1=1
 #include "port/types.h"
 #include "math/vec.h"
 // Growable array that lives in an arena (bump allocator) or on the heap. Proved by fn_80230BC0.

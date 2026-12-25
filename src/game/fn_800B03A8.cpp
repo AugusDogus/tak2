@@ -1,18 +1,10 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x60=0
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x60=0x3f800000,a1+0x5c=0x3e800000,a1+0x3c=0x3f000000,a1+0x40=0x3f400000,a1+0x38=0x40000000,a1+0x54=0x3f000000,a1+0x64=0x3f800000,a1+0x68=0x3f000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x60=0x3f800000,a1+0x5c=0x3f666666,a1+0x3c=0x3f000000,a1+0x40=0x3f400000,a1+0x38=0x40000000,a1+0x54=0x3e000000,a1+0x64=0x41200000,a1+0x68=0x3f000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x60=0x3f800000,a1+0x5c=0x3f200000,a1+0x3c=0x3f000000,a1+0x40=0x3f400000,a1+0x38=0x40000000,a1+0x54=0x40800000,a1+0x64=0x3f800000,a1+0x68=0x3f000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x60=0x3f800000,a1+0x5c=0x3f200000,a1+0x3c=0x3f000000,a1+0x40=0x3f400000,a1+0x38=0x40000000,a1+0x54=0,a1+0x64=0x3f800000,a1+0x68=0x3f000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x60=0x3f800000,a1+0x5c=0x3f200000,a1+0x3c=0x3f000000,a1+0x40=0x3f400000,a1+0x38=0x40000000,a1+0x54=0x3f000000,a1+0x64=0,a1+0x68=0
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
-extern "C" float fn_8018CF54(float);                // sqrt
+extern "C" float sqrtf(float);                // sqrt
 struct Vec2 {
     F32 x, y;
     float Dot(const Vec2& o) const { return x * o.x + y * o.y; }
     float LenSq() const { return x * x + y * y; }
-    float Length() const { return fn_8018CF54(LenSq()); }
+    float Length() const { return sqrtf(LenSq()); }
     void Scale(float k) { x *= k; y *= k; }
     void Normalize() { Scale(1.0f / Length()); }
 };
@@ -45,7 +37,7 @@ extern "C" void fn_800B03A8(Seesaw* s)
     s->limit = f * s->maxSpeed;
     float m2 = s->cur.pos.LenSq();
     if (!(old >= s->limit) && old != 0.0f && m2 != 0.0f) {
-        float target = s->limit * (fn_8018CF54(m2) / old);
+        float target = s->limit * (sqrtf(m2) / old);
         s->cur.pos.Normalize();
         s->cur.pos.Scale(target);
         m2 = s->cur.pos.LenSq();

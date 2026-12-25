@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" void fn_801BBA44(void* p);   // operator delete[]
+extern "C" void Heap_DeleteArray(void* p);   // operator delete[]
 // Frees the pointer table and clears the fields.
 extern "C" void fn_802809A0(char* o)
 {

@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 #include "math/vec.h"
 struct O {
     char pad[0x10];

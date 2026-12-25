@@ -14,9 +14,9 @@ static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r,
 extern "C" void fn_801BE16C(const Vec3f& p, const Vec3f& n, void* ca, void* cb, void* cc, float r)
 {
     Vec3f u, nr, v;
-    float l = fn_8018CF54(n.y * n.y + n.z * n.z);
+    float l = sqrtf(n.y * n.y + n.z * n.z);
     if (IsZero(l, 1.0f)) {
-        l = 1.0f / fn_8018CF54(n.y * n.y + n.x * n.x);
+        l = 1.0f / sqrtf(n.y * n.y + n.x * n.x);
         u.Set(n.y * l, -n.x * l, 0.0f);
         v = Cross(u, n);
     } else {

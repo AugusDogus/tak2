@@ -1,8 +1,8 @@
 #include "port/types.h"
 extern "C" {
 extern GP(char) lbl_8040519C;
-U32 fn_80190E70(const char*);
-int fn_8018E650(char*, const char*, ...);
+U32 strlen(const char*);
+int sprintf(char*, const char*, ...);
 }
 struct VarFile {
     U8 pad00[0x18];
@@ -15,9 +15,6 @@ extern "C" void fn_8017E3F0(VarFile* p, char* name)
         if (*c == '.') { *c = 0; break; }
     if (p->fileName)
         delete p->fileName;
-    p->fileName = new char[fn_80190E70(name) + fn_80190E70(lbl_8040519C) + 5];
-    fn_8018E650(p->fileName, "%s%s.var", (char*)lbl_8040519C, name);
+    p->fileName = new char[strlen(name) + strlen(lbl_8040519C) + 5];
+    sprintf(p->fileName, "%s%s.var", (char*)lbl_8040519C, name);
 }
-// ppcdiff-run: PPC_POKE=a2+0=0x612e6200,a1+0x18=0
-// ppcdiff-run: PPC_POKE=a2+0=0x2e000000
-// ppcdiff-run: PPC_POKE=a2+0=0x61620000

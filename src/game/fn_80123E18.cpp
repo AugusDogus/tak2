@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 struct Speeds { F32 a, b, c; };
 struct Q { char pad[0xc]; GP(Speeds) c; char p10[0x554]; F32 x564; S32 x568; F32 x56c; char p570[0x4c]; S32 x5bc; };

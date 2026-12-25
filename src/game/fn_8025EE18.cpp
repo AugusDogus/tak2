@@ -3,18 +3,18 @@
 
 extern "C" {
 struct List { GP(void) data; S32 count; S32 cap; S32 grow; S32 clear; S32 flag; };
-void* fn_801BB8D8(int);
-void* fn_801BB95C(int);
+void* Heap_New(int);
+void* Heap_NewArray(int);
 extern S32 lbl_803828B0[];
 
-char* fn_8025EE18(char* self) {
+char* SoundDriver__ConstructBase(char* self) {
     int cap = 0x28;
     int grow = 8;
     int z = 0;
 
     PORT_F(GP(S32), self, 0x60) = lbl_803828B0;
-    List* list = (List*)fn_801BB8D8(0x18);
-    list->data = fn_801BB95C(0xA0);
+    List* list = (List*)Heap_New(0x18);
+    list->data = Heap_NewArray(0xA0);
     list->cap = cap;
     list->grow = grow;
     list->flag = 1;

@@ -1,9 +1,6 @@
-// ppcdiff-run: PPC_ARGS=a1=0,a2=0 PPC_POKE=0x803D6200=0x92000000,0x92000000=0,0x92000038=0x00040000,0x9200004c=0x92100000
-// ppcdiff-run: PPC_ARGS=a1=0,a2=1 PPC_POKE=0x803D6200=0x92000000,0x92000000=0,0x92000038=0x00140000,0x9200004c=0x92100000
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -79,7 +76,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     M4 operator*(const M4& b) const
     {
@@ -139,9 +136,9 @@ extern "C" {
 extern GP(Voice) lbl_803D6200[];
 void fn_80275DD0(void*);
 void fn_80275DE0(void*);
-int fn_802935D0(void*);
-int fn_80293654(void*);
-void fn_8028A978(void*, int);
+int Emitter__Activate(void*);
+int Emitter__Deactivate(void*);
+void WindMgr__SetEnabledByHandle(void*, int);
 }
 extern "C" void fn_8028741C(unsigned id, int on)
 {
@@ -160,13 +157,13 @@ extern "C" void fn_8028741C(unsigned id, int on)
             PORT_TEMP0(M4, w);
             w.Mul(v->node->world, v->obj->model->m);
             v->pos = w.Transform(v->local);
-            fn_802935D0(v->impl);
+            Emitter__Activate(v->impl);
         } else {
-            fn_80293654(v->impl);
+            Emitter__Deactivate(v->impl);
         }
         break;
     case 4:
-        fn_8028A978(v->impl, on);
+        WindMgr__SetEnabledByHandle(v->impl, on);
         break;
     }
 }

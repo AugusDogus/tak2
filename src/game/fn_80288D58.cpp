@@ -6,11 +6,11 @@ struct Nd {
 };
 extern "C" {
 extern const F32 lbl_80383A40[];
-Nd* fn_80287CB4(int);
+Nd* WindMgr__AllocEntry(int);
 }
 extern "C" int fn_80288D58(V3* a, V3* b, V3* c, V3* d, float s, float f2, float f3, float f4, int flags, int byte, int kind)
 {
-    Nd* n = fn_80287CB4(kind);
+    Nd* n = WindMgr__AllocEntry(kind);
     if (!n)
         return 0;
     n->f1 = 3;

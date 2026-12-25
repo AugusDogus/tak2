@@ -2,8 +2,8 @@
 #include "game/widget.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
+extern GP(char) gWorld;
+extern GP(char) gGame;
 extern char lbl_80350A1C[];   // "Warp?"
 extern char lbl_80350A24[];   // "You are here:\n%s\nWarp destination:\n%s\n "
 extern char lbl_80350A4C[];   // "You are here:"
@@ -13,22 +13,22 @@ extern char lbl_80350A78[];   // "OK"
 extern char lbl_80350A7C[];   // "Warp"
 extern char lbl_8034CC24[];   // "Cancel"
 void fn_802D24E4(char*, int, int, int, int, int);
-void fn_802D309C(char*, float, float);
+void CMenuItem_SetSize(char*, float, float);
 void fn_802D3024(char*, float, float);
-void fn_802D32EC(char*, float, float, float, float);
+void CMenuItem_SetColor(char*, float, float, float, float);
 void fn_802CE048(char*, float, float, float);
 void fn_802CE0A8(char*, int, int, int, int);
 void fn_802CDFF0(char*, char*);
 char* fn_80054D50(char*, int, int);
-int fn_8018E650(char*, char*, ...);   // sprintf
+int sprintf(char*, char*, ...);   // sprintf
 void fn_802D0D3C(char*, int, char*);
 void fn_802D0D84(char*, int, float, float);
 void fn_802D0E00(char*, int, float, float, float, float);
 void fn_802D3130(char*, float, float);
 }
-#define FONT F(int, F(char*, lbl_80404F64, 0x388c), 0x19c)
+#define FONT F(int, F(char*, gWorld, 0x388c), 0x19c)
 #define W(off) ((Widget*)(o + 0x70000 + (off)))
-static inline char* LevelName(int id, int which) { return fn_80054D50(lbl_80404EDC + 0x15c, id, which); }
+static inline char* LevelName(int id, int which) { return fn_80054D50(gGame + 0x15c, id, which); }
 
 // Build the warp dialog: title "Warp?", a two-row table (current level / chosen destination),
 // and the Next (several destinations only), OK/Warp and Cancel buttons (owns its literals).
@@ -36,9 +36,9 @@ extern "C" void fn_8005E49C(char* o, int here)
 {
     char* t = o + 0x6d6e8;
     fn_802D24E4(t, FONT, 9, 0, 1, 1);
-    fn_802D309C(t, 0.5f, 0.5f);
+    CMenuItem_SetSize(t, 0.5f, 0.5f);
     fn_802D3024(t, 0.5f, 0.5f);
-    fn_802D32EC(t, 0.0f, 0.0f, 0.0f, 0.0f);
+    CMenuItem_SetColor(t, 0.0f, 0.0f, 0.0f, 0.0f);
     fn_802CE048(t, 56.0f, -4.0f, 0.5f);
     fn_802CE0A8(t, 1, 0xff, 2, 2);
     fn_802CDFF0(t, lbl_80350A1C);
@@ -46,7 +46,7 @@ extern "C" void fn_8005E49C(char* o, int here)
     if (F(int, o, 0x757cc)) dest = F(S32*, o, 0x757c8)[F(int, o, 0x757d0)];
     char msg[200];
     char* hn = LevelName(here, 1);
-    fn_8018E650(msg, lbl_80350A24, hn, LevelName(dest, 0));
+    sprintf(msg, lbl_80350A24, hn, LevelName(dest, 0));
     W(0x3368)->SetOffset(0.0f, -50.0f);
     fn_802D0D3C(t, 0, lbl_80350A4C);
     fn_802D0D84(t, 0, 30.0f, -4.0f);

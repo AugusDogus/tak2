@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "game/vtab.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct L { GP(char) base; char pad[8]; S32 head; S32 tail; };

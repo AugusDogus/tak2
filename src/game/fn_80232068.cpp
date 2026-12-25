@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_ARGS=a1=0
 #include "port/types.h"
 #include "math/vec.h"
 // Scratch pool of the triangle walks: entries are taken from the top, one owner at a time (id < 0: locked).

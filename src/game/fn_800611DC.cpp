@@ -59,12 +59,12 @@ struct Page {
     virtual void V1b8();   // vtable +0x1b8
 };
 extern "C" {
-extern GP(char) lbl_80404F64;
+extern GP(char) gWorld;
 extern char lbl_8034C660[];
 int fn_802CE0CC(void*);
 void fn_802D3E3C(void*);
 void fn_80062AE8(Page*);
-int fn_801C09A4(char*, float, int, float);
+int Sfx_Play2D(char*, float, int, float);
 }
 // Open the HUD page: hide the screen's box at +0x757d8 if it is up (remember that), refresh,
 // sound cue (owns its literals).
@@ -72,11 +72,11 @@ extern "C" void fn_800611DC(Page* p)
 {
     int one = 1;
     F(int, p, 0x19c) = one;
-    if (fn_802CE0CC(F(char*, lbl_80404F64, 0x388c) + 0x757d8)) {
+    if (fn_802CE0CC(F(char*, gWorld, 0x388c) + 0x757d8)) {
         F(int, p, 0x4210) = one;
-        fn_802D3E3C(F(char*, lbl_80404F64, 0x388c) + 0x757d8);
+        fn_802D3E3C(F(char*, gWorld, 0x388c) + 0x757d8);
     }
     p->V1a8();
     fn_80062AE8(p);
-    fn_801C09A4(lbl_8034C660, 1.0f, 0, 0.0f);
+    Sfx_Play2D(lbl_8034C660, 1.0f, 0, 0.0f);
 }

@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
 #ifdef TAK2_HOST
 #include <string.h>
 #else

@@ -4,11 +4,11 @@ extern "C" {
 extern char lbl_8036EF50[];     // vtable
 extern GP(char) lbl_80404F60;      // list of these objects
 void fn_8005FC1C(void*);
-void fn_802D6D6C(void*, int);   // text dtor
-void fn_802D2124(void*, int);   // sprite dtor
+void CTextItem_dtor(void*, int);   // text dtor
+void CMenuItem_dtor(void*, int);   // sprite dtor
 }
-struct MText { char d[0x1ec]; ~MText() { fn_802D6D6C(this, 2); } };
-struct MSprite { char d[0x19c]; ~MSprite() { fn_802D2124(this, 2); } };
+struct MText { char d[0x1ec]; ~MText() { CTextItem_dtor(this, 2); } };
+struct MSprite { char d[0x19c]; ~MSprite() { CMenuItem_dtor(this, 2); } };
 struct Hud {
     char base[0x19c];
     MText t0;
@@ -31,5 +31,5 @@ struct Hud {
 extern "C" void fn_8005F980(Hud* h, int flag)
 {
     h->~Hud();
-    fn_802D2124(h, flag);
+    CMenuItem_dtor(h, flag);
 }

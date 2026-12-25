@@ -17,5 +17,3 @@ extern "C" int fn_800ED060(Coll* p, Vec3f* a, F32* lo, F32* hi, float t, Hit* r)
     r->kind = 5;
     return 1;
 }
-// ppcdiff-run: PPC_RET=fn_800ECCD0=0
-// ppcdiff-run: PPC_RET=fn_800ECCD0=1

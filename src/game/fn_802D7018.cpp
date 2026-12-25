@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_802D67C0(char*, int);
+void EzString__Assign(char*, int);
 }
-extern "C" void fn_802D7018(char* p, int pa4) { fn_802D67C0(p + 0x1a0, pa4); }
+extern "C" void CTextItem_SetText(char* p, int pa4) { EzString__Assign(p + 0x1a0, pa4); }

@@ -1,15 +1,15 @@
 #include "port/types.h"
 extern "C" {
 extern F32 lbl_8037F1FC[], lbl_8037F200[];
-extern char lbl_8037F488[];
+extern char GeneralCamera__vtable[];
 }
 // Constructor: table pointer, zeroed fields and the float defaults.
-extern "C" char* fn_80217384(char* o)
+extern "C" char* GeneralCamera__ctor(char* o)
 {
     float k = 0.0f;
     float k2 = 1.0f;
     int z = 0;
-    PORT_F(char*, o, 0xc) = lbl_8037F488;
+    PORT_F(char*, o, 0xc) = GeneralCamera__vtable;
     char* a = o + 0x20;
     PORT_F(S32, o, 0) = z;
     char* b = o + 0x2c;

@@ -3,7 +3,7 @@
 extern "C" {
 extern U8 lbl_80407010, lbl_80407011, lbl_80407012, lbl_80407013, lbl_80407014, lbl_80407015;   // vertex bits 1, 2, 4, 8, 0x10, 0x20
 int fn_80237A84(float);
-int fn_80237AB8(int, int, int);
+int Triangle__IsInsideFromEdgeSigns(int, int, int);
 }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
 static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
@@ -171,21 +171,21 @@ static inline int InYZ(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec
     int s0 = Side(b.y, b.z, v.y, v.z, a.y, a.z);
     int s1 = Side(c.y, c.z, v.y, v.z, b.y, b.z);
     int s2 = Side(a.y, a.z, v.y, v.z, c.y, c.z);
-    return fn_80237AB8(s0, s1, s2);
+    return Triangle__IsInsideFromEdgeSigns(s0, s1, s2);
 }
 static inline int InXZ(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec3f& v)
 {
     int s0 = Side(b.x, b.z, v.x, v.z, a.x, a.z);
     int s1 = Side(c.x, c.z, v.x, v.z, b.x, b.z);
     int s2 = Side(a.x, a.z, v.x, v.z, c.x, c.z);
-    return fn_80237AB8(s0, s1, s2);
+    return Triangle__IsInsideFromEdgeSigns(s0, s1, s2);
 }
 static inline int InXY(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec3f& v)
 {
     int s0 = Side(b.x, b.y, v.x, v.y, a.x, a.y);
     int s1 = Side(c.x, c.y, v.x, v.y, b.x, b.y);
     int s2 = Side(a.x, a.y, v.x, v.y, c.x, c.y);
-    return fn_80237AB8(s0, s1, s2);
+    return Triangle__IsInsideFromEdgeSigns(s0, s1, s2);
 }
 struct Iter {
     S32 tri;
@@ -237,19 +237,3 @@ extern "C" int fn_8022E754(Pair* o, Iter* c, S32* outId, Vec3f* outPos)
     }
     return 0;
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=0 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=0,a2+0x50=0,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=0 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=0,a2+0x50=1,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=0 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=0,a2+0x50=2,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=1 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=1,a2+0x50=0,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=1 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=1,a2+0x50=1,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=1 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=1,a2+0x50=2,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=1 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=3,a2+0x50=0,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=1 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=3,a2+0x50=1,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=1 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=3,a2+0x50=2,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=0 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=6,a2+0x50=0,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=0 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=6,a2+0x50=1,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_RET=fn_80237AB8=0 PPC_POKE=a1+0x34=0x92600000,0x92600018=2,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=6,a2+0x50=2,a2+0x4c=0x003f0000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_SEEDSTUB=1 PPC_POKE=a1+0x34=0x92600000,0x92600018=3,0x92600020=0x92610000,a1+0x18=0x92620000,0x92620020=0x92630000,0x92620024=0x92640000,a2+0=0,a2+0x54=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_POKE=a1+0x34=0

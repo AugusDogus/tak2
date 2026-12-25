@@ -5,8 +5,8 @@ void fn_802CE0D4(void*);
 float fn_802DBEA0(void*);
 float fn_802DBF10(void*);
 float fn_802D8A90(void*);
-void fn_802D309C(void*, float, float);
-void fn_802D3004(void*, float, float);
+void CMenuItem_SetSize(void*, float, float);
+void CMenuItem_SetPos(void*, float, float);
 void fn_802D8B30(void*, float, float);
 void fn_802D8B10(void*, float);
 void fn_802D8B20(void*, float);
@@ -22,11 +22,11 @@ extern "C" void fn_802D08C0(O* o)
     float s = fn_802D8A90((char*)o + 0x2d14);
     float y = o->f30 - (w + w) - s * 0.8f;
     float x = o->f2c - (h + h);
-    fn_802D309C(p, 0.5f, 0.5f);
-    fn_802D3004(p, x * 0.5f + h, y * 0.5f + s);
+    CMenuItem_SetSize(p, 0.5f, 0.5f);
+    CMenuItem_SetPos(p, x * 0.5f + h, y * 0.5f + s);
     fn_802D8B30(p, 0.0f, y);
     fn_802D8B10(p, x);
     fn_802D8B20(p, 0.5f);
-    fn_802D309C(q, 0.5f, 1.0f);
-    fn_802D3004(q, x * 0.25f + h, o->f30);
+    CMenuItem_SetSize(q, 0.5f, 1.0f);
+    CMenuItem_SetPos(q, x * 0.25f + h, o->f30);
 }

@@ -2,10 +2,10 @@
 #include "game/vtab.h"
 extern "C" {
 extern S32 lbl_803D617C[];
-void fn_802BAE64(void* p);
+void HwLight__DisableFrom(void* p);
 }
-// Runs fn_802BAE64 on the second argument when either of the two counters is non-zero.
+// Runs HwLight__DisableFrom on the second argument when either of the two counters is non-zero.
 extern "C" void fn_8027933C(int a, void* b)
 {
-    if (lbl_803D617C[0] + lbl_803D617C[1]) fn_802BAE64(b);
+    if (lbl_803D617C[0] + lbl_803D617C[1]) HwLight__DisableFrom(b);
 }

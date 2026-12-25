@@ -3,10 +3,10 @@
 struct G { char a[0x20]; S32 p20; S32 p24; };
 extern "C" {
 extern S32 lbl_803D6C3C[];
-extern GP(G) lbl_804058E4;
+extern GP(G) gGfxContext;
 void fn_802B23A0(int a);
 void fn_802BA2C4(int a);
-void fn_802B96B4(void);
+void MatrixStack__LoadIdentity(void);
 }
 extern "C" void fn_8029939C(void)
 {
@@ -14,8 +14,8 @@ extern "C" void fn_8029939C(void)
     lbl_803D6C3C[0] = z;
     fn_802B23A0(0);
     fn_802BA2C4(2);
-    fn_802B96B4();
-    G* g = lbl_804058E4;
+    MatrixStack__LoadIdentity();
+    G* g = gGfxContext;
     g->p20 = z;
     g->p24 = z;
 }

@@ -4,7 +4,7 @@ struct Pools { GP(Ent) ptr[3]; S32 cnt[3]; };
 extern "C" {
 extern Pools lbl_803DAF08;
 void fn_802BF038(int, int);
-int fn_801BAC74(void*);
+int MemFree(void*);
 }
 extern "C" void fn_802B88F4(void)
 {
@@ -14,7 +14,7 @@ extern "C" void fn_802B88F4(void)
                 if (lbl_803DAF08.ptr[i][k].h4) fn_802BF038(lbl_803DAF08.ptr[i][k].h4, 0);
                 if (lbl_803DAF08.ptr[i][k].hc) fn_802BF038(lbl_803DAF08.ptr[i][k].hc, 0);
             }
-            fn_801BAC74(lbl_803DAF08.ptr[i]);
+            MemFree(lbl_803DAF08.ptr[i]);
             lbl_803DAF08.ptr[i] = 0;
             lbl_803DAF08.cnt[i] = 0;
         }

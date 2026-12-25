@@ -15,7 +15,7 @@ struct A {
     VS3(f2)
     virtual B* s19();
 };
-extern "C" B* fn_802C97BC(A* o, int u, int a)
+extern "C" B* BaseMenu__AddFunctionItem(A* o, int u, int a)
 {
     B* bb = o->s19();
     if (bb) bb->s28(a);

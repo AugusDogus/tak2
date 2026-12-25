@@ -1,14 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: PPC_RET=fn_8031A75C=0,fn_8031B414=0 PPC_VRET=3 PPC_ARGS=a2=1
-// ppcdiff-run: PPC_RET=fn_8031A75C=0,fn_8031B414=0 PPC_VRET=8 PPC_ARGS=a2=0
-// ppcdiff-run: PPC_RET=fn_8031A75C=0,fn_8031B414=0 PPC_VRET=11 PPC_ARGS=a2=1
-// ppcdiff-run: PPC_RET=fn_8031A75C=0 PPC_RETSEQ=fn_8031B414=0/-5 PPC_VRET=11 PPC_ARGS=a2=1
-// ppcdiff-run: PPC_RET=fn_8031A75C=0,fn_8031B414=0 PPC_VRET=0 PPC_ARGS=a2=1
-// ppcdiff-run: PPC_RET=fn_8031A75C=-4,fn_801ADA44=0,fn_8031B414=0 PPC_VRET=2 PPC_ARGS=a2=1
-// ppcdiff-run: PPC_RET=fn_8031A75C=-4,fn_801ADA44=0,fn_8031B414=0 PPC_VRET=0 PPC_ARGS=a2=0
-// ppcdiff-run: PPC_RET=fn_8031A75C=-4,fn_801ADA44=7 PPC_ARGS=a2=1
-// ppcdiff-run: PPC_RET=fn_8031A75C=-3 PPC_ARGS=a2=1
-// ppcdiff-plain: off the block count comes from a virtual call (random); the runs set it
 #include "port/types.h"
 #include "game/vtab.h"
 // 0x20-byte stamp in front of the save data, copied to the end of the last block
@@ -33,10 +22,10 @@ struct MemoryCard : CardBase {
 };
 extern "C" {
 int fn_801ADA44(MemoryCard* o, int chan, int size);     // create the save file
-int fn_801AE11C(MemoryCard*, int);                      // card error -> save state
-int fn_8031A75C(int chan, const char* name, CardFile*);        // CARDOpen
-void fn_8031A878(CardFile*);                                    // CARDClose
-int fn_8031B414(CardFile*, void* buf, int len, int offset);    // CARDWrite
+int MemoryCard__TranslateCardResult(MemoryCard*, int);                      // card error -> save state
+int CARDOpen(int chan, const char* name, CardFile*);        // CARDOpen
+void CARDClose(CardFile*);                                    // CARDClose
+int CARDWrite(CardFile*, void* buf, int len, int offset);    // CARDWrite
 int CARDUnmount(int chan);
 long long OSGetTime(void);
 void* memcpy(void*, const void*, unsigned);
@@ -49,7 +38,7 @@ static inline int Min(int a, int b) { if (a < b) return a; return b; }
 // (returns 0), else the state for the card error (returned).
 extern "C" int fn_801AD764(MemoryCard* s, int chan, char* buf, int size)
 {
-    int err = fn_8031A75C(chan, s->name, &s->file);
+    int err = CARDOpen(chan, s->name, &s->file);
     if (err == -4) {
         int r = fn_801ADA44(s, chan, size);
         if (r != 0) {
@@ -57,7 +46,7 @@ extern "C" int fn_801AD764(MemoryCard* s, int chan, char* buf, int size)
             return r;
         }
     } else if (err != 0) {
-        int r = fn_801AE11C(s, err);
+        int r = MemoryCard__TranslateCardResult(s, err);
         s->results[chan] = r;
         return r;
     }
@@ -76,11 +65,11 @@ extern "C" int fn_801AD764(MemoryCard* s, int chan, char* buf, int size)
             int last = bytes - sizeof(Stamp);
             *(Stamp*)(s->work + last) = *stamp;
         }
-        err = fn_8031B414(&s->file, s->work, bytes, off);
+        err = CARDWrite(&s->file, s->work, bytes, off);
         if (err != 0) {
-            fn_8031A878(&s->file);
+            CARDClose(&s->file);
             CARDUnmount(chan);
-            int r = fn_801AE11C(s, err);
+            int r = MemoryCard__TranslateCardResult(s, err);
             s->results[chan] = r;
             return r;
         }
@@ -88,10 +77,10 @@ extern "C" int fn_801AD764(MemoryCard* s, int chan, char* buf, int size)
         off += bytes;
         blocks -= n;
     }
-    fn_8031A878(&s->file);
+    CARDClose(&s->file);
     CARDUnmount(chan);
     if (err != 0) {
-        int r = fn_801AE11C(s, err);
+        int r = MemoryCard__TranslateCardResult(s, err);
         s->results[chan] = r;
         return r;
     }

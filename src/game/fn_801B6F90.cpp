@@ -2,7 +2,7 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" char lbl_80379B90[]; extern "C" char lbl_80379BC0[];
 struct S { S32 n; GP(GP(char)) names; GP(char) a; GP(char) b; };
-extern "C" void fn_801B6F90(char* s, int flags) {
+extern "C" void Assert__Destroy(char* s, int flags) {
     F(char*, s, 0x10) = lbl_80379B90;
     if (F(char*, s, 0xc)) delete[] F(char*, s, 0xc);
     if (F(char*, s, 0x8)) delete[] F(char*, s, 0x8);

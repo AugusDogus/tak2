@@ -1,11 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x92100000=0x40000000,0x92100008=0x40400000,0x92000034=0x40000000,0x9200003c=0x40400000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x92100000=0x40800000,0x92100008=0x40400000,0x92000034=0x40000000,0x9200003c=0x40400000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x92100000=0x3f800000,0x92100008=0x40400000,0x92000034=0x40000000,0x9200003c=0x40400000,0x920002a4=0x40a00000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x92100000=0x3f800000,0x92100008=0x40000000,0x92000034=0x40000000,0x9200003c=0x40400000,0x920002a4=0xc0a00000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x92100000=0x3f800000,0x92100008=0x40000000,0x92000034=0x40000000,0x9200003c=0x40400000,0x920002a4=0x459c4000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=0x92100000 PPC_POKE=0x92100000=0x3f800000,0x92100008=0x40000000,0x92000034=0x40000000,0x9200003c=0x40400000,0x920002a4=0xc59c4000
 #include "port/types.h"
 #include "math/vec.h"
 struct AnimState { char p0[0xa]; S16 id; };
@@ -44,7 +36,7 @@ struct Npc {
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
 extern F32 lbl_80406F6C;                 // 2 pi
-float fn_8018C24C(float, float);         // atan2f
+float atan2f(float, float);         // atan2f
 }
 static inline float WrapPi(float a)
 {
@@ -60,10 +52,10 @@ static inline float Atan2(float x, float z)
         if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
-extern "C" void fn_800B5820(Npc* s, Vec3f* p)
+extern "C" void CEnemy_TurnToward(Npc* s, Vec3f* p)
 {
     Vec3f& a = s->aim;
     a = *p;

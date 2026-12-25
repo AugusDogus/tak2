@@ -1,20 +1,20 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-char* fn_802646F8(void* o, int);
+char* ActorSfxPlayer__FindPlayingVoice(void* o, int);
 char* fn_8026884C(void* p);
-void fn_802685BC(void* p);
-int fn_8026A5CC(void* p, int v);
+void Voice__StopChannel(void* p);
+int VoiceHandle__Destroy(void* p, int v);
 }
 // Unregisters the object's entry (and releases its sub-entry); returns whether there was one.
-extern "C" int fn_802645D8(char* o, int pa4)
+extern "C" int ActorSfxPlayer__StopSound(char* o, int pa4)
 {
-    char* q = fn_802646F8(o, pa4);
+    char* q = ActorSfxPlayer__FindPlayingVoice(o, pa4);
     int r = 0;
     if (q) {
         char* a = fn_8026884C(q);
-        fn_802685BC(q);
-        if (a) fn_8026A5CC(a, 3);
+        Voice__StopChannel(q);
+        if (a) VoiceHandle__Destroy(a, 3);
         r = 1;
     }
     return r;

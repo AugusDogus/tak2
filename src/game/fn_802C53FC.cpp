@@ -1,7 +1,7 @@
 #include "port/types.h"
 struct R { F32 x0, y0, x1, y1; };
 extern "C" const float lbl_80384B18[];
-extern "C" int fn_802C53FC(R* a, R* b) {
+extern "C" int SpatialGrid__IsBoundsInCell(R* a, R* b) {
     int r = 0;
     float areaB = (b->x1 - b->x0) * (b->y1 - b->y0);
     float areaA = (a->x1 - a->x0) * (a->y1 - a->y0) * lbl_80384B18[0];

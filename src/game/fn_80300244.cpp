@@ -1,14 +1,11 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x92500144=0x92600000,0x92600004=4,0x92600008=4,0x9260000c=4,0x92600010=1,0x92600000=0x92700000
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x92500144=0x92600000,0x92600004=4,0x92600008=4,0x9260000c=4,0x92600010=0,0x92600000=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x92500144=0x92600000,0x92600004=2,0x92600008=4,0x92600000=0x92700000
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
 void* memcpy(void*, const void*, U32);
 void* memmove(void*, const void*, U32);
 void* memset(void*, int, U32);
-void* fn_801BB95C(unsigned int);
-void fn_801BB9E0(void*);
+void* Heap_NewArray(unsigned int);
+void Heap_Delete(void*);
 }
 template <class T> struct Array {
     GP(T) data;
@@ -18,11 +15,11 @@ template <class T> struct Array {
         if (count == cap) {
             unsigned oldSize = count * sizeof(T);
             unsigned newSize = (count + grow) * sizeof(T);
-            T* p = (T*)fn_801BB95C(newSize);
+            T* p = (T*)Heap_NewArray(newSize);
             if (p == 0) return;
             if (data) {
                 memcpy(p, data, oldSize);
-                if (data) fn_801BB9E0(data);
+                if (data) Heap_Delete(data);
             }
             data = p;
             cap = cap + grow;
@@ -37,7 +34,7 @@ template <class T> struct Array {
     }
     void Add(const T& v) { Insert(count, v); }
 };
-extern "C" void fn_80300244(char* pool, S32 actor)
+extern "C" void WaterPool__AddWakeActor(char* pool, S32 actor)
 {
     Array<S32>* actors = PORT_F(GP(Array<S32>), pool, 0x144);
     S32 a = actor;

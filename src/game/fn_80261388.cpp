@@ -4,7 +4,7 @@ extern "C" {
 extern char lbl_80382740[];
 int fn_80261728(void*);
 void fn_8025EEB8(void*, int);
-void fn_8026298C(void*, int);
+void SoundChannel__Destroy(void*, int);
 }
 struct N0 { GP(N0) next; GP(N0) prev; };
 struct N2 { char pad[0x28]; GP(N2) prev; GP(N2) next; };
@@ -61,7 +61,7 @@ extern "C" void fn_80261388(char* o, int flag)
                 n->next->prev = n->prev;
             if (c->own) {
                 if (n)
-                    fn_8026298C(n, 3);
+                    SoundChannel__Destroy(n, 3);
             } else {
                 n->prev = 0;
                 n->next = 0;

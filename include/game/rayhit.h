@@ -1,7 +1,7 @@
 #ifndef GAME_RAYHIT_H
 #define GAME_RAYHIT_H
-// Hit record filled after a collision query (reconstructed from fn_8001A548; the same inline
-// appears twice in fn_80010A48). Needs game/rayquery.h. Offsets are the original's; names are
+// Hit record filled after a collision query (reconstructed from Avatar__BodyFall; the same inline
+// appears twice in Actor__QueryFlowVector). Needs game/rayquery.h. Offsets are the original's; names are
 // guesses.
 //   +0x00 hit object, +0x04 sub-object / type, +0x08 point, +0x14 normal, +0x20 material,
 //   +0x22 surface id (0xff = none), +0x24 t, +0x28 primitive, +0x2c owner node,
@@ -23,10 +23,10 @@ extern GP(Vec3f) lbl_803A85F4[];           // vertex colour tables
 #endif
 struct RhTypeId { U32 value, mask; };
 #ifndef TAK2_HOST
-extern RhTypeId lbl_803C5C6C[], lbl_803C5CFC[];
+extern RhTypeId kClass_40000000[], kClass_Protagonist[];
 #else
-#define lbl_803C5C6C ((RhTypeId*)GM(0x803C5C6C))
-#define lbl_803C5CFC ((RhTypeId*)GM(0x803C5CFC))
+#define kClass_40000000 ((RhTypeId*)GM(0x803C5C6C))
+#define kClass_Protagonist ((RhTypeId*)GM(0x803C5CFC))
 #endif
 }
 
@@ -45,7 +45,7 @@ struct HitRec {
     Vec3f col;
 };
 
-// Surface lookup object (+0x98 of lbl_803C5CFC objects): vptr at +0, entry +0x60.
+// Surface lookup object (+0x98 of kClass_Protagonist objects): vptr at +0, entry +0x60.
 #ifndef TAK2_HOST
 struct SurfMap {
     virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
@@ -59,7 +59,7 @@ static inline bool RhIsType(char* o, RhTypeId* t) { return (RHF(unsigned, o, 0x0
 
 // Like RayQueryCast, but returns the result node (0 if nothing was hit).
 static inline char* RayQueryCastNode(RayQuery* rq) {
-    char* mgr = lbl_80405750;
+    char* mgr = gCollision;
     char* pool = mgr + 0x4;
     char* blk = RHF(char*, pool, 0x30);
     RHF(int, pool, 0xc) = RHF(int, blk, 0xc);
@@ -81,13 +81,13 @@ static inline char* RayQueryCastNode(RayQuery* rq) {
         }
         if (n) { RHF(int, n, 0x14) = 0; RHF(void*, n, 0x10) = lbl_80344E50; RHF(char*, n, 0x0) = pool; }
     } else {
-        n = (char*)fn_801BB8D8(0x18);
+        n = (char*)Heap_New(0x18);
         RHF(char*, n, 0x0) = pool;
         RHF(char*, n, 0x14) = pool;
         RHF(void*, n, 0x10) = lbl_80344E50;
     }
     if (!n) return 0;
-    fn_8021D378(mgr, n, pool, rq);
+    CCollisionMgr_Cast(mgr, n, pool, rq);
     if (RHF(int, n, 0x14) == 0) {
         PoolDelete(n);
         return 0;
@@ -153,12 +153,12 @@ found:
         h->pos = RHF(Vec3f, pr, 0x7c);
         h->nrm = RHF(Vec3f, pr, 0x88);
         char* obj = h->obj;
-        if (RhIsType(obj, lbl_803C5C6C)) {
+        if (RhIsType(obj, kClass_40000000)) {
             h->sub = 0;
             char* mm = RHF(char*, pr, 0x1c);
             h->mat = RHF(unsigned short, mm, 0x58);
             h->surf = RHF(unsigned char, mm, 0x5a);
-        } else if (RhIsType(obj, lbl_803C5CFC)) {
+        } else if (RhIsType(obj, kClass_Protagonist)) {
             h->sub = (int)PORT_ADDR(obj);
             h->mat = -1;
 #ifndef TAK2_HOST

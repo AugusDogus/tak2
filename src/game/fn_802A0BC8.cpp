@@ -5,9 +5,9 @@ struct Pools { char pad[0x28]; GP(List) list; };
 extern "C" {
 extern Pools lbl_803D7078;
 int fn_8028D2FC(int);
-void fn_802A179C(void*, int);
+void SwooshGenerator__Destroy(void*, int);
 }
-extern "C" void fn_802A0BC8(int filter)
+extern "C" void SwooshStreak__KillLibraryStreaks(int filter)
 {
     int key = -1;
     if (filter) {
@@ -27,7 +27,7 @@ extern "C" void fn_802A0BC8(int filter)
             cur->next = 0;
             l->count--;
             if (cur) {
-                fn_802A179C(cur, 2);
+                SwooshGenerator__Destroy(cur, 2);
                 cur->prev = (Node*)l->free;
                 l->free = cur;
             }

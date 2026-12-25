@@ -128,10 +128,10 @@ struct Wd {
 };
 extern "C" {
 extern S32 lbl_80404E94;
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(char) gWorld;              // game globals
 extern const F32 lbl_8034DC8C[];
 void fn_80044C60(Wd*);
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 void fn_800682D0(void*, int, int, int);
 }
 
@@ -140,8 +140,8 @@ extern "C" void fn_80048890(Wd* w) {
     int pending = lbl_80404E94;
     if (pending) return;
     fn_80044C60(w);
-    fn_802CDD90((char*)w + 0xc8f4, lbl_8034DC8C[0], 0);
-    F(int, F(char*, lbl_80404F64, 0x388c), 0x6cf28) = pending;
+    BaseMenu_Transition((char*)w + 0xc8f4, lbl_8034DC8C[0], 0);
+    F(int, F(char*, gWorld, 0x388c), 0x6cf28) = pending;
     w->Close();
-    fn_800682D0(lbl_80404F64, 1, 1, 1);
+    fn_800682D0(gWorld, 1, 1, 1);
 }

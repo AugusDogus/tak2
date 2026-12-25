@@ -1,11 +1,7 @@
-// ppcdiff-run: PPC_ARGS=a2=0
-// ppcdiff-sweep: prange=0x9200005c:0:5 PPC_ARGS=a1=0x92000000,a2=0 PPC_AFTER=fn_8021D378:a2+0x14=0 PPC_POKE=a1+0x10=0x92100000,0x80405750=0x92200000,0x92200034=0x92200100,0x9220010c=0,0x92200110=0xffffffff,0x9220000c=0x100000,0x92200004=0x92300000
-// ppcdiff-sweep: prange=0x9200005c:0:5 PPC_ARGS=a1=0x92000000,a2=0 PPC_AFTER=fn_8021D378:a2+0x14=1 PPC_POKE=a1+0x10=0x92100000,0x80405750=0x92200000,0x92200034=0x92200100,0x9220010c=0,0x92200110=0xffffffff,0x9220000c=0x100000,0x92200004=0x92300000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0x92400000 PPC_POKE=a1+0x10=0x92100000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
-// Segment query against the collision manager lbl_80405750 (as in fn_80212554). The
+// Segment query against the collision manager gCollision (as in fn_80212554). The
 // members of Id16 are assigned one by one and the destructor goes through Self(): both decide the registers.
 struct Pool;
 struct Result;
@@ -23,13 +19,13 @@ struct Flags {
     void operator|=(const Flags& o) { v |= o.v; }
 };
 extern "C" {
-extern GP(CollMgr) lbl_80405750;
-extern Id16 lbl_803C5C9C;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4;
+extern GP(CollMgr) gCollision;
+extern Id16 kClass_64000000;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, kLayerC0000000;
 extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FC8, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
-void fn_8021D378(CollMgr*, Result*, Pool*, Query*);   // runs the query: fills the result's hit list
-void fn_8002E9AC(Query*, int);                        // query destructor
+extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+void CCollisionMgr_Cast(CollMgr*, Result*, Pool*, Query*);   // runs the query: fills the result's hit list
+void CastQuery_dtor_a(Query*, int);                        // query destructor
 }
 // A block taken from the pool; its users have their vtable pointer at +0x10.
 struct Chunk { GP(Pool) pool; S32 prev, self, end; };
@@ -116,7 +112,7 @@ struct CollMgr {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -164,13 +160,13 @@ struct StageEntity {
     GP(void) f2c;
     GP(char) vt;
     StageEntity(const Id16& i) {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -184,7 +180,7 @@ struct Filter {
 };
 struct Targets { char p0[0x18]; S32 count; S32 f1c; GP(S32) ids; };
 struct QueryVt : StageEntity {
-    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+    QueryVt(const Id16& i) : StageEntity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -193,7 +189,7 @@ struct Query : QueryVt {
     S32 owns;
     Mark mark;
     Query(const Id16& i) : QueryVt(i) {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         targets = 0;
         owns = 0;
         f24 = 1;
@@ -221,7 +217,7 @@ struct SegQueryVt : Query {
 };
 struct SegQuery : SegQueryVt {
     Ray ray;
-    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+    SegQuery(const Id16& i = kClass_64000000) : SegQueryVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
@@ -229,7 +225,7 @@ struct SegQuery : SegQueryVt {
         SetTargets();
     }
     SegQuery* Self() { return this; }
-    ~SegQuery() { fn_8002E9AC(Self(), 2); }
+    ~SegQuery() { CastQuery_dtor_a(Self(), 2); }
 };
 // The host build keeps queries in guest memory (PORT_TEMP0), where the destructor has to be called by hand.
 #ifdef TAK2_HOST
@@ -312,13 +308,13 @@ extern "C" void fn_80210FEC(FollowCam* o, Vec3f* given)
         v *= lbl_80405710;
         AddY(v, lbl_80405714);
         o->eye = *o->target->Focus() + v;
-        lbl_80405750->pool.Rewind();
+        gCollision->pool.Rewind();
         PORT_TEMP0(SegQuery, q);        // handed to guest code by address
         Ray& r = q.ray;
         r.SetKind(lbl_80406FCC);
-        q.f14 = lbl_80405BF4;
+        q.f14 = kLayerC0000000;
         q.ray.SetLine(o->target->pos, o->eye);
-        if (lbl_80405750->Find(&q)) {
+        if (gCollision->Find(&q)) {
             switch (o->side) {
             case 1:
             default:

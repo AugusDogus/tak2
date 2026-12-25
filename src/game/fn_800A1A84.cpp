@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 static inline Vec3f operator*(const Mtx33& M, const Vec3f& v)

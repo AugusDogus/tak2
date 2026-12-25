@@ -2,8 +2,8 @@
 extern "C" {
 extern char lbl_8038B490[];
 int fn_802C0BCC(void*);
-int fn_802BD850(void*);
-int fn_802BD944(void*, int);
+int ProcModel__Construct(void*);
+int ProcModel__AllocateGeometry(void*, int);
 void* memset(void*, int, unsigned);
 }
 inline void* operator new(unsigned, void* p) { return p; }
@@ -19,7 +19,7 @@ struct Layer {
     char pad38[0x60 - 0x38];
 };
 struct MatRef { S32 v; MatRef() { fn_802C0BCC(this); } };
-struct Material { char d[0x1c]; Material() { fn_802BD850(this); } };
+struct Material { char d[0x1c]; Material() { ProcModel__Construct(this); } };
 struct Base { GP(char) vt; Base() { vt = lbl_8038B490; } };
 struct Decal : Base {
     char pad4[0x40 - 4];
@@ -75,7 +75,7 @@ inline Decal::Decal() {
     f398 = zero;
     for (int i = 0; i < 6; i++) memset(&layers[i], 0, sizeof(Layer));
     i374 = 0;
-    fn_802BD944(&mat, 0);
+    ProcModel__AllocateGeometry(&mat, 0);
     i40 = -1;
     i394 = 0;
     i44 = 0;

@@ -1,7 +1,5 @@
 #include "port/types.h"
-// ppcdiff-coverage: the uncovered instructions are the ring index wraps (the index runs 0..count-1, never outside)
-// ppcdiff-run: PPC_FEWVALS=2
-extern "C" int fn_80190C20(char* a, const char* b);   // a string (was int: a truncated pointer on the host; 2026-10-07)
+extern "C" int strcasecmp(char* a, const char* b);   // a string (was int: a truncated pointer on the host; 2026-10-07)
 struct It { S32 x; S32 name; };
 struct Ring {
     GP(GP(It)) a; S32 n;
@@ -14,7 +12,7 @@ extern "C" int fn_802F702C(O* o, char* s) {
     if (!s || *s == 0) return -1;
     int n = o->r->n;
     for (int i = 0; i < n; i++) {
-        if (!fn_80190C20(s, (const char*)o->r->At(i)->name)) return i;
+        if (!strcasecmp(s, (const char*)o->r->At(i)->name)) return i;
     }
     return -1;
 }

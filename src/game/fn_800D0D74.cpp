@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" {
-int fn_8023B99C(char*, const char*);     // bone index
+int CActor_GetBoneMatrixAlt(char*, const char*);     // bone index
 void* fn_8023B9D0(char*, int);           // bone node
 void* fn_80286054(const char*, char*, void*, float, float);   // attached effect
 }
@@ -26,18 +26,18 @@ extern "C" int fn_800D0D74(Woody* o, S32 kind)
     char* c = (char*)o;
     switch (o->body) {
     case 0:
-        o->joint[0] = fn_80286054(name, c, fn_8023B9D0(c, fn_8023B99C(c, "bicepright")), 0.0f, 0.5f);
-        o->joint[1] = fn_80286054(name, c, fn_8023B9D0(c, fn_8023B99C(c, "bicepleft")), 0.0f, 0.5f);
-        o->joint[2] = fn_80286054(name, c, fn_8023B9D0(c, fn_8023B99C(c, "thighright")), 0.0f, 0.5f);
-        o->joint[3] = fn_80286054(name, c, fn_8023B9D0(c, fn_8023B99C(c, "thighleft")), 0.0f, 0.5f);
+        o->joint[0] = fn_80286054(name, c, fn_8023B9D0(c, CActor_GetBoneMatrixAlt(c, "bicepright")), 0.0f, 0.5f);
+        o->joint[1] = fn_80286054(name, c, fn_8023B9D0(c, CActor_GetBoneMatrixAlt(c, "bicepleft")), 0.0f, 0.5f);
+        o->joint[2] = fn_80286054(name, c, fn_8023B9D0(c, CActor_GetBoneMatrixAlt(c, "thighright")), 0.0f, 0.5f);
+        o->joint[3] = fn_80286054(name, c, fn_8023B9D0(c, CActor_GetBoneMatrixAlt(c, "thighleft")), 0.0f, 0.5f);
         break;
     case 1:
         break;
     case 2:
-        o->joint[0] = fn_80286054("WoodyJoint_Shaman", c, fn_8023B9D0(c, fn_8023B99C(c, "bicepright")), 0.0f, 0.5f);
-        o->joint[1] = fn_80286054("WoodyJoint_Shaman", c, fn_8023B9D0(c, fn_8023B99C(c, "bicepleft")), 0.0f, 0.5f);
-        o->joint[2] = fn_80286054("WoodyJoint_Shaman", c, fn_8023B9D0(c, fn_8023B99C(c, "thighright")), 0.0f, 0.5f);
-        o->joint[3] = fn_80286054("WoodyJoint_Shaman", c, fn_8023B9D0(c, fn_8023B99C(c, "thighleft")), 0.0f, 0.5f);
+        o->joint[0] = fn_80286054("WoodyJoint_Shaman", c, fn_8023B9D0(c, CActor_GetBoneMatrixAlt(c, "bicepright")), 0.0f, 0.5f);
+        o->joint[1] = fn_80286054("WoodyJoint_Shaman", c, fn_8023B9D0(c, CActor_GetBoneMatrixAlt(c, "bicepleft")), 0.0f, 0.5f);
+        o->joint[2] = fn_80286054("WoodyJoint_Shaman", c, fn_8023B9D0(c, CActor_GetBoneMatrixAlt(c, "thighright")), 0.0f, 0.5f);
+        o->joint[3] = fn_80286054("WoodyJoint_Shaman", c, fn_8023B9D0(c, CActor_GetBoneMatrixAlt(c, "thighleft")), 0.0f, 0.5f);
         break;
     }
 }

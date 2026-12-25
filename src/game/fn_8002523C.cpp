@@ -2,9 +2,9 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { U32 value, mask; };
 extern "C" {
-int fn_802AB650(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_8023AF58(void*, float);
+int ts_PopInt(void*, void*);
+void ts_PushInt(void*, void*, int);
+void CActor_MarkForDeath(void*, float);
 
 }
 struct RingEnt { GP(char) obj; char pad[0x14]; };
@@ -24,9 +24,9 @@ struct Group { S32 pad; Ring ring; };
 extern "C" Group* fn_800B6220(int);   // find group by id
 
 // Script (group, bits): set flag bits (+0x10c) on every group member.
-extern "C" void fn_8002523C(char* a, void* b) {
-    int id = fn_802AB650(a, b);
-    int bits = fn_802AB650(a, b);
+extern "C" void EnemyGroup__RequestDeathEvent(char* a, void* b) {
+    int id = ts_PopInt(a, b);
+    int bits = ts_PopInt(a, b);
     Group* g = fn_800B6220(id);
     if (g) {
 

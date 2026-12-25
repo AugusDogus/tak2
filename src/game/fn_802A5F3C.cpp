@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 struct P { char a[9]; S8 b9; char c[0x2e]; GP(S32) t; };
-extern "C" void fn_802A5F3C(int v, P* p)
+extern "C" void AnimScript__MakeStackRelative(int v, P* p)
 {
     S32* t = p->t;
     int i = p->b9;

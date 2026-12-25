@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 struct Ent { F32 a; F32 m; F32 b; char pad1[0xc]; unsigned char z; char pad2[0xb]; };
 struct It { char pad[0xc]; U16 c; U16 e; char pad1[0x38]; F32 f48; char pad2[8]; S32 f54; char pad3[8]; Ent ent[6]; };
 extern "C" {

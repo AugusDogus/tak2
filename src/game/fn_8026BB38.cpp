@@ -4,7 +4,7 @@
 extern "C" {
 typedef struct { F32 x, y, z; } PVec3;
 
-float fn_8026BB38(void *arg0, void *arg1, void *arg2) {
+float Path__DistanceSquared(void *arg0, void *arg1, void *arg2) {
     PVec3 d;
     PVec3 *dp = &d;
     PVec3 *a = (PVec3 *)arg1;

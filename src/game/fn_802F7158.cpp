@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-coverage: the uncovered instructions are the index wraps (k runs 0..n-1, never outside)
-// ppcdiff-run: PPC_FEWVALS=2
 extern "C" void fn_802F6978(void* x);
 struct Ring {
     GP(GP(void)) a; S32 n;

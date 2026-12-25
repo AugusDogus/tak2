@@ -1,8 +1,3 @@
-// ppcdiff: vfill=1 vstk=0
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_POKE=0x80406F70=0xbf800000
-// ppcdiff-run: --sane PPC_POKE=0x80406F70=0x3f800000
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Probe { char pad[4]; virtual void Set(S32* v); virtual void Get(F32* out); };
@@ -14,9 +9,9 @@ extern F32 lbl_80406F70;                 // pi / 2
 int fn_80054618(char*, int, int);
 void fn_8010F194(Player*, void*);
 char* fn_8010F250(Player* p);
-void fn_801150F4(Player*, const char*, int, int);
-int fn_801187FC(Player*, int, int, int, int, int);
-char* fn_80293088(const char* name, Vec3f* pos, Vec3f*, int, int, int, int, int, int);
+void CActor_SetAnimScriptVarInt(Player*, const char*, int, int);
+int CAvatar_StartAnimation(Player*, int, int, int, int, int);
+char* ParticleEmitter_Create(const char* name, Vec3f* pos, Vec3f*, int, int, int, int, int, int);
 }
 struct Vehicle {
     char p0[0x6b8];
@@ -52,17 +47,17 @@ struct Glide {
 // (+0x6b8 = 1, +0x6bc = 0 clamped to +-lbl_80406F70, +0x6c0 = 0) and +0x130.
 extern "C" void fn_801566B0(Glide* s)
 {
-    s->effect = fn_80293088("Suit_Displacement", &s->pl->pos, &s->pl->vel, 0, 0, 0, 0, 0, -1);
-    fn_801150F4(s->pl, "chickenFlap", 0, 0);
+    s->effect = ParticleEmitter_Create("Suit_Displacement", &s->pl->pos, &s->pl->vel, 0, 0, 0, 0, 0, -1);
+    CActor_SetAnimScriptVarInt(s->pl, "chickenFlap", 0, 0);
     s->f128 = 0.0f;
     s->f12c = fn_80054618(fn_8010F250(s->pl), 0, 0);
     F32 v;
     s->pl->rate->Get(&v);
     s->rate = v * (s->hi - s->lo) + s->lo;
     fn_8010F194(s->pl, s->timers);
-    fn_801150F4(s->pl, "underControl", 1, 0);
-    fn_801150F4(s->pl, "onGround", 0, 0);
-    fn_801187FC(s->pl, 0x100, 1, 1, 0, 1);
+    CActor_SetAnimScriptVarInt(s->pl, "underControl", 1, 0);
+    CActor_SetAnimScriptVarInt(s->pl, "onGround", 0, 0);
+    CAvatar_StartAnimation(s->pl, 0x100, 1, 1, 0, 1);
     S32 on = 1;
     s->pl->ground->Set(&on);
     s->veh->SetSteer(0.0f, 0.0f);

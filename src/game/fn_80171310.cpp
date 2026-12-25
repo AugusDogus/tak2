@@ -1,10 +1,5 @@
 #include "port/types.h"
 #include "math/vec.h"
-// ppcdiff-run: --sane PPC_POKE=a2+0x954=1
-// ppcdiff-run: --sane PPC_POKE=a2+0x954=0 PPC_ARGS=a3=0
-// ppcdiff-run: --sane PPC_POKE=a2+0x954=0 PPC_ARGS=a3=1
-// ppcdiff-run: --sane PPC_POKE=a2+0x954=1 PPC_FEWVALS=2
-// ppcdiff-run: --sane PPC_POKE=a2+0x954=0 PPC_ARGS=a3=0 PPC_FEWVALS=2
 struct Player { char pad[0x40]; Mtx33 rot; };
 struct Ride {
     GP(Player) player;

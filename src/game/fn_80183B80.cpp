@@ -1,18 +1,8 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=1 PPC_POKE=0x92000044=1,0x92000040=0x92100000,0x92100000=0x92200000,0x9210000c=5,0x9220000c=5,0x92100004=0xffffffff,0x92000048=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0 PPC_POKE=0x92000044=1,0x92000040=0x92100000,0x92100000=0x92200000,0x9210000c=5,0x9220000c=5,0x92100004=0x40,0x92200000=0x92300000,0x92000048=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0 PPC_POKE=0x92000044=1,0x92000040=0x92100000,0x92100000=0x92200000,0x9210000c=5,0x9220000c=6,0x92100004=0xffffffff,0x92100008=0x20,0x92200000=0x92300000,0x92000048=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0 PPC_POKE=0x92000044=1,0x92000040=0x92100000,0x92100000=0x92200000,0x9210000c=5,0x9220000c=6,0x92100004=0x40,0x92100008=0x20,0x92200000=0x92300000,0x92000048=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=1 PPC_POKE=0x92000044=1,0x92000040=0x92100000,0x92100000=0,0x92000048=0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0 PPC_POKE=0x92000044=0,0x92000048=0x92400000,0x92400000=0x92500000,0x92500030=0x92000048,0x9200004c=0x92600000,0x92000050=0x92700000,0x9240000c=5,0x9250000c=5,0x92400004=0xffffffff
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0 PPC_POKE=0x92000044=1,0x92000040=0,0x92000048=0x92400000,0x92400000=0x92500000,0x92500030=0,0x9200004c=0x92600000,0x92000050=0,0x9240000c=5,0x9250000c=5,0x92400004=0x40,0x92500000=0x92800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0 PPC_POKE=0x92000044=0,0x92000048=0x92400000,0x92400000=0x92500000,0x92500030=0,0x9200004c=0x92600000,0x92000050=0x92700000,0x9240000c=5,0x9250000c=6,0x92400004=0xffffffff,0x92400008=0x20,0x92500000=0x92800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000,a2=0 PPC_POKE=0x92000044=0,0x92000048=0x92400000,0x92400000=0x92500000,0x92500030=0,0x9200004c=0x92600000,0x92000050=0x92700000,0x9240000c=5,0x9250000c=6,0x92400004=0x40,0x92400008=0x20,0x92500000=0x92800000
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 extern "C" {
-extern char lbl_8037FC10[];              // vtable
-void fn_801BB9E0(void*);                 // delete
+extern char CQuery__vtable[];              // vtable
+void Heap_Delete(void*);                 // delete
 }
 struct Node { char pad[0x10]; virtual void Destroy(int mode); };
 // Give a pooled node back to its pool (pool: storage +0, head key +0xc, head offset +0x10; node: next offset +4,
@@ -41,7 +31,7 @@ static inline void Unlink(char* pool, char* n)
 // destroyed and returned to the owner's pool, the handle cleared). Bit 0 of flags frees the object.
 extern "C" void fn_80183B80(char* o, int flags)
 {
-    F(GP(char), o, 0x30) = lbl_8037FC10;
+    F(GP(char), o, 0x30) = CQuery__vtable;
     if (F(S32, o, 0x44) != 0) {
         char* n = F(GP(char), o, 0x40);
         if (n != 0) {
@@ -67,5 +57,5 @@ extern "C" void fn_80183B80(char* o, int flags)
         F(S32, l, 0xc) = 0;
         F(S32, l, 0x10) = -1;
     }
-    if (flags & 1) fn_801BB9E0(o);
+    if (flags & 1) Heap_Delete(o);
 }

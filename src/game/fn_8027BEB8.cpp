@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_VRET=1 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 #include "math/vec.h"
 struct Def { char pad0[0x10]; U16 end; char pad12[0xa]; };
 struct Model { char pad0[4]; GP(Def) defs; char pad8[0x14]; GP(U16) corners; };

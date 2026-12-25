@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-plain: off random e is unaligned (e=2) so the original/ours overlapping partial-word stores differ only by order; real e is an aligned pool entry
-// ppcdiff-run: PPC_RET=fn_80298F88=0x91500000
 #include "math/vec.h"
 struct M44 {
     F32 m[4][4];
@@ -38,10 +36,10 @@ struct Reflector {
 };
 extern "C" {
 extern char lbl_803D6F68[];  // list of used entries
-Reflector* fn_80298F88(void);
-int fn_802BFB58(int id);
-int fn_802BFBEC(int id);
-void fn_801BBC00(void* list, void* entry);
+Reflector* ReflectionMgr__AllocEntry(void);
+int TexBind__GetWidth(int id);
+int TexBind__GetHeight(int id);
+void SList__PushFront(void* list, void* entry);
 }
 inline Vec3f operator*(const Vec3f& v, const M44& M)
 {
@@ -53,7 +51,7 @@ static inline void SetY(Vec3f& v, float y) { v.y = y; }
 // Registers actor as a reflecting surface: plane, centre and the four edge midpoints of its mesh box in world space.
 extern "C" int fn_802984A0(Actor* o, int tex)
 {
-    Reflector* e = fn_80298F88();
+    Reflector* e = ReflectionMgr__AllocEntry();
     if (!e) return 0;
     e->actor = o;
     e->tex = tex;
@@ -75,8 +73,8 @@ extern "C" int fn_802984A0(Actor* o, int tex)
     e->right = e->right * o->mat;
     e->bottom = e->bottom * o->mat;
     e->top = e->top * o->mat;
-    e->width = fn_802BFB58(tex);
-    e->height = fn_802BFBEC(tex);
-    fn_801BBC00(lbl_803D6F68, e);
+    e->width = TexBind__GetWidth(tex);
+    e->height = TexBind__GetHeight(tex);
+    SList__PushFront(lbl_803D6F68, e);
     return e->id;
 }

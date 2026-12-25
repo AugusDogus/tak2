@@ -1,6 +1,6 @@
 #include "port/types.h"
-extern "C" { extern S32 lbl_80405624; int DVDGetDriveStatus(); int fn_8019E91C(void*); int fn_801B97B0(int, int); }
-extern "C" int fn_801B9848(S32* s, S32* out) {
+extern "C" { extern S32 gFileError; int DVDGetDriveStatus(); int DVDGetTransferredSize(void*); int DVD__MapStatusToFileError(int, int); }
+extern "C" int DvdFile__PollStatus(S32* s, S32* out) {
     int d;
     switch (s[6]) {
     case 1: d = 2; break;
@@ -12,9 +12,9 @@ extern "C" int fn_801B9848(S32* s, S32* out) {
         return 1;
     }
     int st = DVDGetDriveStatus();
-    if ((unsigned)(st - 1) <= 1 && out) *out = fn_8019E91C(&s[10]);
-    int r = fn_801B97B0(st, d);
-    lbl_80405624 = r;
+    if ((unsigned)(st - 1) <= 1 && out) *out = DVDGetTransferredSize(&s[10]);
+    int r = DVD__MapStatusToFileError(st, d);
+    gFileError = r;
     s[7] = r;
     return 0;
 }

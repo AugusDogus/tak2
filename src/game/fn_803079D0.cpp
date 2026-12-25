@@ -13,7 +13,7 @@ static inline Vec3f Add(const Vec3f& v, float r) { return Vec3f(v.x + r, v.y + r
 struct Bounds { char pad[0x10]; M44 xf; Vec3f c; F32 r; Vec3f lo; Vec3f hi; };
 
 // Place the local bounding sphere (centre at +4 of s) in world space and derive its box.
-extern "C" void fn_803079D0(char* s, Bounds* b) {
+extern "C" void RenderNode__UpdateSphereBounds(char* s, Bounds* b) {
     b->c = Xform(F(Vec3f, s, 4), b->xf);
     b->lo = Sub(b->c, b->r);
     b->hi = Add(b->c, b->r);

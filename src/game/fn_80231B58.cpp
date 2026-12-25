@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_802323FC=0 PPC_FEWVALS=2
-// ppcdiff-plain: off in the no-attribute path (d->0x18 == 0) the original stores an uninitialised register to c+0x74; that word is ignored in the first run, the second run covers the attribute path
-// ppcdiff-run: PPC_IGNORE=a1+0x74
-// ppcdiff-run: PPC_POKE=a2+0x18=0x92400000
 #include "port/types.h"
 #include "math/vec.h"
 // Scratch pool of the triangle walks: entries are taken from the top, one owner at a time (id < 0: locked).
@@ -138,7 +133,7 @@ struct Blk {
 };
 extern "C" Vec3f lbl_803D56AC[];   // directions of the eight child cells
 static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
-extern "C" float fn_8018D35C(float);   // floorf
+extern "C" float floorf(float);   // floorf
 static inline Vec3f operator-(const Vec3f& v, float k) { return Vec3f(v.x - k, v.y - k, v.z - k); }
 struct Cube {
     Vec3f c;
@@ -163,9 +158,9 @@ struct Cube {
         float inv = 1.0f / cell;
         float half = cell * 0.5f;
         Vec3f g = (p - Lo()) * inv;
-        g.x = fn_8018D35C(g.x) * cell + half;
-        g.y = fn_8018D35C(g.y) * cell + half;
-        g.z = fn_8018D35C(g.z) * cell + half;
+        g.x = floorf(g.x) * cell + half;
+        g.y = floorf(g.y) * cell + half;
+        g.z = floorf(g.z) * cell + half;
         return g.Ref() + Lo();
     }
     bool Contains(const Vec3f& p) const

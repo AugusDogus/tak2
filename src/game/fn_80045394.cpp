@@ -147,7 +147,7 @@ struct Wd {
 extern "C" {
 extern const F32 lbl_8034D324[];
 extern char lbl_8034C6C0[];
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 void fn_800435B0(void*, int, int);
 void fn_802CDFF0(void*, const char*);   // dialog title
 void fn_802CF0D8(void*, void (*)(void), void*);   // result callback
@@ -156,7 +156,7 @@ void fn_800463DC(void);
 
 // Close the dialog, reset the page (+0x17400) with a new title, and refresh.
 extern "C" void fn_80045394(Wd* w) {
-    fn_802CDD90((char*)w + 0x3b7b0, lbl_8034D324[0], 0);
+    BaseMenu_Transition((char*)w + 0x3b7b0, lbl_8034D324[0], 0);
     char* pg = (char*)w + 0x17400;
     fn_800435B0(pg, 0, 1);
     fn_802CDFF0(pg, lbl_8034C6C0);

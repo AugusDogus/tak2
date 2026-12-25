@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a2=1
 #include "game/vtab.h"
 struct G { char pad[8]; VS1(a) virtual void Begin(); virtual void Dirty(int l, int t, int r, int b); };
 struct Rect { S32 l, t, r, b; };
@@ -13,7 +10,7 @@ struct O {
 };
 extern "C" {
 extern GP(G) lbl_80405914;
-char* fn_802C644C(O*, int, int);         // cell address
+char* DebugWindow__GetCellAddress(O*, int, int);         // cell address
 int fn_802C60C0(O*, int);                // scroll
 }
 static inline void Dirty(int l, int t, int r, int b) { if (lbl_80405914) lbl_80405914->Dirty(l, t, r, b); }
@@ -27,7 +24,7 @@ struct Con : O {
     }
     void Put(const char* s, int n, int attr)
     {
-        char* p = fn_802C644C(this, cx, cy);
+        char* p = DebugWindow__GetCellAddress(this, cx, cy);
         signed char a = attr;
         do {
             p[0] = *s++;

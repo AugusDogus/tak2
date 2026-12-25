@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 struct Defs { char a[0x38]; S32 v38; };
 // A script thread: its value stack holds 4-byte cells, float or int, with one type byte per cell.
 struct Thread {

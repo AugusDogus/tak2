@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" int fn_80191044(char*, const char*, int);   // strncpy
+extern "C" int strncpy(char*, const char*, int);   // strncpy
 extern "C" void memset(void*, int, int);
 inline void* operator new(unsigned, void* p) { return p; }
 // Script variable: flags at +0, vptr at +4 (virtual dtor first).
@@ -58,10 +58,10 @@ struct Elem {
 };
 // Variable group ctor with capacity cap: name (31 characters), kind, item ring and, for kind != 0,
 // an owned sub-group ring.
-extern "C" Elem* fn_801C5EF8(Elem* e, const char* name, int kind, int cap)
+extern "C" Elem* VariableContext__ConstructWithCapacity(Elem* e, const char* name, int kind, int cap)
 {
     new (&e->items) RingRef(cap, 8, 0);
-    fn_80191044(e->name, name, 0x1f);
+    strncpy(e->name, name, 0x1f);
     e->name[0x1f] = 0;
     e->s24 = 0;
     e->kind = kind;

@@ -1,19 +1,18 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-char* fn_801D5FBC(void*, void*, int);   // script object argument
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+char* ts_PopActor(void*, void*, int);   // script object argument
 
 }
 
 // Script (object, v): set the actor's +0xf4 record short +0xa to v when the object's +0x5bf8
 // component is idle.
-extern "C" void fn_800195B8(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
-    int v = fn_802AB650(a, b);
+extern "C" void Avatar__SetAnim2Action2(char* a, void* b) {
+    char* o = ts_PopActor(a, b, 0);
+    int v = ts_PopInt(a, b);
     int busy = 1;
     if (!F(int, F(char*, o, 0x5bf8), 0x1b8)) busy = 0;
     if (!busy) {

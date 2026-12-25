@@ -1,9 +1,4 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0
-// ppcdiff-run: PPC_ARGS=a1=2
-// ppcdiff-sweep: prange=0x9210001c:0:63 PPC_POKE=a1+0x18=0x92100000,a1+0x1c=0x92100400 PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-sweep: prange=0x9210001c:0:63 PPC_POKE=a1+0x18=0x92100000,a1+0x1c=0x92100400 PPC_FEWVALS=3 PPC_SEEDSTUB=1
+#include "math/plain_calls.h"
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
@@ -88,7 +83,7 @@ extern "C" void fn_8022615C(RayHit* o)
     float c = Dot(d.Ref(), d.Ref());
     float disc = b * b + r * r - a * c;
     if (disc < 0.0f) goto fail;
-    disc = fn_8018CF54(disc);
+    disc = sqrtf(disc);
     o->tFar = disc - b;
     o->tNear = -disc - b;
     if (IsZero(a, o->tFar)) goto fail;

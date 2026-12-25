@@ -1,4 +1,4 @@
 #include "port/types.h"
-extern "C" GP(char) lbl_8040505C;
-extern "C" int fn_8029F9D8(char*);
-extern "C" void fn_800981F4(void) { char* o = lbl_8040505C; if (o) { GP(char)* h = (GP(char)*)(o + 0x30); int n = 2; do { fn_8029F9D8(*h++); } while (--n); delete o; lbl_8040505C = 0; } }
+extern "C" GP(char) gTimer;
+extern "C" int EffectHandle__Release(char*);
+extern "C" void Timer__Destroy(void) { char* o = gTimer; if (o) { GP(char)* h = (GP(char)*)(o + 0x30); int n = 2; do { EffectHandle__Release(*h++); } while (--n); delete o; gTimer = 0; } }

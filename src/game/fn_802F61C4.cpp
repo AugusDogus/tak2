@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_RET=fn_801BA0CC=0x92100000
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -37,15 +35,15 @@ struct Prims { S32 w[7]; };
 extern "C" {
 extern char lbl_8038B4E0[];              // vtable of the base
 extern char lbl_8038B198[];              // vtable of this class
-char* fn_80191044(char*, const char*, int);   // strncpy
-void* fn_801BA0CC(int, int);             // aligned heap allocation
+char* strncpy(char*, const char*, int);   // strncpy
+void* MemAlloc(int, int);             // aligned heap allocation
 int fn_801BD8DC(SceneObj*, void*, void*, int);
 int fn_8029AEA0(void*, int, int);
-void* fn_802BD850(Prims*);
-int fn_802BD944(Prims*, int);
+void* ProcModel__Construct(Prims*);
+int ProcModel__AllocateGeometry(Prims*, int);
 void fn_802BDD68(Prims*, VertBuf*);
 void* fn_802C0BCC(VertBuf*);
-int fn_802C0C28(VertBuf*, int, int, void*);     // in a4=1
+int VertexBufferRef__Create(VertBuf*, int, int, void*);     // in a4=1
 void fn_80307C8C(void*);
 }
 // Base part: a node with an identity matrix, a name and a bounding sphere with its box.
@@ -59,9 +57,9 @@ struct SceneObj {
     SceneObj(const char* nm, int z = 0)
     {
         vt = lbl_8038B4E0;
-        node = (Node*)fn_801BA0CC(0xb0, 8);
-        data = fn_801BA0CC(0x40, 8);
-        fn_80191044(name, nm, 0x13);
+        node = (Node*)MemAlloc(0xb0, 8);
+        data = MemAlloc(0x40, 8);
+        strncpy(name, nm, 0x13);
         name[0x13] = z;
         s.c.Set(0.0f, 0.0f, 0.0f);
         s.r = 100000.0f;
@@ -89,7 +87,7 @@ struct TireTrack : SceneObj {
     {
         vt = lbl_8038B198;
         fn_802C0BCC(&vb);
-        fn_802BD850(&prims);
+        ProcModel__Construct(&prims);
         refs = 0;
         f79 = 0;
         n = 0;
@@ -97,8 +95,8 @@ struct TireTrack : SceneObj {
         Element* p = &e;
         memset(p, 0, sizeof(e));
         p->kind = 2;
-        fn_802C0C28(&vb, 0x20, 1, p);
-        fn_802BD944(&prims, 0);
+        VertexBufferRef__Create(&vb, 0x20, 1, p);
+        ProcModel__AllocateGeometry(&prims, 0);
         fn_802BDD68(&prims, &vb);
         handle = -1;
     }

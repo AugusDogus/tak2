@@ -3,8 +3,8 @@
 extern "C" {
 extern char lbl_8036F760[];             // vtable
 void fn_802C788C(void*, int);
-void fn_802D6D6C(void*, int);           // text widget dtor
-void fn_802CB8F4(void*, int);
+void CTextItem_dtor(void*, int);           // text widget dtor
+void DebugMenu__dtor(void*, int);
 void fn_802D60A4(void*, int);
 int fn_802C936C(void*, int);           // base screen dtor
 }
@@ -14,8 +14,8 @@ struct WBase { char d[0x198]; virtual ~WBase(); };
 struct Text : WBase { char rest[0x1ec - 0x19c]; };
 struct Sprite : WBase { };
 struct M19C { char d[0x41d8 - 0x19c]; ~M19C() { fn_802C788C(this, 2); } };
-struct MText { char d[0x1ec]; ~MText() { fn_802D6D6C(this, 2); } };
-struct M479C { char d[0x4c40 - 0x479c]; ~M479C() { fn_802CB8F4(this, 2); } };
+struct MText { char d[0x1ec]; ~MText() { CTextItem_dtor(this, 2); } };
+struct M479C { char d[0x4c40 - 0x479c]; ~M479C() { DebugMenu__dtor(this, 2); } };
 struct M6B14 { char d[0x8114 - 0x6b14]; ~M6B14() { fn_802D60A4(this, 2); } };
 struct Screen {
     char base[0x19c];

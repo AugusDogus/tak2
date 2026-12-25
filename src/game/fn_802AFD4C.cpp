@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 struct E { S32 v0; char a[0x10]; S32 v14; char b[8]; S16 h20; S32 v24; S16 h28; char c[2]; };
 struct P { U32 n; S32 v4; GP(E) e; };
-extern "C" void fn_802AFD4C(P* p, unsigned mask, int v)
+extern "C" void AnimPose__ResetChannels(P* p, unsigned mask, int v)
 {
     unsigned i = 0;
     E* e = p->e;

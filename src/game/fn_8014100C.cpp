@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 extern "C" char lbl_8036DA80[];               // vtable of this component
 extern "C" char lbl_8036DB78[];               // vtable of the event handlers
@@ -16,8 +14,8 @@ struct Sheep {
 };
 extern "C" {
 Sheep* fn_8013DBD8(Sheep*, char*, U32);       // base component constructor
-int fn_8011501C(char*, void (*)(), const char*, Sheep*, int);    // register a named callback on the player
-void fn_801826C8(), fn_801826EC(), fn_80182710(), fn_80182734(), fn_80182758();   // sheep script callbacks
+int AvatarRegisterScriptFunction(char*, void (*)(), const char*, Sheep*, int);    // register a named callback on the player
+void ScriptThunk_MoveSheepToTarget(), ScriptThunk_MoveSheepFromTarget(), ScriptThunk_SheepIsOn(), ScriptThunk_SheepIsOff(), ScriptThunk_SheepWearShrinkDave();   // sheep script callbacks
 }
 // Constructor of the sheep component (owner, id): base component, vtable, two event handlers (+0x110, +0x120),
 // the five sheep script callbacks registered on the owner, and +0x134 / +0x13c cleared.
@@ -28,11 +26,11 @@ extern "C" Sheep* fn_8014100C(Sheep* s, char* owner, U32 id)
     s->onA.Init(s, &Sheep::A);
     s->onB.Init(s, &Sheep::B);
     s->x134 = 0;
-    fn_8011501C(s->avatar, fn_801826C8, "MoveSheepToTarget", s, 0);
-    fn_8011501C(s->avatar, fn_801826EC, "MoveSheepFromTarget", s, 0);
-    fn_8011501C(s->avatar, fn_80182710, "SheepIsOn", s, 0);
-    fn_8011501C(s->avatar, fn_80182734, "SheepIsOff", s, 0);
-    fn_8011501C(s->avatar, fn_80182758, "SheepWearShrinkDave", s, 0);
+    AvatarRegisterScriptFunction(s->avatar, ScriptThunk_MoveSheepToTarget, "MoveSheepToTarget", s, 0);
+    AvatarRegisterScriptFunction(s->avatar, ScriptThunk_MoveSheepFromTarget, "MoveSheepFromTarget", s, 0);
+    AvatarRegisterScriptFunction(s->avatar, ScriptThunk_SheepIsOn, "SheepIsOn", s, 0);
+    AvatarRegisterScriptFunction(s->avatar, ScriptThunk_SheepIsOff, "SheepIsOff", s, 0);
+    AvatarRegisterScriptFunction(s->avatar, ScriptThunk_SheepWearShrinkDave, "SheepWearShrinkDave", s, 0);
     s->x13c = 0;
     return s;
 }

@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=1
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -23,12 +18,12 @@ struct Player { char p0[0x34]; Vec3f pos; char p40[0x40]; GP(Model) model; char 
 struct Tongue { char p0[0x27f8]; F32 f27f8; char p27fc[0x28]; S32 f2824; };
 struct Ride { GP(Player) pl; char p4[0xec]; GP(Tongue) tongue; char pf4[0x40]; U32 flags; };
 extern "C" {
-int fn_8023B958(Player*, const char*, NodeId*);     // node index by name
+int CActor_GetBoneMatrix(Player*, const char*, NodeId*);     // node index by name
 Vec3f fn_8023BF5C(Player*, int);                // node position
 void fn_80205680(FrogBody*, float);             // set yaw
-int fn_801187FC(Player*, int, int, int, int, int);
+int CAvatar_StartAnimation(Player*, int, int, int, int, int);
 void fn_801E2328(FrogBody*, Vec3f*);            // set position
-void fn_801B74A0(float, float, Vec3f*, Vec3f*); // point at a heading (degrees) and distance
+void MathUtil__OffsetPointXZByAngle(float, float, Vec3f*, Vec3f*); // point at a heading (degrees) and distance
 void fn_80131CCC(Tongue*);
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -57,14 +52,14 @@ extern "C" void fn_80141508(Ride* s)
         step = dt * 0.45f;
         float rate = lbl_80406F88 * 60.0f;
         float turn = rate * dt;
-        fn_8023B958(s->pl, "pelvis", &node);
+        CActor_GetBoneMatrix(s->pl, "pelvis", &node);
         Vec3f at = fn_8023BF5C(s->pl, node.id);
         SetY(p, at.y - 0.25f);
         if (s->flags & 4) {
             q = p;
             fn_80205680(s->pl->frog, s->pl->yaw);
             if (s->tongue->f27f8 != 0.0f && s->tongue->f2824 && s->pl->model->tip->anim != 0x1802)
-                fn_801187FC(s->pl, 0x1802, 0, 0, 0, 1);
+                CAvatar_StartAnimation(s->pl, 0x1802, 0, 0, 0, 1);
         } else {
             s->pl->frog->vel.Set(0.0f, 0.0f, 0.0f);
             d = q - p;
@@ -94,7 +89,7 @@ extern "C" void fn_80141508(Ride* s)
         PORT_TEMP0(Vec3f, goal);
         Vec3f zero;
         step = dt * 3.0f;
-        fn_801B74A0(s->pl->yaw * lbl_80406F8C, 1.25f, &p, &goal);
+        MathUtil__OffsetPointXZByAngle(s->pl->yaw * lbl_80406F8C, 1.25f, &p, &goal);
         d = q - goal;
         Zero(zero);
         if (__builtin_fabsf(d.x) > 0.2f) {

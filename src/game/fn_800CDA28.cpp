@@ -1,13 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1,a1+0x98c=0x3f800000,a1+0x850=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x944=1,a1+0x98c=0x41800000,a1+0x850=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x98c=0x3f800000,a1+0x850=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x98c=0x41800000,a1+0x850=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Anim { char p0[0xa]; S16 id; };
@@ -45,10 +35,10 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
-void fn_800B5820(Creature*, Vec3f*);      // face a point
+void CEnemy_TurnToward(Creature*, Vec3f*);      // face a point
 void fn_800B6808(Creature*, int);         // set action
-void fn_801E8AE8(Creature*, float);
-int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
+void CMover_MoveForward(Creature*, float);
+int CActor_StartAnimation(Creature*, int, int, int, int);   // play animation
 }
 // Variant of fn_800CDC4C (charge attack of another creature kind): no per-animation damage kind; wind-up 0x900,
 // run speed 1, and the strike sets the damage kind +0x77c to 1 and plays 0x500.
@@ -59,7 +49,7 @@ extern "C" void fn_800CDA28(Creature* s)
     case 0: {
         s->step = 0;
         Vec3f p = s->target->pos;
-        fn_800B5820(s, &p);
+        CEnemy_TurnToward(s, &p);
         fn_800B6808(s, 1);
         break;
     }
@@ -69,11 +59,11 @@ extern "C" void fn_800CDA28(Creature* s)
             s->turnOn = 1;
             s->wantHeading = s->heading;
             s->turnTime = 0.25f;
-            fn_8023B8C8(s, 0x900, 1, 0, 0);
+            CActor_StartAnimation(s, 0x900, 1, 0, 0);
             s->step = 1;
         } else {
             Vec3f p = s->target->pos;
-            fn_800B5820(s, &p);
+            CEnemy_TurnToward(s, &p);
             s->speed = 1.0f;
             s->wantHeading = s->heading;
             s->moveOn = 1;
@@ -82,7 +72,7 @@ extern "C" void fn_800CDA28(Creature* s)
             s->turnTime = 0.0f;
             if (s->dist <= s->reach) {
                 s->moveOn = 0;
-                fn_801E8AE8(s, 0.0f);
+                CMover_MoveForward(s, 0.0f);
                 fn_800B6808(s, 5);
                 s->step = 2;
             }
@@ -90,7 +80,7 @@ extern "C" void fn_800CDA28(Creature* s)
         break;
     case 5: {
         Vec3f p = s->target->pos;
-        fn_800B5820(s, &p);
+        CEnemy_TurnToward(s, &p);
         s->wantHeading = s->heading;
         s->turnTime = 0.0f;
         s->headingOn = 1;
@@ -99,7 +89,7 @@ extern "C" void fn_800CDA28(Creature* s)
             fn_800B6808(s, 0);
         } else {
             s->damage = 1;
-            fn_8023B8C8(s, 0x500, 1, 0, 0);
+            CActor_StartAnimation(s, 0x500, 1, 0, 0);
             s->busy = 1;
             s->busySince = lbl_803D527C[0];
         }

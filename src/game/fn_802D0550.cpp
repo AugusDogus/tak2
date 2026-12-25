@@ -32,7 +32,7 @@ struct W {
 extern "C" {
 void fn_802CD75C(W*);
 void fn_802D6DF4(char*);
-void fn_802D32EC(char*, float, float, float, float);
+void CMenuItem_SetColor(char*, float, float, float, float);
 }
 extern "C" void fn_802D0550(W* o) {
     fn_802CD75C(o);
@@ -41,7 +41,7 @@ extern "C" void fn_802D0550(W* o) {
     o->S27(0.5f, 0.5f);
     o->S21(0.5f, 0.5f);
     o->S31(0.0f, 0.0f, 0.7f, 0.4f);
-    fn_802D32EC((char*)o + 0x2f10, 1.0f, 1.0f, 0.6f, 1.0f);
+    CMenuItem_SetColor((char*)o + 0x2f10, 1.0f, 1.0f, 0.6f, 1.0f);
     o->S106(1.0f, 1.0f, 0.6f, 1.0f);
     o->S107(75.0f, 0.0f, 0.5f);
     o->S108(1, 0xff, 2, 2);

@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 struct TypeId { S32 value, mask; };
@@ -91,11 +90,11 @@ struct State {
 struct Cam;
 extern "C" {
 extern TypeId lbl_803C5DCC[];                 // class id / mask
-void fn_8011512C(Player*, const char*, float, int);
-void fn_801150F4(Player*, const char*, int, int);
+void AvatarSetScriptVarFloat(Player*, const char*, float, int);
+void CActor_SetAnimScriptVarInt(Player*, const char*, int, int);
 int fn_8011A730(Inv*);
 float fn_80182684(Inv*, int);
-Cam* fn_8021467C(char*, int);
+Cam* CameraList_Find(char*, int);
 void fn_800FE834(Cam*, int, float);
 void fn_80138770(State*);
 float fn_80140E24(Anims*, int, int);
@@ -109,30 +108,30 @@ static inline bool HasPower(Player* p, float cost) { return fn_80182684(p->inv, 
 // Per-frame debug HUD update of the camera/controller object p (*p = the game object).
 extern "C" void fn_80135FC0(State* p)
 {
-    fn_8011512C(p->pl, "previousLongitudinalSpeed", p->longSpeed, 0);
+    AvatarSetScriptVarFloat(p->pl, "previousLongitudinalSpeed", p->longSpeed, 0);
     p->longSpeed = (p->pl->rot * p->move).Ref().z;
     if (!(p->longSpeed >= 0.0f)) p->longSpeed = 0.0f;
     p->pl->contact->Get(&p->hit);
     if (p->hit.on) p->pl->SetGround(p->pos.y);
     S32 control;
     p->pl->control->Get(&control);
-    fn_801150F4(p->pl, "onGround", Flag(p->hit.on), 0);
-    fn_801150F4(p->pl, "underControl", Flag(control), 0);
-    fn_8011512C(p->pl, "turnRate", p->pl->turnRate, 0);
-    fn_8011512C(p->pl, "longitudinalSpeed", p->longSpeed, 0);
-    fn_8011512C(p->pl, "verticalSpeed", p->pl->vel.y, 0);
-    fn_8011512C(p->pl, "previousVerticalSpeed", p->pl->oldVel.y, 0);
-    fn_801150F4(p->pl, "jujuOn", Both(fn_8011A730(p->pl->inv), HasPower(p->pl, p->pl->cost)), 0);
+    CActor_SetAnimScriptVarInt(p->pl, "onGround", Flag(p->hit.on), 0);
+    CActor_SetAnimScriptVarInt(p->pl, "underControl", Flag(control), 0);
+    AvatarSetScriptVarFloat(p->pl, "turnRate", p->pl->turnRate, 0);
+    AvatarSetScriptVarFloat(p->pl, "longitudinalSpeed", p->longSpeed, 0);
+    AvatarSetScriptVarFloat(p->pl, "verticalSpeed", p->pl->vel.y, 0);
+    AvatarSetScriptVarFloat(p->pl, "previousVerticalSpeed", p->pl->oldVel.y, 0);
+    CActor_SetAnimScriptVarInt(p->pl, "jujuOn", Both(fn_8011A730(p->pl->inv), HasPower(p->pl, p->pl->cost)), 0);
     if (p->hit.on && !p->cur.on && !(p->pl->oldVel.y >= p->aim.tune->f60)) {
-        if (!p->hit.mover || !p->hit.mover->Is(lbl_803C5DCC)) fn_801150F4(p->pl, "trampSupport", 0, 0);
-        else fn_801150F4(p->pl, "trampSupport", 1, 0);
+        if (!p->hit.mover || !p->hit.mover->Is(lbl_803C5DCC)) CActor_SetAnimScriptVarInt(p->pl, "trampSupport", 0, 0);
+        else CActor_SetAnimScriptVarInt(p->pl, "trampSupport", 1, 0);
     }
     if (p->hit.on && !p->cur.on) {
         if (p->hit.mover && p->hit.mover->Is(lbl_803C5DCC)) {
             p->pl->flags |= 2;
         } else {
             if (p->pl->flags & 2) {
-                Cam* cam = fn_8021467C(p->pl->cams->modes, 0xa);
+                Cam* cam = CameraList_Find(p->pl->cams->modes, 0xa);
                 CamSettings set = p->pl->ability->cam;
                 fn_800FE834(cam, 0, set.height);
             }

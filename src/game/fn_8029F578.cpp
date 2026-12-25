@@ -6,13 +6,13 @@ struct R {
     char pad3[0xc]; S48 s28; char pad4[4]; S32 s5c; char pad5[0x80 - 0x7c]; S16 s80;
 };
 extern "C" {
-extern char* lbl_803D6F88[];
+extern char* gEzInstances[];
 extern S32 lbl_803D6AB4;
 extern S16 lbl_803A9084;
 }
 extern "C" int fn_8029F578(int h, int a, int b, int flags, S48* c, S32* d, S16* e)
 {
-    R* r = (R*)(lbl_803D6F88[0] + ((unsigned)h >> 16) * 0x94);
+    R* r = (R*)(gEzInstances[0] + ((unsigned)h >> 16) * 0x94);
     if (r->h != h) return 0;
     if (flags & 0x10) {
         r->flags &= ~2;

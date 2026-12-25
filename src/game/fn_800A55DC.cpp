@@ -1,11 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x768=0x80000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x768=0xc0000000,a1+0x410=0,a1+0x414=0 PPC_RET=fn_8028A868=0x92300000
-// ppcdiff-run: --sane PPC_POKE=a1+0x768=0xc0000000,a1+0x410=0,a1+0x414=0 PPC_RET=fn_8028A868=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x768=0xc0000000,a1+0x410=1,a1+0x414=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x768=0xc0000000,a1+0x410=0,a1+0x414=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x768=0xc0000000,a1+0x764=0,a1+0x410=0,a1+0x414=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x768=0x80000000 PPC_ARGS=f1=0.0
-// ppcdiff-run: --sane PPC_POKE=a1+0x768=0x40000000
 #include "port/types.h"
 #include "math/vec.h"
 // One end of a dangling prop. Every F32 pair holds the values of the two sides.

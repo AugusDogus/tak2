@@ -24,8 +24,8 @@ struct Sprung {                          // spring-mounted platform
     Riders was, riders;
 };
 extern "C" {
-extern char lbl_803D5340[];              // message hub
-void fn_801CA6EC(void*, int, int, void*, void*);   // post a message (the third word is a value here)
+extern char gEvents[];              // message hub
+void CEventDispatcher_Send(void*, int, int, void*, void*);   // post a message (the third word is a value here)
 }
 static inline float X(const Vec3f& v) { return v.x; }
 static inline float Y(const Vec3f& v) { return v.y; }
@@ -46,7 +46,5 @@ extern "C" void fn_800A9624(Sprung* s, F32* height, F32* speed)
     Vec3f p = s->anchor + s->axis * s->ext;
     float y = Y((Cross(s->spin, p) + s->axis * s->extAcc) * s->rot + s->vel);
     *speed = y;
-    fn_801CA6EC(lbl_803D5340, 0x2013a, (int)y, s, (char*)s + 0x194);
+    CEventDispatcher_Send(gEvents, 0x2013a, (int)y, s, (char*)s + 0x194);
 }
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=3

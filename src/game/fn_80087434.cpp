@@ -5,11 +5,11 @@ extern Rec lbl_80374730[];
 extern GP(Rec) lbl_803BF238[];
 extern S32 lbl_80404FA8;
 extern S32 lbl_80404FAC;
-int fn_80190C20(const char*, const char*);
+int strcasecmp(const char*, const char*);
 }
 // Find a table entry by name: on first use build the name-sorted index (insertion sort) and the
 // search step (largest power of two below the count, minus one), then binary-search it.
-extern "C" Rec* fn_80087434(const char* name)
+extern "C" Rec* FindActorTypeInfo(const char* name)
 {
     if (!lbl_80404FA8) {
         lbl_80404FA8 = 0x10d;
@@ -19,7 +19,7 @@ extern "C" Rec* fn_80087434(const char* name)
         lbl_80404FAC = lbl_80404FAC / 2 - 1;
         for (int i = 0; i < lbl_80404FA8; i++) {
             int j = 0;
-            while (j < i && fn_80190C20(lbl_80374730[i].name, lbl_803BF238[j]->name) > 0) j++;
+            while (j < i && strcasecmp(lbl_80374730[i].name, lbl_803BF238[j]->name) > 0) j++;
             for (int k = i - 1; k >= j; k--) lbl_803BF238[k + 1] = lbl_803BF238[k];
             lbl_803BF238[j] = &lbl_80374730[i];
         }
@@ -29,7 +29,7 @@ extern "C" Rec* fn_80087434(const char* name)
     if (step) do {
         step /= 2;
         if (pos < lbl_80404FA8) {
-            int c = fn_80190C20(name, lbl_803BF238[pos]->name);
+            int c = strcasecmp(name, lbl_803BF238[pos]->name);
             if (c == 0) return lbl_803BF238[pos];
             if (!(c < 0)) {
                 pos += step;

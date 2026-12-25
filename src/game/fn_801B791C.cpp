@@ -16,4 +16,4 @@ struct L : IList {
         }
     }
 };
-extern "C" void fn_801B791C(L* l, char* n) { l->Remove(n); }
+extern "C" void IntrusiveList__Remove(L* l, char* n) { l->Remove(n); }

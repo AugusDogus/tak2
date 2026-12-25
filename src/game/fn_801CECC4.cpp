@@ -1,8 +1,8 @@
 extern "C" {
-void fn_801CED5C(void*);
-void fn_801BB9E0(void*);
+void TableReader__Close(void*);
+void Heap_Delete(void*);
 }
 extern "C" void fn_801CECC4(void* self, int flags) {
-    fn_801CED5C(self);
-    if (flags & 1) fn_801BB9E0(self);
+    TableReader__Close(self);
+    if (flags & 1) Heap_Delete(self);
 }

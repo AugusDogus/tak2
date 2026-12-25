@@ -2,7 +2,7 @@
 #include "port/types.h"
 
 extern "C" {
-int fn_8026B0D8(char *arg0, int arg1, int arg2, F32 *out1, F32 *out2) {
+int SoundEffectParams__ComputeOcclusion(char *arg0, int arg1, int arg2, F32 *out1, F32 *out2) {
     char buf[16];
     unsigned char flag;
     char *v;

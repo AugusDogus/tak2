@@ -5,4 +5,4 @@ struct V {
     virtual void Call_pad0();
     virtual void Call();
 };
-extern "C" void fn_801C33E8(char* p) { V* v = F(V*, p, 0x0); if (v) v->Call(); }
+extern "C" void CmdCon__Output(char* p) { V* v = F(V*, p, 0x0); if (v) v->Call(); }

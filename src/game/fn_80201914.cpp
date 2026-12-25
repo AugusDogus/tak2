@@ -1,12 +1,8 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0
-// ppcdiff-run: PPC_ARGS=a1=1
 #include "game/vtab.h"
 struct Kind { S32 id, mask; };
 struct Flag { S32 bits; };
-extern "C" { extern const Kind lbl_803C5CFC[]; extern const Flag lbl_8040706C; }
+extern "C" { extern const Kind kClass_Protagonist[]; extern const Flag lbl_8040706C; }
 struct Actor {
     S32 type;
     char pad[0x30 - 4];
@@ -20,7 +16,7 @@ struct Rope { char pad[0x588]; IdList hits; char pad2[0x630 - 0x598]; S32 mode; 
 // Adds the ids of the touches of the pair that belong to the other side to the small list at +0x588; skipped in mode 3 or when the object accepts.
 extern "C" void fn_80201914(Rope* o, Actor* p, Pair* q)
 {
-    if (!p->Is(lbl_803C5CFC[0])) {
+    if (!p->Is(kClass_Protagonist[0])) {
         if (o->mode == 3) return;
     } else {
         if (p->Test(o) & lbl_8040706C.bits) return;

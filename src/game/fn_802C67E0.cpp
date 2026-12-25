@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_802C6304(int, unsigned int);
+void DebugSession__ConstructOrDestroyStatics(int, unsigned int);
 }
-extern "C" void fn_802C67E0(void) { fn_802C6304(1, 0xffffu); }
+extern "C" void fn_802C67E0(void) { DebugSession__ConstructOrDestroyStatics(1, 0xffffu); }

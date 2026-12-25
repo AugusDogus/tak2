@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Pair { S32 a, b; };
 struct Menu {
@@ -19,25 +18,25 @@ extern "C" {
 extern char lbl_803715E8[];             // vtable
 extern Pair lbl_8034D08C[];             // default
 extern GP(Menu) lbl_80404E9C;              // list of extras screens
-void* fn_802D208C(void*);                // sprite constructor
+void* CMenuItem_ctor(void*);                // sprite constructor
 void* fn_802D04E0(void*);
 void* fn_802CE2C4(void*);                // panel constructor
 char* fn_80043508(void*);               // extras page constructor
-void* fn_802D6D08(void*);                // text constructor
-void fn_802D2230(void*, void*);         // attach child
+void* CTextItem_ctor(void*);                // text constructor
+void CMenuItem_AddChild(void*, void*);         // attach child
 }
 
 // Extras screen constructor: builds its widgets, appends itself to the screen list.
 extern "C" Menu* fn_80043BDC(Menu* p) {
-    fn_802D208C(p);
+    CMenuItem_ctor(p);
     p->vt = lbl_803715E8;
     fn_802D04E0(p->list);
     fn_802D04E0(p->body);
     fn_802CE2C4(p->panel);
     fn_80043508(p->page);
     fn_802CE2C4(p->panel2);
-    fn_802D6D08(p->text);
-    fn_802D208C(p->icon);
+    CTextItem_ctor(p->text);
+    CMenuItem_ctor(p->icon);
     p->action = lbl_8034D08C[0];
     p->f65c = 0;
     p->next = 0;
@@ -49,11 +48,11 @@ extern "C" Menu* fn_80043BDC(Menu* p) {
         while (n->next) n = n->next;
         n->next = p;
     }
-    fn_802D2230(p, p->body);
-    fn_802D2230(p, p->list);
-    fn_802D2230(p, p->text);
-    fn_802D2230(p, p->panel);
-    fn_802D2230(p, p->page);
-    fn_802D2230(p, p->panel2);
+    CMenuItem_AddChild(p, p->body);
+    CMenuItem_AddChild(p, p->list);
+    CMenuItem_AddChild(p, p->text);
+    CMenuItem_AddChild(p, p->panel);
+    CMenuItem_AddChild(p, p->page);
+    CMenuItem_AddChild(p, p->panel2);
     return p;
 }

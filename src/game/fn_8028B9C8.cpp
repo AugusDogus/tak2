@@ -3,13 +3,13 @@
 extern "C" {
 extern char lbl_803D6EEC[], lbl_803D6EF8[];
 char* fn_801BBBB8(void* l);
-void fn_801BBC00(void* l, void* p);
+void SList__PushFront(void* l, void* p);
 }
-extern "C" char* fn_8028B9C8(int a)
+extern "C" char* MatrixPool__Alloc(int a)
 {
     char* n = fn_801BBBB8(lbl_803D6EEC);
     if (!n) return 0;
-    fn_801BBC00(lbl_803D6EF8, n);
+    SList__PushFront(lbl_803D6EF8, n);
     PORT_F(S32, n, 8) = a;
     return n;
 }

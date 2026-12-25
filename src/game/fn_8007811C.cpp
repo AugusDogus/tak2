@@ -26,18 +26,18 @@ struct Obj {
 };
 extern "C" {
 extern const Flags lbl_80405BF8, lbl_80405BDC, lbl_80405BD8;
-extern char lbl_803C5D9C[];
+extern char kClass_Missile[];
 extern char lbl_8036A378[];
-extern char lbl_8036A438[];
+extern char CMissile__vtable[];
 void* fn_80083D00(Obj*, char*);
 void fn_80078404(Obj*, int, int, int, int, int, int);
 }
-// Constructor: base with type id lbl_803C5D9C, both vtables, cleared links, type flags, then setup.
-extern "C" Obj* fn_8007811C(Obj* o)
+// Constructor: base with type id kClass_Missile, both vtables, cleared links, type flags, then setup.
+extern "C" Obj* CMissile__ctor(Obj* o)
 {
-    fn_80083D00(o, lbl_803C5D9C);
+    fn_80083D00(o, kClass_Missile);
     o->vt190 = lbl_8036A378;
-    o->vt30 = lbl_8036A438;
+    o->vt30 = CMissile__vtable;
     o->m378 = 0;
     o->m3d4 = 0;
     o->flags |= lbl_80405BF8 | lbl_80405BDC | lbl_80405BD8;

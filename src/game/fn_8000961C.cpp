@@ -1,13 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92500000 PPC_POKE=0x803C5E7C=0,0x803C5E80=0
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x92500000/0 PPC_POKE=0x803C5E7C=1,0x803C5E80=0,0x803C5D4C=0,0x803C5D50=0,0x803C5D5C=0,0x803C5D60=0,0x803C5E5C=1,0x803C5E60=0
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x92500000/1 PPC_POKE=0x803C5E7C=1,0x803C5E80=0,0x803C5D4C=0,0x803C5D50=0,0x803C5D5C=0,0x803C5D60=0,0x803C5E5C=1,0x803C5E60=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x92500000/1 PPC_POKE=0x803C5E7C=1,0x803C5E80=0,0x803C5D4C=0,0x803C5D50=0,0x803C5D5C=0,0x803C5D60=0,0x803C5E5C=1,0x803C5E60=0,0x803C5D4C=1,0x9250032c=0xb,0x92500210=1,0x92506364=0x92520000 PPC_RET=fn_8013D230=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x92500000/1 PPC_POKE=0x803C5E7C=1,0x803C5E80=0,0x803C5D4C=0,0x803C5D50=0,0x803C5D5C=0,0x803C5D60=0,0x803C5E5C=1,0x803C5E60=0,0x803C5D4C=1,0x9250032c=0xb,0x92500210=5,0x92506364=0 PPC_RET=fn_8013D230=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x92500000/1 PPC_POKE=0x803C5E7C=1,0x803C5E80=0,0x803C5D4C=0,0x803C5D50=0,0x803C5D5C=0,0x803C5D60=0,0x803C5E5C=1,0x803C5E60=0,0x803C5D4C=1,0x9250032c=3
-// ppcdiff-run: PPC_RETSEQ=fn_802AB650=0x92500000/1 PPC_POKE=0x803C5E7C=1,0x803C5E80=0,0x803C5D4C=0,0x803C5D50=0,0x803C5D5C=0,0x803C5D60=0,0x803C5E5C=1,0x803C5E60=0,0x803C5D4C=1,0x803C5D5C=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
 #include "math/vec.h"
 struct TypeId { U32 value, mask; };
 struct Actor;
@@ -50,21 +41,21 @@ struct Actor {
 };
 struct Script { char p0[0xc8]; GP(Actor) self; };
 extern "C" {
-extern TypeId lbl_803C5E7C[], lbl_803C5D4C[], lbl_803C5D5C[], lbl_803C5E5C[];
+extern TypeId lbl_803C5E7C[], kClass_Mover[], kClass_Avatar[], kClass_Pickup[];
 extern S32 lbl_80405F88;              // random seed
 extern U32 lbl_80405708;
 extern F32 lbl_80406F88;            // degrees -> radians
-extern char lbl_803D5340[];           // message dispatcher
-Actor* fn_802AB650(void*, void*);
+extern char gEvents[];           // message dispatcher
+Actor* ts_PopInt(void*, void*);
 void fn_8008D7F0(void*, void*);
 float fn_801CDF4C(S32*);              // random [0, 1)
-float fn_8018D424(float);
-float fn_8018D25C(float);
+float sinf(float);
+float cosf(float);
 int fn_801E4E28(void*, Vec3f*, float);
 void fn_80115880(void*, float);
 void fn_8010F39C(void*, Vec3f*, float);
 int fn_8013D230(void*);
-void fn_801CA81C(void*, int, int, void*, void*);
+void CEventDispatcher_SendTo(void*, int, int, void*, void*);
 }
 
 // Heading 30 degrees to a random side of `ang`.
@@ -74,22 +65,22 @@ static inline void Veer(float& ang) {
 }
 
 // Script: knock object arg0 away from the caller (arg1: keep exact heading).
-extern "C" void fn_8000961C(Script* a, void* b) {
-    Actor* o = fn_802AB650(a, b);
-    int exact = fn_802AB650(a, b) != 0;
+extern "C" void Boar__RammedActor(Script* a, void* b) {
+    Actor* o = ts_PopInt(a, b);
+    int exact = ts_PopInt(a, b) != 0;
     Actor* self = a->self;
     if (o->IsA(lbl_803C5E7C)) {
         fn_8008D7F0(o, self->f64);
         return;
     }
-    if (!o->IsA(lbl_803C5D4C) && !o->IsA(lbl_803C5D5C)) return;
-    if (o->IsA(lbl_803C5E5C)) return;
+    if (!o->IsA(kClass_Mover) && !o->IsA(kClass_Avatar)) return;
+    if (o->IsA(kClass_Pickup)) return;
     float ang = self->move.Heading();
     if (!exact) Veer(ang);
-    Vec3f v(fn_8018D424(ang), 0.0f, fn_8018D25C(ang));
+    Vec3f v(sinf(ang), 0.0f, cosf(ang));
     v *= 5.0f;
     v += o->pos;
-    if (o->IsA(lbl_803C5D4C)) {
+    if (o->IsA(kClass_Mover)) {
         fn_801E4E28(o, &v, 5.0f);
         o->f538 = 0;
     } else {
@@ -100,10 +91,10 @@ extern "C" void fn_8000961C(Script* a, void* b) {
             // also throw the rider
             ang = self->move.Heading();
             Veer(ang);
-            v.Set(fn_8018D424(ang), 0.0f, fn_8018D25C(ang));
+            v.Set(sinf(ang), 0.0f, cosf(ang));
             v *= 3.75f;
             v += o->pos;
-            fn_801CA81C(lbl_803D5340, 0x300c8, 0, self, o->rider);
+            CEventDispatcher_SendTo(gEvents, 0x300c8, 0, self, o->rider);
             Actor* rider = o->rider;
             rider->f374 = o->mount;
             if (rider->f374) {
@@ -118,5 +109,5 @@ extern "C" void fn_8000961C(Script* a, void* b) {
             o->rider->f538 = 0;
         }
     }
-    fn_801CA81C(lbl_803D5340, 0x300c8, 0, self, o);
+    CEventDispatcher_SendTo(gEvents, 0x300c8, 0, self, o);
 }

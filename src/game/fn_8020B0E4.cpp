@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct TypeId { S32 id, mask; };
@@ -8,7 +7,7 @@ struct Hit { char pad0[0x1c]; GP(Body) body; };
 struct Thing { S32 flags; };
 struct Actor { char pad0[0x34]; Vec3f pos; char pad40[0x260 - 0x40]; S32 touched; };
 extern "C" {
-extern TypeId lbl_803C5CFC[2];
+extern TypeId kClass_Protagonist[2];
 const Vec3f& fn_8022E5A8(Shape*);
 void fn_8020B2D8(Actor*, Vec3f*, Vec3f*, int, Thing*);
 }
@@ -19,7 +18,7 @@ static inline bool Normalize(Vec3f& v)
     v *= 1.0f / l;
     return true;
 }
-static inline Thing* Cast(Thing* t) { return (t->flags & lbl_803C5CFC[0].mask) == lbl_803C5CFC[0].id ? t : 0; }
+static inline Thing* Cast(Thing* t) { return (t->flags & kClass_Protagonist[0].mask) == kClass_Protagonist[0].id ? t : 0; }
 // Reports a hit by t: at the actor's position, along the normal of the shape that was hit (up when there is none).
 extern "C" void fn_8020B0E4(Actor* o, Thing* t, Hit* hit)
 {

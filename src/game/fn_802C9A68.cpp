@@ -10,7 +10,7 @@ struct Ov {
 };
 struct Pr { S32 a, b; };
 struct O : Ov { char a[0x84]; S32 v98; char b[0x14]; Pr vb0; };
-extern "C" void fn_802C9A68(O* o, int a, Pr p)
+extern "C" void BaseMenu__SetMethod(O* o, int a, Pr p)
 {
     Pr t = p;
     o->s32();

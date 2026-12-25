@@ -14,7 +14,7 @@ struct Widget {
     virtual void Reset() asm("fn_802D30D4");                    // 14
     virtual void SetSize(float w, float h) asm("fn_802D3130");  // 15
     VS3(e)
-    virtual void SetPos(float x, float y) asm("fn_802D3004");   // 19
+    virtual void SetPos(float x, float y) asm("CMenuItem_SetPos");   // 19
     VS1(f)
     virtual void SetOrigin(float x, float y);                   // 21
     VS1(g)
@@ -22,7 +22,7 @@ struct Widget {
     VS4(h)
     virtual void MoveTo(float x, float y) asm("fn_802D30A8");   // 28
     VS2(i)
-    virtual void SetColor(float r, float g, float b, float a) asm("fn_802D32EC");   // 31
+    virtual void SetColor(float r, float g, float b, float a) asm("CMenuItem_SetColor");   // 31
     VS8(j) VS8(k) VS1(l)
     virtual void SetFlags(int f) asm("fn_802D31F4");            // 49
     VS1(m)
@@ -70,7 +70,7 @@ struct MenuList : Widget {
     virtual void LoadBank(const char* name);                    // 110
     VS1(y)
     virtual void* Bank();                                       // 112
-    virtual void AddItem(const char* s, int id) asm("fn_802CE8B8");   // 113
+    virtual void AddItem(const char* s, int id) asm("BaseMenu_AddItem");   // 113
     VS8(z) VS2(A)
     virtual void SetItemColor(float r, float g, float b, float a) asm("fn_802CEC3C");   // 124
     virtual void SetCursorColor(float r, float g, float b, float a) asm("fn_802CEC54");   // 125
@@ -90,8 +90,8 @@ struct MenuList : Widget {
 struct SubMenu : MenuList {
     void Clear() asm("fn_802CE57C");
 };
-extern "C" float fn_802D2388();                                 // screen width
-extern "C" float fn_802D23D4();                                 // screen height
+extern "C" float GetScreenWidthF();                                 // screen width
+extern "C" float GetScreenHeightF();                                 // screen height
 struct AudioMenu : MenuList {                                   // "Audio Setting" screen
     SubMenu list;                                               // +0xab0c
     Widget title;                                               // +0x15618
@@ -118,35 +118,35 @@ struct Options { char d0[0x28]; F32 sound, music; char d30[4]; S32 rumble[2]; };
 struct FrontEnd { char d0[0xf0]; S32 twoPads; char df4[0x114 - 0xf4]; Options opt; };
 struct LevelRow { char d0[0xc]; S32 music; char d10[0x10]; U32 flags; char d24[0x34 - 0x24]; };
 extern "C" {
-extern GP(Game) lbl_80404F64;                                   // game globals
-extern GP(FrontEnd) lbl_80404EDC;                               // front-end state
-extern LevelRow lbl_80399440[];                                 // level table
+extern GP(Game) gWorld;                                   // game globals
+extern GP(FrontEnd) gGame;                               // front-end state
+extern LevelRow gLevels[];                                 // level table
 }
 // two players on a split-screen level, or a level of kind 5
-#define TWO_PLAYERS() (((lbl_80399440[lbl_80404F64->level->id].flags & 0x80) && lbl_80404EDC->twoPads) || lbl_80404F64->level->Is(5))
+#define TWO_PLAYERS() (((gLevels[gWorld->level->id].flags & 0x80) && gGame->twoPads) || gWorld->level->Is(5))
 extern "C" {
-extern GP(char) lbl_80405788;                                   // sound/music manager
+extern GP(char) gSound;                                   // sound/music manager
 int fn_8025BCA4(char*);                                         // output mode, 0 mono, 1 stereo
-int fn_8026063C(char*, int);
-int fn_80190E70(int);
+int StreamQueue__SetPaused(char*, int);
+int strlen(int);
 void fn_8025DC20(char*, int, int, float, float);
 }
 
 // Build the "Audio Setting" screen: backdrop, option list, button hints, output mode, volume bars
 // and one rumble box per player.
 extern "C" void fn_8004A4E4(AudioMenu* p) {
-    int lvl = lbl_80404F64->level->id;
-    int r = fn_8025BCA4(lbl_80405788);
+    int lvl = gWorld->level->id;
+    int r = fn_8025BCA4(gSound);
     switch (r) {
     case 0: p->oldMode = 0; break;
     case 1: p->oldMode = 1; break;
     }
-    for (int i = 0; i < 2; i++) p->oldRumble[i] = lbl_80404EDC->opt.rumble[i];
+    for (int i = 0; i < 2; i++) p->oldRumble[i] = gGame->opt.rumble[i];
     p->LoadBank("shell\\gadgets.dbl");
-    float w = fn_802D2388() * 0.7f;
+    float w = GetScreenWidthF() * 0.7f;
     float h;
-    if (TWO_PLAYERS()) h = fn_802D23D4() * 0.82f;
-    else h = fn_802D23D4() * 0.62f;
+    if (TWO_PLAYERS()) h = GetScreenHeightF() * 0.82f;
+    else h = GetScreenHeightF() * 0.62f;
     p->Init(p->Bank(), 9, 0, 1, 1);
     p->SetOrigin(0.5f, 0.5f);
     p->SetSize(w, h);
@@ -194,7 +194,7 @@ extern "C" void fn_8004A4E4(AudioMenu* p) {
     p->title.SetPos(p->title.Width() * 0.5f - 10.0f, 0.0f);
     p->title.SetColor(one, one, one, one);
     p->title.SetFlags(0x6000);
-    p->mode = fn_8025BCA4(lbl_80405788);
+    p->mode = fn_8025BCA4(gSound);
     if (p->mode == 1) {
         p->stereo.Init(p->Bank(), 0x26, 0, 1, 1);
         p->mono.Init(p->Bank(), 0x29, 0, 1, 1);
@@ -209,7 +209,7 @@ extern "C" void fn_8004A4E4(AudioMenu* p) {
     p->mono.Reset();
     p->mono.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
     p->mono.SetFlags(0x6000);
-    Options* o = &lbl_80404EDC->opt;
+    Options* o = &gGame->opt;
     p->sound = p->oldSound = o->sound;
     p->music = p->oldMusic = o->music;
     for (int i = 0; i < 10; i++) {
@@ -221,7 +221,7 @@ extern "C" void fn_8004A4E4(AudioMenu* p) {
     p->LayoutBars();
     int n = TWO_PLAYERS() ? 2 : 1;
     for (int j = 0; j < n; j++) {
-        p->rumble[j] = lbl_80404EDC->opt.rumble[j];
+        p->rumble[j] = gGame->opt.rumble[j];
         if (p->rumble[j]) {
             p->box[j].Init(p->Bank(), 0x21, 0, 1, 1);
             p->label[j].Init(p->Bank(), 0x1f, 0, 1, 1);
@@ -240,24 +240,10 @@ extern "C" void fn_8004A4E4(AudioMenu* p) {
         p->label[j].SetFlags(0x6000);
     }
     p->body.SetFlags(0x4e20);
-    fn_8026063C(lbl_80405788, 0);
-    int music = lbl_80399440[lvl].music;
-    if (fn_80190E70(music)) fn_8025DC20(lbl_80405788, music, 1, 4.0f, 0.0f);
-    PORT_F(S32, lbl_80405788, 0x7c) = 0;
+    StreamQueue__SetPaused(gSound, 0);
+    int music = gLevels[lvl].music;
+    if (strlen(music)) fn_8025DC20(gSound, music, 1, 4.0f, 0.0f);
+    PORT_F(S32, gSound, 0x7c) = 0;
     p->FadeIn(0, 0.75f);
     p->SetActive(1);
 }
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=0/1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x80,0x922000f0=1,0x92100020=0
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=1/0 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x80,0x922000f0=1,0x92100020=0
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=2/2 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x80,0x922000f0=1,0x92100020=0
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=0/1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x80,0x922000f0=0,0x92100020=0
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=1/0 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x80,0x922000f0=0,0x92100020=0
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=2/2 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x80,0x922000f0=0,0x92100020=0
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=0/1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0,0x922000f0=1,0x92100020=5
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=1/0 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0,0x922000f0=1,0x92100020=5
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=2/2 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0,0x922000f0=1,0x92100020=5
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=0/1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0,0x922000f0=0,0x92100020=0
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=1/0 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0,0x922000f0=0,0x92100020=0
-// ppcdiff-run: PPC_RETSEQ=fn_8025BCA4=2/2 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0,0x922000f0=0,0x92100020=0
-// ppcdiff-run: PPC_RET=fn_80190E70=0
-// ppcdiff-run: PPC_RET=fn_80190E70=1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x92200148=0,0x9220014c=1,0x80399460=0x80,0x922000f0=1

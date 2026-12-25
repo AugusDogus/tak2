@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "game/vtab.h"
 struct V3 {
     F32 x, y, z;

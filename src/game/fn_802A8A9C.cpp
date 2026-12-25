@@ -16,7 +16,7 @@ typedef struct {
 } Thread;
 typedef struct { char pad[240]; GP(Thread) threads[1]; } AnimState;
 
-int fn_802A8A9C(AnimState *script, int idx, S32 *pc) {
+int AnimScript__OpPick(AnimState *script, int idx, S32 *pc) {
     Thread *t = script->threads[idx];
     unsigned char b;
     int v;

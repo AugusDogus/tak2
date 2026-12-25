@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 #include "game/vtab.h"
 #include "math/vec.h"
 struct TypeId { U32 value, mask; };
@@ -25,8 +21,8 @@ struct Shape { char pad[0x14]; S32 kind; char pad18[0x10]; Path path; };
 struct Holder { char pad[0x1c]; GP(Shape) shape; };
 struct Link { char pad[0x14]; GP(Obj) a; GP(Obj) b; union { GP(Node) list; GP(Holder) holder; }; };
 extern "C" {
-extern TypeId lbl_803C5CFC[];
-extern TypeId lbl_803C5C6C[];
+extern TypeId kClass_Protagonist[];
+extern TypeId kClass_40000000[];
 extern TypeId lbl_803C5C5C[];
 int fn_80237668(Path*, int, Vec3f*);        // position of key i, 0 when out of range
 void fn_802377A8(Vec3f*, Path*, int);       // position of key i
@@ -66,12 +62,12 @@ extern "C" void fn_802C2FD8(Link* node, Vec3f* pos, int a5, unsigned char* outA,
     *outA = 0xff;
     *outB = 0xff;
     if (!node) return;
-    if ((node->a->type & lbl_803C5CFC[0].mask) == lbl_803C5CFC[0].value) {
+    if ((node->a->type & kClass_Protagonist[0].mask) == kClass_Protagonist[0].value) {
         VC* c = node->a->query;
         if (c) *outA = c->Q(pos, a5, -1);
     }
     Obj* b = node->b;
-    if ((b->type & lbl_803C5C6C[0].mask) == lbl_803C5C6C[0].value) {
+    if ((b->type & kClass_40000000[0].mask) == kClass_40000000[0].value) {
         NearestNode(node->list, pos, outB);
     } else if ((b->type & lbl_803C5C5C[0].mask) == lbl_803C5C5C[0].value) {
         Shape* s = node->holder->shape;
@@ -98,7 +94,7 @@ extern "C" void fn_802C2FD8(Link* node, Vec3f* pos, int a5, unsigned char* outA,
             }
         }
         *outB = path->track->Get(near).tri->id;
-    } else if ((b->type & lbl_803C5CFC[0].mask) == lbl_803C5CFC[0].value) {
+    } else if ((b->type & kClass_Protagonist[0].mask) == kClass_Protagonist[0].value) {
         VC* c = b->query;
         if (c) *outB = c->Q(pos, a5, -1);
     }

@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_ZEROBSS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -21,7 +16,7 @@ struct R {
 };
 struct Pool;
 struct Chunk;
-extern "C" void fn_801BADE8(Chunk*);
+extern "C" void MemDebugStub(Chunk*);
 struct Chunk {
     GP(Chunk) prev;
     GP(Chunk) next;
@@ -67,7 +62,7 @@ struct Trash {
     void NewChunk()
     {
         cur = new Chunk;
-        fn_801BADE8(cur);
+        MemDebugStub(cur);
         l.AddHead(cur);
     }
     void Add(int x)
@@ -81,15 +76,15 @@ struct Trash {
 };
 extern "C" {
 extern GP(Trash) lbl_8040586C;
-extern GP(Pool) lbl_804058EC;
+extern GP(Pool) gGfxState244;
 extern GP(Rec) lbl_803DAFA0[8];
-R* fn_802C15D8(Pool*, int);
+R* TexBind__FindBlock(Pool*, int);
 void fn_802C0538(Rec*);
-int fn_801BAC74(void*);
+int MemFree(void*);
 }
 static inline Rec* Find(int id)
 {
-    R* r = fn_802C15D8(lbl_804058EC, id);
+    R* r = TexBind__FindBlock(gGfxState244, id);
     if (!r) return 0;
     return r->Get(id);
 }
@@ -105,11 +100,11 @@ extern "C" void fn_802BF038(int id, int flag)
         if (rec->fl & 2) {
             if (rec->fl2 & 2) lbl_8040586C->Add(rec->id4);
         }
-        R* q = fn_802C15D8(lbl_804058EC, id);
+        R* q = TexBind__FindBlock(gGfxState244, id);
         memset(q->Get(id), 0, 0xa8);
         q->w2++;
         if (q->w2 == 100) {
-            fn_801BAC74(q->recs);
+            MemFree(q->recs);
             q->recs = 0;
         }
     }

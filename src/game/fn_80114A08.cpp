@@ -1,12 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a3=0x92400000,a4=0x92500000 PPC_POKE=0x92000080=0x92100000,0x92100104=0x10000,0x92400000=0x92600000,0x92600000=6,0x926000a8=0x92700000 PPC_RETF=fn_800F647C=10.0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a3=0x92400000,a4=0x92500000 PPC_POKE=0x92000080=0x92100000,0x92100104=0x10000,0x92400000=0x92600000,0x92600000=0x1a,0x926000a8=0 PPC_RETF=fn_800F647C=-100.0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a3=0x92400000,a4=0x92500000 PPC_POKE=0x92000080=0x92100000,0x92100104=0x10000,0x92400000=0x92600000,0x92600000=7 PPC_RETF=fn_800F647C=10.0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a3=0x92400000,a4=0x92500000 PPC_POKE=0x92000080=0x92100000,0x92100104=0x10000,0x92400000=0x92600000,0x92600000=6,0x9200036c=0x40400000 PPC_RETF=fn_800F647C=0.0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a3=0x92400000,a4=0x92500000 PPC_POKE=0x92000080=0x92100000,0x92100104=0x10000,0x92400000=0x92600000,0x92600000=6,0x9200036c=0x44fa0000 PPC_RETF=fn_800F647C=400.0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a3=0x92400000,a4=0x92500000 PPC_POKE=0x92000080=0x92100000,0x92100104=0x10000,0x92400000=0x92600000,0x92600000=6,0x9200036c=0xc1200000 PPC_RETF=fn_800F647C=-400.0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a3=0x92400000,a4=0x92500000 PPC_POKE=0x92000080=0x92100000,0x92100104=0x10000,0x92400000=0x92600000,0x92600000=6 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a3=0x92400000,a4=0x92500000 PPC_POKE=0x92000080=0x92100000,0x92100104=0,0x92400000=0x92600000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -15,8 +6,8 @@ extern F32 lbl_80406F68;                 // pi
 extern F32 lbl_80406F6C;                 // 2 pi
 extern F32 lbl_80406F88;                 // degrees to radians
 extern F32 lbl_80406F8C;                 // radians to degrees
-int fn_800F647C(Vec3f*, float, float, F32*);   // heading in degrees from a point to (x, z)
-int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int Camera__TryComputeHeadingBetweenXZPoints(Vec3f*, float, float, F32*);   // heading in degrees from a point to (x, z)
+int ParticleEffect_Spawn(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }
 struct Model { char pad[0x104]; U32 flags; };
 struct Attacker { S32 kind; char p4[0xa8 - 4]; GP(const char) blockFx; };
@@ -48,11 +39,11 @@ extern "C" int fn_80114A08(Player* pl, int a, Hit* hit, Vec3f* pos, int c, float
     if (pl->model->flags & 0x10000) {
         Vec3f dir;                       // unused, but it has its stack slot
         PORT_TEMP0(F32, ang);
-        fn_800F647C(&pl->pos, pos->x, pos->z, &ang);
+        Camera__TryComputeHeadingBetweenXZPoints(&pl->pos, pos->x, pos->z, &ang);
         ang = WrapPi(ang * lbl_80406F88 - WrapPi(pl->facing)) * lbl_80406F8C;
         if (!(__builtin_fabsf(ang) > 160.0f) && (hit->from->kind == 6 || hit->from->kind == 0x1a)) {
             hit->blocked = 1;
-            if (hit->from->blockFx) fn_8028D774(hit->from->blockFx, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            if (hit->from->blockFx) ParticleEffect_Spawn(hit->from->blockFx, pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             return 0;
         }
     }

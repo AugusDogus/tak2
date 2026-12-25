@@ -141,8 +141,8 @@ struct Card {
 };
 struct Busy { S32 a, b, flag; };
 extern "C" {
-extern GP(Busy) lbl_804055B0;
-extern GP(Card) lbl_804055C0;
+extern GP(Busy) gEngine;
+extern GP(Card) gGfx;
 extern S32 lbl_80404E94;
 extern char lbl_8034D3A4[];
 extern char lbl_8034D1C4[];
@@ -152,24 +152,24 @@ extern F32 lbl_8034DDE4[];
 extern F32 lbl_8034DDE8[];
 extern F32 lbl_8034DDEC[];
 void fn_801BC184(float);                // wait
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 }
 
 // Format the memory card, then report success.
 extern "C" void fn_800492E8(Wd* w) {
-    lbl_804055B0->flag = 1;
+    gEngine->flag = 1;
     w->Status(lbl_8034D3A4, lbl_8034D1C4);
     fn_801BC184(lbl_8034DDE4[0]);
-    int r = lbl_804055C0->Format();
-    lbl_804055B0->flag = 0;
+    int r = gGfx->Format();
+    gEngine->flag = 0;
     if (r != 0 && r != 2) {
         w->FormatFailed(r);
         return;
     }
-    fn_802CDD90((char*)w + 0x19c, lbl_8034DDE8[0], 0);
+    BaseMenu_Transition((char*)w + 0x19c, lbl_8034DDE8[0], 0);
     w->Status(lbl_8034D3A4, lbl_8034D3B0);
     fn_801BC184(lbl_8034DDEC[0]);
-    fn_802CDD90((char*)w + 0x19c, lbl_8034DDE8[0], 0);
+    BaseMenu_Transition((char*)w + 0x19c, lbl_8034DDE8[0], 0);
     w->Message(lbl_8034DDBC[0]);
     lbl_80404E94 = 1;
 }

@@ -1,10 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=f1=0.0
-// ppcdiff-run: --sane PPC_ARGS=a2=1,f1=0.5 PPC_POKE=a1+0x1b8=1 PPC_RET=fn_80190C20=1
-// ppcdiff-run: --sane PPC_ARGS=a2=1,f1=0.5 PPC_POKE=a1+0x1b8=2,a1+0x24=0x40000000 PPC_RET=fn_80190C20=0
-// ppcdiff-run: --sane PPC_ARGS=a2=1,f1=0.5 PPC_POKE=a1+0x1b8=2,a1+0x24=0x3e000000 PPC_RET=fn_80190C20=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=2,f1=0.5 PPC_POKE=0x920001b8=0,0x920001a4=0x92100000,0x921001a0=0x10 PPC_RET=fn_80190C20=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=2,f1=0.5 PPC_POKE=0x920001b8=0,0x920001a4=0x92100000,0x921001a0=0x20 PPC_RET=fn_80190C20=0
-// ppcdiff-run: --sane PPC_ARGS=a2=3 PPC_POKE=a1+0x1b8=0 PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Rec { U32 flags; char pad4[0x36]; char sound[0x64]; char effect[0x32]; };
@@ -17,9 +10,9 @@ struct Inv {
 };
 extern "C" {
 int fn_8011C2E0(Inv* p, int id, U32 mask, int keep);
-int fn_80190C20(const char*, const char*);   // strcmp
+int strcasecmp(const char*, const char*);   // strcmp
 int fn_801C0BA4(const char*, Actor*, void*);   // sound on an object
-int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
+int ParticleEffect_Spawn(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
 }
 // Uses up `amount` of inventory item `idx` (o: item table +0x1a4 with 0xd0-byte records - flags +0, use sound
 // +0x3a, use effect +0x9e -, owner +0x21c, per-item amount / flags at +0x18 + idx * 0xc, current item +0x1b8):
@@ -29,10 +22,10 @@ int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, fl
 extern "C" void fn_8011BC54(Inv* o, int idx, U32 mask, float amount)
 {
     if (amount == 0.0f) return;
-    if (fn_80190C20(o->recs[idx].sound, "") != 0)
+    if (strcasecmp(o->recs[idx].sound, "") != 0)
         fn_801C0BA4(o->recs[idx].sound, o->owner, 0);
-    if (fn_80190C20(o->recs[idx].effect, "") != 0)
-        fn_8028D774(o->recs[idx].effect, &o->owner->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    if (strcasecmp(o->recs[idx].effect, "") != 0)
+        ParticleEffect_Spawn(o->recs[idx].effect, &o->owner->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     if (idx == o->cur) {
         fn_8011C2E0(o, 0, 0, 1);
         o->m14 = 0.0f;

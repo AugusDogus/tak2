@@ -3,7 +3,7 @@
 struct LH { GP(char) head; GP(char) tail; S32 pad; S32 count; };
 extern "C" LH lbl_803D40B4;
 struct Node { char pad[0x20]; GP(Node) prev; GP(Node) next; };
-extern "C" void fn_801B9B48(Node* n) {
+extern "C" void DvdFile__Destroy(Node* n) {
     if (n) {
         LH* l = &lbl_803D40B4;
         if (l->head == (char*)n) l->head = (char*)n->next;

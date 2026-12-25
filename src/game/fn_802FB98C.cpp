@@ -4,10 +4,10 @@
 extern "C" {
 typedef struct { GP(char) arr; S32 f4; S32 f8; S32 f12; S32 f16; S32 f20; } Pool;
 
-void *fn_801BB8D8(unsigned int size);
-void *fn_801BB95C(unsigned int size);
+void *Heap_New(unsigned int size);
+void *Heap_NewArray(unsigned int size);
 
-char *fn_802FB98C(char *self) {
+char *Water__Construct(char *self) {
     Pool *pool;
     Pool *pool2;
     char *p12;
@@ -15,10 +15,10 @@ char *fn_802FB98C(char *self) {
     int zero = 0;
     int eight;
 
-    pool = (Pool *)fn_801BB8D8(24);
+    pool = (Pool *)Heap_New(24);
     eight = 8;
     p12 = (char *)self + 12;
-    pool->arr = (char *)fn_801BB95C(32);
+    pool->arr = (char *)Heap_NewArray(32);
     PORT_F(GP(Pool), self, 0) = pool;
     ((S32 *)self)[1] = one;
     pool->f4 = zero;
@@ -26,8 +26,8 @@ char *fn_802FB98C(char *self) {
     pool->f16 = zero;
     pool->f20 = zero;
     pool->f12 = eight;
-    pool2 = (Pool *)fn_801BB8D8(24);
-    pool2->arr = (char *)fn_801BB95C(4);
+    pool2 = (Pool *)Heap_New(24);
+    pool2->arr = (char *)Heap_NewArray(4);
     PORT_F(GP(Pool), p12, 0) = pool2;
     pool2->f8 = one;
     pool2->f12 = one;

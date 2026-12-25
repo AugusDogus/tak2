@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802AB650=0x92600000,fn_802DD678=1 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x9260015c=0x92610000,0x92610000=0x41200000,0x92610004=0,0x92610008=0x41200000,0x92600064=0x3f800000,0x92600068=0,0x9260006c=0,0x92500080=0x92520000,0x92520104=0xffffffff,0x80404F64=0x92400000,0x92600098=0x92700000,0x80405708=0x40 PPC_VRET=0x92800000
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802AB650=0x92600000,fn_802DD678=0,fn_802FC184=0 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x9260015c=0x92610000,0x92610000=0x41200000,0x92610004=0,0x92610008=0x41200000,0x92600064=0x3f800000,0x92600068=0,0x9260006c=0,0x92500080=0x92520000,0x92520104=0xffffffff,0x80404F64=0x92400000,0x92600098=0x92700000,0x80405708=0 PPC_VRET=0x92800000
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802AB650=0x92600000,fn_802DD678=0,fn_802FC184=0xffffffff PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x9260015c=0x92610000,0x92610000=0x41200000,0x92610004=0,0x92610008=0x41200000,0x92600064=0x3f800000,0x92600068=0,0x9260006c=0,0x92500080=0x92520000,0x92520104=0xffffffff,0x80404F64=0x92400000,0x92600098=0
-// ppcdiff-run: PPC_RET=fn_802AB650=0x92600000,fn_802AB650=0x92600000,fn_802DD678=1 PPC_POKE=a1+0xc8=0x92500000,0x92500034=0,0x92500038=0,0x9250003c=0,0x9260015c=0x92610000,0x92610000=0x41200000,0x92610004=0,0x92610008=0x41200000,0x92600064=0x3f800000,0x92600068=0,0x9260006c=0,0x92500080=0x92520000,0x92520104=0xffffffff,0x80404F64=0x92400000,0x92600098=0,0x92610000=0,0x92610008=0,0x92600064=0
 #include "math/vec.h"
 struct Actor;
 struct Mount {
@@ -43,19 +39,19 @@ struct Segment { Vec3f a, b; Segment(const Vec3f& x, const Vec3f& y) : a(x), b(y
 extern "C" {
 extern F32 lbl_80406F68;   // pi
 extern U32 lbl_80405708;
-extern GP(void) lbl_80405948;
-extern GP(void) lbl_804060DC;
-extern GP(Game) lbl_80404F64;
-Actor* fn_802AB650(void*, void*);
-void fn_802AB5A4(void*, void*, float);
-float fn_8018C24C(float, float);
-float fn_8018D424(float);
-float fn_8018D25C(float);
+extern GP(void) gWater;
+extern GP(void) gSplashes;
+extern GP(Game) gWorld;
+Actor* ts_PopInt(void*, void*);
+void ts_PushFloat(void*, void*, float);
+float atan2f(float, float);
+float sinf(float);
+float cosf(float);
 void fn_801B64C4(void*, Vec3f*, Vec3f*, float);    // trajectory solver
 void fn_80205680(void*, float);                     // set yaw
 void fn_80205600(void*, float);                     // set pitch
-int fn_8023B958(void*, const char*, unsigned char*);
-Vec3f fn_8023BE98(void* actor, int node);
+int CActor_GetBoneMatrix(void*, const char*, unsigned char*);
+Vec3f CActor_GetBonePos(void* actor, int node);
 int fn_802DD678(void*, Segment*, Hit*, int);
 int fn_802FC184(void*, Segment*, Hit*, int);
 int fn_80088880(void*, int, Vec3f*);               // impact effect
@@ -67,16 +63,16 @@ static inline float Atan2(float y, float x) {
         if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
-static inline float LenXZ(const Vec3f& d) { return fn_8018CF54(d.x * d.x + d.z * d.z); }
+static inline float LenXZ(const Vec3f& d) { return sqrtf(d.x * d.x + d.z * d.z); }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 static inline float Pitch(const Vec3f& v) { float y = v.y; return -Atan2(y, LenXZ(v)); }
 
 // Script: leap the caller at target arg0 (leading it by its velocity), at 30 degrees and speed
 // 10; mount it, and spawn an impact effect where the leap hits. Returns the launch node height.
-extern "C" void fn_8000A9AC(Script* a, void* b) {
-    Actor* o = fn_802AB650(a, b);
+extern "C" void Gator__Leap(Script* a, void* b) {
+    Actor* o = ts_PopInt(a, b);
     Actor* self = a->self;
     Vec3f tp(o->center->x, o->center->y, o->center->z);
     tp += o->vel * 0.5f * (LenXZ(tp - self->pos) * 0.1f);
@@ -85,8 +81,8 @@ extern "C" void fn_8000A9AC(Script* a, void* b) {
     rd.y = 0.0f;
     d.Normalize();
     float pitch = 0.52359873f;
-    d *= fn_8018D25C(pitch) * 10.0f;
-    d.y = fn_8018D424(pitch) * 10.0f;
+    d *= cosf(pitch) * 10.0f;
+    d.y = sinf(pitch) * 10.0f;
     self->vel = d;
     fn_801B64C4(self->path, &self->pos, &self->vel, self->gravity);
     fn_80205680(self, Yaw(self->vel));
@@ -104,12 +100,12 @@ extern "C" void fn_8000A9AC(Script* a, void* b) {
     self->model->flags &= ~0x40;
 
     unsigned char node;
-    fn_8023B958(self, "nose", &node);
-    Vec3f np = fn_8023BE98(self, node);
+    CActor_GetBoneMatrix(self, "nose", &node);
+    Vec3f np = CActor_GetBonePos(self, node);
     Hit hit;
     Segment s(np, self->pos);
     s.a += s.a - s.b;
-    if (fn_802DD678(lbl_80405948, &s, &hit, 0) || fn_802FC184(lbl_804060DC, &s, &hit, 0) != -1)
-        fn_80088880(lbl_80404F64->splash, 0, &hit.pos);
-    fn_802AB5A4(a, b, np.y);
+    if (fn_802DD678(gWater, &s, &hit, 0) || fn_802FC184(gSplashes, &s, &hit, 0) != -1)
+        fn_80088880(gWorld->splash, 0, &hit.pos);
+    ts_PushFloat(a, b, np.y);
 }

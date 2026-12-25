@@ -2,33 +2,30 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { U32 value, mask; };
 extern "C" {
-extern GP(char) lbl_8040572C;              // cameras (0xe0 bytes each)
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-char* fn_801D5FBC(void*, void*, int);
-char* fn_8021467C(void*, int);           // camera mode object by id
+extern GP(char) gCameraMgr;              // cameras (0xe0 bytes each)
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+char* ts_PopActor(void*, void*, int);
+char* CameraList_Find(void*, int);           // camera mode object by id
 
-extern GP(char) lbl_80405778;
-extern TypeId lbl_803C5D1C[];
+extern GP(char) gActorMgr;
+extern TypeId kClass_Simple[];
 }
 struct ListNode { GP(char) obj; char pad[0x10]; GP(ListNode) next; };
 
 // Script: push the first type 5D1C object in state 0xc2, or 0.
-extern "C" void fn_8002B644(char* a, void* b) {
-    ListNode* it = F(ListNode*, lbl_80405778, 0x2c);
-    char* L = lbl_80405778;
+extern "C" void RiftWorld__GetRiftKillCActor(char* a, void* b) {
+    ListNode* it = F(ListNode*, gActorMgr, 0x2c);
+    char* L = gActorMgr;
     for (; it; ) {
         char* o = it->obj;
-        if ((F(unsigned, o, 0) & lbl_803C5D1C[0].mask) == lbl_803C5D1C[0].value && F(int, o, 0x1fc) == 0xc2) {
-            fn_802AB564(a, b, (int)o);
+        if ((F(unsigned, o, 0) & kClass_Simple[0].mask) == kClass_Simple[0].value && F(int, o, 0x1fc) == 0xc2) {
+            ts_PushInt(a, b, (int)o);
             return;
         }
         if (it) it = it->next;
-        else it = F(ListNode*, lbl_80405778, 0x2c);
+        else it = F(ListNode*, gActorMgr, 0x2c);
     }
-    fn_802AB564(a, b, 0);
+    ts_PushInt(a, b, 0);
 }
-// ppcdiff-run: PPC_POKE=0x80405778=0x92600000,0x92600030=0,0x9260002c=0x92610000,0x92610000=0x92620000,0x92610014=0x92611000,0x92611000=0x92621000,0x92611014=0x92612000,0x92612000=0x92622000,0x92612014=0,0x803C5D1C=0x1000,0x803C5D20=0xff00,0x92620000=0x1055,0x92621000=0x2055,0x92622000=0x1055,0x926201fc=0xc1,0x926211fc=0xc2,0x92620200=0xc2,0x92622200=0xc1,0x926221fc=0xc2
-// ppcdiff-run: PPC_POKE=0x80405778=0x92600000,0x92600030=0,0x9260002c=0x92610000,0x92610000=0x92620000,0x92610014=0x92611000,0x92611000=0x92621000,0x92611014=0x92612000,0x92612000=0x92622000,0x92612014=0,0x803C5D1C=0x1000,0x803C5D20=0xff00,0x92620000=0x1055,0x92621000=0x2055,0x92622000=0x1055,0x926201fc=0xc1,0x926211fc=0xc2,0x92620200=0xc2,0x92622200=0xc1,0x926221fc=0xc3
-// ppcdiff-run: PPC_POKE=0x80405778=0x92600000,0x92600030=0,0x9260002c=0x92610000,0x92610000=0x92620000,0x92610014=0x92611000,0x92611000=0x92621000,0x92611014=0x92612000,0x92612000=0x92622000,0x92612014=0,0x803C5D1C=0x1000,0x803C5D20=0xff00,0x92620000=0x1055,0x92621000=0x2055,0x92622000=0x1055,0x926201fc=0xc1,0x926211fc=0xc2,0x92620200=0xc2,0x92622200=0xc1,0x9260002c=0

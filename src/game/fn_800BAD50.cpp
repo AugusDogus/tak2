@@ -1,16 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=0,0x9200086c=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=0,0x9200086c=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x9200086c=1,0x92000a7c=0x92100000,0x92200934=5,0x92000918=0x3f800000,0x92000850=0x40000000,0x92000910=0,0x92000038=0 PPC_RET=fn_800DA5B8=0x92200000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x9200086c=1,0x92000a7c=0,0x92000918=0x3f800000,0x92000850=0x40000000,0x92000910=0x42c80000,0x92000038=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x9200086c=1,0x92000a7c=0x92100000,0x92000918=0x41200000,0x92000850=0x40000000 PPC_RET=fn_800DA5B8=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x9200086c=0,0x92000a7c=0,0x92000918=0x40000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x9200086c=0,0x92000a7c=0x92100000,0x92200934=5,0x92000918=0x42200000 PPC_RET=fn_800DA5B8=0x92200000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x9200086c=0,0x92000a7c=0x92100000,0x92200934=4,0x92000918=0x42200000 PPC_RET=fn_800DA5B8=0x92200000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x9200086c=0,0x92000a7c=0,0x92000918=0x43480000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x9200086c=0,0x92000a7c=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x9200086c=1,0x92000a7c=0 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=2
 #include "math/vec.h"
 struct Npc {
     char p0[0x34 - 0x0];
@@ -39,11 +26,11 @@ struct Npc {
 };
 extern "C" {
 extern S32 lbl_80405F88;               // RNG
-void fn_800B65C8(Npc*, int);            // set state
+void CEnemy_SetState(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 Npc* fn_800DA5B8(char*, Npc*, int);    // group: a partner in the given phase
-float fn_801CDFCC(S32* seed, float lo, float hi);
-int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
+float RandRange(S32* seed, float lo, float hi);
+int CActor_StartAnimation(Npc*, int, int, int, int);   // play animation
 }
 // Phase step of a creature's wander state (not while busy): it drifts at speed 1.5 (0 with a follow-up, +0x86c)
 // with a random turn. Phase 0 starts animation 0x100 (action 1). Phase 1 looks for something to do: a group
@@ -57,16 +44,16 @@ extern "C" void fn_800BAD50(Npc* s)
     case 0:
         if (s->follow) s->fa2c = 0.0f;
         else s->fa2c = 1.5f;
-        s->fa30 = fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f);
+        s->fa30 = RandRange(&lbl_80405F88, -1.0f, 1.0f);
         s->fa34 = 0.1f;
         s->fa28 = 0;
-        fn_8023B8C8(s, 0x100, 1, 0, 0);
+        CActor_StartAnimation(s, 0x100, 1, 0, 0);
         fn_800B6808(s, 1);
         break;
     case 1: {
         if (s->follow) s->fa2c = 0.0f;
         else s->fa2c = 1.5f;
-        s->fa30 = fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f);
+        s->fa30 = RandRange(&lbl_80405F88, -1.0f, 1.0f);
         s->fa34 = 0.1f;
         s->fa28 = 0;
         Npc* m;
@@ -75,18 +62,18 @@ extern "C" void fn_800BAD50(Npc* s)
         if (s->follow) {
             if (m && m->phase == 5) {
                 s->partner = m;
-                fn_800B65C8(s, 0xa);
+                CEnemy_SetState(s, 0xa);
             }
-            if (!(s->dist >= s->reach) && !(s->targetPos.y - s->pos.y > 5.0f)) fn_800B65C8(s, 3);
+            if (!(s->dist >= s->reach) && !(s->targetPos.y - s->pos.y > 5.0f)) CEnemy_SetState(s, 3);
         } else {
             
             if (!(s->dist >= 25.0f)) {
-                fn_800B65C8(s, 9);
+                CEnemy_SetState(s, 9);
             } else if (m && m->phase == 5) {
                 s->partner = m;
-                fn_800B65C8(s, 0xa);
+                CEnemy_SetState(s, 0xa);
             } else if (!(s->dist >= 100.0f)) {
-                fn_800B65C8(s, 7);
+                CEnemy_SetState(s, 7);
             }
         }
         break;

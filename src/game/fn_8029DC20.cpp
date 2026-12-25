@@ -6,7 +6,7 @@ extern GP(N) lbl_803D6D2C[];
 extern F32 lbl_80383F48[];
 int fn_8029D664(int h, int a, float f);
 }
-extern "C" void fn_8029DC20(int a)
+extern "C" void ShadowMgr__AddLightToAll(int a)
 {
     N* n = lbl_803D6D2C[0];
     if (n) do {

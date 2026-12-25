@@ -3,13 +3,13 @@
 extern "C" {
 extern char lbl_8036FAE0[];   // vtable
 void fn_80061088(void*);
-void fn_802D6D6C(void*, int);   // text dtor
-void fn_802D2124(void*, int);   // sprite dtor
+void CTextItem_dtor(void*, int);   // text dtor
+void CMenuItem_dtor(void*, int);   // sprite dtor
 }
 struct WBase { char d[0x198]; virtual ~WBase(); };
 struct Spr : WBase { };
-struct MText { char d[0x1ec]; ~MText() { fn_802D6D6C(this, 2); } };
-struct MSprite { char d[0x19c]; ~MSprite() { fn_802D2124(this, 2); } };
+struct MText { char d[0x1ec]; ~MText() { CTextItem_dtor(this, 2); } };
+struct MSprite { char d[0x19c]; ~MSprite() { CMenuItem_dtor(this, 2); } };
 struct Page {
     char base[0x1c8];
     MSprite m1c8;
@@ -57,5 +57,5 @@ struct Page {
 extern "C" void fn_80060E74(Page* p, int flag)
 {
     p->~Page();
-    fn_802D2124(p, flag);
+    CMenuItem_dtor(p, flag);
 }

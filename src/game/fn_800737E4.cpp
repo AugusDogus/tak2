@@ -2,11 +2,11 @@
 struct Node { GP(char) obj; char pad4[0x14 - 4]; GP(Node) next; };
 struct Actors { char pad[0x14]; GP(Node) head; };
 struct Actor { char pad[0x8c]; S32 timed; S32 timer; char pad94[0x108 - 0x94]; S32 key; };
-extern "C" Actors* lbl_80405778;
+extern "C" Actors* gActorMgr;
 struct Rec { char pad[0x3c]; GP(Actor) found; };
 static inline Node* Next(Node* c)
 {
-    Actors* a = lbl_80405778;
+    Actors* a = gActorMgr;
     if (c) return c->next;
     return a->head;
 }

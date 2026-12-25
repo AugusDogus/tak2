@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
 #include "math/vec.h"
 struct M4 {
     F32 m[4][4];
@@ -34,32 +33,32 @@ struct Inst {
     U16& Bits() { return *(U16*)((char*)this + 2); }
 };
 extern "C" {
-int fn_80275B34(void*, int);
-Geo* fn_80276090(Inst*, int);
+int dblGetItem(void*, int);
+Geo* Database__GetReferencedObject(Inst*, int);
 int fn_802B7EE4(void);
 int fn_802B86B0(int, int, int, int);
-int fn_802735E8(void*, int, int, int, int, int, int, int);
+int Database__FindObjectByType(void*, int, int, int, int, int, int, int);
 void fn_802984A0(Inst*, U16);
 int fn_8020F088(M4*, M33*, Vec3f*, F32*, F32*, F32*, F32*, F32*, F32*);
 char* fn_802776E0(void*);
-void* fn_801BB8D8(unsigned);
+void* Heap_New(unsigned);
 }
 // Turns the file offsets and indices of an instance into pointers.
 extern "C" void fn_80276F5C(Inst* o, void* tbl, void* models, void* lods)
 {
     if (o->Bits() & 4)
-        o->model = fn_80275B34(lods, o->model);
+        o->model = dblGetItem(lods, o->model);
     else
-        o->model = fn_80275B34(models, o->model);
+        o->model = dblGetItem(models, o->model);
     o->extra = (Extra*)((char*)o + PORT_F(S32, &o->extra, 0));
     if (o->extra->ref == -1)
         o->extra->ref = 0;
     else
-        o->extra->ref = fn_80275B34(tbl, o->extra->ref);
+        o->extra->ref = dblGetItem(tbl, o->extra->ref);
     int i;
     for (i = 0; i <= 1; i++) {
         if (o->mats[i] != -1) {
-            Geo* g = fn_80276090(o, i);
+            Geo* g = Database__GetReferencedObject(o, i);
             if ((U32)o->mats[i] < g->count)
                 o->mats[i] = g->table[o->mats[i]];
             else
@@ -76,7 +75,7 @@ extern "C" void fn_80276F5C(Inst* o, void* tbl, void* models, void* lods)
     o->extra->f18 = 0;
     for (i = 0; i < 2; i++)
         o->extra->slots[i] = 0;
-    int r = fn_802735E8(fn_80276090(o, 0), 0, 0, 0, 0, 0, 0, 0);
+    int r = Database__FindObjectByType(Database__GetReferencedObject(o, 0), 0, 0, 0, 0, 0, 0, 0);
     if (r)
         fn_802984A0(o, r);
     if (o->flags & 0x8010) {
@@ -93,5 +92,5 @@ extern "C" void fn_80276F5C(Inst* o, void* tbl, void* models, void* lods)
         }
     }
     if (o->lit & 1)
-        o->lights = fn_802776E0(fn_801BB8D8(0x54));
+        o->lights = fn_802776E0(Heap_New(0x54));
 }

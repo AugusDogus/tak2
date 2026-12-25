@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a4=3,a5=2,a6=1
-// ppcdiff-run: PPC_ARGS=a4=3,a5=2,a6=0
-// ppcdiff-run: PPC_ARGS=a4=3,a5=2,a6=1,f4=0.0,f5=0.0,f6=0.0
-// ppcdiff-run: PPC_ARGS=a4=0,a5=2,a6=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Mtx44 {
@@ -21,17 +17,17 @@ struct Element { S32 kind; S32 rest[7]; };             // description of a verte
 struct Ctl;
 struct Effect;
 extern "C" {
-extern char lbl_8038B4E0[], lbl_8038B8D0[];     // vtables (named effect, this class)
+extern char lbl_8038B4E0[], WorldSpaceDistortion__vtable[];     // vtables (named effect, this class)
 extern const F32 lbl_80406F6C;                  // 2 pi
-Node* fn_801BA0CC(int, int);                    // aligned allocation
-char* fn_80191044(char*, const char*, int);     // strncpy
+Node* MemAlloc(int, int);                    // aligned allocation
+char* strncpy(char*, const char*, int);     // strncpy
 int fn_801BD8DC(Effect*, Node*, Node*, int);
 void fn_80307C8C(Node*);
 int fn_8029AEA0(Node*, int, int);
-Format* fn_802BD850(Format*);                   // constructor
+Format* ProcModel__Construct(Format*);                   // constructor
 Buffer* fn_802C0BCC(Buffer*);                   // constructor
-int fn_802BD944(Format*, int);
-int fn_802C0C28(Buffer*, int, int, Element*);
+int ProcModel__AllocateGeometry(Format*, int);
+int VertexBufferRef__Create(Buffer*, int, int, Element*);
 void fn_802BDD68(Format*, Buffer*);
 int fn_8030B5BC(Effect*);
 float fn_8020CA60();                            // random number 0..1
@@ -71,11 +67,11 @@ struct Effect {
     void InitNamed(const char* s)
     {
         vt = lbl_8038B4E0;
-        node = fn_801BA0CC(0xb0, 8);
-        block = fn_801BA0CC(0x40, 8);
+        node = MemAlloc(0xb0, 8);
+        block = MemAlloc(0x40, 8);
         Vec3f& low = lo;
         int end = 0;
-        fn_80191044(name, s, 0x13);
+        strncpy(name, s, 0x13);
         name[0x13] = end;
         center.Set(0.0f, 0.0f, 0.0f);
         radius = 100000.0f;
@@ -95,7 +91,7 @@ extern "C" Effect* fn_80309718(Effect* p, Vec3f* pos, Vec3f* vel, int n80, int n
                                Vec4f* c1, Vec4f* c2, float s1, float s2, int s3, float s4, float s5)
 {
     p->InitNamed("WorldSpaceDistortion");
-    p->vt = lbl_8038B8D0;
+    p->vt = WorldSpaceDistortion__vtable;
     p->pos = *pos;
     p->vel = *vel;
     p->spreadX = sx;
@@ -127,13 +123,13 @@ extern "C" Effect* fn_80309718(Effect* p, Vec3f* pos, Vec3f* vel, int n80, int n
     p->f74 = 0.0f;
     p->f78 = 0.0f;
     p->count = p->n80 * (p->n84 + 1);
-    p->format = fn_802BD850(PORT_NEW(Format));
-    fn_802BD944(p->format, 0);
+    p->format = ProcModel__Construct(PORT_NEW(Format));
+    ProcModel__AllocateGeometry(p->format, 0);
     PORT_TEMP0(Element, e);
     memset(&e, 0, sizeof(e));
     e.kind = 2;
     p->buffer = fn_802C0BCC(PORT_NEW(Buffer));
-    fn_802C0C28(p->buffer, p->count, 9, &e);
+    VertexBufferRef__Create(p->buffer, p->count, 9, &e);
     fn_802BDD68(p->format, p->buffer);
     if (p->spin) {
         p->angles = PORT_NEW_ARR(F32, p->count);

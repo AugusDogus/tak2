@@ -1,5 +1,5 @@
 extern "C" {
-int fn_801D5FBC(void*, int, int);
+int ts_PopActor(void*, int, int);
 void fn_800E144C(void);
 }
-extern "C" void fn_80005A94(void* a, int b) { fn_801D5FBC(a, b, 0); fn_800E144C(); }
+extern "C" void RRWoody__RespawnOnSpline(void* a, int b) { ts_PopActor(a, b, 0); fn_800E144C(); }

@@ -5,14 +5,14 @@ struct Obj { char pad[0x38]; GP(Box) box; char pad2[0x84 - 0x3c]; S32 flags; };
 struct List { U16 count; };
 struct World { char pad[0x2d4]; GP(List) list; };
 extern "C" {
-World* fn_8029AC10(int x);
+World* SceneMgr__FindSceneByType(int x);
 int fn_8029D254(World* s);   // takes the previous call's result, left in r3 (protoscan LEFTOVER, 2026-10-07)
-Obj* fn_80275B34(List* l, int i);
+Obj* dblGetItem(List* l, int i);
 int fn_8029B7F4(Vec3f* pt) {
-    World* w = fn_8029AC10(0);
+    World* w = SceneMgr__FindSceneByType(0);
     if (!fn_8029D254(w)) return 1;
     for (int i = 0; i < w->list->count - 1; i++) {
-        Obj* o = fn_80275B34(w->list, i);
+        Obj* o = dblGetItem(w->list, i);
         if (o->flags & 4) continue;
         Box* b = o->box;
         Vec3f l;

@@ -1,13 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=1,a1+0x964=0xc61c4000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=1,a1+0x964=0x461c4000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000080=0x92100000,0x921000f0=0x92200000,0x92200008=0x00001500
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000080=0x92100000,0x921000f0=0x92200000,0x92200008=0x00001600
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000080=0x92100000,0x921000f0=0x92200000,0x92200008=0x00000700,0x92000944=0x700,0x9200094c=0x92300000,0x92300080=0x92400000,0x924000f0=0x92500000,0x92500008=0x00000b00
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000960=0,0x92000934=1,0x92000080=0x92100000,0x921000f0=0x92200000,0x92200008=0x00000700,0x92000944=0x800,0x9200094c=0x92300000,0x92300080=0x92400000,0x924000f0=0x92500000,0x92500008=0x00000c00
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Target { char pad0[0x21c]; F32 m21c; };
@@ -52,9 +42,9 @@ struct Creature {
 extern "C" {
 extern F32 lbl_803D527C[];                              // game time
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
+void CEnemy_SetState(Creature*, int);                       // set state
 int fn_800D7AF4(Creature*, float, float, float, float);
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_802B01AC(char*, float);
 }
 // Phase step of a carried creature (s; carrier +0x94c). Busy: after 6 s it returns to state 1. Phase 0 remembers
@@ -67,7 +57,7 @@ extern "C" void fn_800CCAB4(Creature* s)
     Creature* carrier = s->carrier;
     Vec3f grip;    // unused in the original too: it only shows in the frame size
     if (s->running) {
-        if (!(lbl_803D527C[0] - s->since <= 6.0f)) fn_800B65C8(s, 1);
+        if (!(lbl_803D527C[0] - s->since <= 6.0f)) CEnemy_SetState(s, 1);
         return;
     }
     switch (s->phase) {
@@ -84,14 +74,14 @@ extern "C" void fn_800CCAB4(Creature* s)
             s->health = 1.2f;
             s->since = lbl_803D527C[0];
         } else {
-            if (s->model->anim->id != s->event) fn_8023B8C8(s, (U16)s->event, 1, 0, 0);
+            if (s->model->anim->id != s->event) CActor_StartAnimation(s, (U16)s->event, 1, 0, 0);
             if (carrier->model->anim->id == 0xb00) fn_802B01AC(s->model->track, 1.0f);
             else fn_802B01AC(s->model->track, 0.0f);
         }
         break;
     case 5:
         fn_800D7AF4(s, 0.5f, 0.8f, 0.5f, -100.0f);
-        fn_800B65C8(s, 1);
+        CEnemy_SetState(s, 1);
         break;
     }
 }

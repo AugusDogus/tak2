@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
 extern "C" F32 lbl_803D5278[];
 extern "C" F32 lbl_803D5280[];

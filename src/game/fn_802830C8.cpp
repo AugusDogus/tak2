@@ -1,15 +1,15 @@
 #include "port/types.h"
-extern "C" { void fn_80275A18(void* o); int fn_80273A7C(void* x); int fn_80274FA8(int a, int b, int c); void* fn_80275B34(void* o, int i); void fn_80283190(void* a, int p); }
+extern "C" { void Database__FixupPointerArray(void* o); int Database__GetObjectName(void* x); int Database__FindInCurrentFile(int a, int b, int c); void* dblGetItem(void* o, int i); void Database__FixupChunk98Element(void* a, int p); }
 struct X { char pad[2]; U16 h2; S32 p4; };
 struct O { U16 h0; };
-extern "C" int fn_802830C8(O* o, X* x, GP(void)* out1, S32* out2) {
-    fn_80275A18(o);
-    int p = fn_80274FA8(0x22, fn_80273A7C(x), 0);
-    if (!p) p = fn_80274FA8(0x23, fn_80273A7C(x), 0);
+extern "C" int Database__LoadChunk98(O* o, X* x, GP(void)* out1, S32* out2) {
+    Database__FixupPointerArray(o);
+    int p = Database__FindInCurrentFile(0x22, Database__GetObjectName(x), 0);
+    if (!p) p = Database__FindInCurrentFile(0x23, Database__GetObjectName(x), 0);
     unsigned short i = 0;
     while (i < o->h0) {
-        void* e = fn_80275B34(o, i);
-        fn_80283190(e, p);
+        void* e = dblGetItem(o, i);
+        Database__FixupChunk98Element(e, p);
         i = i + 1;
     }
     x->h2 = x->h2 & ~1;

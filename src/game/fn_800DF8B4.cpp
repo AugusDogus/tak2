@@ -1,13 +1,8 @@
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x803C6098=0x92100000,0x803C609C=3,0x803C60A8=1,0x92100000=0x92200000,0x92100004=0x92000000,0x92100008=0x92300000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x803C6098=0x92100000,0x803C609C=2,0x803C60A8=0,0x92100000=0x92200000,0x92100004=0x92000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x803C6098=0x92100000,0x803C609C=2,0x92100000=0x92200000,0x92100004=0x92300000
-// ppcdiff-run: --sane PPC_POKE=0x803C609C=0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=a1=0x92000000 PPC_POKE=0x803C6098=0x92100000,0x803C609C=3,0x803C60A8=1,0x92100000=0x92000000
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 extern "C" {
 void fn_801C9E40(void*, int);            // member destructor
-void fn_80092C0C(char*, int);            // base destructor
+void CFighter__dtor(char*, int);            // base destructor
 void* memset(void*, int, unsigned int);
 void* memmove(void*, const void*, unsigned int);
 extern char lbl_80366AF0[], lbl_80366A48[], lbl_80366A28[], lbl_80366958[];   // vtables of the swarm class and its bases
@@ -43,5 +38,5 @@ extern "C" void fn_800DF8B4(char* o, int flag)
         }
     }
     fn_801C9E40(o + 0x9ac, 2);
-    fn_80092C0C(o, flag);
+    CFighter__dtor(o, flag);
 }

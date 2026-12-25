@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" { extern F32 lbl_8037CAA4[]; }
 // Reads the next float from the cursor (FLT_MAX when the cursor is null).
-extern "C" float fn_801E1E30(char* o)
+extern "C" float Attr_ReadFloat(char* o)
 {
     F32* p = PORT_F(F32*, o, 0);
     if (p) {

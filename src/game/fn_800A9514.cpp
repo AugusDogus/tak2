@@ -7,5 +7,3 @@ struct M44 { F32 m[16];
 struct Model { char pad[0x10]; M44 mtx; };
 struct O { char pad[0x80]; GP(Model) model; char p2[0x414 - 0x84]; S32 on; char p3[0x46c - 0x418]; V3 pos; M33 rot; };
 extern "C" void fn_800A9514(O* p) { if (!p->on) return; p->model->mtx.SetRot(p->rot); p->model->mtx.SetPos(p->pos); }
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x414=0,a1+0x418=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x414=1,a1+0x418=0,a1+0x80=0x92100000

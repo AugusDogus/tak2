@@ -5,7 +5,7 @@ void fn_80246F24(void* a, void* b);
 void fn_80246574(void* n);
 }
 // Updates all entries of the list at +0x14 (linked by +0x34): marks, resolves the two kinds of tree, then commits each.
-extern "C" void fn_80246E04(char* o)
+extern "C" void ProtagonistGroup__ResolveAttachments(char* o)
 {
     char* n = PORT_F(char*, o, 0x14);
     if (n) do {

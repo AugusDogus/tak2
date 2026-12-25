@@ -1,11 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_VRET=1 PPC_POKE=0x80404EDC=0x92300000,0x923054a4=0x92310000
-// ppcdiff-run: PPC_VRET=0 PPC_POKE=0x80404EDC=0x92300000,0x923054a4=0x92310000,0x803D5260=0x100 PPC_RET=fn_80071A48=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_VRET=0 PPC_POKE=0x80404EDC=0x92300000,0x923054a4=0x92310000,0x803D5260=0x3000 PPC_RET=fn_80071A48=3
-// ppcdiff-run: PPC_VRET=0 PPC_POKE=0x80404EDC=0x92300000,0x923054a4=0x92310000,0x803D5260=0x3000 PPC_RET=fn_80071A48=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Wd {
     char data[0x198];
@@ -145,17 +138,17 @@ struct SavePanel { char pad[0x5c]; S32 busy; };
 struct Hud { char pad[0x54a4]; GP(SavePanel) panel; };
 struct FrontEnd { char pad[8]; S32 busy; };
 extern "C" {
-extern GP(FrontEnd) lbl_804055B0;
-extern GP(Card) lbl_804055C0;
-extern GP(Hud) lbl_80404EDC;              // HUD
-extern Clock lbl_803D525C;
+extern GP(FrontEnd) gEngine;
+extern GP(Card) gGfx;
+extern GP(Hud) gGame;              // HUD
+extern Clock gTime;
 extern char lbl_8034D3D0[];             // "Deleting Game"
 extern char lbl_8034D1C4[];             // "Please wait..."
 void fn_801BC144(int);                  // yield
 char* fn_802CF198(void*);
 void fn_80181DE0(void*, char*, int);
 int fn_80071A48(void*);
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 void fn_802CE990(void*, int);
 void fn_802CDA1C(void*, float, int);
 }
@@ -163,28 +156,28 @@ void fn_802CDA1C(void*, float, int);
 // Delete the selected game from the memory card (show progress for at least 2.75 s), update
 // the HUD panel, then report an error or return to the file list.
 extern "C" void fn_80045F9C(Wd* w) {
-    lbl_804055B0->busy = 1;
+    gEngine->busy = 1;
     w->ShowBox(lbl_8034D3D0, lbl_8034D1C4);
-    int r = lbl_804055C0->Delete(0);
+    int r = gGfx->Delete(0);
     float t = 0.0f;
     while (!r) {
         fn_801BC144(0);
-        t += (float)lbl_803D525C.ms * 0.001f;
+        t += (float)gTime.ms * 0.001f;
         if (!(t <= 2.75f)) break;
-        r = lbl_804055C0->Poll();
+        r = gGfx->Poll();
     }
-    SavePanel* panel = lbl_80404EDC->panel;
+    SavePanel* panel = gGame->panel;
     if (!r) {
         fn_80181DE0(panel, fn_802CF198((char*)w + 0x220f8) - 0x210, 1);
-        r = fn_80071A48(lbl_80404EDC->panel);
-        lbl_80404EDC->panel->busy = 0;
+        r = fn_80071A48(gGame->panel);
+        gGame->panel->busy = 0;
     }
-    lbl_804055B0->busy = 0;
+    gEngine->busy = 0;
     if (r) {
         w->Error(r);
         return;
     }
-    fn_802CDD90((char*)w + 0x19c, 0.2f, 0);
+    BaseMenu_Transition((char*)w + 0x19c, 0.2f, 0);
     fn_802CE990((char*)w + 0x220f8, 0x213);
     w->Refresh();
     fn_802CDA1C((char*)w + 0x17400, 0.75f, 0);

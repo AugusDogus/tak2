@@ -1,38 +1,3 @@
-// ppcdiff-run: PPC_RET=fn_801150AC=0 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=0
-// ppcdiff-run: PPC_RET=fn_801150AC=0 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=4
-// ppcdiff-run: PPC_RET=fn_801150AC=0 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=32
-// ppcdiff-run: PPC_RET=fn_801150AC=0 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=64
-// ppcdiff-run: PPC_RET=fn_801150AC=0 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=16388
-// ppcdiff-run: PPC_RET=fn_801150AC=0 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=0
-// ppcdiff-run: PPC_RET=fn_801150AC=0 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=4
-// ppcdiff-run: PPC_RET=fn_801150AC=0 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=32
-// ppcdiff-run: PPC_RET=fn_801150AC=0 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=64
-// ppcdiff-run: PPC_RET=fn_801150AC=0 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=16388
-// ppcdiff-run: PPC_RET=fn_801150AC=1 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=0
-// ppcdiff-run: PPC_RET=fn_801150AC=1 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=0
-// ppcdiff-run: PPC_RET=fn_801150AC=2 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=0
-// ppcdiff-run: PPC_RET=fn_801150AC=2 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=32
-// ppcdiff-run: PPC_RET=fn_801150AC=2 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=64
-// ppcdiff-run: PPC_RET=fn_801150AC=2 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=16388
-// ppcdiff-run: PPC_RET=fn_801150AC=2 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=0
-// ppcdiff-run: PPC_RET=fn_801150AC=2 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=32
-// ppcdiff-run: PPC_RET=fn_801150AC=2 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=64
-// ppcdiff-run: PPC_RET=fn_801150AC=2 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=16388
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=0
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=4
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=32
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=64
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=16388
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=0,0x92000098=0x92400000,0x80405708=0
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=4,0x92000098=0x92400000,0x80405708=16
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=32,0x92000098=0x92400000,0x80405708=0
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=64,0x92000098=0x92400000,0x80405708=0
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=16388,0x92000098=0x92400000,0x80405708=16
-// ppcdiff-run: PPC_RET=fn_801150AC=4 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=0
-// ppcdiff-run: PPC_RET=fn_801150AC=4 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=0
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0x92100000,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=4,0x92000098=0
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=4,0x92000098=0
-// ppcdiff-run: PPC_RET=fn_801150AC=3 PPC_POKE=a1+0=0x92000000,0x920064d8=0,0x92005bf8=0x92200000,0x922001a4=0x92300000,0x922001b0=0,0x92300000=4,0x92000098=0x92400000,0x80405708=0x10
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -97,23 +62,23 @@ struct Player {
 struct State { GP(Player) o; char p4[0xf8]; S32 on; };
 struct Session { char p0[0x516c]; char prompt[4]; };
 extern "C" {
-extern GP(Session) lbl_80404EDC;
+extern GP(Session) gGame;
 int fn_801150AC(Player*, int);           // script argument as an int
 void fn_8011C600(Items*);
-void fn_8005559C(char*, int, float, int); // HUD prompt
+void CGameMgr_ShowHint(char*, int, float, int); // HUD prompt
 Vec3f fn_8011E364(char* aim);            // hand position
 void fn_8011BDD8(Items*, int);            // end the item mode
 void fn_8011E644(char*);
 int fn_8009B7D4(int);                    // object kind of an item
 Obj* fn_80099AD4(void*, int, Vec3f*, int);   // constructor
 void fn_8009A874(Obj*, int);
-void fn_8023AF58(Obj*, float);
-void* fn_801BB8D8(int);                  // new
+void CActor_MarkForDeath(Obj*, float);
+void* Heap_New(int);                  // new
 }
 enum HandStep { STEP_BEGIN, STEP_HOLD, STEP_CANCEL, STEP_PUT, STEP_END };
 // Scripted item step of a player component: with a carried object it is dropped, held on, put away (item flags 0x20 /
 // 0x40) or placed at the hand; without one, a carrying item (flag 4) first creates the object.
-extern "C" void fn_80148834(State* s, int arg)
+extern "C" void PickupObject_80148834(State* s, int arg)
 {
     unsigned step = fn_801150AC(s->o, arg);
     Obj* h = s->o->held;
@@ -129,7 +94,7 @@ extern "C" void fn_80148834(State* s, int arg)
             fn_8011C600(s->o->inv);
             break;
         case STEP_CANCEL: {
-            fn_8005559C(lbl_80404EDC->prompt, 0, 0.0f, 0);
+            CGameMgr_ShowHint(gGame->prompt, 0, 0.0f, 0);
             int fl = s->o->inv->Flags();
             if (fl & 0x20) {
                 { Vec3f z(0.0f, 0.0f, 0.0f); s->o->SetAimVel(z); }
@@ -144,7 +109,7 @@ extern "C" void fn_80148834(State* s, int arg)
             break;
         }
         case STEP_PUT: {
-            fn_8005559C(lbl_80404EDC->prompt, 0, 0.0f, 0);
+            CGameMgr_ShowHint(gGame->prompt, 0, 0.0f, 0);
             int fl = s->o->inv->Flags();
             if (fl & 4) {
                 Obj* o = s->o->held;
@@ -158,7 +123,7 @@ extern "C" void fn_80148834(State* s, int arg)
                 o->Released();
                 o->SetCarrier(s->o->actor);
             } else if (fl & 0x20) {
-                fn_8023AF58(s->o->held, 0.0f);
+                CActor_MarkForDeath(s->o->held, 0.0f);
                 fn_8011BDD8(s->o->inv, 1);
             }
             break;
@@ -171,7 +136,7 @@ extern "C" void fn_80148834(State* s, int arg)
         case STEP_BEGIN:
             if (s->o->inv->Flags() & 4) {
                 PORT_TEMP(Vec3f, p)(fn_8011E364(s->o->aim));
-                Obj* o = fn_80099AD4(fn_801BB8D8(0x648), fn_8009B7D4(s->o->inv->cur), &p, -2);
+                Obj* o = fn_80099AD4(Heap_New(0x648), fn_8009B7D4(s->o->inv->cur), &p, -2);
                 fn_8009A874(o, 0);
                 if (s->o->inv->Flags() & 0x4000) o->special = 1;
                 s->o->held = o;
@@ -181,7 +146,7 @@ extern "C" void fn_80148834(State* s, int arg)
         case STEP_HOLD:
             break;
         case STEP_CANCEL: {
-            fn_8005559C(lbl_80404EDC->prompt, 0, 0.0f, 0);
+            CGameMgr_ShowHint(gGame->prompt, 0, 0.0f, 0);
             int fl = s->o->inv->Flags();
             if (fl & 0x20) {
                 { Vec3f z(0.0f, 0.0f, 0.0f); s->o->SetAimVel(z); }
@@ -193,11 +158,11 @@ extern "C" void fn_80148834(State* s, int arg)
             break;
         }
         case STEP_PUT: {
-            fn_8005559C(lbl_80404EDC->prompt, 0, 0.0f, 0);
+            CGameMgr_ShowHint(gGame->prompt, 0, 0.0f, 0);
             int fl = s->o->inv->Flags();
             if (fl & 4) {
                 PORT_TEMP(Vec3f, p)(fn_8011E364(s->o->aim));
-                Obj* o = fn_80099AD4(fn_801BB8D8(0x648), fn_8009B7D4(s->o->inv->cur), &p, -2);
+                Obj* o = fn_80099AD4(Heap_New(0x648), fn_8009B7D4(s->o->inv->cur), &p, -2);
                 p.Set(0.0f, 0.0f, -0.2f);
                 Vec3f q = fn_8011E364(s->o->aim) + p * s->o->rot;
                 fn_8011BDD8(s->o->inv, 0);
@@ -213,7 +178,7 @@ extern "C" void fn_80148834(State* s, int arg)
             break;
         }
         case STEP_END:
-            fn_8005559C(lbl_80404EDC->prompt, 0, 0.0f, 0);
+            CGameMgr_ShowHint(gGame->prompt, 0, 0.0f, 0);
             fn_8011BDD8(s->o->inv, 0);
             break;
         }

@@ -36,40 +36,40 @@ extern F32 lbl_80406F8C;                  // radians to degrees
 extern S32 lbl_80406028, lbl_8040602C;    // static object guards
 extern View lbl_803D57AC;
 extern char lbl_803D6148[], lbl_803D5B54[];
-int fn_802720D4(char*, char*, char*, int, int, int);
-int fn_802B6C9C(Proj*);
-int fn_8030C4FC(void (*)(void));
+int Frustum__TestSphereAndAABBIn(char*, char*, char*, int, int, int);
+int View__InitOffscreen(Proj*);
+int atexit(void (*)(void));
 void fn_80298A5C(void);
 int fn_802B139C(View*, View*);
 void fn_801C98DC(Vec3f*, Vec3f*, Vec3f*);
 void fn_8020C6D4(Vec3f*, char*, char*, char*);
 int fn_8020E6CC(char*, char*);
 void fn_802B7088(Proj*, int, int);
-float fn_8018BDD4(float);                 // acosf
-float fn_8018D500(float);                 // tanf
+float acosf(float);                 // acosf
+float tanf(float);                 // tanf
 void fn_802C0368(int, int);
 void fn_80275DE0(Draw*);
 void fn_80275DD0(Draw*);
 void fn_8029C0F8(View*, int);
-void fn_802C03B8(void);
+void TexBind__CopyFramebuffer(void);
 }
 static inline float Dot(const Vec3f& u, const Vec3f& w) { return (u * w).Ref().Sum(); }
 static inline float SafeAcos(float c)
 {
     if (c < -1.0f) c = -1.0f;
     if (c > 1.0f) c = 1.0f;
-    return fn_8018BDD4(c);
+    return acosf(c);
 }
-static inline void Init(View* v) { fn_802B6C9C(&v->proj); }
+static inline void Init(View* v) { View__InitOffscreen(&v->proj); }
 extern "C" void fn_80298A60(Portal* a, View* b)
 {
     Proj* proj = &b->proj;
-    if (!fn_802720D4(b->frustum, a->draw->x50, a->draw->x60, 0, 0, 0)) return;
+    if (!Frustum__TestSphereAndAABBIn(b->frustum, a->draw->x50, a->draw->x60, 0, 0, 0)) return;
     if (!(Dot(a->plane.n, b->pos) + a->plane.d > 0.0f)) return;
     if (!lbl_80406028) {
         Init(&lbl_803D57AC);
         lbl_80406028 = 1;
-        fn_8030C4FC(fn_80298A5C);
+        atexit(fn_80298A5C);
     }
     fn_802B139C(&lbl_803D57AC, b);
     fn_801C98DC(&a->plane.n, &b->pos, &b->pos);
@@ -92,11 +92,11 @@ extern "C" void fn_80298A60(Portal* a, View* b)
     float bv = w.Length();
     float v = SafeAcos(dv / (av * bv));
     proj->SetFov(v * lbl_80406F8C);
-    proj->SetAspect(fn_8018D500(h * 0.5f) / fn_8018D500(v * 0.5f));
+    proj->SetAspect(tanf(h * 0.5f) / tanf(v * 0.5f));
     fn_802C0368(a->tex, 0);
     fn_80275DE0(a->draw);
     fn_8029C0F8(b, 1);
     fn_80275DD0(a->draw);
-    fn_802C03B8();
+    TexBind__CopyFramebuffer();
     fn_802B139C(b, &lbl_803D57AC);
 }

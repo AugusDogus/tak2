@@ -2,7 +2,7 @@
 extern "C" {
 void fn_802D4BDC(void*, float, float, float, float);
 void fn_802C6DA8(void*, float, float);
-void fn_802C722C(void*, int);
+void UiAnimator__Restart(void*, int);
 }
 static inline char* Trk(char* s, int off) { return F(char*, s, 0x688) + off; }
 
@@ -18,8 +18,8 @@ extern "C" void fn_8006037C(char* s, float v)
     fn_802C6DA8(Trk(s, 0x9f4), 0.0f, from);
     float to = 1.0f - v;
     fn_802C6DA8(Trk(s, 0x9f4), 0.3f, to);
-    fn_802C722C(Trk(s, 0x9f4), 0);
+    UiAnimator__Restart(Trk(s, 0x9f4), 0);
     fn_802C6DA8(Trk(s, 0xa54), 0.0f, from);
     fn_802C6DA8(Trk(s, 0xa54), 0.3f, to);
-    fn_802C722C(Trk(s, 0xa54), 0);
+    UiAnimator__Restart(Trk(s, 0xa54), 0);
 }

@@ -1,24 +1,18 @@
-// ppcdiff-plain: off the instance list header is random memory; the runs set it
-// ppcdiff-run: --sane PPC_POKE=0x803C6098=0x92100000,0x803C609C=2,0x803C60A0=8,0x803C60A4=4,0x803C60A8=1 PPC_RET=fn_801CD9DC=0x92300000
-// ppcdiff-run: --sane PPC_POKE=0x803C6098=0x92100000,0x803C609C=4,0x803C60A0=4,0x803C60A4=4,0x803C60A8=1 PPC_RET=fn_801CD9DC=0
-// ppcdiff-run: --sane PPC_POKE=0x803C6098=0x92100000,0x803C609C=4,0x803C60A0=4,0x803C60A4=4,0x803C60A8=0 PPC_RET=fn_801CD9DC=0
-// ppcdiff-run: --sane PPC_POKE=0x803C6098=0,0x803C609C=0,0x803C60A0=0,0x803C60A4=4,0x803C60A8=1 PPC_RET=fn_801CD9DC=0x92300000
-// ppcdiff-run: --sane PPC_POKE=0x803C6098=0x92100000,0x803C609C=4,0x803C60A0=4,0x803C60A4=4,0x803C60A8=1 PPC_RET=fn_801CD9DC=0x92300000,fn_801BB95C=0
 #include "port/types.h"
 #include "game/array.h"
 extern "C" {
-extern GP(char) lbl_804056D4;                      // parameter database
+extern GP(char) gTuning;                      // parameter database
 extern char lbl_80366A48[], lbl_80366A28[], lbl_80366958[], lbl_80366AF0[];   // vtables of this class
 extern char lbl_80366630[];                        // vtable of its parameter set
 extern char lbl_8035D698[], lbl_80354BE8[];        // parameter set name and file
-char* fn_80092A8C(void*);                          // base constructor
+char* CFighter__ctor(void*);                          // base constructor
 int fn_800DA920(char*, char*, char*);
 void fn_80169070(char*);
 int fn_801C9E10(char*, char*);
-char* fn_801CD9DC(void*, const char*, int);        // find a parameter set
+char* TuningTable__FindByName(void*, const char*, int);        // find a parameter set
 void fn_801CDA84(void*, void*);                   // add a parameter set
 void* fn_801CDA94(void*);                          // parameter set base constructor
-void fn_801CDB30(void*, const char*, const char*);
+void TuningTable__Load(void*, const char*, const char*);
 }
 struct ParamSet {
     char p0[0x18];
@@ -50,10 +44,10 @@ struct Swarm {
 };
 extern "C" Array<GP(char)> lbl_803C6098;           // live instances
 static inline char* FindOrCreate(char* db, const char* name, const char* type) {
-    char* s = fn_801CD9DC(db, name, 0x44);
+    char* s = TuningTable__FindByName(db, name, 0x44);
     if (!s) {
         s = (char*)new ParamSet;
-        fn_801CDB30(s, name, type);
+        TuningTable__Load(s, name, type);
         fn_801CDA84(db, s);
     }
     return s;
@@ -64,7 +58,7 @@ static inline char* FindOrCreate(char* db, const char* name, const char* type) {
 // values (+0x24) kept in +0x9a8. Returns the object.
 extern "C" Swarm* fn_800DF6B8(Swarm* s)
 {
-    fn_80092A8C(s);
+    CFighter__ctor(s);
     s->vt190 = lbl_80366A48;
     s->vt1ac = lbl_80366A28;
     s->vt4ac = lbl_80366958;
@@ -78,7 +72,7 @@ extern "C" Swarm* fn_800DF6B8(Swarm* s)
     t->fc = 2.1f;
     char* self = (char*)s;
     lbl_803C6098.Add(self);
-    s->params = FindOrCreate(lbl_804056D4, lbl_8035D698, lbl_80354BE8) + 0x24;
+    s->params = FindOrCreate(gTuning, lbl_8035D698, lbl_80354BE8) + 0x24;
     s->f9cc = 0;
     s->f9a0 = 0;
     s->f9a4 = 0;

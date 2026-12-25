@@ -1,22 +1,22 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
-void* fn_801BB8D8(int);                 // new
+extern GP(char) gWorld;
+extern GP(char) gGame;
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
+void* Heap_New(int);                 // new
 struct LevelInfo { char pad[0x20]; U32 flags; char pad2[0x10]; };
-extern LevelInfo lbl_80399440[];
+extern LevelInfo gLevels[];
 
 void* fn_800EE504(void*, int, int);
 }
 
 // Script (n, on): create a 0x14-byte HUD element (fn_800EE504).
-extern "C" void fn_8001F474(char* a, void* b) {
-    int n = fn_802AB650(a, b);
-    int on = fn_802AB650(a, b) != 0;
-    fn_800EE504(fn_801BB8D8(0x14), n, on);
+extern "C" void DinkyGames__ShowStartUpMenu(char* a, void* b) {
+    int n = ts_PopInt(a, b);
+    int on = ts_PopInt(a, b) != 0;
+    fn_800EE504(Heap_New(0x14), n, on);
 }

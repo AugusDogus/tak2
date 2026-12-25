@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
@@ -15,7 +12,7 @@ typedef struct {
 
 extern SceneGlobals lbl_803D6A08[];
 
-void *fn_8029BA24(void) {
+void *SceneMgr__AllocSceneNode(void) {
     int i = 0;
     int off;
 

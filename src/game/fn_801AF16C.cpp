@@ -69,7 +69,7 @@ struct Body {
     F32 step;         // 0x33c
 };
 extern "C" {
-void fn_801B77D8(const char*, ...);                   // warning message (format, file, line)
+void DebugPrintf(const char*, ...);                   // warning message (format, file, line)
 void fn_801B1F34(Body*, float, F32* s, F32* c);       // sine and cosine of a small angle
 void fn_801B05A4(Body*);                              // derive the object's transform and velocities
 }
@@ -86,12 +86,12 @@ extern "C" void fn_801AF16C(Body* b, float dt)
     b->vel = a + v;
     if (IsBad(b->vel)) {
         Zero(b->vel);
-        fn_801B77D8("WARNING - %s(%d): CG Velocity is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0x73);
+        DebugPrintf("WARNING - %s(%d): CG Velocity is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0x73);
     }
     b->center = b->center0 + v * dt;
     if (IsBad(b->center)) {
         Zero(b->center);
-        fn_801B77D8("WARNING - %s(%d): CG in World is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0x80);
+        DebugPrintf("WARNING - %s(%d): CG in World is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0x80);
     }
     v.Set(-Y(b->angVel0) * Z(b->angVel0), X(b->angVel0) * Z(b->angVel0), X(b->angVel0) * Y(b->angVel0));
     a = (b->torque + b->torque2 - v * b->inertia - Cross(b->angVel0, b->angVel0 * b->inertia)) * b->invInertia;
@@ -115,16 +115,16 @@ extern "C" void fn_801AF16C(Body* b, float dt)
     b->orient = r * b->orient0;
     if (IsBad(b->orient)) {
         b->orient.SetIdentity();
-        fn_801B77D8("WARNING - %s(%d): CG to World is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0xc3);
+        DebugPrintf("WARNING - %s(%d): CG to World is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0xc3);
     }
     v = a + v;
     b->angVel.Set(X(v) * cy - Z(v) * cx * sy, Z(v) * sx + Y(v), Z(v) * cx * cy + X(v) * sy);
     if (IsBad(b->angVel)) {
         Zero(b->angVel);
-        fn_801B77D8("WARNING - %s(%d): Omega is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0xdc);
+        DebugPrintf("WARNING - %s(%d): Omega is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0xdc);
     } else {
         float d = (b->angVel * b->angVel).Ref().Sum();
-        if (!(d <= 2500.0f)) b->angVel = b->angVel * (50.0f / fn_8018CF54(d));
+        if (!(d <= 2500.0f)) b->angVel = b->angVel * (50.0f / sqrtf(d));
     }
     fn_801B05A4(b);
     b->step = dt;

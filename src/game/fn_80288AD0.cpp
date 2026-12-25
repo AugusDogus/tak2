@@ -18,11 +18,11 @@ extern const F32 lbl_80383A30[];
 extern const F32 lbl_80383A34[];
 extern const F32 lbl_80383A38[];
 extern GP(S32) lbl_803D6EE0[];
-Node* fn_80287CB4(int type);
-void fn_80288F18(S32* link);
+Node* WindMgr__AllocEntry(int type);
+void Wind__EvaluateGustStrength(S32* link);
 int fn_80288AD0(Vec3* p, float a, float b, int flags, float c, unsigned char mode, float d,
                 int type, float e, float g, float h) {
-    Node* n = fn_80287CB4(type);
+    Node* n = WindMgr__AllocEntry(type);
     if (n == 0) return 0;
     n->active = 1;
     n->flags = flags | (n->flags | 0x31);
@@ -39,7 +39,7 @@ int fn_80288AD0(Vec3* p, float a, float b, int flags, float c, unsigned char mod
     if (c != lbl_80383A38[0] && !(d >= e)) n->mode = mode | 1;
     if (g != lbl_80383A38[0] && !(n->mode & 4)) n->mode |= 2;
     lbl_803D6EE0[0] = &n->link;
-    fn_80288F18(&n->link);
+    Wind__EvaluateGustStrength(&n->link);
     return n->id;
 }
 }

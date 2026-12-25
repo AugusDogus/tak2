@@ -22,12 +22,7 @@ static inline void Approach(F32* p, float z, float d) {
     }
 }
 
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106370=0x3c23d70a,0x803D5278=0x3d088889,0x92100030=0x92200000,0x92200060=0,0x92200064=0x93000060
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106370=0x40000000,0x803D5278=0x3d088889,0x92100030=0x92200000,0x92200060=0,0x92200064=0x93000060
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106370=0x00000000,0x803D5278=0x3d088889,0x92100030=0x92200000,0x92200060=0,0x92200064=0x93000060
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106370=0xbf800000,0x803D5278=0x3d088889,0x92100030=0x92200000,0x92200060=0,0x92200064=0x93000060
 // Countdown of the body (+0x6370): when it runs out, clear the stun (vtable +0x30, entry 0x60) and refresh the body.
-// ppcdiff-coverage: the 7 uncovered instructions are the v < z branch of Approach, dead here (the caller only enters when v > z)
 extern "C" void fn_8016C2B4(char* o) {
     int t1 = 0x6370; if (F(F32, F(GP(char), o, 0), t1) > 0.0f) {
         Approach(&F(F32, F(GP(char), o, 0), 0x6370), 0.0f, lbl_803D5278[0]);

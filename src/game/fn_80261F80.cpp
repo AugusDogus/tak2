@@ -33,16 +33,16 @@ extern S32 lbl_804070DC;
 extern S32 lbl_804070E8;
 extern Src lbl_803A89F4;
 void fn_80262420(void);
-void* fn_80310480(int, void (*)(void), void*);
+void* AXAcquireVoice(int, void (*)(void), void*);
 float fn_80262494(void);
 int fn_8026B3FC(float f);
-void fn_80313C00(void*, int, int, int, int, int, int, int);
-void fn_80312C44(void*, void*);
-int fn_80312AD8(void*, int);
-void fn_80312DF8(void*, Src*);
-void fn_80312D54(void*, void*);
-void fn_80312F28(void*, void*);
-void fn_80312B9C(void*, int);
+void MIXInitChannel(void*, int, int, int, int, int, int, int);
+void AXSetVoiceAddr(void*, void*);
+int AXSetVoiceSrcType(void*, int);
+void AXSetVoiceSrc(void*, Src*);
+void AXSetVoiceAdpcm(void*, void*);
+void AXSetVoiceAdpcmLoop(void*, void*);
+void AXSetVoiceState(void*, int);
 }
 // Takes a free voice and sets it up for sample s; 0 when none is available.
 extern "C" Node* fn_80261F80(Mgr* o, Sample* s)
@@ -50,18 +50,18 @@ extern "C" Node* fn_80261F80(Mgr* o, Sample* s)
     Src src;   // not used
     Node* n = o->free.First();
     if (!n) return 0;
-    void* v = fn_80310480(1, fn_80262420, n);
+    void* v = AXAcquireVoice(1, fn_80262420, n);
     if (!v) return 0;
     o->free.Remove(n);
     n->voice = v;
     lbl_803A89F4.SetRatio((float)s->rate / lbl_80405790);
-    fn_80313C00(v, 1, lbl_804070D0 * fn_8026B3FC(fn_80262494()) / -10000, lbl_804070D0, lbl_804070D0, lbl_804070DC, lbl_804070E8, 0);
-    fn_80312C44(v, s->addr);
-    fn_80312AD8(v, 1);
-    fn_80312DF8(v, &lbl_803A89F4);
-    fn_80312D54(v, s->adpcm);
-    fn_80312F28(v, s->loop);
-    fn_80312B9C(v, 0);
+    MIXInitChannel(v, 1, lbl_804070D0 * fn_8026B3FC(fn_80262494()) / -10000, lbl_804070D0, lbl_804070D0, lbl_804070DC, lbl_804070E8, 0);
+    AXSetVoiceAddr(v, s->addr);
+    AXSetVoiceSrcType(v, 1);
+    AXSetVoiceSrc(v, &lbl_803A89F4);
+    AXSetVoiceAdpcm(v, s->adpcm);
+    AXSetVoiceAdpcmLoop(v, s->loop);
+    AXSetVoiceState(v, 0);
     o->used.AddHead(n);
     return n;
 }

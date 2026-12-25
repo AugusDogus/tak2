@@ -2,9 +2,9 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { U32 value, mask; };
 extern "C" {
-int fn_802AB650(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_8023AF58(void*, float);
+int ts_PopInt(void*, void*);
+void ts_PushInt(void*, void*, int);
+void CActor_MarkForDeath(void*, float);
 
 }
 struct RingEnt { GP(char) obj; char pad[0x14]; };
@@ -21,9 +21,9 @@ struct Group { S32 pad; Ring ring; };
 extern "C" Group* fn_800B6220(int);   // find group by id
 
 // Script (group): push the group's member count, or 0.
-extern "C" void fn_8002518C(char* a, void* b) {
+extern "C" void EnemyGroup__GetCount(char* a, void* b) {
     int r = 0;
-    Group* g = fn_800B6220(fn_802AB650(a, b));
+    Group* g = fn_800B6220(ts_PopInt(a, b));
     if (g) r = g->ring.count;
-    fn_802AB564(a, b, r);
+    ts_PushInt(a, b, r);
 }

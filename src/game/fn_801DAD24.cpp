@@ -1,6 +1,6 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { int fn_802AB650(void*, void*); char* fn_801D5FBC(void*, void*, int); }
-extern "C" void fn_801DAD24(void* a, void* b) {
-    int v = fn_802AB650(a, b) != 0;
-    F(int, fn_801D5FBC(a, b, 0), 0x258) = v;
+extern "C" { int ts_PopInt(void*, void*); char* ts_PopActor(void*, void*, int); }
+extern "C" void Simple__SetAlwaysOnStage(void* a, void* b) {
+    int v = ts_PopInt(a, b) != 0;
+    F(int, ts_PopActor(a, b, 0), 0x258) = v;
 }

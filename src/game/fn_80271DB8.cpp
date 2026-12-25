@@ -1,6 +1,6 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" { extern char* lbl_80406068; int fn_8026FD28(char* a, int b, int c); int fn_8027144C(char* g, int a, int b); }
-extern "C" int fn_80271DB8(int a, int flag) {
+extern "C" int Frustum__TestAABBCurrent(int a, int flag) {
     if (flag) {
         F(char, lbl_80406068, 0x1cc) = 1;
         char* g = lbl_80406068;

@@ -1,8 +1,8 @@
 #include "port/types.h"
 typedef GP(char) Str;
-extern "C" U32 fn_80190E70(const char*);
-extern "C" char* fn_80190DEC(char*, const char*);
-static inline void Dup(Str& d, const char* s) { d = new char[fn_80190E70(s) + 1]; fn_80190DEC(d, s); }
+extern "C" U32 strlen(const char*);
+extern "C" char* strcpy(char*, const char*);
+static inline void Dup(Str& d, const char* s) { d = new char[strlen(s) + 1]; strcpy(d, s); }
 // Append a copy of S to the string array *arr (*n entries).
 // arr is a guest cell holding the array pointer: GP(Str)* (a plain Str** read 8 host bytes; 2026-10-07)
 extern "C" void fn_8017EB10(char* self, const char* s, GP(Str)* arr, S32* n)

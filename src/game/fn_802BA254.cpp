@@ -4,9 +4,9 @@ extern "C" {
 extern S32 lbl_804058D8;
 extern S32 lbl_804060B8;
 extern Ent lbl_803DAF58[];
-void fn_802BA304(void);
+void MatrixStack__Upload(void);
 }
-extern "C" void fn_802BA254(void)
+extern "C" void MatrixStack__Pop(void)
 {
     int i = lbl_804058D8;
     lbl_803DAF58[i].f--;
@@ -17,5 +17,5 @@ extern "C" void fn_802BA254(void)
         *(GP(S32)*)(b + i) = p - 1;
         lbl_804060B8 = p[-1];
     }
-    fn_802BA304();
+    MatrixStack__Upload();
 }

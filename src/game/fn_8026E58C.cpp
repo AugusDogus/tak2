@@ -18,18 +18,18 @@ typedef struct Path {
 } Path;
 extern char lbl_80382E20[];
 void* fn_8026E740(void*, int, int, int, int);
-int fn_8026DF2C(Path*, Vec3f*);
+int SplinePath__FindNearestControlPoint(Path*, Vec3f*);
 }
 // A path that runs along part of another one: its segments get the length and the start distance on the track.
-extern "C" Path* fn_8026E58C(Path* p, int a, int b, int c, Path* track)
+extern "C" Path* TrackPath__Construct(Path* p, int a, int b, int c, Path* track)
 {
     fn_8026E740(p, a, b, c, 0);
     p->track = track;
     p->vt = lbl_80382E20;
     Vec3f pt = p->points[0];
-    p->first = fn_8026DF2C(track, &pt);
+    p->first = SplinePath__FindNearestControlPoint(track, &pt);
     pt = p->points[p->pointCount - 1];
-    p->last = fn_8026DF2C(p->track, &pt);
+    p->last = SplinePath__FindNearestControlPoint(p->track, &pt);
     float end = p->track->segments[p->last].start;
     float begin = p->track->segments[p->first].start;
     float span = end - begin;

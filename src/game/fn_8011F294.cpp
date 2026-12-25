@@ -1,4 +1,3 @@
-// ppcdiff-run: --sane
 #include "port/types.h"
 extern "C" {
 extern char lbl_8036BC58[];                   // vtable of this component

@@ -11,10 +11,10 @@ typedef struct {
     S32 w1D0;
 } G;
 extern GP(G) lbl_80406068;
-int fn_8026FE94(void*, void*);
+int AABB__OverlapsSphereBounds(void*, void*);
 int fn_80270DF8(void*, void*, int, int);
 }
-extern "C" int fn_80271E5C(void *arg0, int arg1) {
+extern "C" int Frustum__TestSphereCurrent(void *arg0, int arg1) {
     int ov;
     int cl;
     int result;
@@ -27,7 +27,7 @@ extern "C" int fn_80271E5C(void *arg0, int arg1) {
         lbl_80406068->p1C8 = (void*)((char*)lbl_80406068 + 0x190);
         lbl_80406068->w1D0 = lbl_80406068->w1C0;
     }
-    ov = fn_8026FE94(lbl_80406068->p1C8, arg0);
+    ov = AABB__OverlapsSphereBounds(lbl_80406068->p1C8, arg0);
     result = 0;
     if (ov != 0) {
         cl = fn_80270DF8(lbl_80406068, arg0, 0, 0);

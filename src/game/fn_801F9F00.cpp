@@ -19,7 +19,7 @@ struct Target {
     S32 f9c, fa0;
 };
 extern "C" {
-void fn_801FCC98(Target* t);
+void Mover__CompactStateList(Target* t);
 void fn_801FAA04(Target* t);
 void* memset(void* p, int c, unsigned n);
 }
@@ -31,7 +31,7 @@ extern "C" void fn_801F9F00(Target* t, float x, float z, float speed, int a, flo
     t->fc = 0;
     Zero(t->vel);
     t->dest.Set(x, 0.0f, z);
-    fn_801FCC98(t);
+    Mover__CompactStateList(t);
     t->f80 = e;
     t->f84 = f;
     t->radius = radius;

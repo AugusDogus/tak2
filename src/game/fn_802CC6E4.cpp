@@ -4,7 +4,7 @@
 extern "C" {
 typedef int (*CountFn)(void *);
 
-int fn_802CC6E4(void *node) {
+int EzNode__GetDescendantCount(void *node) {
     int count = 0;
     void *child = PORT_F(GP(void), node, 4);
 

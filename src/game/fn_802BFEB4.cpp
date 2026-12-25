@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 struct Tex {
     GP(char) image;                         // +0x00
     GP(char) tlut;                          // +0x04
@@ -32,21 +28,21 @@ struct Range {
     }
 };
 extern "C" {
-extern GP(char) lbl_804058EC;               // range table
+extern GP(char) gGfxState244;               // range table
 int fn_802B874C(void);
 int fn_802B871C(void);
 int fn_802B8728(void);
-Range* fn_802C15D8(char*, int);          // range containing id
+Range* TexBind__FindBlock(char*, int);          // range containing id
 }
 // Texture slot for id (honours the redirect when active).
 static inline Tex* GetTex(int id)
 {
-    char* table = lbl_804058EC;
+    char* table = gGfxState244;
     if (fn_802B874C()) {
         fn_802B871C();
         if (id == fn_802B8728()) id = fn_802B871C();
     }
-    Range* r = fn_802C15D8(table, id);
+    Range* r = TexBind__FindBlock(table, id);
     if (!r) return 0;
     return r->Get(id);
 }

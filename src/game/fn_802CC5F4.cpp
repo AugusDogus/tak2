@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct L { GP(L) parent; GP(L) first; GP(L) next; GP(L) prev; };
-extern "C" void fn_802CC5F4(L* n)
+extern "C" void EzNode__Unlink(L* n)
 {
     L* p = n->parent;
     if (p && p->first == n) p->first = n->next;

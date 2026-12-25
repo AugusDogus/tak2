@@ -7,7 +7,7 @@ void fn_802D1590(void*, O*);
 void fn_802D17F4(void*, int);
 void fn_802D1F1C(void*);
 }
-extern "C" void fn_802D3EEC(O* o, int a)
+extern "C" void Sphere__EnsureAnimSet(O* o, int a)
 {
     if (!o->p) {
         o->p = fn_802D11D8(new Big);

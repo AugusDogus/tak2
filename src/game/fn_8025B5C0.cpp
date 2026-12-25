@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { void fn_8026924C(void* p); int fn_8026063C(void* o, int a); }
+extern "C" { void fn_8026924C(void* p); int StreamQueue__SetPaused(void* o, int a); }
 // Growable array read with an index that wraps around.
 struct Ring {
     GP(GP(void)) data;
@@ -29,7 +29,7 @@ extern "C" void fn_8025B5C0(O* o, int a) {
     if (o->paused) {
         o->paused = 0;
         for (int i = 0; i < o->ring.Count(); i++) fn_8026924C(o->ring.Get(i));
-        fn_8026063C(o->sub, 0);
-        if (a) fn_8026063C(o, 0);
+        StreamQueue__SetPaused(o->sub, 0);
+        if (a) StreamQueue__SetPaused(o, 0);
     }
 }

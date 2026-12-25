@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" {
 extern F32 lbl_8037CBC0[];
-void fn_8020B34C(void* o);
+void CSimple_UpdateCollisionMask(void* o);
 void fn_80207B68(void* o);
 }
 struct Ob { char d[0x30]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS6(g) virtual int Busy(); };   // slot 54
@@ -18,7 +18,7 @@ extern "C" void fn_801E4E8C(char* o)
                     if (!PORT_F(S32, o, 0x4b0)) {
                         if (!PORT_F(S32, o, 0x24c)) {
                             PORT_F(S32, o, 0x250) = 1;
-                            fn_8020B34C(o);
+                            CSimple_UpdateCollisionMask(o);
                         }
                         return;
                     }

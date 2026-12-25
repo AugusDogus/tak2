@@ -1,6 +1,6 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void fn_802EE728(void*);
+extern "C" void LeafSystem__Clear(void*);
 struct N1 { char pad[0x28]; GP(N1) prev; GP(N1) next; };
 struct N2 { char pad[0x68]; GP(N2) prev; GP(N2) next; };
 struct N3 { char pad[0x7c]; GP(N3) prev; GP(N3) next; };
@@ -25,10 +25,10 @@ struct L3 { GP(N3) head; GP(N3) tail; S32 own; S32 count; };
             L->count--; \
         } while (L->head); \
     }
-extern "C" void fn_802EE564(char* o, int flag)
+extern "C" void LeafSystem__Destroy(char* o, int flag)
 {
     L1* a = (L1*)(o + 0x254);
-    fn_802EE728(o);
+    LeafSystem__Clear(o);
     DRAIN(a, N1, N1)
     L2* b = (L2*)(o + 0x238);
     DRAIN(b, N2, N2)

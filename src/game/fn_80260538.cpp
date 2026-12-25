@@ -1,9 +1,9 @@
 #include "port/types.h"
-extern "C" void fn_801BB9E0(void* p);
+extern "C" void Heap_Delete(void* p);
 struct N { char pad[0x64]; GP(N) prev; GP(N) next; };
 struct L { GP(N) head; GP(N) tail; S32 flag; S32 count; };
 struct O { char pad[0xa0]; L l; };
-extern "C" void fn_80260538(O* o) {
+extern "C" void StreamQueue__ClearPending(O* o) {
     L* l = &o->l;
     if (l->head) {
         do {

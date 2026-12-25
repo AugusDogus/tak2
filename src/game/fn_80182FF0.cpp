@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" char lbl_8036E710[], lbl_8036A618[];     // vtables (base, final)

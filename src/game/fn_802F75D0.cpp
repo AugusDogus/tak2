@@ -2,7 +2,7 @@
 struct EB { virtual void d(int); };
 struct E : EB { char pad[0x74]; unsigned char c; };
 struct Pool { S32 head; char pad[0x10]; S32 n; };
-extern "C" void fn_802F75D0(Pool* p, E* e) {
+extern "C" void LevelObjectList__PushFreeEntry(Pool* p, E* e) {
     if (e) {
         int r = 1;
         if (e->c == 0) r = 0;

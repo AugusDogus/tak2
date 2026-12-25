@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "math/vec.h"
-extern "C" float fn_802AB6B8(void* o, int ch);
+extern "C" float ts_PopFloat(void* o, int ch);
 struct Scale33 : Mtx33 {
     Scale33(const Vec3f& s) {
         m[0] = s.x; m[1] = 0.0f; m[2] = 0.0f;
@@ -22,13 +22,13 @@ struct Block {
 struct Owner { char p0[0xc8]; GP(Block) block; };
 // Moves the owner's oriented box: adds the vector argument (z first), scaled per axis, to the box offset (+0x288) and recomputes
 // the world centre (+0x27c) = offset rotated by the matrix at +0x40 plus the position.
-extern "C" void fn_801D96A8(Owner* o, int ch)
+extern "C" void Simple__MoveOBB(Owner* o, int ch)
 {
     Vec3f v;
     Vec3f& r = v;
-    r.z = fn_802AB6B8(o, ch);
-    r.y = fn_802AB6B8(o, ch);
-    v.x = fn_802AB6B8(o, ch);
+    r.z = ts_PopFloat(o, ch);
+    r.y = ts_PopFloat(o, ch);
+    v.x = ts_PopFloat(o, ch);
     Block* b = o->block;
     b->offset += v * Scale33(b->scale);
     b->Update();

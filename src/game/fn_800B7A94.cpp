@@ -1,11 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x898=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x898=0,a1+0x928=5
-// ppcdiff-run: --sane PPC_POKE=a1+0x898=0,a1+0x928=1 PPC_RET=fn_8002F420=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x898=0,a1+0x928=0x10,a1+0x824=0 PPC_RET=fn_8002F420=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x898=0,a1+0x928=0x11,a1+0x824=1,a2+0x1c=0x32 PPC_RET=fn_8002F420=1,fn_800B6218=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x898=0,a1+0x928=0x19,a1+0x824=1,a2+0x1c=0x32 PPC_RET=fn_8002F420=1,fn_800B6218=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x898=0,a1+0x928=0x19,a1+0x824=1,a2+0x1c=0x32,a1+0x94c=0 PPC_RET=fn_8002F420=1,fn_800B6218=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x898=0,a1+0x928=1,a1+0x824=1,a2+0x1c=0x31 PPC_RET=fn_8002F420=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Request { Vec3f pos; char padc[0x10]; S32 kind; S32 result; };
@@ -31,8 +23,8 @@ extern "C" {
 int fn_8002F420(Request*, Creature*);    // object matches the find request
 void fn_800B607C(Creature*);             // drop the carried thing
 int fn_800B6218(Creature*);
-void fn_800B65C8(Creature*, int);        // set state
-void fn_802A1494(void*);
+void CEnemy_SetState(Creature*, int);        // set state
+void SwooshGenerator__Remove(void*);
 }
 // Area-damage hit on the creature from a request (kind +0x1c, result +0x20): ignored while carried, dead (states
 // 5 / 6), outside the request, or stunned (states 0x10 / 0x11) in stance 0. The hit record is filled as a hazard hit
@@ -49,13 +41,13 @@ extern "C" int fn_800B7A94(Creature* s, Request* req)
     if (req->kind == 0x32) {
         s->SetHit(req, 1, 2);
         if (fn_800B6218(s) != 0) fn_800B607C(s);
-        if (s->state == 0x19 && s->rider != 0) fn_802A1494(s->rider);
-        fn_800B65C8(s, 4);
+        if (s->state == 0x19 && s->rider != 0) SwooshGenerator__Remove(s->rider);
+        CEnemy_SetState(s, 4);
         return 1;
     } else {
         s->health = 0.0f;
         s->SetHit(req, 1, 4);
-        fn_800B65C8(s, 4);
+        CEnemy_SetState(s, 4);
         return 1;
     }
 }

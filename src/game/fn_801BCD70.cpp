@@ -1,35 +1,34 @@
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
 extern "C" {
 unsigned int fn_801BC6C4(void);
-void fn_801BCEF0(int);
-extern S32 lbl_803D49F4[];
-extern S32 lbl_8040565C;
-extern unsigned long long lbl_80405F48;
-extern S32 lbl_80405F68;
-extern S32 lbl_80405F6C;
+void Profiler__AccumulateSection(int);
+extern S32 gProfilerStack[];
+extern S32 gProfilerRecords;
+extern unsigned long long gTimerLo_A;
+extern S32 gProfilerRunning;
+extern S32 gProfilerDepth;
 
-void fn_801BCD70(int id) {
-    if (lbl_8040565C != 0) {
+void Profiler_Start(int id) {
+    if (gProfilerRecords != 0) {
         if (id != -1) {
-            if (lbl_80405F68 != 0) {
+            if (gProfilerRunning != 0) {
                 int off = id * 0x228;
                 fn_801BC6C4();
-                char* sec = PORT_PTR(char, off + lbl_8040565C);
+                char* sec = PORT_PTR(char, off + gProfilerRecords);
                 if (PORT_F(U32, sec, 0x1D8) == 1) {
-                    PORT_F(unsigned long long, sec, 0x1D0) = lbl_80405F48;
+                    PORT_F(unsigned long long, sec, 0x1D0) = gTimerLo_A;
                     return;
                 }
-                if (lbl_80405F6C > 0) {
-                    fn_801BCEF0(lbl_803D49F4[lbl_80405F6C - 1]);
+                if (gProfilerDepth > 0) {
+                    Profiler__AccumulateSection(gProfilerStack[gProfilerDepth - 1]);
                 }
-                char* top = PORT_PTR(char, off + lbl_8040565C);
-                S32* cnt = &lbl_80405F6C;
-                unsigned long long ts = lbl_80405F48;
+                char* top = PORT_PTR(char, off + gProfilerRecords);
+                S32* cnt = &gProfilerDepth;
+                unsigned long long ts = gTimerLo_A;
                 int idx = *cnt;
-                lbl_803D49F4[idx] = id;
+                gProfilerStack[idx] = id;
                 idx += 1;
                 *cnt = idx;
                 PORT_F(unsigned long long, top, 0x1D0) = ts;

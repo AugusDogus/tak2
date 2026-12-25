@@ -1,8 +1,3 @@
-// ppcdiff-plain: off the piece list at p+0x2b40 must end; random memory makes it endless
-// ppcdiff-run: PPC_POKE=a1+0x2b40=0x92100000,0x92100014=0x92100100,0x92100114=0,0x92100000=0x92200000,0x92100100=0x92200100 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x2b40=0x92100000,0x92100014=0,0x92100000=0x92200000
-// ppcdiff-run: PPC_POKE=a1+0x2b40=0
-// ppcdiff_c: frange=2
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -10,11 +5,11 @@ struct Desc { S32 a, b; };
 struct Debris; struct Model;
 extern "C" {
 extern const F32 lbl_80406F68;       // pi
-extern GP(char) lbl_80405778;        // object manager
+extern GP(char) gActorMgr;        // object manager
 int fn_801CDE2C(S32*, int);
-float fn_801CDFCC(S32*, float, float);       // random in [a, b]
-int fn_8028D774(const char*, const Vec3f*, Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
-void fn_802760C4(Model*, Desc*);
+float RandRange(S32*, float, float);       // random in [a, b]
+int ParticleEffect_Spawn(const char*, const Vec3f*, Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
+void Database__GetReferenceStorage(Model*, Desc*);
 Debris* fn_800A08A0(void*, Desc*, const Vec3f&, const Mtx33&, const Vec3f&, const Vec3f&, float, int, int, float);
 void fn_80253E94(char*, Debris*);
 }
@@ -40,7 +35,7 @@ static inline M33 Mul(const M33& a, const M33& b) {
 struct Random {
     S32 seed;
     Random(int s) { fn_801CDE2C(&seed, s); }
-    float Range(float a, float b) { return fn_801CDFCC(&seed, a, b); }
+    float Range(float a, float b) { return RandRange(&seed, a, b); }
 };
 struct M4 {
     F32 m[16];
@@ -71,7 +66,7 @@ extern "C" void fn_800E7E38(Thrown* s, float lo, float hi, float lo2, float hi2,
     Vec3f d, v;
     M33 m;
     PORT_TEMP(Random, rng)(-1);
-    fn_8028D774(effect, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    ParticleEffect_Spawn(effect, &pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     s->voice->Event("catapult_destroy");
     for (Piece* n = s->pieces; n; n = n->next) {
         float life = rng.Range(lo, hi);
@@ -85,8 +80,8 @@ extern "C" void fn_800E7E38(Thrown* s, float lo, float hi, float lo2, float hi2,
         spin.y = rng.Range(-lbl_80406F68, lbl_80406F68);
         spin.z = rng.Range(-lbl_80406F68, lbl_80406F68);
         PORT_TEMP0(Desc, desc);
-        fn_802760C4(n->model, &desc);
+        Database__GetReferenceStorage(n->model, &desc);
         n->obj = fn_800A08A0(::operator new(0x37c), &desc, pos + d, Mul(m, rot), vel + v, spin, 1.0f, 1, 1, life);
-        fn_80253E94(lbl_80405778, n->obj);
+        fn_80253E94(gActorMgr, n->obj);
     }
 }

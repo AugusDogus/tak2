@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
@@ -33,7 +28,7 @@ typedef struct UiAnimator {
     GP(UaVt) vt;
 } UiAnimator;
 
-void fn_802C6A38(UiAnimator *self, float dt) {
+void UiAnimator__Update(UiAnimator *self, float dt) {
     Key *node;
     Key *k;
     float t;

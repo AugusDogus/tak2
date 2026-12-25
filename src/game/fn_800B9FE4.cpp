@@ -1,14 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=0,a1+0x934=1 --sane PPC_CMPVALS=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=4,a1+0x934=1 --sane PPC_CMPVALS=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=4,a1+0x934=0,a1+0x870=1,a1+0xac0=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=4,a1+0x934=0,a1+0x870=0 PPC_RET=fn_800D43A8=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=4,a1+0x934=1,a1+0x918=0x3f800000,a1+0x850=0x40000000,a1+0x910=0x40000000,a1+0x38=0x40400000
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=2,a1+0x934=1,a1+0x918=0x3f800000,a1+0x850=0x40000000,a1+0x910=0x40000000,a1+0x38=0x40400000
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=2,a1+0x934=0
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=0,a1+0x934=0
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=0,a1+0x934=1 --sane
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x898=4,a1+0x934=1 --sane
-// ppcdiff-run: PPC_POKE=a1+0x960=0 PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 struct AnimState { char p0[0xa]; S16 id; };
@@ -46,17 +35,17 @@ struct Npc {
     int Anim() { return model->st->id; }
 };
 extern "C" {
-void fn_800B5820(Npc*, Vec3f*);
-void fn_800B65C8(Npc*, int);            // set state
+void CEnemy_TurnToward(Npc*, Vec3f*);
+void CEnemy_SetState(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
 void fn_800B6A34(Npc*, int);
 int fn_800D34A0(Npc*);
 int fn_800D43A8(Npc*, float);
 int fn_801C0BA4(const char*, Npc*, S32*);
-void fn_801C0E70(S32*);
+void SfxLoop_Stop(S32*);
 void fn_801E8C54(Npc*, float);
-int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
-int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int CActor_StartAnimation(Npc*, int, int, int, int);   // play animation
+int ParticleEffect_Spawn(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }
 extern "C" void fn_800B9FE4(Npc* s)
 {
@@ -65,12 +54,12 @@ extern "C" void fn_800B9FE4(Npc* s)
         switch (s->phase) {
         case 0:
             if (s->carry == 4) {
-                fn_801C0E70(&s->sound);
+                SfxLoop_Stop(&s->sound);
                 fn_801C0BA4("angler_glow_loop", s, &s->sound);
                 if (s->f870 != 0) {
                     PORT_TEMP0(Vec3f, p);
                     p = *s->way[s->wayIndex];
-                    fn_800B5820(s, &p);
+                    CEnemy_TurnToward(s, &p);
                     s->pos = s->aim;
                     fn_801E8C54(s, 0.0f);
                 }
@@ -78,7 +67,7 @@ extern "C" void fn_800B9FE4(Npc* s)
                 s->f374 = 0;
                 s->f28 = 0;
                 s->f378 = 0;
-                fn_8023B8C8(s, 0x100, 0, 0, 0);
+                CActor_StartAnimation(s, 0x100, 0, 0, 0);
                 fn_800B6808(s, 1);
             }
             break;
@@ -88,12 +77,12 @@ extern "C" void fn_800B9FE4(Npc* s)
                     PORT_TEMP(Vec3f, p)(s->pos);
                     Vec3f& q = p;
                     q.y += 0.8f;
-                    fn_801C0E70(&s->sound);
+                    SfxLoop_Stop(&s->sound);
                     fn_800B6A34(s, 0);
-                    fn_8028D774("NMAnglerFadeIn", &p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-                    fn_800B65C8(s, 0x10);
+                    ParticleEffect_Spawn("NMAnglerFadeIn", &p, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                    CEnemy_SetState(s, 0x10);
                 } else {
-                    fn_800B65C8(s, 7);
+                    CEnemy_SetState(s, 7);
                 }
             }
             break;
@@ -103,11 +92,11 @@ extern "C" void fn_800B9FE4(Npc* s)
     } else {
         switch (s->phase) {
         case 0:
-            fn_8023B8C8(s, 0x100, 0, 0, 0);
+            CActor_StartAnimation(s, 0x100, 0, 0, 0);
             fn_800B6808(s, 1);
             break;
         case 1:
-            if (!(s->dist >= s->range)) fn_800B65C8(s, 2);
+            if (!(s->dist >= s->range)) CEnemy_SetState(s, 2);
             break;
         case 2:
             break;

@@ -1,14 +1,14 @@
 #include "port/types.h"
 extern "C" {
-int fn_802AB650(void* o, int ch);
-char* fn_801D5FBC(void* o, int ch, int stop);
+int ts_PopInt(void* o, int ch);
+char* ts_PopActor(void* o, int ch, int stop);
 void fn_8023C384(char* p, int v);
 }
-// As fn_801D6630 but on the entry of the channel (fn_801D5FBC).
-extern "C" void fn_801D6688(char* o, int ch)
+// As Actor__SetLightColorSource but on the entry of the channel (ts_PopActor).
+extern "C" void Actor__OtherSetLightColorSource(char* o, int ch)
 {
-    int v = fn_802AB650(o, ch);
-    char* p = fn_801D5FBC(o, ch, 0);
+    int v = ts_PopInt(o, ch);
+    char* p = ts_PopActor(o, ch, 0);
     if (v != 1) {
         if (v <= 1) {
             v = 0;

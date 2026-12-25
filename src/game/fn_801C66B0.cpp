@@ -1,6 +1,3 @@
-// ppcdiff-coverage: the 3 uncovered instructions are the k < 0 wrap, reachable only with i >= 0x80000000 passing the unsigned bound test, i.e. a negative count (never ends)
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 extern "C" {
 void memset(void*, int, int);

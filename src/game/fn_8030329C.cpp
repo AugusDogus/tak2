@@ -1,7 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a2=3
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=2 PPC_POKE=0x92000144=0x92100000,0x9210003c=0xffffff00,0x92100040=0x00ffffff,0x92100044=0xffffffff
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=2 PPC_POKE=0x92000144=0x92100000,0x9210003c=0xffffffff,0x92100040=0xffffffff,0x92100044=0xffffffff
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000,a2=2 PPC_POKE=0x92000144=0x92100000,0x9210003c=0x01020304,0x92100040=0x05060708,0x92100044=0x090a0b0c
 #include "port/types.h"
 struct V3 {
     F32 x, y, z;

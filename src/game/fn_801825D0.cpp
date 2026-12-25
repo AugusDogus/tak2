@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_80144CFC(int);
+void RopeLaunch(int);
 }
-extern "C" void fn_801825D0(int a, int b, int c) { fn_80144CFC(c); }
+extern "C" void ScriptThunk_RopeLaunch(int a, int b, int c) { RopeLaunch(c); }

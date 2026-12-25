@@ -79,12 +79,12 @@ struct Clock { U32 ms; char pad[0xc]; F32 dt; };
 extern "C" {
 extern Clock lbl_803D5268;
 extern S32 lbl_803D6A94[];
-void fn_801BCD70(int);
-void fn_801BCE44(int);
-void fn_80239DD0(void*, float);
-int fn_80289EA8(int, int);
+void Profiler_Start(int);
+void Profiler_Stop(int);
+void BoneChainSet__SetTimeScale(void*, float);
+int WindMgr__CollectActive(int, int);
 void fn_80289F10(int, int);
-void fn_802A5A0C(Render*, int, U16);
+void ts_Advance(Render*, int, U16);
 int fn_802B0D6C(void*, int, int);
 void fn_8023CE74(Actor*, float);
 }
@@ -97,25 +97,25 @@ extern "C" void fn_8023CA50(Actor* o, int force, int fixed)
     short ticks;
     if (fixed) ticks = (int)(FrameTime() * 300.0f + 0.5f);
     else ticks = (int)(lbl_803D5268.dt * 300.0f + 0.5f);
-    fn_801BCD70(0x1c);
+    Profiler_Start(0x1c);
     if (o->dirty) {
         o->dirty = 0;
         force = 1;
     }
     if (!o->visible && !force) return;
-    if (o->tree) fn_80239DD0(o->tree, (float)ticks * (1.0f / 300.0f));
+    if (o->tree) BoneChainSet__SetTimeScale(o->tree, (float)ticks * (1.0f / 300.0f));
     if (o->tree || o->extra) {
-        if (fn_80289EA8(0, 0x10)) fn_80289F10(0, 0);
+        if (WindMgr__CollectActive(0, 0x10)) fn_80289F10(0, 0);
     }
-    fn_801BCE44(0x1c);
-    fn_801BCD70(0x1d);
+    Profiler_Stop(0x1c);
+    Profiler_Start(0x1d);
     for (int i = 0; i <= 2; i++) {
-        if (o->inst->slots[i] && o->inst->slots[i]->active) fn_802A5A0C(o->inst, i, ticks);
+        if (o->inst->slots[i] && o->inst->slots[i]->active) ts_Advance(o->inst, i, ticks);
     }
     if (ticks || force) {
         if (o->inst->anim) Step(o->inst->anim, ticks, force, o->inst->skel->frame == lbl_803D6A94[0]);
     }
     fn_8023CE74(o, (float)ticks * (1.0f / 300.0f));
     o->inst->Bounds();
-    fn_801BCE44(0x1d);
+    Profiler_Stop(0x1d);
 }

@@ -19,24 +19,24 @@ struct Mgr {
 extern "C" {
 extern Mgr lbl_803D6F84;
 extern S32 lbl_803D7074[];
-char* fn_801BA0CC(int, int);             // aligned heap allocation
+char* MemAlloc(int, int);             // aligned heap allocation
 void fn_801B7878(IList*, int, int);      // intrusive list ctor
 void fn_801B7890(IList*, Node*, int, int);   // chain array elements into list
 }
 // Init: n records (0x94 bytes) on the free list, three per-record arrays, cleared slots.
-extern "C" void fn_8029E9D4(int n)
+extern "C" void EffectHandle__InitializeSystem(int n)
 {
     memset(&lbl_803D6F84, 0, 0xf4);
     lbl_803D6F84.w2c = 0;
     lbl_803D6F84.count = n;
-    lbl_803D6F84.records = (Node*)fn_801BA0CC(n * 0x94, 8);
+    lbl_803D6F84.records = (Node*)MemAlloc(n * 0x94, 8);
     fn_801B7878(&lbl_803D6F84.free, 0, 4);
     fn_801B7890(&lbl_803D6F84.free, lbl_803D6F84.records, lbl_803D6F84.count, 0x94);
     fn_801B7878(&lbl_803D6F84.used, 0, 4);
     for (Node* p = lbl_803D6F84.free.head; p; p = p->next) p->inUse = 0;
-    lbl_803D6F84.a60 = fn_801BA0CC(lbl_803D6F84.count * 0x60, 8);
-    lbl_803D6F84.a40 = fn_801BA0CC(lbl_803D6F84.count << 6, 8);
-    lbl_803D6F84.a20 = fn_801BA0CC(lbl_803D6F84.count << 5, 8);
+    lbl_803D6F84.a60 = MemAlloc(lbl_803D6F84.count * 0x60, 8);
+    lbl_803D6F84.a40 = MemAlloc(lbl_803D6F84.count << 6, 8);
+    lbl_803D6F84.a20 = MemAlloc(lbl_803D6F84.count << 5, 8);
     for (int i = 39; i >= 0; i--) lbl_803D6F84.slots[i] = 0;
     lbl_803D7074[0] = 0;
 }

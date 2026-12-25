@@ -5,5 +5,5 @@ struct V {
     virtual void Call_pad0();
     virtual void Call();
 };
-extern "C" { extern GP(char) lbl_80404EDC; }
-extern "C" void fn_80020410() { F(V*, lbl_80404EDC, 0xdc)->Call(); }
+extern "C" { extern GP(char) gGame; }
+extern "C" void DinkyTemple__InitializeMiniGame() { F(V*, gGame, 0xdc)->Call(); }

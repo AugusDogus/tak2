@@ -2,17 +2,17 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_80404F64;              // game globals (+0x3dc players, +0x3e4 count)
-extern GP(char) lbl_8040572C;              // camera
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-char* fn_801D5FBC(void*, void*, int);   // script object argument
+extern GP(char) gWorld;              // game globals (+0x3dc players, +0x3e4 count)
+extern GP(char) gCameraMgr;              // camera
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+char* ts_PopActor(void*, void*, int);   // script object argument
 extern float lbl_80406F68, lbl_80406F6C;  // pi, 2pi
-float fn_8018C24C(float, float);        // atan2f
-char* fn_8021467C(void*, int);          // camera mode object by id
+float atan2f(float, float);        // atan2f
+char* CameraList_Find(void*, int);          // camera mode object by id
 }
 static inline char* Player0() {
-    char* g = lbl_80404F64;
+    char* g = gWorld;
     return 0u < F(unsigned, g, 0x3e4) ? F(char*, g, 0x3dc) : 0;
 }
 
@@ -23,7 +23,7 @@ static inline float Atan2(float y, float x) {
         if (y > z) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 static inline float Sane(float a) {
     if (a > 1000.0f || !(a >= -1000.0f)) a = 0.0f;
@@ -36,9 +36,9 @@ static inline float WrapPi(float a) {
 }
 
 // Script (t): turn player 0's yaw (+0x36c) towards camera mode 0xa's point by fraction t.
-extern "C" void fn_8001A2D8(char* a, void* b) {
-    float t = fn_802AB6B8(a, b);
-    char* c = fn_8021467C(lbl_8040572C + 0x70, 0xa);
+extern "C" void Avatar__TurnTowardCamera(char* a, void* b) {
+    float t = ts_PopFloat(a, b);
+    char* c = CameraList_Find(gCameraMgr + 0x70, 0xa);
     Vec3f v = F(Vec3f, c, 0x30);
     Vec3f* pv = &v;
     char* p = Player0();

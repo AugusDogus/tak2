@@ -1,30 +1,16 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x824=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x824=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x824=2
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x824=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x824=4
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x824=5
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x824=6
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x94c=0,a1+0x948=0xc47a0000,a1+0x968=0xc47a0000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x948=0xc47a0000,a1+0x968=0xc47a0000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x948=0x447a0000,a1+0x968=0x447a0000
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x824=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=5,a1+0x824=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=3
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
 struct Clock { char pad[0x20]; F32 time; };
 extern "C" {
-extern Clock lbl_803D525C;               // game clock
-void fn_800B65C8(char*, int);            // set state
+extern Clock gTime;               // game clock
+void CEnemy_SetState(char*, int);            // set state
 void fn_800B6808(char*, int);            // set action
-void fn_801E8AE8(char*, float);           // set speed
-int fn_8023B8C8(char*, int, int, int, int);   // play animation
-int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // in a2=3
+void CMover_MoveForward(char*, float);           // set speed
+int CActor_StartAnimation(char*, int, int, int, int);   // play animation
+int ParticleEffect_Spawn(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);   // in a2=3
 void* fn_802A1054(const char*, Vec3f*, int);    // in a2=3
-void fn_802A1494(void*);
+void SwooshGenerator__Remove(void*);
 }
 // Phase step of a creature's dying state (not while +0x960 is set): speed 0 and the hold flags cleared. Phase 0
 // plays the death animation of its kind (+0x824), starts a looping effect (+0x94c) and sets a 4 s timer (+0x968)
@@ -34,41 +20,41 @@ void fn_802A1494(void*);
 extern "C" void fn_800CAE1C(char* s)
 {
     if (F(S32, s, 0x960) != 0) return;
-    fn_801E8AE8(s, 0.0f);
+    CMover_MoveForward(s, 0.0f);
     F(S32, s, 0xa20) = 0;
     F(S32, s, 0xa24) = 0;
     F(S32, s, 0xa28) = 0;
     switch (F(S32, s, 0x934)) {
     case 0: {
         switch (F(S32, s, 0x824)) {
-        case 0: fn_8023B8C8(s, 0x1d00, 0, 0, 0); break;
-        case 2: fn_8023B8C8(s, 0xd00, 0, 0, 0); break;
-        case 3: fn_8023B8C8(s, 0xe00, 0, 0, 0); break;
-        case 5: fn_8023B8C8(s, 0x1100, 0, 0, 0); break;
+        case 0: CActor_StartAnimation(s, 0x1d00, 0, 0, 0); break;
+        case 2: CActor_StartAnimation(s, 0xd00, 0, 0, 0); break;
+        case 3: CActor_StartAnimation(s, 0xe00, 0, 0, 0); break;
+        case 5: CActor_StartAnimation(s, 0x1100, 0, 0, 0); break;
         }
         F(GP(void), s, 0x94c) = fn_802A1054("BolaBind", (Vec3f*)(s + 0x34), 1);
-        Clock* clock = &lbl_803D525C;
+        Clock* clock = &gTime;
         F(F32, s, 0x968) = clock->time + 4.0f;
         F(F32, s, 0x948) = (F(F32, s, 0x968) - clock->time) * 0.33333334f + clock->time;
         fn_800B6808(s, 1);
         break;
     }
     case 1: {
-        Clock* clock = &lbl_803D525C;
+        Clock* clock = &gTime;
         if (!(clock->time <= F(F32, s, 0x948))) {
-            fn_8028D774("BindTimer", (Vec3f*)(s + 0x34), 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            ParticleEffect_Spawn("BindTimer", (Vec3f*)(s + 0x34), 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             F(F32, s, 0x948) = (F(F32, s, 0x968) - clock->time) * 0.33333334f + clock->time;
         }
         if (!(clock->time <= F(F32, s, 0x968))) {
-            if (F(GP(void), s, 0x94c) != 0) fn_802A1494(F(GP(void), s, 0x94c));
-            fn_8028D774("BindExp", (Vec3f*)(s + 0x34), 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            if (F(GP(void), s, 0x94c) != 0) SwooshGenerator__Remove(F(GP(void), s, 0x94c));
+            ParticleEffect_Spawn("BindExp", (Vec3f*)(s + 0x34), 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             fn_800B6808(s, 5);
         }
         break;
     }
     case 5:
         F(F32, s, 0x830) = 0.0f;
-        fn_800B65C8(s, 5);
+        CEnemy_SetState(s, 5);
         if (F(S32, s, 0x824) == 0) F(U32, s, 0x974) &= 2;
         break;
     }

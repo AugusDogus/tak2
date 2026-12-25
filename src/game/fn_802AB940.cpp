@@ -1,11 +1,11 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-void fn_802AB564(void* o, int i, int v);
-void fn_802AB788(void* o, int i, int n);
+void ts_PushInt(void* o, int i, int v);
+void Script__PopToVariable(void* o, int i, int n);
 }
-extern "C" void fn_802AB940(void* o, int i, int n, int v)
+extern "C" void ts_SetVarInt(void* o, int i, int n, int v)
 {
-    fn_802AB564(o, i, v);
-    fn_802AB788(o, i, n);
+    ts_PushInt(o, i, v);
+    Script__PopToVariable(o, i, n);
 }

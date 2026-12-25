@@ -101,17 +101,17 @@ struct World {
 };
 struct Obj { char pad[0x30]; VS8(a) VS8(b) VS8(c) VS8(d) VS1(e) virtual void Q33(void* p, void* r); };
 extern "C" {
-extern GP(char) lbl_80405750;
+extern GP(char) gCollision;
 void* fn_802538AC(void* a, void* c, void* b, void* p);
 }
 extern "C" void fn_80253468(void* a, Obj* b, void* c)
 {
     PoolMark m;
-    m.Set(&((World*)lbl_80405750)->pool);
-    void* r = fn_802538AC(a, c, b, lbl_80405750 + 0x38);
-    if (r) b->Q33(lbl_80405750 + 0x38, r);
-    r = fn_802538AC(a, c, b, lbl_80405750 + 0x1088);
-    if (r) b->Q33(lbl_80405750 + 0x1088, r);
+    m.Set(&((World*)gCollision)->pool);
+    void* r = fn_802538AC(a, c, b, gCollision + 0x38);
+    if (r) b->Q33(gCollision + 0x38, r);
+    r = fn_802538AC(a, c, b, gCollision + 0x1088);
+    if (r) b->Q33(gCollision + 0x1088, r);
     m.Release();
     m.Release();
 }

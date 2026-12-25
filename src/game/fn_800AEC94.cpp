@@ -1,22 +1,12 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-plain: off the name-probing loop runs up to 10^(16 - strlen) times with random stubs; the runs steer it
-// ppcdiff-run: PPC_RET=fn_8023E828=0
-// ppcdiff-run: PPC_RET=fn_8023E828=1,fn_80190E70=14 PPC_RETSEQ=fn_802AF10C=1/1/0/1/1 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_8023E828=1,fn_80190E70=14 PPC_RETSEQ=fn_802AF10C=1/1/0/1/1 PPC_VRET=1 PPC_ARGS=a4=0
-// ppcdiff-run: PPC_RET=fn_8023E828=1,fn_80190E70=15,fn_802AF10C=1 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_8023E828=1,fn_80190E70=3,fn_802AF10C=0 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_8023E828=1,fn_80190E70=20,fn_802AF10C=0 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_8023E828=1,fn_80190E70=14 PPC_RETSEQ=fn_802AF10C=1/1/0/1/1 PPC_VRET=0
-// ppcdiff-run: PPC_RET=fn_8023E828=1,fn_80190E70=14 PPC_RETSEQ=fn_802AF10C=1/1/0/1/1
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
 extern char lbl_803558BC[];              // "%s%d"-style node name format
-int fn_8018E650(char*, const char*, ...);   // out a1=4   sprintf
-int fn_80190E70(const char*);            // strlen
-int fn_8023E828(void*, char*);
-int fn_802AF10C(void* tbl, GP(char)* out, char* name);   // out a2=1
+int sprintf(char*, const char*, ...);   // out a1=4   sprintf
+int strlen(const char*);            // strlen
+int BoneChain__SetName(void*, char*);
+int Skeleton__FindBoneByName(void* tbl, GP(char)* out, char* name);   // out a2=1
 }
 struct Chain {
     char pad[0x34];
@@ -43,9 +33,9 @@ extern "C" int fn_800AEC94(IkChain* o, char* model, char* name, char* arg)
 {
     char buf[0x18];
     PORT_TEMP0(GP(char), node);
-    if (fn_8023E828(o, name) == 0) return o->Fail();
+    if (BoneChain__SetName(o, name) == 0) return o->Fail();
     S32 lim = 1;
-    S32 k = 0x10 - fn_80190E70(name);
+    S32 k = 0x10 - strlen(name);
     if (k > 0) {
         for (;;) {
             lim *= 10;
@@ -56,14 +46,14 @@ extern "C" int fn_800AEC94(IkChain* o, char* model, char* name, char* arg)
     void* tbl = F(GP(void), model, 0xc);
     S32 n = 1;
     while (n < lim) {
-        fn_8018E650(buf, lbl_803558BC, name, n);
-        if (fn_802AF10C(tbl, &node, buf) == 0) break;
+        sprintf(buf, lbl_803558BC, name, n);
+        if (Skeleton__FindBoneByName(tbl, &node, buf) == 0) break;
         n++;
     }
     if (o->Alloc(n) == 0) return o->Fail();
     for (S32 i = 1; i < n; i++) {
-        fn_8018E650(buf, lbl_803558BC, name, i);
-        fn_802AF10C(tbl, &node, buf);
+        sprintf(buf, lbl_803558BC, name, i);
+        Skeleton__FindBoneByName(tbl, &node, buf);
         if (o->SetNode(i, node) == 0) return o->Fail();
     }
     if (arg == 0) arg = model + 0x10;

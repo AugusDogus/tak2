@@ -1,7 +1,7 @@
 #include "port/types.h"
 struct N { GP(N) prev; GP(N) next; };
 struct L { GP(N) head; GP(N) tail; S32 pad; S32 count; };
-extern "C" int fn_802F583C(L* l, N* n) {
+extern "C" int LevelObjectList__Add(L* l, N* n) {
     if (!n) return 0;
     N* h = l->head;
     if (h == 0) {

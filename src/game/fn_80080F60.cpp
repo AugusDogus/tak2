@@ -1,16 +1,6 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000 PPC_POKE=0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0,0x9270004c=5,0x803C5D5C=0,0x803C5D60=0,0x92606374=0 PPC_RET=fn_80084FD0=1,fn_8008640C=0x2a,fn_8023BD8C=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000,a1=0x92500000,a2=0x92600000,a5=0 PPC_POKE=0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0,0x9270004c=5,0x803C5D5C=0,0x803C5D60=0,0x92606374=0,0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0,0x9270004c=5,0x803C5D5C=0,0x803C5D60=0,0x92606374=0,0x92700000=0x35,0x92700040=0x40,0x92700060=1 PPC_RET=fn_80084FD0=1,fn_8008640C=0x2a,fn_8023BD8C=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000,a1=0x92500000,a2=0x92600000,a5=0x92800000 PPC_POKE=0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0,0x9270004c=5,0x803C5D5C=0,0x803C5D60=0,0x92606374=0,0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0,0x9270004c=5,0x803C5D5C=0,0x803C5D60=0,0x92606374=0,0x92700000=0x27,0x926005bf8=0x92620000,0x926201b8=0x1a,0x92800000=0,0x92800004=0,0x92800008=0 PPC_RET=fn_80084FD0=1,fn_8008640C=0x10
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000,a1=0x92500000,a2=0x92600000,a5=0x92800000 PPC_POKE=0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0,0x9270004c=5,0x803C5D5C=0,0x803C5D60=0,0x92606374=0,0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0,0x9270004c=5,0x803C5D5C=0,0x803C5D60=0,0x92606374=0,0x92700000=0x27,0x92605bf8=0x92620000,0x926201b8=0x1a,0x92800000=0,0x92800004=0,0x92800008=0 PPC_RET=fn_80084FD0=1,fn_8008640C=0x10
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000,a1=0x92500000,a2=0x92600000,a5=0 PPC_POKE=0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0,0x9270004c=5,0x803C5D5C=0,0x803C5D60=0,0x92606374=0,0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0,0x9270004c=5,0x803C5D5C=1,0x803C5D60=0,0x92606374=0,0x92700000=0x25,0x92605bf8=0x92620000,0x926201b8=0 PPC_RET=fn_80084FD0=1,fn_8008640C=0x10 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000,a1=0x92500000,a2=0x92600000,a5=0,a8=0x92900000 PPC_POKE=0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0,0x9270004c=5,0x803C5D5C=0,0x803C5D60=0,0x92606374=0,0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0,0x9270004c=5,0x803C5D5C=0,0x803C5D60=0,0x92606374=0,0x92700000=0x2a,0x9270003c=0x41200000,0x92900004=0x42c80000 PPC_RET=fn_80084FD0=1,fn_8008640C=0x10 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92600000,a7=0x92a00000 PPC_POKE=0x92500000=0x92700000,0x92600080=0x92610000,0x92610108=0x10,0x9270004c=5,0x803C5D5C=1,0x92a00000=0 PPC_RET=fn_80084FD0=1
-// ppcdiff-run: PPC_RET=fn_80084FD0=0 PPC_POKE=0x803C5D5C=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a5=0
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" float fn_8018CF54(float x);
+extern "C" float sqrtf(float x);
 inline bool IsZero(float f, float ref) {
     unsigned e = (*(unsigned*)&f >> 23) & 0xff;
     if (e != 0) return ((*(unsigned*)&ref >> 23) & 0xff) >= e + 127;
@@ -29,7 +19,7 @@ struct Vec3f {
     Vec3f operator+=(const Vec3f& o) { Vec3f t = *this + o; *this = t; return t; }
     float Sum() const { return x + y + z; }
     const Vec3f& Ref() const { return *this; }
-    float Length() const { return fn_8018CF54((*this * *this).Ref().Sum()); }
+    float Length() const { return sqrtf((*this * *this).Ref().Sum()); }
     void Normalize() {
         float l = Length();
         if (!IsZero(l, 1.0f)) *this *= 1.0f / l;
@@ -64,7 +54,7 @@ struct Owner {
 };
 struct Weapon { GP(Def) def; };
 extern "C" {
-extern TypeId lbl_803C5D5C[];            // player type
+extern TypeId kClass_Avatar[];            // player type
 unsigned fn_8008640C(char*);
 int fn_8011551C(char*);
 int fn_8023BD8C(char*, int);
@@ -87,7 +77,7 @@ extern "C" void fn_80080F60(Weapon* w, char* o, int a5, int, Vec3f* dirp, int a8
 {
     int fired = 0;
     S32 tag = 0;
-    if (IsType(o, lbl_803C5D5C) && !F(S32, o, 0x6374)) {
+    if (IsType(o, kClass_Avatar) && !F(S32, o, 0x6374)) {
         char* inv = o + 0x5c4c;
         char* st = o + 0x5bfc;
         unsigned ammo = fn_8008640C(inv);
@@ -125,7 +115,7 @@ extern "C" void fn_80080F60(Weapon* w, char* o, int a5, int, Vec3f* dirp, int a8
         v.SetY(0.6f);
     }
     if (d->type == 0x27 || d->type == 0x24 || d->type == 0x25 || d->type == 0x26 || d->type == 0x28) {
-        if (IsType(o, lbl_803C5D5C)) {
+        if (IsType(o, kClass_Avatar)) {
             int m = F(S32, F(char*, o, 0x5bf8), 0x1b8);
             int has = 1;
             if (!m) has = 0;

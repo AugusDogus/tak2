@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_ZEROBSS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "math/vec.h"
 // Packed emitter definition.
 struct EmitterDef {
@@ -43,15 +39,15 @@ struct Manager {
     GP(Emitter) emitters;
 };
 extern "C" {
-extern Manager lbl_803D62B4;
+extern Manager gParticleSystem;
 extern F32 lbl_80406F88;
-EmitterDef* fn_80275B34(void*, int);
+EmitterDef* dblGetItem(void*, int);
 float fn_8029243C(float, int);
 int fn_80292C40(int kind, unsigned type, int tex, Vec3f* anchor, Vec3f* vel, float velScale, Vec3f* aim, float accScale,
                 int live, float interval, int jitter, float size, float distInterval, float radius, float life,
                 float nearDist, int s0, int fixed, U16 pool, int side, float farDist, float t1, float t2, float t3,
                 float t4, float t5, float t6);
-int fn_80293540(unsigned, float, float, int);
+int Emitter__SetSpinParams(unsigned, float, float, int);
 }
 static inline float Rad(float d) { return d * lbl_80406F88; }
 static inline float PerS16(float max) { return max * 3.051851e-05f; }
@@ -59,8 +55,8 @@ static inline float PerS16(float max) { return max * 3.051851e-05f; }
 extern "C" int fn_80293114(int kind, int n, Vec3f* anchor, Vec3f* vel, Vec3f* aim, int live, int axis, int fixed, U16 pool,
                            int side)
 {
-    if (!lbl_803D62B4.defs) return 0;
-    EmitterDef* d = fn_80275B34(lbl_803D62B4.defs[kind], n);
+    if (!gParticleSystem.defs) return 0;
+    EmitterDef* d = dblGetItem(gParticleSystem.defs[kind], n);
     float life = fn_8029243C((float)d->life * 0.11764707f, d->lifeJitter);
     float interval = (float)d->interval * 0.0015259022f;
     int jitter = d->intervalJitter;
@@ -81,9 +77,9 @@ extern "C" int fn_80293114(int kind, int n, Vec3f* anchor, Vec3f* vel, Vec3f* ai
                          (float)d->xc8 * 0.039215688f, (float)d->fade0 * 0.015259022f, (float)d->fade1 * 0.015259022f,
                          (float)d->scale1 * 0.039215688f, (float)d->fade2 * 0.015259022f, (float)d->scale2 * 0.039215688f);
     if (!id) return 0;
-    Emitter* e = &lbl_803D62B4.emitters[(unsigned)id >> 16];
+    Emitter* e = &gParticleSystem.emitters[(unsigned)id >> 16];
     if (e->vel && (d->flags & 4)) e->flags |= 0x20;
     if (d->type == 1 || d->type == 4)
-        fn_80293540(id, (float)d->spin * 0.19607845f, (float)d->turn * PerS16(Rad(10000.0f)), axis);
+        Emitter__SetSpinParams(id, (float)d->spin * 0.19607845f, (float)d->turn * PerS16(Rad(10000.0f)), axis);
     return id;
 }

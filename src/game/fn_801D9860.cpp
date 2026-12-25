@@ -1,8 +1,8 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-float fn_802AB6B8(void* o, int ch);
-char* fn_801D5FBC(void* o, int ch, int stop);
+float ts_PopFloat(void* o, int ch);
+char* ts_PopActor(void* o, int ch, int stop);
 }
 struct Ent {
     char p0[0x34];
@@ -14,11 +14,11 @@ struct Ent {
     void SetVel(const Vec3f& v) { vel = v; world = vel * rot + pos; }
 };
 // Sets the entry's velocity (+0x288) from the channel vector (z first) and recomputes its world velocity (+0x27c) = velocity rotated by the matrix at +0x40 plus the position (+0x34).
-extern "C" void fn_801D9860(char* o, int ch)
+extern "C" void Simple__SetOBBCenter(char* o, int ch)
 {
-    float z = fn_802AB6B8(o, ch);
-    float y = fn_802AB6B8(o, ch);
-    float x = fn_802AB6B8(o, ch);
-    Ent* g = (Ent*)fn_801D5FBC(o, ch, 0);
+    float z = ts_PopFloat(o, ch);
+    float y = ts_PopFloat(o, ch);
+    float x = ts_PopFloat(o, ch);
+    Ent* g = (Ent*)ts_PopActor(o, ch, 0);
     g->SetVel(Vec3f(x, y, z));
 }

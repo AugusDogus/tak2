@@ -114,7 +114,7 @@ struct Record {
 };
 extern "C" {
 Actor* fn_802A5D44(int id);
-void fn_8020B34C(Actor*);
+void CSimple_UpdateCollisionMask(Actor*);
 int fn_8020B6F8(Actor*);
 int fn_802524A4(Actor*, char*, int);
 int fn_8020B700(Actor*);
@@ -229,7 +229,7 @@ extern "C" int fn_8020B73C(Actor* o, Record* rec, int save)
             o->f378 = fn_802A5D44(rec->id378);
             if (o->f378) o->f374 = o->f378->f98;
         }
-        fn_8020B34C(o);
+        CSimple_UpdateCollisionMask(o);
     }
     fn_802524A4(o, (char*)rec + fn_8020B6F8(o), save);
     return fn_8020B700(o);

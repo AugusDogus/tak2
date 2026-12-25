@@ -2,7 +2,7 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct LH { GP(char) head; GP(char) tail; S32 pad; S32 count; };
 extern "C" { extern LH lbl_803D40B4; char* fn_801B92B4(); }
-extern "C" char* fn_801B9AC8() {
+extern "C" char* DvdFile__Create() {
     char* n = fn_801B92B4();
     if (!n) return 0;
     LH* l = &lbl_803D40B4;

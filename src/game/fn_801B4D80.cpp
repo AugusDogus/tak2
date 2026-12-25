@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" { char* fn_80256CD0(void*, int); char* fn_80256D14(void*, int); int fn_80190E70(char*); char* fn_80190DEC(char*, char*); }
+extern "C" { char* fn_80256CD0(void*, int); char* fn_80256D14(void*, int); int strlen(char*); char* strcpy(char*, char*); }
 struct Src { char pad[0x18]; S32 n1; S32 n2; };
 struct K { VS8(a) VS2(b) virtual void V10(); };
 struct S {
@@ -16,11 +16,11 @@ struct T {
         int i;
         for (i = 0; i < n1; i++) {
             char* s = fn_80256CD0(src, i);
-            if (s) { GP(char)* b = p1; b[i] = new char[fn_80190E70(s) + 1]; fn_80190DEC(p1[i], s); }
+            if (s) { GP(char)* b = p1; b[i] = new char[strlen(s) + 1]; strcpy(p1[i], s); }
         }
         for (i = 0; i < n2; i++) {
             char* s = fn_80256D14(src, i);
-            if (s) { GP(char)* b = p2; b[i] = new char[fn_80190E70(s) + 1]; fn_80190DEC(p2[i], s); }
+            if (s) { GP(char)* b = p2; b[i] = new char[strlen(s) + 1]; strcpy(p2[i], s); }
         }
         z = 0;
         ((K*)&vp)->V10();

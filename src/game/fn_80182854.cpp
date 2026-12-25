@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_8013951C(int);
+void RollParticle(int);
 }
-extern "C" void fn_80182854(int a, int b, int c) { fn_8013951C(c); }
+extern "C" void ScriptThunk_RollParticle(int a, int b, int c) { RollParticle(c); }

@@ -1,13 +1,8 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a4=0
 #include "game/vtab.h"
 #include "game/array.h"
-extern "C" void fn_802378E0(F32* rect, F32* poly);
-// 2D (XZ) region: rectangle, origin + size, or a polygon converted by fn_802378E0.
+extern "C" void Rect__SetFromAabbXZ(F32* rect, F32* poly);
+// 2D (XZ) region: rectangle, origin + size, or a polygon converted by Rect__SetFromAabbXZ.
 struct V3 { F32 x, y, z; };
 struct QBox { F32 x0, z0, x1, z1; };
 struct Region2 {
@@ -29,7 +24,7 @@ struct Region2 {
             break;
         }
         case 2:
-            fn_802378E0(&box.x0, poly);
+            Rect__SetFromAabbXZ(&box.x0, poly);
             break;
         }
     }
@@ -38,7 +33,7 @@ struct Region2 {
 };
 struct Shape;
 struct QNode;
-extern "C" void fn_8002E788(QNode*, Array<GP(Shape)>*, QBox*);
+extern "C" void SpatialTree__CollectEntriesOverlappingBounds(QNode*, Array<GP(Shape)>*, QBox*);
 struct QItem {
     char pad[0x14];
     GP(Shape) obj;
@@ -60,10 +55,10 @@ struct QNode {
     void Query(Array<GP(Shape)>* out, QBox* r) {
         if (Overlaps(r)) {
             for (QItem* it = items; it; it = it->next) out->Add(it->obj);
-            if (kids[0]) fn_8002E788(kids[0], out, r);
-            if (kids[1]) fn_8002E788(kids[1], out, r);
-            if (kids[2]) fn_8002E788(kids[2], out, r);
-            if (kids[3]) fn_8002E788(kids[3], out, r);
+            if (kids[0]) SpatialTree__CollectEntriesOverlappingBounds(kids[0], out, r);
+            if (kids[1]) SpatialTree__CollectEntriesOverlappingBounds(kids[1], out, r);
+            if (kids[2]) SpatialTree__CollectEntriesOverlappingBounds(kids[2], out, r);
+            if (kids[3]) SpatialTree__CollectEntriesOverlappingBounds(kids[3], out, r);
         }
     }
 };
@@ -83,7 +78,7 @@ struct QTree {
 };
 // Mask test of the caster's type.
 struct TypeId { U32 value, mask; };
-extern "C" U32 lbl_80405BF0;
+extern "C" U32 kLayer1FBFFFFF;
 struct Caster {
     U32 type;
     char p4[0x10];
@@ -94,8 +89,8 @@ struct Caster {
     virtual void Begin();
     virtual void End();
     bool Is(const TypeId& t) const { return ((type & t.mask) ^ t.value) == 0; }
-    bool HitsA() const { return (hitsA & lbl_80405BF0) != 0; }
-    bool HitsB() const { return (hitsB & lbl_80405BF0) != 0; }
+    bool HitsA() const { return (hitsA & kLayer1FBFFFFF) != 0; }
+    bool HitsB() const { return (hitsB & kLayer1FBFFFFF) != 0; }
 };
 struct Result;
 struct Hit { char p0[0x20]; GP(Result) owner; S32 f24; GP(Hit) next; S32 f2c, f30; };
@@ -115,14 +110,14 @@ struct Result {
 struct World { char p0[0x38]; char dyn[0x1050]; char sta[0x5c]; QTree tree; };
 extern "C" {
 extern TypeId lbl_803C5C7C[];
-void fn_801BCD70(int);
-void fn_801BCE44(int);
+void Profiler_Start(int);
+void Profiler_Stop(int);
 Hit* fn_8021EC98(Caster*, void*, void*);
 }
 // Casts against the shapes the quadtree returns for the region, then against the two fixed lists.
-extern "C" void fn_8021D378(World* w, Result* res, void* ctx, Caster* c)
+extern "C" void CCollisionMgr_Cast(World* w, Result* res, void* ctx, Caster* c)
 {
-    fn_801BCD70(4);
+    Profiler_Start(4);
     bool prep = false;
     if (c->Is(lbl_803C5C7C[0])) prep = true;
     if (prep) c->Begin();
@@ -142,5 +137,5 @@ extern "C" void fn_8021D378(World* w, Result* res, void* ctx, Caster* c)
     h = fn_8021EC98(c, w->dyn, ctx);
     if (h) res->Add(h, 1);
     if (prep) c->End();
-    fn_801BCE44(4);
+    Profiler_Stop(4);
 }

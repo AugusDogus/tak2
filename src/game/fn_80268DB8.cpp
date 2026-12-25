@@ -11,11 +11,11 @@ struct O {
 extern "C" {
 extern char lbl_80381EB8[];
 extern char lbl_80382618[];
-void fn_801B77D8(char*, ...);
+void DebugPrintf(char*, ...);
 }
-extern "C" void fn_80268DB8(O* o, int a) {
+extern "C" void SoundGroup__Destroy(O* o, int a) {
     o->vp = lbl_80382618;
-    fn_801B77D8(lbl_80381EB8, o->name, o->i5c, o->i58, o->i60);
+    DebugPrintf(lbl_80381EB8, o->name, o->i5c, o->i58, o->i60);
     L* l = &o->l;
     if (l->flag) {
         if (l->head) {

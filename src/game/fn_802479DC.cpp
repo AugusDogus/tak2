@@ -1,7 +1,7 @@
 #include "port/types.h"
-extern "C" void fn_802478CC(void* o, void* e);
+extern "C" void ProtagonistGroup__RemoveSubgroup(void* o, void* e);
 // Releases the entries of the list at +0x3c that have no child (+0).
-extern "C" void fn_802479DC(char* o)
+extern "C" void ProtagonistGroup__RemoveEmptySubgroups(char* o)
 {
     char* n = PORT_F(char*, o, 0x3c);
     while (n) {
@@ -10,7 +10,7 @@ extern "C" void fn_802479DC(char* o)
         } else {
             char* c = n;
             n = PORT_F(char*, n, 0x10);
-            fn_802478CC(o, c);
+            ProtagonistGroup__RemoveSubgroup(o, c);
         }
     }
 }

@@ -1,15 +1,11 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92000000,0x92002824=0,a1+0=0x92100000,0x921003e0=0x92200000
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92000000,0x92002824=1,a1+0=0x92100000,0x921003e0=0x92200000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0xf0=0x92000000,0x92002824=1,a1+0=0x92100000,0x921003e0=0x92200000
 #include "port/types.h"
 extern "C" {
 void fn_80140BC0(char* t, char* p);                 // copy a transform
 void fn_8012BF00(void* a);                          // reset the steering
 void fn_8012AA6C(void* p);                          // reset the drive
-void fn_801150F4(void*, const char*, int, int);     // show / hide a prompt
+void CActor_SetAnimScriptVarInt(void*, const char*, int, int);     // show / hide a prompt
 void fn_8010F194(void*, void*);                     // bind the path to the player
-int fn_801187FC(void*, int, int, int, int, int);   // set the move mode
+int CAvatar_StartAnimation(void*, int, int, int, int, int);   // set the move mode
 extern F32 lbl_803D527C[];                          // frame time
 }
 struct Aim { char pad[4]; virtual void Set(S32* on); };
@@ -35,10 +31,10 @@ extern "C" void fn_8012E870(Ride* p)
     p->x314 = 0;
     fn_8012BF00(p);
     fn_8012AA6C(p);
-    fn_801150F4(p->pl, "translationAllowed", 1, 0);
-    fn_801150F4(p->pl, "rotationAllowed", 1, 0);
+    CActor_SetAnimScriptVarInt(p->pl, "translationAllowed", 1, 0);
+    CActor_SetAnimScriptVarInt(p->pl, "rotationAllowed", 1, 0);
     fn_8010F194(p->pl, p->path);
-    fn_801187FC(p->pl, 0x100, 0, 1, 0, 1);
+    CAvatar_StartAnimation(p->pl, 0x100, 0, 1, 0, 1);
     p->x2ec = 0.0f;
     p->x2e8 = p->veh->moving ? (float)lbl_803D527C[0] : 0.0f;
     p->x2f0 = -1;

@@ -1,13 +1,13 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404F64;
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
-char* fn_801D5FBC(void*, void*, int);
-char* fn_802AB73C(void*, void*, S32*);
+extern GP(char) gWorld;
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
+char* ts_PopActor(void*, void*, int);
+char* ts_PopString(void*, void*, S32*);
 void* memset(void*, int, unsigned int);
 void* memcpy(void*, const void*, ...);
 void* memmove(void*, const void*, unsigned int);
@@ -52,14 +52,14 @@ struct EntryList {
 };
 
 // Script (list, a, b, c, x, y, z): append an entry to a script entry list.
-extern "C" void fn_8002CEE4(char* a, void* b) {
-    EntryList* l = PORT_PTR(EntryList, fn_802AB650(a, b));
-    int i0 = fn_802AB650(a, b);
-    int i1 = fn_802AB650(a, b);
-    int i2 = fn_802AB650(a, b);
-    float f0 = fn_802AB6B8(a, b);
-    float f1 = fn_802AB6B8(a, b);
-    float f2 = fn_802AB6B8(a, b);
+extern "C" void Final__TGAIListAdd(char* a, void* b) {
+    EntryList* l = PORT_PTR(EntryList, ts_PopInt(a, b));
+    int i0 = ts_PopInt(a, b);
+    int i1 = ts_PopInt(a, b);
+    int i2 = ts_PopInt(a, b);
+    float f0 = ts_PopFloat(a, b);
+    float f1 = ts_PopFloat(a, b);
+    float f2 = ts_PopFloat(a, b);
     Entry e;
     e.a = i0;
     e.b = i1;

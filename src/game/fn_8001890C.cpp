@@ -1,17 +1,17 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern char* lbl_80404F64;              // game globals (+0x3dc players, +0x3e4 count)
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
-char* fn_801D5FBC(void*, void*, int);   // script object argument
+extern char* gWorld;              // game globals (+0x3dc players, +0x3e4 count)
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
+char* ts_PopActor(void*, void*, int);   // script object argument
 void fn_80115880(void*, float);
 }
 
 // Script (object, f): fn_80115880(object, -f).
-extern "C" void fn_8001890C(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
-    fn_80115880(o, -fn_802AB6B8(a, b));
+extern "C" void Avatar__ReduceHealth(char* a, void* b) {
+    char* o = ts_PopActor(a, b, 0);
+    fn_80115880(o, -ts_PopFloat(a, b));
 }

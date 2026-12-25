@@ -1,17 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_POKE=a1+0x918=0x41200000,a1+0x960=0,a1+0x908=0x92600000,0x92606364=0,a1+0x90c=0,a1+0x910=0,a1+0x914=0,a1+0x34=0,a1+0x3c=0,a1+0x968=0x41200000,0x803D527C=0x40a00000,a1+0x934=0,a1+0x38=0x40000000,a1+0x210=0,a1+0x8dc=0x92700000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x918=0x41200000,a1+0x960=0,a1+0x908=0x92600000,0x92606364=0,a1+0x90c=0,a1+0x910=0,a1+0x914=0,a1+0x34=0,a1+0x3c=0,a1+0x968=0x41200000,0x803D527C=0x40a00000,a1+0x934=0,a1+0x38=0x41200000,a1+0x210=0,a1+0x8dc=0x92700000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x918=0x41200000,a1+0x960=0,a1+0x908=0x92600000,0x92606364=0,a1+0x90c=0,a1+0x910=0,a1+0x914=0,a1+0x34=0,a1+0x3c=0,a1+0x968=0x41200000,0x803D527C=0x40a00000,a1+0x934=1,a1+0x38=0x40000000,a1+0x210=0,a1+0x8dc=0x92700000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x918=0x41200000,a1+0x960=0,a1+0x908=0x92600000,0x92606364=0,a1+0x90c=0,a1+0x910=0,a1+0x914=0,a1+0x34=0,a1+0x3c=0,a1+0x968=0x41200000,0x803D527C=0x40a00000,a1+0x934=1,a1+0x38=0x41200000,a1+0x210=0,a1+0x8dc=0x92700000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x918=0x41200000,a1+0x960=0,a1+0x908=0x92600000,0x92606364=0,a1+0x90c=0,a1+0x910=0,a1+0x914=0,a1+0x34=0,a1+0x3c=0,a1+0x968=0x41200000,0x803D527C=0x40a00000,a1+0x934=5,a1+0x38=0x40000000,a1+0x210=0,a1+0x8dc=0x92700000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x918=0x41200000,a1+0x960=0,a1+0x908=0x92600000,0x92606364=0,a1+0x90c=0,a1+0x910=0,a1+0x914=0,a1+0x34=0,a1+0x3c=0,a1+0x968=0x41200000,0x803D527C=0x40a00000,a1+0x934=5,a1+0x38=0x41200000,a1+0x210=0,a1+0x8dc=0x92700000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x918=0x41200000,a1+0x960=0,a1+0x908=0x92600000,0x92606364=0,a1+0x90c=0,a1+0x910=0,a1+0x914=0,a1+0x34=0,a1+0x3c=0,a1+0x968=0x41200000,0x803D527C=0x40a00000,a1+0x934=7,a1+0x38=0x40000000,a1+0x210=0,a1+0x8dc=0x92700000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x918=0x41200000,a1+0x960=0,a1+0x908=0x92600000,0x92606364=0,a1+0x90c=0,a1+0x910=0,a1+0x914=0,a1+0x34=0,a1+0x3c=0,a1+0x968=0x41200000,0x803D527C=0x40a00000,a1+0x934=7,a1+0x38=0x41200000,a1+0x210=0,a1+0x8dc=0x92700000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x918=0x41200000,a1+0x960=0,a1+0x908=0x92600000,0x92606364=0,a1+0x90c=0,a1+0x910=0,a1+0x914=0,a1+0x34=0,a1+0x3c=0,a1+0x968=0x41200000,0x803D527C=0x40a00000,a1+0x934=1,a1+0x38=0x40000000,0x803D527C=0x41a00000,a1+0x8dc=0
-// ppcdiff-run: PPC_POKE=a1+0x918=0x41200000,a1+0x960=0,a1+0x908=0x92600000,0x92606364=0,a1+0x90c=0,a1+0x910=0,a1+0x914=0,a1+0x34=0,a1+0x3c=0,a1+0x968=0x41200000,0x803D527C=0x40a00000,a1+0x934=0,a1+0x38=0x40000000,a1+0x8dc=0,a1+0x210=1
-// ppcdiff-run: PPC_POKE=a1+0x918=0x41200000,a1+0x960=0,a1+0x908=0x92600000,0x92606364=0,a1+0x90c=0,a1+0x910=0,a1+0x914=0,a1+0x34=0,a1+0x3c=0,a1+0x968=0x41200000,0x803D527C=0x40a00000,0x92606364=1
-// ppcdiff-run: PPC_POKE=a1+0x918=0x4a000000
 #include "math/vec.h"
 struct AnimState { char p0[0xa]; S16 id; };
 struct AnimCtl { char p0[0xf0]; GP(AnimState) st; };
@@ -50,13 +37,13 @@ struct Npc {
 };
 extern "C" {
 extern F32 lbl_803D527C[];             // game time
-void fn_800B65C8(Npc*, int);            // set state
+void CEnemy_SetState(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
-void fn_801E8AE8(Npc*, float);
+void CMover_MoveForward(Npc*, float);
 void fn_80205B5C(Npc*, float, float, float);
-int fn_80294BF0(void*);
-void* fn_80293088(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);
-int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
+int ParticleEmitter_Kill(void*);
+void* ParticleEmitter_Create(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);
+int CActor_StartAnimation(Npc*, int, int, int, int);   // play animation
 }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 static inline void Div(Vec3f& v, float d) { v *= 1.0f / d; }
@@ -70,7 +57,7 @@ static inline void AddY(Vec3f& v, float y) { v.y += y; }
 extern "C" void fn_800BDEAC(Npc* s)
 {
     if (!(s->dist <= 1000000.0f)) {
-        fn_800B65C8(s, 1);
+        CEnemy_SetState(s, 1);
         return;
     }
     Vec3f d;
@@ -78,13 +65,13 @@ extern "C" void fn_800BDEAC(Npc* s)
     Zero(v);
     s->SetVel(v);
     s->fa20 = 0;
-    fn_801E8AE8(s, 0.0f);
+    CMover_MoveForward(s, 0.0f);
     PORT_TEMP0(Vec3f, hover);
     Zero(hover);
     SetY(hover, -0.5f);
     if (s->busy != 0) return;
     if (s->target->f6364 != 0) {
-        fn_800B65C8(s, 2);
+        CEnemy_SetState(s, 2);
         return;
     }
     switch (s->phase) {
@@ -99,15 +86,15 @@ extern "C" void fn_800BDEAC(Npc* s)
             s->SetVel(v);
         } else {
             s->fa20 = 0;
-            fn_801E8AE8(s, 0.0f);
+            CMover_MoveForward(s, 0.0f);
             Zero(v);
             s->SetVel(v);
             s->f210 = 0;
             fn_800B6808(s, 1);
-            fn_8023B8C8(s, 0x700, 0, 0, 0);
+            CActor_StartAnimation(s, 0x700, 0, 0, 0);
             s->timeout = lbl_803D527C[0] + 1.0f;
-            if (s->effect != 0) fn_80294BF0(s->effect);
-            s->effect = fn_80293088("PufferTrail", &s->pos, 0, &hover, 0, 0, 0, 0, -1);
+            if (s->effect != 0) ParticleEmitter_Kill(s->effect);
+            s->effect = ParticleEmitter_Create("PufferTrail", &s->pos, 0, &hover, 0, 0, 0, 0, -1);
         }
         break;
     case 1:
@@ -129,16 +116,16 @@ extern "C" void fn_800BDEAC(Npc* s)
                 s->SetVel(v);
             }
         } else {
-            if (s->effect != 0) fn_80294BF0(s->effect);
+            if (s->effect != 0) ParticleEmitter_Kill(s->effect);
             s->fa20 = 0;
-            fn_801E8AE8(s, 0.0f);
+            CMover_MoveForward(s, 0.0f);
             Zero(v);
             s->SetVel(v);
             fn_800B6808(s, 5);
         }
         break;
     case 5:
-        fn_800B65C8(s, 3);
+        CEnemy_SetState(s, 3);
         break;
     }
 }

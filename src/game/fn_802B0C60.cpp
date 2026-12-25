@@ -3,7 +3,7 @@
 struct V { F32 x, y, z; };
 struct O { char a[0x30]; V v; };
 extern "C" { void fn_8020F814(O* o, void* p); }
-extern "C" void fn_802B0C60(O* o, char* p)
+extern "C" void Matrix__DecomposeRotTrans(O* o, char* p)
 {
     fn_8020F814(o, p);
     V* d = (V*)(p + 0x10);

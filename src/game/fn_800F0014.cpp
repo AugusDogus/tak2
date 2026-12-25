@@ -4,10 +4,10 @@ struct V {
     char pad[0x198];
     virtual void Stop(int);
 };
-extern "C" { extern char lbl_8036A1D8[]; extern char lbl_8036A328[]; void fn_801BB9E0(void*); }
+extern "C" { extern char lbl_8036A1D8[]; extern char lbl_8036A328[]; void Heap_Delete(void*); }
 extern "C" void fn_800F0014(char* self, int flags) {
     F(void*, self, 0xc) = lbl_8036A1D8;
     if (F(V*, self, 0x10)) F(V*, self, 0x10)->Stop(3);
     F(void*, self, 0xc) = lbl_8036A328;
-    if (flags & 1) fn_801BB9E0(self);
+    if (flags & 1) Heap_Delete(self);
 }

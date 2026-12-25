@@ -1,8 +1,8 @@
 #include "port/types.h"
 struct N { char pad[0xa0]; S32 h; };
 struct G { char pad[0x10]; GP(N) head; };
-extern "C" { extern G lbl_803D6F58; void fn_80298928(int); }
-extern "C" void fn_80298990(void)
+extern "C" { extern G lbl_803D6F58; void ReflectionMgr__FreeEntry(int); }
+extern "C" void ReflectionMgr__FreeAll(void)
 {
-    while (lbl_803D6F58.head) fn_80298928(lbl_803D6F58.head->h);
+    while (lbl_803D6F58.head) ReflectionMgr__FreeEntry(lbl_803D6F58.head->h);
 }

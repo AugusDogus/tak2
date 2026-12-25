@@ -18,16 +18,16 @@ struct O {
     S32 i260;
 };
 extern "C" {
-extern T lbl_803A9380;
+extern T gScreenWidth;
 extern F32 lbl_803847E4[];
 extern F32 lbl_803847E8[];
 void* memset(void*, int, unsigned);
 void fn_802B6F70(O*, int);
-void fn_802B6F90(O*, float, float, float, float);
+void View__SetViewportRect(O*, float, float, float, float);
 }
-extern "C" void fn_802B3FBC(O* o) {
+extern "C" void View__Init(O* o) {
     memset(o, 0, 0x278);
-    T* t = &lbl_803A9380;
+    T* t = &gScreenWidth;
     if (o->f0 != t->f10) { o->f0 = t->f10; o->i88 = 1; o->i68 = 1; }
     float k_f14 = t->f14;
     if (o->f4 != k_f14) { o->f4 = k_f14; o->i88 = 1; o->i68 = 1; }
@@ -46,5 +46,5 @@ extern "C" void fn_802B3FBC(O* o) {
     fn_802B6F70(o, t->i38 & 1);
     float a = lbl_803847E4[0];
     float b = lbl_803847E8[0];
-    fn_802B6F90(o, a, a, b, b);
+    View__SetViewportRect(o, a, a, b, b);
 }

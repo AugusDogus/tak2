@@ -8,7 +8,7 @@ void* fn_8027937C(void*, int, char*, int, int);
 int fn_801BD8DC(void*, char*, char*, int);
 int fn_8029AEA0(char*, int, int);
 }
-extern "C" int fn_802802C4(L* l, int a, int b) {
+extern "C" int SecondaryModelSet__AddModel(L* l, int a, int b) {
     if (l->count >= l->cap) return 0;
     X* x = (X*)fn_8027937C(__builtin_new(0x50), a, l->p0, 0, 0);
     D* d = (D*)__builtin_new(0x40);

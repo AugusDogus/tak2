@@ -24,11 +24,11 @@ struct Widget2 {
     virtual void SetPos(float, float);   // +0xa0
 };
 extern "C" {
-float fn_802D2388(void);                 // screen width scale
-float fn_802D23D4(void);                 // screen height scale
+float GetScreenWidthF(void);                 // screen width scale
+float GetScreenHeightF(void);                 // screen height scale
 }
 // Widget::SetPos in screen units.
 extern "C" void fn_802D3024(Widget2* w, float x, float y)
 {
-    w->SetPos(x * fn_802D2388(), y * fn_802D23D4());
+    w->SetPos(x * GetScreenWidthF(), y * GetScreenHeightF());
 }

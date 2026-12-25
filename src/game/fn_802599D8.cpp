@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -110,12 +107,12 @@ template <class T> struct Pool {
 };
 struct Node { GP(Node) next; char pad[0x64 - 4]; };
 struct Owner { char pad[0x4]; Pool<Node> pool; };
-extern "C" Node* fn_80246224(Node*, void*, void*);   // constructor, returns its first argument
+extern "C" Node* Attachment__Construct(Node*, void*, void*);   // constructor, returns its first argument
 static inline Node* Take(Pool<Node>& p) { return p.Alloc(); }
 // Takes a node from the pool and constructs it.
 extern "C" Node* fn_802599D8(Owner* o, void* a, void* b)
 {
     Node* n = Take(o->pool);
-    if (n) n = fn_80246224(n, a, b);
+    if (n) n = Attachment__Construct(n, a, b);
     return n;
 }

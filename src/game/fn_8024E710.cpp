@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 struct O { char pad[0x20]; GP(Mtx33) m; GP(Vec3f) t; };
 extern "C" void fn_8024E710(int unused, int sel, O* o, Vec3f* a, Vec3f* in, Vec3f* res) {

@@ -1,8 +1,8 @@
-extern "C" int fn_80190E70(const char*);   // strlen
+extern "C" int strlen(const char*);   // strlen
 // Remove the extension of the last path component.
-extern "C" void fn_801C0464(char* path)
+extern "C" void Path__StripExtension(char* path)
 {
-    int n = fn_80190E70(path);
+    int n = strlen(path);
     while (--n > 0) {
         signed char c = path[n];
         if (c == '\\') break;

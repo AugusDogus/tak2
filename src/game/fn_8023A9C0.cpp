@@ -1,20 +1,20 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
 extern float lbl_803803BC[];
-extern int lbl_80405768;
-extern unsigned lbl_80405BCC;
-extern char lbl_803D6AD4[];
-void* fn_801BA0CC(int, int);
+extern int gActorSerial;
+extern unsigned kLayer10000000;
+extern char gScriptSystem[];
+void* MemAlloc(int, int);
 void* memset(void*, int, unsigned);
 void fn_8023AFB8(void*);
-int fn_802A52FC(char*);
-void* fn_801BB8D8(unsigned);
+int IdGenerator__Allocate(char*);
+void* Heap_New(unsigned);
 int fn_801C0F80(void);
 int fn_8023D93C(void*, void*, int);
 }
-extern "C" void fn_8023A9C0(char* o) {
+extern "C" void CActor_ctor(char* o) {
     int z = 0;
-    void* m = fn_801BA0CC(0x1cc, 8);
+    void* m = MemAlloc(0x1cc, 8);
     F(void*, o, 0x80) = m;
     memset(m, 0, 0x1cc);
     char* b = F(char*, o, 0x80);
@@ -29,15 +29,15 @@ extern "C" void fn_8023A9C0(char* o) {
     F(int, o, 0x90) = z;
     F(int, o, 0x10c) = z;
     F(int, o, 0xac) = z;
-    F(unsigned, o, 0x10) |= lbl_80405BCC;
-    F(int, o, 0x110) = lbl_80405768++;
+    F(unsigned, o, 0x10) |= kLayer10000000;
+    F(int, o, 0x110) = gActorSerial++;
     F(int, o, 0xa0) = z;
     F(int, o, 0xa4) = z;
     F(int, o, 0x98) = z;
     F(int, o, 0x9c) = z;
     F(int, o, 0x94) = 1;
-    F(int, o, 0x108) = fn_802A52FC(lbl_803D6AD4);
+    F(int, o, 0x108) = IdGenerator__Allocate(gScriptSystem);
     F(int, o, 0x118) = z;
-    void* x = fn_801BB8D8(0x10);
+    void* x = Heap_New(0x10);
     F(int, o, 0xa8) = fn_8023D93C(x, o, fn_801C0F80());
 }

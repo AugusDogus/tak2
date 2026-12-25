@@ -114,10 +114,10 @@ struct W {
     virtual void s109();
     virtual void SetMode(int);   // vtable +0x378
 };
-extern "C" void* fn_80273AA0(const char*, int, int);   // find resource
+extern "C" void* dblLoad(const char*, int, int);   // find resource
 
 // Reset the screen and look up its resource by name.
 extern "C" void fn_8004436C(W* w, const char* name) {
     w->Reset();
-    F(void*, w, 0x46658) = fn_80273AA0(name, 0, 0);
+    F(void*, w, 0x46658) = dblLoad(name, 0, 0);
 }

@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Pool;
@@ -70,7 +68,7 @@ inline void Pool::Rewind()
     limit = size;
 }
 extern "C" {
-extern char lbl_80344E50[], lbl_80344E68[], lbl_80381640[], lbl_8037FC10[], lbl_80384B20[];
+extern char lbl_80344E50[], lbl_80344E68[], CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[];
 }
 struct Result : Chunk {
     GP(void) vt;
@@ -116,14 +114,14 @@ struct Part {
     const Contact* Tri() const { const Contact* c = &tri; if (!tri.mat) c = 0; return c; }
 };
 extern "C" {
-extern EntityId lbl_803C5CAC;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BCC;
+extern EntityId kClass_68000000;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, kLayerC0000000, kLayer10000000;
 extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FC8;
 extern const U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
 extern F32 lbl_80405900, lbl_80405908;
-extern GP(World) lbl_80405750;
-void fn_8021D378(World*, Result*, Pool*, Entity*);
-void fn_80004020(void*, int);
+extern GP(World) gCollision;
+void CCollisionMgr_Cast(World*, Result*, Pool*, Entity*);
+void CQuery__dtor(void*, int);
 }
 struct ShapeList { char pad[0x18]; S32 count; S32 f1c; GP(S32) ids; };
 struct Entity {
@@ -135,13 +133,13 @@ struct Entity {
     GP(char) vt;
     Entity(const EntityId& i)
     {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -154,7 +152,7 @@ struct Filter {
     void Set(Ray* r) { ray = r; }
 };
 struct QueryVt : Entity {
-    QueryVt(const EntityId& i) : Entity(i) { vt = lbl_8037FC10; }
+    QueryVt(const EntityId& i) : Entity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -164,7 +162,7 @@ struct Query : QueryVt {
     Mark mark;
     Query(const EntityId& i) : QueryVt(i)
     {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         list = 0;
         owned = 0;
         f24 = 1;
@@ -252,7 +250,7 @@ struct QueryXZ : QueryXZVt {
     void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
     void Set(float x, float y, float z) { SetTop(y); SetXZ(x, z); }
     void Above(const Vec3f& p, float h) { Set(p.x, p.y + h, p.z); }
-    QueryXZ(const EntityId& i = lbl_803C5CAC) : QueryXZVt(i) {
+    QueryXZ(const EntityId& i = kClass_68000000) : QueryXZVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
@@ -271,7 +269,7 @@ struct World {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -279,7 +277,7 @@ struct World {
         return n;
     }
 };
-static inline Result* Cast(Entity* q) { lbl_80405750->pool.Rewind(); return lbl_80405750->Find(q); }
+static inline Result* Cast(Entity* q) { gCollision->pool.Rewind(); return gCollision->Find(q); }
 struct Def { char p0[0xc]; S32 id; };
 struct Model { char p0[0x94]; GP(Def) def; };
 struct Actor { char p0[0x80]; GP(Model) model; };
@@ -305,7 +303,7 @@ extern "C" Vec3f fn_801FD67C(Mover* o)
     if (!o->constant && o->ground) {
         if (o->probe && o->actor && o->actor->model->def->id == lbl_803D6A94[0]) {
             QueryXZ q;
-            q.f14 = lbl_80405BF4;
+            q.f14 = kLayerC0000000;
             const Ray* ray = &q.ray;
             q.Above(o->pos, 1.0f);
             if (Cast(&q)) {
@@ -315,7 +313,7 @@ extern "C" Vec3f fn_801FD67C(Mover* o)
                 float y = Y(o->pos);
                 SetY(o->pos, y - fn_8026D5E8(o->curve));
             }
-            fn_80004020(&q, 2);
+            CQuery__dtor(&q, 2);
         } else {
             float y = Y(o->pos);
             SetY(o->pos, y - fn_8026D5E8(o->curve));

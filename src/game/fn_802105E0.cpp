@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "math/vec.h"
-static inline float Len(const Vec3f& v) { return fn_8018CF54((v * v).Ref().Sum()); }
+static inline float Len(const Vec3f& v) { return sqrtf((v * v).Ref().Sum()); }
 static inline void Norm(Vec3f& v) { float l = Len(v); v *= 1.0f / l; }
 // Fills the twelve start vertices and normalizes each of them to unit length.
 extern "C" void fn_802105E0(Vec3f* o)

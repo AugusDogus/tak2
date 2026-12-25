@@ -27,25 +27,25 @@ struct Pads {
     virtual Device* Get(int pad);               // vtable +0x60
 };
 extern "C" {
-extern GP(Pads) lbl_804055C4;
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(Pads) gInput;
+extern GP(char) gWorld;              // game globals
 int fn_8003CD38(int);                   // player active?
 }
 struct LevelInfo { char pad[0x20]; U32 flags; char pad2[0x10]; };
 extern "C" {
-extern LevelInfo lbl_80399440[];        // level table
-extern GP(char) lbl_80404EDC;              // HUD
+extern LevelInfo gLevels[];        // level table
+extern GP(char) gGame;              // HUD
 }
 
 // A player with a pad pressed start (+0x68) alone: in levels with flag 0x80 it may take the
 // free HUD slot. Returns 1 on such a press.
 extern "C" int fn_8003D4A0(int player) {
     if (fn_8003CD38(player)) {
-        char* s = lbl_804055C4->State(player);
+        char* s = gInput->State(player);
         if (Pressed(s, 0x68) && !Pressed(s, 0x30) && !Pressed(s, 0x40)) {
-            char* g = lbl_80404F64;
-            if (g && (lbl_80399440[F(int, F(char*, g, 0x3a0), 0x4)].flags & 0x80)) {
-                char* h = lbl_80404EDC;
+            char* g = gWorld;
+            if (g && (gLevels[F(int, F(char*, g, 0x3a0), 0x4)].flags & 0x80)) {
+                char* h = gGame;
                 if (F(int, h, 0xf0) && F(int, h, 0xc0) == -1) F(int, h, 0xc0) = player;
             }
             return 1;

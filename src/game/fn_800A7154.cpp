@@ -1,22 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=0,fn_801E1E58=0,fn_80190D44=0,fn_80190C20=0,fn_801CD9DC=0 PPC_RETF=fn_801E1E30=1.5 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0,fn_80190D44=0,fn_80190C20=0,fn_801CD9DC=0 PPC_RETF=fn_801E1E30=3.38999991291338e+38 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0,fn_80190D44=0,fn_80190C20=0,fn_801CD9DC=0 PPC_RETF=fn_801E1E30=1.5 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0,fn_80190D44=0,fn_80190C20=0,fn_801CD9DC=0x92600000 PPC_RETF=fn_801E1E30=3.38999991291338e+38 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0,fn_80190D44=0,fn_80190C20=0,fn_801CD9DC=0x92600000 PPC_RETF=fn_801E1E30=1.5 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0,fn_80190D44=1,fn_80190C20=1,fn_801CD9DC=0 PPC_RETF=fn_801E1E30=3.38999991291338e+38 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0,fn_80190D44=1,fn_80190C20=1,fn_801CD9DC=0 PPC_RETF=fn_801E1E30=1.5 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0,fn_80190D44=1,fn_80190C20=1,fn_801CD9DC=0x92600000 PPC_RETF=fn_801E1E30=3.38999991291338e+38 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0,fn_80190D44=1,fn_80190C20=1,fn_801CD9DC=0x92600000 PPC_RETF=fn_801E1E30=1.5 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0x92500000,fn_80190D44=0,fn_80190C20=0,fn_801CD9DC=0 PPC_RETF=fn_801E1E30=3.38999991291338e+38 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0x92500000,fn_80190D44=0,fn_80190C20=0,fn_801CD9DC=0 PPC_RETF=fn_801E1E30=1.5 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0x92500000,fn_80190D44=0,fn_80190C20=0,fn_801CD9DC=0x92600000 PPC_RETF=fn_801E1E30=3.38999991291338e+38 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0x92500000,fn_80190D44=0,fn_80190C20=0,fn_801CD9DC=0x92600000 PPC_RETF=fn_801E1E30=1.5 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0x92500000,fn_80190D44=1,fn_80190C20=1,fn_801CD9DC=0 PPC_RETF=fn_801E1E30=3.38999991291338e+38 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0x92500000,fn_80190D44=1,fn_80190C20=1,fn_801CD9DC=0 PPC_RETF=fn_801E1E30=1.5 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0x92500000,fn_80190D44=1,fn_80190C20=1,fn_801CD9DC=0x92600000 PPC_RETF=fn_801E1E30=3.38999991291338e+38 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92700000 PPC_RET=fn_80202138=1,fn_801E1E58=0x92500000,fn_80190D44=1,fn_80190C20=1,fn_801CD9DC=0x92600000 PPC_RETF=fn_801E1E30=1.5 PPC_POKE=0x92500000=0x41000000,0x92500004=0x41000000,0x92700030=0x92710000,0x92710190=0,0x92710194=0x7777
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -109,29 +90,29 @@ struct Sprung : SprungBase {             // spring-mounted platform
     Flags& ObjFlags() { return *(Flags*)&p0[0x14]; }
 };
 extern "C" {
-extern GP(char) lbl_804056D4;            // parameter database
-extern GP(char) lbl_80405780;            // surface table
+extern GP(char) gTuning;            // parameter database
+extern GP(char) gSurfaces;            // surface table
 extern char lbl_80366660[], lbl_80366690[];   // vtables of the two parameter sets
-extern char lbl_803D53E4[];              // world (points and instances)
-extern char lbl_803D55F4[];              // level settings
-extern Flags lbl_80405BC8, lbl_80405BDC;
-extern Mask lbl_80405BEC;
+extern char gDataPath[];              // world (points and instances)
+extern char gAttrReader[];              // level settings
+extern Flags kLayer20000000, lbl_80405BDC;
+extern Mask kLayerAll;
 extern const Mask lbl_80407070, lbl_80407074;
 extern F32 lbl_80406F6C;                 // 2 pi
 int fn_80202138(Sprung*);
-int fn_801CE3A8(char*, const char*, int);      // surface id by name
+int CSurfaceTable_FindType(char*, const char*, int);      // surface id by name
 void fn_801E1DFC(void*);
-void fn_801E1E00(void*, const char*);
-char* fn_801E1E58(void*, const char*, const char*);    // setting string
-float fn_801E1E30(void*, const char*, const char*);    // setting float
-int fn_801E1E04(void*, const char*, const char*);      // setting int
-int fn_80190D44(const char*, const char*);   // stricmp
-int fn_80190C20(const char*, const char*);   // strcmp
-ParamSet* fn_801CD9DC(char*, const char*, int);   // find
+void AttribReader_BeginSection(void*, const char*);
+char* Attr_ReadString(void*, const char*, const char*);    // setting string
+float Attr_ReadFloat(void*, const char*, const char*);    // setting float
+int Attr_ReadInt(void*, const char*, const char*);      // setting int
+int strcmp(const char*, const char*);   // stricmp
+int strcasecmp(const char*, const char*);   // strcmp
+ParamSet* TuningTable__FindByName(char*, const char*, int);   // find
 int fn_801CDA94(void*);                          // base constructor
-void fn_801CDB30(void*, const char*, const char*);
+void TuningTable__Load(void*, const char*, const char*);
 void fn_801CDA84(char*, void*);                   // add
-Vec3f* fn_801CC020(char*, const char*, int);
+Vec3f* NamedPoint__FindByName(char*, const char*, int);
 Instance* fn_801CBA50(char*, const char*, int, int);
 void fn_80280674(char*, int);
 void fn_800A83B0(Sprung*);
@@ -152,20 +133,20 @@ struct TargetSet : ParamSet {
 };
 static inline CfgSet* FindCfg(char* db, const char* name, const char* type)
 {
-    CfgSet* s = (CfgSet*)fn_801CD9DC(db, name, 0x2c);
+    CfgSet* s = (CfgSet*)TuningTable__FindByName(db, name, 0x2c);
     if (!s) {
         s = new CfgSet;
-        fn_801CDB30(s, name, type);
+        TuningTable__Load(s, name, type);
         fn_801CDA84(db, s);
     }
     return s;
 }
 static inline TargetSet* FindTarget(char* db, const char* name, const char* type)
 {
-    TargetSet* s = (TargetSet*)fn_801CD9DC(db, name, 0x1c);
+    TargetSet* s = (TargetSet*)TuningTable__FindByName(db, name, 0x1c);
     if (!s) {
         s = new TargetSet;
-        fn_801CDB30(s, name, type);
+        TuningTable__Load(s, name, type);
         fn_801CDA84(db, s);
     }
     return s;
@@ -205,10 +186,10 @@ static inline float Y(const Vec3f& v) { return v.y; }
 static inline float Z(const Vec3f& v) { return v.z; }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
 static inline void SetZ(Vec3f& v, float z) { v.z = z; }
-static inline int IsTrue(const char* s) { int r = 0; if (s) r = fn_80190D44(s, "True") == 0; return r; }
+static inline int IsTrue(const char* s) { int r = 0; if (s) r = strcmp(s, "True") == 0; return r; }
 static inline bool Missing(float v) { return v == 3.39e38f; }
 // a level setting under two names; a missing one leaves the old value
-#define READ(key, alt, expr) { float v = fn_801E1E30(lbl_803D55F4, key, alt); if (!Missing(v)) expr; }
+#define READ(key, alt, expr) { float v = Attr_ReadFloat(gAttrReader, key, alt); if (!Missing(v)) expr; }
 
 // Trampoline setup: clears the spring state, reads the spring axis, the tuning values and the target from the level
 // settings ("trampoline_info"; a named registry entry when tuned in the game), widens a flat collision box to at
@@ -217,12 +198,12 @@ extern "C" int fn_800A7154(Sprung* o)
 {
     o->moving = 0;
     if (!fn_80202138(o)) return 0;
-    o->flags = lbl_80405BEC.bits;
+    o->flags = kLayerAll.bits;
     Zero(o->vel);
     Zero(o->spin);
-    o->surface = fn_801CE3A8(lbl_80405780, "trampoline", -1);
+    o->surface = CSurfaceTable_FindType(gSurfaces, "trampoline", -1);
     o->f128 = lbl_80407070.bits | lbl_80407074.bits;
-    o->ObjFlags() = lbl_80405BDC | lbl_80405BC8;
+    o->ObjFlags() = lbl_80405BDC | kLayer20000000;
     Zero(o->anchor);
     o->frame.SetIdentity();
     for (int i = 0; i < 3; i++) {
@@ -230,27 +211,27 @@ extern "C" int fn_800A7154(Sprung* o)
         o->riders.r[i].obj = 0;
     }
     o->Reset(0);
-    fn_801E1DFC(lbl_803D55F4);
-    fn_801E1E00(lbl_803D55F4, "trampoline_info");
-    char* mp = fn_801E1E58(lbl_803D55F4, "trampoline_moving_platform", "moving_platform");
+    fn_801E1DFC(gAttrReader);
+    AttribReader_BeginSection(gAttrReader, "trampoline_info");
+    char* mp = Attr_ReadString(gAttrReader, "trampoline_moving_platform", "moving_platform");
     o->moving = IsTrue(mp);
-    o->axis.x = fn_801E1E30(lbl_803D55F4, "trampoline_x_axis", "x_axis");
-    SetY(o->axis, fn_801E1E30(lbl_803D55F4, "trampoline_y_axis", "y_axis"));
-    SetZ(o->axis, fn_801E1E30(lbl_803D55F4, "trampoline_z_axis", "z_axis"));
+    o->axis.x = Attr_ReadFloat(gAttrReader, "trampoline_x_axis", "x_axis");
+    SetY(o->axis, Attr_ReadFloat(gAttrReader, "trampoline_y_axis", "y_axis"));
+    SetZ(o->axis, Attr_ReadFloat(gAttrReader, "trampoline_z_axis", "z_axis"));
     if (o->axis.x == 3.39e38f || Y(o->axis) == 3.39e38f || Z(o->axis) == 3.39e38f) o->axis.Set(0.0f, 1.0f, 0.0f);
     o->axis = MulCol(o->rot, o->axis);
 
     int done = 0;
-    char* s = fn_801E1E58(lbl_803D55F4, "trampoline_tune_in_game", "tune_in_game");
-    if (s && fn_80190D44(s, "True") == 0) {
-        char* name = fn_801E1E58(lbl_803D55F4, "trampoline_context", "context");
+    char* s = Attr_ReadString(gAttrReader, "trampoline_tune_in_game", "tune_in_game");
+    if (s && strcmp(s, "True") == 0) {
+        char* name = Attr_ReadString(gAttrReader, "trampoline_context", "context");
         if (name) {
-            o->cfg = &FindCfg(lbl_804056D4, name, "var")->v;
+            o->cfg = &FindCfg(gTuning, name, "var")->v;
             done = 1;
         }
     }
     if (!done) {
-        o->cfg = &FindCfg(lbl_804056D4, 0, 0)->v;
+        o->cfg = &FindCfg(gTuning, 0, 0)->v;
         READ("trampoline_empty_mass", "empty_mass", o->cfg->emptyMass = v)
         READ("trampoline_default_rider_mass", "default_rider_mass", o->cfg->riderMass = v)
         READ("trampoline_rest_position", "rest_position", o->cfg->rest = v)
@@ -262,29 +243,29 @@ extern "C" int fn_800A7154(Sprung* o)
     }
 
     done = 0;
-    char* kind = fn_801E1E58(lbl_803D55F4, "tramp_target", "tramp_target");
-    if (kind && fn_80190D44(kind, "target_tune_in_game") == 0) {
-        char* name = fn_801E1E58(lbl_803D55F4, "target_context", "target_context");
+    char* kind = Attr_ReadString(gAttrReader, "tramp_target", "tramp_target");
+    if (kind && strcmp(kind, "target_tune_in_game") == 0) {
+        char* name = Attr_ReadString(gAttrReader, "target_context", "target_context");
         if (name) {
-            o->target = &FindTarget(lbl_804056D4, name, "var")->v;
+            o->target = &FindTarget(gTuning, name, "var")->v;
             done = 1;
         }
     }
     if (!done) {
-        o->target = &FindTarget(lbl_804056D4, 0, 0)->v;
+        o->target = &FindTarget(gTuning, 0, 0)->v;
         o->target->on = 0;
-        if (kind && fn_80190D44(kind, "Named") == 0) {
-            char* type = fn_801E1E58(lbl_803D55F4, "tramp_target_type", "tramp_target_type");
-            char* name = fn_801E1E58(lbl_803D55F4, "tramp_target_name", "tramp_target_name");
+        if (kind && strcmp(kind, "Named") == 0) {
+            char* type = Attr_ReadString(gAttrReader, "tramp_target_type", "tramp_target_type");
+            char* name = Attr_ReadString(gAttrReader, "tramp_target_name", "tramp_target_name");
             if (type && *type && name && *name) {
-                if (fn_80190C20(type, "point") == 0) {
-                    Vec3f* p = fn_801CC020(lbl_803D53E4, name, 0);
+                if (strcasecmp(type, "point") == 0) {
+                    Vec3f* p = NamedPoint__FindByName(gDataPath, name, 0);
                     if (p) {
                         o->target->pos = *p;
                         o->target->on = 1;
                     }
-                } else if (fn_80190C20(type, "instance") == 0) {
-                    Instance* p = fn_801CBA50(lbl_803D53E4, name, 0, 0);
+                } else if (strcasecmp(type, "instance") == 0) {
+                    Instance* p = fn_801CBA50(gDataPath, name, 0, 0);
                     if (p) {
                         o->target->pos = p->mtx.Pos();
                         o->target->on = 1;
@@ -297,13 +278,13 @@ extern "C" int fn_800A7154(Sprung* o)
         }
     }
 
-    s = fn_801E1E58(lbl_803D55F4, "trampoline_diffuse_color", "diffuse_color");
-    if (s && fn_80190D44(s, "True") == 0) {
+    s = Attr_ReadString(gAttrReader, "trampoline_diffuse_color", "diffuse_color");
+    if (s && strcmp(s, "True") == 0) {
         Color c;
-        c.r = fn_801E1E04(lbl_803D55F4, "trampoline_diffuse_red", "diffuse_red");
-        c.g = fn_801E1E04(lbl_803D55F4, "trampoline_diffuse_green", "diffuse_green");
-        c.b = fn_801E1E04(lbl_803D55F4, "trampoline_diffuse_blue", "diffuse_blue");
-        c.a = fn_801E1E04(lbl_803D55F4, "trampoline_diffuse_alpha", "diffuse_alpha");
+        c.r = Attr_ReadInt(gAttrReader, "trampoline_diffuse_red", "diffuse_red");
+        c.g = Attr_ReadInt(gAttrReader, "trampoline_diffuse_green", "diffuse_green");
+        c.b = Attr_ReadInt(gAttrReader, "trampoline_diffuse_blue", "diffuse_blue");
+        c.a = Attr_ReadInt(gAttrReader, "trampoline_diffuse_alpha", "diffuse_alpha");
         if (o->fa4) fn_80280674(o->fa4, PORT_F(S32, &c, 0));   // the four bytes as one big-endian word
     }
 

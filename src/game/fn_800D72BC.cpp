@@ -1,29 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=0,fn_800D43A8=12 PPC_POKE=a2+4=0,a2+0x78=4,a2+0xe8=17
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=0,fn_800D43A8=12 PPC_POKE=a2+4=4,a2+0x78=2,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=0,a2+0x78=2,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=1,a2+0x78=2,a2+0xe8=16
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=1,a2+0x78=4,a2+0xe8=16
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=0,a2+0x78=2,a2+0xe8=17
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=0,fn_800D43A8=12 PPC_POKE=a2+4=1,a2+0x78=4,a2+0xe8=16
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=11,a2+0x78=4,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=0,a2+0x78=0,a2+0xe8=17
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=1,a2+0x78=2,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=0,fn_800D43A8=12 PPC_POKE=a2+4=1,a2+0x78=4,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=0,a2+0x78=4,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=0,a2+0x78=4,a2+0xe8=17
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=11,a2+0x78=0,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=4,a2+0x78=4,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=0,fn_800D43A8=12 PPC_POKE=a2+4=1,a2+0x78=0,a2+0xe8=17
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=10,a2+0x78=0,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=0,fn_800D43A8=12 PPC_POKE=a2+4=11,a2+0x78=2,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=1,a2+0x78=4,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=10,a2+0x78=4,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=4,a2+0x78=2,a2+0xe8=5
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=1,fn_800D43A8=3 PPC_POKE=a2+4=1,a2+0x78=4,a2+0xe8=17
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=0,fn_800D43A8=12 PPC_POKE=a2+4=0,a2+0x78=0,a2+0xe8=16
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_RET=fn_8025265C=0,fn_800D43A8=12 PPC_POKE=a2+4=1,a2+0x78=2,a2+0xe8=17
-// ppcdiff-run: PPC_ARGS=a3=1 PPC_POKE=a1+0x824=0xb
-// ppcdiff-run: PPC_ARGS=a3=1 PPC_POKE=a1+0x824=1
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -88,7 +62,7 @@ struct Creature : Entity {
     int State() { return act.state; }
 };
 extern "C" {
-char* fn_80190DEC(char* dst, const char* src);
+char* strcpy(char* dst, const char* src);
 int fn_800D7278(Creature*);
 int fn_80093B94(Creature*, char* p, int save);
 int fn_800D7280(Creature*);
@@ -98,14 +72,14 @@ int fn_80251500(Creature*, const char*);
 void fn_80251C28(Creature*);
 int fn_80251C44(Creature*, const char*, Vec3f* v);    // in a3=3
 void fn_80206BCC(Creature*, float);
-int fn_8025265C(Creature*);
+int Cast__IsProtagonist(Creature*);
 void fn_80252418(Creature*);
 int fn_800D43A8(Creature*, float);
 int fn_800D34A0(Creature*);
-void fn_8027734C(Model*, int);
+void Instance__SetHolographic(Model*, int);
 void fn_802523D0(Creature*);
 int fn_800D7AF4(Creature*, float, float, float, float);
-void fn_800B65C8(Creature*, int);
+void CEnemy_SetState(Creature*, int);
 }
 
 // Character state snapshot: save (flag != 0) copies the animation/physics block of the character o (+0x824.., +0x928, +0x978,
@@ -136,7 +110,7 @@ extern "C" void fn_800D72BC(Creature* o, Snapshot* s, int flag)
         s->f1d4 = o->fac4;
         s->height = o->height;
         s->half = o->half;
-        fn_80190DEC(s->name, o->name);
+        strcpy(s->name, o->name);
     } else {
         o->speed = s->speed;
         o->ai = s->ai;
@@ -150,7 +124,7 @@ extern "C" void fn_800D72BC(Creature* o, Snapshot* s, int flag)
         o->fac4 = s->f1d4;
         o->height = s->height;
         fn_800D7C30(o, &s->half, o->height);
-        fn_80190DEC(o->name, s->name);
+        strcpy(o->name, s->name);
         if (o->ai.kind == 1) {
             fn_8025145C(o, 9);
             fn_80251500(o, "thighright");
@@ -172,13 +146,13 @@ extern "C" void fn_800D72BC(Creature* o, Snapshot* s, int flag)
         }
         if (o->ai.mode == 4) {
             fn_80206BCC(o, 0.0f);
-            if (fn_8025265C(o)) fn_80252418(o);
+            if (Cast__IsProtagonist(o)) fn_80252418(o);
             if (o->ai.kind == 4 && fn_800D43A8(o, 6.0f) <= 9) fn_800D34A0(o);
             if (o->ai.kind == 0xa && fn_800D43A8(o, 6.0f) <= 4) fn_800D34A0(o);
         } else if (o->ai.mode == 2) {
             fn_80206BCC(o, 0.35f);
-            fn_8027734C(o->model, 1);
-            if (!fn_8025265C(o)) fn_802523D0(o);
+            Instance__SetHolographic(o->model, 1);
+            if (!Cast__IsProtagonist(o)) fn_802523D0(o);
         }
     }
     fn_80093B94(o, (char*)s + fn_800D7278(o), flag);
@@ -188,9 +162,9 @@ extern "C" void fn_800D72BC(Creature* o, Snapshot* s, int flag)
             o->gravity = -9.81f;
             o->ai.health = 1.2f;
             o->pos = o->home;
-            fn_800B65C8(o, 1);
+            CEnemy_SetState(o, 1);
         } else if (o->ai.kind == 1 && o->act.state == 0x10) {
-            fn_800B65C8(o, 1);
+            CEnemy_SetState(o, 1);
         }
     }
     fn_800D7280(o);

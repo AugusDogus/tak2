@@ -8,17 +8,17 @@ struct G {
     char pad5[0x584 - 0x568]; S32 i584, i588, i58c, i590, i594, i598;
 };
 extern "C" {
-extern G lbl_803D62B4;
+extern G gParticleSystem;
 void fn_8028D47C(int);
-void fn_8028D5A4(int);
+void ParticleMgr__KillLibraryEmitters(int);
 void fn_8028CBB4(void*);
-void fn_801BB9E0(void*);
+void Heap_Delete(void*);
 }
 extern "C" void fn_8028C4E8(void)
 {
     fn_8028D47C(0);
-    fn_8028D5A4(0);
-    G* g = &lbl_803D62B4;
+    ParticleMgr__KillLibraryEmitters(0);
+    G* g = &gParticleSystem;
     g->i52c = 1;
     g->i520 = 0;
     g->i530 = 0;
@@ -26,40 +26,40 @@ extern "C" void fn_8028C4E8(void)
     for (int i = 0; i < 20; i++) {
         if (g->list[i]) fn_8028CBB4(g->list[i]);
     }
-    G* h = &lbl_803D62B4;
+    G* h = &gParticleSystem;
     h->s528 = -0x7000;
     h->i524 = 0;
     {
         T* t = h->t[0];
-        if (t->a) fn_801BB9E0(t->a);
+        if (t->a) Heap_Delete(t->a);
         t->b = 0;
         t->c = 0;
         t->a = 0;
     }
     {
         T* t = h->t[1];
-        if (t->a) fn_801BB9E0(t->a);
+        if (t->a) Heap_Delete(t->a);
         t->b = 0;
         t->c = 0;
         t->a = 0;
     }
     {
         T* t = h->t[2];
-        if (t->a) fn_801BB9E0(t->a);
+        if (t->a) Heap_Delete(t->a);
         t->b = 0;
         t->c = 0;
         t->a = 0;
     }
     {
         T* t = h->t[3];
-        if (t->a) fn_801BB9E0(t->a);
+        if (t->a) Heap_Delete(t->a);
         t->b = 0;
         t->c = 0;
         t->a = 0;
     }
     {
         T* t = h->t[4];
-        if (t->a) fn_801BB9E0(t->a);
+        if (t->a) Heap_Delete(t->a);
         t->b = 0;
         t->c = 0;
         t->a = 0;

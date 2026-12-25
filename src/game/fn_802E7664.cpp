@@ -2,11 +2,11 @@
 #include "port/types.h"
 
 extern "C" {
-extern void *fn_801BB8D8(unsigned int size);
-extern void *fn_801BB95C(unsigned int size);
+extern void *Heap_New(unsigned int size);
+extern void *Heap_NewArray(unsigned int size);
 extern char lbl_8038B3C8[];
 
-void *fn_802E7664(char *self) {
+void *CollPart__CreateStatics(char *self) {
     int zero;
     void *buf;
     int eight;
@@ -16,11 +16,11 @@ void *fn_802E7664(char *self) {
 
     *(GP(void) *)self = lbl_8038B3C8;
     zero = 0;
-    buf = fn_801BB8D8(24);
+    buf = Heap_New(24);
     eight = 8;
     one = 1;
     sub = self + 4;
-    items = fn_801BB95C(32);
+    items = Heap_NewArray(32);
     *(GP(void) *)buf = items;
     *(GP(void) *)(self + 4) = buf;
     *(S32 *)((char *)buf + 4) = zero;

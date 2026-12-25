@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_801395CC(int);
+void LandParticle(int);
 }
-extern "C" void fn_8018289C(int a, int b, int c) { fn_801395CC(c); }
+extern "C" void ScriptThunk_LandParticle(int a, int b, int c) { LandParticle(c); }

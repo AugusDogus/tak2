@@ -16,11 +16,11 @@ struct W : WB {
     F32 f1b0;
 };
 extern "C" {
-void fn_802D253C(W*, W*);
+void Sphere__CopyProperties(W*, W*);
 int fn_802D68E0(char*);
 }
 extern "C" void fn_802D8314(W* a, W* b) {
-    fn_802D253C(a, b);
+    Sphere__CopyProperties(a, b);
     a->S100(b->i19c, 0.0f, 0.0f);
     a->S101(fn_802D68E0(b->sub1a0));
     a->S118(b->S119());

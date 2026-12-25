@@ -1,14 +1,9 @@
 #include "port/types.h"
 #include "math/vec.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_VRET=1 PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_8000FBA0=1 PPC_FEWVALS=2
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct Quat { F32 x, y, z, w; };
-static inline float Len(const Vec3f& v) { return fn_8018CF54((v * v).Ref().Ref().Sum()); }
+static inline float Len(const Vec3f& v) { return sqrtf((v * v).Ref().Ref().Sum()); }
 struct Pose { Quat rot; Vec3f pos; };
 struct M4 {
     F32 m[4][4];
@@ -81,7 +76,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     // *this = scale(v) * *this
     void PreScale(const Vec3f& v)
@@ -105,14 +100,14 @@ struct Node {
 struct Channel { U32 key; GP(Node) first; };
 struct Inst { char a[0x14]; GP(Channel) channels; };
 extern "C" {
-void fn_802B0424(char*, Inst*, int, unsigned);
+void Instance__BindAnimationTracks(char*, Inst*, int, unsigned);
 void fn_802AE4D8(Node*, M4*);               // out a2=16
-void fn_802B0C60(M4*, Pose*);                   // matrix -> quaternion + translation  in a1=16 out a2=7
+void Matrix__DecomposeRotTrans(M4*, Pose*);                   // matrix -> quaternion + translation  in a1=16 out a2=7
 void fn_8020F514(Quat* a, Quat* b, float t, Quat* out);   // in a1=4 in a2=4 out a3=4
 void fn_8020FC30(Quat* a, Quat* b, float t, Quat* out);   // quaternion blend in a1=4,a2=3 out a3=4
 void fn_8020FA64(Quat* q, M4* m);                   // quaternion -> 4x4 matrix in a1=4 out a2=16
 int fn_802AD030(Track*, Node*, M4* m, int i, int bit, Vec3f* scale);   // out a3=16 out a6=3
-void fn_802AD2A8(Node*);
+void Bone__MarkTransformDirty(Node*);
 void fn_802AEC24(Node*, M4*);                 // in a2=16
 }
 // Blend the pose of the node list of a channel towards the rest pose by t = num / den (clamped to 0..1): nodes without
@@ -124,7 +119,7 @@ extern "C" void fn_802B0510(char* a0, Inst* inst, int a2, int num, int den, unsi
     if (t <= 0.0f) t = 0.0f;
     if (t > 1.0f) t = 1.0f;
     float it = 1.0f - t;
-    fn_802B0424(a0, inst, idx, flags);
+    Instance__BindAnimationTracks(a0, inst, idx, flags);
     for (Node* n = inst->channels[idx].first; n; n = n->next) {
         PORT_TEMP0(M4, ident);
         PORT_TEMP0(Pose, p0);
@@ -132,19 +127,19 @@ extern "C" void fn_802B0510(char* a0, Inst* inst, int a2, int num, int den, unsi
         PORT_TEMP0(Pose, q);
         if (n->bytes[2] == 0) {
             if (!n->local.IsIdentity() && !(n->flags & 0x200000)) {
-                fn_802B0C60(&n->local, &p0);
+                Matrix__DecomposeRotTrans(&n->local, &p0);
                 ident.SetIdentity();
-                fn_802B0C60(&ident, &p1);
+                Matrix__DecomposeRotTrans(&ident, &p1);
                 fn_8020F514(&p0.rot, &p1.rot, t, &q.rot);
                 fn_8020FA64(&q.rot, &n->local);
-                fn_802AD2A8(n);
+                Bone__MarkTransformDirty(n);
             }
         } else {
             PORT_TEMP0(M4, a);
             PORT_TEMP0(M4, b);
             PORT_TEMP0(M4, r);
             fn_802AE4D8(n, &a);
-            fn_802B0C60(&a, &p0);
+            Matrix__DecomposeRotTrans(&a, &p0);
             Vec3f s0;
             Vec3f s1 = a.Row(0);
             const Vec3f& r1 = s1;
@@ -156,7 +151,7 @@ extern "C" void fn_802B0510(char* a0, Inst* inst, int a2, int num, int den, unsi
                 s1.Set(1.0f, 1.0f, 1.0f);
             }
             fn_802AE4D8(n, &b);
-            fn_802B0C60(&b, &p1);
+            Matrix__DecomposeRotTrans(&b, &p1);
             fn_8020FC30(&p0.rot, &p1.rot, t, &q.rot);
             fn_8020FA64(&q.rot, &r);
             Vec3f pos(p0.pos.x * it + p1.pos.x * t, p0.pos.y * it + p1.pos.y * t, p0.pos.z * it + p1.pos.z * t);

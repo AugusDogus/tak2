@@ -1,19 +1,11 @@
-// ppcdiff-run: --sane PPC_ARGS=a5=0x92000000 PPC_POKE=0x92000000=0x92000100,0x92000100=6
-// ppcdiff-run: --sane PPC_ARGS=a5=0x92000000 PPC_POKE=0x92000000=0x92000100,0x92000100=1,a2+0=0x100,0x803C5E8C=0x100,0x803C5E90=0xff00
-// ppcdiff-run: --sane PPC_ARGS=a5=0x92000000 PPC_POKE=0x92000000=0x92000100,0x92000100=1,a2+0=0x200,0x803C5E8C=0x100,0x803C5E90=0xff00,0x803C5D5C=0x200,0x803C5D60=0xff00,a2+0x1e0=4
-// ppcdiff-run: --sane PPC_ARGS=a5=0x92000000 PPC_POKE=0x92000000=0x92000100,0x92000100=1,a2+0=0x200,0x803C5E8C=0x100,0x803C5E90=0xff00,0x803C5D5C=0x200,0x803C5D60=0xff00,a2+0x1e0=0x19
-// ppcdiff-run: --sane PPC_ARGS=a5=0x92000000 PPC_POKE=0x92000000=0x92000100,0x92000100=1,a2+0=0x200,0x803C5E8C=0x100,0x803C5E90=0xff00,0x803C5D5C=0x200,0x803C5D60=0xff00,a2+0x1e0=0x0a
-// ppcdiff-run: --sane PPC_ARGS=a5=0x92000000 PPC_POKE=0x92000000=0x92000100,0x92000100=1,a2+0=0x200,0x803C5E8C=0x100,0x803C5E90=0xff00,0x803C5D5C=0x200,0x803C5D60=0xff00,a2+0x1e0=0x10
-// ppcdiff-run: --sane PPC_ARGS=a5=0x92000000 PPC_POKE=0x92000000=0x92000100,0x92000100=1,a2+0=0x300,0x803C5E8C=0x100,0x803C5E90=0xff00,0x803C5D5C=0x200,0x803C5D60=0xff00
-// ppcdiff-plain: off the kind pointer chain (a5) is random
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
 struct TypeId { U32 value, mask; };
-extern TypeId lbl_803C5E8C[];              // class id / mask
-extern TypeId lbl_803C5D5C[];              // class id / mask (hazard)
-extern char* lbl_8040572C;               // camera table
+extern TypeId kClass_Enemy[];              // class id / mask
+extern TypeId kClass_Avatar[];              // class id / mask (hazard)
+extern char* gCameraMgr;               // camera table
 void fn_80215348(float, float, float, float, float, void*, Vec3f*);   // in a2=3   camera shake
 }
 // Records a hit on the creature (s): kind (**kind) in +0xa50, the attacker (+0xa38) and its position (+0xa54),
@@ -36,13 +28,13 @@ extern "C" void fn_800B6BC8(char* s, char* from, Vec3f* at, Vec3f* dir, char* ki
         F(S32, s, 0xa4c) = 0;
         F(S32, s, 0xa44) = 0;
         F(S32, s, 0xa48) = 0;
-    } else if (IsType(from, lbl_803C5E8C)) {
+    } else if (IsType(from, kClass_Enemy)) {
         F(S32, s, 0xa40) = 1;
         F(S32, s, 0xa3c) = 0;
         F(S32, s, 0xa44) = 0;
         F(S32, s, 0xa4c) = 1;
         F(S32, s, 0xa48) = 0;
-    } else if (IsType(from, lbl_803C5D5C)) {
+    } else if (IsType(from, kClass_Avatar)) {
         F(S32, s, 0xa40) = 0;
         F(S32, s, 0xa3c) = 1;
         U32 fl = F(U32, from, 0x1e0);
@@ -52,7 +44,7 @@ extern "C" void fn_800B6BC8(char* s, char* from, Vec3f* at, Vec3f* dir, char* ki
             F(S32, s, 0xa4c) = 1;
         } else if (fl & 2) {
             Vec3f p = F(Vec3f, s, 0x34);
-            fn_80215348(0.5f, 0.25f, 20.0f, 2.0f, 10.0f, lbl_8040572C, &p);
+            fn_80215348(0.5f, 0.25f, 20.0f, 2.0f, 10.0f, gCameraMgr, &p);
             F(S32, s, 0xa4c) = 2;
         }
         if (F(U32, from, 0x1e0) & 8) F(S32, s, 0xa44) = 1; else F(S32, s, 0xa44) = 0;

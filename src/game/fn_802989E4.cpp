@@ -7,7 +7,7 @@ extern S lbl_803D6F58;
 void fn_80270A7C(void* a, void* b);
 void fn_80298A60(void* n, void* o);
 }
-extern "C" void fn_802989E4(char* o)
+extern "C" void ReflectionMgr__RenderAll(char* o)
 {
     S* s = &lbl_803D6F58;
     if (s->on && s->head) {

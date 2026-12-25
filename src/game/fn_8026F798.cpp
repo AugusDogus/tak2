@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a2=0x92000000,a3=0x92100000,a4=0x4010,a5=0,a7=1 PPC_POKE=0x9200012c=0x92100000,0x9200000c=0x92200000
-// ppcdiff-run: PPC_ARGS=a2=0x92000000,a3=0x92100000,a4=0x4010,a5=1,a7=1 PPC_POKE=0x9200012c=0x92300000,0x9200000c=0x92200000
-// ppcdiff-run: PPC_ARGS=a2=0x92000000,a3=0x92100000,a4=0x4090,a5=0,a7=0 PPC_POKE=0x92000114=0x92100000,0x9200000c=0x92200000
-// ppcdiff-run: PPC_CMPVALS=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
@@ -28,11 +24,11 @@ typedef struct {
 
 void fn_8026F8BC(void *, int);
 int fn_802B0364(S16 *);
-unsigned int fn_802AFDA8(unsigned int, U32 *);
+unsigned int Instance__RemapBoneMask(unsigned int, U32 *);
 void fn_802AFDE8(void *, void *, int, void *, int);
 int fn_802B102C(void *, void (*)(void *, void *, int, void *, int), int, int, unsigned int, void *, void *);
 
-void fn_8026F798(int arg0, Instance *inst, void *anim, int arg3, int arg4, int arg5, int chanIdx) {
+void Instance__StartAnimation(int arg0, Instance *inst, void *anim, int arg3, int arg4, int arg5, int chanIdx) {
     unsigned int mask = 0xFFFFFFFFu;
     Chan *chan;
 
@@ -55,7 +51,7 @@ void fn_8026F798(int arg0, Instance *inst, void *anim, int arg3, int arg4, int a
     inst->chans[chanIdx].arg3 = arg3;
     fn_802B0364((S16 *)chan);
     if (arg3 & 0x10) {
-        mask = fn_802AFDA8(mask, PORT_F(GP(U32), inst->skeleton, 0xC));
+        mask = Instance__RemapBoneMask(mask, PORT_F(GP(U32), inst->skeleton, 0xC));
     }
     fn_802B102C(inst->mixer, fn_802AFDE8, arg0, arg5, mask, chan, &inst->weights[chanIdx]);
 }

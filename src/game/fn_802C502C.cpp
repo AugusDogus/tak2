@@ -5,10 +5,10 @@ struct Lst { GP(GP(E)) arr; S32 count; };
 struct O { char pad[0x2c]; S32 f2c; char pad2[0x38 - 0x30]; GP(GP(Lst)) tab; GP(Lst) l; };
 extern "C" {
 int fn_802C497C(O*);
-int fn_802C5204(O*, int, S32*, S32*);
+int SpatialGrid__GetCell(O*, int, S32*, S32*);
 int fn_802C55E4(O*, int, int);
 void fn_802C51EC(void);
-void fn_8018FAE0(GP(E)*, int, int, void (*)(void));
+void qsort(GP(E)*, int, int, void (*)(void));
 }
 extern "C" int fn_802C502C(O* o, int a, GP(E)* out, int max, int sort)
 {
@@ -16,7 +16,7 @@ extern "C" int fn_802C502C(O* o, int a, GP(E)* out, int max, int sort)
         fn_802C497C(o);
     int x;
     int y;
-    if (!fn_802C5204(o, a, &x, &y))
+    if (!SpatialGrid__GetCell(o, a, &x, &y))
         return 0;
     int n = 0;
     int i = 0;
@@ -52,7 +52,7 @@ extern "C" int fn_802C502C(O* o, int a, GP(E)* out, int max, int sort)
             } while (i < m->count && n != max);
         }
         if (sort)
-            fn_8018FAE0(out, n, 4, fn_802C51EC);
+            qsort(out, n, 4, fn_802C51EC);
     }
     return n;
 }

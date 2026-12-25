@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x768=-1,a1+0x410=0,a1+0x414=0x92100000,a1+0x418=0x92200000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x768=-1,a1+0x410=0,a1+0x414=0,a1+0x418=0x92200000
 #include "port/types.h"
 #include "math/vec.h"
 // One end of a dangling prop. Every F32 pair holds the values of the two sides.

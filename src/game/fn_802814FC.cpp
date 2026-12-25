@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" void fn_801BB9E0(void* p);   // operator delete
+extern "C" void Heap_Delete(void* p);   // operator delete
 // Removes the node holding the id from the list (+8, doubly linked by +4 / +8) and counts it down (+0x18).
 extern "C" void fn_802814FC(char* o, int id)
 {

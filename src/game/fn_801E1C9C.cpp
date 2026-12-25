@@ -1,16 +1,16 @@
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-extern S32 lbl_803C5D1C[];
-extern GP(void) lbl_80405778;
+extern S32 kClass_Simple[];
+extern GP(void) gActorMgr;
 void fn_80202124(void*);
 }
 // Clears the count, then walks the list calling fn_80202124 for each node whose first word matches the mask test.
-extern "C" void fn_801E1C9C(S32 *arg0) {
+extern "C" void PropertyStream__Close(S32 *arg0) {
     void *head;
     void *node;
     void *obj;
-    head = lbl_80405778;
+    head = gActorMgr;
     *arg0 = 0;
     node = PORT_F(GP(void), head, 20);
     if (node == 0) {
@@ -18,12 +18,12 @@ extern "C" void fn_801E1C9C(S32 *arg0) {
     }
     do {
         obj = PORT_F(GP(void), node, 0);
-        if ((*(S32*)obj & lbl_803C5D1C[1]) == lbl_803C5D1C[0]) {
+        if ((*(S32*)obj & kClass_Simple[1]) == kClass_Simple[0]) {
             fn_80202124(obj);
         }
         {
             void *list;
-            list = lbl_80405778;
+            list = gActorMgr;
             if (node != 0) {
                 node = PORT_F(GP(void), node, 20);
             } else {

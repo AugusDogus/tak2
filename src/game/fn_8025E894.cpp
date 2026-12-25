@@ -25,15 +25,15 @@ struct Obj { char d[0x60];
 struct Ent { S32 off; S32 size; S32 i8; S32 res; };
 struct Tab { char pad[8]; S32 count; char pad2[8]; GP(Ent) ents; char pad3[8]; S32 base; };
 struct Hdr { S32 magic; S32 ver; char pad[0x18]; S32 f20; };
-extern "C" void fn_8029955C(void);
+extern "C" void LoadIdleCallback(void);
 struct ThisT { GP(Obj) o; char pad[4]; GP(Tab) tab; };
-extern "C" int fn_8025E894(Self* self, Hdr* h)
+extern "C" int SoundBank__LoadFromImage(Self* self, Hdr* h)
 {
     ThisT* t = (ThisT*)self;
     if (h->magic != 0x534d4f44 || h->ver != 0x1004) return 0;
     if (!self->Check(h, h->f20)) return 0;
     for (int i = 0; i < t->tab->count; i++) {
-        fn_8029955C();
+        LoadIdleCallback();
         Ent* e = t->tab->ents;
         int r = t->o->Make(self, (char*)h + t->tab->base + e[i].off, e[i].size);
         t->tab->ents[i].res = r;

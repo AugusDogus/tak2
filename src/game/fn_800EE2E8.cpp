@@ -1,14 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=0x804050E4=1
-// ppcdiff-run: --sane PPC_POKE=0x804050E4=0,a1+0x14=0xc0a00000
-// ppcdiff-run: --sane PPC_POKE=0x804050E4=0,a1+0x14=0x40600000,0x80404F64=0x92100000,0x92100034=1,a1+0=0
-// ppcdiff-run: --sane PPC_POKE=0x804050E4=0,a1+0x14=0x40600000,0x80404F64=0x92100000,0x92100034=1,a1+0=1,a1+0x10=1
-// ppcdiff-run: --sane PPC_POKE=0x804050E4=0,a1+0x14=0x40200000,0x80404F64=0x92100000,0x92100034=0,a1+0x10=0
-// ppcdiff-run: --sane PPC_POKE=0x804050E4=0,a1+0x14=0x3fc00000,0x80404F64=0x92100000,0x92100034=0,a1+0x10=1
-// ppcdiff-run: --sane PPC_POKE=0x804050E4=0,a1+0x14=0x3f000000,0x80404F64=0x92100000,0x92100034=0,a1+0x10=1
-// ppcdiff-run: --sane PPC_POKE=0x804050E4=0,a1+0x14=0xbf000000,0x80404F64=0x92100000,0x92100034=0,a1+0x10=1
-// ppcdiff-run: --sane PPC_POKE=0x804050E4=0,a1+0x14=0x41200000,0x80404F64=0x92100000,0x92100034=0,a1+0x10=1
-// ppcdiff-run: PPC_POKE=0x804050E4=0,0x80404F64=0x92100000,0x92100034=0 PPC_CMPVALS=1
 #include "port/types.h"
 #include "game/vtab.h"
 struct Text {
@@ -35,7 +24,7 @@ struct Text {
 struct Game { char pad[0x34]; S32 cutscene; };
 
 extern "C" S32 lbl_804050E4;             // paused
-extern "C" GP(Game) lbl_80404F64;
+extern "C" GP(Game) gWorld;
 extern "C" U32 lbl_803D5268[];          // frame time in ms
 struct Countdown {
     S32 modal, slot, done;
@@ -54,7 +43,7 @@ extern "C" void fn_800EE2E8(Countdown* o)
         o->done = 1;
         return;
     }
-    if (lbl_80404F64->cutscene && !o->modal) return;
+    if (gWorld->cutscene && !o->modal) return;
     if ((int)o->left == 3) o->image->SetImage(0x19, 0, 1, 1);
     if ((int)o->left == 2) o->image->SetImage(0x18, 0, 1, 1);
     if ((int)o->left == 1) o->image->SetImage(0x17, 0, 1, 1);

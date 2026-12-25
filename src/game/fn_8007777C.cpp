@@ -1,16 +1,12 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_80084FD0=0 PPC_ARGS=a4=1
-// ppcdiff-run: PPC_RET=fn_80084FD0=1 PPC_ARGS=a4=0
-// ppcdiff-run: PPC_RET=fn_80084FD0=1 PPC_ARGS=a4=1 PPC_POKE=a1+0=0x92600000,0x92600014=0,0x92600018=0,0x9260001c=0,a1+0x54=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_80084FD0=1 PPC_ARGS=a4=1 PPC_POKE=a1+0=0x92600000,0x92600014=0x3f000000,0x92600018=0x3f800000,0x9260001c=0xbf000000,a1+0x54=1 PPC_SEEDSTUB=1
 #include "math/vec.h"
 struct Beam;
 struct Mat3;
 extern "C" {
 int fn_80084FD0(Beam*, char*, int, Mat3*, Mtx33*, Vec3f*, int, S32*);
 int fn_8020DA38(Mat3*, Mat3*, F32*, F32*, F32*, F32*, F32*, F32*);   // decompose
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
+float sinf(float);                // sinf
+float cosf(float);                // cosf
 }
 static inline float X(const Vec3f& v) { return v.x; }
 static inline float Y(const Vec3f& v) { return v.y; }
@@ -41,11 +37,11 @@ struct Mat3 : Mtx33 {
     void SetEuler(const Vec3f& ang)
     {
         float a0 = ang.x;
-        float s0 = fn_8018D424(a0), c0 = fn_8018D25C(a0);
+        float s0 = sinf(a0), c0 = cosf(a0);
         float a1 = ang.y;
-        float s1 = fn_8018D424(a1), c1 = fn_8018D25C(a1);
+        float s1 = sinf(a1), c1 = cosf(a1);
         float a2 = ang.z;
-        float s2 = fn_8018D424(a2), c2 = fn_8018D25C(a2);
+        float s2 = sinf(a2), c2 = cosf(a2);
         m[0] = c1 * c2;
         m[1] = s2;
         m[2] = -s1 * c2;

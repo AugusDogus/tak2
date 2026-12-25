@@ -1,10 +1,3 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0
-// ppcdiff-run: PPC_ARGS=a2=0
 #include "math/vec.h"
 struct TypeId { U32 value, mask; };
 struct M33 {
@@ -20,13 +13,13 @@ struct O {
 extern "C" {
 extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2*pi
-extern TypeId lbl_803C5D1C[];
-extern S32 lbl_8040594C;
-float fn_8018C24C(float, float);
+extern TypeId kClass_Simple[];
+extern S32 gShadows;
+float atan2f(float, float);
 int fn_80250BD4(O*, O*);
 int fn_802E8418(int, int, float, float);
-int fn_8020D0D8(M33*, Vec3f*);  // out a2=3
-void fn_8020B34C(O*);
+int Matrix3__ToEulerAngles(M33*, Vec3f*);  // out a2=3
+void CSimple_UpdateCollisionMask(O*);
 }
 static inline bool IsType(O* o, TypeId* t) { return (o->type & t->mask) == t->value; }
 static inline float Atan2(float x, float z)
@@ -36,7 +29,7 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 static inline float WrapPi(float a)
@@ -61,10 +54,10 @@ extern "C" void fn_80208F18(O* o, O* tgt, char flag, float f)
         o->f3d0 = WrapPi(a2 - a1);
         o->f3d4 = 0.0f;
         fn_80250BD4(o, tgt);
-        if (o->f3f4) fn_802E8418(lbl_8040594C, o->f3f4, 0.0f, 1.0f);
+        if (o->f3f4) fn_802E8418(gShadows, o->f3f4, 0.0f, 1.0f);
     } else {
-        if (o->carrier && !IsType(o->carrier, lbl_803C5D1C)) {
-            fn_8020D0D8(&o->rot, &o->ang);
+        if (o->carrier && !IsType(o->carrier, kClass_Simple)) {
+            Matrix3__ToEulerAngles(&o->rot, &o->ang);
             float x = WrapPi(o->Ang().x);
             float y = WrapPi(o->Ang().y);
             float z = WrapPi(o->Ang().z);
@@ -72,7 +65,7 @@ extern "C" void fn_80208F18(O* o, O* tgt, char flag, float f)
         }
         o->carrier = 0;
         fn_80250BD4(o, 0);
-        if (o->f3f4) fn_802E8418(lbl_8040594C, o->f3f4, 1.0f, 0.5f);
+        if (o->f3f4) fn_802E8418(gShadows, o->f3f4, 1.0f, 0.5f);
     }
-    fn_8020B34C(o);
+    CSimple_UpdateCollisionMask(o);
 }

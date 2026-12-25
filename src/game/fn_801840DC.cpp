@@ -7,7 +7,6 @@ static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
 }
 static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
 
-// ppcdiff-run: PPC_ARGS=a2=0x92000000,a3=0x92100000
 struct Body {
     U8 pad000[0x40];
     Mtx33 orient; // 0x40

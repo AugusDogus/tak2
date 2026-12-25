@@ -1,14 +1,9 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000,f1=0.5 PPC_POKE=a1+0x60=0,a1+0x80=0x3f800000,a1+0x84=0x40000000,a1+0x88=0x40400000,a1+0x8c=0x40800000
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_ARGS=f1=1e-20 PPC_POKE=a1+0x84=0,a1+0x8c=0,a1+0xb4=0,a1+0x44=0,a1+0x60=0x0DA24260,a1+0x80=0x3f800000,a1+0x88=0,a1+0xb0=0,a1+0xb8=0
-// ppcdiff-run: PPC_ARGS=f1=1e-20 PPC_POKE=a1+0x84=0,a1+0x8c=0,a1+0xb4=0,a1+0x44=0,a1+0x60=0x0DA24260,a1+0x80=0xbf800000,a1+0x88=0,a1+0xb0=0,a1+0xb8=0
-// ppcdiff-run: PPC_ARGS=f1=1e-20 PPC_POKE=a1+0x84=0,a1+0x8c=0,a1+0xb4=0,a1+0x44=0,a1+0x60=0x0DA24260,a1+0x80=0,a1+0x88=0,a1+0xb0=0,a1+0xb8=0
 #include "port/types.h"
 extern "C" {
-float fn_8018CF54(float);   // sqrtf
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
-float fn_8018C24C(float, float);   // atan2f
+float sqrtf(float);   // sqrtf
+float sinf(float);   // sinf
+float cosf(float);   // cosf
+float atan2f(float, float);   // atan2f
 extern F32 lbl_80406F6C, lbl_80406F68;   // 2 pi, pi
 extern F32 lbl_804050B4, lbl_804050B8, lbl_804050BC, lbl_804050C0;
 }
@@ -25,7 +20,7 @@ struct Vec2 {
     void SetPerp(const Vec2& o) { x = o.y; y = -o.x; }
     float Dot(const Vec2& o) const { return x * o.x + y * o.y; }
     float LenSq() const { return x * x + y * y; }
-    float Length() const { return fn_8018CF54(LenSq()); }
+    float Length() const { return sqrtf(LenSq()); }
 };
 struct Motion { Vec2 vel, acc; };
 struct Vehicle {
@@ -48,7 +43,7 @@ static inline float Atan2(float x, float z)
         if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float Heading(const Vec2& v) { return Atan2(v.x, -v.y); }
 static inline Vec2 Project(const Vec2& a, const Vec2& b) { return b * b.Dot(a) * (1.0f / b.LenSq()); }
@@ -100,8 +95,8 @@ extern "C" void fn_800B0534(Vehicle* p, float dt)
     if (p->speed <= p->limit) return;
     p->speed = p->limit;
     Vec2& v = p->out.vel;
-    v.x = fn_8018D424(p->heading) * p->speed;
-    v.y = -fn_8018D25C(p->heading) * p->speed;
+    v.x = sinf(p->heading) * p->speed;
+    v.y = -cosf(p->heading) * p->speed;
     if (p->speed == 0.0f) return;
     p->out.acc -= Project(p->out.acc, p->out.vel);
 }

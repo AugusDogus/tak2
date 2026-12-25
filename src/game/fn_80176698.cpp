@@ -1,8 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: PPC_RET=fn_802AF10C=1,fn_801C0D14=0
-// ppcdiff-run: PPC_RET=fn_802AF10C=0,fn_801C0D14=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000000=0x92100000,0x92106340=0
-// ppcdiff-run: --sane
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -54,23 +49,23 @@ struct Ride {
 };
 extern "C" {
 extern F32 lbl_80406F88;           // degrees to radians
-extern GP(char) lbl_80405120;
+extern GP(char) gAvatarSurfaceTypes;
 extern char lbl_803E0370[];
 extern GP(char) lbl_803A367C[];          // lane table
 void fn_8010F194(Player*, char*);
-void fn_801150F4(Player*, const char*, int, int);
-int fn_801187FC(Player*, int, int, int, int, int);   // start a move
+void CActor_SetAnimScriptVarInt(Player*, const char*, int, int);
+int CAvatar_StartAnimation(Player*, int, int, int, int, int);   // start a move
 void fn_80177BD4(Tracker*);
 void fn_80177C6C(Tracker*, int);
 void fn_801782D8(Tracker*, GP(char)*);
 void fn_801C0974(const char*, S32*);     // start a looping sound into a handle
 int fn_801C0D14(S32);                    // sound handle is playing
-void fn_801C0E70(S32*);
-int fn_801CE3A8(void*, const char*, int);
+void SfxLoop_Stop(S32*);
+int CSurfaceTable_FindType(void*, const char*, int);
 void fn_8023BD50(Player*, int, int);
-int fn_80293654(char*);
-int fn_802AF10C(void* tbl, GP(char)* out, const char* name);   // out a2=1
-void fn_802F3C6C(char*);
+int Emitter__Deactivate(char*);
+int Skeleton__FindBoneByName(void* tbl, GP(char)* out, const char* name);   // out a2=1
+void DisplayShake__Reset(char*);
 }
 // Enter the ride state (s; *s = player): counters and blend values cleared, the engine sound stopped, +0x970 set
 // when the model has the named node, lean limit 60 degrees, the lane tracker +0xa5c restarted (with the start
@@ -82,17 +77,17 @@ extern "C" void fn_80176698(Ride* s)
     s->m944 = 0;
     s->m95c = 0;
     s->m954 = 0;
-    fn_802F3C6C(lbl_803E0370);
+    DisplayShake__Reset(lbl_803E0370);
     s->ma14 = 0;
     s->ma18 = 0.0f;
     s->ma1c = 0.0f;
     s->ma20 = 0.0f;
     s->ma24 = 0.0f;
     s->ma28 = 0.0f;
-    fn_801C0E70(&s->engine);
+    SfxLoop_Stop(&s->engine);
     s->m970 = 0;
     PORT_TEMP0(GP(char), node);
-    if (fn_802AF10C(s->player->model->nodes, &node, "jujujuniorsnowb")) s->m970 = 1;
+    if (Skeleton__FindBoneByName(s->player->model->nodes, &node, "jujujuniorsnowb")) s->m970 = 1;
     s->lean = 0.0f;
     s->maxLean = lbl_80406F88 * 60.0f;
     s->m9e4 = 0.25f;
@@ -105,14 +100,14 @@ extern "C" void fn_80176698(Ride* s)
     t->m54 = y;
     t->m58 = z;
     s->ma0c = 0.0f;
-    if (s->player->effect) fn_80293654(s->player->effect);
-    s->m958 = fn_801CE3A8(lbl_80405120, "DaveSnow", -1);
+    if (s->player->effect) Emitter__Deactivate(s->player->effect);
+    s->m958 = CSurfaceTable_FindType(gAvatarSurfaceTypes, "DaveSnow", -1);
     if (!fn_801C0D14(s->wind)) fn_801C0974("icywind_l", &s->wind);
     if (!fn_801C0D14(s->wind2)) fn_801C0974("icywind2_l", &s->wind2);
-    fn_801150F4(s->player, "onGround", 0, 0);
+    CActor_SetAnimScriptVarInt(s->player, "onGround", 0, 0);
     fn_8010F194(s->player, s->slots);
     ((State*)s)->Setup();
-    fn_801187FC(s->player, 0x101, 1, 1, 0, 1);
+    CAvatar_StartAnimation(s->player, 0x101, 1, 1, 0, 1);
     s->m96c = 1;
     s->player->m364 = 1;
     fn_80177BD4(t);

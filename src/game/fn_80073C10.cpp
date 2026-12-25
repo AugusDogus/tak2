@@ -8,9 +8,9 @@ struct Heap { char pad[0xc]; virtual int v0(); virtual int Probe(int); virtual v
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Track { S32 d[0x28]; };
 extern "C" {
-extern GP(Heap) lbl_804055C0;
+extern GP(Heap) gGfx;
 int fn_80071190(char*, int);
-int fn_80071F20(char*, char*, char*);
+int SaveGame__VerifySmallBlockHash(char*, char*, char*);
 }
 // Read the card save header into *out (the level-99 track is restored after the read); 7 = bad checksum.
 extern "C" int fn_80073C10(char* o, Track* out)
@@ -18,16 +18,16 @@ extern "C" int fn_80073C10(char* o, Track* out)
     int ok = 1;
     int t = fn_80071190(o, 99);
     Track saved = *(Track*)(t * 0xa0 + F(char*, o, 0x30));
-    int r = lbl_804055C0->Mount(F(int, o, 0x28));
+    int r = gGfx->Mount(F(int, o, 0x28));
     if (r) return r;
-    lbl_804055C0->Probe(0);
-    lbl_804055C0->Unmount(0);
-    char* b = lbl_804055C0->Alloc(0x1f0);
-    r = lbl_804055C0->Read(b, 0x1f0, 0);
+    gGfx->Probe(0);
+    gGfx->Unmount(0);
+    char* b = gGfx->Alloc(0x1f0);
+    r = gGfx->Read(b, 0x1f0, 0);
     *(Track*)(t * 0xa0 + F(char*, o, 0x30)) = saved;
-    if (r == 0) ok = fn_80071F20(o, b, b + 0x10);
+    if (r == 0) ok = SaveGame__VerifySmallBlockHash(o, b, b + 0x10);
     if (!ok) r = 7;
     *out = *(Track*)(b + 0x10);
-    lbl_804055C0->Free(b);
+    gGfx->Free(b);
     return r;
 }

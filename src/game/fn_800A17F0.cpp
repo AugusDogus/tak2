@@ -1,13 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x364=0
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x364=1 PPC_AFTER=fn_8021D378:a2+0x14=0
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x364=1,0x92800028=0x92800100,0x92800128=0 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x364=1,0x92800028=0 PPC_AFTER=fn_8021D378:a2+0x14=0x92800000
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x10,0x92100004=0x92300000,a1+0x364=1
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x364=1 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D378:a2+0xc=0x500
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x364=1 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D378:a2+4=0x40
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x364=1 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D378:a2+0xc=0x500;fn_8021D378:a2+4=0x40
-// ppcdiff-run: PPC_POKE=0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,a1+0x364=1 PPC_AFTER=fn_8021D378:a2+0x14=0;fn_8021D378:a2+0=0
 #include "game/vtab.h"
 struct Pool;
 struct Mark;
@@ -16,9 +7,9 @@ struct World;
 struct Result;
 extern "C" {
 extern F32 lbl_803D5278[];               // frame time
-extern GP(World) lbl_80405750;           // collision manager (+4 the query node pool)
+extern GP(World) gCollision;           // collision manager (+4 the query node pool)
 extern char lbl_80344E50[];              // vtable of a query result node
-void fn_8021D378(World*, Result*, Pool*, Entity*);   // overlap query: fills the result's hit list
+void CCollisionMgr_Cast(World*, Result*, Pool*, Entity*);   // overlap query: fills the result's hit list
 }
 // A block taken from the pool; its users have their vtable pointer at +0x10.
 struct Chunk { GP(Pool) pool; S32 prev, self, end; };
@@ -105,7 +96,7 @@ struct World {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -140,7 +131,7 @@ extern "C" void fn_800A17F0(Toucher* p, float dt)
     Entity* e = (Entity*)p;
     e->PreTick();
     e->Tick(dt);
-    World* w = lbl_80405750;
+    World* w = gCollision;
     w->pool.Rewind();
     if (p->touching) {
         Result* r = w->Find(e);

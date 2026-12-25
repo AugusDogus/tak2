@@ -12,7 +12,7 @@ struct Ent {
         lenSq = (b->size * b->size).Ref().Sum();
         along = b->rot.Fwd();
         side = b->rot.Right();
-        len = Min(fn_8018CF54(lenSq * frac), 1.0f);
+        len = Min(sqrtf(lenSq * frac), 1.0f);
         if (path) t = Max(path->Nearest(b->pos), 0.0f);
     }
 };

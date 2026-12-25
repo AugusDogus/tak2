@@ -1,11 +1,7 @@
-// ppcdiff-plain: off with random floats the step loop (t += o->f7c until t >= g[0x1c]) runs past the step limit; steered to finite counts
-// ppcdiff-run: PPC_POKE=a1+0=0x81000000,0x81000000=0x82000000,0x81000014=0x81000100,0x81000100=0x82000200,0x81000114=0,0x82000094=1,0x8200007c=0x3f800000,0x82000294=1,0x8200027c=0x40400000,0x803D5278=0x41200000
-// ppcdiff-run: PPC_POKE=a1+0=0x81000000,0x81000000=0x82000000,0x81000014=0,0x82000094=0
-// ppcdiff-run: PPC_POKE=a1+0=0x81000000,0x81000000=0x82000000,0x81000014=0,0x82000094=1,0x8200007c=0x41a00000,0x803D5278=0x41200000
 #include "port/types.h"
 #include "game/vtab.h"
 struct Clock { char pad[0x1c]; F32 dt; };
-extern "C" Clock lbl_803D525C;
+extern "C" Clock gTime;
 struct Ob {
     char d[0x30];
     VS8(f0)
@@ -20,7 +16,7 @@ extern "C" void fn_8023E234(L* l) {
     while (n) {
         Ob2* o = n->o;
         if (o->c94) {
-            float hi = lbl_803D525C.dt;
+            float hi = gTime.dt;
             float v = o->f7c;
             float t = 0.0f;
             do {

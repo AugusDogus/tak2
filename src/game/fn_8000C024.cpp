@@ -3,7 +3,7 @@
 #include "math/vec.h"
 extern "C" {
 void fn_802A4C90(int);           // begin strip
-char* fn_8029AC10(int);          // camera
+char* SceneMgr__FindSceneByType(int);          // camera
 void fn_802A4E48(int, int, Vec3f*, Vec3f*);   // strip edge
 }
 static inline float X(const Vec3f& v) { return v.x; }
@@ -23,7 +23,7 @@ extern "C" void fn_8000C024(int h, Vec3f* a, Vec3f* b) {
     if (!h) return;
     fn_802A4C90(h);
     Vec3f d = *a - *b;
-    Vec3f e = F(Vec3f, fn_8029AC10(0), 0x2c4) - *a;
+    Vec3f e = F(Vec3f, SceneMgr__FindSceneByType(0), 0x2c4) - *a;
     Vec3f n = Cross(d, e);
     n.Normalize();
     n *= 0.02f;

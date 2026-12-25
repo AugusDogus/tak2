@@ -7,7 +7,7 @@ int fn_8026BB24(O*);
 void fn_801BDA74(V3*, V3*, int);
 void fn_801BDB48(V3*, int, float);
 }
-extern "C" void fn_8026E448(O* o) {
+extern "C" void SplinePath__DebugDraw(O* o) {
     for (int i = 0; i < o->n; i++) {
         V3 a = o->p[i];
         V3 b;

@@ -123,13 +123,13 @@ struct Wd {
 };
 struct Panel { char pad[0x60]; S32 slot[8]; };
 extern "C" {
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(char) gGame;              // HUD
 int fn_80071A48(void*);
 }
 
 // Clear the HUD panel slot of this widget and refresh the panel.
 extern "C" void fn_80044C00(Wd* w) {
-    Panel* panel = F(Panel*, lbl_80404EDC, 0x54a4);
+    Panel* panel = F(Panel*, gGame, 0x54a4);
     panel->slot[w->Index()] = 0;
-    fn_80071A48(F(void*, lbl_80404EDC, 0x54a4));
+    fn_80071A48(F(void*, gGame, 0x54a4));
 }

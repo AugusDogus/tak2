@@ -2,12 +2,12 @@
 #include "math/vec.h"
 struct Player;
 extern "C" {
-extern char lbl_803C5D5C[];                                                   // class info
-extern char lbl_8036A930[], lbl_8036A910[], lbl_8036A8E8[], lbl_8036A9D8[];   // player vtables
+extern char kClass_Avatar[];                                                   // class info
+extern char lbl_8036A930[], lbl_8036A910[], lbl_8036A8E8[], CAvatar__vtable[];   // player vtables
 extern char lbl_8036E640[], lbl_80373600[];                                   // base class vtables
 extern char lbl_8036D610[], lbl_8036AB58[];                                   // lazy value vtables
 int fn_802500A0(void*, char*);           // base constructor
-int fn_801CA3F4(void*);
+int EventListener__Construct(void*);
 int fn_8011C8FC(void*);
 int fn_8016B2F4(void*, Player*);         // state / power sub-object constructors
 int fn_80146688(void*, Player*);
@@ -24,7 +24,7 @@ int fn_80165AF4(void*, Player*);
 int fn_8011D7C0(void*, Player*);
 int fn_80119EF4(void*, Player*);
 int fn_801C9E10(void*, Player*);
-int fn_802D6D08(void*);
+int CTextItem_ctor(void*);
 void fn_8011A85C(void*, Player*);         // powers: set owner
 int fn_80118F64(Player*);
 }
@@ -47,7 +47,7 @@ struct Actor {
     Actor(char* info) { fn_802500A0(this, info); }
 };
 struct Receiver { GP(char) vt; Receiver() { vt = lbl_80373600; } };
-struct Events { char d[0x18]; GP(char) vt; Events() { fn_801CA3F4(this); } };
+struct Events { char d[0x18]; GP(char) vt; Events() { EventListener__Construct(this); } };
 struct Anim { char d[0xc]; S32 fc; char p10[8]; GP(char) vt; Anim() { fc = 0; vt = lbl_8036E640; } };
 struct Handle { S32 h; Handle() { h = 0; } };
 // a value computed on demand by a member function of the owner
@@ -72,7 +72,7 @@ SUB(M5648, 0x558, fn_80165AF4);
 SUB(M5bfc, 0x3e4, fn_8011D7C0);
 SUB(M5fe0, 0x11c, fn_80119EF4);
 SUB(M6394, 0x1c, fn_801C9E10);
-struct M6548 { char d[0x1ec]; M6548() { fn_802D6D08(this); } };
+struct M6548 { char d[0x1ec]; M6548() { CTextItem_ctor(this); } };
 
 struct PlayerBase : Actor {
     Receiver rcv;                            // 0x190
@@ -80,11 +80,11 @@ struct PlayerBase : Actor {
     Anim anim;                               // 0x1b0
     S32 f1cc; char p1d0[0x10]; S32 f1e0; char p1e4[4]; S32 f1e8; char p1ec[0x20]; S32 f20c; char p210[4];
     Handle f214; char p218[0x10]; S32 f228;
-    PlayerBase() : Actor(lbl_803C5D5C) {
+    PlayerBase() : Actor(kClass_Avatar) {
         rcv.vt = lbl_8036A930;
         events.vt = lbl_8036A910;
         anim.vt = lbl_8036A8E8;
-        vt = lbl_8036A9D8;
+        vt = CAvatar__vtable;
     }
 };
 struct Player : PlayerBase {

@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a2=0
 #include "math/vec.h"
 struct Box { Vec3f lo; Vec3f hi; };
 struct Mark { GP(void) owner; char pad4[8]; GP(Mark) next; U32 pad10; U32 flags; };
@@ -31,13 +27,13 @@ struct Inst {
 struct Mgr { char pad[0x10]; GP(Set) sets; char pad14[0x30 - 0x14]; S32 on; S32 useCells; };
 extern "C" {
 extern Mgr lbl_803D6A08;
-extern U32 lbl_803C5D1C[];
+extern U32 kClass_Simple[];
 Set* fn_8029ABE0(int);
-int fn_8029ADF4(Inst*, int);
-Cell* fn_80275B34(Cells*, int);
-int fn_80190C20(const char*, const char*);   // strcmp
+int SceneMgr__IsInstanceInScene(Inst*, int);
+Cell* dblGetItem(Cells*, int);
+int strcasecmp(const char*, const char*);   // strcmp
 int fn_8026FD28(Box*, Box*, Box*);           // out a3=6
-Mark* fn_8029BA24(void);
+Mark* SceneMgr__AllocSceneNode(void);
 void fn_80281F80(Mark*, Mark*);
 }
 extern "C" int fn_8029AEA0(Inst* o, int id, const char* name)
@@ -48,15 +44,15 @@ extern "C" int fn_8029AEA0(Inst* o, int id, const char* name)
         if (!s) return 0;
         if (s->off) return 1;
         if (!s->mark) return 0;
-        if (fn_8029ADF4(o, id)) return 1;
+        if (SceneMgr__IsInstanceInScene(o, id)) return 1;
         int idx = -1;
         Mark* mark = s->mark;
         if (s->cells && lbl_803D6A08.useCells) {
             Mark* best = 0;
             if (name) {
                 for (int i = 0; i < s->nCells; i++) {
-                    Cell* c = fn_80275B34(s->cells, i);
-                    if (!fn_80190C20(name, c->name)) {
+                    Cell* c = dblGetItem(s->cells, i);
+                    if (!strcasecmp(name, c->name)) {
                         best = c->mark;
                         idx = i;
                         break;
@@ -66,7 +62,7 @@ extern "C" int fn_8029AEA0(Inst* o, int id, const char* name)
                 float most = 0.1f;
                 float least = 3.39e38f;
                 for (int i = 0; i < s->nCells; i++) {
-                    Cell* c = fn_80275B34(s->cells, i);
+                    Cell* c = dblGetItem(s->cells, i);
                     Box hit;
                     if (fn_8026FD28(&c->box, &o->box, &hit)) {
                         Vec3f d = hit.hi - hit.lo;
@@ -88,13 +84,13 @@ extern "C" int fn_8029AEA0(Inst* o, int id, const char* name)
             }
             if (best) mark = best;
         }
-        Mark* n = fn_8029BA24();
+        Mark* n = SceneMgr__AllocSceneNode();
         if (!n) return 0;
         n->flags &= ~3;
         n->owner = o;
         fn_80281F80(mark, n);
         Actor* a = o->link->actor;
-        if (a && (a->flags & lbl_803C5D1C[1]) == lbl_803C5D1C[0]) a->cell = idx;
+        if (a && (a->flags & kClass_Simple[1]) == kClass_Simple[0]) a->cell = idx;
         if (o->flags & 0x200)
             for (Mark* m = n; m; m = m->next) m->flags |= 0x20000000;
         return 1;

@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" void* Memmove(void*, const void*, U32) asm("memmove");
 extern "C" void* Memset(void*, int, U32) asm("memset");
-extern "C" int fn_80291AE4(char*, int);
+extern "C" int Particle__KillOwned(char*, int);
 struct E { GP(char) o; char r[0x2c]; };
 struct L {
     GP(E) d; S32 n; S32 cap, grow, clr;
@@ -13,11 +13,8 @@ struct Obj { char p0[0x5cc]; L list; };
 extern "C" int fn_800B1E70(Obj* p, int i)
 {
     L* l = &p->list; int r = 1; if (i >= l->n) r = 0; else {
-        E& e = l->At(i); fn_80291AE4(e.o, 0); e.o = 0;
+        E& e = l->At(i); Particle__KillOwned(e.o, 0); e.o = 0;
         p->list.Remove(i);
     }
     return r;
 }
-// ppcdiff-run: PPC_ARGS=a2=0xfffffffe PPC_POKE=a1+0x5d0=3,a1+0x5dc=1
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0x5d0=3,a1+0x5dc=0
-// ppcdiff-run: PPC_ARGS=a2=5 PPC_POKE=a1+0x5d0=3

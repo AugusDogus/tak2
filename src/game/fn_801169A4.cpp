@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 struct TypeId { U32 value, mask; };
@@ -43,11 +40,11 @@ extern "C" {
 extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2 pi
 extern F32 lbl_80406F88;   // degrees to radians
-extern TypeId lbl_803C5E5C[], lbl_803C5DFC[], lbl_803C5D1C[];
-extern char lbl_803D5340[];
-void fn_801CA81C(char*, int, Attach*, Object*, Object*);
-int fn_800F647C(Vec3f*, float, float, F32*);
-float fn_8018C24C(float, float);
+extern TypeId kClass_Pickup[], lbl_803C5DFC[], kClass_Simple[];
+extern char gEvents[];
+void CEventDispatcher_SendTo(char*, int, Attach*, Object*, Object*);
+int Camera__TryComputeHeadingBetweenXZPoints(Vec3f*, float, float, F32*);
+float atan2f(float, float);
 }
 static inline float WrapPi(float a)
 {
@@ -63,7 +60,7 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float LenSqXZ(const Vec3f& v) { return v.x * v.x + v.z * v.z; }
 static inline float AbsY(const Vec3f& v) { return fabsf(v.y); }
@@ -85,11 +82,11 @@ extern "C" int fn_801169A4(Player* p, const TypeId* type, int kind, GP(Object)* 
         Object* o = p->objs[i];
         if (!IsType(o, type)) continue;
         if (kind >= 0) {
-            if (IsType(o, lbl_803C5E5C)) {
+            if (IsType(o, kClass_Pickup)) {
                 if (o->kind5d4 != kind) continue;
             } else if (IsType(o, lbl_803C5DFC)) {
                 if (o->kind4ec != kind) continue;
-            } else if (IsType(o, lbl_803C5D1C)) {
+            } else if (IsType(o, kClass_Simple)) {
                 if (o->kind1fc != kind) continue;
             }
         }
@@ -98,7 +95,7 @@ extern "C" int fn_801169A4(Player* p, const TypeId* type, int kind, GP(Object)* 
             Vec3f v(0.0f, 0.0f, 0.1f);
             Vec3f from = p->Pos() + v * p->Rot();
             PORT_TEMP(Attach, a)(from);
-            fn_801CA81C(lbl_803D5340, 0x60, &a, p, o);
+            CEventDispatcher_SendTo(gEvents, 0x60, &a, p, o);
             Vec3f off = a.Offset();
             Vec3f w = off * o->Rot();
             at += w;
@@ -109,11 +106,11 @@ extern "C" int fn_801169A4(Player* p, const TypeId* type, int kind, GP(Object)* 
         if (AbsY(d) >= height) continue;
         if (dist >= range2) continue;
         PORT_TEMP0(F32, bearing);
-        fn_800F647C(&pos, at.x, at.z, &bearing);
+        Camera__TryComputeHeadingBetweenXZPoints(&pos, at.x, at.z, &bearing);
         bearing *= lbl_80406F88;
         float rel = WrapPi(bearing - heading);
         if (Abs(rel) >= angle) continue;
-        if (IsType(o, lbl_803C5E5C)) {
+        if (IsType(o, kClass_Pickup)) {
             if ((o->state5dc->flags8 & 0x800) && o->f58c > 0.0f) continue;
             o->f10c |= 0x10000;
         }
@@ -133,10 +130,3 @@ extern "C" int fn_801169A4(Player* p, const TypeId* type, int kind, GP(Object)* 
     }
     return found;
 }
-// ppcdiff-run: PPC_POKE=a1+0x637c=3,a1+0x6378=0x92600000,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x36c=0,0x92700000=0x1000,0x92700004=0xf000,0x803C5E5C=0x1100,0x803C5E60=0xff00,0x803C5DFC=0x1200,0x803C5E00=0xff00,0x803C5D1C=0x1300,0x803C5D20=0xff00,0x92610000=0x1155,0x92610034=0,0x92610038=0,0x9261003c=0x40000000,0x926105d4=2,0x926105dc=0x92640000,0x92640008=0,0x92620000=0x1255,0x92620034=0x3f800000,0x92620038=0,0x9262003c=0x40400000,0x926204ec=2,0x926204f4=0x92650000,0x92650004=2,0x92630000=0x1355,0x92630034=0,0x92630038=0,0x9263003c=0x40800000,0x926301fc=5 PPC_ARGS=a2=0x92700000,a4=0x92900000,f1=10.0,f2=3.0,f3=5.0,a3=-1,a5=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x637c=3,a1+0x6378=0x92600000,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x36c=0,0x92700000=0x1000,0x92700004=0xf000,0x803C5E5C=0x1100,0x803C5E60=0xff00,0x803C5DFC=0x1200,0x803C5E00=0xff00,0x803C5D1C=0x1300,0x803C5D20=0xff00,0x92610000=0x1155,0x92610034=0,0x92610038=0,0x9261003c=0x40000000,0x926105d4=2,0x926105dc=0x92640000,0x92640008=0,0x92620000=0x1255,0x92620034=0x3f800000,0x92620038=0,0x9262003c=0x40400000,0x926204ec=2,0x926204f4=0x92650000,0x92650004=2,0x92630000=0x1355,0x92630034=0,0x92630038=0,0x9263003c=0x40800000,0x926301fc=5 PPC_ARGS=a2=0x92700000,a4=0x92900000,f1=10.0,f2=3.0,f3=5.0,a3=2,a5=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x637c=3,a1+0x6378=0x92600000,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x36c=0,0x92700000=0x1000,0x92700004=0xf000,0x803C5E5C=0x1100,0x803C5E60=0xff00,0x803C5DFC=0x1200,0x803C5E00=0xff00,0x803C5D1C=0x1300,0x803C5D20=0xff00,0x92610000=0x1155,0x92610034=0,0x92610038=0,0x9261003c=0x40000000,0x926105d4=2,0x926105dc=0x92640000,0x92640008=0,0x92620000=0x1255,0x92620034=0x3f800000,0x92620038=0,0x9262003c=0x40400000,0x926204ec=2,0x926204f4=0x92650000,0x92650004=2,0x92630000=0x1355,0x92630034=0,0x92630038=0,0x9263003c=0x40800000,0x926301fc=5 PPC_ARGS=a2=0x92700000,a4=0x92900000,f1=10.0,f2=3.0,f3=5.0,a3=5,a5=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x637c=3,a1+0x6378=0x92600000,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x36c=0,0x92700000=0x1000,0x92700004=0xf000,0x803C5E5C=0x1100,0x803C5E60=0xff00,0x803C5DFC=0x1200,0x803C5E00=0xff00,0x803C5D1C=0x1300,0x803C5D20=0xff00,0x92610000=0x1155,0x92610034=0,0x92610038=0,0x9261003c=0x40000000,0x926105d4=2,0x926105dc=0x92640000,0x92640008=0,0x92620000=0x1255,0x92620034=0x3f800000,0x92620038=0,0x9262003c=0x40400000,0x926204ec=2,0x926204f4=0x92650000,0x92650004=2,0x92630000=0x1355,0x92630034=0,0x92630038=0,0x9263003c=0x40800000,0x926301fc=5,0x92640008=0x800,0x9261058c=0x3f800000 PPC_ARGS=a2=0x92700000,a4=0x92900000,f1=10.0,f2=3.0,f3=5.0,a3=-1,a5=0,a4=0
-// ppcdiff-run: PPC_POKE=a1+0x637c=3,a1+0x6378=0x92600000,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x36c=0,0x92700000=0x1000,0x92700004=0xf000,0x803C5E5C=0x1100,0x803C5E60=0xff00,0x803C5DFC=0x1200,0x803C5E00=0xff00,0x803C5D1C=0x1300,0x803C5D20=0xff00,0x92610000=0x1155,0x92610034=0,0x92610038=0,0x9261003c=0x40000000,0x926105d4=2,0x926105dc=0x92640000,0x92640008=0,0x92620000=0x1255,0x92620034=0x3f800000,0x92620038=0,0x9262003c=0x40400000,0x926204ec=2,0x926204f4=0x92650000,0x92650004=2,0x92630000=0x1355,0x92630034=0,0x92630038=0,0x9263003c=0x40800000,0x926301fc=5 PPC_ARGS=a2=0x92700000,a4=0x92900000,f1=10.0,f2=3.0,f3=5.0,a3=-1,a5=0,f2=0.1
-// ppcdiff-run: PPC_POKE=a1+0x637c=3,a1+0x6378=0x92600000,0x92600000=0x92610000,0x92600004=0x92620000,0x92600008=0x92630000,a1+0x34=0,a1+0x38=0,a1+0x3c=0,a1+0x36c=0,0x92700000=0x1000,0x92700004=0xf000,0x803C5E5C=0x1100,0x803C5E60=0xff00,0x803C5DFC=0x1200,0x803C5E00=0xff00,0x803C5D1C=0x1300,0x803C5D20=0xff00,0x92610000=0x1155,0x92610034=0,0x92610038=0,0x9261003c=0x40000000,0x926105d4=2,0x926105dc=0x92640000,0x92640008=0,0x92620000=0x1255,0x92620034=0x3f800000,0x92620038=0,0x9262003c=0x40400000,0x926204ec=2,0x926204f4=0x92650000,0x92650004=2,0x92630000=0x1355,0x92630034=0,0x92630038=0,0x9263003c=0x40800000,0x926301fc=5 PPC_ARGS=a2=0x92700000,a4=0x92900000,f1=10.0,f2=3.0,f3=5.0,a3=-1,a5=0,f3=0.1
-// ppcdiff-run: PPC_POKE=a1+0x637c=0

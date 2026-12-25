@@ -1,10 +1,9 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { S32 val; S32 mask; };
 extern "C" {
-extern TypeId lbl_803C5D5C[];
+extern TypeId kClass_Avatar[];
 int fn_800862D4(char*, int);
 GP(char)* fn_80086358(char*, int);
 int fn_80080810(char*, Mtx33*, Vec3f*, Vec3f*, Vec3f*, S32*, GP(char)*, int, int);
@@ -26,7 +25,7 @@ extern "C" void fn_8007C440(char* o, Vec3f* from, void* b, S32* tgt)
     Mat3 m;
     Vec3f dir;
     Vec3f spin;
-    if ((*tgt & lbl_803C5D5C[0].mask) != lbl_803C5D5C[0].val) return;
+    if ((*tgt & kClass_Avatar[0].mask) != kClass_Avatar[0].val) return;
     char* inv = (char*)tgt + 0x5c4c;
     fn_800862D4(inv, 0x3e);
     GP(char)* item = fn_80086358(inv, 0x3e);

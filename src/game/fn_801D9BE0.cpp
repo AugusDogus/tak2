@@ -1,8 +1,8 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { float fn_802AB6B8(void*, void*); void fn_802057D4(void*, float, float, float); }
-extern "C" void fn_801D9BE0(char* a, void* b) {
-    float x = fn_802AB6B8(a, b);
-    float y = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
+extern "C" { float ts_PopFloat(void*, void*); void fn_802057D4(void*, float, float, float); }
+extern "C" void Simple__RotateToXAngle(char* a, void* b) {
+    float x = ts_PopFloat(a, b);
+    float y = ts_PopFloat(a, b);
+    float z = ts_PopFloat(a, b);
     fn_802057D4(F(void*, a, 0xc8), z, y, x);
 }

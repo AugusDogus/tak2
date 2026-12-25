@@ -5,11 +5,11 @@ struct E { S32 a; GP(M) m; char b[0x10]; };
 extern "C" {
 extern S32 lbl_804058D8;
 extern E lbl_803DAF58[];
-void fn_802BA304(void);
+void MatrixStack__Upload(void);
 }
-extern "C" void fn_802B973C(M* src)
+extern "C" void MatrixStack__Load(M* src)
 {
     M* d = lbl_803DAF58[lbl_804058D8].m;
     *d = *src;
-    fn_802BA304();
+    MatrixStack__Upload();
 }

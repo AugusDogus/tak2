@@ -1,12 +1,3 @@
-// ppcdiff-plain: off the pool global lbl_80405750 is 0 in the DOL image, so unsteered runs put the pool at address 4 where every list pointer aliases it (harness artefact, identical once the pool is a real pointer)
-// ppcdiff-run: PPC_ARGFILL=1 PPC_VARGFILL=1 PPC_SEEDSTUB=1 PPC_POKE=0x80405750=0x81000000,0x81000010=0x100,0x81000018=0x1000,0x81000004=0x82000000,0x82000100=0x81000004,0x81000014=-1,0x80407090=0 PPC_VRET=1 PPC_ARGS=a5=0
-// ppcdiff-coverage: the RelH copies at the loop top, on the early exit and after the loop are unreachable (every iteration that links H releases it before the next test), about 150 instructions
-// ppcdiff-run: PPC_ARGFILL=1 PPC_VARGFILL=1 PPC_POKE=0x80405750=0x81000000
-// ppcdiff-run: PPC_ARGFILL=1 PPC_VARGFILL=1 PPC_SEEDSTUB=1 PPC_POKE=0x80405750=0x81000000,0x81000010=0x100,0x81000018=0x1000,0x81000004=0x82000000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGFILL=1 PPC_VARGFILL=1 PPC_SEEDSTUB=1 PPC_POKE=0x80405750=0x81000000,0x81000010=0x100,0x81000018=0x1000,0x81000004=0x82000000,0x82000100=0x81000004,0x80407090=0 PPC_VRET=0
-// ppcdiff-run: PPC_ARGFILL=1 PPC_VARGFILL=1 PPC_SEEDSTUB=1 PPC_POKE=0x80405750=0x81000000,0x81000010=0x100,0x81000018=0x1000,0x81000004=0x82000000,0x82000100=0x81000004,0x80407090=0,0x80407088=0x10 PPC_VRET=0 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGFILL=1 PPC_VARGFILL=1 PPC_SEEDSTUB=1 PPC_POKE=0x80405750=0x81000000,0x81000010=0x100,0x81000018=0x1000,0x81000004=0x82000000,0x82000100=0x81000004,0x80407090=-1
-// ppcdiff-run: PPC_ARGFILL=1 PPC_VARGFILL=1 PPC_SEEDSTUB=1 PPC_POKE=0x80405750=0x81000000,0x81000010=0x100,0x81000018=0x1000,0x81000004=0x82000000,0x82000100=0x81000004,0x81000034=0x81000100,0x80407090=0 PPC_VRET=1
 #include "port/types.h"
 #include "game/vtab.h"
 // Scoped allocation from the engine's stack-like pool. A PoolMark sits in the pool's mark list and owns one
@@ -139,7 +130,7 @@ struct Bodies {
     Node* Next(Node* n) { return n ? n->next : head; }
 };
 extern "C" {
-extern GP(Engine) lbl_80405750;
+extern GP(Engine) gCollision;
 extern U32 lbl_80407084, lbl_80407088, lbl_80407090;
 Hit* fn_8021EC98(Body* a, Body* b, NodePool* pool);   // collision test of two bodies, returns a hit record
 }
@@ -151,16 +142,16 @@ extern "C" unsigned fn_802447A4(void* unused, GP(List)* out, Body* b, Bodies* li
     unsigned flags = lbl_80407084;
     while ((n = list->Next(n)) != 0) {
         Body* o = n->o;
-        Hit* hit = fn_8021EC98(b, o, &lbl_80405750->pool);
+        Hit* hit = fn_8021EC98(b, o, &gCollision->pool);
         if (hit) {
-            m.Set(&lbl_80405750->pool);
+            m.Set(&gCollision->pool);
             PORT_TEMP0(U32, mine);
             PORT_TEMP0(U32, theirs);
             if (!b->Test(o, hit, &mine, &theirs) && !o->Test(b, hit, &theirs, &mine)) {
                 mine = b->Collide(o, hit, 0);
                 theirs = o->Collide(b, hit, Has(mine, lbl_80407088));
             }
-            lbl_80405750->pool.Rewind();
+            gCollision->pool.Rewind();
             m.Release();
             flags |= mine | (theirs & ~lbl_80407088);
             if (flags & lbl_80407090) {

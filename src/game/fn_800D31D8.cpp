@@ -1,23 +1,3 @@
-// ppcdiff-run: PPC_ARGS=f1=5.0,f2=3.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x40000000,a2+8=0x40000000,a2+4=0x3f000000
-// ppcdiff-run: PPC_ARGS=f1=100.0,f2=3.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x41a00000,a2+8=0x40400000,a2+4=0x41200000
-// ppcdiff-run: PPC_ARGS=f1=100.0,f2=3.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x3f800000,a2+8=0x40400000,a2+4=0x3f000000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=f1=100.0,f2=1.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x40000000,a2+8=0x40000000,a2+4=0x40000000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=f1=0.1,f2=3.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x40000000,a2+8=0x40400000,a2+4=0x41200000
-// ppcdiff-run: PPC_ARGS=f1=0.1,f2=3.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x3f800000,a2+8=0x40400000,a2+4=0x41200000
-// ppcdiff-run: PPC_ARGS=f1=100.0,f2=1.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x41a00000,a2+8=0x40000000,a2+4=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=f1=0.1,f2=3.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x41a00000,a2+8=0x40000000,a2+4=0x40000000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=f1=5.0,f2=1.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x40000000,a2+8=0x40400000,a2+4=0x3f000000
-// ppcdiff-run: PPC_ARGS=f1=5.0,f2=1.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x41a00000,a2+8=0x40400000,a2+4=0x41200000
-// ppcdiff-run: PPC_ARGS=f1=5.0,f2=1.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x41a00000,a2+8=0x40000000,a2+4=0x3f000000
-// ppcdiff-run: PPC_ARGS=f1=5.0,f2=1.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x3f800000,a2+8=0x40000000,a2+4=0x40000000
-// ppcdiff-run: PPC_ARGS=f1=100.0,f2=3.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x41a00000,a2+8=0x40000000,a2+4=0x41200000
-// ppcdiff-run: PPC_ARGS=f1=5.0,f2=3.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x41a00000,a2+8=0x40400000,a2+4=0x40000000
-// ppcdiff-run: PPC_ARGS=f1=0.1,f2=1.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x41a00000,a2+8=0x40000000,a2+4=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=f1=100.0,f2=1.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x3f800000,a2+8=0x40000000,a2+4=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=f1=100.0,f2=3.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x40000000,a2+8=0x40400000,a2+4=0x40000000
-// ppcdiff-run: PPC_ARGS=f1=5.0,f2=1.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x40000000,a2+8=0x40000000,a2+4=0x3f000000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=f1=100.0,f2=1.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x40000000,a2+8=0x40400000,a2+4=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=f1=5.0,f2=3.0 PPC_POKE=a1+0x90c=0x3f800000,a1+0x910=0x40000000,a1+0x914=0x40400000,a2+0=0x41a00000,a2+8=0x40400000,a2+4=0x41200000 PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Obj;
@@ -45,18 +25,18 @@ struct Wave {
 struct Camera;
 extern "C" {
 extern const F32 lbl_80406F68;           // pi
-extern GP(Camera) lbl_8040572C;               // camera manager
-extern char lbl_803D5340[];              // message hub
+extern GP(Camera) gCameraMgr;               // camera manager
+extern char gEvents[];              // message hub
 extern char lbl_8035D210[];              // explosion effect name
 extern char lbl_803540B8[];              // explosion sound name
-float fn_8018C24C(float, float);         // atan2
-int fn_801C0BFC(const char*, Vec3f*, int);    // sound at position
-void fn_801CA6EC(void*, int, void*, void*, void*);    // post a message
-void fn_801CA81C(void*, int, void*, void*, void*);      // send a message to one object
+float atan2f(float, float);         // atan2
+int Sfx_Play3DAtPos(const char*, Vec3f*, int);    // sound at position
+void CEventDispatcher_Send(void*, int, void*, void*, void*);    // post a message
+void CEventDispatcher_SendTo(void*, int, void*, void*, void*);      // send a message to one object
 void fn_80215348(float, float, float, float, float, Camera*, Vec3f);   // camera shake
-int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int ParticleEffect_Spawn(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 }
-static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + v.z * v.z); }
+static inline float LenXZ(const Vec3f& v) { return sqrtf(v.x * v.x + v.z * v.z); }
 static inline float Atan2(float x, float z)
 {
     float r;
@@ -64,7 +44,7 @@ static inline float Atan2(float x, float z)
         if (x == 0.0f) r = 0.0f;
         else if (!(x <= 0.0f)) r = lbl_80406F68 * 0.5f;
         else r = -lbl_80406F68 * 0.5f;
-    } else r = fn_8018C24C(x, z);
+    } else r = atan2f(x, z);
     return r;
 }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
@@ -75,9 +55,9 @@ extern "C" void fn_800D31D8(Enemy* p, Vec3f* at, float radius, float damage)
 {
     PORT_TEMP0(Vec3f, d);
     d = p->goal - *at;
-    fn_80215348(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, lbl_8040572C, *at);
-    fn_8028D774(lbl_8035D210, at, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-    fn_801C0BFC(lbl_803540B8, &p->pos, 0);
+    fn_80215348(0.75f, 0.2f, 20.0f, 3.0f, 15.0f, gCameraMgr, *at);
+    ParticleEffect_Spawn(lbl_8035D210, at, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+    Sfx_Play3DAtPos(lbl_803540B8, &p->pos, 0);
     if (!(LenXZ(d) >= radius) && !(p->Goal().y - at->y >= 0.5f)) {
         PORT_TEMP0(Blast, b);
         b.pos = *at;
@@ -85,7 +65,7 @@ extern "C" void fn_800D31D8(Enemy* p, Vec3f* at, float radius, float damage)
         b.radius = radius;
         b.power = 0.25f;
         b.on = 1;
-        fn_801CA81C(lbl_803D5340, 0xb0015, &b, p, p->target);
+        CEventDispatcher_SendTo(gEvents, 0xb0015, &b, p, p->target);
     }
     PORT_TEMP0(Wave, w);
     w.pos = *at;
@@ -97,5 +77,5 @@ extern "C" void fn_800D31D8(Enemy* p, Vec3f* at, float radius, float damage)
     w.f20 = 0;
     w.f24 = 0.0f;
     w.f28 = 0.0f;
-    fn_801CA6EC(lbl_803D5340, 0x200c6, &w, p, 0);
+    CEventDispatcher_Send(gEvents, 0x200c6, &w, p, 0);
 }

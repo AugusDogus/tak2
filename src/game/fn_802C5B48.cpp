@@ -1,7 +1,7 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" void fn_801BBA44(void*);
-extern "C" void fn_801BB9E0(void*);
-extern "C" void fn_802C5B48(char* self, int flags) {
-    if (F(void*, self, 0x88)) fn_801BBA44(F(void*, self, 0x88));
-    if (flags & 1) fn_801BB9E0(self);
+extern "C" void Heap_DeleteArray(void*);
+extern "C" void Heap_Delete(void*);
+extern "C" void DebugWindow__Destroy(char* self, int flags) {
+    if (F(void*, self, 0x88)) Heap_DeleteArray(F(void*, self, 0x88));
+    if (flags & 1) Heap_Delete(self);
 }

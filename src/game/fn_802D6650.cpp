@@ -1,7 +1,7 @@
 #include "port/types.h"
 struct String { S32 cap; GP(char) buf; };
 // String::Reserve(n): fresh empty buffer for n characters.
-extern "C" void fn_802D6650(String* s, int n)
+extern "C" void EzString__Reserve(String* s, int n)
 {
     if (s->buf) delete[] s->buf;
     s->buf = new char[n + 1];

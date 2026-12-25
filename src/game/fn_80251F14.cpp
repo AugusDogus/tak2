@@ -1,9 +1,7 @@
 #include "port/types.h"
-// ppcdiff-plain: off random item count (unsigned, up to 2^32) never finishes inside the step limit; the steered run walks two items with random matrices
-// ppcdiff-run: PPC_POKE=a1+0x160=0x91300000,0x9130000c=2,a1+0x164=0x91310000,0x91310000=0x91320000,0x91310004=0x91320000,0x913200d8=0x91330000,0x91300008=0x91340000,a1+0x80=0x91350000,a1+0x168=0x91360000
 #include "math/vec.h"
 struct M4;
-extern "C" int fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" int Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -52,7 +50,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     Vec3f Pos() const { return Vec3f(m[3][0], m[3][1], m[3][2]); }
 };

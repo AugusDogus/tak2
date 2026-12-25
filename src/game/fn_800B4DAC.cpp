@@ -1,21 +1,19 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
 extern "C" {
-extern char lbl_803D55F4[];              // level settings
-extern char lbl_803D53E4[];              // world (named points)
+extern char gAttrReader[];              // level settings
+extern char gDataPath[];              // world (named points)
 extern const char lbl_8034BB90[];        // ""
 void fn_801E1DF8(char*, int, int);
-int fn_801E1E04(char*, const char*, const char*);      // setting int
-float fn_801E1E30(char*, const char*, const char*);    // setting float
-char* fn_801E1E58(char*, const char*, const char*);    // setting string
-int fn_80190D44(const char*, const char*);   // strcmp
-char* fn_80190DEC(char*, const char*);       // strcpy
-char* fn_801CC020(char*, const char*, int);  // named point
-char* fn_8026C034(void);
-int fn_8026C3A4(char*, char*, int);
+int Attr_ReadInt(char*, const char*, const char*);      // setting int
+float Attr_ReadFloat(char*, const char*, const char*);    // setting float
+char* Attr_ReadString(char*, const char*, const char*);    // setting string
+int strcmp(const char*, const char*);   // strcmp
+char* strcpy(char*, const char*);       // strcpy
+char* NamedPoint__FindByName(char*, const char*, int);  // named point
+char* GetPathMgr(void);
+int PathManager__FindPath(char*, char*, int);
 }
 struct Mover { char p0[0xa0]; VS8(a) VS3(b) virtual void SetPath(int); };
 struct Enemy {
@@ -52,11 +50,11 @@ void fn_800D0554(Enemy*);
 void fn_800B557C(Enemy*);
 void fn_80205B5C(Enemy*, float, float, float);
 }
-#define READ_INT(name, member) { int v = fn_801E1E04(lbl_803D55F4, name, name); if (v != 0x7fffffff) member = v; }
-#define READ_BOOL(name, member) { int v = fn_801E1E04(lbl_803D55F4, name, name); if (v != 0x7fffffff) member = v ? 1 : 0; }
-#define READ_FLOAT(name, member) { float v = fn_801E1E30(lbl_803D55F4, name, name); if (v != 3.39e38f) member = v; }
-#define READ_STRING(name, member) { char* v = fn_801E1E58(lbl_803D55F4, name, name); if (v) fn_80190DEC(member, v); }
-#define READ_POINT(name, member) { char* v = fn_801E1E58(lbl_803D55F4, name, "named_point_1"); if (fn_80190D44(v, "")) member = fn_801CC020(lbl_803D53E4, v, 0); }
+#define READ_INT(name, member) { int v = Attr_ReadInt(gAttrReader, name, name); if (v != 0x7fffffff) member = v; }
+#define READ_BOOL(name, member) { int v = Attr_ReadInt(gAttrReader, name, name); if (v != 0x7fffffff) member = v ? 1 : 0; }
+#define READ_FLOAT(name, member) { float v = Attr_ReadFloat(gAttrReader, name, name); if (v != 3.39e38f) member = v; }
+#define READ_STRING(name, member) { char* v = Attr_ReadString(gAttrReader, name, name); if (v) strcpy(member, v); }
+#define READ_POINT(name, member) { char* v = Attr_ReadString(gAttrReader, name, "named_point_1"); if (strcmp(v, "")) member = NamedPoint__FindByName(gDataPath, v, 0); }
 
 // Per-level setup of an enemy: reloads its tuning values from the level settings (a missing setting keeps the old
 // value), derives the squared radii, clears the work arrays and, for type 11, reads the extra strings. An enemy
@@ -65,7 +63,7 @@ extern "C" void fn_800B4DAC(Enemy* o)
 {
     fn_800D0554(o);
     if (o->configured) {
-        fn_801E1DF8(lbl_803D55F4, o->f1b4, o->f1b0);
+        fn_801E1DF8(gAttrReader, o->f1b4, o->f1b0);
         READ_INT("iEnemy_type", o->type)
         READ_INT("iIdleBehavior", o->idle)
         READ_INT("iAlertType", o->alertType)
@@ -99,7 +97,7 @@ extern "C" void fn_800B4DAC(Enemy* o)
         o->f898 = 0;
         o->f864 = 0;
         if (o->phasing)
-            o->phasingBehavior = fn_801E1E04(lbl_803D55F4, "iPhasingBehavior", "iPhasingBehavior");
+            o->phasingBehavior = Attr_ReadInt(gAttrReader, "iPhasingBehavior", "iPhasingBehavior");
         else
             o->phasingBehavior = -1;
         if (o->teleportPoints && o->type != 1) {
@@ -118,7 +116,7 @@ extern "C" void fn_800B4DAC(Enemy* o)
         }
         if (o->patrol) {
             READ_STRING("sPatrolPath", o->patrolPath)
-            int path = fn_8026C3A4(fn_8026C034(), o->patrolPath, -1);
+            int path = PathManager__FindPath(GetPathMgr(), o->patrolPath, -1);
             ((Mover*)o->mover)->SetPath(path);
         }
         for (int i = 0; i < 5; i++) o->f990[i] = 0;

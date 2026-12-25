@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Wd;
 typedef void (Wd::*Action)();
@@ -144,9 +143,9 @@ struct Card {
     virtual int Format();           // vtable +0x50
 };
 extern "C" {
-extern GP(char) lbl_804055B0;
-extern GP(Card) lbl_804055C0;
-extern GP(Hud) lbl_80404EDC;              // HUD
+extern GP(char) gEngine;
+extern GP(Card) gGfx;
+extern GP(Hud) gGame;              // HUD
 extern S32 lbl_80404E94;
 extern Action lbl_8034D30C[];             // message id
 extern char lbl_8034D3A4[];             // "Formatting"
@@ -157,33 +156,33 @@ extern F32 lbl_8034D3C8[];
 extern const F32 lbl_8034D3CC[];
 void fn_801BC184(float);                // wait
 int fn_802CE0CC(void*);
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 }
 
 // Format the memory card: show progress, report errors (other than 2), then go back (or show
 // the message for a fresh card and mark the card ready).
 extern "C" void fn_80045DC8(Wd* w) {
-    F(int, lbl_804055B0, 0x8) = 1;
+    F(int, gEngine, 0x8) = 1;
     w->ShowBox(lbl_8034D3A4, lbl_8034D1C4);
     fn_801BC184(lbl_8034D3C4[0]);
-    int r = lbl_804055C0->Format();
-    F(int, lbl_804055B0, 0x8) = 0;
+    int r = gGfx->Format();
+    F(int, gEngine, 0x8) = 0;
     if (r && r != 2) {
         w->Error(r);
         return;
     }
     char* box = (char*)w + 0x19c;
-    fn_802CDD90(box, lbl_8034D3C8[0], 0);
+    BaseMenu_Transition(box, lbl_8034D3C8[0], 0);
     w->ShowBox(lbl_8034D3A4, lbl_8034D3B0);
     fn_801BC184(lbl_8034D3CC[0]);
-    fn_802CDD90(box, lbl_8034D3C8[0], 0);
+    BaseMenu_Transition(box, lbl_8034D3C8[0], 0);
     if (F(int, w, 0x46648)) {
         char* pg = (char*)w + 0x17400;
-        if (fn_802CE0CC(pg)) fn_802CDD90(pg, lbl_8034D3C8[0], 0);
+        if (fn_802CE0CC(pg)) BaseMenu_Transition(pg, lbl_8034D3C8[0], 0);
         w->Back();
     } else {
         Action m = lbl_8034D30C[0];
-        lbl_80404EDC->panel->cur = 0;
+        gGame->panel->cur = 0;
         w->Message(m);
     }
     if (!F(int, w, 0x46648)) lbl_80404E94 = 1;

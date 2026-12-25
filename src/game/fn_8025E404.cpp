@@ -3,7 +3,7 @@
 extern "C" {
 float fn_8020CA60(void);
 }
-extern "C" float fn_8025E404(void *arg0) {
+extern "C" float SoundDef__RandomVolume(void *arg0) {
  float r; int lo,hi; float flo,value,minimum,maximum,result;
  r=fn_8020CA60(); lo=(signed char)PORT_F(U8, arg0, 8); hi=(signed char)PORT_F(U8, arg0, 9);
  flo=(float)lo;

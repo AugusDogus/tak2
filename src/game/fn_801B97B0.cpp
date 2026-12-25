@@ -1,5 +1,5 @@
 // Map a DVD status to an error code; unmapped statuses return the supplied default.
-extern "C" int fn_801B97B0(int st, int d) {
+extern "C" int DVD__MapStatusToFileError(int st, int d) {
     switch (st) {
     case -1: d = 0x11; break;
     case 0: case 1: case 2: case 7: case 9: case 10: d = 0; break;

@@ -113,12 +113,12 @@ struct Scr {
 };
 extern "C" {
 extern char lbl_8034CC00[], lbl_8034E3E8[];
-int fn_80273AA0(char*, int, int);
+int dblLoad(char*, int, int);
 }
 // Screen set-up: base slot 0x360, then load the two texture sets.
 extern "C" void fn_8005DB10(Scr* s)
 {
     s->V360();
-    F(int, s, 0x19c) = fn_80273AA0(lbl_8034CC00, 0, 0);
-    F(int, s, 0x1a8) = fn_80273AA0(lbl_8034E3E8, 0, 0);
+    F(int, s, 0x19c) = dblLoad(lbl_8034CC00, 0, 0);
+    F(int, s, 0x1a8) = dblLoad(lbl_8034E3E8, 0, 0);
 }

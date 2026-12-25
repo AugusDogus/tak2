@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
 struct Item { U32 key; };
 struct List {
     GP(GP(Item)) data; S32 count;

@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" { extern U32 lbl_80406060; }
-extern "C" void fn_802BAE64(int i)
+extern "C" void HwLight__DisableFrom(int i)
 {
     if (i > 3) return;
     unsigned m = lbl_80406060;

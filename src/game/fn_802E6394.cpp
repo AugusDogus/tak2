@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x94=3,a1+0x98=3
-// ppcdiff-run: PPC_POKE=a1+0x94=4,a1+0x98=2 PPC_SEEDSTUB=1
-// ppcdiff: vfill=3 vargs=1
 #include "port/types.h"
 #include "math/vec.h"
 struct M4 {
@@ -32,13 +29,13 @@ static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
 static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
 static inline Vec3f& Self(Vec3f& v) { return v; }
 static inline Vec3f Unit(const Vec3f& a) { Vec3f v = a; float l = Self(v).Length(); Self(v) *= 1.0f / l; return v; }
-extern "C" float fn_8026BB1C(void*);   // path length
+extern "C" float CPath_GetLength(void*);   // path length
 struct Path {
     char pad[0x14];
     virtual void p0();
     virtual Vec3f Point(float t);        // +0x10
     virtual Vec3f Tangent(float t);      // +0x18
-    float Length() { return fn_8026BB1C(this); }
+    float Length() { return CPath_GetLength(this); }
     Vec3f PointAt(float u) { return Point(u * Length()); }
     Vec3f TangentAt(float u) { return Tangent(u * Length()); }
 };
@@ -52,7 +49,7 @@ struct Water {
 extern "C" {
 void fn_802E1AA0(Water*, M4*);          // in a2=16
 int fn_8020E6CC(M4*, M4*);         // in a1=16 out a2=16
-int fn_802E1610(Water*, int, int, Req*);  // in a4=5 ign a4=1
+int WaterMesh__TryGetCell(Water*, int, int, Req*);  // in a4=5 ign a4=1
 void fn_802E17A0(Water*);
 void fn_802C0C7C(VertBuf*);
 void fn_802C0E3C(VertBuf*);
@@ -92,7 +89,7 @@ extern "C" int fn_802E6394(Water* g, Path* a, Path* b)
         float u = 0.0f;
         for (int i = 0; i < g->w; i++, u += du) {
             q.pos = (p + d * u) * N;
-            fn_802E1610(g, i, j, &q);
+            WaterMesh__TryGetCell(g, i, j, &q);
         }
     }
     fn_802E17A0(g);

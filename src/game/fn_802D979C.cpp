@@ -7,7 +7,7 @@ struct O {
     VS2(f1)
     virtual int s9();
 };
-extern "C" void fn_802D979C(O* o)
+extern "C" void DebugTextPager__RefreshTexture(O* o)
 {
     if (o->s9()) o->s6();
 }

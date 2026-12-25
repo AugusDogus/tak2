@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -116,15 +116,15 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
 };
 struct Info { char pad[0x40]; M4 local; char pad2[0xc0 - 0x80]; GP(Info) parent; char pad3[0xd8 - 0xc4]; GP(M4) world; };
-extern "C" void fn_802AD2A8(Info*);
+extern "C" void Bone__MarkTransformDirty(Info*);
 extern "C" void fn_802AEC24(Info* o, const M4* a)
 {
     if (!o) return;
     o->local = o->world->InverseMul(*a);
     if (o->parent) o->local.Mul(o->local, *o->parent->world);
-    fn_802AD2A8(o);
+    Bone__MarkTransformDirty(o);
 }

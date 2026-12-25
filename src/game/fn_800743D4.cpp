@@ -5,7 +5,7 @@ void fn_80181DD8(A* a, int x);
 void fn_80181DB4(A* a, int i);
 void fn_800743A4(A* a, int i);
 int fn_80071CEC(A* a);
-int fn_800743D4(A* self) {
+int SaveGame__ScanStorageSlots(A* self) {
     int found = 0;
     int i;
     self->count = 0;

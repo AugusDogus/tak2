@@ -1,8 +1,4 @@
 #include "port/types.h"
-// ppcdiff-plain: off the original reads an uninitialised stack Vec3f for g->0x6c outside 0..2 (undefined behaviour); only the defined modes are compared
-// ppcdiff-run: PPC_RET=fn_8026837C=0x91100000 PPC_POKE=0x9110006c=0
-// ppcdiff-run: PPC_RET=fn_8026837C=0x91100000 PPC_POKE=0x9110006c=1
-// ppcdiff-run: PPC_RET=fn_8026837C=0x91100000 PPC_POKE=0x9110006c=2
 #include "math/vec.h"
 #include "game/vtab.h"
 struct Occluder;
@@ -76,13 +72,13 @@ struct Emitter {
 };
 extern "C" {
 Frame* fn_8026837C(Emitter* o);
-float fn_80267CA8(Emitter* o);
-float fn_80267C38(Emitter* o);
+float Voice3D__GetMaxDistance(Emitter* o);
+float Voice3D__GetMinDistance(Emitter* o);
 int fn_8026B1E8(View* view, Vec3f* pos, F32* o1, F32* o2, float a, float b, float c);
-int fn_8026B0D8(Occluder* p, Vec3f* pos, Vec3f* ear, F32* a, F32* b);
+int SoundEffectParams__ComputeOcclusion(Occluder* p, Vec3f* pos, Vec3f* ear, F32* a, F32* b);
 int fn_8026849C(Emitter* o);
 float fn_8026AF38(Vec3f* a, Vec3f* b, Vec3f* c, Vec3f* d, float gain, float range);
-float fn_8030BD0C(float);
+float log10f(float);
 }
 // Moves an emitter into world space, finds the ear that hears it and computes its gains, occlusion and pitch.
 // Returns whether it is audible.
@@ -96,14 +92,14 @@ extern "C" int fn_80267DC0(Emitter* o, U32 now)
     Listener* ear = g->world->Nearest(&o->worldPos);
     Params* p = &g->params;
     float range = IsZero(o->range) ? p->maxDist : o->range;
-    float inner = range * fn_80267CA8(o);
+    float inner = range * Voice3D__GetMaxDistance(o);
     float cone = p->cone;
-    cone *= 1.0f - fn_80267C38(o);
+    cone *= 1.0f - Voice3D__GetMinDistance(o);
     int audible = fn_8026B1E8(ear->view, &o->worldPos, &o->coneGain, &o->distGain, cone, inner, range);
     Occluder* occ = p->occluder;
     if (audible && occ) {
         if (!now || now > o->nextCheck) {
-            fn_8026B0D8(occ, &o->worldPos, &ear->pos, &o->occA, &o->occB);
+            SoundEffectParams__ComputeOcclusion(occ, &o->worldPos, &ear->pos, &o->occA, &o->occB);
             int delay = fn_8026849C(o) ? p->hiddenDelay : p->clearDelay;
             if (delay) o->nextCheck = now + delay;
         }
@@ -113,7 +109,7 @@ extern "C" int fn_80267DC0(Emitter* o, U32 now)
         o->pitch = 0.0f;
     } else {
         float rate = o->clip->format->rate;
-        o->pitch = fn_8030BD0C(fn_8026AF38(&o->worldPos, &o->worldVel, &ear->pos, &ear->vel, rate, p->dopplerRange) / rate) * 39.863136f;
+        o->pitch = log10f(fn_8026AF38(&o->worldPos, &o->worldVel, &ear->pos, &ear->vel, rate, p->dopplerRange) / rate) * 39.863136f;
     }
     return audible;
 }

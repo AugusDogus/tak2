@@ -6,10 +6,10 @@ extern char lbl_803DAE68[];
 void fn_802B807C(N*);
 void fn_802B88F4(void);
 void fn_802C04FC(void*);
-void fn_802B7BE4(void);
+void TextureMgr__ReleaseScreenTextures(void);
 void fn_802BEDAC(int);
 }
-extern "C" void fn_802B7750(int a)
+extern "C" void TextureMgr__UnloadAll(int a)
 {
     N* p = lbl_803DAF40[0];
     while (p) {
@@ -19,6 +19,6 @@ extern "C" void fn_802B7750(int a)
     }
     fn_802B88F4();
     fn_802C04FC(lbl_803DAE68);
-    fn_802B7BE4();
+    TextureMgr__ReleaseScreenTextures();
     fn_802BEDAC(a);
 }

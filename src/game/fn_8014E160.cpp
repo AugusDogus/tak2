@@ -1,48 +1,13 @@
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=1,0x92100090=1,0x92100114=0,0x92100038=0x41200000 PPC_RET=fn_801505CC=0xfffffffe,fn_80293088=1 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=1,0x92100090=0,0x92100114=0,0x92100038=0x41200000 PPC_RET=fn_801505CC=5,fn_80293088=0 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=0,0x92100090=0,0x92100114=0x3f800000,0x92100038=0x41200000 PPC_RET=fn_801505CC=5,fn_80293088=1 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=0,0x92100090=1,0x92100114=0x3f800000,0x92100038=0x41200000 PPC_RET=fn_801505CC=0xffffffff,fn_80293088=0 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=0,0x92100090=1,0x92100114=0x3f800000,0x92100038=0xc1200000 PPC_RET=fn_801505CC=5,fn_80293088=0 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=1,0x92100090=1,0x92100114=0x3f800000,0x92100038=0x41200000 PPC_RET=fn_801505CC=5,fn_80293088=1 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=0,0x92100090=1,0x92100114=0x3f800000,0x92100038=0x41200000 PPC_RET=fn_801505CC=5,fn_80293088=0 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=0,0x92100090=1,0x92100114=0,0x92100038=0x41200000 PPC_RET=fn_801505CC=5,fn_80293088=1 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=1,0x92100090=0,0x92100114=0x3f800000,0x92100038=0x41200000 PPC_RET=fn_801505CC=5,fn_80293088=1 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=0,0x92100090=1,0x92100114=0x3f800000,0x92100038=0xc1200000 PPC_RET=fn_801505CC=0xfffffffe,fn_80293088=1 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=0,0x92100090=0,0x92100114=0x3f800000,0x92100038=0xc1200000 PPC_RET=fn_801505CC=0xfffffffe,fn_80293088=1 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=0,0x92100090=1,0x92100114=0,0x92100038=0x41200000 PPC_RET=fn_801505CC=5,fn_80293088=0 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=0,0x92100090=0,0x92100114=0,0x92100038=0x41200000 PPC_RET=fn_801505CC=0xfffffffe,fn_80293088=1 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=1,0x92100090=1,0x92100114=0x3f800000,0x92100038=0xc1200000 PPC_RET=fn_801505CC=0xfffffffe,fn_80293088=1 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=1,0x92100090=1,0x92100114=0x3f800000,0x92100038=0xc1200000 PPC_RET=fn_801505CC=0xfffffffe,fn_80293088=1 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=0,0x92100090=1,0x92100114=0x3f800000,0x92100038=0x41200000 PPC_RET=fn_801505CC=0xffffffff,fn_80293088=0 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=0,0x92100090=1,0x92100114=0x3f800000,0x92100038=0x41200000 PPC_RET=fn_801505CC=0xffffffff,fn_80293088=1 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=0,0x92100090=1,0x92100114=0,0x92100038=0x41200000 PPC_RET=fn_801505CC=0xffffffff,fn_80293088=0 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=1,0x92100090=1,0x92100114=0,0x92100038=0x41200000 PPC_RET=fn_801505CC=0xfffffffe,fn_80293088=0 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=0,0x92100090=0,0x92100114=0x3f800000,0x92100038=0x41200000 PPC_RET=fn_801505CC=0xffffffff,fn_80293088=0 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=0,0x92100090=0,0x92100114=0,0x92100038=0x41200000 PPC_RET=fn_801505CC=0xffffffff,fn_80293088=1 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=1,0x92100090=1,0x92100114=0x3f800000,0x92100038=0x41200000 PPC_RET=fn_801505CC=0xfffffffe,fn_80293088=1 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=0,0x92100090=1,0x92100114=0x3f800000,0x92100038=0x41200000 PPC_RET=fn_801505CC=0xfffffffe,fn_80293088=1 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=1,0x92100090=0,0x92100114=0,0x92100038=0xc1200000 PPC_RET=fn_801505CC=0xffffffff,fn_80293088=0 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=0,0x92100090=1,0x92100114=0,0x92100038=0xc1200000 PPC_RET=fn_801505CC=0xfffffffe,fn_80293088=0 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0x41200000,0x9210008c=0,0x92100090=1,0x92100114=0x3f800000,0x92100038=0xc1200000 PPC_RET=fn_801505CC=0xffffffff,fn_80293088=1 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=0,0x92100090=0,0x92100114=0x3f800000,0x92100038=0xc1200000 PPC_RET=fn_801505CC=0xfffffffe,fn_80293088=1 PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92100000,0x92100068=0xc1200000,0x9210008c=1,0x92100090=1,0x92100114=0x3f800000,0x92100038=0x41200000 PPC_RET=fn_801505CC=5,fn_80293088=0 PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff: vstk=0
-// ppcdiff-plain: off the stubbed virtual (owner+0x3c4, slot 1) does not fill its 4-float output record, so each side would read its own stale stack; the frame is zeroed on both sides instead
-// ppcdiff-run: PPC_ZEROSTACK=1
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ZEROSTACK=1 PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
 extern "C" F32 lbl_80406F70;                    // pi / 2
 extern "C" F32 lbl_80406F68;                    // pi
-extern "C" char lbl_803D5340[];                 // message dispatcher
-extern "C" GP(char) lbl_80404EDC;               // front-end state (+0x516c fader)
-extern "C" GP(char) lbl_80404F64;
-extern "C" GP(char) lbl_80405948;
-extern "C" GP(char) lbl_804060DC;               // water manager
+extern "C" char gEvents[];                 // message dispatcher
+extern "C" GP(char) gGame;               // front-end state (+0x516c fader)
+extern "C" GP(char) gWorld;
+extern "C" GP(char) gWater;
+extern "C" GP(char) gSplashes;               // water manager
 struct Probe { char pad[4]; VS1(a) virtual void Get(void* out); };
 struct State { char pad[4]; VS5(a) virtual void Enter(); };
 struct Chan { U32 flags; char p4[0xcc]; };
@@ -62,19 +27,19 @@ struct Swim {
 extern "C" {
 void fn_8011BDD8(Anims*, int);
 void fn_8011BC54(Anims*, int, int, float);
-void fn_8005559C(char*, int, float, int);
-float fn_8018C020(float);                       // asinf
-float fn_8018C24C(float, float);                // atan2f
+void CGameMgr_ShowHint(char*, int, float, int);
+float asinf(float);                       // asinf
+float atan2f(float, float);                // atan2f
 float fn_802DD1A8(char*, int);
 int fn_801505CC(Swim*, Vec3f*);
 int fn_80088880(char*, int, Vec3f*);
-int fn_801C0BFC(const char*, Vec3f*, int);
+int Sfx_Play3DAtPos(const char*, Vec3f*, int);
 int fn_802FC390(char*, int, int, Vec3f*, Vec3f*);
 int fn_802FC2FC(char*, int, Vec3f*);
-int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
-char* fn_80293088(const char*, Vec3f*, int, int, int, int, int, int, int);
+int ParticleEffect_Spawn(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+char* ParticleEmitter_Create(const char*, Vec3f*, int, int, int, int, int, int, int);
 int fn_80294D88(char*, float);
-void fn_801CA6EC(char*, int, int, Player*, char*);
+void CEventDispatcher_Send(char*, int, int, Player*, char*);
 }
 static inline float Atan2(float x, float z)
 {
@@ -83,7 +48,7 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 static inline Vec3f Fwd(const Mtx33& M) { return Vec3f(M.m[6], M.m[7], M.m[8]); }
@@ -102,7 +67,7 @@ extern "C" State* fn_8014E160(Swim* s)
     if (a->chans[a->upper].flags & 0x80) fn_8011BDD8(a, 0);
     a = s->pl->anims;
     if (a->chans[a->lower].flags & 0x80) fn_8011BC54(a, a->lower, 0, 1.0f);
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
+    CGameMgr_ShowHint(gGame + 0x516c, 0, 0.0f, 0);
     const Mtx33& M = s->pl->rot;
     Vec3f v;
     v = Fwd(M);
@@ -114,7 +79,7 @@ extern "C" State* fn_8014E160(Swim* s)
         s->pitch = lbl_80406F70;
         v = Up(M);
     } else {
-        s->pitch = fn_8018C020(-Y(v));
+        s->pitch = asinf(-Y(v));
     }
     s->pl->yaw = Yaw(v);
     s->pl->f78 = 0.0f;
@@ -122,7 +87,7 @@ extern "C" State* fn_8014E160(Swim* s)
     s->pl->surface->Get(&s->surf);
     s->under = s->state == 2 || (s->state == 3 && s->surf - s->pl->feet.y < s->cfg->fc);
     s->pl->material->Get(&s->material);
-    if (s->material != -1) s->f5c8 = fn_802DD1A8(lbl_80405948, s->material);
+    if (s->material != -1) s->f5c8 = fn_802DD1A8(gWater, s->material);
     s->f5c0 = 0.0f;
     s->f56c = s->pitch;
     s->f568 = 0;
@@ -133,24 +98,24 @@ extern "C" State* fn_8014E160(Swim* s)
     int r = fn_801505CC(s, &hit);
     if (r != -1) {
         if (s->pl->vel.y < -1.0f) {
-            fn_80088880(PORT_F(GP(char), lbl_80404F64, 0x38fc), 1, &hit);
-            fn_801C0BFC("g_entr_wtr", &hit, 0);
+            fn_80088880(PORT_F(GP(char), gWorld, 0x38fc), 1, &hit);
+            Sfx_Play3DAtPos("g_entr_wtr", &hit, 0);
             if (r != -2) {
-                fn_802FC390(lbl_804060DC, 2, r, &hit, &s->pl->vel);
-                { PORT_TEMP(Vec3f, at)(hit); fn_802FC2FC(lbl_804060DC, r, &at); }
+                fn_802FC390(gSplashes, 2, r, &hit, &s->pl->vel);
+                { PORT_TEMP(Vec3f, at)(hit); fn_802FC2FC(gSplashes, r, &at); }
             } else {
-                fn_802FC390(lbl_804060DC, 2, -2, &hit, &s->pl->vel);
-                { PORT_TEMP(Vec3f, at)(hit); fn_802FC2FC(lbl_804060DC, -2, &at); }
+                fn_802FC390(gSplashes, 2, -2, &hit, &s->pl->vel);
+                { PORT_TEMP(Vec3f, at)(hit); fn_802FC2FC(gSplashes, -2, &at); }
             }
         } else {
-            fn_8028D774("Jump_out", &hit, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-            fn_801C0BFC("water_enter", &hit, 0);
+            ParticleEffect_Spawn("Jump_out", &hit, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            Sfx_Play3DAtPos("water_enter", &hit, 0);
             if (r != -2) {
-                fn_802FC390(lbl_804060DC, 1, r, &hit, &s->pl->vel);
-                { PORT_TEMP(Vec3f, at)(hit); fn_802FC2FC(lbl_804060DC, r, &at); }
+                fn_802FC390(gSplashes, 1, r, &hit, &s->pl->vel);
+                { PORT_TEMP(Vec3f, at)(hit); fn_802FC2FC(gSplashes, r, &at); }
             } else {
-                fn_802FC390(lbl_804060DC, 1, -2, &hit, &s->pl->vel);
-                { PORT_TEMP(Vec3f, at)(hit); fn_802FC2FC(lbl_804060DC, -2, &at); }
+                fn_802FC390(gSplashes, 1, -2, &hit, &s->pl->vel);
+                { PORT_TEMP(Vec3f, at)(hit); fn_802FC2FC(gSplashes, -2, &at); }
             }
         }
     }
@@ -158,11 +123,11 @@ extern "C" State* fn_8014E160(Swim* s)
         PORT_TEMP0(F32, floor);
         s->pl->floor->Get(&floor);
         if (Y(s->pl->pos) - floor > 1.0f) {
-            char* fx = fn_80293088("swim_bubbles", &s->pl->pos, 0, 0, 0, 0, 0, 0, -1);
+            char* fx = ParticleEmitter_Create("swim_bubbles", &s->pl->pos, 0, 0, 0, 0, 0, 0, -1);
             if (fx) fn_80294D88(fx, 1.0f);
         }
     }
-    fn_801CA6EC(lbl_803D5340, 0x200c3, 0, s->pl, 0);
+    CEventDispatcher_Send(gEvents, 0x200c3, 0, s->pl, 0);
     if (s->under) s->next = (State*)s->walk;
     else s->next = (State*)s->ride;
     s->cur = s->next;

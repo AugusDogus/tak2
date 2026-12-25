@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_8019C5A0=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_RET=fn_8019CB9C=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_SEEDSTUB=1
 struct G { char pad[0x70]; S32 f70; };
 extern "C" {
 extern GP(G) lbl_80405794;
@@ -14,18 +11,18 @@ extern S32 lbl_80405FCC;
 extern S32 lbl_80405FD4;
 extern U16 lbl_80405FD8;
 void fn_80238BCC(int, void*);
-char* fn_801BA0CC(int, int);
-int fn_8019CB9C(void*, void*, int, char*, int, int, int);
-int fn_801BAC74(void*);
+char* MemAlloc(int, int);
+int OSCreateThread(void*, void*, int, char*, int, int, int);
+int MemFree(void*);
 void OSResumeThread(void*);
-int fn_8019C5A0(void*);
-int fn_8019D024(void*, void*);
+int OSIsThreadTerminated(void*);
+int OSJoinThread(void*, void*);
 void fn_802BF038(int, int);
 int DVDGetDriveStatus(void);
-int fn_801B97B0(int, int);
+int DVD__MapStatusToFileError(int, int);
 int DVDCheckDisk(void);
 void OSCancelThread(void*);
-void fn_8032C93C(int);
+void BinkClose(int);
 void VIWaitForRetrace(void);
 int fn_80238F54(void);
 }
@@ -42,17 +39,17 @@ extern "C" int fn_80238D98(int a, int path, S32* out, int b, int c)
     lbl_80405FC4 = c;
     lbl_80405FC8 = 0; lbl_80405FCC = 0;
     
-    char* stack = fn_801BA0CC(0x8000, 8);
-    if (!fn_8019CB9C(thr, (void*)fn_80238F54, 0, stack + 0x8000, 0x8000, 0x14, 0)) {
-        fn_801BAC74(stack);
+    char* stack = MemAlloc(0x8000, 8);
+    if (!OSCreateThread(thr, (void*)fn_80238F54, 0, stack + 0x8000, 0x8000, 0x14, 0)) {
+        MemFree(stack);
         *out = 1;
         return 0;
     }
     OSResumeThread(thr);
     for (;;) {
-        if (fn_8019C5A0(thr)) {
-            fn_8019D024(thr, res);
-            fn_801BAC74(stack);
+        if (OSIsThreadTerminated(thr)) {
+            OSJoinThread(thr, res);
+            MemFree(stack);
             if (lbl_80405FD8)
                 fn_802BF038(lbl_80405FD8, 0);
             lbl_80405FD8 = 0;
@@ -63,7 +60,7 @@ extern "C" int fn_80238D98(int a, int path, S32* out, int b, int c)
             if (r == 0) {
                 OSCancelThread(thr);
                 if (lbl_80405FD4)
-                    fn_8032C93C(lbl_80405FD4);
+                    BinkClose(lbl_80405FD4);
                 lbl_80405FD4 = r;
                 if (lbl_80405FD8)
                     fn_802BF038(lbl_80405FD8, 0);
@@ -72,7 +69,7 @@ extern "C" int fn_80238D98(int a, int path, S32* out, int b, int c)
                 return 1;
             }
         }
-        int r = fn_801B97B0(DVDGetDriveStatus(), 0);
+        int r = DVD__MapStatusToFileError(DVDGetDriveStatus(), 0);
         if (r != 0 || (lbl_80405FC8 != 0 && DVDCheckDisk() != 0))
             lbl_80405FC8 = r;
         VIWaitForRetrace();

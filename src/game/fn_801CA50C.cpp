@@ -1,6 +1,6 @@
 #include "port/types.h"
 // Initialise a bucket set: owner a, user b at +0xa0, empty, range 0x20 / -1.
-extern "C" void fn_801CA50C(char* o, int a, int b)
+extern "C" void CEventDispatcher_Init(char* o, int a, int b)
 {
     PORT_F(S32, o, 0) = 0;
     PORT_F(S32, o, 0x18) = 0;

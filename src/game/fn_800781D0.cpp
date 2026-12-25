@@ -32,22 +32,22 @@ struct Obj {
 };
 extern "C" {
 extern const Flags lbl_80405BF8, lbl_80405BDC, lbl_80405BD8;
-extern char lbl_803C5D9C[];
+extern char kClass_Missile[];
 extern char lbl_8036A378[];
-extern char lbl_8036A438[];
-extern GP(char) lbl_8040594C;
-extern GP(World) lbl_80404F64;
+extern char CMissile__vtable[];
+extern GP(char) gShadows;
+extern GP(World) gWorld;
 void* fn_80083D00(Obj*, char*);
 void fn_80078404(Obj*, GP(Model)*, void*, Def*, void*, void*, void*);
-int fn_802E82E0(char*, int, char*, char*, float, float, char*, int, int, float, float, float, float, float);
+int Render__CreateProjectedObject(char*, int, char*, char*, float, float, char*, int, int, float, float, float, float, float);
 int fn_802E8454(char*, int, float);
 }
-// Constructor with a definition: as fn_8007811C, plus a ground shadow sized from the model when it has a radius (owns its literals).
+// Constructor with a definition: as CMissile__ctor, plus a ground shadow sized from the model when it has a radius (owns its literals).
 extern "C" Obj* fn_800781D0(Obj* o, GP(Model)* a, void* b, Def* c, void* d, void* e, void* f)
 {
-    fn_80083D00(o, lbl_803C5D9C);
+    fn_80083D00(o, kClass_Missile);
     o->vt190 = lbl_8036A378;
-    o->vt30 = lbl_8036A438;
+    o->vt30 = CMissile__vtable;
     o->m378 = 0;
     o->m3d4 = 0;
     o->flags |= lbl_80405BF8 | lbl_80405BDC | lbl_80405BD8;
@@ -58,10 +58,8 @@ extern "C" Obj* fn_800781D0(Obj* o, GP(Model)* a, void* b, Def* c, void* d, void
     o->shadow = 0;
     if (c->shadow != 0.0f) {
         float r = (*a)->radius + (*a)->radius;
-        o->shadow = fn_802E82E0(lbl_8040594C, lbl_80404F64->shadowTex, o->pos, (char*)o + 0x40, r, r, o->model + 0x8c, 0, 0, 5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
-        fn_802E8454(lbl_8040594C, o->shadow, 0.8f);
+        o->shadow = Render__CreateProjectedObject(gShadows, gWorld->shadowTex, o->pos, (char*)o + 0x40, r, r, o->model + 0x8c, 0, 0, 5.0f, 20.0f, 25.0f, 0.0f, 0.06f);
+        fn_802E8454(gShadows, o->shadow, 0.8f);
     }
     return o;
 }
-// ppcdiff-run: PPC_POKE=a4+0x10=0x3f800000,a2+0=0x92600000,0x92600010=0x40000000,0x80404F64=0x92400000 PPC_RET=fn_802E82E0=7 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a4+0x10=0,a2+0=0x92600000,0x92600010=0x40000000,0x80404F64=0x92400000

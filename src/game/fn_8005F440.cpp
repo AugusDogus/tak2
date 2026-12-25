@@ -133,17 +133,17 @@ struct Scr {
     virtual void V408();   // vtable +0x408
 };
 extern "C" {
-extern GP(char) lbl_80404F64;
+extern GP(char) gWorld;
 void fn_8005FAE0(Scr*);
-void fn_802D2230(void*, void*);
+void CMenuItem_AddChild(void*, void*);
 }
 // Title screen: build, register the two widgets, run slot 0x408 in mode 1, reset the timer
 // (owns its literal).
 extern "C" void fn_8005F440(Scr* s)
 {
     fn_8005FAE0(s);
-    fn_802D2230(s, (char*)s + 0x14f0);
-    fn_802D2230(s, (char*)s + 0x168c);
-    if (F(int, F(char*, lbl_80404F64, 0x3a0), 0x20) == 1) s->V408();
+    CMenuItem_AddChild(s, (char*)s + 0x14f0);
+    CMenuItem_AddChild(s, (char*)s + 0x168c);
+    if (F(int, F(char*, gWorld, 0x3a0), 0x20) == 1) s->V408();
     F(float, s, 0x14ec) = -1.0f;
 }

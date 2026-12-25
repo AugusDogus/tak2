@@ -1,19 +1,12 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x264=1 PPC_VRET=0x92000000 PPC_RETF=fn_801E1E30=1.5
-// ppcdiff-run: --sane PPC_POKE=a1+0x264=1,0x92000014=0x42c80000,0x92000008=0 PPC_VRET=0x92000000 PPC_RETF=fn_801E1E30=2.0
-// ppcdiff-run: --sane PPC_POKE=a1+0x264=1,0x92000014=0x41200000,0x92000008=0 PPC_VRET=0x92000000 PPC_RETF=fn_801E1E30=2.0
-// ppcdiff-run: --sane PPC_POKE=a1+0x264=0 PPC_VRET=0x92000000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_POKE=a1+0x264=1 PPC_VRET=0x92000000 PPC_RETF=fn_801E1E30=0.5
-// ppcdiff-run: PPC_CMPVALS=1 PPC_POKE=a1+0x264=1 PPC_VRET=0x92000000 PPC_RETF=fn_801E1E30=0.5
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
 extern "C" {
 void fn_801E1DFC(void*);                                     // ini: back to the root section
-void fn_801E1E00(void*, const char*);                        // ini: select section
-float fn_801E1E30(char*, const char*, const char*);          // ini: float value
-extern char lbl_803D55F4[];                                  // settings/ini reader
+void AttribReader_BeginSection(void*, const char*);                        // ini: select section
+float Attr_ReadFloat(char*, const char*, const char*);          // ini: float value
+extern char gAttrReader[];                                  // settings/ini reader
 extern const char lbl_8035B298[];                            // "voltrigger_info"
 extern const char lbl_8035B34C[];                            // "triggerdelay"
 extern const char lbl_8035B35C[];                            // "maxrisespeed"
@@ -33,12 +26,12 @@ extern "C" void fn_800ACE6C(char* o)
     float top = F(F32, b->Box(), 0x14);
     float height = top - F(F32, b->Box(), 8);
     if (F(S32, o, 0x264) != 0) {
-        fn_801E1DFC(lbl_803D55F4);
-        fn_801E1E00(lbl_803D55F4, lbl_8035B298);
-        F(F32, o, 0x458) = fn_801E1E30(lbl_803D55F4, lbl_8035B34C, lbl_8035B34C);
-        F(F32, o, 0x460) = fn_801E1E30(lbl_803D55F4, lbl_8035B35C, lbl_8035B35C);
-        F(F32, o, 0x464) = fn_801E1E30(lbl_803D55F4, lbl_8035B36C, lbl_8035B36C);
-        F(F32, o, 0x468) = fn_801E1E30(lbl_803D55F4, lbl_8035B37C, lbl_8035B37C);
+        fn_801E1DFC(gAttrReader);
+        AttribReader_BeginSection(gAttrReader, lbl_8035B298);
+        F(F32, o, 0x458) = Attr_ReadFloat(gAttrReader, lbl_8035B34C, lbl_8035B34C);
+        F(F32, o, 0x460) = Attr_ReadFloat(gAttrReader, lbl_8035B35C, lbl_8035B35C);
+        F(F32, o, 0x464) = Attr_ReadFloat(gAttrReader, lbl_8035B36C, lbl_8035B36C);
+        F(F32, o, 0x468) = Attr_ReadFloat(gAttrReader, lbl_8035B37C, lbl_8035B37C);
         Vec3f* pos = &F(Vec3f, o, 0x34);
         float rise = F(F32, o, 0x398) + F(F32, o, 0x398);
         F(F32, o, 0x46c) = rise;

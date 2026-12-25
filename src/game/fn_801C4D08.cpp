@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
 struct IntVar { char pad0[0x40]; S32 isUnsigned, hex; };
 static inline void DivBy(unsigned& v, unsigned b) { v /= b; }

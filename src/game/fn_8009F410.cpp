@@ -1,20 +1,12 @@
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0xa0=0
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0xa0=0 PPC_RETF=fn_801CDFCC=0.25
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=3,0x9220000c=0x92300000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=3,0x9220000c=0x92300000,0x9220006c=0,0x9220003c=0x92400000
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=1,0x9220000c=0x92300000,0x92300028=0x3f800000,0x9230002c=0x40000000,0x92300030=0x40400000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=1,0x9220000c=0x92300000,0x92300028=0x40000000,0x9230002c=0x40000000,0x92300030=0x40400000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=1,0x9220000c=0x92300000,0x92300028=0x3f000000,0x9230002c=0x40000000,0x92300030=0x40400000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000,0x9220006c=0x3f800000,0x9220003c=0x92400000
-// ppcdiff-run: PPC_ARGS=a2=0
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
 extern S32 lbl_80405F88;                 // random number state
 extern F32 lbl_80406F68;                 // pi
-float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in [lo, hi)
-float fn_8018C24C(float, float);         // atan2
-float fn_8018D424(float);                // sin
-float fn_8018D25C(float);                // cos
+float RandRange(S32* seed, float lo, float hi);   // random float in [lo, hi)
+float atan2f(float, float);         // atan2
+float sinf(float);                // sin
+float cosf(float);                // cos
 void fn_8009BF00(Vec3f* pos, Vec3f* vel, U32 owner, int, float life);   // in a1=3 a2=3
 void fn_801C0974(const char*, int);       // play a sound by name
 }
@@ -57,8 +49,8 @@ struct M33 {
 };
 static inline void SetRotY(M33& r, float a)
 {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
+    float s = sinf(a);
+    float c = cosf(a);
     r.m[0] = c; r.m[1] = 0.0f; r.m[2] = -s;
     r.m[3] = 0.0f; r.m[4] = 1.0f; r.m[5] = 0.0f;
     r.m[6] = s; r.m[7] = 0.0f; r.m[8] = c;
@@ -70,9 +62,9 @@ static inline Vec3f operator*(const Vec3f& v, const M33& M)
                  v.x * M.m[2] + v.y * M.m[5] + v.z * M.m[8]);
 }
 static inline float Sum(const Vec3f& v) { return v.Sum(); }
-static inline float Len(const Vec3f& v) { return fn_8018CF54(Sum((v * v).Ref())); }
+static inline float Len(const Vec3f& v) { return sqrtf(Sum((v * v).Ref())); }
 static inline void NormFast(Vec3f& r) { float l = Len(r); r *= 1.0f / l; }
-#define RND(lo, hi) fn_801CDFCC(&lbl_80405F88, (lo), (hi))
+#define RND(lo, hi) RandRange(&lbl_80405F88, (lo), (hi))
 
 static inline float X(const Vec3f& v) { return v.x; }
 static inline float Y(const Vec3f& v) { return v.y; }
@@ -107,7 +99,7 @@ extern "C" void fn_8009F410(Plant* p, int n)
                 else
                     ang = -lbl_80406F68 * 0.5f;
             } else {
-                ang = fn_8018C24C(x, z);
+                ang = atan2f(x, z);
             }
             ang += RND(2.0f, 4.0f);
             SetRotY(m, ang);

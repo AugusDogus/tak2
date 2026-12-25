@@ -10,7 +10,7 @@ struct Spawner {
     virtual int MakeAt(void* at, float k, float r);
 };
 // Spawn one object scaled by x for context a1/a2; stores it at +8. Returns 1 on success.
-extern "C" int fn_801C9E8C(Spawner* o, void* a1, void* a2, float x)
+extern "C" int AvatarVoice__Say(Spawner* o, void* a1, void* a2, float x)
 {
     if (o->Prep(a2, 0)) {
         int id = o->id;

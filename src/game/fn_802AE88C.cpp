@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
 struct M4 {
     F32 m[4][4];

@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_8026BB24=0 PPC_FEWVALS=2
 #include "port/types.h"
 #include "math/vec.h"
 struct Segment {

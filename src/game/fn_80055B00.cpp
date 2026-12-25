@@ -1,41 +1,40 @@
 #include "port/types.h"
-// ppcdiff-noreturn: thread loop (for (;;) never returns); runs are compared on the calls made before the step limit
 struct Gfx { S32 w, h; S32 f8, fc; F32 nearz, farz, fov; };
 struct Page { char pad[0x19c]; };
 struct Text { char pad[0x388 - 0x19c]; };
 extern "C" {
 extern char lbl_80404BD8[], lbl_80404BF8[], lbl_80404C18[];   // message queues
-extern Gfx lbl_803A9380;                // screen size
+extern Gfx gScreenWidth;                // screen size
 extern GP(struct LoadScreen) lbl_80406400;              // loading screen
 extern S32 lbl_804063FC;
 extern S32 lbl_80404F40;
-int fn_8019AB50(void*, void*, int);     // OSReceiveMessage
-int fn_8019AA88(void*, void*, int);     // OSSendMessage
-int fn_802D208C(void*);                // page ctor
-void fn_802D2124(void*, int);           // page dtor
-int fn_802D6D08(void*);                // text ctor
-void fn_802D6D6C(void*, int);           // text dtor
+int OSReceiveMessage(void*, void*, int);     // OSReceiveMessage
+int OSSendMessage(void*, void*, int);     // OSSendMessage
+int CMenuItem_ctor(void*);                // page ctor
+void CMenuItem_dtor(void*, int);           // page dtor
+int CTextItem_ctor(void*);                // text ctor
+void CTextItem_dtor(void*, int);           // text dtor
 void fn_802D2690(void*);
-void fn_802D2230(void*, void*);         // attach child
+void CMenuItem_AddChild(void*, void*);         // attach child
 GP(void)* fn_802C792C(void);
-void fn_802D2DE0(void*, void*, int, int, int, int);
-void fn_802D3728(void*, int, float, float, float, float);
-void fn_802D3004(void*, float, float);
+void Sphere__SetTexture(void*, void*, int, int, int, int);
+void Sphere__SetCornerColor(void*, int, float, float, float, float);
+void CMenuItem_SetPos(void*, float, float);
 void fn_802D3198(void*, float);
 void fn_802D31A0(void*, float);
 void fn_802D31F4(void*, int);
 void fn_802D6DF4(void*);
-void fn_802D309C(void*, float, float);
+void CMenuItem_SetSize(void*, float, float);
 void fn_802D3024(void*, float, float);
-void fn_802D32EC(void*, float, float, float, float);   // colour
+void CMenuItem_SetColor(void*, float, float, float, float);   // colour
 void fn_802D703C(void*);
 void fn_802D8B10(void*, float);
 void fn_802D3E3C(void*);
-void fn_802D2A60(void*);
+void CMenuItem_Draw(void*);
 int DVDGetDriveStatus(void);
-int fn_801B97B0(int, int);              // drive status -> message code
+int DVD__MapStatusToFileError(int, int);              // drive status -> message code
 char* fn_8004F378(unsigned int);        // message text
-void fn_802D7018(void*, const char*);   // set text
+void CTextItem_SetText(void*, const char*);   // set text
 void fn_802D3DC0(void*);
 void fn_80273258(void);
 void fn_80056BF0(void);
@@ -44,14 +43,14 @@ void fn_80056BF0(void);
 struct LoadScreen : Page {
     Text text;
     LoadScreen() {
-        fn_802D208C(this);
-        fn_802D6D08(&text);
+        CMenuItem_ctor(this);
+        CTextItem_ctor(&text);
         fn_802D2690(this);
-        fn_802D2230(this, &text);
+        CMenuItem_AddChild(this, &text);
     }
     ~LoadScreen() {
-        fn_802D6D6C(&text, 2);
-        fn_802D2124(this, 2);
+        CTextItem_dtor(&text, 2);
+        CMenuItem_dtor(this, 2);
     }
 };
 
@@ -72,43 +71,43 @@ static inline void StepToZero(S32& v, int step) {
 extern "C" void* fn_80055B00(void*) {
     for (;;) {
         void* msg;
-        fn_8019AB50(lbl_80404BD8, &msg, 1);
+        OSReceiveMessage(lbl_80404BD8, &msg, 1);
         LoadScreen* o = new LoadScreen;
-        fn_802D2DE0(o, *fn_802C792C(), 0x12345678, 0, 1, 1);
-        fn_802D3728(o, 0, 0.0f, 0.0f, 0.0f, 0.35f);
-        fn_802D3728(o, 1, 0.0f, 0.0f, 0.0f, 0.35f);
-        fn_802D3728(o, 2, 0.0f, 0.0f, 0.0f, 0.35f);
-        fn_802D3728(o, 3, 0.0f, 0.0f, 0.0f, 0.35f);
-        fn_802D3004(o, 0.0f, 0.0f);
-        fn_802D3198(o, (float)lbl_803A9380.w);
-        fn_802D31A0(o, (float)lbl_803A9380.h);
+        Sphere__SetTexture(o, *fn_802C792C(), 0x12345678, 0, 1, 1);
+        Sphere__SetCornerColor(o, 0, 0.0f, 0.0f, 0.0f, 0.35f);
+        Sphere__SetCornerColor(o, 1, 0.0f, 0.0f, 0.0f, 0.35f);
+        Sphere__SetCornerColor(o, 2, 0.0f, 0.0f, 0.0f, 0.35f);
+        Sphere__SetCornerColor(o, 3, 0.0f, 0.0f, 0.0f, 0.35f);
+        CMenuItem_SetPos(o, 0.0f, 0.0f);
+        fn_802D3198(o, (float)gScreenWidth.w);
+        fn_802D31A0(o, (float)gScreenWidth.h);
         fn_802D31F4(o, 0x8064);
         fn_802D6DF4(&o->text);
         lbl_80406400 = o;
-        fn_802D309C(&o->text, 0.5f, 0.5f);
+        CMenuItem_SetSize(&o->text, 0.5f, 0.5f);
         fn_802D3024(&lbl_80406400->text, 0.5f, 0.5f);
-        fn_802D32EC(&lbl_80406400->text, 1.0f, 1.0f, 1.0f, 1.0f);
+        CMenuItem_SetColor(&lbl_80406400->text, 1.0f, 1.0f, 1.0f, 1.0f);
         fn_802D703C(&lbl_80406400->text);
         fn_802D8B10(&lbl_80406400->text, 512.0f);
         fn_802D3E3C(lbl_80406400);
-        fn_802D2A60(lbl_80406400);
+        CMenuItem_Draw(lbl_80406400);
         lbl_804063FC = 10;
         lbl_80404F40 = 0;
         do {
-            int r = fn_801B97B0(DVDGetDriveStatus(), 0);
+            int r = DVD__MapStatusToFileError(DVDGetDriveStatus(), 0);
             if (!r) {
                 fn_802D3E3C(lbl_80406400);
                 lbl_80404F40 = r;
             } else if (!lbl_804063FC) {
-                fn_802D7018(&lbl_80406400->text, fn_8004F378(r));
+                CTextItem_SetText(&lbl_80406400->text, fn_8004F378(r));
                 fn_802D3DC0(lbl_80406400);
                 lbl_80404F40 = 1;
             }
             StepToZero(lbl_804063FC, 1);
             fn_80273258();
             fn_80056BF0();
-        } while (!fn_8019AB50(lbl_80404BF8, &msg, 0));
+        } while (!OSReceiveMessage(lbl_80404BF8, &msg, 0));
         delete lbl_80406400;
-        fn_8019AA88(lbl_80404C18, msg, 0);
+        OSSendMessage(lbl_80404C18, msg, 0);
     }
 }

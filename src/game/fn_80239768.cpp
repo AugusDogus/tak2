@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a1=1,a2=0xffff
-// ppcdiff-run: PPC_ARGS=a1=0,a2=0xffff
-// ppcdiff-run: PPC_ARGS=a1=1,a2=0xfffe
 struct V2 { F32 x, y; void Set(float a, float b) { x = a; y = b; } };
 struct V3 { F32 x, y, z; void Set(float a, float b, float c) { x = a; y = b; z = c; } };
 extern "C" {

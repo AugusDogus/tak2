@@ -3,9 +3,9 @@ struct N { GP(void) h; char pad[4]; S32 key; char pad2[0xa8]; GP(N) next; U16 id
 extern "C" {
 extern GP(N) lbl_803D66F4[];
 int fn_8028D2FC(int);
-int fn_80294BF0(void*);
+int ParticleEmitter_Kill(void*);
 }
-extern "C" void fn_8028D62C(int a, int b)
+extern "C" void ParticleMgr__KillGroupEmitters(int a, int b)
 {
     int key = -1;
     if (b) {
@@ -17,6 +17,6 @@ extern "C" void fn_8028D62C(int a, int b)
         N* cur = n;
         n = n->next;
         if (cur->id != a) continue;
-        if (!b || cur->key == key) fn_80294BF0(cur->h);
+        if (!b || cur->key == key) ParticleEmitter_Kill(cur->h);
     }
 }

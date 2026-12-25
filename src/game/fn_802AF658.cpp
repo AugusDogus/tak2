@@ -3,9 +3,9 @@
 
 extern "C" {
 typedef struct { F32 x, y, z; } Vec3;
-void *fn_802AD9D8(void *, int);
+void *Skeleton__GetBoneById(void *, int);
 void *fn_802AE24C(void *);
-int fn_802AF658(void *arg0, int arg1, void *arg2) {
+int Skeleton__GetBoneModelPosition(void *arg0, int arg1, void *arg2) {
     void *bone;
     F32 *m;
     void *d;
@@ -22,7 +22,7 @@ int fn_802AF658(void *arg0, int arg1, void *arg2) {
     int iz;
     int iy;
     S32 *out = (S32 *)arg2;
-    bone = fn_802AD9D8(arg0, arg1);
+    bone = Skeleton__GetBoneById(arg0, arg1);
     if (bone != 0) {
         m = (F32 *)fn_802AE24C(bone);
         ip = (S32 *)res;

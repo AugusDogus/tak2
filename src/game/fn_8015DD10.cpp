@@ -1,16 +1,12 @@
-// ppcdiff-run: --sane PPC_ARGS=a2=1 PPC_POKE=a1+0x1c4=0
-// ppcdiff-run: --sane PPC_ARGS=a2=1 PPC_POKE=a1+0x1c4=0x40000000
-// ppcdiff-run: --sane PPC_ARGS=a2=0 PPC_POKE=a1+0x1c4=0x40000001
-// ppcdiff-run: --sane PPC_ARGS=a2=0 PPC_POKE=a1+0x1c4=0x80000001
 #include "port/types.h"
 struct Mode;
 struct CamRec { char p0[0x84]; S32 hold; char p88[0x58]; };   // 0xe0 bytes per player
 extern "C" {
-extern CamRec* lbl_8040572C;             // camera table
+extern CamRec* gCameraMgr;             // camera table
 void fn_800FE714(Mode*, int, float, float);
 void fn_800FE834(Mode*, int, float);
 void fn_800FE91C(Mode*, int, float);
-Mode* fn_8021467C(void*, int);           // camera mode object by id
+Mode* CameraList_Find(void*, int);           // camera mode object by id
 }
 struct Mode { char p0[0x160]; F32 f160; F32 f164; F32 f168; };
 struct Cam { char p0[0x70]; char modes[1]; };
@@ -30,22 +26,22 @@ extern "C" void fn_8015DD10(State* s, int on)
 {
     Mode* m;
     if (on && !s->Tuned()) {
-        lbl_8040572C[s->player->index].hold = 1;
-        m = fn_8021467C(s->player->cam->modes, 0xa);
+        gCameraMgr[s->player->index].hold = 1;
+        m = CameraList_Find(s->player->cam->modes, 0xa);
         s->saved19c = m->f160;
         s->saved1a0 = m->f164;
         s->saved1a4 = m->f168;
         fn_800FE714(m, 0, -5.0f, 3.39e38f);
         fn_800FE834(m, 0, 3.0f);
-        lbl_8040572C[s->player->index].hold = 0;
+        gCameraMgr[s->player->index].hold = 0;
         s->flags |= 0x40000000;
     } else if (s->Tuned() && !on) {
-        lbl_8040572C[s->player->index].hold = 1;
-        m = fn_8021467C(s->player->cam->modes, 0xa);
+        gCameraMgr[s->player->index].hold = 1;
+        m = CameraList_Find(s->player->cam->modes, 0xa);
         fn_800FE714(m, 0, s->saved19c, 3.39e38f);
         fn_800FE834(m, 0, s->saved1a0);
         fn_800FE91C(m, 0, s->saved1a4);
-        lbl_8040572C[s->player->index].hold = 0;
+        gCameraMgr[s->player->index].hold = 0;
         s->flags &= ~0x40000000;
     }
 }

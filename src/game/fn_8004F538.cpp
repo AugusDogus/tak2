@@ -122,7 +122,7 @@ extern F32 lbl_8034E620[];
 float fn_8004F3D0(void*, float);        // screen x
 float fn_8004F3E0(void*, float);        // screen y
 Text* fn_8004F3F0(float, float, float); // create a text
-int fn_8018E650(char*, const char*, ...);   // sprintf
+int sprintf(char*, const char*, ...);   // sprintf
 }
 
 // Show counter idx as "cur/max" (or just "cur" without a maximum); hidden when cur and show
@@ -139,15 +139,15 @@ extern "C" void fn_8004F538(void* v, unsigned int cur, int idx, int show, unsign
     }
     char buf[128];
     if (!cur && !show) {
-        fn_8018E650(buf, lbl_8034BB90);
+        sprintf(buf, lbl_8034BB90);
         lbl_8039165C[idx]->Hide();
         return;
     }
     if (max) {
-        if (cur > max) fn_8018E650(buf, lbl_8034E608, max, max);
-        else fn_8018E650(buf, lbl_8034E608, cur, max);
+        if (cur > max) sprintf(buf, lbl_8034E608, max, max);
+        else sprintf(buf, lbl_8034E608, cur, max);
     } else {
-        fn_8018E650(buf, lbl_8034E610, cur);
+        sprintf(buf, lbl_8034E610, cur);
     }
     lbl_8039165C[idx]->SetText(buf);
     lbl_8039165C[idx]->SetAlign(lbl_8034E61C[0], lbl_8034E620[0]);

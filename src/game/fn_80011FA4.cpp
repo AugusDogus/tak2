@@ -1,9 +1,9 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-int fn_802AB650(void*, void*);
-void fn_802AB5A4(void*, void*, float);
-void fn_80207CA4(int id, void* rec, void* p2, void* p3, void* pos, void* v1, void* v2, void* p7);  // record lookup
+int ts_PopInt(void*, void*);
+void ts_PushFloat(void*, void*, float);
+void Simple__GetWeaponHitInfo(int id, void* rec, void* p2, void* p3, void* pos, void* v1, void* v2, void* p7);  // record lookup
 }
 struct Rec {
     char pad[0x50];
@@ -15,8 +15,8 @@ struct Rec {
 };
 
 // Script (id): record id's value (virtual).
-extern "C" void fn_80011FA4(char* a, void* b) {
+extern "C" void Simple__GetWeaponDamage(char* a, void* b) {
     Rec* rec;
-    fn_80207CA4(fn_802AB650(a, b), &rec, 0, 0, 0, 0, 0, 0);
-    fn_802AB5A4(a, b, rec->Value());
+    Simple__GetWeaponHitInfo(ts_PopInt(a, b), &rec, 0, 0, 0, 0, 0, 0);
+    ts_PushFloat(a, b, rec->Value());
 }

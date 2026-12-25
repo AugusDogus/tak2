@@ -1,23 +1,22 @@
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
 typedef struct { char pad[0xF8]; U32 busClock; } OSG;
-extern S32 lbl_8040565C;
+extern S32 gProfilerRecords;
 extern S32 lbl_8040566C;
 }
 // Average cost of profiler category idx over the 15-frame window (excluding the frame in progress).
-extern "C" float fn_801BCF28(int arg0) {
+extern "C" float Profiler__ComputeSectionTime(int arg0) {
     S32 *p;
     int ctr;
     int i;
     unsigned int sum;
-    if (lbl_8040565C == 0) {
+    if (gProfilerRecords == 0) {
         return 0.0f;
     }
     sum = 0;
     i = 0;
-    p = (S32*)(lbl_8040565C + arg0 * 0x228);
+    p = (S32*)(gProfilerRecords + arg0 * 0x228);
     for (ctr = 0; ctr < 15; ctr += 1) {
         if (i != lbl_8040566C) {
             sum += *p;

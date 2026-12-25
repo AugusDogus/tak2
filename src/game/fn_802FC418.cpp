@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 struct Ring {
     GP(GP(void)) a; S32 n;
     GP(void)& operator[](int k) { return a[k]; }

@@ -1,16 +1,16 @@
 #include "port/types.h"
 extern "C" {
-int fn_801CE3A8(void* t, const char* name, int len);
-int fn_80191044(void* d, const void* s, int n);   // memcpy
+int CSurfaceTable_FindType(void* t, const char* name, int len);
+int strncpy(void* d, const void* s, int n);   // memcpy
 }
 struct StrBase {
     S32 count;
     virtual const char* Get(int i);
 };
 // Copy a table entry into buf (size bytes): the entry equal to buf when it exists (returns its index), else entry idx, falling back to entry 0.
-extern "C" int fn_801CE4B4(StrBase* t, char* buf, int idx, int size)
+extern "C" int EnumTable__ResolveName(StrBase* t, char* buf, int idx, int size)
 {
-    int r = fn_801CE3A8(t, buf, size - 1);
+    int r = CSurfaceTable_FindType(t, buf, size - 1);
     if (r >= 0) return r;
     const char* s;
     if (idx >= 0 && idx < t->count) {
@@ -24,7 +24,7 @@ extern "C" int fn_801CE4B4(StrBase* t, char* buf, int idx, int size)
     if (s == 0) {
         buf[0] = 0;
     } else {
-        fn_80191044(buf, s, size - 1);
+        strncpy(buf, s, size - 1);
         buf[size - 1] = 0;
     }
     return idx;

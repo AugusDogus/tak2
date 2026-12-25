@@ -1,9 +1,9 @@
 #include "port/types.h"
 struct N { S32 a; GP(N) prev; GP(N) next; char pad[0x28]; };
 struct LH { GP(N) head; GP(N) tail; S32 pad; S32 count; };
-extern "C" { extern LH lbl_803D40D4; extern GP(N) lbl_80405648; void fn_801BBCC8(); int fn_801BAC74(void*); }
-extern "C" void fn_801BBEBC() {
-    fn_801BBCC8();
+extern "C" { extern LH lbl_803D40D4; extern GP(N) lbl_80405648; void Task__KillAll(); int MemFree(void*); }
+extern "C" void Task__ShutdownPool() {
+    Task__KillAll();
     LH* l = &lbl_803D40D4;
     if (l->head) {
         do {
@@ -17,7 +17,7 @@ extern "C" void fn_801BBEBC() {
         } while (l->head);
     }
     if (lbl_80405648) {
-        fn_801BAC74(lbl_80405648);
+        MemFree(lbl_80405648);
         lbl_80405648 = 0;
     }
 }

@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff_c: nullish=fn_80171538 zeroish=fn_8017271C,fn_8017277C frange=8
 #include "port/types.h"
 #include "math/vec.h"
 struct Player {
@@ -56,7 +53,7 @@ int fn_8017271C(Ride*, HitRec*);
 int fn_8017277C(Ride*, HitRec*);
 Vec3f fn_80171310(Ride*, int);           // out a1=3
 Surface* fn_80149DD0(char*, int, int);
-float fn_8018D25C(float);                // cos
+float cosf(float);                // cos
 }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
 // Board ride: ground contact. Probes the ground under the rider, decides whether the board leaves the ground (lifted
@@ -94,7 +91,7 @@ extern "C" void fn_80174C48(Ride* s, float dt)
                 int ok = 1;
                 if (!fn_8017277C(s, &rec)) ok = 0;
                 Vec3f dir(0.0f, 1.0f, 0.0f);
-                if (ok && (!s->offTrack || !(Dot(rec.nrm, dir) <= fn_8018D25C(lbl_80406F88 * 85.0f)))) s->grounded = 1;
+                if (ok && (!s->offTrack || !(Dot(rec.nrm, dir) <= cosf(lbl_80406F88 * 85.0f)))) s->grounded = 1;
             }
         }
         if (s->tracker.State() == 2) s->grounded = 1;

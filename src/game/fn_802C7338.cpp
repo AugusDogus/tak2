@@ -1,10 +1,9 @@
-// ppcdiff-run: PPC_ARGS=a1=0
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" GP(char) lbl_80405920;
 static inline void ClearFlag(U8* flags, int f) { *flags &= ~f; }
 // Unlinks the animator from the list of running ones.
-extern "C" void fn_802C7338(char* self)
+extern "C" void UiAnimator__Stop(char* self)
 {
     char* vt = PORT_F(GP(char), self, 0x2c);
     if (PORT_FNAT(int, (void*), vt, 0xf4)(self + PORT_F(S16, vt, 0xf0)) != 0) {

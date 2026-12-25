@@ -108,11 +108,11 @@ struct Scr {
     virtual void s103();
     virtual void V348();   // vtable +0x348
 };
-extern "C" int fn_80273AA0(const char*, int, int);
+extern "C" int dblLoad(const char*, int, int);
 // Load the element's texture set by name; nonzero if it loaded.
 extern "C" int fn_8005FEB0(Scr* s, const char* name)
 {
     s->V348();
-    if ((F(int, s, 0x14e4) = fn_80273AA0(name, 0, 0)) == 0) return 0;
+    if ((F(int, s, 0x14e4) = dblLoad(name, 0, 0)) == 0) return 0;
     return 1;
 }

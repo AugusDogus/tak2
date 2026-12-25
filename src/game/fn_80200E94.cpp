@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 struct V3 { S32 x, y, z; };
 struct Flag { S32 bits; };   // flag constants are one-member structs

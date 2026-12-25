@@ -83,10 +83,10 @@ struct State {
     void On80130BE4() asm("fn_80130BE4");
     void On80130C3C() asm("fn_80130C3C");
     void On80130978() asm("fn_80130978");
-    void TrackFeet() asm("fn_801398A4");
-    void ProneOrient() asm("fn_801398E8");
-    void WallOrient() asm("fn_801399A8");
-    void OverrideZVel() asm("fn_80139A34");
+    void TrackFeet() asm("TrackFeet_801398A4");
+    void ProneOrient() asm("GetProneOrientation");
+    void WallOrient() asm("GetWallOrientation");
+    void OverrideZVel() asm("OverrideZVel_80139A34");
 };
 extern "C" {
 int fn_8012A5B4(char*, Player*, State*);
@@ -106,19 +106,19 @@ int fn_80161CF0(char*, Player*, State*);
 int fn_8000435C(char*, Player*, State*);
 int fn_8017C568(char*, Player*, State*);
 int fn_8013D680(char*, char*);
-int fn_8011501C(Player*, void (*)(), const char*, State*, int);     // register an animation event callback
-int fn_80115048(Player*, NamedFn*, const char*, int);               // register a functor by name
-void fn_80182830();
-void fn_80182854();
-void fn_80182878();
-void fn_8018289C();
-void fn_801828C0();
-void fn_801827C4();
-void fn_8018280C();
-void fn_801827E8();
-void fn_801828E4();
-void fn_80182908();
-void fn_8018292C();
+int AvatarRegisterScriptFunction(Player*, void (*)(), const char*, State*, int);     // register an animation event callback
+int AvatarRegisterScriptMethod(Player*, NamedFn*, const char*, int);               // register a functor by name
+void ScriptThunk_Footprint();
+void ScriptThunk_RollParticle();
+void ScriptThunk_SlideParticle();
+void ScriptThunk_LandParticle();
+void ScriptThunk_TestFootprint();
+void ScriptThunk_JumpLaunch();
+void ScriptThunk_VariableHeightJump();
+void ScriptThunk_MidAirDashLaunch();
+void ScriptThunk_HitTripWire();
+void ScriptThunk_SetZVel();
+void ScriptThunk_SetYVel();
 }
 // Constructor of the player state block (pl = owner at +0): 18 event functors at +8, the thirteen ability components
 // and their helpers, four named functors at +0x2984 and five properties, then the animation event callbacks and the
@@ -176,20 +176,20 @@ extern "C" State* fn_8012FB14(State* s, Player* pl)
     s->numDirs = 0;
     for (unsigned i = 0; i < 2; i++) s->ids[i] = 0;
     s->sound = 0;
-    fn_8011501C(s->pl, fn_80182830, "Footprint", s, 0);
-    fn_8011501C(s->pl, fn_80182854, "RollParticle", s, 0);
-    fn_8011501C(s->pl, fn_80182878, "SlideParticle", s, 0);
-    fn_8011501C(s->pl, fn_8018289C, "LandParticle", s, 0);
-    fn_8011501C(s->pl, fn_801828C0, "TestFootprint", s, 0);
-    fn_8011501C(s->pl, fn_801827C4, "JumpLaunch", s, 0);
-    fn_8011501C(s->pl, fn_8018280C, "VariableHeightJump", s, 0);
-    fn_8011501C(s->pl, fn_801827E8, "MidAirDashLaunch", s, 0);
-    fn_8011501C(s->pl, fn_801828E4, "HitTripWire", s, 0);
-    fn_8011501C(s->pl, fn_80182908, "SetZVel", s, 0);
-    fn_8011501C(s->pl, fn_8018292C, "SetYVel", s, 0);
-    fn_80115048(s->pl, s->trackFeet.Set(s, &State::TrackFeet), "TrackFeet", 0);
-    fn_80115048(s->pl, s->proneOrient.Set(s, &State::ProneOrient), "GetProneOrientation", 0);
-    fn_80115048(s->pl, s->wallOrient.Set(s, &State::WallOrient), "GetWallOrientation", 0);
-    fn_80115048(s->pl, s->overrideZVel.Set(s, &State::OverrideZVel), "OverrideZVel", 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_Footprint, "Footprint", s, 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_RollParticle, "RollParticle", s, 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_SlideParticle, "SlideParticle", s, 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_LandParticle, "LandParticle", s, 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_TestFootprint, "TestFootprint", s, 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_JumpLaunch, "JumpLaunch", s, 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_VariableHeightJump, "VariableHeightJump", s, 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_MidAirDashLaunch, "MidAirDashLaunch", s, 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_HitTripWire, "HitTripWire", s, 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_SetZVel, "SetZVel", s, 0);
+    AvatarRegisterScriptFunction(s->pl, ScriptThunk_SetYVel, "SetYVel", s, 0);
+    AvatarRegisterScriptMethod(s->pl, s->trackFeet.Set(s, &State::TrackFeet), "TrackFeet", 0);
+    AvatarRegisterScriptMethod(s->pl, s->proneOrient.Set(s, &State::ProneOrient), "GetProneOrientation", 0);
+    AvatarRegisterScriptMethod(s->pl, s->wallOrient.Set(s, &State::WallOrient), "GetWallOrientation", 0);
+    AvatarRegisterScriptMethod(s->pl, s->overrideZVel.Set(s, &State::OverrideZVel), "OverrideZVel", 0);
     return s;
 }

@@ -4,7 +4,7 @@ extern int lbl_80404ED4;
 void OSCancelThread(void*);
 void VISetBlack(int);
 void VIFlush(void);
-int fn_802B328C(int);
+int gfxFifoHangCheck(int);
 }
 
 // Stop the loading-screen thread; blank the screen for two frames if needed.
@@ -13,8 +13,8 @@ extern "C" void fn_80053D80(void) {
     if (lbl_80404ED4) {
         VISetBlack(1);
         VIFlush();
-        fn_802B328C(0);
-        fn_802B328C(0);
+        gfxFifoHangCheck(0);
+        gfxFifoHangCheck(0);
         VISetBlack(0);
         VIFlush();
     }

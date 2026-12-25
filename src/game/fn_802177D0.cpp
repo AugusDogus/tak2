@@ -2,8 +2,8 @@
 #include "game/vtab.h"
 #include "math/vec.h"
 // 3x3 rotation matrix, proved by fn_802177D0 (rotate X, then multiply by a rotation about Y). Needs port/types.h, math/vec.h.
-extern "C" float fn_8018D424(float);   // sinf
-extern "C" float fn_8018D25C(float);   // cosf
+extern "C" float sinf(float);   // sinf
+extern "C" float cosf(float);   // cosf
 struct M33 {
     F32 m[9];
     M33() {}
@@ -14,15 +14,15 @@ struct M33 {
         return *this;
     }
     void SetRotX(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
         m[3] = 0.0f; m[4] = c; m[5] = s;
         m[6] = 0.0f; m[7] = -s; m[8] = c;
     }
     void SetRotY(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -59,7 +59,7 @@ struct LinkCamera {
     Vec3f offset, eye, target;
 };
 extern "C" {
-extern GP(Mgr) lbl_804055C4;
+extern GP(Mgr) gInput;
 extern F32 lbl_803D5278[];
 extern Vec3f lbl_803D6148;
 int fn_80217BAC(LinkCamera*, Vec3f*);  // out a2=3
@@ -69,7 +69,7 @@ void fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);  // in a1=3 a2=3
 extern "C" void fn_802177D0(LinkCamera* o, void* out)
 {
     if (o->port != -1) {
-        Pad* p = lbl_804055C4->GetPad(o->port);
+        Pad* p = gInput->GetPad(o->port);
         float x = p->Axis(2);
         float y = p->Axis(3);
         float dt = lbl_803D5278[0];

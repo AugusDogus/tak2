@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" int fn_801CD6C0(void* o, int id, int e);
 // The smallest result of fn_801CD6C0 over the used slots (5 when there are none).
-extern "C" int fn_801CD7DC(char* o, int id)
+extern "C" int CameraLOD__ComputeLevel(char* o, int id)
 {
     int best = 5;
     int i = 0;

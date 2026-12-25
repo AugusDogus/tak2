@@ -1,3 +1,3 @@
 #include "port/types.h"
-extern "C" { float fn_802AB6B8(void* a, void*); float fn_8018D424(float x); void fn_802AB5A4(void* a, void* b, float f); }
-extern "C" void fn_801E0CC4(void* a, void* b) { fn_802AB5A4(a, b, fn_8018D424(fn_802AB6B8(a, b))); }
+extern "C" { float ts_PopFloat(void* a, void*); float sinf(float x); void ts_PushFloat(void* a, void* b, float f); }
+extern "C" void Math__Sin(void* a, void* b) { ts_PushFloat(a, b, sinf(ts_PopFloat(a, b))); }

@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff: vstk=0 vfill=3
 #include "math/vec.h"
 #include "game/vtab.h"
 struct TypeId { U32 value, mask; };
@@ -114,11 +113,11 @@ void fn_8013C2A4(State*, S32);
 void fn_8013C37C(State*, Hit*);
 void fn_80138B2C(State*);
 Thing* fn_8010F4E0(Player*);             // object the player stands on
-char* fn_8021467C(void*, int);
+char* CameraList_Find(void*, int);
 int fn_8000FC28(Tuning*, Tuning*);
 void fn_800FE834(char*, int, float);
-void fn_801150F4(Player*, const char*, int, int);
-void fn_8011512C(Player*, const char*, float, int);
+void CActor_SetAnimScriptVarInt(Player*, const char*, int, int);
+void AvatarSetScriptVarFloat(Player*, const char*, float, int);
 }
 static inline bool Is(Thing* t, const TypeId* id) { return (t->type & id->mask) == id->value; }
 static inline int Bool(int v) { int r = 0; if (v) r = 1; return r; }
@@ -170,7 +169,7 @@ extern "C" Ability* fn_8013134C(State* s)
     s->f280c = 0;
     s->f2810 = 0;
     if (s->pl->flags & 2) {
-        char* part = fn_8021467C(s->pl->rig->parts, 10);
+        char* part = CameraList_Find(s->pl->rig->parts, 10);
         PORT_TEMP0(Tuning, t);
         fn_8000FC28(&t, &s->pl->tuning->t);
         fn_800FE834(part, 0, t.f110);
@@ -194,12 +193,12 @@ extern "C" Ability* fn_8013134C(State* s)
         else s->next = s->a640;
     }
     s->cur = s->next;
-    fn_801150F4(s->pl, "onGround", Bool(s->onGround), 0);
-    fn_801150F4(s->pl, "underControl", Bool(ctl), 0);
-    fn_8011512C(s->pl, "turnRate", 0.0f, 0);
-    fn_8011512C(s->pl, "longitudinalSpeed", 0.0f, 0);
-    fn_8011512C(s->pl, "verticalSpeed", 0.0f, 0);
-    fn_801150F4(s->pl, "jujuOn", 0, 0);
+    CActor_SetAnimScriptVarInt(s->pl, "onGround", Bool(s->onGround), 0);
+    CActor_SetAnimScriptVarInt(s->pl, "underControl", Bool(ctl), 0);
+    AvatarSetScriptVarFloat(s->pl, "turnRate", 0.0f, 0);
+    AvatarSetScriptVarFloat(s->pl, "longitudinalSpeed", 0.0f, 0);
+    AvatarSetScriptVarFloat(s->pl, "verticalSpeed", 0.0f, 0);
+    CActor_SetAnimScriptVarInt(s->pl, "jujuOn", 0, 0);
     s->f2958 = 0;
     s->cur->Enter();
     s->cur->f104 = 0;
@@ -207,9 +206,3 @@ extern "C" Ability* fn_8013134C(State* s)
     else s->pl->SetStand(fn_8010F4E0(s->pl));
     return s->cur;
 }
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_8010A8D0=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2

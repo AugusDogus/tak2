@@ -150,54 +150,54 @@ struct Card {
 };
 struct Panel { char pad[0x48]; int cur; char pad2[0x14]; int slot[3]; };
 extern "C" {
-extern char* lbl_804055B0;
-extern Card* lbl_804055C0;
-extern char* lbl_80404EDC;              // HUD
-extern char* lbl_80404F64;              // game globals
+extern char* gEngine;
+extern Card* gGfx;
+extern char* gGame;              // HUD
+extern char* gWorld;              // game globals
 extern char lbl_8034CFF0[];
 extern char lbl_8034C6C0[];
 extern const float lbl_8034D904[];
 extern const float lbl_8034D908[];
 void fn_801BC184(float);                // wait
-int fn_800743D4(void*);                 // read the save slots
+int SaveGame__ScanStorageSlots(void*);                 // read the save slots
 int fn_800746F0(void*, int);            // load a slot
 void fn_800680E4(void*, int, int);
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 void fn_800435B0(void*, int, int);
 void fn_802CDFF0(void*, const char*);   // dialog title
 void fn_802CF0D8(void*, void (*)(int, Wd*), void*);   // result callback
 void fn_800463DC(int, Wd*);
-void fn_801BC1C4(void);                 // end task
+void Task__Exit(void);                 // end task
 }
 
 // Memory card action "load": check the card, read the save slots, then load the first used
 // slot (in game) or show the file list.
 extern "C" void fn_80046F68(Wd* w) {
-    F(int, lbl_804055B0, 0x8) = 1;
+    F(int, gEngine, 0x8) = 1;
     w->ShowChecking();
     fn_801BC184(lbl_8034D904[0]);
-    int r = lbl_804055C0->Check(0);
-    F(int, lbl_804055B0, 0x8) = 0;
+    int r = gGfx->Check(0);
+    F(int, gEngine, 0x8) = 0;
     if (r) {
         w->Fail(r);
-    } else if ((r = fn_800743D4(F(void*, lbl_80404EDC, 0x54a4))) != 0 && r != 2) {
+    } else if ((r = SaveGame__ScanStorageSlots(F(void*, gGame, 0x54a4))) != 0 && r != 2) {
         w->Fail(r);
     } else {
-        fn_802CDD90((char*)w + 0x6548, lbl_8034D908[0], 0);
+        BaseMenu_Transition((char*)w + 0x6548, lbl_8034D908[0], 0);
         int used = 0;
         int first = -1;
-        lbl_804055C0->Check(0);
+        gGfx->Check(0);
         for (int i = 0; i < 3; i++) {
-            if (F(Panel*, lbl_80404EDC, 0x54a4)->slot[i]) {
+            if (F(Panel*, gGame, 0x54a4)->slot[i]) {
                 if (first == -1) first = i;
                 used++;
             }
         }
-        if (F(int, lbl_80404F64, 0x3888)) {
+        if (F(int, gWorld, 0x3888)) {
             if (used > 0) {
-                F(Panel*, lbl_80404EDC, 0x54a4)->cur = first;
-                if (fn_800746F0(F(void*, lbl_80404EDC, 0x54a4), first)) w->Fail(4);
-                else fn_800680E4(lbl_80404F64, -1, 0);
+                F(Panel*, gGame, 0x54a4)->cur = first;
+                if (fn_800746F0(F(void*, gGame, 0x54a4), first)) w->Fail(4);
+                else fn_800680E4(gWorld, -1, 0);
             } else {
                 char* pg = (char*)w + 0x17400;
                 fn_800435B0(pg, 0, 1);
@@ -213,5 +213,5 @@ extern "C" void fn_80046F68(Wd* w) {
             w->Refresh();
         }
     }
-    fn_801BC1C4();
+    Task__Exit();
 }

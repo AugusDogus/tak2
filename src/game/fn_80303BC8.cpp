@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     M4& Ref() { return *this; }
     F32 m[4][4];
@@ -77,7 +77,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetIdentity()
     {
@@ -136,10 +136,10 @@ struct Water {
 extern "C" {
 extern M4 lbl_803D5FB8;
 extern F32 lbl_80405984;
-void fn_80305AFC(Water*);
+void WaterPool__InitRippleTree(Water*);
 void fn_80303674(Water*);
-float fn_8018C698(float, float);
-char* fn_802B7C6C(int, int, float);
+float fmodf(float, float);
+char* TextureMgr__CaptureScreenTexture(int, int, float);
 void fn_802BDD70(Prim*, int, char*, int, int, int, int, int);
 void fn_802C0C7C(Buf*);
 void fn_802C0E3C(Buf*);
@@ -152,20 +152,20 @@ void fn_802BE39C(Prim*, char*, M4*, M4*, int);
 extern "C" void fn_80303BC8(Water* p, int unused, char* arg3)
 {
     char* tex = 0;
-    fn_80305AFC(p);
+    WaterPool__InitRippleTree(p);
     fn_80303674(p);
     PORT_TEMP0(M4, mats[8]);
     for (int i = 0; i < p->nLayers; i++) {
         mats[i].SetScale(p->layers[i].su, p->layers[i].sv, 1.0f);
-        float tx = fn_8018C698(p->time * p->layers[i].du, 1.0f);
-        float ty = fn_8018C698(p->time * p->layers[i].dv, 1.0f);
+        float tx = fmodf(p->time * p->layers[i].du, 1.0f);
+        float ty = fmodf(p->time * p->layers[i].dv, 1.0f);
         {
             PORT_TEMP0(M4, t);
             t.SetTranslate(tx, ty, 0.0f);
             mats[i].Mul(mats[i], t.Ref());
         }
         if (p->layers[i].kind == 3) {
-            if (tex == 0) tex = fn_802B7C6C(0, 0, lbl_80405984);
+            if (tex == 0) tex = TextureMgr__CaptureScreenTexture(0, 0, lbl_80405984);
             fn_802BDD70(&p->prims[i], 0, tex, p->layers[i].fb, 1, 1, p->layers[i].ff, p->layers[i].f13);
         }
     }

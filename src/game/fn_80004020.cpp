@@ -1,11 +1,11 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "game/pool.h"
-extern "C" { extern char lbl_8037FC10[]; void fn_801BB9E0(void*); }
+extern "C" { extern char CQuery__vtable[]; void Heap_Delete(void*); }
 
 // Ray query destructor: free the owned shape (+0x40 if +0x44), then unlink the pool mark at
 // +0x48 and free the node it holds.
-extern "C" void fn_80004020(char* q, int flags) {
-    F(void*, q, 0x30) = lbl_8037FC10;
+extern "C" void CQuery__dtor(char* q, int flags) {
+    F(void*, q, 0x30) = CQuery__vtable;
     if (F(int, q, 0x44)) {
         char* s = F(char*, q, 0x40);
         if (s) PoolDelete(s);
@@ -39,5 +39,5 @@ extern "C" void fn_80004020(char* q, int flags) {
         F(int, m, 0xc) = 0;
         F(int, m, 0x10) = -1;
     }
-    if (flags & 1) fn_801BB9E0(q);
+    if (flags & 1) Heap_Delete(q);
 }

@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_80138C9C(int);
+void JumpLaunch(int);
 }
-extern "C" void fn_801827C4(int a, int b, int c) { fn_80138C9C(c); }
+extern "C" void ScriptThunk_JumpLaunch(int a, int b, int c) { JumpLaunch(c); }

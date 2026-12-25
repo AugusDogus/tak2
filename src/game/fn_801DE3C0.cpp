@@ -1,15 +1,15 @@
 #include "port/types.h"
 extern "C" {
-float fn_802AB6B8(void* o, int ch);
-int fn_802AB650(void* o, int ch);
+float ts_PopFloat(void* o, int ch);
+int ts_PopInt(void* o, int ch);
 float fn_801F488C(char* g, int n, float f1, float f2);
-void fn_802AB5A4(void* o, int ch, float v);
+void ts_PushFloat(void* o, int ch, float v);
 }
 // Pushes fn_801F488C of two channel floats (second first) and a channel integer.
-extern "C" void fn_801DE3C0(char* o, int ch)
+extern "C" void Mover__FindBestEscapeAngle(char* o, int ch)
 {
-    float a = fn_802AB6B8(o, ch);
-    float b = fn_802AB6B8(o, ch);
-    int n = fn_802AB650(o, ch);
-    fn_802AB5A4(o, ch, fn_801F488C(PORT_F(char*, o, 0xc8), n, b, a));
+    float a = ts_PopFloat(o, ch);
+    float b = ts_PopFloat(o, ch);
+    int n = ts_PopInt(o, ch);
+    ts_PushFloat(o, ch, fn_801F488C(PORT_F(char*, o, 0xc8), n, b, a));
 }

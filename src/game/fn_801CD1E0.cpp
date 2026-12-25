@@ -3,14 +3,14 @@
 #include "game/nodepool.h"
 struct V3 { F32 x, y, z; };
 extern "C" {
-int fn_8029AC10(int z);
+int SceneMgr__FindSceneByType(int z);
 int fn_8029D254(int s);   // takes the previous call's result, left in r3 (protoscan LEFTOVER, 2026-10-07)
 void fn_8029CDB4(int h, int z);
 void fn_801CCA50(void* o);
-void fn_8029955C();
-void fn_801CCD48(void* o);
-void fn_801CCF8C(void* o, int z);
-int fn_801CD1A0(void* o);
+void LoadIdleCallback();
+void PartitionMgr__ServiceFileRead(void* o);
+void PartitionMgr__LoadNextPartition(void* o, int z);
+int PartitionMgr__IsBusy(void* o);
 }
 // As NpAddBlock but the value is passed by const reference (the original copies it to a stack temporary).
 static inline int AddRef(Array<GP(char)>* a, char* const& v) {
@@ -78,7 +78,7 @@ extern "C" void fn_801CD1E0(char* o, int n, F32* pts)
 {
     Pool* p = new Pool(0x10);
     F(Pool*, o, 0x160) = p;
-    int h = fn_8029AC10(0);
+    int h = SceneMgr__FindSceneByType(0);
     if (fn_8029D254(h)) {
         V3* src = (V3*)pts;
         for (int i = 0; i < n; i++) {
@@ -87,9 +87,9 @@ extern "C" void fn_801CD1E0(char* o, int n, F32* pts)
         }
         fn_801CCA50(o);
         do {
-            fn_8029955C();
-            fn_801CCD48(o);
-            fn_801CCF8C(o, 0);
-        } while (fn_801CD1A0(o));
+            LoadIdleCallback();
+            PartitionMgr__ServiceFileRead(o);
+            PartitionMgr__LoadNextPartition(o, 0);
+        } while (PartitionMgr__IsBusy(o));
     }
 }

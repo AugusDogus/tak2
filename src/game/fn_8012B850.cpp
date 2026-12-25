@@ -1,8 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92100000,0x92102824=0
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92100000,0x92102824=1,0x92102850=0,a1+0=0x92200000,0x92205bf8=0x92300000,0x923001b0=1
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92100000,0x92102824=1,0x92102850=0,a1+0x31c=0
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92100000,0x92102824=1,0x92102850=1
-// ppcdiff-run: --sane PPC_POKE=a1+0xf0=0x92100000,0x92102824=0 PPC_FEWVALS=2
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" F32 lbl_803D527C[];           // game time

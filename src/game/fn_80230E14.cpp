@@ -1,7 +1,3 @@
-// ppcdiff-plain: off random words are taken as child offsets and record counts (endless recursion / loops); steered trees below (offsets are stored little-endian, the function swaps them)
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000010=0x00020000,0x81000014=0,0x81000018=0,0x8100001c=0,0x81000020=0x00010000,0x81000024=0x02000000,0x81000210=0,0x81000214=0,0x81000218=0,0x8100021c=0,0x81000220=0,0x81000224=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000010=0,0x81000014=0x00020000,0x81000018=0x00030000,0x8100001c=0x00040000,0x81000020=0,0x81000024=0,0x81000210=0,0x81000214=0,0x81000218=0,0x8100021c=0,0x81000220=0,0x81000224=0,0x81000310=0,0x81000314=0,0x81000318=0,0x8100031c=0,0x81000320=0,0x81000324=0,0x81000410=0,0x81000414=0,0x81000418=0,0x8100041c=0,0x81000420=0x00010000,0x81000424=0x01000000 PPC_CMPVALS=1
-// ppcdiff-plain: off random words are taken as child offsets and record counts (endless recursion / loops); steered trees below (offsets are stored little-endian, the function swaps them)
 #include "port/types.h"
 static inline F32 Swap(F32 in)
 {

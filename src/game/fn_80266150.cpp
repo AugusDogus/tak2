@@ -3,7 +3,7 @@
 extern "C" {
 void* fn_80264054(void*, int, int, int);
 int fn_80264CB8(void*);
-void fn_80266F74(void*, void*);
+void SfxEnvPlayer__InitSourceLists(void*, void*);
 extern char lbl_80382290[];
 struct SfxList { S32 head, tail, owned, count; };
 struct EnvSlot { char pad[0x1c]; };
@@ -23,7 +23,7 @@ typedef struct SfxEnvPlayer {
 } SfxEnvPlayer;
 }
 static inline void Init(SfxList* l) { l->tail = 0; l->head = 0; l->owned = 1; l->count = 0; }
-extern "C" SfxEnvPlayer* fn_80266150(SfxEnvPlayer* p, int a, int b, int c)
+extern "C" SfxEnvPlayer* SfxEnvPlayer__Construct(SfxEnvPlayer* p, int a, int b, int c)
 {
     fn_80264054(p, a, b, c);
     p->vt = lbl_80382290;
@@ -40,7 +40,7 @@ extern "C" SfxEnvPlayer* fn_80266150(SfxEnvPlayer* p, int a, int b, int c)
     p->cc = 1.0f;
     p->f180 = 0;
     for (int i = 0; i < 4; i++)
-        fn_80266F74(p, &p->slots[i]);
+        SfxEnvPlayer__InitSourceLists(p, &p->slots[i]);
     p->f204 = 0;
     p->f208 = 0;
     p->enabled = 1;

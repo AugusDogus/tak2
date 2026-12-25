@@ -17,10 +17,10 @@ struct Screens {
     GP(Screen) sbc;
 };
 extern "C" {
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(char) gGame;              // HUD
 }
 #define SAFE_DELETE(p) if (p) { delete (p); (p) = 0; }
-#define SCREENS F(Screens*, lbl_80404EDC, 0xdc)
+#define SCREENS F(Screens*, gGame, 0xdc)
 
 // Delete all front-end screens.
 extern "C" void fn_8004EE44(void) {

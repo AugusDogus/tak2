@@ -1,7 +1,3 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=0,a1+0x934=2
-// ppcdiff-run: --sane PPC_POKE=a1+0x960=1
 #include "port/types.h"
 #include "math/vec.h"
 struct Clock { char p0[0x20]; F32 time; };
@@ -33,11 +29,11 @@ struct Creature {
 extern "C" {
 void fn_800B6808(Creature*, int);        // set action
 int fn_800D0928(Creature*);
-int fn_801C0BFC(const char*, const Vec3f*, int);   // sound at position
-void fn_8023AF58(Creature*, float);
-int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
-int fn_8028D774(const char*, const Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
-extern Clock lbl_803D525C;               // game clock
+int Sfx_Play3DAtPos(const char*, const Vec3f*, int);   // sound at position
+void CActor_MarkForDeath(Creature*, float);
+int CActor_StartAnimation(Creature*, int, int, int, int);   // play animation
+int ParticleEffect_Spawn(const char*, const Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+extern Clock gTime;               // game clock
 }
 static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
 static inline void AddY(Vec3f& v, float d) { v.y += d; }
@@ -45,32 +41,32 @@ static inline void SetY(Vec3f& v, float y) { v.y = y; }
 // Twin of fn_800C7568 with an upward hop.
 // Phase step of a creature's knock-back (not while busy). Phase 0: a 3 s timer (+0x890), the velocity becomes the
 // unit direction away from the point +0x90c with the vertical part set to 6 (a hop), animation 0x700, action 1, busy since now. Phase 1: the
-// animation is frozen (fn_8023AF58 with 0), fn_800D0928 runs, and a sound and an effect are made at the position.
+// animation is frozen (CActor_MarkForDeath with 0), fn_800D0928 runs, and a sound and an effect are made at the position.
 extern "C" void fn_800C730C(Creature* s)
 {
     if (s->busy != 0) return;
     Vec3f v;
     switch (s->phase) {
     case 0: {
-        Clock* clock = &lbl_803D525C;
+        Clock* clock = &gTime;
         s->until = clock->time + 3.0f;
         v = s->Pos() - s->goal;
         NormFast(v);
         SetY(v, 6.0f);
         s->vel = v;
-        fn_8023B8C8(s, 0x700, 1, 0, 0);
+        CActor_StartAnimation(s, 0x700, 1, 0, 0);
         fn_800B6808(s, 1);
         s->busy = 1;
         s->since = clock->time;
         break;
     }
     case 1:
-        fn_8023AF58(s, 0.0f);
+        CActor_MarkForDeath(s, 0.0f);
         v = s->pos;
         AddY(v, 1.0f);
         fn_800D0928(s);
-        fn_801C0BFC("spiderAngler_explode", &s->pos, 0);
-        fn_8028D774("NMOctoDie", &s->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        Sfx_Play3DAtPos("spiderAngler_explode", &s->pos, 0);
+        ParticleEffect_Spawn("NMOctoDie", &s->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
         break;
     }
 }

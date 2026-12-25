@@ -4,9 +4,9 @@
 // exclude one owner object from it. Needs game/rayquery.h (PoolDelete / PoolFree) and the F() field macro.
 extern "C" {
 #ifndef TAK2_HOST
-extern char* lbl_80405754;               // shape pool
+extern char* gCollisionInner;               // shape pool
 #else
-#define lbl_80405754 (Ref<char*>(GM(0x80405754)))               // shape pool
+#define gCollisionInner (Ref<char*>(GM(0x80405754)))               // shape pool
 #endif
 char* fn_8021E898(char*, char*, int, ...);   // exclusion shape for an object
 void fn_80181434(char*, char*);          // mark node ctor
@@ -45,8 +45,8 @@ static inline void QueryExclude(char* Q, char* owner)
         F(int, Q, 0x40) = 0;
         return;
     }
-    F(char*, Q, 0x40) = fn_8021E898(lbl_80405754, owner, 0);
-    char* pool = lbl_80405754;
+    F(char*, Q, 0x40) = fn_8021E898(gCollisionInner, owner, 0);
+    char* pool = gCollisionInner;
     F(int, Q, 0x44) = 1;
     MarkRelease(M);
     int top = F(int, pool, 0xc);

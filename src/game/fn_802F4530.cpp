@@ -4,7 +4,7 @@
 extern "C" void fn_802F449C(void*);
 struct Vec3 { F32 x, y, z; void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
 struct Leaf { GP(F32) mtx; S32 m04; Vec3 vel; Vec3 spin; Vec3 pos; F32 rot[9]; char pad[0xB0 - 0x50]; S32 mB0; };
-extern "C" void fn_802F4530(Leaf* o, int src) {
+extern "C" void LeafSystem__InitLeafInstance(Leaf* o, int src) {
     Vec3* pos = &o->pos;
     fn_802F449C(pos);
     o->mB0 = src;

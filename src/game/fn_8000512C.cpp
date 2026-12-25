@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { extern char lbl_80345358[]; }   // vtable
+extern "C" { extern char StickCamera__vtable[]; }   // vtable
 struct V {
     F32 x, y, z;
     void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; }
@@ -15,8 +15,8 @@ struct O {
     V v48;
 };
 // Constructor (vtable pointer at +0xc); one of these per player in the world object.
-extern "C" O* fn_8000512C(O* o) {
-    o->vt = lbl_80345358;
+extern "C" O* StickCamera__ctor(O* o) {
+    o->vt = StickCamera__vtable;
     o->f0 = 0; o->f4 = 0; o->f8 = 0;
     o->f10 = 0; o->f14 = 0;
     o->v48.Zero();

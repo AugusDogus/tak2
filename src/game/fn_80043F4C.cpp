@@ -128,18 +128,18 @@ struct Clock {
 extern "C" {
 extern char lbl_8034CC00[];
 extern F32 lbl_8034D094[];            // 0.5
-extern GP(Clock) lbl_804055C0;
-float fn_802D2388(void);                // screen width
-float fn_802D23D4(void);                // screen height
+extern GP(Clock) gGfx;
+float GetScreenWidthF(void);                // screen width
+float GetScreenHeightF(void);                // screen height
 }
 
 // Extras screen setup: full-screen size, scale and origin 0.5, start its timer.
 extern "C" void fn_80043F4C(W* w) {
     w->SetName(lbl_8034CC00);
-    w->SetSize(fn_802D2388(), fn_802D23D4());
+    w->SetSize(GetScreenWidthF(), GetScreenHeightF());
     w->SetScale(lbl_8034D094[0], lbl_8034D094[0]);
     w->SetOrigin(lbl_8034D094[0], lbl_8034D094[0]);
-    int t = lbl_804055C0->Now();
+    int t = gGfx->Now();
     F(int, w, 0x4664c) = t;
     F(int, w, 0x46648) = 0;
 }

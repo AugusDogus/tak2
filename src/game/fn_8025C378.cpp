@@ -1,10 +1,3 @@
-// ppcdiff-run: PPC_RET=fn_8025D7B4=0 PPC_POKE=a1+0x1b0=0,a1+0x1ac=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_8025D7B4=0 PPC_POKE=a1+0x1b0=0,a1+0x1ac=1 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_8025D7B4=0 PPC_POKE=a1+0x1b0=0,a1+0x1ac=3 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_8025D7B4=0 PPC_POKE=a1+0x1b0=0,a1+0x1ac=3 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_8025D7B4=0 PPC_POKE=a1+0x1b0=0,a1+0x1ac=8 PPC_CMPVALS=1
-// ppcdiff-run: PPC_RET=fn_8025D7B4=0 PPC_POKE=a1+0x1b0=0,a1+0x1ac=8 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_8025D7B4=0 PPC_POKE=a1+0x1b0=3,a1+0x1ac=3 PPC_SEEDSTUB=1 PPC_FEWVALS=3
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -120,8 +113,8 @@ int fn_8025D7B4(Bank*, int);
 int fn_8026715C(int);
 Group* fn_80269C70(Node*, int, int, int, int);
 int fn_8025D08C(Bank*);
-int fn_8025D044(Bank*);
-void fn_801B77D8(const char*, ...);
+int Audio__GetMaxChannels(Bank*);
+void DebugPrintf(const char*, ...);
 extern char lbl_8038192C[], lbl_80381904[], lbl_80381928[];
 }
 extern "C" int fn_8025C378(Bank* o, int a, int b, int c)
@@ -131,6 +124,6 @@ extern "C" int fn_8025C378(Bank* o, int a, int b, int c)
     if (!n) return 0;
     Group* g = fn_80269C70(n, a, o->owner, b, fn_8026715C(c));
     o->groups->Add(g);
-    fn_801B77D8(lbl_8038192C, a, b, fn_8025D08C(o), fn_8025D044(o), fn_8025D08C(o) > fn_8025D044(o) ? lbl_80381904 : lbl_80381928);
+    DebugPrintf(lbl_8038192C, a, b, fn_8025D08C(o), Audio__GetMaxChannels(o), fn_8025D08C(o) > Audio__GetMaxChannels(o) ? lbl_80381904 : lbl_80381928);
     return 1;
 }

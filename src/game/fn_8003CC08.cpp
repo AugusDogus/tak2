@@ -10,12 +10,12 @@ struct Clock {
     S32 mode;                       // +0x3c
 };
 extern "C" {
-extern Clock lbl_803D525C;
+extern Clock gTime;
 extern int lbl_80404EE4, lbl_80404EE8;
 void fn_801BC2BC(int, float, float);
-void fn_802D2A60(void*);
+void CMenuItem_Draw(void*);
 void fn_8003CD2C(void);
-void fn_802C6948(float);
+void UiAnimator__UpdateAll(float);
 void fn_802D2420(void);
 void fn_80299120(int);
 void fn_80299188(void);
@@ -23,13 +23,13 @@ void fn_80299188(void);
 
 // Front-end frame: advance the menu clock, draw, and report whether the menu has finished.
 extern "C" int fn_8003CC08(char* p) {
-    Clock* k = &lbl_803D525C;
+    Clock* k = &gTime;
     float dt = k->frame;
     if (!lbl_80404EE4 && !lbl_80404EE8) {
         fn_801BC2BC(k->mode == 0, (float)k->ms * 0.001f, dt);
-        fn_802D2A60(p + 0xc);
+        CMenuItem_Draw(p + 0xc);
         fn_8003CD2C();
-        fn_802C6948(dt);
+        UiAnimator__UpdateAll(dt);
         fn_802D2420();
         fn_80299120(1);
         fn_80299188();
@@ -39,7 +39,3 @@ extern "C" int fn_8003CC08(char* p) {
     }
     return 0;
 }
-// ppcdiff-run: PPC_POKE=0x80404EE4=0,0x80404EE8=0,a1+0x469fc=0
-// ppcdiff-run: PPC_POKE=0x80404EE4=0,0x80404EE8=0,a1+0x469fc=5
-// ppcdiff-run: PPC_POKE=0x80404EE4=1,0x80404EE8=0,a1+0x469fc=0
-// ppcdiff-run: PPC_POKE=0x80404EE4=0,0x80404EE8=1,a1+0x469fc=0

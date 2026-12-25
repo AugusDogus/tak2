@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -24,8 +23,8 @@ extern "C" {
 extern char lbl_803E02F4[];
 extern char lbl_803D3C58[];
 void fn_802E7828(void*, float, float, const Vec3f*, const Vec3f*, int, int, U8, U8);
-SurfacePair* fn_801B49FC(void*, int, int);
-int fn_801B6F38(F32*, F32*, int, float);
+SurfacePair* SurfSurf__GetPairCell(void*, int, int);
+int MathUtil__SolveSymmetricSystem(F32*, F32*, int, float);
 }
 // Symmetric 3x3 matrix, upper triangle: xx xy xz yy yz zz
 struct Sym33 {
@@ -69,7 +68,7 @@ extern "C" void fn_801B299C(Body* o, const Vec3f& p, const Vec3f& sv, const Vec3
         int mat = o->MaterialAt(p, n, -1);
         Vec3f t = rel - n * vn;
         Impact(-vn, t, &p, &n, o->Surface(), 0, mat, other);
-        SurfacePair* sp = fn_801B49FC(lbl_803D3C58, mat, other);
+        SurfacePair* sp = SurfSurf__GetPairCell(lbl_803D3C58, mat, other);
         pv = rel * sp->slide + n * ((sp->bounce - sp->slide) * vn) + sv;
         angVel = angVel * inertia + mass * Cross(r, MulCol(orient, vel - pv));
         s.m[0] = inertia.m[0] + mass * (r.y * r.y + r.z * r.z);
@@ -82,7 +81,7 @@ extern "C" void fn_801B299C(Body* o, const Vec3f& p, const Vec3f& sv, const Vec3
         x[0] = angVel.x;
         x[1] = angVel.y;
         x[2] = angVel.z;
-        fn_801B6F38(s.m, x, 3, 0.0001f);
+        MathUtil__SolveSymmetricSystem(s.m, x, 3, 0.0001f);
         angVel.x = x[0];
         angVel.y = x[1];
         angVel.z = x[2];

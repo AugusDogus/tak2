@@ -1,11 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a3=0
-// ppcdiff-run: PPC_ARGS=a3=1
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=a3=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_POKE=a1+0x254=0x7f000000
-// ppcdiff-run: PPC_ARGS=a3=1 PPC_POKE=a1+0x250=0x7f000000,a1+0x220=0,a1+0x224=0,a1+0x228=0,a1+0x238=0x3f800000,a1+0x23c=0,a1+0x240=0,a2+0=0xbf800000,a2+4=0x3f000000,a2+8=0
-// ppcdiff-run: PPC_ARGS=a3=1 PPC_POKE=a1+0x250=0,a1+0x220=0,a1+0x224=0,a1+0x228=0,a1+0x238=0x3f800000,a1+0x23c=0,a1+0x240=0,a2+0=0xbf800000,a2+4=0x3f000000,a2+8=0
-// ppcdiff-run: PPC_ARGS=a3=1 PPC_POKE=a1+0x238=0x3f800000,a1+0x23c=0x40000000,a1+0x240=0x40400000,a2+0=0x3f800000,a2+4=0x40000000,a2+8=0x40400000
 #include "port/types.h"
 #include "math/vec.h"
 

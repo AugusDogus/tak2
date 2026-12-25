@@ -1,16 +1,11 @@
-// ppcdiff-run: PPC_POKE=a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0,0x92610008=3,0x9261003c=0x92620000,a1+0x40c=0x92700000,0x92700030=0,0x92700078=0,0x92700038=0x3f800000,0x92700040=0x40000000,0x927000d0=0x40000000,0x927000d8=0x3f800000,a1+0x444=0x3f000000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0,0x92610008=3,0x9261003c=0x92620000,a1+0x40c=0x92700000,0x92700030=0,0x92700078=0,0x92700038=0x3f800000,0x92700040=0x40000000,0x927000d0=0x40000000,0x927000d8=0x3f800000,0x92700030=1,0x92700078=1,a1+0x444=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0,0x92610008=3,0x9261003c=0x92620000,a1+0x40c=0x92700000,0x92700030=0,0x92700078=0,0x92700038=0x3f800000,0x92700040=0x40000000,0x927000d0=0x40000000,0x927000d8=0x3f800000,0x92610008=1,0x92700038=0,0x92700040=0,a1+0x444=0xbf800000
-// ppcdiff-run: PPC_POKE=a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0,0x92610008=3,0x9261003c=0x92620000,a1+0x40c=0x92700000,0x92700030=0,0x92700078=0,0x92700038=0x3f800000,0x92700040=0x40000000,0x927000d0=0x40000000,0x927000d8=0x3f800000,0x92610000=0x92630000,0x92630000=0,0x9263017c=0,0x92630008=2,0x9263003c=0x92640000,a1+0x444=0x3f000000
-// ppcdiff-run: PPC_POKE=a1+0xa0=0
 #include "port/types.h"
 #include "math/vec.h"
 struct M4;
 extern "C" {
 extern U32 lbl_80407058, lbl_8040705C, lbl_80407060, lbl_80407064;   // segment flag bits
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
-M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+float sinf(float);   // sinf
+float cosf(float);   // cosf
+M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 }
 struct M4 {
     F32 m[4][4];
@@ -37,8 +32,8 @@ struct M4 {
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -46,8 +41,8 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -98,12 +93,12 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -184,8 +179,8 @@ struct Obj {
     F32 fade;
 };
 extern "C" {
-int fn_8024FA6C(Chain*, int, M4*);
-int fn_80239E38(ChainModel*, float);
+int DynamicBoneChain__SetRootTransform(Chain*, int, M4*);
+int BoneChainSet__SetExternalForceScale(ChainModel*, float);
 }
 
 // Copies the settings of an object's definition (+0x40c) to every chain of its chain model: the placement matrix
@@ -201,7 +196,7 @@ extern "C" void fn_8009D3D8(Obj* p)
         PORT_TEMP0(M4, m);
         m.SetEuler(p->def->rot);
         m.SetPos(p->def->pos);
-        fn_8024FA6C(n, p->f434, &m);
+        DynamicBoneChain__SetRootTransform(n, p->f434, &m);
         n->force = p->def->force;
         float step = 1.0f / (float)(n->count - 1);
         float dMass = step * (p->def->mass.hi - p->def->mass.lo);
@@ -220,5 +215,5 @@ extern "C" void fn_8009D3D8(Obj* p)
     }
     float speed = p->def->speed;
     if (p->fade > 0.0f) speed *= 1.0f - p->fade / p->def->fadeTime;
-    fn_80239E38(p->chain, speed);
+    BoneChainSet__SetExternalForceScale(p->chain, speed);
 }

@@ -1,7 +1,5 @@
 #include "port/types.h"
 #include "math/vec.h"
-// ppcdiff-run: PPC_POKE=a1+0x88=0x40c00000,a1+0x84=0x41200000,a1+0x8=0,a1+0x38=100,a1+0x3c=3
-// ppcdiff-run: PPC_POKE=a1+0x8=0,a1+0x38=100,a1+0x3c=3
 struct Rec { Vec3f p; Vec3f d; Vec3f n; F32 u; F32 t; S32 v2c; };
 struct Strip { char a[8]; U16 flags; char b[0x34 - 0xa]; GP(Rec) recs; S32 cap; S32 cur; char c[0x84 - 0x40]; F32 fullDist; F32 dist; };
 extern "C" Vec3f fn_802A49D8(Rec*, Vec3f*);
@@ -17,7 +15,7 @@ extern "C" void fn_802A3FD0(Strip* o, Rec* a, Rec* b)
     if (d2 <= seg * seg) return;
     Vec3f ta = fn_802A49D8(a, &b->p);
     Vec3f tb = fn_802A49D8(b, &a->p);
-    float len = fn_8018CF54(d2);
+    float len = sqrtf(d2);
     int n = (int)(len / seg);
     float k = len * 0.25f;
     ta *= k;

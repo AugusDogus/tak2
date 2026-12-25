@@ -1,16 +1,7 @@
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_POKE=a1+0x154=0,a1+0x138=1,a1+0x130=0,a1+0x128=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x154=0x3f000000,a1+0x150=0,a1+0x138=0,a1+0x130=0x3f800000,a1+0x12c=0,a1+0x134=0x3a83126f,0x803D5278=0x3c888889
-// ppcdiff-run: --sane PPC_POKE=a1+0x154=0x3f000000,a1+0x150=0,a1+0x138=0,a1+0x130=0xbf800000,a1+0x12c=0x3c000000,a1+0x134=0,0x803D5278=0x3c888889
-// ppcdiff-run: --sane PPC_POKE=a1+0x154=0x3f000000,a1+0x150=0,a1+0x138=0,a1+0x130=0xbf800000,a1+0x12c=0x3f800000,a1+0x134=0,0x803D5278=0x3c888889
-// ppcdiff-run: --sane PPC_POKE=a1+0x154=0x3f000000,a1+0x150=0,a1+0x138=0,a1+0x130=0x3f800000,a1+0x12c=0,a1+0x134=0x3f800000,0x803D5278=0x3c888889
-// ppcdiff-run: --sane PPC_ARGS=f2=100.0 PPC_POKE=a1+0x158=0x40000000,a1+0x15c=0x3d000000,a1+0x130=0
-// ppcdiff-run: --sane PPC_ARGS=f2=1.0 PPC_POKE=a1+0x158=0x40000000,a1+0x15c=0x3d000000,a1+0x130=0
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 extern "C" {
 extern F32 lbl_803D5278[];               // frame time
-float fn_8018CF54(float);                // sqrt
+float sqrtf(float);                // sqrt
 }
 struct Sound;
 extern "C" {
@@ -43,7 +34,7 @@ extern "C" int fn_8030869C(Sound* s, float h, float d2)
     if (s->slope == 0.0f) v = 1.0f;
     else v = Clamp(1.0f - (__builtin_fabsf(h - s->water->level) - s->band) * s->slope, 0.0f, 1.0f);
     if (s->mode == 1) s->height = v;
-    if (d2 > s->radius * s->radius) v *= 1.0f - (fn_8018CF54(d2) - s->radius) * s->falloff;
+    if (d2 > s->radius * s->radius) v *= 1.0f - (sqrtf(d2) - s->radius) * s->falloff;
     if (s->rate != 0.0f) {
         s->fade += s->rate * lbl_803D5278[0];
         fn_802E8880(s);

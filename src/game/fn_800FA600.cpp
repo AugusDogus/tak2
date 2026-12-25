@@ -1,16 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_POKE=a1+0x10=0x92100000,0x92100080=0x92200000,0x92200104=0,0x9210032c=0 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+4=0;fn_800FC7D0:a1+8=0
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_POKE=a1+0x10=0x92100000,0x92100080=0x92200000,0x92200104=0,0x9210032c=4 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+4=0;fn_800FC7D0:a1+8=0;fn_800F65B0:a4+0=0
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_POKE=a1+0x10=0x92100000,0x92100080=0x92200000,0x92200104=0,0x9210032c=6 PPC_AFTER=fn_800FC7D0:a1+0=0;fn_800FC7D0:a1+4=0;fn_800FC7D0:a1+8=0
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_POKE=a1+0x10=0x92100000,0x92100080=0x92200000,0x92200104=0x200
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_POKE=a1+0x10=0x92100000,0x92100080=0x92200000,0x92200104=0,0x92100064=0,0x92100068=0,0x9210006c=0,0x9210032c=0
-// ppcdiff-run: PPC_ARGS=a3=0 PPC_POKE=a1+0x10=0x92100000,0x92100080=0x92200000,0x92200104=0,0x92100064=0,0x92100068=0,0x9210006c=0,0x9210032c=4 PPC_AFTER=fn_800F65B0:a4+0=0
-// ppcdiff-run: PPC_ARGS=a3=1 PPC_POKE=a1+0x10=0x92100000,0x92100080=0x92200000,0x92200104=0
-// ppcdiff-run: PPC_ARGS=a3=1 PPC_POKE=a1+0x10=0x92100000,0x92100080=0x92200000,0x92200104=0x200
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff_c: frange=3 zeroish=fn_800F65B0
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -62,12 +49,12 @@ struct Camera {
 
 extern "C" {
 extern F32 lbl_80406F88;      // degrees -> radians
-extern GP(char) lbl_8040572C;       // camera table
+extern GP(char) gCameraMgr;       // camera table
 extern char lbl_803C60B0[];         // breadcrumb table
 Vec3f fn_8010C2E0(Player*);
 void fn_800FC7D0(Vec3f*);
 void fn_800F65B0(Camera*, int, char*, S32*);
-int fn_800F647C(Vec3f*, float, float, F32*);
+int Camera__TryComputeHeadingBetweenXZPoints(Vec3f*, float, float, F32*);
 void fn_802152D8(char*);
 void* memset(void*, int, unsigned);
 }
@@ -125,11 +112,11 @@ extern "C" void fn_800FA600(Camera* c, Vec3f* out, float dt, int commit)
         c->focus = *c->player->Centre();
         SetY(c->focus, Y(c->focus) + c->height);
         F32 yaw = Y(c->angles);
-        fn_800F647C(&c->eye, out->x, out->z, &yaw);
+        Camera__TryComputeHeadingBetweenXZPoints(&c->eye, out->x, out->z, &yaw);
         SetY(c->angles, yaw);
         c->yaw = Y(c->angles) * lbl_80406F88;
         c->lastFocus = c->focus;
-        fn_802152D8(lbl_8040572C);
+        fn_802152D8(gCameraMgr);
         c->grip = *c->player->Centre();
         c->centre = c->grip;
         memset(lbl_803C60B0, 0, 0x320);

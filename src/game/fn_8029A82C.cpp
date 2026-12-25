@@ -5,8 +5,8 @@ extern "C" {
 extern char lbl_803D6A18[], lbl_803D6A0C[];
 Obj* fn_8029ABE0(unsigned h);
 void fn_8029C638(void* o);
-void fn_801BBB44(void* l, void* p);
-void fn_801BBC00(void* l, void* p);
+void SList__Remove(void* l, void* p);
+void SList__PushFront(void* l, void* p);
 }
 extern "C" void fn_8029A82C(unsigned h)
 {
@@ -14,7 +14,7 @@ extern "C" void fn_8029A82C(unsigned h)
     if (o) {
         fn_8029C638(o);
         o->v4 = 0;
-        fn_801BBB44(lbl_803D6A18, o);
-        fn_801BBC00(lbl_803D6A0C, o);
+        SList__Remove(lbl_803D6A18, o);
+        SList__PushFront(lbl_803D6A0C, o);
     }
 }

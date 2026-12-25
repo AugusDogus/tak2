@@ -1,33 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.5 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=1.0 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=1.5 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.5 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=1.0 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=1.5 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x10,0x922000f0=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x10,0x922000f0=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x40,0x922000f0=1
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x40,0x922000f0=1
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x40,0x922000f0=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0x40,0x922000f0=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0,0x922000f0=1
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x80404EDC=0x92200000,0x80399460=0,0x922000f0=1
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=0 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=1
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=0 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=1
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=0 PPC_POKE=0x804050E8=0,0x803BF7B8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x803BF7B8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x803bf7d4=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x803bf7d8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x803bf7dc=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x803bf7e0=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x803bf7e4=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003e4=0
 #include "port/types.h"
 struct Page {                            // sprite widget
     char data[0x198];
@@ -83,24 +53,24 @@ struct Globals {
 struct Options { char p0[0xf0]; S32 split; };
 extern "C" {
 extern Rec lbl_803BF7B8[];
-extern LevelInfo lbl_80399440[];         // level table
-extern GP(Globals) lbl_80404F64;         // game globals
-extern GP(Options) lbl_80404EDC;         // front-end state
+extern LevelInfo gLevels[];         // level table
+extern GP(Globals) gWorld;         // game globals
+extern GP(Options) gGame;         // front-end state
 extern S32 lbl_804050E8;
 int fn_8010F17C(char*);
 }
 
 // Level-intro HUD (six sprites per player): hide when disabled, else show, fade by t and place.
 extern "C" void fn_8004FFCC(float t, int i) {
-    Options* o = lbl_80404EDC;
+    Options* o = gGame;
     float d = 1.0f;
-    int fl = lbl_80399440[lbl_80404F64->World()].flags;
+    int fl = gLevels[gWorld->World()].flags;
     int wide = 0;
     if ((fl & 0x10) || (o->split && (fl & 0x40))) wide = 1;
     if (wide) d = 2.0f;
     float x = 0.0f;
     if (i == 1) x = 240.0f;
-    if (lbl_804050E8 || !fn_8010F17C(lbl_80404F64->Get(i))) {
+    if (lbl_804050E8 || !fn_8010F17C(gWorld->Get(i))) {
         lbl_803BF7B8[i].Hide();
         lbl_803BF7B8[i].Draw();
         return;

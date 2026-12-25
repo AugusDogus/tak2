@@ -2,7 +2,7 @@
 struct H { U16 count; U16 pad; GP(char) p4; GP(char) p8; };
 struct Q { U16 pad; U16 flags; S32 f4; };
 extern "C" { extern S32 lbl_8040580C; }
-extern "C" int fn_802824D8(H* p, Q* q, GP(void)* a, GP(void)* b)
+extern "C" int Database__LoadChunk257(H* p, Q* q, GP(void)* a, GP(void)* b)
 {
     char* bb = (char*)p + 0xc;
     p->p4 = bb;

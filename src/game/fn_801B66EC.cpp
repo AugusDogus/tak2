@@ -2,7 +2,7 @@
 #include "math/vec.h"
 struct Arc { S32 ok, i4, i8; Vec3f from; Vec3f vel; F32 accel, f28, time; Vec3f to; };
 extern "C" int fn_801B6580(Arc*, Vec3f*, Vec3f*, Vec3f*, float, int);
-static inline float LenXZ(const Vec3f& d) { return fn_8018CF54(d.x * d.x + d.z * d.z); }
+static inline float LenXZ(const Vec3f& d) { return sqrtf(d.x * d.x + d.z * d.z); }
 // Ballistic solve for a fixed launch speed |*v|: finds the flight time that minimises the
 // horizontal range ratio, sets v->y accordingly, then either finishes through fn_801B6580
 // (pick == 0) or just clears the horizontal components.
@@ -19,14 +19,14 @@ extern "C" int fn_801B66EC(Arc* s, Vec3f* p0, Vec3f* p1, Vec3f* v, int pick, int
         s->ok = 0;
         return 0;
     }
-    float sq = fn_8018CF54(disc);
+    float sq = sqrtf(disc);
     float x[2];
     x[0] = (-b + sq) / (2.0f * a);
     x[1] = (-b - sq) / (2.0f * a);
     float best = 1000.0f, bestx;
     for (int i = 0; i < 2; i++) {
         if (!(x[i] < 0.0f)) {
-            x[i] = fn_8018CF54(x[i]);
+            x[i] = sqrtf(x[i]);
             float t = R / x[i];
             if (!(t >= best)) {
                 best = t;
@@ -40,7 +40,7 @@ extern "C" int fn_801B66EC(Arc* s, Vec3f* p0, Vec3f* p1, Vec3f* v, int pick, int
     }
     float co = bestx / speed;
     if (!(co <= 1.0f)) co = 1.0f;
-    float up = speed * fn_8018CF54(1.0f - co * co);
+    float up = speed * sqrtf(1.0f - co * co);
     float down = -up;
     v->y = up;
     float y = up * best + p0->y + g * best * best * 0.5f;

@@ -1,26 +1,26 @@
 extern "C" {
 extern char lbl_8037A268[];              // "\\"
 extern char lbl_8037A26C[];              // "."
-int fn_80190DEC(char*, const char*);    // strcpy
-int fn_80190E70(const char*);            // strlen
-int fn_80190CB4(char*, const char*);    // strcat
-int fn_801C040C(const char*);
-void fn_801C0464(char*);
+int strcpy(char*, const char*);    // strcpy
+int strlen(const char*);            // strlen
+int strcat(char*, const char*);    // strcat
+int Path__HasExtension(const char*);
+void Path__StripExtension(char*);
 }
 // out = dir\name, with its extension replaced by ext when ext is given.
-extern "C" char* fn_801C04B8(char* out, const char* dir, const char* name, const char* ext)
+extern "C" char* Path__BuildWithExtension(char* out, const char* dir, const char* name, const char* ext)
 {
     if (!dir) {
         out[0] = 0;
     } else {
-        fn_80190DEC(out, dir);
-        if (out[fn_80190E70(out) - 1] != '\\') fn_80190CB4(out, lbl_8037A268);
+        strcpy(out, dir);
+        if (out[strlen(out) - 1] != '\\') strcat(out, lbl_8037A268);
     }
-    fn_80190CB4(out, name);
+    strcat(out, name);
     if (ext) {
-        if (fn_801C040C(out)) fn_801C0464(out);
-        if (ext[0] != '.') fn_80190CB4(out, lbl_8037A26C);
-        fn_80190CB4(out, ext);
+        if (Path__HasExtension(out)) Path__StripExtension(out);
+        if (ext[0] != '.') strcat(out, lbl_8037A26C);
+        strcat(out, ext);
     }
     return out;
 }

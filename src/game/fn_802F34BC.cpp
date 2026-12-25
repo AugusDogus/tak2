@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 struct Color {
     U8 r, g, b, a;
 };
@@ -25,7 +23,7 @@ struct FlareSet {
 };
 extern "C" {
 extern F32 lbl_80406404;
-int fn_8029F1D4(int);
+int EffectHandle__SelectTextureSet(int);
 void fn_802F1B8C(Flare*, FlareDef*, float);
 void fn_802F372C(FlareSet*, int);
 }
@@ -37,7 +35,7 @@ extern "C" int fn_802F34BC(FlareSet* o, FlareDef* defs, unsigned n) {
     if (n == 0 || defs == 0 || o->tex == 0) return 0;
     o->n = n;
     o->flares = new Flare[n];
-    fn_8029F1D4(o->tex);
+    EffectHandle__SelectTextureSet(o->tex);
     for (unsigned i = 0; i < o->n; i++) {
         FlareDef d = defs[i];
         if (d.bright) {

@@ -6,19 +6,19 @@ struct N { GP(N) next; S32 h; char b[0x2c8]; GP(Rec) v2d0; };
 extern "C" {
 extern GP(N) lbl_803D6A18[];
 Obj* fn_8029ABE0(unsigned h);
-Rec* fn_8029ADF4(int self, unsigned h);
-void fn_80281F94(void* r);
+Rec* SceneMgr__IsInstanceInScene(int self, unsigned h);
+void SceneNode__Unlink(void* r);
 }
-extern "C" void fn_8029B3C8(int self, unsigned h)
+extern "C" void SceneMgr__DetachInstance(int self, unsigned h)
 {
     if (h) {
         Obj* o = fn_8029ABE0(h);
         if (!o) return;
         if (o->v328 != 0) return;
         if (!o->v2d0) return;
-        Rec* r = fn_8029ADF4(self, h);
+        Rec* r = SceneMgr__IsInstanceInScene(self, h);
         if (r) {
-            fn_80281F94(r);
+            SceneNode__Unlink(r);
             r->f14 = r->f14 & 0x7fffffff;
         }
         return;
@@ -33,7 +33,7 @@ extern "C" void fn_8029B3C8(int self, unsigned h)
     if (n) do {
         Rec* r = n->v2d0;
         if (r && !(r->f14 & 0x10000000)) {
-            fn_8029B3C8(self, n->h);
+            SceneMgr__DetachInstance(self, n->h);
             r = n->v2d0;
             r->f14 = r->f14 | 0x10000000;
         }

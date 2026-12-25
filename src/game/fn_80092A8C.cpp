@@ -1,8 +1,8 @@
 #include "port/types.h"
 #include "game/alloc.h"
 extern "C" {
-extern char lbl_80369E98[], lbl_80369E78[], lbl_80369DA8[], lbl_80369F40[];   // vtables
-extern char lbl_803C5E3C[];              // class id
+extern char lbl_80369E98[], lbl_80369E78[], lbl_80369DA8[], CFighter__vtable[];   // vtables
+extern char kClass_Fighter[];              // class id
 int fn_801E43F0(void*, char*);           // base constructor
 int fn_80086240(char*, int);             // inventory constructor
 }
@@ -40,13 +40,13 @@ struct Actor {
     S32 f7c0, f7c4;
 };
 // Constructor of the big actor class.
-extern "C" Actor* fn_80092A8C(Actor* p)
+extern "C" Actor* CFighter__ctor(Actor* p)
 {
-    fn_801E43F0(p, lbl_803C5E3C);
+    fn_801E43F0(p, kClass_Fighter);
     PORT_F(GP(char), p, 0x190) = lbl_80369E98;
     PORT_F(GP(char), p, 0x1ac) = lbl_80369E78;
     PORT_F(GP(char), p, 0x4ac) = lbl_80369DA8;
-    PORT_F(GP(char), p, 0x30) = lbl_80369F40;
+    PORT_F(GP(char), p, 0x30) = CFighter__vtable;
     fn_80086240(p->inv, 0);
     p->parts.Init(8);
     p->f7c0 = 3;

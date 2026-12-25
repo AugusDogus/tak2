@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
@@ -6,12 +5,12 @@ struct SceneNode { GP(char) item; GP(SceneNode) child; GP(SceneNode) next; char 
 void fn_802704B8(void*);
 int fn_80271F2C(void*, int);
 extern S32 lbl_80406014;
-void fn_802820B8(SceneNode*);
+void SceneTree__DebugDrawBounds(SceneNode*);
 }
 static inline int IsVisible(SceneNode* n) { return (n->flags & 0x40000000) == 0; }
 static inline int Kind(SceneNode* n) { return n->flags & 3; }
-// Walks the tree like fn_8028201C, with the per-kind action fn_802704B8.
-extern "C" void fn_802820B8(SceneNode* n)
+// Walks the tree like SceneTree__Render, with the per-kind action fn_802704B8.
+extern "C" void SceneTree__DebugDrawBounds(SceneNode* n)
 {
     if (IsVisible(n)) {
         lbl_80406014 = 1;
@@ -29,7 +28,7 @@ extern "C" void fn_802820B8(SceneNode* n)
         }
         if (lbl_80406014 != 0) {
             for (SceneNode* c = n->child; c != 0; c = c->next)
-                fn_802820B8(c);
+                SceneTree__DebugDrawBounds(c);
         }
     }
 }

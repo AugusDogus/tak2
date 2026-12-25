@@ -1,3 +1,3 @@
 #include "port/types.h"
-extern "C" void fn_801CDADC(char*, int);
-extern "C" void fn_80308B70(char* p, int a) { fn_801CDADC(p, a); }
+extern "C" void TuningTable__Destroy(char*, int);
+extern "C" void fn_80308B70(char* p, int a) { TuningTable__Destroy(p, a); }

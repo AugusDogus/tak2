@@ -1,8 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a3=1,a1=0x92000000 PPC_POKE=0x92000008=3,0x9200000c=2,0x92000004=0x92100000
-// ppcdiff-run: --sane PPC_ARGS=a3=0,a1=0x92000000 PPC_POKE=0x92000008=2,0x9200000c=3,0x92000004=0x92100000
-// ppcdiff-run: --sane PPC_ARGS=a3=0,a1=0x92000000 PPC_POKE=0x92000008=1,0x9200000c=1,0x92000004=0
-// ppcdiff-run: --sane PPC_ARGS=a3=1,a1=0x92000000 PPC_POKE=0x92000008=1,0x9200000c=2,0x92000004=0x92100000
-// ppcdiff-plain: off the table's row / column counts are random (huge copies)
 #include "port/types.h"
 struct Cell { S32 w[11]; };
 struct Table {

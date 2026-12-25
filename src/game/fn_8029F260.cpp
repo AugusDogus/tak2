@@ -2,12 +2,12 @@
 #include "game/vtab.h"
 extern "C" {
 extern char lbl_803831D4[];
-int fn_80274F60(int a, char* b, int c, int d);
+int dblFindSection(int a, char* b, int c, int d);
 void fn_8029F2C0(int r);
 }
-extern "C" void fn_8029F260(int v)
+extern "C" void EffectHandle__ForgetTextureSetByName(int v)
 {
-    int r = fn_80274F60(0x82, lbl_803831D4, v, 0);
-    if (!r) r = fn_80274F60(0x86, lbl_803831D4, v, 0);
+    int r = dblFindSection(0x82, lbl_803831D4, v, 0);
+    if (!r) r = dblFindSection(0x86, lbl_803831D4, v, 0);
     fn_8029F2C0(r);
 }

@@ -1,20 +1,20 @@
 #include "port/types.h"
 extern "C" {
-char* fn_802AB650(void* o, int ch);
-void fn_802AB5A4(void* o, int ch, float v);
-void fn_802AB564(void* o, int ch, int v);
+char* ts_PopInt(void* o, int ch);
+void ts_PushFloat(void* o, int ch, float v);
+void ts_PushInt(void* o, int ch, int v);
 }
 // Pushes the three floats of the vector the channel points to (-1, -1, -1 when it is 0).
-extern "C" void fn_801E07D4(char* o, int ch)
+extern "C" void GetNamedPointValues(char* o, int ch)
 {
-    char* p = fn_802AB650(o, ch);
+    char* p = ts_PopInt(o, ch);
     if (p) {
-        fn_802AB5A4(o, ch, PORT_F(F32, p, 0));
-        fn_802AB5A4(o, ch, PORT_F(F32, p, 4));
-        fn_802AB5A4(o, ch, PORT_F(F32, p, 8));
+        ts_PushFloat(o, ch, PORT_F(F32, p, 0));
+        ts_PushFloat(o, ch, PORT_F(F32, p, 4));
+        ts_PushFloat(o, ch, PORT_F(F32, p, 8));
     } else {
-        fn_802AB564(o, ch, -1);
-        fn_802AB564(o, ch, -1);
-        fn_802AB564(o, ch, -1);
+        ts_PushInt(o, ch, -1);
+        ts_PushInt(o, ch, -1);
+        ts_PushInt(o, ch, -1);
     }
 }

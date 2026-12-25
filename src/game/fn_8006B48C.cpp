@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "math/vec.h"
 #include "game/vtab.h"
 #ifdef TAK2_HOST
@@ -89,10 +87,10 @@ struct Prim;
 struct Ray;
 static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 extern "C" {
-extern Id16 lbl_803C5C9C, lbl_803C5CBC;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BC0, lbl_80405BE4;
+extern Id16 kClass_64000000, lbl_803C5CBC;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, lbl_80405BC0, kLayer00400000;
 extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80368728[], lbl_80344E68[], lbl_80344E50[];
+extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80368728[], lbl_80344E68[], lbl_80344E50[];
 }
 struct StageEntity {
     Id16 id;
@@ -102,13 +100,13 @@ struct StageEntity {
     GP(void) f2c;
     GP(char) vt;
     StageEntity(const Id16& i) {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -126,7 +124,7 @@ struct Targets : Chunk {
 };
 struct Query;
 struct QueryVt : StageEntity {
-    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+    QueryVt(const Id16& i) : StageEntity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -135,7 +133,7 @@ struct Query : QueryVt {
     S32 owns;
     Mark mark;
     Query(const Id16& i) : QueryVt(i) {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         targets = 0;
         owns = 0;
         f24 = 1;
@@ -191,14 +189,14 @@ struct SegQueryVt : Query {
 struct SegQuery : SegQueryVt {
     Ray ray;
     Ray& GetRay() { return ray; }
-    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+    SegQuery(const Id16& i = kClass_64000000) : SegQueryVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
         filter.SetRay(&ray);
         SetTargets();
     }
-    void Destroy(int) asm("fn_8002E9AC");         // destructor
+    void Destroy(int) asm("CastQuery_dtor_a");         // destructor
 };
 struct BoxShape {
     S32 type;
@@ -297,7 +295,7 @@ struct Obj : ObjBase {
     char p84[0x98 - 0x84];
     GP(SurfMap) surfaces;
 };
-extern "C" TypeId lbl_803C5C6C[], lbl_803C5CFC[];
+extern "C" TypeId kClass_40000000[], kClass_Protagonist[];
 static inline bool IsType(Obj* o, TypeId* t) { return (o->type & t->mask) == t->value; }
 struct Touch { char p0[0x1c]; GP(Prim) prim; char p20[8]; GP(Touch) next; };
 struct Hit { char p0[0x18]; GP(Obj) obj; GP(Touch) touches; char p20[8]; GP(Hit) next; };
@@ -363,12 +361,12 @@ struct HitRec {
         case 1:
             pos = p->pos1;
             nrm = p->nrm1;
-            if (IsType(obj, lbl_803C5C6C)) {
+            if (IsType(obj, kClass_40000000)) {
                 Surface* s = p->surface;
                 sub = 0;
                 mat = s->mat;
                 surf = s->surf;
-            } else if (IsType(obj, lbl_803C5CFC)) {
+            } else if (IsType(obj, kClass_Protagonist)) {
                 sub = obj;
                 mat = -1;
                 SurfMap* sm = sub->surfaces;
@@ -395,9 +393,9 @@ struct Engine;
 struct ObjList { GP(void) head; };
 struct RoomMgr { char p0[0x14]; ObjList objs; };
 extern "C" {
-extern GP(Engine) lbl_80405750;
-extern GP(RoomMgr) lbl_80405778;
-void fn_8021D378(Engine*, Result*, Pool*, Query*);
+extern GP(Engine) gCollision;
+extern GP(RoomMgr) gActorMgr;
+void CCollisionMgr_Cast(Engine*, Result*, Pool*, Query*);
 void fn_8021D828(Engine*, Result*, Pool*, Query*, ObjList*, void*);   // only the objects of a list
 void fn_802367E4(void*);
 }
@@ -411,7 +409,7 @@ struct Engine {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -432,8 +430,8 @@ struct Engine {
     }
 };
 static inline int Cast(SegQuery& q, HitRec& h) {
-    lbl_80405750->pool.Rewind();
-    return h.Fill(q.GetRay(), lbl_80405750->Find(&q));
+    gCollision->pool.Rewind();
+    return h.Fill(q.GetRay(), gCollision->Find(&q));
 }
 struct Rot33 {
     F32 m[9];
@@ -454,9 +452,9 @@ struct Camera {
 struct SurfNames { S32 f0; virtual const char* Name(int); };
 extern "C" {
 extern F32 lbl_803A9394[];                     // probe length
-extern GP(SurfNames) lbl_80405780;
-extern GP(Camera) lbl_8040572C;
-const char* fn_802D6284(const char*, ...);     // format into a static buffer
+extern GP(SurfNames) gSurfaces;
+extern GP(Camera) gCameraMgr;
+const char* CMenuItem_Printf(const char*, ...);     // format into a static buffer
 void fn_8006E1B8(int line, const char*);       // debug text line (empty in this build)
 int fn_8020EB48(Mtx44*, Vec3f*);              // matrix -> Euler angles
 void fn_801BE16C(Vec3f*, Vec3f*, int, int, int, float);   // debug arrow
@@ -476,47 +474,47 @@ extern "C" void fn_8006B48C(Debug* self)
     int hit = 0;
     if (self->segMode) {
         Vec3f fwd;
-        fwd = lbl_8040572C->rot.Fwd();
+        fwd = gCameraMgr->rot.Fwd();
         HitRec h;
         SegQuery q;
-        q.ray.Set(lbl_8040572C->pos, fwd * -lbl_803A9394[0]);
+        q.ray.Set(gCameraMgr->pos, fwd * -lbl_803A9394[0]);
         q.GetRay().SetMode(lbl_80406FC4);
         hit = Cast(q, h);
         if (hit) {
             int surf;
-            fn_8006E1B8(3, fn_802D6284("ColXYZ: %.1f %.1f %.1f", (float)h.pos.x, (float)h.pos.y, (float)h.pos.z));
+            fn_8006E1B8(3, CMenuItem_Printf("ColXYZ: %.1f %.1f %.1f", (float)h.pos.x, (float)h.pos.y, (float)h.pos.z));
             if (h.sub) {
                 surf = h.sub->surfaces->Find(h.pos, -h.nrm, -1);
-                fn_8006E1B8(5, fn_802D6284("Actor: %s", h.sub->actor->def->name));
+                fn_8006E1B8(5, CMenuItem_Printf("Actor: %s", h.sub->actor->def->name));
                 Vec3f rot;
                 fn_8020EB48(&h.sub->actor->world, &rot);
                 Vec3f p = h.sub->actor->world.Pos();
-                fn_8006E1B8(1, fn_802D6284("ACTOR pos[XYZ]: %.3f  %.3f  %.3f", (float)p.x, (float)p.y, (float)p.z));
-                fn_8006E1B8(2, fn_802D6284("ACTOR rot[XYZ]: %.3f  %.3f  %.3f", (float)rot.x, (float)rot.y, (float)rot.z));
+                fn_8006E1B8(1, CMenuItem_Printf("ACTOR pos[XYZ]: %.3f  %.3f  %.3f", (float)p.x, (float)p.y, (float)p.z));
+                fn_8006E1B8(2, CMenuItem_Printf("ACTOR rot[XYZ]: %.3f  %.3f  %.3f", (float)rot.x, (float)rot.y, (float)rot.z));
             } else {
                 surf = h.surf;
-                fn_8006E1B8(5, fn_802D6284("Static collision data"));
-                fn_8006E1B8(1, fn_802D6284(" "));
-                fn_8006E1B8(2, fn_802D6284(" "));
+                fn_8006E1B8(5, CMenuItem_Printf("Static collision data"));
+                fn_8006E1B8(1, CMenuItem_Printf(" "));
+                fn_8006E1B8(2, CMenuItem_Printf(" "));
             }
-            if (surf == 0xff) fn_8006E1B8(4, fn_802D6284("Material: %s", "Invalid Surface"));
-            else fn_8006E1B8(4, fn_802D6284("Material: %s", lbl_80405780->Name(surf)));
+            if (surf == 0xff) fn_8006E1B8(4, CMenuItem_Printf("Material: %s", "Invalid Surface"));
+            else fn_8006E1B8(4, CMenuItem_Printf("Material: %s", gSurfaces->Name(surf)));
             fn_801BE16C(&h.pos, &h.nrm, 5, 1, 3, 1.0f);
         }
         q.Destroy(2);
     }
     if (self->boxMode) {
         Vec3f v(0.0f, 0.0f, -5.0f);
-        v = lbl_8040572C->ToWorld(v);
+        v = gCameraMgr->ToWorld(v);
         Vec3f ext(5.0f, 5.0f, 5.0f);
         BoxQuery q;
-        q.f10 |= lbl_80405BE4;
+        q.f10 |= kLayer00400000;
         q.shape.Set(v - ext, v + ext);
-        lbl_80405750->pool.Rewind();
+        gCollision->pool.Rewind();
         switch (self->boxMode) {
         case 1: {
             q.f1c = lbl_80405BC0;
-            Result* r = lbl_80405750->Find(&q, &lbl_80405778->objs);
+            Result* r = gCollision->Find(&q, &gActorMgr->objs);
             if (r) {
                 for (Hit* x = (Hit*)(void*)r->hits; x; x = x->next) x->obj->Mark(x);
                 if (r) Delete(r);
@@ -524,7 +522,7 @@ extern "C" void fn_8006B48C(Debug* self)
             break;
         }
         case 2: {
-            Result* r = lbl_80405750->Find(&q, &lbl_80405778->objs);
+            Result* r = gCollision->Find(&q, &gActorMgr->objs);
             if (r) {
                 for (Hit* x = (Hit*)(void*)r->hits; x; x = x->next) x->obj->Mark(x);
                 if (r) Delete(r);
@@ -533,7 +531,7 @@ extern "C" void fn_8006B48C(Debug* self)
         }
         case 3: {
             q.f14 = lbl_80405BC0;
-            Result* r = lbl_80405750->Find(&q);
+            Result* r = gCollision->Find(&q);
             if (r) {
                 for (Hit* x = (Hit*)(void*)r->hits; x; x = x->next) x->obj->Mark(x);
                 if (r) Delete(r);
@@ -542,7 +540,7 @@ extern "C" void fn_8006B48C(Debug* self)
         }
         case 4: {
             q.f14 = lbl_80405BC0;
-            Result* r = lbl_80405750->Find(&q);
+            Result* r = gCollision->Find(&q);
             if (r) {
                 char* m = (char*)(void*)((Hit*)(void*)r->hits)->touches->prim + 0x28;
                 fn_80237434(m, 1);
@@ -551,7 +549,7 @@ extern "C" void fn_8006B48C(Debug* self)
             break;
         }
         }
-        fn_802367E4(&lbl_80405750->draw);
+        fn_802367E4(&gCollision->draw);
         q.Destroy(2);
     }
 }

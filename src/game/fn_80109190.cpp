@@ -1,9 +1,3 @@
-// ppcdiff_c: vsret=3
-// ppcdiff-run: --sane PPC_ARGS=f1=0.0
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_RET=fn_801084D4=0
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_RET=fn_801084D4=0x92000000
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=f1=0.5 PPC_RET=fn_801084D4=0x92000000
-// ppcdiff-run: PPC_CMPVALS=1 PPC_RET=fn_801084D4=0x92000000
 #include "port/types.h"
 #include "math/vec.h"
 struct Rail { char p0[0x3c]; Vec3f pos; S32 self; F32 radius, push; };

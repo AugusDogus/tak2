@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 struct O { char a[0x58]; S32 v58; S32 v5c; char b[0x1c]; S32 v7c; S32 v80; S32 v84; };
-extern "C" int fn_802C644C(O* o, int x, int y)
+extern "C" int DebugWindow__GetCellAddress(O* o, int x, int y)
 {
     if (o->v84) {
         x = x - o->v58;

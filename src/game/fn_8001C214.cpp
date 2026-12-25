@@ -2,13 +2,13 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_80404F64;              // game globals
-extern GP(char) lbl_80404EDC;              // globals 2
-extern GP(char) lbl_80405788;
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
+extern GP(char) gWorld;              // game globals
+extern GP(char) gGame;              // globals 2
+extern GP(char) gSound;
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
 struct Color { unsigned char r, g, b, a; };
 void fn_80299680(int, float, Color, int, float, float, int, int);
 }
@@ -23,17 +23,17 @@ static inline Color ToColor(const Vec4f& v) {
 }
 
 // Script (id, t, r, g, b, on, f2, f3, flag): fn_80299680 with the colour (r, g, b, 1) in bytes.
-extern "C" void fn_8001C214(char* a, void* b) {
-    int id = fn_802AB650(a, b);
+extern "C" void Game__FadeOutLikeThis(char* a, void* b) {
+    int id = ts_PopInt(a, b);
     int on = 1;
-    float t = fn_802AB6B8(a, b);
-    float r = fn_802AB6B8(a, b);
-    float g = fn_802AB6B8(a, b);
-    float bl = fn_802AB6B8(a, b);
-    if (!fn_802AB650(a, b)) on = 0;
-    float f2 = fn_802AB6B8(a, b);
-    float f3 = fn_802AB6B8(a, b);
-    int flag = fn_802AB650(a, b) ? 1 : 0;
+    float t = ts_PopFloat(a, b);
+    float r = ts_PopFloat(a, b);
+    float g = ts_PopFloat(a, b);
+    float bl = ts_PopFloat(a, b);
+    if (!ts_PopInt(a, b)) on = 0;
+    float f2 = ts_PopFloat(a, b);
+    float f3 = ts_PopFloat(a, b);
+    int flag = ts_PopInt(a, b) ? 1 : 0;
     Vec4f v;
     v.x = r;
     v.y = g;

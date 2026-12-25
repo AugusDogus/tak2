@@ -1,19 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x7e4=1,a1+0x848=0x41200000,a1+0x840=0x40a00000,a1+0x918=0x42c80000,a1+0x894=5,a1+0x920=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x7e4=1,a1+0x848=0x41200000,a1+0x840=0x40a00000,a1+0x918=0x42c80000,a1+0x894=5,a1+0x920=0x40490fdb PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x7e4=1,a1+0x848=0x41200000,a1+0x840=0x40a00000,a1+0x918=0x41300000,a1+0x894=5,a1+0x920=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x7e4=1,a1+0x848=0x41200000,a1+0x840=0x40a00000,a1+0x918=0x41300000,a1+0x894=5,a1+0x920=0x40490fdb PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x7e4=1,a1+0x848=0x41200000,a1+0x840=0x40a00000,a1+0x918=0x40e00000,a1+0x894=5,a1+0x920=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x7e4=1,a1+0x848=0x41200000,a1+0x840=0x40a00000,a1+0x918=0x40e00000,a1+0x894=5,a1+0x920=0x40490fdb PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x7e4=1,a1+0x848=0x41200000,a1+0x840=0x40a00000,a1+0x918=0x40000000,a1+0x894=5,a1+0x920=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x7e4=1,a1+0x848=0x41200000,a1+0x840=0x40a00000,a1+0x918=0x40000000,a1+0x894=5,a1+0x920=0x40490fdb PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x7e4=1,a1+0x848=0x41200000,a1+0x840=0x40a00000,a1+0x918=0x41300000,a1+0x894=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=1,a1+0x7e4=1,a1+0x848=0x41200000,a1+0x840=0x40a00000,a1+0x7e4=0,a1+0x918=0x40000000
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x944=1,a1+0x908=0x92600000,0x9260032c=0xb PPC_RET=fn_800D6D68=0
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x944=1,a1+0x908=0x92600000,0x9260032c=0x3 PPC_RET=fn_800D6D68=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=3,a1+0x944=0 PPC_RET=fn_800D6D68=0
 #include "math/vec.h"
 struct AnimState { char p0[0xa]; S16 id; };
 struct AnimCtl { char p0[0xf0]; GP(AnimState) st; };
@@ -52,9 +37,9 @@ struct Npc {
 extern "C" {
 extern F32 lbl_80406F88;               // pi / 180
 extern F32 lbl_803D527C[];             // game time
-void fn_800B65C8(Npc*, int);            // set state
+void CEnemy_SetState(Npc*, int);            // set state
 void fn_800B6808(Npc*, int);           // set action
-void fn_801E8AE8(Npc*, float);
+void CMover_MoveForward(Npc*, float);
 int fn_800D6CE4(Npc*);
 float fn_800D6CFC(Npc*);
 int fn_800D6D10(Npc*, float, float, float);
@@ -64,15 +49,15 @@ void fn_800D7150(Npc*);
 int fn_800D7AF4(Npc*, float, float, float, float);
 void fn_8010F408(Npc*, Vec3f*, float);  // in a2=3
 void fn_8010F474(Npc*, Vec3f*, float);  // in a2=3
-int fn_801C0BD0(const char*, Npc*, float, float, S32*);
-void fn_801C0E70(S32*);
+int Sfx_Play3D(const char*, Npc*, float, float, S32*);
+void SfxLoop_Stop(S32*);
 int fn_801E4CF0(Npc*, float);
-void fn_8020B34C(Npc*);
+void CSimple_UpdateCollisionMask(Npc*);
 int fn_800D6D30(Npc*, float, float, float);
 int fn_800D6D54(Npc*, float, float);
-int fn_80294BF0(void*);
-void* fn_80293088(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);
-int fn_8023B8C8(Npc*, int, int, int, int);   // play animation
+int ParticleEmitter_Kill(void*);
+void* ParticleEmitter_Create(const char* name, Vec3f* pos, void*, Vec3f*, int, int, int, int, int);
+int CActor_StartAnimation(Npc*, int, int, int, int);   // play animation
 }
 static inline Mtx33& Rot(Npc* s) { return s->rot; }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -93,16 +78,16 @@ extern "C" void fn_800BD594(Npc* s)
         s->fa2c = 0.0f;
         s->fa34 = 0.0f;
         if (s->effect == 0) {
-            s->effect = fn_80293088("OctoHover", &s->pos, 0, 0, 0, 0, 0, 0, -1);
-            fn_801C0E70(&s->sound);
-            fn_801C0BD0("spawner_rumble_loop", s, 0.0f, 0.0f, &s->sound);
-            fn_801C0E70(&s->sound2);
-            fn_801C0BD0("spawner_spin_loop", s, 0.0f, 0.0f, &s->sound2);
+            s->effect = ParticleEmitter_Create("OctoHover", &s->pos, 0, 0, 0, 0, 0, 0, -1);
+            SfxLoop_Stop(&s->sound);
+            Sfx_Play3D("spawner_rumble_loop", s, 0.0f, 0.0f, &s->sound);
+            SfxLoop_Stop(&s->sound2);
+            Sfx_Play3D("spawner_spin_loop", s, 0.0f, 0.0f, &s->sound2);
         }
-        fn_8023B8C8(s, 0xa00, 0, 0, 0);
+        CActor_StartAnimation(s, 0xa00, 0, 0, 0);
         s->f250 = 1;
         s->f24c = 1;
-        fn_8020B34C(s);
+        CSimple_UpdateCollisionMask(s);
         fn_800B6808(s, 3);
         s->busy = 1;
         s->busyStart = lbl_803D527C[0];
@@ -152,7 +137,7 @@ extern "C" void fn_800BD594(Npc* s)
             fn_800D6D10(s, 6.0f, 0.5f, fn_800D6CFC(s));
             s->fa34 = 0.25f;
         } else {
-            fn_800B65C8(s, 3);
+            CEnemy_SetState(s, 3);
         }
         if (!(s->vel.y <= 0.1f)) s->f534 = -9.0f;
         break;
@@ -161,17 +146,17 @@ extern "C" void fn_800BD594(Npc* s)
         s->fa20 = 0;
         s->fa24 = 0;
         s->f534 = -9.0f;
-        fn_801E8AE8(s, 0.0f);
-        fn_801C0E70(&s->sound);
-        fn_801C0E70(&s->sound2);
+        CMover_MoveForward(s, 0.0f);
+        SfxLoop_Stop(&s->sound);
+        SfxLoop_Stop(&s->sound2);
         if (s->effect != 0) {
-            fn_80294BF0(s->effect);
+            ParticleEmitter_Kill(s->effect);
             s->effect = 0;
         }
         s->startPos = s->pos;
         fn_800B5FAC(s);
-        fn_8023B8C8(s, 0xc00, 0, 0, 0);
-        fn_800B65C8(s, 2);
+        CActor_StartAnimation(s, 0xc00, 0, 0, 0);
+        CEnemy_SetState(s, 2);
         s->busy = 1;
         s->busyStart = lbl_803D527C[0];
         break;

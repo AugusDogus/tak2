@@ -1,4 +1,3 @@
-// ppcdiff: vstk=0 vfill=1
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"

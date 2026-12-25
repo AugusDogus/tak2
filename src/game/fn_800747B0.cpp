@@ -3,7 +3,7 @@ void fn_800743A4(void*, int);
 int fn_80071CEC(void*);
 }
 // Last of the three card slots holding a valid save, or -1.
-extern "C" int fn_800747B0(void* o)
+extern "C" int SaveGame__FindLastValidSlot(void* o)
 {
     signed char found = -1;
     for (int i = 0; i <= 2; i++) {

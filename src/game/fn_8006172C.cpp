@@ -4,10 +4,10 @@ struct Item { S32 level; S32 index; S32 pad8; S32 padc; S32 unlocked; S32 found;
 struct List { char pad[0x1a0]; S32 curLevel; S32 sel; S32 selIndex; S32 count; S32 n; };
 extern "C" {
 extern Item lbl_8039A5CC[];
-extern GP(char) lbl_80404EDC;
+extern GP(char) gGame;
 int fn_8004E300(int, S32*, S32*);
 int fn_8004E460(int);
-int fn_80054FD4(void*, int);
+int CPersistentData_GetInt(void*, int);
 void fn_80060A38(int);
 }
 
@@ -38,7 +38,7 @@ extern "C" void fn_8006172C(List* s)
         } else if (t == 3) {
             if (fn_8004E460(lbl_8039A5CC[i].id)) ok = 1;
         } else if (t == 4 || t == 5) {
-            if (fn_80054FD4(lbl_80404EDC + 0x15c, lbl_8039A5CC[i].id)) ok = 1;
+            if (CPersistentData_GetInt(gGame + 0x15c, lbl_8039A5CC[i].id)) ok = 1;
         }
         if (ok) {
             lbl_8039A5CC[i].unlocked = 1;

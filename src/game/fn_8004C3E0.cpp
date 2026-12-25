@@ -147,17 +147,17 @@ struct Level { S32 a; S32 id; char pad[0x18]; S32 mode; };
 struct LevelInfo { char pad[0x20]; S32 flags; char pad2[0x10]; };
 struct Opt : Wd { char pad[0x1a1bc - 0x19c]; S32 stereo; S32 pad2[2]; S32 rumble[2]; F32 music; F32 sfx; char pad4[8]; S32 x1e0; };
 extern "C" {
-extern GP(char) lbl_80405788;              // sound system
-extern GP(Hud) lbl_80404EDC;               // HUD
-extern GP(char) lbl_80404F64;              // game globals
-extern GP(Pads) lbl_804055C4;
-extern LevelInfo lbl_80399440[];        // level table
+extern GP(char) gSound;              // sound system
+extern GP(Hud) gGame;               // HUD
+extern GP(char) gWorld;              // game globals
+extern GP(Pads) gInput;
+extern LevelInfo gLevels[];        // level table
 extern const F32 lbl_8034DFA0[];
 void fn_8025B510(void*, int);
-int fn_8025BB40(void*, float);
-int fn_8025BBB4(void*, float);
+int Audio__SetMasterSfxVolume(void*, float);
+int Audio__SetMasterMusicVolume(void*, float);
 float fn_8025BB94(void*);
-int fn_8025BC0C(void*);
+int Audio__SetMasterDialogVolume(void*);
 float fn_8025BC04(void*);
 void fn_8025BCDC(void*, int);
 void fn_8025B5C0(void*, int);
@@ -166,34 +166,34 @@ void fn_8025B5C0(void*, int);
 // Options screen "OK": close it, apply the volumes and settings, copy them to the HUD and the
 // pads, then resume the game.
 extern "C" void fn_8004C3E0(Opt* w) {
-    fn_8025B510(lbl_80405788, 0);
+    fn_8025B510(gSound, 0);
     w->Close(lbl_8034DFA0[0], 0);
-    fn_8025BB40(lbl_80405788, w->music);
-    fn_8025BBB4(lbl_80405788, w->sfx);
-    char* s = lbl_80405788;
+    Audio__SetMasterSfxVolume(gSound, w->music);
+    Audio__SetMasterMusicVolume(gSound, w->sfx);
+    char* s = gSound;
     fn_8025BB94(s);
-    fn_8025BC0C(s);
-    fn_8025BCDC(lbl_80405788, w->x1e0);
-    Opts* o = &lbl_80404EDC->opts;
+    Audio__SetMasterDialogVolume(s);
+    fn_8025BCDC(gSound, w->x1e0);
+    Opts* o = &gGame->opts;
     o->stereo = w->stereo;
-    o->music = fn_8025BB94(lbl_80405788);
-    Opts* o2 = &lbl_80404EDC->opts;
-    o2->sfx = fn_8025BC04(lbl_80405788);
-    Level* lv = F(Level*, lbl_80404F64, 0x3a0);
+    o->music = fn_8025BB94(gSound);
+    Opts* o2 = &gGame->opts;
+    o2->sfx = fn_8025BC04(gSound);
+    Level* lv = F(Level*, gWorld, 0x3a0);
     int n;
-    if (((lbl_80399440[lv->id].flags & 0x80) && F(int, lbl_80404EDC, 0xf0)) || lv->mode == 5) n = 2;
+    if (((gLevels[lv->id].flags & 0x80) && F(int, gGame, 0xf0)) || lv->mode == 5) n = 2;
     else n = 1;
     for (int i = 0; i < n; i++) {
-        if (lbl_804055C4->Connected(i)) {
-            lbl_80404EDC->fl[i] = w->rumble[i];
-            lbl_804055C4->Get(i)->rumbling = w->rumble[i];
+        if (gInput->Connected(i)) {
+            gGame->fl[i] = w->rumble[i];
+            gInput->Get(i)->rumbling = w->rumble[i];
         }
     }
-    if (F(int, lbl_80404EDC, 0xec)) {
-        fn_8025B5C0(lbl_80405788, 1);
-        lbl_80404EDC->xac = 0;
-        F(Task*, lbl_80404F64, 0x3878)->Run();
+    if (F(int, gGame, 0xec)) {
+        fn_8025B5C0(gSound, 1);
+        gGame->xac = 0;
+        F(Task*, gWorld, 0x3878)->Run();
     } else {
-        F(Wd*, lbl_80404F64, 0x388c)->Resume();
+        F(Wd*, gWorld, 0x388c)->Resume();
     }
 }

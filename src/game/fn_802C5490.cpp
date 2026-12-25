@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 struct O { GP(S32) p; S32 n; };
-extern "C" void fn_802C5490(O* o, S32* p, int n)
+extern "C" void SpatialGrid__InitCellList(O* o, S32* p, int n)
 {
     int i = 0;
     o->p = p;

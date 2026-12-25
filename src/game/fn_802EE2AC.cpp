@@ -8,15 +8,15 @@ struct Uv {
 };
 extern "C" {
 extern Uv lbl_803E0330[];
-int fn_8029F8F0(int h);
+int EffectHandle__ClearFrontPriority(int h);
 int fn_8029F578(int h, int a, int layer, int flags, Vec3f* pos, Uv* uv, Color* col);
-float fn_8018D424(float);   // sinf
-float fn_8018D25C(float);   // cosf
+float sinf(float);   // sinf
+float cosf(float);   // cosf
 }
 struct Sprite { S32 h; };
 extern "C" void fn_802EE2AC(Sprite* o, float cx, float cy, float w, float asp, float ang, Color* col)
 {
-    fn_8029F8F0(o->h);
+    EffectHandle__ClearFrontPriority(o->h);
     Vec3f q[4];
     Uv half;
     half.u = w * 0.5f;
@@ -28,8 +28,8 @@ extern "C" void fn_802EE2AC(Sprite* o, float cx, float cy, float w, float asp, f
     Uv uv[4];
     Color c4[4];
     if (ang != 0.0f) {
-        float s = fn_8018D424(ang);
-        float c = fn_8018D25C(ang);
+        float s = sinf(ang);
+        float c = cosf(ang);
         float a = s, b = c;
         // offset that keeps the centre (0.5, 0.5) of the texture in place
         s *= 0.5f;

@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
@@ -27,7 +26,7 @@ extern "C" {
 extern float lbl_80405720;            // distance in front of the target
 extern float lbl_80405724;            // height above it
 extern float lbl_80405728;            // follow speed
-extern Tuning lbl_803D525C;
+extern Tuning gTime;
 }
 static inline float Y(const Vec3f& v) { return v.y; }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
@@ -56,7 +55,7 @@ extern "C" Vec3f fn_80211FB8(Cam* o, Vec3f* shake)
     goal.y += lbl_80405724 * dot;
     Vec3f d = goal - o->look;
     float len = d.Length();
-    float step = lbl_80405728 * len * lbl_803D525C.rate;
+    float step = lbl_80405728 * len * gTime.rate;
     float y = goal.y;
     if (len > 0.0f) {
         NormFast(d);
@@ -64,6 +63,6 @@ extern "C" Vec3f fn_80211FB8(Cam* o, Vec3f* shake)
     }
     goal = o->look + d + *shake;
     goal.y = Y(o->look);
-    goal.y += (y - Y(o->look)) * lbl_803D525C.rate * 3.0f;
+    goal.y += (y - Y(o->look)) * gTime.rate * 3.0f;
     return goal;
 }

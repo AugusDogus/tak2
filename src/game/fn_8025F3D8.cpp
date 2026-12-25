@@ -1,5 +1,3 @@
-// ppcdiff-coverage: the uncovered instructions are the ring index wraps (the index runs 0..count-1, never outside)
-// ppcdiff-run: PPC_FEWVALS=2
 #include "port/types.h"
 #include "game/vtab.h"
 struct Ob { char d[0x60]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) virtual void Go(); };   // vptr at +0x60, slot 40

@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct O { char pad[0xc]; GP(O) up; };
-extern "C" int fn_802CC770(O* o)
+extern "C" int EzNode__GetIndex(O* o)
 {
     int r = 0;
     if (o->up) do {

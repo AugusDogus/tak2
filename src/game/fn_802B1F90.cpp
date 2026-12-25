@@ -4,7 +4,7 @@
 extern "C" {
 float fn_802B20FC(float, float, float);
 
-int fn_802B1F90(void *arg0) {
+int Gfx__PackColorFromFloats(void *arg0) {
     float temp_f31;
     unsigned char temp_r28;
     unsigned char temp_r29;

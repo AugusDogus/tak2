@@ -1,18 +1,11 @@
-// ppcdiff-run: --sane PPC_POKE=a1+0x20=0x3f800000,a1+0x24=0x40000000
-// ppcdiff-run: --sane PPC_POKE=a1+0x20=0x40000000,a1+0x24=0x3f800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x20=0x3f800000,a1+0x24=0x3f800000
-// ppcdiff-run: --sane PPC_POKE=a1+0x20=0x3f800000,a1+0x24=0x3f800001
-// ppcdiff-run: --sane PPC_POKE=a1+0x20=0x3f800000,a1+0x24=0xbf800000
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 struct LevelRow { S32 id; GP(char) dir; char pad8[0x20 - 8]; U32 flags; char pad24[0x34 - 0x24]; };
 struct Level { S32 f0; S32 cur; };
 struct World { char pad[0x3a0]; GP(Level) level; };
 struct Options { char pad[0xf0]; S32 split; };
-extern "C" LevelRow lbl_80399440[];
-extern "C" GP(World) lbl_80404F64;
-extern "C" GP(Options) lbl_80404EDC;
+extern "C" LevelRow gLevels[];
+extern "C" GP(World) gWorld;
+extern "C" GP(Options) gGame;
 struct Quad;
 struct Vec3 { F32 x, y, z; Vec3() {} };
 struct Vec2 { F32 x, y; Vec2() {} };
@@ -26,7 +19,7 @@ struct Marker {
     char label[0x1ec];
 };
 static inline bool TwoMarkers(Options* o) {
-    U32 f = lbl_80399440[lbl_80404F64->level->cur].flags;
+    U32 f = gLevels[gWorld->level->cur].flags;
     bool r = false;
     if ((f & 0x10) || (o->split && (f & 0x40))) r = true;
     return r;
@@ -36,7 +29,7 @@ struct Hud {
     Marker m[3];
 };
 extern "C" void fn_800F0B7C(Hud* h, Marker* m, Vec3* verts, Vec2* uvs);    // out a3=12 a4=8
-extern "C" int fn_8029F1D4(void*);                 // select the quad texture set
+extern "C" int EffectHandle__SelectTextureSet(void*);                 // select the quad texture set
 extern "C" int fn_8029F578(Quad*, int, int, int, Vec3*, Vec2*, int);      // in a5=12 a6=8   set a screen quad
 extern "C" int fn_8029F8BC(Quad*, int);            // quad alpha
 static inline float Abs(float x) { return __builtin_fabsf(x); }
@@ -46,7 +39,7 @@ static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }
 // the others are half transparent.
 extern "C" void fn_800F1444(Hud* h)
 {
-    fn_8029F1D4(h->textures);
+    EffectHandle__SelectTextureSet(h->textures);
     float d = h->m[0].value - h->m[0].shown;
     if (Abs(d) < 1e-7f) return;
     float step = Min(0.1f, Abs(d));

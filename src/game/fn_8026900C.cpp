@@ -8,15 +8,15 @@ extern "C" {
 int fn_802684C0(Pn*);
 S32* fn_80268488(Pn*);
 void* fn_8025E3C4(S32*);
-void* fn_802629DC(void*, int);
-int fn_80268EC8(O*);
-int fn_802694A4(O*, Pn*);
+void* SoundChannel__Create(void*, int);
+int SoundGroup__CountActiveChannels(O*);
+int SoundGroup__ReclaimVoice(O*, Pn*);
 void fn_802684D8(Pn*, void*);
-void fn_80262AC0(void*, void*);
+void SoundChannel__Release(void*, void*);
 int fn_802689F4(Pn*);
-void fn_80269144(O*, Pn*);
+void SoundGroup__ReleaseVoice(O*, Pn*);
 }
-extern "C" int fn_8026900C(O* o, Pn* p) {
+extern "C" int SoundGroup__StartVoice(O* o, Pn* p) {
     if (!p) return 0;
     if (fn_802684C0(p)) return 1;
     int k = *fn_80268488(p);
@@ -24,22 +24,22 @@ extern "C" int fn_8026900C(O* o, Pn* p) {
     if (y) {
         void* z = 0;
         if (p->S2()) {
-            z = fn_802629DC(y, k);
-            if (z && fn_80268EC8(o) < o->i58) goto take;
+            z = SoundChannel__Create(y, k);
+            if (z && SoundGroup__CountActiveChannels(o) < o->i58) goto take;
             o->i60 = o->i60 + 1;
-            if (fn_802694A4(o, p)) {
+            if (SoundGroup__ReclaimVoice(o, p)) {
             take:
                 if (!z) {
-                    z = fn_802629DC(y, k);
+                    z = SoundChannel__Create(y, k);
                     if (!z) goto done;
                 }
                 fn_802684D8(p, z);
                 return 1;
             }
         }
-        if (z) fn_80262AC0(y, z);
+        if (z) SoundChannel__Release(y, z);
     done:
-        if (fn_802689F4(p)) fn_80269144(o, p);
+        if (fn_802689F4(p)) SoundGroup__ReleaseVoice(o, p);
     }
     return 0;
 }

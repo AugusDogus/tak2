@@ -28,18 +28,18 @@ struct Box {
 };
 struct BoxList { U16 count; char p2[2]; GP(Box) boxes; };
 struct Shape { char p0[0x2c]; GP(BoxList) list; };
-extern "C" int fn_802416FC(void*, Box*, Vec3f*);
+extern "C" int BoneChain__ClampJointAngles(void*, Box*, Vec3f*);
 extern "C" void fn_80241530(void* self, Shape* shape, Box* box, int children, Vec3f* out)
 {
     *out = box->frame.ToLocal(box->center);
     if (!(out->x >= 0.0f)) out->x = -out->x;
     if (!(out->y >= 0.0f)) out->y = -out->y;
     if (!(out->z >= 0.0f)) out->z = -out->z;
-    fn_802416FC(self, box, out);
+    BoneChain__ClampJointAngles(self, box, out);
     if (children) {
         Box* b = shape->list->boxes;
         for (int i = 0; i < shape->list->count; i++, b++) {
-            if (b->parent == box->id) fn_802416FC(self, b, out);
+            if (b->parent == box->id) BoneChain__ClampJointAngles(self, b, out);
         }
     }
     if (!(out->x >= 0.005f)) out->x = 0.005f;

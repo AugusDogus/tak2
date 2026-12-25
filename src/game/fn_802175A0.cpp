@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-extern char lbl_8037F450[];
+extern char LinkCamera__vtable[];
 extern F32 lbl_80406F88;        // degrees to radians
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -18,10 +18,10 @@ struct LinkCamera : Node {
     Vec3f offset;
 };
 // Constructor: no target, no pad, looking along z.
-extern "C" LinkCamera* fn_802175A0(LinkCamera* o)
+extern "C" LinkCamera* LinkCamera__ctor(LinkCamera* o)
 {
     o->a = 0; o->b = 0; o->c = 0;
-    o->vt = lbl_8037F450;
+    o->vt = LinkCamera__vtable;
     o->target = 0;
     o->look = 0;
     Zero(o->lookPos);

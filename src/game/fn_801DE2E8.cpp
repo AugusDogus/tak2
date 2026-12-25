@@ -1,5 +1,5 @@
-extern "C" { void* fn_801D5FBC(void*, void*, int); float fn_802AB6B8(void*, void*); int fn_801E4CF0(void*, float); }
-extern "C" void fn_801DE2E8(void* a, void* b) {
-    void* o = fn_801D5FBC(a, b, 0);
-    fn_801E4CF0(o, fn_802AB6B8(a, b));
+extern "C" { void* ts_PopActor(void*, void*, int); float ts_PopFloat(void*, void*); int fn_801E4CF0(void*, float); }
+extern "C" void Mover__MoverSetStepupHeight(void* a, void* b) {
+    void* o = ts_PopActor(a, b, 0);
+    fn_801E4CF0(o, ts_PopFloat(a, b));
 }

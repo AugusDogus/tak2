@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" int fn_8029B220(void* e, int a, int b);
 // Applies the argument to every entry (0xb0 bytes from +0xc; count at +4).
-extern "C" void fn_80280428(char* o, int a)
+extern "C" void SecondaryModelSet__SetVisibilitySetByIndex(char* o, int a)
 {
     int i = 0;
     if (i < PORT_F(S32, o, 4)) {

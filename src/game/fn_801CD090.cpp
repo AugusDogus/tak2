@@ -1,10 +1,10 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern S32 lbl_80405750;
+extern S32 gCollision;
 extern const char lbl_8037B0A8[];
 extern const F32 lbl_8037B1C8[];
-char* fn_80274F60(int id, const char* name, int h, int z);
+char* dblFindSection(int id, const char* name, int h, int z);
 void fn_80281F80(int p, char* e);
 int fn_8021CF54(int g, int a, int b);
 }
@@ -12,10 +12,10 @@ int fn_8021CF54(int g, int a, int b);
 extern "C" void fn_801CD090(char* o, int h)
 {
     F(int, F(char*, o, 0x15c), 0xc) = h;
-    char* e = fn_80274F60(0x68, lbl_8037B0A8, F(int, F(char*, o, 0x15c), 0xc), 0);
+    char* e = dblFindSection(0x68, lbl_8037B0A8, F(int, F(char*, o, 0x15c), 0xc), 0);
     F(unsigned, e, 0x14) &= ~0x40000000;
     fn_80281F80(F(int, F(char*, F(char*, o, 0x15c), 8), 0x88), e);
-    int g = lbl_80405750;
+    int g = gCollision;
     F(unsigned, F(char*, F(char*, o, 0x15c), 8), 0x84) |= 4;
     F(int, F(char*, o, 0x15c), 0x10) = fn_8021CF54(g, F(int, F(char*, F(char*, o, 0x15c), 8), 0x8c), F(int, F(char*, o, 0x15c), 0xc));
     F(float, F(char*, o, 0x15c), 0x1c) = lbl_8037B1C8[0];

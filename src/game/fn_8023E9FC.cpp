@@ -12,8 +12,8 @@ struct O {
     virtual void Done();
 };
 extern "C" {
-int fn_8023EB18(O*, int, int, void*);
-float fn_8018CF54(float);
+int BoneChain__CheckParent(O*, int, int, void*);
+float sqrtf(float);
 }
 extern "C" int fn_8023E9FC(O* o, P* p, int a) {
     float K = 0.0f;
@@ -31,9 +31,9 @@ extern "C" int fn_8023E9FC(O* o, P* p, int a) {
     }
     o->f14 = 0.0f;
     for (int i = 1; i < o->n; i++) {
-        if (!fn_8023EB18(o, i, sel, buf)) return 0;
+        if (!BoneChain__CheckParent(o, i, sel, buf)) return 0;
     }
-    o->f14 = fn_8018CF54(o->f14);
+    o->f14 = sqrtf(o->f14);
     o->i10 = a;
     o->f18 = 1.0f;
     o->Done();

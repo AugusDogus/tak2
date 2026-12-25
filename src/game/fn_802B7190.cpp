@@ -2,10 +2,10 @@
 #include "port/types.h"
 
 extern "C" {
-int fn_802B742C(void *, unsigned short);
-void fn_802B74D4(void *);
+int TextureAnim__SetFrame(void *, unsigned short);
+void TextureAnim__Apply(void *);
 extern S32 lbl_804058C8;
-void *fn_802B7190(void *self, int a0, int a1, unsigned short a2, unsigned short a3) {
+void *TextureAnim__Init(void *self, int a0, int a1, unsigned short a2, unsigned short a3) {
     float c = 0.0f;
     int g = lbl_804058C8;
     int neg1 = -1;
@@ -25,8 +25,8 @@ void *fn_802B7190(void *self, int a0, int a1, unsigned short a2, unsigned short 
     if (g != 0) {
         PORT_F(S16, self, 0xE) = 2;
     }
-    fn_802B742C(self, a2);
-    fn_802B74D4(self);
+    TextureAnim__SetFrame(self, a2);
+    TextureAnim__Apply(self);
     return self;
 }
 }

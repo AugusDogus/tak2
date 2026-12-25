@@ -28,45 +28,45 @@ struct TevState {
 };
 struct DLWriter { GP(char) start; S32 pos; GP(char) end; S32 pad; };
 extern "C" {
-extern GP(char) lbl_804058E4;               // owner with a mutex at +0x5c
-extern GP(DLWriter) lbl_80406308;           // current display-list writer
-void fn_8019DD60(char*);                 // lock mutex
-void fn_8019DE3C(char*);                 // unlock mutex
-void fn_80324848(DLWriter*, void*, int); // begin display list
-void fn_803249B4(void (*)(void));        // set overflow callback
+extern GP(char) gGfxContext;               // owner with a mutex at +0x5c
+extern GP(DLWriter) __GDCurrentDL;           // current display-list writer
+void OSLockMutex(char*);                 // lock mutex
+void OSUnlockMutex(char*);                 // unlock mutex
+void GDInitGDLObj(DLWriter*, void*, int); // begin display list
+void GDSetOverflowCallback(void (*)(void));        // set overflow callback
 void fn_802BC948(void);                  // overflow callback
-void fn_8032664C(int, int, int, int, int, int, int);   // tev order (stage pair)
-void fn_803255D8(int, int, int, unsigned char, int);   // texcoord gen
-void fn_8032648C(int, int, int, int, int);             // tev swap (stage pair)
-void fn_80325FCC(int, int, int, int, int, int, int, int, unsigned char, int);   // colour combiner
-void fn_80326218(int, int, int, int, int, int, int, int, unsigned char, int, int, int); // alpha combiner
-void fn_80325B98(unsigned char, unsigned char, unsigned char);  // stage/channel/texgen counts
-void fn_8032488C(void);                  // end of state
-void fn_80324860(void);                  // end display list
+void GDSetTevOrder(int, int, int, int, int, int, int);   // tev order (stage pair)
+void GDSetTexCoordGen(int, int, int, unsigned char, int);   // texcoord gen
+void GDSetTevKonstantSel(int, int, int, int, int);             // tev swap (stage pair)
+void GDSetTevColorCalc(int, int, int, int, int, int, int, int, unsigned char, int);   // colour combiner
+void GDSetTevAlphaCalcAndSwap(int, int, int, int, int, int, int, int, unsigned char, int, int, int); // alpha combiner
+void GDSetGenMode(unsigned char, unsigned char, unsigned char);  // stage/channel/texgen counts
+void GDPadCurr32(void);                  // end of state
+void GDFlushCurrToMem(void);                  // end display list
 }
 // Compile the TEV state into its display list (+0); dlSize = bytes written.
-extern "C" void fn_802BC950(TevState* t)
+extern "C" void TevMaterial__BuildDisplayList(TevState* t)
 {
-    fn_8019DD60(lbl_804058E4 + 0x5c);
+    OSLockMutex(gGfxContext + 0x5c);
     DLWriter w;
-    fn_80324848(&w, t, 0x400);
-    lbl_80406308 = &w;
-    fn_803249B4(fn_802BC948);
+    GDInitGDLObj(&w, t, 0x400);
+    __GDCurrentDL = &w;
+    GDSetOverflowCallback(fn_802BC948);
     TevStage* s = t->st;
     TevStage* n = t->st + 1;
     for (int i = 0; i < t->nStages; i++) {
         int odd = i & 1;
-        if (!odd) fn_8032664C(i, s->coord, s->map, s->color, n->coord, n->map, n->color);
-        if (i <= 7) fn_803255D8(s->genType, s->genSrc, s->genMtx, s->genNorm, s->genPost);
-        if (!odd) fn_8032648C(i, s->swapRas, s->swapTex, n->swapRas, n->swapTex);
-        fn_80325FCC(i, s->ca, s->cb, s->cc, s->cd, s->cop, s->cbias, s->cscale, s->cclamp, s->creg);
-        fn_80326218(i, s->aa, s->ab, s->ac, s->ad, s->aop, s->abias, s->ascale, s->aclamp, s->areg, 0, 0);
+        if (!odd) GDSetTevOrder(i, s->coord, s->map, s->color, n->coord, n->map, n->color);
+        if (i <= 7) GDSetTexCoordGen(s->genType, s->genSrc, s->genMtx, s->genNorm, s->genPost);
+        if (!odd) GDSetTevKonstantSel(i, s->swapRas, s->swapTex, n->swapRas, n->swapTex);
+        GDSetTevColorCalc(i, s->ca, s->cb, s->cc, s->cd, s->cop, s->cbias, s->cscale, s->cclamp, s->creg);
+        GDSetTevAlphaCalcAndSwap(i, s->aa, s->ab, s->ac, s->ad, s->aop, s->abias, s->ascale, s->aclamp, s->areg, 0, 0);
         s++;
         n++;
     }
-    fn_80325B98(t->nChans, t->nTex, t->nStages);
-    fn_8032488C();
-    fn_80324860();
-    t->dlSize = lbl_80406308->end - lbl_80406308->start;
-    fn_8019DE3C(lbl_804058E4 + 0x5c);
+    GDSetGenMode(t->nChans, t->nTex, t->nStages);
+    GDPadCurr32();
+    GDFlushCurrToMem();
+    t->dlSize = __GDCurrentDL->end - __GDCurrentDL->start;
+    OSUnlockMutex(gGfxContext + 0x5c);
 }

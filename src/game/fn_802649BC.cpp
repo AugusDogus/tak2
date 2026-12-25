@@ -2,9 +2,9 @@
 #include "port/types.h"
 
 extern "C" {
-int fn_80264C58(int, char *);
-int fn_8026900C(int, int);
-int fn_802649BC(int arg0, char *arg1) {
+int SfxPlayer__GetVoice(int, char *);
+int SoundGroup__StartVoice(int, int);
+int SfxPlayer__StartVoice(int arg0, char *arg1) {
     int temp_r29;
     int temp_r3;
     char *temp_r11;
@@ -12,8 +12,8 @@ int fn_802649BC(int arg0, char *arg1) {
     char *temp_r30_2;
     char *temp_r9;
 
-    temp_r3 = fn_80264C58(arg0, arg1);
-    if ((temp_r3 == 0) || (fn_8026900C(PORT_F(S32, arg0, 0x24), temp_r3) == 0)) {
+    temp_r3 = SfxPlayer__GetVoice(arg0, arg1);
+    if ((temp_r3 == 0) || (SoundGroup__StartVoice(PORT_F(S32, arg0, 0x24), temp_r3) == 0)) {
         return 0;
     }
     temp_r11 = PORT_F(GP(char), arg0, 0x20);

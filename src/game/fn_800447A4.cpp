@@ -115,9 +115,9 @@ struct Scr {
 extern "C" {
 extern char lbl_8034D1B4[];             // "Accessing Data"
 extern char lbl_8034D1C4[];             // "Please wait...\nDo not remove the Memory Card ..."
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 void fn_802D24E4(void*, void*, int, int, int, int);
-float fn_802D2388(void);                // screen width
+float GetScreenWidthF(void);                // screen width
 void fn_802D3130(void*, float, float);
 void fn_802D0754(void*, float, float);
 void fn_802D079C(void*, float, float, float, float);
@@ -127,7 +127,7 @@ void fn_802CE048(void*, float, float, float);
 void fn_802CE0A8(void*, int, int, int, int);
 void fn_802CDFF0(void*, const char*);   // dialog title
 void fn_802D0730(void*, const char*);   // dialog text
-void fn_802D32EC(void*, float, float, float, float);   // colour
+void CMenuItem_SetColor(void*, float, float, float, float);   // colour
 void fn_802D30A8(void*, float, float);
 void fn_802D31F4(void*, int);
 void fn_802CDA1C(void*, float, int);
@@ -136,11 +136,11 @@ void fn_802CDA1C(void*, float, int);
 // Show the "Accessing Data / Please wait" memory card box (+0x6548).
 extern "C" void fn_800447A4(Scr* s) {
     char* p = (char*)s;
-    fn_802CDD90(p + 0x19c, 0.2f, 0);
+    BaseMenu_Transition(p + 0x19c, 0.2f, 0);
     char* box = p + 0x6548;
     fn_802D24E4(box, s->Resources(), 9, 0, 1, 1);
-    float w = fn_802D2388() * 0.5f;
-    fn_802D3130(box, w, fn_802D2388() * 0.45f);
+    float w = GetScreenWidthF() * 0.5f;
+    fn_802D3130(box, w, GetScreenWidthF() * 0.45f);
     fn_802D0754(box, 30.0f, -4.0f);
     fn_802D079C(box, 1.0f, 0.75f, 0.3f, 1.0f);
     fn_802CE024(box, 0.82f, 0.48f, 0.14f, 1.0f);
@@ -149,8 +149,8 @@ extern "C" void fn_800447A4(Scr* s) {
     fn_802CE0A8(box, 1, 0xff, 2, 2);
     fn_802CDFF0(box, lbl_8034D1B4);
     fn_802D0730(box, lbl_8034D1C4);
-    fn_802D32EC(p + 0x9458, 1.0f, 1.0f, 1.0f, 1.0f);
-    fn_802D32EC(box, 0.0f, 0.0f, 0.0f, 0.0f);
+    CMenuItem_SetColor(p + 0x9458, 1.0f, 1.0f, 1.0f, 1.0f);
+    CMenuItem_SetColor(box, 0.0f, 0.0f, 0.0f, 0.0f);
     fn_802D30A8(p + 0xc1c8, 0.0f, 20.0f);
     fn_802D31F4(box, 0x6000);
     fn_802CDA1C(box, 0.75f, 0);

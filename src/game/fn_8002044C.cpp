@@ -1,10 +1,10 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_80404EDC;
-int fn_802AB650(void*, void*);
-void fn_802AB564(void*, void*, int);
+extern GP(char) gWorld;
+extern GP(char) gGame;
+int ts_PopInt(void*, void*);
+void ts_PushInt(void*, void*, int);
 
 extern char lbl_80346B74[], lbl_80346B88[], lbl_80346BAC[], lbl_80346BB4[];
 void fn_8005CBE4(void);
@@ -16,8 +16,8 @@ struct Hud {
 };
 
 // Script: ask "Leave the Temple?" (Leave / Stay).
-extern "C" void fn_8002044C(void) {
-    char* g = lbl_80404F64;
-    F(int, lbl_80404EDC, 0xc0) = 0;
+extern "C" void DinkyTemple__LeaveDinkyTemple(void) {
+    char* g = gWorld;
+    F(int, gGame, 0xc0) = 0;
     F(Hud*, g, 0x388c)->Ask(lbl_80346B74, lbl_80346B88, lbl_80346BAC, lbl_80346BB4, 0x16d, 0x16e, fn_8005CBE4, 0, 0);
 }

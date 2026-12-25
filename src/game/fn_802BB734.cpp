@@ -1,5 +1,5 @@
 extern "C" {
 void fn_802B20C0(int, void*);
-void fn_802BBD1C(void);
+void RenderState__ApplyAlphaTest(void);
 }
-extern "C" void fn_802BB734(void* a) { fn_802B20C0(17, a); fn_802BBD1C(); }
+extern "C" void fn_802BB734(void* a) { fn_802B20C0(17, a); RenderState__ApplyAlphaTest(); }

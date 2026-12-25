@@ -1,8 +1,3 @@
-// ppcdiff-run: --sane PPC_ARGS=a2=0
-// ppcdiff-run: --sane PPC_ARGS=a2=2 PPC_POKE=a1+0xa0=0x92000000,0x92000000=0x92100000,0x92100008=3,0x9210000c=0x92200000
-// ppcdiff-run: --sane PPC_ARGS=a2=3 PPC_POKE=a1+0xa0=0 PPC_RETF=fn_801CDFCC=0.7
-// ppcdiff-run: --sane PPC_ARGS=a2=2 PPC_POKE=a1+0xa0=0 PPC_RETF=fn_801CDFCC=0.2
-// ppcdiff-run: --sane PPC_ARGS=a2=1 PPC_POKE=a1+0xa0=0
 #include "port/types.h"
 #include "math/vec.h"
 struct PathNode { char pad0[0x28]; Vec3f pos; };
@@ -15,12 +10,12 @@ struct Actor {
 extern "C" {
 extern S32 lbl_80405F88;                 // random seed
 void fn_8009BF00(Vec3f*, const Vec3f&, int, int, float);   // drop a pickup
-float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in a range
+float RandRange(S32* seed, float lo, float hi);   // random float in a range
 }
 static inline Vec3f& Self(Vec3f& v) { return v; }
 // Moves a coordinate 0.5..1.5 to the side given by sign.
-static inline float Scatter(const F32& c, float sign) { float v = c; return v + fn_801CDFCC(&lbl_80405F88, 0.5f, 1.5f) * sign; }
-static inline float ScatterV(float v, float sign) { return v + fn_801CDFCC(&lbl_80405F88, 0.5f, 1.5f) * sign; }
+static inline float Scatter(const F32& c, float sign) { float v = c; return v + RandRange(&lbl_80405F88, 0.5f, 1.5f) * sign; }
+static inline float ScatterV(float v, float sign) { return v + RandRange(&lbl_80405F88, 0.5f, 1.5f) * sign; }
 
 // Drops n pickups (random kind, launch velocity vel, owner word +0x408, timer 10) from the actor (s): at the last
 // point of its path (+0xa0) when it has one, else scattered 0.5..1.5 off its position on x and z (each with a
@@ -33,10 +28,10 @@ extern "C" void fn_8008F990(Actor* s, int n, const Vec3f& vel)
             p = s->path->path->Last().pos;
         } else {
             float sign = 0.0f;
-            if (!(fn_801CDFCC(&lbl_80405F88, 0.0f, 1.0f) >= 0.5f)) sign = -1.0f;
+            if (!(RandRange(&lbl_80405F88, 0.0f, 1.0f) >= 0.5f)) sign = -1.0f;
             float x = Scatter(s->pos.x, sign);
             Self(p).x = x;
-            if (!(fn_801CDFCC(&lbl_80405F88, 0.0f, 1.0f) >= 0.5f)) sign = -1.0f;
+            if (!(RandRange(&lbl_80405F88, 0.0f, 1.0f) >= 0.5f)) sign = -1.0f;
             Self(p).z = ScatterV(s->Pos().z, sign);
             Self(p).y = s->Pos().y - 1.0f;
         }

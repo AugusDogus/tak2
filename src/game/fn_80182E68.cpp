@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_80115D98(int, int);
+void TempAvatarPlaySfx(int, int);
 }
-extern "C" void fn_80182E68(int a, int b, int c) { fn_80115D98(c, b); }
+extern "C" void ScriptThunk_TempAvatarPlaySfx(int a, int b, int c) { TempAvatarPlaySfx(c, b); }

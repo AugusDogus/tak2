@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_802B1C34=1 PPC_FEWVALS=2
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 union Pipe { U8 u8; U16 u16; F32 f32; U32 u32; };
 #ifdef TAK2_HOST
 #define FIFO (*(volatile Pipe*)0xCC008000)
@@ -26,27 +23,27 @@ extern VArray lbl_803A9518;              // colours
 extern VArray lbl_803A9534;              // normals
 extern VArray lbl_803A9550[];            // texture coordinates
 extern S32 lbl_80406060;                 // light mask
-extern GP(Render) lbl_804058E4;
+extern GP(Render) gGfxContext;
 extern S32 lbl_803A9588[];               // GX primitive per kind
 int fn_802B24C4(int, int);               // texture unit parameter
 TevState* fn_802BCDF0(Render*, Key*, int, int);
-void fn_802B1920(int, int);              // set render state
-void fn_8031F520(void);                  // GXClearVtxDesc
-void fn_8031EC98(int, int);              // GXSetVtxDesc
+void RenderState__Change(int, int);              // set render state
+void GXClearVtxDesc(void);                  // GXClearVtxDesc
+void GXSetVtxDesc(int, int);              // GXSetVtxDesc
 int fn_802B1C34(int);                    // render state value
 void fn_802B209C(Color*, unsigned);
-void fn_802BD6CC(Render*, int, Color*);  // material colour
-void fn_8032013C(void);
+void Gfx__SetMaterialChannel(Render*, int, Color*);  // material colour
+void GXFlush(void);
 void fn_802BFDA8(U16, int, int, int);    // texture wrap
 void fn_802BFEB4(U16, int, int);         // texture filter
 int fn_802C00C0(U16, int, int);          // bind texture
-void fn_80323820(TevState*, int);        // GXCallDisplayList
-void fn_80320980(int, int, U16);         // GXBegin
+void GXCallDisplayList(TevState*, int);        // GXCallDisplayList
+void GXBegin(int, int, U16);         // GXBegin
 }
 inline void Render::Load(TevState* t)
 {
     if (!locked && cur != t) {
-        fn_80323820(t, t->dlSize);
+        GXCallDisplayList(t, t->dlSize);
         cur = t;
     }
 }
@@ -66,15 +63,15 @@ extern "C" void fn_802B8FE0(int prim, int first, int count)
             key.l[i].flags = 0;
         }
     }
-    TevState* tev = fn_802BCDF0(lbl_804058E4, &key, 0, 0);
+    TevState* tev = fn_802BCDF0(gGfxContext, &key, 0, 0);
     int mode = 0;
-    fn_802B1920(2, 2);
-    fn_8031F520();
-    fn_8031EC98(9, 3);
+    RenderState__Change(2, 2);
+    GXClearVtxDesc();
+    GXSetVtxDesc(9, 3);
     if (fn_802B1C34(0x17) == 1 && lbl_80406060 && lbl_803A9534.enabled) mode = 2;
     Color c;
     if (lbl_803A9518.enabled) {
-        fn_8031EC98(0xb, 3);
+        GXSetVtxDesc(0xb, 3);
         mask |= 1;
         c.r = 0xff; c.g = 0xff; c.b = 0xff; c.a = 0xff;
         mode |= 1;
@@ -83,19 +80,19 @@ extern "C" void fn_802B8FE0(int prim, int first, int count)
         fn_802B209C(&t, fn_802B1C34(0x16));
         c.r = t.r; c.g = t.g; c.b = t.b; c.a = t.a;
     }
-    fn_802BD6CC(lbl_804058E4, mode, &c);
+    Gfx__SetMaterialChannel(gGfxContext, mode, &c);
     if (lbl_803A9534.enabled) {
         mask |= 2;
-        fn_8031EC98(0xa, 3);
+        GXSetVtxDesc(0xa, 3);
     }
     for (i = 0; i <= 1; i++) {
         int on = fn_802B24C4(i, 0);
         if (lbl_803A9550[i].enabled && on == 1) {
-            fn_8031EC98(i + 0xd, 3);
+            GXSetVtxDesc(i + 0xd, 3);
             mask |= 4 << i;
         }
     }
-    fn_8032013C();
+    GXFlush();
     int unit;
     for (i = 0, unit = 0; i <= 1; i++) {
         int on = fn_802B24C4(i, 0);
@@ -109,12 +106,12 @@ extern "C" void fn_802B8FE0(int prim, int first, int count)
             unit = fn_802C00C0(tex, unit, i);
         }
     }
-    Render* r = lbl_804058E4;
+    Render* r = gGfxContext;
     if (!r->locked && r->cur != tev) {
-        fn_80323820(tev, tev->dlSize);
+        GXCallDisplayList(tev, tev->dlSize);
         r->cur = tev;
     }
-    fn_80320980(lbl_803A9588[prim], 0, count);
+    GXBegin(lbl_803A9588[prim], 0, count);
     switch (mask) {
     case 0:
         for (int i = first; i < count + first; i++) {
@@ -177,5 +174,5 @@ extern "C" void fn_802B8FE0(int prim, int first, int count)
         }
         break;
     }
-    fn_8032013C();
+    GXFlush();
 }

@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-int fn_802C9634(int, int);
+int BaseMenu__AddItem(int, int);
 }
-extern "C" void fn_802CBCA0(int pa3, int pa4) { fn_802C9634(pa3, pa4); }
+extern "C" void fn_802CBCA0(int pa3, int pa4) { BaseMenu__AddItem(pa3, pa4); }

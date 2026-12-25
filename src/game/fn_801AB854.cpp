@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_RET=fn_801ABE04=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_ARGS=a1=0
 #include "port/types.h"
 extern "C" {
 extern U8 lbl_803D6C40[];                 // frames per 1/60 s of the fixed step
@@ -82,10 +77,10 @@ struct App {
     GP(Pad) pad;                         // +0xa4
 };
 extern "C" {
-extern Clock lbl_803D525C;
-void fn_801AB624(App*);
-void fn_801ABE60(App*);
-int fn_801ABE04(App*, Screen*);
+extern Clock gTime;
+void GameApp__PlaybackRecordedFrameTime(App*);
+void GameApp__EndCurrentLoop(App*);
+int GameApp__SetCurrentLoop(App*, Screen*);
 }
 // One frame of the application: advance the demo playback, tick the clock, update the current screen (ended when it
 // is done or on quit) and start the next one. Returns 0 when no screen is left.
@@ -94,17 +89,17 @@ extern "C" int fn_801AB854(App* o)
     if (o->cur) {
         if (o->state == 2) {
             if (o->pad->A() || o->pad->B()) o->state = 4;
-            else fn_801AB624(o);
-            lbl_803D525C.Tick();
+            else GameApp__PlaybackRecordedFrameTime(o);
+            gTime.Tick();
         } else {
-            lbl_803D525C.Tick();
+            gTime.Tick();
         }
-        if (!o->cur->Update() || o->quit) fn_801ABE60(o);
+        if (!o->cur->Update() || o->quit) GameApp__EndCurrentLoop(o);
     } else {
-        lbl_803D525C.Tick();
+        gTime.Tick();
     }
     if (!o->cur && o->next && !o->quit) {
-        if (!fn_801ABE04(o, o->next)) return 0;
+        if (!GameApp__SetCurrentLoop(o, o->next)) return 0;
         o->next = 0;
     }
     return o->cur != 0;

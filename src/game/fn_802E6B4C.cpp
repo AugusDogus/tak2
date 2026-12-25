@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1 PPC_FEWVALS=3
-// ppcdiff: vfill=3 vargs=1
 #include "math/vec.h"
 #include "game/vtab.h"
 static inline float X(const Vec3f& v) { return v.x; }
@@ -48,10 +46,10 @@ struct Hit { Vec3f pos, nrm; GP(Water) obj; F32 dist; };
 struct Inst { char pad[0x10]; Mtx44 m; };
 struct Trash { S32 x; };
 extern "C" {
-float fn_8026BB1C(Path*);
+float CPath_GetLength(Path*);
 void fn_802C0C7C(Trash*);
 void fn_802C0E3C(Trash*);
-int fn_802E3DA4(Water*, Segment*, int, int, Hit*);
+int WaterMesh__IsPointInCell(Water*, Segment*, int, int, Hit*);
 }
 struct Water {
     char pad[0x4c];
@@ -67,8 +65,8 @@ struct Water {
     GP(Path) left;
     GP(Path) right;
 };
-static inline Vec3f At8(Path* p, float t) { return p->Other(t * fn_8026BB1C(p)); }
-static inline Vec3f At1(Path* p, float t) { return p->Point(t * fn_8026BB1C(p)); }
+static inline Vec3f At8(Path* p, float t) { return p->Other(t * CPath_GetLength(p)); }
+static inline Vec3f At1(Path* p, float t) { return p->Point(t * CPath_GetLength(p)); }
 static inline bool Touches(const Segment& s, const Box& b)
 {
     Vec3f c = (s.a + s.b) * 0.5f;
@@ -98,8 +96,8 @@ extern "C" int fn_802E6B4C(Water* self, Segment* seg, Hit* hit, Vec3f* out)
     Vec3f hi = Max(Abs(seg->a), Abs(seg->b));
     p0.y = Neg(hi).y;
     p1.y = hi.y;
-    float kl = 1.0f / fn_8026BB1C(self->left);
-    float kr = 1.0f / fn_8026BB1C(self->right);
+    float kl = 1.0f / CPath_GetLength(self->left);
+    float kr = 1.0f / CPath_GetLength(self->right);
     float l0 = self->left->Nearest(p0) * kl;
     float r0 = self->right->Nearest(p0) * kr;
     float l1 = self->left->Nearest(p1) * kl;
@@ -115,7 +113,7 @@ extern "C" int fn_802E6B4C(Water* self, Segment* seg, Hit* hit, Vec3f* out)
     fn_802C0C7C(&self->trash);
     for (int j = y0; j <= y1; j++) {
         for (int i = x0; i <= x1; i++) {
-            if (fn_802E3DA4(self, &s, i, j, hit)) {
+            if (WaterMesh__IsPointInCell(self, &s, i, j, hit)) {
                 hit->obj = self;
                 j = y1;
                 i = x1;

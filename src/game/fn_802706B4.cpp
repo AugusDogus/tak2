@@ -30,10 +30,10 @@ struct Frustum {
 extern "C" {
 extern const F32 lbl_80406F88;   // pi / 180
 extern const F32 lbl_80406F70;   // pi / 2
-float fn_8018D424(float);  // sinf
-float fn_8018D25C(float);  // cosf
-float fn_8018D500(float);  // tanf
-float fn_8018D04C(float);  // atanf
+float sinf(float);  // sinf
+float cosf(float);  // cosf
+float tanf(float);  // tanf
+float atanf(float);  // atanf
 void fn_802709EC(Frustum*, int, float, float);
 }
 // Sets up the view volume from the clip distances, the vertical field of view (degrees) and the aspect ratio.
@@ -47,19 +47,19 @@ extern "C" void fn_802706B4(Frustum* o, float zNear, float zFar, int fog, float 
     o->p[0].d = zNear;
     o->p[1].n.Set(0.0f, 0.0f, -1.0f);
     o->p[1].d = -zFar;
-    o->p[2].n.Set(0.0f, fn_8018D424(b), fn_8018D25C(b));
+    o->p[2].n.Set(0.0f, sinf(b), cosf(b));
     o->p[2].d = 0.0f;
     o->p[3].n.MirrorY(o->p[2].n);
     o->p[3].d = 0.0f;
-    float h = fn_8018D04C(fn_8018D500(a) * aspect);
+    float h = atanf(tanf(a) * aspect);
     q -= h;
-    o->p[4].n.Set(fn_8018D424(q), 0.0f, fn_8018D25C(q));
+    o->p[4].n.Set(sinf(q), 0.0f, cosf(q));
     o->p[4].d = 0.0f;
     o->p[5].n.MirrorX(o->p[4].n);
     o->p[5].d = 0.0f;
     fn_802709EC(o, fog, fogA, fogB);
-    float ty = fn_8018D500(a);
-    float tx = fn_8018D500(h);
+    float ty = tanf(a);
+    float tx = tanf(h);
     float z = -zNear;
     o->nearQ.Set(tx * z, ty * z, z);
     int i = 1;

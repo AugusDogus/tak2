@@ -2,10 +2,10 @@
 #include "game/vtab.h"
 extern "C" {
 void fn_801CE640(void* o);
-void fn_801BBA44(void* p);   // operator delete[]
+void Heap_DeleteArray(void* p);   // operator delete[]
 }
 // Clears the base and frees the two arrays (+0x20, +0x24).
-extern "C" void fn_80256A74(char* o)
+extern "C" void SurfacePairMap__Clear(char* o)
 {
     fn_801CE640(o);
     char* a = PORT_F(char*, o, 0x20);

@@ -119,16 +119,16 @@ struct Menu {
 };
 extern "C" {
 char* fn_8003D670(void*, int);          // menu page constructor
-void fn_802D2230(void*, void*);         // attach child
-void fn_802D7018(void*, const char*);   // set text
+void CMenuItem_AddChild(void*, void*);         // attach child
+void CTextItem_SetText(void*, const char*);   // set text
 }
 
 // Add a page item with a caption to the menu.
 extern "C" void fn_8003D7D8(Menu* m, const char* text, int id) {
     char* it = fn_8003D670(::operator new(0x9fc), id);
     if (it) {
-        fn_802D2230(m, it);
-        fn_802D7018(it + 0x19c, text);
+        CMenuItem_AddChild(m, it);
+        CTextItem_SetText(it + 0x19c, text);
     }
     m->Wrap();
 }

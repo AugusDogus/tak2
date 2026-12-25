@@ -1,6 +1,6 @@
 #include "port/types.h"
 struct E { S32 a; S32 b; };
-extern "C" void fn_8023D5A0(char* unused, char* p, int n)
+extern "C" void CActor__SelectModelSlot(char* unused, char* p, int n)
 {
     int off = n * 8;
     char* t1 = p + 0x1ac;

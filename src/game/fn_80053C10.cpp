@@ -1,12 +1,12 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-void* fn_80273AA0(const char*, int, int);   // find resource
-void fn_802752C4(void*, int);
-int fn_80281E38(const char*, int, int);
+void* dblLoad(const char*, int, int);   // find resource
+void Database__SetPersistent(void*, int);
+int AnimationTable__Load(const char*, int, int);
 }
 
 // Load a data file and register its animations.
 extern "C" void fn_80053C10(void*, const char* name) {
-    fn_802752C4(fn_80273AA0(name, 0, 0), 1);
-    fn_80281E38(name, 0, 0);
+    Database__SetPersistent(dblLoad(name, 0, 0), 1);
+    AnimationTable__Load(name, 0, 0);
 }

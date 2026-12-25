@@ -6,7 +6,7 @@ void fn_8006797C(char*, int);
 void fn_8028AAE8(void);
 void fn_802F7BEC(char*, int);
 char* fn_8029ABE0(char*);
-void fn_802B3FBC(char*);
+void View__Init(char*);
 }
 struct Slot { char d[0x228]; };
 // Game message handler (owns its literal).
@@ -25,7 +25,7 @@ extern "C" void fn_800678A4(char* g, unsigned msg, int arg)
     case 0x40028:
         fn_8028AAE8();
         fn_802F7BEC((char*)&((Slot*)(g + 0x1684))[F(int, g, 0x1ad4)], 1);
-        fn_802B3FBC(fn_8029ABE0(F(char*, g, 0x3d0)) + 0xc);
+        View__Init(fn_8029ABE0(F(char*, g, 0x3d0)) + 0xc);
         F(float, g, 0x1bbc) = 15.0f;
         break;
     }

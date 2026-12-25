@@ -15,7 +15,7 @@ struct Obj {
     S32 w30, w34, w38;
 };
 // Ctor: embedded ring of 0x30 (grow 0x30, owned), all other fields zero.
-extern "C" Obj* fn_80278260(Obj* o)
+extern "C" Obj* LightMgr__Construct(Obj* o)
 {
     new (&o->list) Ring(0x30, 0x30, 0, 1);
     o->w4 = 0;

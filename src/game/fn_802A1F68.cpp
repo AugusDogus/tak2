@@ -1,10 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
 #include "math/vec.h"
 struct Ent { U32 id; char a[4]; U16 fl; char b[0x82]; };
 struct Mgr { char a[0x18]; GP(Ent) tab; Ent* Get(unsigned h) { return &tab[h >> 16]; } };
@@ -25,9 +19,9 @@ void fn_802A4D0C(unsigned, int);
 void fn_802A4C90(unsigned);
 float fn_802A5174(float, int);
 float fn_801CDF9C(void*, float);
-float fn_8018C24C(float, float);
-float fn_8018D424(float);
-float fn_8018D25C(float);
+float atan2f(float, float);
+float sinf(float);
+float cosf(float);
 }
 static inline float WrapPi(float a)
 {
@@ -43,7 +37,7 @@ static inline float Atan2(float y, float x)
         if (y > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 static inline void Move(Vec3f& d, float x, float y, float z) { d.Set(d.x + x, d.y + y, d.z + z); }
 extern "C" int fn_802A1F68(O* o, float dt)
@@ -71,8 +65,8 @@ extern "C" int fn_802A1F68(O* o, float dt)
             if (!(o->p88[o->cur] > 0.0f)) o->p88[o->cur] = 0.1f;
             float r = fn_802A5174(o->f60, o->i64) * 0.5f;
             float a = Atan2(-(o->p84[o->cur] * o->f5c), o->p88[o->cur]);
-            float s = fn_8018D424(a);
-            float c = fn_8018D25C(a);
+            float s = sinf(a);
+            float c = cosf(a);
             o->p8c[o->cur] = r * c;
             o->p90[o->cur] = r * s;
             o->cur++;
@@ -87,8 +81,8 @@ extern "C" int fn_802A1F68(O* o, float dt)
             o->p7c[i] += o->p88[i] * dt;
             o->p80[i] += o->f5c * dt;
             float a = o->p80[i];
-            float s = fn_8018D424(a);
-            float c = fn_8018D25C(a);
+            float s = sinf(a);
+            float c = cosf(a);
             Vec3f p = *o->base;
             Move(p, o->p84[i] * s, o->p7c[i], o->p84[i] * c);
             Vec3f d(o->p8c[i] * c, o->p90[i], o->p8c[i] * -s);

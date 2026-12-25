@@ -1,18 +1,16 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" {
-extern GP(char) lbl_80404F64;
-extern GP(char) lbl_804056A0;               // tunables
+extern GP(char) gWorld;
+extern GP(char) gConsole;               // tunables
 int fn_80068070(void*, const char*, const char*);   // out a2=4   tunables file path of a section
 void fn_8016BA98(void*);
 int fn_801C1D78(void*, const char*);
 int fn_801C211C(void*, const char*, const char*);
-int fn_801C239C(void*, const char*);
+int CConsole_ExecVarFile(void*, const char*);
 int fn_801C26E8(void*, const char*, const char*, void*, int, int, int, int);            // int tunable
-int fn_801C2AE0(float, void*, const char*, const char*, F32*, int, int, int, int);      // float tunable
+int CConsole_BindFloat(float, void*, const char*, const char*, F32*, int, int, int, int);      // float tunable
 }
 // state-machine slots, each points at one of the state objects of the ride
 struct Slots {
@@ -43,25 +41,25 @@ struct Ride : State {
 extern "C" void fn_8016B868(Ride* s)
 {
     char path[0x80];
-    fn_80068070(lbl_80404F64, path, "snow");
-    fn_801C1D78(lbl_804056A0, "snow");
-    fn_801C211C(lbl_804056A0, "snow", path);
+    fn_80068070(gWorld, path, "snow");
+    fn_801C1D78(gConsole, "snow");
+    fn_801C211C(gConsole, "snow", path);
     s->turboMultiplier = 0.2f;
-    fn_801C2AE0(1.0f, lbl_804056A0, "snow", "turboSpeedMultiplier", &s->turboMultiplier, 0, 0, -1, 0);
+    CConsole_BindFloat(1.0f, gConsole, "snow", "turboSpeedMultiplier", &s->turboMultiplier, 0, 0, -1, 0);
     s->adrenalineMax = 20000;
-    fn_801C26E8(lbl_804056A0, "snow", "adrenalineMaxScore", &s->adrenalineMax, 0, 0, -1, 0);
+    fn_801C26E8(gConsole, "snow", "adrenalineMaxScore", &s->adrenalineMax, 0, 0, -1, 0);
     s->adrenalineDrain = 0.2f;
-    fn_801C2AE0(1.0f, lbl_804056A0, "snow", "adrenalineDrainPerSecond", &s->adrenalineDrain, 0, 0, -1, 0);
+    CConsole_BindFloat(1.0f, gConsole, "snow", "adrenalineDrainPerSecond", &s->adrenalineDrain, 0, 0, -1, 0);
     s->driftSpeed = 2.5f;
-    fn_801C2AE0(1.0f, lbl_804056A0, "snow", "driftSpeed", &s->driftSpeed, 0, 0, -1, 0);
+    CConsole_BindFloat(1.0f, gConsole, "snow", "driftSpeed", &s->driftSpeed, 0, 0, -1, 0);
     s->feather2 = 8000;
-    fn_801C26E8(lbl_804056A0, "snow", "featherMultiplier2", &s->feather2, 0, 0, -1, 0);
+    fn_801C26E8(gConsole, "snow", "featherMultiplier2", &s->feather2, 0, 0, -1, 0);
     s->feather3 = 16000;
-    fn_801C26E8(lbl_804056A0, "snow", "featherMultiplier3", &s->feather3, 0, 0, -1, 0);
+    fn_801C26E8(gConsole, "snow", "featherMultiplier3", &s->feather3, 0, 0, -1, 0);
     s->feather4 = 32000;
-    fn_801C26E8(lbl_804056A0, "snow", "featherMultiplier4", &s->feather4, 0, 0, -1, 0);
-    fn_801C239C(lbl_804056A0, "snow");
-    fn_801C1D78(lbl_804056A0, "snow");
+    fn_801C26E8(gConsole, "snow", "featherMultiplier4", &s->feather4, 0, 0, -1, 0);
+    CConsole_ExecVarFile(gConsole, "snow");
+    fn_801C1D78(gConsole, "snow");
     s->Setup();
     fn_8016BA98(s);
     Slots* c = &s->slots;

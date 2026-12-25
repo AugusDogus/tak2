@@ -2,19 +2,19 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_80404F64;
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-char* fn_801D5FBC(void*, void*, int);
+extern GP(char) gWorld;
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+char* ts_PopActor(void*, void*, int);
 int fn_80214620(void*, int);             // camera mode switch
-char* fn_8021467C(void*, int);           // camera mode object
+char* CameraList_Find(void*, int);           // camera mode object
 void fn_80102178(void*, void*);          // set look target
 void fn_80102158(void*, Vec3f*);         // set look offset
 
 void fn_800FA600(char*, Vec3f*, float, int);
 }
 static inline char* Player0() {
-    char* g = lbl_80404F64;
+    char* g = gWorld;
     return F(unsigned, g, 0x3e4) ? F(char*, g, 0x3dc) : 0;
 }
 struct Look {
@@ -38,12 +38,12 @@ struct Modes {                           // camera +0x70
     int CurId() const { int id; if (!cur) id = 0; else id = cur->Id(); return id; }
 };
 
-// Script (x, dy, z): like fn_80029C80 but the mirrored point is pulled to a fixed distance
+// Script (x, dy, z): like DreamTower__SetStageOneCamera but the mirrored point is pulled to a fixed distance
 // from (x, z); if the camera is already in look-at mode, also blend mode 10 toward it.
-extern "C" void fn_80029F00(char* a, void* b) {
-    float x = fn_802AB6B8(a, b);
-    float dy = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
+extern "C" void DreamTower__UpdateStageOneCamera(char* a, void* b) {
+    float x = ts_PopFloat(a, b);
+    float dy = ts_PopFloat(a, b);
+    float z = ts_PopFloat(a, b);
     char* p = Player0();
     char* cam = F(char*, p, 0x5bc4);
     Vec3f v(0.0f, 0.0f, 0.0f);
@@ -57,15 +57,12 @@ extern "C" void fn_80029F00(char* a, void* b) {
     Vec3f r = c - m;
     v = r;
     pv->y += dy;
-    char* look = fn_8021467C(cam + 0x70, 6);
+    char* look = CameraList_Find(cam + 0x70, 6);
     fn_80102178(look, p);
     fn_80102158(look, pv);
     if (((Modes*)(cam + 0x70))->CurId() == 6) {
-        char* n = fn_8021467C(cam + 0x70, 10);
+        char* n = CameraList_Find(cam + 0x70, 10);
         F(Vec3f, n, 0x30) = v;
         fn_800FA600(n, &r, 0.0f, 1);
     }
 }
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003e4=1,0x924003dc=0x92500000,0x92505bc4=0x92700000,0x92700080=0x92710000 PPC_RETFSEQ=fn_802AB6B8=1.0/2.0/3.0 PPC_RET=fn_8021467C=0x92800000 PPC_VRET=6
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003e4=1,0x924003dc=0x92500000,0x92505bc4=0x92700000,0x92700080=0x92710000 PPC_RETFSEQ=fn_802AB6B8=1.0/2.0/3.0 PPC_RET=fn_8021467C=0x92800000 PPC_VRET=3
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003e4=1,0x924003dc=0x92500000,0x92505bc4=0x92700000,0x92700080=0x92710000 PPC_RETFSEQ=fn_802AB6B8=1.0/2.0/3.0 PPC_RET=fn_8021467C=0x92800000,0x92700080=0 PPC_VRET=6

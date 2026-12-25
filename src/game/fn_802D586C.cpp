@@ -103,13 +103,13 @@ struct O {
     char pad2[0x168 - 0x11f]; GP(S32) a168; S32 pad16c; GP(S32) a170; S32 n174;
 };
 extern "C" {
-float fn_802D2388(void);
-float fn_802D23D4(void);
-int fn_8029F1D4(int);
-int fn_8029F760(int, int, GP(Vec3f)*, GP(QuadUV)*, GP(Rgba)*);   // out a3=1 a4=1 a5=1
-int fn_8029F85C(int);
-int fn_8029F828(int, int);
-int fn_8029F8F0(int);
+float GetScreenWidthF(void);
+float GetScreenHeightF(void);
+int EffectHandle__SelectTextureSet(int);
+int EffectHandle__GetInfo(int, int, GP(Vec3f)*, GP(QuadUV)*, GP(Rgba)*);   // out a3=1 a4=1 a5=1
+int EffectHandle__GetPriority(int);
+int EffectHandle__SetPriority(int, int);
+int EffectHandle__ClearFrontPriority(int);
 }
 extern "C" void fn_802D586C(W* w)
 {
@@ -122,21 +122,21 @@ extern "C" void fn_802D586C(W* w)
         w->A();
         if (o->a170 == 0) return;
     }
-    float sx = 1.0f / fn_802D2388();
-    float sy = 1.0f / fn_802D23D4();
-    fn_8029F1D4(o->i14);
+    float sx = 1.0f / GetScreenWidthF();
+    float sy = 1.0f / GetScreenHeightF();
+    EffectHandle__SelectTextureSet(o->i14);
     for (int i = 0; i < o->n174; i++) {
         if (o->a168[i] && o->a170[i]) {
             QuadPtrs s, d;
-            fn_8029F760(o->a168[i], 0, &s.pos, &s.uv, &s.col);
-            fn_8029F760(o->a170[i], 0, &d.pos, &d.uv, &d.col);
+            EffectHandle__GetInfo(o->a168[i], 0, &s.pos, &s.uv, &s.col);
+            EffectHandle__GetInfo(o->a170[i], 0, &d.pos, &d.uv, &d.col);
             *d.uv = *s.uv;
             for (int j = 0; j < 4; j++) {
                 d.pos[j].Set(o->b11d * sx + s.pos[j].x, o->b11e * sy + s.pos[j].y, s.pos[j].z);
                 d.col[j].a = s.col[j].a * o->b11c / 255;
             }
-            fn_8029F828(o->a170[i], (U16)(fn_8029F85C(o->a168[i]) - 1));
-            fn_8029F8F0(o->a170[i]);
+            EffectHandle__SetPriority(o->a170[i], (U16)(EffectHandle__GetPriority(o->a168[i]) - 1));
+            EffectHandle__ClearFrontPriority(o->a170[i]);
         }
     }
 }

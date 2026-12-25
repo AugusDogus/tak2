@@ -9,11 +9,11 @@ struct M3 {
         m[2][0] = o.m[2][0]; m[2][1] = o.m[2][1]; m[2][2] = o.m[2][2];
     }
 };
-extern "C" int fn_802AF23C(void* p, int a, M4* m);
+extern "C" int Skeleton__GetBoneWorldMatrix(void* p, int a, M4* m);
 // Fetches the 4x4 matrix of the object and stores its 3x3 rotation part in the output.
 extern "C" void fn_8023BB9C(char* o, int a, M3* out)
 {
     PORT_TEMP0(M4, m);
-    fn_802AF23C(PORT_F(char*, PORT_F(char*, o, 0x80), 0xc), a, &m);
+    Skeleton__GetBoneWorldMatrix(PORT_F(char*, PORT_F(char*, o, 0x80), 0xc), a, &m);
     out->Set(m);
 }

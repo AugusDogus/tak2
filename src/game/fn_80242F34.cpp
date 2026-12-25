@@ -1,11 +1,3 @@
-// ppcdiff-plain: off with moderate random floats the step (min item speed at +0x7c) is tiny against the end time, so the stepping loop runs past the step limit; steered below
-// ppcdiff-run: PPC_POKE=a1+0=0x81000000,0x81000014=0,0x81000000=0x82000000,0x8200007c=0x3e800000,0x803D5278=0x3f800000
-// ppcdiff-run: PPC_POKE=a1+0=0x81000000,0x81000014=0,0x81000000=0x82000000,0x8200007c=0x3e800000,0x803D5278=0x3f800000 PPC_RETSEQ=fn_80243220=0/2/0/1/0/0
-// ppcdiff-run: PPC_POKE=a1+0=0x81000000,0x81000014=0,0x81000000=0x82000000,0x8200007c=0x3e800000,0x803D5278=0x3f800000 PPC_RETSEQ=fn_80243220=2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2/2
-// ppcdiff-run: PPC_POKE=a1+0=0x81000000,0x81000014=0,0x81000000=0x82000000,0x8200007c=0x3e800000,0x803D5278=0x3f800000 PPC_RETSEQ=fn_80243220=1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1/1
-// ppcdiff-run: PPC_POKE=a1+0=0x81000000,0x81000014=0,0x81000000=0x82000000,0x8200007c=0x3e800000,0x803D5278=0x3f800000 PPC_RETSEQ=fn_80243220=3/0/0/0/0/0/0/0/0/0/0/0
-// ppcdiff-run: PPC_POKE=a1+0=0x81000000,0x81000014=0x81000100,0x81000100=0x82000100,0x81000114=0,0x81000000=0x82000000,0x8200007c=0x3e800000,0x8200017c=0x3e000000,0x803D5278=0x3f800000 PPC_RETSEQ=fn_80243220=0/2/0/1/0/0
-// ppcdiff-plain: off with moderate random floats the step (min item speed at +0x7c) is tiny against the end time, so the stepping loop runs past the step limit; steered below
 #include "port/types.h"
 #include "game/vtab.h"
 struct Clock { char pad[0x1c]; F32 dt; };
@@ -21,7 +13,7 @@ struct Item : Item0 { char pad1[0x7c - 0x34]; F32 step; char pad2[0x188 - 0x80];
 struct Node { GP(Item) o; char pad[0x10]; GP(Node) next; };
 struct List { GP(Node) head; };
 extern "C" {
-extern Clock lbl_803D525C;
+extern Clock gTime;
 int fn_80243220(List*, S32*);
 void fn_80245948(List*, int);
 }
@@ -36,7 +28,7 @@ extern "C" void fn_80242F34(List* l)
         if (!(s >= mn)) mn = s;
     }
     float t = 0.0f;
-    float end = lbl_803D525C.dt;
+    float end = gTime.dt;
     do {
         float t0 = t;
         t += mn;

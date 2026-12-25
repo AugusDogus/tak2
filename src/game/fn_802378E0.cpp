@@ -11,6 +11,6 @@ static inline void RectSet(Rect *r, float l, float t, float rr, float b) {
 }
 }
 // Copies the fields of the record in a different order.
-extern "C" void fn_802378E0(Rect *r, Aabb *a) {
+extern "C" void Rect__SetFromAabbXZ(Rect *r, Aabb *a) {
     RectSet(r, a->minX, a->minZ, a->maxX, a->maxZ);
 }

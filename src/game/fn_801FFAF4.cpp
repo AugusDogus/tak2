@@ -1,16 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x264=1,a1+0x40c=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x264=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_POKE=a1+0x264=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3 PPC_POKE=a1+0x264=1,a1+0x40c=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3 PPC_POKE=a1+0x264=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3 PPC_POKE=a1+0x264=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=5 PPC_CMPVALS=1 PPC_POKE=a1+0x264=1,a1+0x40c=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=5 PPC_CMPVALS=1 PPC_POKE=a1+0x264=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=5 PPC_CMPVALS=1 PPC_POKE=a1+0x264=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x264=1,a1+0x40c=0
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x264=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1 PPC_POKE=a1+0x264=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Flag {
@@ -48,31 +35,31 @@ struct Rope {
     F32 yaw; S32 swings; F32 dir; F32 swingTime; S32 kick; F32 power; S32 mode;   // 0x618
 };
 extern "C" {
-extern char lbl_803D55F4[];   // level stream
-extern char lbl_803D53E4[];   // resource manager
+extern char gAttrReader[];   // level stream
+extern char gDataPath[];   // resource manager
 extern char lbl_803D5328[];   // event table
-extern const Flag lbl_8040706C, lbl_80405BD8, lbl_80405BE8, lbl_80405BC4, lbl_80405BCC, lbl_8040705C, lbl_80407060;
+extern const Flag lbl_8040706C, lbl_80405BD8, lbl_80405BE8, lbl_80405BC4, kLayer10000000, lbl_8040705C, lbl_80407060;
 extern const S32 lbl_80407054;
 extern F32 lbl_80406F68;      // pi
 int fn_80202138(Rope*);
 void fn_801E1DFC(char*);
-void fn_801E1E00(char*, const char*);
-int fn_801E1E04(char*, const char*, const char*);
-float fn_801E1E30(char*, const char*, const char*);
-char* fn_801E1E58(char*, const char*, const char*);
-int fn_80190C20(const char*, const char*);   // strcmp
-Vec3f* fn_801CC020(char*, const char*, int);
+void AttribReader_BeginSection(char*, const char*);
+int Attr_ReadInt(char*, const char*, const char*);
+float Attr_ReadFloat(char*, const char*, const char*);
+char* Attr_ReadString(char*, const char*, const char*);
+int strcasecmp(const char*, const char*);   // strcmp
+Vec3f* NamedPoint__FindByName(char*, const char*, int);
 Inst* fn_801CBA50(char*, const char*, int, int);
-int fn_8028BF70(char*, const char*);
-int fn_8024FEF0(Sim*, Inst*, const char*, int);
+int EventNameRegistry__ResolveId(char*, const char*);
+int BoneChain__BindNumberedBones(Sim*, Inst*, const char*, int);
 void fn_8020099C(Rope*, Vec3f*);   // in a2=3
 void fn_8020041C(Rope*);
 int fn_80207D58(Rope*, const char*, int);
-float fn_8018C24C(float, float);
+float atan2f(float, float);
 }
-#define ST lbl_803D55F4
-#define MGR lbl_803D53E4
-#define SETTING(key) fn_801E1E58(ST, key, key)
+#define ST gAttrReader
+#define MGR gDataPath
+#define SETTING(key) Attr_ReadString(ST, key, key)
 inline float Atan2(float y, float x)
 {
     float r;
@@ -80,7 +67,7 @@ inline float Atan2(float y, float x)
         if (y == 0.0f) r = 0.0f;
         else if (!(y <= 0.0f)) r = lbl_80406F68 * 0.5f;
         else r = -lbl_80406F68 * 0.5f;
-    } else r = fn_8018C24C(y, x);
+    } else r = atan2f(y, x);
     return r;
 }
 
@@ -104,67 +91,67 @@ extern "C" int fn_801FFAF4(Rope* p)
     PORT_TEMP0(Vec3f, tgt);
     if (p->configured) {
         fn_801E1DFC(ST);
-        fn_801E1E00(ST, "rope_info");
-        { int on = 0; char* s = SETTING("rope_slippery"); if (s && fn_80190C20(s, "False")) on = 1; p->slippery = on; }
-        { char* s = SETTING("rope_pump"); int on = 0; if (!s || !fn_80190C20(s, "True")) on = 1; p->pump = on; }
+        AttribReader_BeginSection(ST, "rope_info");
+        { int on = 0; char* s = SETTING("rope_slippery"); if (s && strcasecmp(s, "False")) on = 1; p->slippery = on; }
+        { char* s = SETTING("rope_pump"); int on = 0; if (!s || !strcasecmp(s, "True")) on = 1; p->pump = on; }
         {
             char* s = SETTING("rope_attach");
-            if (s && !fn_80190C20(s, "True")) {
+            if (s && !strcasecmp(s, "True")) {
                 char* type = SETTING("attach_type");
                 char* name = SETTING("attach_name");
                 if (type && *type && name && *name) {
-                    if (!fn_80190C20(type, "point")) {
-                        Vec3f* v = fn_801CC020(MGR, name, 0);
+                    if (!strcasecmp(type, "point")) {
+                        Vec3f* v = NamedPoint__FindByName(MGR, name, 0);
                         if (v) { att = *v; p->flags = 1; }
-                    } else if (!fn_80190C20(type, "instance")) {
+                    } else if (!strcasecmp(type, "instance")) {
                         Inst* t = fn_801CBA50(MGR, name, 0, 1);
                         if (t) { att = t->m.Pos(); p->flags = 1; }
                     }
                 }
-                p->cur = fn_801E1E04(ST, "attach_node", "attach_node");
+                p->cur = Attr_ReadInt(ST, "attach_node", "attach_node");
                 if (p->cur == 0x7fffffff) p->cur = 0;
-                { char* s = SETTING("attach_event"); if (s && *s) { p->flags |= 8; p->event = fn_8028BF70(lbl_803D5328, s); } }
-                { char* s = SETTING("rope_leave_scene_reset"); if (!s || !fn_80190C20(s, "True")) p->flags |= 4; }
+                { char* s = SETTING("attach_event"); if (s && *s) { p->flags |= 8; p->event = EventNameRegistry__ResolveId(lbl_803D5328, s); } }
+                { char* s = SETTING("rope_leave_scene_reset"); if (!s || !strcasecmp(s, "True")) p->flags |= 4; }
                 {
                     char* s = SETTING("rope_timed_reset");
-                    if (s && !fn_80190C20(s, "True")) {
+                    if (s && !strcasecmp(s, "True")) {
                         p->flags |= 2;
-                        p->delay = fn_801E1E30(ST, "rope_reset_time", "rope_reset_time");
+                        p->delay = Attr_ReadFloat(ST, "rope_reset_time", "rope_reset_time");
                         if (p->delay == 3.39e38f) p->delay = 0.0f;
                     }
                 }
-                { char* s = SETTING("rope_allow_release"); if (!s || !fn_80190C20(s, "True")) p->flags |= 0x10; }
+                { char* s = SETTING("rope_allow_release"); if (!s || !strcasecmp(s, "True")) p->flags |= 0x10; }
             }
         }
         {
             char* s = SETTING("rope_target");
-            if (s && !fn_80190C20(s, "True")) {
+            if (s && !strcasecmp(s, "True")) {
                 char* type = SETTING("rope_target_type");
                 char* name = SETTING("rope_target_name");
                 if (type && *type && name && *name) {
-                    if (!fn_80190C20(type, "point")) {
-                        Vec3f* v = fn_801CC020(MGR, name, 0);
+                    if (!strcasecmp(type, "point")) {
+                        Vec3f* v = NamedPoint__FindByName(MGR, name, 0);
                         if (v) { tgt = *v; p->hasTarget = 1; }
-                    } else if (!fn_80190C20(type, "instance")) {
+                    } else if (!strcasecmp(type, "instance")) {
                         Inst* t = fn_801CBA50(MGR, name, 0, 0);
                         if (t) { tgt = t->m.Pos(); p->hasTarget = 1; }
                     }
                 }
             }
         }
-        { int on = 0; char* s = SETTING("rope_autoSwinger"); if (s && fn_80190C20(s, "False")) on = 1; p->swings = on; }
+        { int on = 0; char* s = SETTING("rope_autoSwinger"); if (s && strcasecmp(s, "False")) on = 1; p->swings = on; }
         if (p->swings) {
-            float f = fn_801E1E30(ST, "rope_autoSwingStrength", "rope_autoSwingStrength");
+            float f = Attr_ReadFloat(ST, "rope_autoSwingStrength", "rope_autoSwingStrength");
             if (f != 3.39e38f) p->power = f;
         }
     }
     p->f10 |= lbl_80405BD8;
     p->f10 |= lbl_80405BE8;
-    p->layer = lbl_80405BC4 | lbl_80405BCC;
+    p->layer = lbl_80405BC4 | kLayer10000000;
     Zero(p->f64);
     Zero(p->rate);
     int root = 0;
-    fn_8024FEF0(&p->sim, p->inst, "Rope", root);
+    BoneChain__BindNumberedBones(&p->sim, p->inst, "Rope", root);
     p->sim.Set40(450.0f);
     p->sim.Set44(1.0f);
     p->sim.gravity.Set(0.0f, -9.81f, 0.0f);

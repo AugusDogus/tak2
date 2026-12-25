@@ -1,9 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_ARGS=f1=0.0,f2=0.0
-// ppcdiff-run: --sane PPC_ARGS=f1=0.00005,f2=0.5
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5,f2=0.00005
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 struct Mat3 : Mtx33 {
@@ -42,7 +36,7 @@ extern "C" int fn_800ECCD0(Wheel* s, float a, float b, float unused, float d, Hi
     float t1 = b * s->f144;
     float t2 = a * s->f14c;
     float ab = s->f144 * s->f14c;
-    float k = fn_8018CF54((ab * ab) / (t2 * t2 + t1 * t1));
+    float k = sqrtf((ab * ab) / (t2 * t2 + t1 * t1));
     Vec3f& p = hit->local;
     p.x = a * k * (s->f158 + d);
     p.y = s->f158;

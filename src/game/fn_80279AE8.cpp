@@ -15,18 +15,18 @@ extern "C" {
 extern char lbl_80384488[];
 extern char lbl_80384500[];
 void fn_80281074(O*);
-void fn_801BBA44(void*);
-void fn_802C0BD8(void*, int);
+void Heap_DeleteArray(void*);
+void SwooshStreak__DestroyResource(void*, int);
 void __builtin_delete(void*);
 }
-extern "C" void fn_80279AE8(O* o, int a) {
+extern "C" void SecondaryModel__Destroy(O* o, int a) {
     o->vp = lbl_80384488;
     fn_80281074(o);
-    if (o->p24) fn_801BBA44(o->p24);
-    if (o->p20) fn_801BBA44(o->p20);
-    if (o->p1c) fn_801BBA44(o->p1c);
-    if (o->pc) fn_801BBA44(o->pc);
-    if (o->p10) fn_801BBA44(o->p10);
+    if (o->p24) Heap_DeleteArray(o->p24);
+    if (o->p20) Heap_DeleteArray(o->p20);
+    if (o->p1c) Heap_DeleteArray(o->p1c);
+    if (o->pc) Heap_DeleteArray(o->pc);
+    if (o->p10) Heap_DeleteArray(o->p10);
     if (o->p18) {
         E* e = (E*)((char*)o->p18 + *(S32*)((char*)o->p18 - 8) * 0x1c);
         if ((E*)o->p18 != e) {
@@ -35,17 +35,17 @@ extern "C" void fn_80279AE8(O* o, int a) {
                 e->D(0);
             } while ((E*)o->p18 != e);
         }
-        fn_801BBA44((char*)o->p18 - 8);
+        Heap_DeleteArray((char*)o->p18 - 8);
     }
     if (o->p14) {
         char* e = o->p14 + *(S32*)(o->p14 - 8) * 4;
         if (o->p14 != e) {
             do {
                 e = e - 4;
-                fn_802C0BD8(e, 0);
+                SwooshStreak__DestroyResource(e, 0);
             } while (o->p14 != e);
         }
-        fn_801BBA44(o->p14 - 8);
+        Heap_DeleteArray(o->p14 - 8);
     }
     o->vp = lbl_80384500;
     if (a & 1) __builtin_delete(o);

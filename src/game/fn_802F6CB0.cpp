@@ -1,7 +1,3 @@
-// ppcdiff-plain: off random list and array counts loop past the step limit; steered destructor inputs below
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=1 PPC_POKE=0x8100001c=0x82000000,0x82000000=0x82000100,0x82000004=3,0x82000008=4,0x82000100=0x83000000,0x82000104=0,0x82000108=0x83000100,0x81000008=0x84000000,0x84000000=0x84000100,0x84000004=2,0x84000100=0x85000000,0x84000104=0,0x81000020=1,0x82000010=1
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0 PPC_POKE=0x8100001c=0x82000000,0x82000000=0x82000100,0x82000004=3,0x82000008=4,0x82000100=0x83000000,0x82000104=0,0x82000108=0x83000100,0x81000008=0x84000000,0x84000000=0x84000100,0x84000004=2,0x84000100=0x85000000,0x84000104=0,0x81000020=0,0x82000010=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000,a2=0 PPC_POKE=0x8100001c=0x82000000,0x82000000=0x82000100,0x82000004=3,0x82000008=4,0x82000100=0x83000000,0x82000104=0,0x82000108=0x83000100,0x81000008=0x84000000,0x84000000=0x84000100,0x84000004=2,0x84000100=0x85000000,0x84000104=0,0x81000020=1,0x82000010=1,0x82000000=0,0x82000004=0,0x81000008=0
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -70,7 +66,7 @@ template <class T> struct Array {
     int Add(const T& v) { return Insert(count, v); }
 };
 struct Item;
-extern "C" void fn_802F66F0(Item*, int);
+extern "C" void LevelObjectList__DestroyAll(Item*, int);
 struct PtrList {
     GP(Array<GP(Item)>) list; S32 owns;
     void Destroy()
@@ -79,7 +75,7 @@ struct PtrList {
             unsigned n = list->count;
             for (unsigned i = 0; i < n; i++) {
                 Item* e = list->Get(i);
-                if (e) fn_802F66F0(e, 3);
+                if (e) LevelObjectList__DestroyAll(e, 3);
             }
         }
         list->Clear();

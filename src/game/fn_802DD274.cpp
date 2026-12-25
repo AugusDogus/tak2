@@ -1,19 +1,17 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
 extern "C" {
-char * fn_801BB8D8(unsigned int);
-void fn_802DD32C(char *, int);
-void fn_802DD274(char *arg0, int arg1, float farg0, float farg1) {
+char * Heap_New(unsigned int);
+void Water__RemoveInteractingActor(char *, int);
+void Water__AddInteractingActor(char *arg0, int arg1, float farg0, float farg1) {
     char *temp_r0;
     char *temp_r10;
     char *temp_r3;
 
     if (arg1 != 0) {
-        fn_802DD32C(arg0, arg1);
-        temp_r3 = fn_801BB8D8(0x14U);
+        Water__RemoveInteractingActor(arg0, arg1);
+        temp_r3 = Heap_New(0x14U);
         if (temp_r3 != 0) {
             PORT_F(S32, temp_r3, 0) = arg1;
             temp_r10 = arg0 + 0x14;

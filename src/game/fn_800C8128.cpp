@@ -1,38 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=1,a1+0x894=2,a1+0x990=0,a1+0x998=9,a1+0x890=0x41300000,a1+0xa7c=0,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=1,a1+0x894=2,a1+0x990=0,a1+0x998=9,a1+0x890=0x41300000,a1+0xa7c=0x92200000,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=2,a1+0x894=2,a1+0x990=0,a1+0x998=9,a1+0x890=0x41100000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=1,a1+0x894=0,a1+0x990=0,a1+0x998=0,a1+0x890=0x41300000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=5,a1+0x894=0,a1+0x990=7,a1+0x998=0,a1+0x890=0x41300000,a1+0xa7c=0x92200000,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=5,a1+0x894=2,a1+0x990=0,a1+0x998=0,a1+0x890=0x41100000,a1+0xa7c=0x92200000,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=2,a1+0x894=2,a1+0x990=0,a1+0x998=0,a1+0x890=0x41100000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=5,a1+0x894=1,a1+0x990=7,a1+0x998=0,a1+0x890=0x41100000,a1+0xa7c=0x92200000,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=0,a1+0x894=0,a1+0x990=7,a1+0x998=9,a1+0x890=0x41300000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=1,a1+0x894=1,a1+0x990=0,a1+0x998=9,a1+0x890=0x41100000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=5,a1+0x894=1,a1+0x990=7,a1+0x998=0,a1+0x890=0x41300000,a1+0xa7c=0,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=2,a1+0x894=1,a1+0x990=7,a1+0x998=9,a1+0x890=0x41300000,a1+0xa7c=0,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=2,a1+0x894=1,a1+0x990=0,a1+0x998=9,a1+0x890=0x41100000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=0,a1+0x894=2,a1+0x990=7,a1+0x998=9,a1+0x890=0x41300000,a1+0xa7c=0x92200000,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=0,a1+0x894=1,a1+0x990=7,a1+0x998=9,a1+0x890=0x41100000,a1+0xa7c=0x92200000,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=5,a1+0x894=1,a1+0x990=0,a1+0x998=0,a1+0x890=0x41300000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=2,a1+0x894=2,a1+0x990=7,a1+0x998=0,a1+0x890=0x41300000,a1+0xa7c=0x92200000,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=5,a1+0x894=1,a1+0x990=7,a1+0x998=0,a1+0x890=0x41300000,a1+0xa7c=0x92200000,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=2,a1+0x894=2,a1+0x990=7,a1+0x998=9,a1+0x890=0x41300000,a1+0xa7c=0,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=0,a1+0x894=1,a1+0x990=7,a1+0x998=9,a1+0x890=0x41300000,a1+0xa7c=0,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=1,a1+0x894=2,a1+0x990=0,a1+0x998=0,a1+0x890=0x41300000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=5,a1+0x894=2,a1+0x990=7,a1+0x998=0,a1+0x890=0x41100000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=0,a1+0x894=2,a1+0x990=0,a1+0x998=9,a1+0x890=0x41300000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=5,a1+0x894=1,a1+0x990=7,a1+0x998=0,a1+0x890=0x41100000,a1+0xa7c=0x92200000,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=5,a1+0x894=1,a1+0x990=0,a1+0x998=9,a1+0x890=0x41100000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=5,a1+0x894=2,a1+0x990=7,a1+0x998=9,a1+0x890=0x41100000,a1+0xa7c=0,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=0,a1+0x894=1,a1+0x990=0,a1+0x998=9,a1+0x890=0x41300000,a1+0xa7c=0,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=5,a1+0x894=2,a1+0x990=0,a1+0x998=9,a1+0x890=0x41100000,a1+0xa7c=0,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=2,a1+0x894=2,a1+0x990=7,a1+0x998=9,a1+0x890=0x41300000,a1+0xa7c=0x92200000,a1+0x58c=0x3f800000,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0x960=0,0x803D527C=0x41200000,a1+0x934=2,a1+0x894=2,a1+0x990=7,a1+0x998=9,a1+0x890=0x41100000,a1+0xa7c=0,a1+0x58c=0,a1+0x89c=0x92300000,a1+0x8a0=0x92400000 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff_c: frange=2 zeroish=fn_800D8010
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -67,20 +32,20 @@ extern "C" {
 extern F32 lbl_803D527C[];               // game time
 void fn_800B6808(Creature*, int);        // set action
 int fn_800D0928(Creature*);
-int fn_801C0BFC(const char*, const Vec3f*, int);   // sound at position
-void fn_8023AF58(Creature*, float);
-int fn_8023B8C8(Creature*, int, int, int, int);   // play animation
-int fn_8028D774(const char*, const Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int Sfx_Play3DAtPos(const char*, const Vec3f*, int);   // sound at position
+void CActor_MarkForDeath(Creature*, float);
+int CActor_StartAnimation(Creature*, int, int, int, int);   // play animation
+int ParticleEffect_Spawn(const char*, const Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
 extern char lbl_80405F88[4];             // random number state
-float fn_801CDFCC(char*, float, float);
+float RandRange(char*, float, float);
 int fn_80287308(void*);
 void fn_802B01AC(char*, float);
 int fn_800D8010(char*, int);
 int fn_800DA568(char*, int, int);
 void fn_800D16B4(Creature*, float);
 void fn_800D2E30(Creature*, float);
-int fn_8023B99C(Creature*, const char*); // bone index
-Vec3f fn_8023BE98(Creature*, int);       // bone position
+int CActor_GetBoneMatrixAlt(Creature*, const char*); // bone index
+Vec3f CActor_GetBonePos(Creature*, int);       // bone position
 void fn_80252418(Creature*);
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -108,14 +73,14 @@ extern "C" void fn_800C8128(Creature* s)
             }
             do {
                 Creature* c = s->piece[--s->pieces];
-                fn_8023B8C8(c, 0x1600, 1, 0, 0);
+                CActor_StartAnimation(c, 0x1600, 1, 0, 0);
                 fn_802B01AC(c->model->p108, 1.0f);
                 CopyMtx(c->rot, s->rot);
                 Vec3f d;
                 Zero(d);
                 SetY(d, 3.0f);
                 SetZ(d, -3.0f);
-                d.x = fn_801CDFCC(lbl_80405F88, -3.0f, 3.0f);
+                d.x = RandRange(lbl_80405F88, -3.0f, 3.0f);
                 d = d * c->rot;
                 c->SetVel(d);
             } while (s->pieces > 0);
@@ -129,15 +94,15 @@ extern "C" void fn_800C8128(Creature* s)
         break;
     case 1:
         ((Slots*)s)->S11(1);
-        v = fn_8023BE98(s, fn_8023B99C(s, "spine1"));
-        fn_8028D774("BeavChew", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        v = fn_8023BE98(s, fn_8023B99C(s, "head"));
-        fn_8028D774("BeavChew", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        v = fn_8023BE98(s, fn_8023B99C(s, "handright"));
-        fn_8028D774("BeavChew", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        v = fn_8023BE98(s, fn_8023B99C(s, "handleft"));
-        fn_8028D774("BeavChew", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-        fn_801C0BFC("warrior_explode", &s->pos, 0);
+        v = CActor_GetBonePos(s, CActor_GetBoneMatrixAlt(s, "spine1"));
+        ParticleEffect_Spawn("BeavChew", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        v = CActor_GetBonePos(s, CActor_GetBoneMatrixAlt(s, "head"));
+        ParticleEffect_Spawn("BeavChew", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        v = CActor_GetBonePos(s, CActor_GetBoneMatrixAlt(s, "handright"));
+        ParticleEffect_Spawn("BeavChew", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        v = CActor_GetBonePos(s, CActor_GetBoneMatrixAlt(s, "handleft"));
+        ParticleEffect_Spawn("BeavChew", &v, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+        Sfx_Play3DAtPos("warrior_explode", &s->pos, 0);
         fn_800D0928(s);
         fn_800D16B4(s, 1.0f);
         fn_80252418(s);
@@ -153,7 +118,7 @@ extern "C" void fn_800C8128(Creature* s)
                 if (a - fn_800DA568(s->group, 5, 2) > 0) break;
             }
             fn_800D2E30(s, 1.0f);
-            fn_8023AF58(s, 0.0f);
+            CActor_MarkForDeath(s, 0.0f);
         }
         break;
     }

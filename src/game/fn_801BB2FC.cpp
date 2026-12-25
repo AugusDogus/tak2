@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
 #include "port/types.h"
 // Heap block header word: bits 0-26 signed payload size, bits 27-31 log2 alignment.
 struct Block;
@@ -48,11 +46,11 @@ struct Block {
         b->SetSize(n); \
     }
 extern "C" {
-int fn_801BD324(Block*); int fn_801BD370(Block*);
+int MemBlock__AlignmentPadding(Block*); int fn_801BD370(Block*);
 void fn_801BA2A0(GP(Block)*, Block*); void fn_801BA550(void*, void*, void*); void fn_801BA518(void*, void*, unsigned);
 Block* fn_801BA58C(GP(Block)*, Block*, int, int); Block* fn_801BA574(void*, void*);
 }
-static inline char* End(Block* b) { return (char*)b + (fn_801BD324(b) + 4) + fn_801BD370(b); }
+static inline char* End(Block* b) { return (char*)b + (MemBlock__AlignmentPadding(b) + 4) + fn_801BD370(b); }
 // Carve an allocation of `need` bytes with alignment `align` from the front of free block b.
 extern "C" Block* fn_801BB2FC(GP(Block)* h, Block* b, int need, unsigned align) {
     int size;

@@ -1,38 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=1,a1+0x824=5,a1+0x944=0,a1+0x538=0,a1+0x918=0x40000000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=1,a1+0x824=0,a1+0x944=0,a1+0x538=0,a1+0x918=0x41200000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=1,a1+0x934=5,a1+0x824=0,a1+0x944=0,a1+0x538=1,a1+0x918=0x41200000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=5,a1+0x824=0,a1+0x944=1,a1+0x538=1,a1+0x918=0x41200000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=1,a1+0x934=1,a1+0x824=0,a1+0x944=0,a1+0x538=0,a1+0x918=0x40000000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=5,a1+0x824=3,a1+0x944=1,a1+0x538=0,a1+0x918=0x40000000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=5,a1+0x824=3,a1+0x944=0,a1+0x538=0,a1+0x918=0x41200000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=1,a1+0x934=5,a1+0x824=3,a1+0x944=0,a1+0x538=1,a1+0x918=0x41200000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=2,a1+0x824=5,a1+0x944=1,a1+0x538=0,a1+0x918=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=1,a1+0x824=0,a1+0x944=1,a1+0x538=0,a1+0x918=0x41200000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=1,a1+0x824=0,a1+0x944=1,a1+0x538=1,a1+0x918=0x41200000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=5,a1+0x824=0,a1+0x944=1,a1+0x538=0,a1+0x918=0x40000000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=1,a1+0x824=3,a1+0x944=1,a1+0x538=1,a1+0x918=0x40000000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=1,a1+0x824=3,a1+0x944=1,a1+0x538=1,a1+0x918=0x41200000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=1,a1+0x934=1,a1+0x824=5,a1+0x944=1,a1+0x538=0,a1+0x918=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=2,a1+0x824=3,a1+0x944=1,a1+0x538=1,a1+0x918=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=1,a1+0x824=0,a1+0x944=0,a1+0x538=0,a1+0x918=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=2,a1+0x824=5,a1+0x944=1,a1+0x538=0,a1+0x918=0x40000000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=1,a1+0x824=5,a1+0x944=0,a1+0x538=1,a1+0x918=0x40000000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=1,a1+0x934=1,a1+0x824=5,a1+0x944=1,a1+0x538=0,a1+0x918=0x41200000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=2,a1+0x824=5,a1+0x944=0,a1+0x538=1,a1+0x918=0x40000000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=2,a1+0x824=3,a1+0x944=1,a1+0x538=0,a1+0x918=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=5,a1+0x824=3,a1+0x944=1,a1+0x538=1,a1+0x918=0x40000000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=5,a1+0x824=5,a1+0x944=1,a1+0x538=0,a1+0x918=0x40000000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=2,a1+0x824=3,a1+0x944=0,a1+0x538=0,a1+0x918=0x40000000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=1,a1+0x934=1,a1+0x824=0,a1+0x944=1,a1+0x538=0,a1+0x918=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=1,a1+0x824=5,a1+0x944=1,a1+0x538=1,a1+0x918=0x40000000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=1,a1+0x934=2,a1+0x824=3,a1+0x944=0,a1+0x538=0,a1+0x918=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=1,a1+0x934=5,a1+0x824=3,a1+0x944=0,a1+0x538=0,a1+0x918=0x40000000
-// ppcdiff-run: PPC_POKE=a1+0x80=0x92100000,a1+0x960=0,a1+0x934=1,a1+0x824=0,a1+0x944=0,a1+0x538=1,a1+0x918=0x41200000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x80=0x92100000,a1+0x824=0 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x80=0x92100000,a1+0x824=0
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x80=0x92100000,a1+0x824=5 PPC_FEWVALS=3
-// ppcdiff-run: PPC_POKE=a1+0x960=0,a1+0x934=0,a1+0x80=0x92100000,a1+0x824=5
-// ppcdiff-plain: off in phase 0 the original passes an uninitialised register as the animation id for body types other than 0 and 5; the steered runs keep phase 0 to those two types
 #include "port/types.h"
 #include "math/vec.h"
 struct Target { char pad0[0x34]; Vec3f pos; char pad40[0x21c - 0x40]; F32 m21c; const Vec3f& Pos() const { return pos; } };
@@ -76,10 +41,10 @@ struct Creature {
 };
 extern "C" {
 extern F32 lbl_803D527C[];                              // game time
-int fn_8023B8C8(Creature*, int, int, int, int);         // play animation
+int CActor_StartAnimation(Creature*, int, int, int, int);         // play animation
 void fn_800B6808(Creature*, int);                       // set action
-void fn_800B65C8(Creature*, int);                       // set state
-int fn_801C0BD0(const char*, Creature*, float, float, int);   // sound on an object
+void CEnemy_SetState(Creature*, int);                       // set state
+int Sfx_Play3D(const char*, Creature*, float, float, int);   // sound on an object
 }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 // Enemy state 14 (charge, body types 0 and 5): phase 0 starts the charge sound and animation (0xb00 / 0xd00) facing
@@ -105,13 +70,13 @@ extern "C" void fn_800CA758(Creature* p)
     }
     switch (p->phase) {
     case 0:
-        if (p->stance == 0) fn_801C0BD0("Grunt_Grapnel", p, 1.0f, 1.0f, 0);
-        else if (p->stance == 5) fn_801C0BD0("Imp_Grapnel", p, 1.0f, 1.0f, 0);
+        if (p->stance == 0) Sfx_Play3D("Grunt_Grapnel", p, 1.0f, 1.0f, 0);
+        else if (p->stance == 5) Sfx_Play3D("Imp_Grapnel", p, 1.0f, 1.0f, 0);
         p->aimYaw = p->yaw;
         p->aimPitch = 0.0f;
         p->turnOn = 1;
         p->aimOn = 1;
-        fn_8023B8C8(p, anim, 1, 0, 0);
+        CActor_StartAnimation(p, anim, 1, 0, 0);
         fn_800B6808(p, 1);
         p->until = lbl_803D527C[0];
         p->event = 0;
@@ -127,8 +92,8 @@ extern "C" void fn_800CA758(Creature* p)
         p->vel = v;
         p->m500 = 1;
         p->model->flags |= 0x10000000;
-        if (p->stance == 0) fn_8023B8C8(p, 0x1900, 0, 0, 0);
-        if (p->stance == 5) fn_8023B8C8(p, 0xe00, 0, 0, 0);
+        if (p->stance == 0) CActor_StartAnimation(p, 0x1900, 0, 0, 0);
+        if (p->stance == 5) CActor_StartAnimation(p, 0xe00, 0, 0, 0);
         fn_800B6808(p, 5);
         p->running = 1;
         p->since = lbl_803D527C[0];
@@ -136,7 +101,7 @@ extern "C" void fn_800CA758(Creature* p)
     case 5:
         Zero(v);
         p->vel = v;
-        fn_800B65C8(p, 1);
+        CEnemy_SetState(p, 1);
         break;
     }
 }

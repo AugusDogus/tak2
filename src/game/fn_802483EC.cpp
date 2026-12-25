@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a2=0
 struct It { char pad[0x2c]; GP(It) prev[2]; GP(It) next[2]; };
 // Items linked into two lists at once.
 struct List2 {

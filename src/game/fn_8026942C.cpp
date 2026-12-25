@@ -2,7 +2,7 @@
 extern "C" int fn_80268480(void* n);
 struct N { char pad[0x50]; GP(N) nx; };
 struct O { char pad[0x48]; GP(N) p48; };
-extern "C" N* fn_8026942C(O* o, int key, N* start) {
+extern "C" N* SoundGroup__NextVoiceForPlayer(O* o, int key, N* start) {
     N* n = start;
     if (n == 0) n = o->p48;
     else n = n->nx;

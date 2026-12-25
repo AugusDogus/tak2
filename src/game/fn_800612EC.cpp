@@ -128,13 +128,13 @@ struct Spr {
     virtual void s123();
     virtual void V3e8(float);   // vtable +0x3e8
 };
-extern "C" char* lbl_80404F64;
+extern "C" char* gWorld;
 
 // Lay out one HUD entry: icon (image id, square of size `size` at (x, y), centred) and its label
 // to the right (offset w), with its two style values and its last parameter (owns its literals).
 extern "C" void fn_800612EC(void* self, Spr* icon, int id, float size, float x, float y, Spr* label, float a, float b, float w, float c)
 {
-    icon->Init(F(int, F(char*, lbl_80404F64, 0x388c), 0x1a8), id, 0, 1, 1);
+    icon->Init(F(int, F(char*, gWorld, 0x388c), 0x1a8), id, 0, 1, 1);
     icon->V78();
     icon->SetSize(size, size);
     icon->SetAnchor(0.5f, 0.5f);

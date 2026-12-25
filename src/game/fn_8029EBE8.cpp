@@ -35,30 +35,30 @@ struct Batch {
 struct Render;
 extern "C" {
 extern Batch lbl_803D6F84;
-extern GP(Render) lbl_804058E4;
+extern GP(Render) gGfxContext;
 void fn_8029FC40(void);
 void fn_8029FB80(void);                  // sort sprites by layer
 void fn_802BA074(void);
 void fn_802B23A0(int);
 void fn_802BA2C4(int);                   // select matrix
-void fn_802BA170(void);                  // push
-void fn_802BA254(void);                  // pop
-void fn_802B96B4(void);                  // identity
-void fn_802B9D70(float, float, float, float, float, float);   // ortho
-void fn_802B9B44(float, float, float);   // scale
-void fn_802B9BC8(float, float, float);   // translate
-void fn_802BD578(Render*, int);
-void fn_802B1D78(void);
-void fn_802B1920(int, int);              // set render state
-void fn_802B8E6C(int, int, int, void*);
-void fn_802B8F4C(int, int, int, void*);
-void fn_802B8EDC(int, int, int, void*);
-void fn_802B8D7C(int);
-void fn_802B22BC(int, int, int, int, int, int, int);
+void MatrixStack__Push(void);                  // push
+void MatrixStack__Pop(void);                  // pop
+void MatrixStack__LoadIdentity(void);                  // identity
+void MatrixStack__Ortho(float, float, float, float, float, float);   // ortho
+void MatrixStack__Scale(float, float, float);   // scale
+void MatrixStack__Translate(float, float, float);   // translate
+void TevMaterial__Bind(Render*, int);
+void RenderState__SetDefaults(void);
+void RenderState__Change(int, int);              // set render state
+void VertexStream__SetPositionArray(int, int, int, void*);
+void VertexStream__SetTexCoordArray(int, int, int, void*);
+void VertexStream__SetNormalArray(int, int, int, void*);
+void VertexStream__Enable(int);
+void TextureStageState__SetupStage(int, int, int, int, int, int, int);
 void fn_802B1C4C(void);
 void fn_802B1C94(void);
 int fn_802B1C0C(int);
-void fn_80198560(void*, int);            // flush data cache
+void DCStoreRangeNoSync(void*, int);            // flush data cache
 void fn_802B8FE0(int, int, int);         // draw quads
 }
 static inline unsigned Scale(unsigned c, unsigned a)
@@ -91,29 +91,29 @@ extern "C" void fn_8029EBE8(void)
     fn_802BA074();
     fn_802B23A0(0);
     fn_802BA2C4(2);
-    fn_802B96B4();
+    MatrixStack__LoadIdentity();
     fn_802BA2C4(0);
-    fn_802BA170();
-    fn_802B9D70(-1.0f, 1.0f, 1.0f, -1.0f, 0.0f, 1.0f);
-    fn_802B96B4();
+    MatrixStack__Push();
+    MatrixStack__Ortho(-1.0f, 1.0f, 1.0f, -1.0f, 0.0f, 1.0f);
+    MatrixStack__LoadIdentity();
     fn_802BA2C4(1);
-    fn_802BA170();
-    fn_802B96B4();
-    fn_802B9B44(2.0f, -2.0f, 1.0f);
-    fn_802B9BC8(-0.5f, -0.5f, -1.0f);
-    fn_802BD578(lbl_804058E4, 0xf);
-    fn_802B1D78();
-    fn_802B1920(4, 1);
-    fn_802B1920(6, 0);
-    fn_802B1920(0x15, 0xa);
-    fn_802B1920(2, 2);
-    fn_802B1920(9, 0);
-    fn_802B8E6C(3, 1, 0, lbl_803D6F84.pos);
-    fn_802B8F4C(2, 1, 0, lbl_803D6F84.uv);
-    fn_802B8EDC(4, 0, 0, lbl_803D6F84.col);
-    fn_802B8D7C(0);
-    fn_802B8D7C(3);
-    fn_802B8D7C(1);
+    MatrixStack__Push();
+    MatrixStack__LoadIdentity();
+    MatrixStack__Scale(2.0f, -2.0f, 1.0f);
+    MatrixStack__Translate(-0.5f, -0.5f, -1.0f);
+    TevMaterial__Bind(gGfxContext, 0xf);
+    RenderState__SetDefaults();
+    RenderState__Change(4, 1);
+    RenderState__Change(6, 0);
+    RenderState__Change(0x15, 0xa);
+    RenderState__Change(2, 2);
+    RenderState__Change(9, 0);
+    VertexStream__SetPositionArray(3, 1, 0, lbl_803D6F84.pos);
+    VertexStream__SetTexCoordArray(2, 1, 0, lbl_803D6F84.uv);
+    VertexStream__SetNormalArray(4, 0, 0, lbl_803D6F84.col);
+    VertexStream__Enable(0);
+    VertexStream__Enable(3);
+    VertexStream__Enable(1);
     int n = lbl_803D6F84.count;
     Sprite* next = lbl_803D6F84.sprites;
     while (next) {
@@ -161,15 +161,15 @@ if (!p) next = 0; else { next = p->next;            int start = n;
                 }
                 if (p) p = p->next;
             }
-            if (!tex) fn_802B22BC(0, 0, 0, 0, 0, 0, 0);
-            else fn_802B22BC(0, 1, tex, 3, 0, 0, 1);
-            if (blend & 0x800) fn_802B1920(3, 8);
-            else fn_802B1920(3, 1);
+            if (!tex) TextureStageState__SetupStage(0, 0, 0, 0, 0, 0, 0);
+            else TextureStageState__SetupStage(0, 1, tex, 3, 0, 0, 1);
+            if (blend & 0x800) RenderState__Change(3, 8);
+            else RenderState__Change(3, 1);
             fn_802B1C4C();
             int cnt = n - start;
-            fn_80198560(&lbl_803D6F84.pos[start], cnt * sizeof(Pos));
-            fn_80198560(&lbl_803D6F84.uv[start], cnt * sizeof(UV));
-            fn_80198560(&lbl_803D6F84.col[start], cnt * sizeof(Color));
+            DCStoreRangeNoSync(&lbl_803D6F84.pos[start], cnt * sizeof(Pos));
+            DCStoreRangeNoSync(&lbl_803D6F84.uv[start], cnt * sizeof(UV));
+            DCStoreRangeNoSync(&lbl_803D6F84.col[start], cnt * sizeof(Color));
             fn_802B8FE0(5, start, cnt);
             fn_802B1C94();
         }
@@ -177,7 +177,7 @@ if (!p) next = 0; else { next = p->next;            int start = n;
     lbl_803D6F84.count = n;
     fn_802B1C0C(0x16);
     fn_802BA2C4(0);
-    fn_802BA254();
+    MatrixStack__Pop();
     fn_802BA2C4(1);
-    fn_802BA254();
+    MatrixStack__Pop();
 }

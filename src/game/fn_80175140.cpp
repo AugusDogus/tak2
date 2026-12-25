@@ -46,7 +46,7 @@ extern F32 lbl_80406F8C;                 // radians to degrees
 void fn_80176980(Ride*);
 int fn_80171538(Ride*, Vec3f*, Vec3f*, HitRec*, F32*, int);   // out a4=18 a5=1   (ground probe)
 void fn_80170A74(Ride*, M4*);            // out a2=16
-float fn_8018BDD4(float);                // acos
+float acosf(float);                // acos
 void fn_80177E10(Tracker*, float, int);
 }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
@@ -59,7 +59,7 @@ static inline float ACos(float d)
 {
     if (!(d >= -1.0f)) d = -1.0f;
     if (!(d <= 1.0f)) d = 1.0f;
-    return fn_8018BDD4(d);
+    return acosf(d);
 }
 // Board ride, airborne update: turns the board toward the plane of the ground below it (at most 20 degrees per second),
 // lets forward and side speed decay and adds the steering. The angle of the second axis is computed but not used.

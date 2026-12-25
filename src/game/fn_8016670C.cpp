@@ -121,10 +121,10 @@ struct Prim;
 struct Ray;
 static inline void ZeroVec(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
 extern "C" {
-extern Id16 lbl_803C5CAC, lbl_803C5C9C;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BC0;
+extern Id16 kClass_68000000, kClass_64000000;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, lbl_80405BC0;
 extern const U32 lbl_80406FAC, lbl_80406FB4, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B20[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
 extern F32 lbl_80405900, lbl_80405908;
 }
 struct StageEntity {
@@ -134,13 +134,13 @@ struct StageEntity {
     GP(void) f2c;
     GP(char) vt;
     StageEntity(const Id16& i) {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -155,7 +155,7 @@ struct Filter {
 struct Targets { char p0[0x18]; S32 count; S32 f1c; GP(S32) ids; };
 struct Query;
 struct QueryVt : StageEntity {
-    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+    QueryVt(const Id16& i) : StageEntity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -164,7 +164,7 @@ struct Query : QueryVt {
     S32 owns;
     PoolMark mark;
     Query(const Id16& i) : QueryVt(i) {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         targets = 0;
         owns = 0;
         f24 = 1;
@@ -236,11 +236,11 @@ struct QueryXZVt : Query {
 };
 struct QueryXZ : QueryXZVt {
     Ray ray;
-    void Destroy(int) asm("fn_80004020");
+    void Destroy(int) asm("CQuery__dtor");
     Ray& GetRay() { return ray; }
     void SetTop(float y) { ray.Start().y = y; ray.Dir().Set(0.0f, -1.0f, 0.0f); }
     void SetXZ(float x, float z) { ray.Start().x = x; ray.Start().z = z; }
-    QueryXZ(const Id16& i = lbl_803C5CAC) : QueryXZVt(i) {
+    QueryXZ(const Id16& i = kClass_68000000) : QueryXZVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
@@ -252,14 +252,14 @@ struct QueryXZ : QueryXZVt {
     }
 };
 extern "C" {
-float fn_8018D424(float);    // sinf
-float fn_8018D25C(float);    // cosf
+float sinf(float);    // sinf
+float cosf(float);    // cosf
 }
 struct M33 {
     F32 m[9];
     void SetRotY(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -302,7 +302,7 @@ struct Follower {
 };
 struct CollMgr { S32 f0; NodePool pool; };
 extern "C" {
-extern GP(CollMgr) lbl_80405750;
+extern GP(CollMgr) gCollision;
 int fn_800DAAF4(Mover*, HitRec*, QueryXZ*);
 void fn_800DA96C(Mover*);
 void fn_80167D8C(Follower*, int, int, float);
@@ -323,7 +323,7 @@ extern "C" void fn_8016670C(Follower* p, Vec3f* pos, float a) {
     q.SetXZ(pos->x, pos->z);
     q.ray.flags.Set(lbl_80406FB4, lbl_80406FD4);
     q.f14 = lbl_80405BC0;
-    lbl_80405750->pool.Rewind();
+    gCollision->pool.Rewind();
     fn_800DAAF4(&p->mover, &h, &q);
     SetPos(p->obj->pos, h.pos);
     AddY(p->obj->pos, p->shape->height);

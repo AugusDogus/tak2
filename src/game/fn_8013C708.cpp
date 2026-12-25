@@ -1,12 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: --sane PPC_ARGS=a4=0
-// ppcdiff-run: --sane PPC_ARGS=a4=1,a5=1 PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_ARGS=a4=1,a5=0 PPC_AFTER=fn_80140F9C:a3+0=0x41200000
-// ppcdiff-run: --sane PPC_ARGS=a4=1,a5=1 PPC_AFTER=fn_80140F9C:a3+0=0x40000000
-// ppcdiff-run: --sane PPC_ARGS=a4=1,a5=1,f1=1.0 PPC_AFTER=fn_80140F9C:a3+0=0x41200000 PPC_POKE=a1+0=0x92000000,0x920003a4=0x3e000000,0x920003a8=0x3e000000,0x920003ac=0x3e000000
-// ppcdiff-run: --sane PPC_ARGS=a4=1,a5=1,f1=0.05 PPC_AFTER=fn_80140F9C:a3+0=0x41200000 PPC_POKE=a1+0=0x92000000,0x920003a4=0x3e000000,0x920003a8=0x3e000000,0x920003ac=0x3e000000
-// ppcdiff-run: --sane PPC_ARGS=a4=1,a5=1,f1=-3.0 PPC_AFTER=fn_80140F9C:a3+0=0x41200000 PPC_POKE=a1+0=0x92000000,0x920003a4=0x41000000,0x920003a8=0x3e000000,0x920003ac=0x3e000000
-// ppcdiff-run: --sane PPC_ARGS=a4=1,a5=1,f1=0.5 PPC_AFTER=fn_80140F9C:a3+0=0x41200000 PPC_POKE=a1+0=0x92000000,0x920003a4=0x40000000,0x920003a8=0x3e000000,0x920003ac=0x3e000000
 #include "math/vec.h"
 extern "C" {
 extern F32 lbl_80406F88;                 // degrees -> radians

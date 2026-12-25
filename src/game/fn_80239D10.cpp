@@ -1,6 +1,6 @@
 #include "port/types.h"
 // Sets +0x188 to 1 on every node under the root (children first).
-extern "C" void fn_80239D10(char* o)
+extern "C" void BoneChainSet__ActivateAll(char* o)
 {
     char* n = PORT_F(char*, o, 0);
     if (n) do {

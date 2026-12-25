@@ -11,8 +11,8 @@ struct Shot {
 };
 struct Slot { GP(void) def; };
 extern "C" {
-float fn_802AB6B8(void*, void*);
-Obj* fn_801D5FBC(void*, void*, int);
+float ts_PopFloat(void*, void*);
+Obj* ts_PopActor(void*, void*, int);
 void fn_800939A8(Obj*, int);
 Slot* fn_800939CC(Obj*, int);
 Shot* fn_80080810(void*, Mtx33*, Vec3f*, Vec3f*, Vec3f*, Obj*, Slot*, int, Obj*);  // fire projectile
@@ -20,17 +20,17 @@ Shot* fn_80080810(void*, Mtx33*, Vec3f*, Vec3f*, Vec3f*, Obj*, Slot*, int, Obj*)
 
 // Script (object, x, y, z): spawn the object's effect 0x66 at (x, y, z) with identity
 // orientation and an upward (0, k, 0) vector.
-extern "C" void fn_8002E310(char* a, void* b) {
+extern "C" void Tlaloc__FireGroundLightning(char* a, void* b) {
     Vec3f pos;
     Mtx33 M;
     Vec3f v0;
     Vec3f up;
     Vec3f* pu = &up;
-    Obj* o = fn_801D5FBC(a, b, 0);
+    Obj* o = ts_PopActor(a, b, 0);
     Obj* target = 0;
-    float x = fn_802AB6B8(a, b);
-    float y = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
+    float x = ts_PopFloat(a, b);
+    float y = ts_PopFloat(a, b);
+    float z = ts_PopFloat(a, b);
     M.m[0] = 1.0f; M.m[1] = 0.0f; M.m[2] = 0.0f;
     M.m[3] = 0.0f; M.m[4] = 1.0f; M.m[5] = 0.0f;
     M.m[6] = 0.0f; M.m[7] = 0.0f; M.m[8] = 1.0f;

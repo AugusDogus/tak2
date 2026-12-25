@@ -1,19 +1,19 @@
 #include "port/types.h"
 extern "C" {
-char* fn_801D5FBC(void* o, int ch, int stop);
-char* fn_802AB73C(void* o, int ch, S32* own);
-int fn_802AF10C(int tbl, S32* out, char* name);
-void fn_802AB564(void* o, int ch, int v);
-void fn_801BBA44(void* p);   // operator delete[]
+char* ts_PopActor(void* o, int ch, int stop);
+char* ts_PopString(void* o, int ch, S32* own);
+int Skeleton__FindBoneByName(int tbl, S32* out, char* name);
+void ts_PushInt(void* o, int ch, int v);
+void Heap_DeleteArray(void* p);   // operator delete[]
 }
 // Sets the channel to the item the entry's table (+0x80 block, +0xc) holds for the name argument.
-extern "C" void fn_801DF8DC(char* o, int ch)
+extern "C" void GetOtherActorBone(char* o, int ch)
 {
     int own;
     int item;
-    char* e = fn_801D5FBC(o, ch, 0);
-    char* name = fn_802AB73C(o, ch, &own);
-    fn_802AF10C(PORT_F(S32, PORT_F(char*, e, 0x80), 0xc), &item, name);
-    fn_802AB564(o, ch, item);
-    if (own && name) fn_801BBA44(name);
+    char* e = ts_PopActor(o, ch, 0);
+    char* name = ts_PopString(o, ch, &own);
+    Skeleton__FindBoneByName(PORT_F(S32, PORT_F(char*, e, 0x80), 0xc), &item, name);
+    ts_PushInt(o, ch, item);
+    if (own && name) Heap_DeleteArray(name);
 }

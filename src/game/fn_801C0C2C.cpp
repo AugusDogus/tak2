@@ -5,41 +5,41 @@ struct Prog {
     virtual void* Find(const char*);       // +0x10: parameter by name
 };
 extern "C" {
-extern GP(Prog) lbl_80405690;
-extern GP(Prog) lbl_80405694;
-extern GP(void) lbl_80405698;
+extern GP(Prog) gSfx2DGroup;
+extern GP(Prog) gSfx3DGroup;
+extern GP(void) gSfxEnvGroup;
 extern char lbl_8037A23C[];
-char* fn_80274F60(int, const char*, void*, S32*);
-void* fn_80275B34(char*, int);
+char* dblFindSection(int, const char*, void*, S32*);
+void* dblGetItem(char*, int);
 int fn_8026648C(void*, void*);
 int fn_802665C8(void*, void*);
 int fn_80266594(void*);
-int fn_802665F8(void*);
+int SfxEnvPlayer__BuildTriggerTree(void*);
 void fn_801C0F8C(int);
-void fn_801C0FA0(int, void*);
+void Sound__StoreHandle(int, void*);
 int fn_802648D4(Prog*, void*, float);
 int fn_8026491C(Prog*, void*, float);
-int fn_802649BC(Prog*, void*);
+int SfxPlayer__StartVoice(Prog*, void*);
 int fn_80264154(Prog*, void*, int);
 int fn_802641E4(Prog*, void*, int);
 int fn_8026410C(Prog*, void*, int);
-void* fn_801C0F24(void*);             // program of a parameter handle
+void* Sound__GetHandleVoice(void*);             // program of a parameter handle
 int fn_80264A50(void*, int);
 int fn_801C0A78(const char*, char*, char*, int, float, float);
-int fn_801C0AA8(const char*, char*, char*, int, float, float);
+int Sound__Play3DWithVolumePitch(const char*, char*, char*, int, float, float);
 }
 // Set a shader B parameter by name to (x, y, a).
-extern "C" int fn_801C0C2C(const char* name, int a, float x, float y, int slot)
+extern "C" int Sound__Play3DWithSourceAndVolumePitch(const char* name, int a, float x, float y, int slot)
 {
     fn_801C0F8C(slot);
-    if (lbl_80405694 && name && name[0]) {
-        void* h = lbl_80405694->Find(name);
+    if (gSfx3DGroup && name && name[0]) {
+        void* h = gSfx3DGroup->Find(name);
         if (h) {
-            fn_802648D4(lbl_80405694, h, x);
-            fn_8026491C(lbl_80405694, h, y);
-            fn_8026410C(lbl_80405694, h, a);
-            fn_802649BC(lbl_80405694, h);
-            fn_801C0FA0(slot, h);
+            fn_802648D4(gSfx3DGroup, h, x);
+            fn_8026491C(gSfx3DGroup, h, y);
+            fn_8026410C(gSfx3DGroup, h, a);
+            SfxPlayer__StartVoice(gSfx3DGroup, h);
+            Sound__StoreHandle(slot, h);
             return 1;
         }
     }

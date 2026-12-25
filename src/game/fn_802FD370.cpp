@@ -2,9 +2,9 @@
 #include "math/vec.h"
 struct M4;
 extern "C" {
-int fn_8000FBA0(M4*, M4*);                 // copy (out, in)
-float fn_8018D424(float);                  // sinf
-float fn_8018D25C(float);                  // cosf
+int Mtx44_Copy(M4*, M4*);                 // copy (out, in)
+float sinf(float);                  // sinf
+float cosf(float);                  // cosf
 }
 struct M33 {
     F32 m[9];
@@ -66,7 +66,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetPos(const Vec3f& p) { m[3][0] = p.x; m[3][1] = p.y; m[3][2] = p.z; }
     M4& Ref() { return *this; }
@@ -105,8 +105,8 @@ struct M4 {
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         SetRotY(s, c);
     }
     // *this = *this * rotation about Y
@@ -198,8 +198,8 @@ struct Water {
 extern "C" {
 int fn_8020E6CC(M4*, M4*);                 // inverse (in, out)
 int fn_802FD2C8(Water*, int, const WaterDef*, const char*, int, int);
-unsigned fn_80190E70(const char*);         // strlen
-char* fn_80190DEC(char*, const char*);     // strcpy
+unsigned strlen(const char*);         // strlen
+char* strcpy(char*, const char*);     // strcpy
 }
 // Sets a water surface up from its description: bounds, frames, ring waves, cells and name.
 extern "C" int fn_802FD370(Water* o, const WaterDef* d, const char* name)
@@ -273,7 +273,7 @@ extern "C" int fn_802FD370(Water* o, const WaterDef* d, const char* name)
     }
     o->noiseScale = d->noiseScale;
     o->noiseFrequency = d->noiseFrequency;
-    o->name = new char[fn_80190E70(name) + 1];
-    fn_80190DEC(o->name, name);
+    o->name = new char[strlen(name) + 1];
+    strcpy(o->name, name);
     return 1;
 }

@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct M4;
@@ -7,11 +5,11 @@ extern "C" {
 extern F32 lbl_80406F68;     // pi
 extern F32 lbl_80406F70;     // pi / 2
 extern Vec3f lbl_803DA624[];          // unit circle, 12 points
-float fn_8018D424(float);            // sinf
-float fn_8018D25C(float);            // cosf
-int fn_8000FBA0(M4*, const M4*);     // out-of-line copy of operator=
-void fn_8020EF38(M4* m, Vec3f* in, Vec3f* out, int n);
-void fn_802B5854(Vec3f* a, Vec3f* b, void* col);
+float sinf(float);            // sinf
+float cosf(float);            // cosf
+int Mtx44_Copy(M4*, const M4*);     // out-of-line copy of operator=
+void Matrix__TransformPoints(M4* m, Vec3f* in, Vec3f* out, int n);
+void DebugDraw__QueueLine(Vec3f* a, Vec3f* b, void* col);
 void fn_802B58C4(Vec3f* o, float s, void* col);
 }
 struct M4 {
@@ -82,7 +80,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetTranslate(const Vec3f& p)
     {
@@ -94,8 +92,8 @@ struct M4 {
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -129,8 +127,8 @@ struct M4 {
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -197,37 +195,37 @@ extern "C" void fn_802B5C64(Vec3f* a, Vec3f* b, float r, void* col)
         ring.SetRotY(lbl_80406F68 * (float)i / 6.0f);
         ring.PostScale(r);
         ring = ring * frame;
-        fn_8020EF38(&ring, lbl_803DA624, pts, 12);
+        Matrix__TransformPoints(&ring, lbl_803DA624, pts, 12);
         pts[0] += half;
         for (j = 0; j <= 5; j++) {
             pts[j + 1] += half;
-            fn_802B5854(&pts[j], &pts[j + 1], col);
+            DebugDraw__QueueLine(&pts[j], &pts[j + 1], col);
         }
         last = pts[6];
         pts[6] -= full;
-        fn_802B5854(&last, &pts[6], col);
+        DebugDraw__QueueLine(&last, &pts[6], col);
         for (j = 6; j <= 10; j++) {
             pts[j + 1] -= half;
-            fn_802B5854(&pts[j], &pts[j + 1], col);
+            DebugDraw__QueueLine(&pts[j], &pts[j + 1], col);
         }
         last = pts[0] - full;
-        fn_802B5854(&pts[j], &last, col);
-        fn_802B5854(&last, &pts[0], col);
+        DebugDraw__QueueLine(&pts[j], &last, col);
+        DebugDraw__QueueLine(&last, &pts[0], col);
     }
     ring.SetRotX(lbl_80406F70);
     ring.PostScale(r);
     ring = ring * frame;
-    fn_8020EF38(&ring, lbl_803DA624, pts, 12);
+    Matrix__TransformPoints(&ring, lbl_803DA624, pts, 12);
     pts[0] += half;
     for (j = 0; j <= 10; j++) {
         pts[j + 1] += half;
-        fn_802B5854(&pts[j], &pts[j + 1], col);
+        DebugDraw__QueueLine(&pts[j], &pts[j + 1], col);
     }
-    fn_802B5854(&pts[j], &pts[0], col);
+    DebugDraw__QueueLine(&pts[j], &pts[0], col);
     pts[0] -= full;
     for (j = 0; j <= 10; j++) {
         pts[j + 1] -= full;
-        fn_802B5854(&pts[j], &pts[j + 1], col);
+        DebugDraw__QueueLine(&pts[j], &pts[j + 1], col);
     }
-    fn_802B5854(&pts[j], &pts[0], col);
+    DebugDraw__QueueLine(&pts[j], &pts[0], col);
 }

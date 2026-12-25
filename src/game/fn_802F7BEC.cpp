@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 struct V3 { F32 x, y, z; };
 struct Col {
     U8 r, g, b, a;
@@ -24,7 +23,7 @@ void fn_802B3F44(float);
 void fn_802B3F5C(Col);
 void fn_802B3F6C(int);
 void fn_802B3F78(float);
-void fn_8028AB9C(void*);
+void SceneLights__SetAmbientColor(void*);
 void fn_802F8064(O*, Src*, Light*);
 int fn_8028B01C(int);
 int fn_8028AD28(Light*);
@@ -51,7 +50,7 @@ extern "C" void fn_802F7BEC(O* o, int doList)
     fn_802B3F6C(0);
     fn_802B3F78(o->f14);
     if (doList) {
-        fn_8028AB9C(o->p3c);
+        SceneLights__SetAmbientColor(o->p3c);
         int j = 0;
         for (int i = 0; i < 5; i++) {
             if (j <= 4 && o->src[i].b == 1) {

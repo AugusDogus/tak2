@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 // True when the handle exists and (the flag at +0x10 is set or the handle's count is non-zero).
-extern "C" int fn_8026258C(char* o)
+extern "C" int SoundChannel__IsPlaying(char* o)
 {
     char* h = PORT_F(char*, PORT_F(char*, o, 0x1c), 8);
     if (!h) return 0;

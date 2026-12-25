@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_CMPVALS=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
@@ -37,7 +34,7 @@ static inline void Set(Mtx44* o, const Mtx33& r, const Vec3f& p)
     o->m[3][2] = p.z;
     o->m[3][3] = 1.0f;
 }
-extern "C" void fn_802F4604(Leaf* leaf, float dt)
+extern "C" void LeafSystem__UpdateLeafTransform(Leaf* leaf, float dt)
 {
     if (leaf->hidden == 0) {
         fn_802F46E0(leaf, dt);

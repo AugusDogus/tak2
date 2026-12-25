@@ -1,11 +1,11 @@
 #include "port/types.h"
 extern "C" {
-int fn_802AB650(void* o, int ch);
-int fn_80291AE4(int h, int z);
+int ts_PopInt(void* o, int ch);
+int Particle__KillOwned(int h, int z);
 }
 // Releases the handle held in the channel.
-extern "C" void fn_801D7C44(void* o, int ch)
+extern "C" void Actor__KillOwnedParticle(void* o, int ch)
 {
-    int h = fn_802AB650(o, ch);
-    if (h) fn_80291AE4(h, 0);
+    int h = ts_PopInt(o, ch);
+    if (h) Particle__KillOwned(h, 0);
 }

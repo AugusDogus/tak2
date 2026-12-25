@@ -2,9 +2,9 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-char* fn_801D5FBC(void*, void*, int);   // script object argument
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+char* ts_PopActor(void*, void*, int);   // script object argument
 
 }
 
@@ -15,8 +15,8 @@ struct Rot {                             // object +0x40 rotation matrix
 static inline void SetDir(char* o, Vec3f d) { F(Vec3f, o, 0x5fa4) = d; }
 
 // Script (object): aim the object along its facing.
-extern "C" void fn_800191B4(char* a, void* b) {
-    char* o = fn_801D5FBC(a, b, 0);
+extern "C" void Avatar__LaunchWeaponSpecial(char* a, void* b) {
+    char* o = ts_PopActor(a, b, 0);
     char* s = o + 0x5bfc;
     Vec3f f;
     Vec3f* pf = &f;

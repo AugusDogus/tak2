@@ -1,6 +1,6 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { int fn_802AB650(void*, int); int fn_800939CC(void*, int); }
-extern "C" void fn_80013514(char* a, int pa4) {
-    int v = fn_802AB650(a, pa4);
+extern "C" { int ts_PopInt(void*, int); int fn_800939CC(void*, int); }
+extern "C" void Fighter__SelectWeapon(char* a, int pa4) {
+    int v = ts_PopInt(a, pa4);
     fn_800939CC(F(void*, a, 0xc8), v);
 }

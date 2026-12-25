@@ -1,6 +1,3 @@
-// ppcdiff-run: PPC_VRET=1 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>

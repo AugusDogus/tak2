@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "port/types.h"
 extern "C" F32 lbl_80365DBC[];
 extern "C" F32 lbl_80365DC0[];

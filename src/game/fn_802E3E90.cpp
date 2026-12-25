@@ -1,9 +1,8 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 extern "C" {
 int fn_80237A84(float);
-int fn_80237AB8(int, int, int);
+int Triangle__IsInsideFromEdgeSigns(int, int, int);
 }
 struct Segment { Vec3f a, b; };
 struct Hit { Vec3f p; Vec3f n; S32 pad; F32 t; };
@@ -48,7 +47,7 @@ static inline int InXY(const Vec3f& a, const Vec3f& b, const Vec3f& c, const Vec
     int s0 = Side(b.x, b.y, p.x, p.y, a.x, a.y);
     int s1 = Side(c.x, c.y, p.x, p.y, b.x, b.y);
     int s2 = Side(a.x, a.y, p.x, p.y, c.x, c.y);
-    return fn_80237AB8(s0, s1, s2);
+    return Triangle__IsInsideFromEdgeSigns(s0, s1, s2);
 }
 // Segment against the triangle a, b, c (tested from above); keeps the hit if it is nearer than out->t.
 extern "C" int fn_802E3E90(void* unused, const Segment* s, const Vec3f* a, const Vec3f* b, const Vec3f* c, Hit* out)

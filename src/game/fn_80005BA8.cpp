@@ -1,6 +1,6 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" char* fn_802AB650(void*, void*);
-extern "C" void fn_80005BA8(void* a, void* b) {
-    char* o = fn_802AB650(a, b);
-    F(char*, o, 0x1e8) = fn_802AB650(a, b);
+extern "C" char* ts_PopInt(void*, void*);
+extern "C" void Avatar__SetUseEvent(void* a, void* b) {
+    char* o = ts_PopInt(a, b);
+    F(char*, o, 0x1e8) = ts_PopInt(a, b);
 }

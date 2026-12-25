@@ -3,20 +3,20 @@
 #include "math/vec.h"
 extern "C" {
 extern char lbl_8034BB24[], lbl_8034BB30[], lbl_8034BB40[];  // "SplashBig", "SplashMedium", "SplashSmall" (merged strings)
-extern GP(char) lbl_80404F64;              // game globals (+0x3dc players, +0x3e4 count)
+extern GP(char) gWorld;              // game globals (+0x3dc players, +0x3e4 count)
 int fn_8003A998(char*);
 int fn_8003A27C(char*);
 int fn_8003A328(char*);
 int fn_80038374(char*, int, int, int);  // read next token of the given kind
-int fn_80190C20(const char*, const char*);   // strcmp
+int strcasecmp(const char*, const char*);   // strcmp
 int fn_80088880(void*, int, Vec3f*);   // water splash of a size
-int fn_8028D774(const char* name, Vec3f* pos, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
+int ParticleEffect_Spawn(const char* name, Vec3f* pos, int, int, int, float, float, int, float, float, int, int, int, int);   // spawn effect
 void fn_80038370(char*);
 int fn_80038530(char*);
 }
 struct Globals { char pad[0x3dc]; GP(char) players[2]; U32 count; };
 static inline char* Player(unsigned i) {
-    Globals* g = (Globals*)lbl_80404F64;
+    Globals* g = (Globals*)gWorld;
     return i < g->count ? g->players[i] : 0;
 }
 
@@ -40,14 +40,14 @@ extern "C" int fn_800372CC(char* p, float t) {
             case 9: {
                 if (!fn_80038374(p, 0x1c, -1, -1)) return 0;
                 char* name = p + 0x1a8;
-                if (!fn_80190C20(name, lbl_8034BB24))
-                    fn_80088880(F(void*, lbl_80404F64, 0x38fc), 0, &F(Vec3f, p, 0x68));
-                else if (!fn_80190C20(name, lbl_8034BB30))
-                    fn_80088880(F(void*, lbl_80404F64, 0x38fc), 1, &F(Vec3f, p, 0x68));
-                else if (!fn_80190C20(name, lbl_8034BB40))
-                    fn_80088880(F(void*, lbl_80404F64, 0x38fc), 2, &F(Vec3f, p, 0x68));
+                if (!strcasecmp(name, lbl_8034BB24))
+                    fn_80088880(F(void*, gWorld, 0x38fc), 0, &F(Vec3f, p, 0x68));
+                else if (!strcasecmp(name, lbl_8034BB30))
+                    fn_80088880(F(void*, gWorld, 0x38fc), 1, &F(Vec3f, p, 0x68));
+                else if (!strcasecmp(name, lbl_8034BB40))
+                    fn_80088880(F(void*, gWorld, 0x38fc), 2, &F(Vec3f, p, 0x68));
                 else
-                    fn_8028D774(name, &F(Vec3f, p, 0x68), 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+                    ParticleEffect_Spawn(name, &F(Vec3f, p, 0x68), 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
                 break;
             }
             default:

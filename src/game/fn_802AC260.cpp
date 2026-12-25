@@ -6,7 +6,7 @@ extern Out lbl_803D6AE4;
 float fn_802ABFF8(char*, int);
 int fn_8020F15C(F32*);
 }
-extern "C" int fn_802AC260(Out* o, In* in, int a, int flip)
+extern "C" int AnimationTrack__Sample(Out* o, In* in, int a, int flip)
 {
     unsigned mask = in->mask;
     char* p = in->p;

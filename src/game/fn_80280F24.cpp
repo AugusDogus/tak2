@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" void fn_801BB9E0(void* p);   // operator delete
+extern "C" void Heap_Delete(void* p);   // operator delete
 struct Node { char pad[8]; GP(Node) next; };
 struct List {
     GP(List) prev;

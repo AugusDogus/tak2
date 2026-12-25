@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000
 #include "port/types.h"
 struct Tex;
 struct Vec3 { F32 x, y, z; Vec3() {} void Set(float a, float b, float c) { x = a; y = b; z = c; } };
@@ -6,7 +5,7 @@ struct Vec2 { F32 x, y; Vec2() {} void Set(float a, float b) { x = a; y = b; } }
 struct Quad;
 extern "C" GP(Tex) lbl_80406440;                    // gauge textures
 extern "C" char lbl_8036A198[];                     // vtable
-extern "C" int fn_8029F1D4(Tex*);                  // select the quad texture set
+extern "C" int EffectHandle__SelectTextureSet(Tex*);                  // select the quad texture set
 extern "C" Quad* fn_8029F2E4(int, int, int, int, Vec3*, Vec2*, int, int);   // in a5=12 a6=8   create a screen quad
 extern "C" int fn_8029F8BC(Quad*, int);            // quad alpha
 extern "C" int fn_800F0F1C(int);                    // texture of marker i
@@ -49,7 +48,7 @@ extern "C" Gauge* fn_800F1964(Gauge* g)
     g->cap[1].quad = 0;
     PORT_TEMP0(Vec3, v[4]);
     PORT_TEMP0(Vec2, uv[4]);
-    fn_8029F1D4(lbl_80406440);
+    EffectHandle__SelectTextureSet(lbl_80406440);
     uv[0].Set(0.0f, 0.0f);
     uv[1].Set(1.0f, 0.0f);
     uv[2].Set(1.0f, 1.0f);

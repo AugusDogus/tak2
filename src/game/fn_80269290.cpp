@@ -23,15 +23,15 @@ extern "C" {
 unsigned fn_80268654(Tk*);
 int fn_802684C0(Tk*);
 int fn_802685A8(Tk*);
-void fn_80269144(O*, Tk*);
+void SoundGroup__ReleaseVoice(O*, Tk*);
 int fn_802689FC(Tk*);
 int fn_802689EC(Tk*);
 unsigned fn_80268548(Tk*);
-int fn_8026900C(O*, Tk*);
+int SoundGroup__StartVoice(O*, Tk*);
 void fn_80268564(Tk*, unsigned);
 }
 static inline Tk* Next(Tk* t) { return *(GP(Tk)*)((char*)t + 0x50); }
-extern "C" void fn_80269290(O* o)
+extern "C" void SoundGroup__Update(O* o)
 {
     int cnt = 0;
     unsigned t = o->clk->T();
@@ -40,7 +40,7 @@ extern "C" void fn_80269290(O* o)
         Tk* next = Next(n);
         if (fn_80268654(n) && t >= fn_80268654(n)) n->A(t);
         if (fn_802684C0(n)) cnt++;
-        if (fn_802685A8(n)) fn_80269144(o, n);
+        if (fn_802685A8(n)) SoundGroup__ReleaseVoice(o, n);
         n = next;
     } while (n);
     if (cnt > o->i5c) o->i5c = cnt;
@@ -48,7 +48,7 @@ extern "C" void fn_80269290(O* o)
     if (n) do {
         if (fn_802689FC(n)) {
             if (!fn_802689EC(n) && !fn_802684C0(n) && t >= fn_80268548(n)) {
-                if (fn_8026900C(o, n)) n->B(t);
+                if (SoundGroup__StartVoice(o, n)) n->B(t);
                 else fn_80268564(n, t);
             }
         }

@@ -82,11 +82,11 @@ struct Elem {
 struct NamedVar : Var {
     virtual const char* Name();          // +0x10
 };
-extern "C" int fn_80190C20(const char*, const char*);   // stricmp
+extern "C" int strcasecmp(const char*, const char*);   // stricmp
 // Index of the variable called name in the group, -1 when missing.
 extern "C" int fn_801C6488(Elem* e, const char* name)
 {
     for (int i = 0; i < e->items.Count(); i++)
-        if (!fn_80190C20(((NamedVar*)e->items.Get(i))->Name(), name)) return i;
+        if (!strcasecmp(((NamedVar*)e->items.Get(i))->Name(), name)) return i;
     return -1;
 }

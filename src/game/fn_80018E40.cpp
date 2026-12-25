@@ -2,11 +2,11 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-int fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-char* fn_801D5FBC(void*, void*, int);   // script object argument
-char* fn_802AB73C(void*, void*, S32*);
-int fn_8023B958(void* actor, const char* name, unsigned char* node);
+int ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+char* ts_PopActor(void*, void*, int);   // script object argument
+char* ts_PopString(void*, void*, S32*);
+int CActor_GetBoneMatrix(void* actor, const char* name, unsigned char* node);
 void fn_8023BB9C(void* actor, int node, Mtx33* m);
 }
 
@@ -26,14 +26,14 @@ static inline void SetDir(char* o, Vec3f d) { F(Vec3f, o, 0x5fa4) = d; }
 
 // Script (object, node name): aim direction (+0x5fa4) = forward axis of the node matrix times
 // the object's rotation.
-extern "C" void fn_80018E40(char* a, void* b) {
+extern "C" void Avatar__SetWeaponShotDirToBone(char* a, void* b) {
     Mtx33 m;
     Vec3f f;
     unsigned char node;
     int own;
-    char* o = fn_801D5FBC(a, b, 0);
-    char* name = fn_802AB73C(a, b, &own);
-    fn_8023B958(o, name, &node);
+    char* o = ts_PopActor(a, b, 0);
+    char* name = ts_PopString(a, b, &own);
+    CActor_GetBoneMatrix(o, name, &node);
     fn_8023BB9C(o, node, &m);
     Mtx33 n;
     {
@@ -45,6 +45,3 @@ extern "C" void fn_80018E40(char* a, void* b) {
     SetDir(o, f);
     if (own && name) delete[] name;
 }
-// ppcdiff-run: PPC_AFTER=fn_802AB73C:a3+0=0 PPC_RET=fn_802AB73C=0x92600000
-// ppcdiff-run: PPC_AFTER=fn_802AB73C:a3+0=1 PPC_RET=fn_802AB73C=0
-// ppcdiff-run: PPC_AFTER=fn_802AB73C:a3+0=1 PPC_RET=fn_802AB73C=0x92600000 PPC_SEEDSTUB=1

@@ -10,7 +10,7 @@ struct O {
     U16 h32;
 };
 extern "C" {
-int fn_80275B34(void*, int);
+int dblGetItem(void*, int);
 int fn_802B7EE4(void);
 }
 extern "C" void fn_80282664(O* o, void* a, void* b) {
@@ -22,8 +22,8 @@ extern "C" void fn_80282664(O* o, void* a, void* b) {
     o->p18 = (Ent*)((int)o + (int)o->p18);
     o->f1c = (int)o + o->f1c;
     for (int i = 0; i < o->h32; i++) {
-        if (o->p18[i].w0 & 0xff000000) o->p18[i].w0 = fn_80275B34(b, o->p18[i].w0);
-        else o->p18[i].w0 = fn_80275B34(a, o->p18[i].w0);
+        if (o->p18[i].w0 & 0xff000000) o->p18[i].w0 = dblGetItem(b, o->p18[i].w0);
+        else o->p18[i].w0 = dblGetItem(a, o->p18[i].w0);
         o->p18[i].w4 = (int)o + o->p18[i].w4;
         o->p18[i].w8 = (int)o + o->p18[i].w8;
         o->p18[i].wc = (int)o + o->p18[i].wc;

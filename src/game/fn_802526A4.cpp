@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "game/vtab.h"
 struct TypeId { S32 value, mask; };
 struct BodyVt {
@@ -34,8 +32,8 @@ struct World { GP(Node) first; };
 struct Clock { char pad[0x1c]; F32 dt; };
 struct List;
 extern "C" {
-extern TypeId lbl_803C5D1C[];
-extern Clock lbl_803D525C;
+extern TypeId kClass_Simple[];
+extern Clock gTime;
 unsigned fn_80252904(World*, Body*, GP(List)*);
 void fn_80253468(World*, Body*, List*);
 }
@@ -46,11 +44,11 @@ extern "C" void fn_802526A4(World* w)
     Node* n = w->first;
     while (n) {
         Body* b = n->body;
-        if (IsType(b, lbl_803C5D1C) && b->Asleep()) {
+        if (IsType(b, kClass_Simple) && b->Asleep()) {
             n = n->next;
             continue;
         }
-        float end = lbl_803D525C.dt;
+        float end = gTime.dt;
         float t = 0.0f;
         float step = b->step;
         do {

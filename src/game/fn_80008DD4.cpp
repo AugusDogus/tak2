@@ -10,10 +10,10 @@ struct Actor {
     Rot rot;
 };
 struct Script { char p0[0xc8]; GP(Actor) self; };
-extern "C" { Actor* fn_802AB650(void*, void*); void fn_8010F39C(Actor*, Vec3f*, float); }
+extern "C" { Actor* ts_PopInt(void*, void*); void fn_8010F39C(Actor*, Vec3f*, float); }
 // Script: place object arg0 at a point in front of the caller.
-extern "C" void fn_80008DD4(Script* a, void* b) {
-    Actor* o = fn_802AB650(a, b);
+extern "C" void Bear__RammedAvatar(Script* a, void* b) {
+    Actor* o = ts_PopInt(a, b);
     Vec3f p = a->self->rot.Fwd();
     p *= 5.0f;
     p += o->pos;

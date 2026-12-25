@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 // Appends the node to the list at +0x4dc of the object (head/tail/count at +0x4dc/+0x4e0/+0x4e8; nodes linked by +0x28 prev, +0x2c next).
-extern "C" void fn_802622AC(GP(char)* pp, char* n)
+extern "C" void SoundDriver__LinkActiveChannel(GP(char)* pp, char* n)
 {
     char* o = *pp;
     char* l = o + 0x4dc;

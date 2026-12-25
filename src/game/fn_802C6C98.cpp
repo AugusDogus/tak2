@@ -5,7 +5,7 @@ extern "C" {
 extern F32 lbl_80384FA0[];
 Nd* fn_802C6838(Nd*, float, float);
 }
-extern "C" Nd* fn_802C6C98(O* o, float f)
+extern "C" Nd* UiAnimator__FindOrInsertKey(O* o, float f)
 {
     if (!o->head) o->head = fn_802C6838(new Nd, f, lbl_80384FA0[0]);
     Nd* n = o->head;

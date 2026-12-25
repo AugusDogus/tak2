@@ -2,12 +2,12 @@
 #include "port/types.h"
 
 extern "C" {
-void *fn_80273A7C(void *);
-void *fn_80274FA8(int, void *, int);
-void *fn_80275B34(void *, unsigned int);
-void fn_802832F0(void *, void *, void *);
+void *Database__GetObjectName(void *);
+void *Database__FindInCurrentFile(int, void *, int);
+void *dblGetItem(void *, unsigned int);
+void Database__FixupChunk97Element(void *, void *, void *);
 
-int fn_80283220(U16 *arg0, void *arg1, GP(void) *arg2, S32 *arg3) {
+int Database__LoadChunk97(U16 *arg0, void *arg1, GP(void) *arg2, S32 *arg3) {
     unsigned int i;
     void *found;
     void *sp8;
@@ -18,11 +18,11 @@ int fn_80283220(U16 *arg0, void *arg1, GP(void) *arg2, S32 *arg3) {
         return 1;
     }
     i = 0;
-    found = fn_80274FA8(96, fn_80273A7C(arg1), 0);
-    sp8 = fn_80275B34(arg0, *arg0);
+    found = Database__FindInCurrentFile(96, Database__GetObjectName(arg1), 0);
+    sp8 = dblGetItem(arg0, *arg0);
     if (i < *arg0) {
         do {
-            fn_802832F0(fn_80275B34(arg0, i++), found, &sp8);
+            Database__FixupChunk97Element(dblGetItem(arg0, i++), found, &sp8);
         } while (i < *arg0);
     }
     PORT_F(U16, arg1, 2) &= (unsigned short)~1;

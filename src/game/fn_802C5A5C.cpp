@@ -4,7 +4,7 @@ struct N { char a[0x14]; GP(void) v14; };
 extern "C" {
 extern GP(N) lbl_80405910;
 extern GP(void) lbl_803DAFD8[];
-void fn_802C59F4(void* n);
+void DebugWindowGroup__Activate(void* n);
 }
 extern "C" void fn_802C5A5C(void)
 {
@@ -15,5 +15,5 @@ extern "C" void fn_802C5A5C(void)
     } else {
         p = lbl_803DAFD8[0];
     }
-    fn_802C59F4(p);
+    DebugWindowGroup__Activate(p);
 }

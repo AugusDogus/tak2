@@ -16,7 +16,7 @@ extern char lbl_803D5F38[];
 extern char lbl_803D5FB8[];
 extern const F32 lbl_80384038[];
 void fn_8028D338(int);
-void fn_802B1920(int, int);
+void RenderState__Change(int, int);
 void fn_802B1D28(int);
 char* fn_8029ACA4(void);
 int fn_80271F88(char*, void*, int);
@@ -24,11 +24,11 @@ void fn_802BE39C(void*, char*, char*, char*, int);
 void fn_8028D378(int);
 void fn_802B1D44(int);
 }
-extern "C" int fn_802A1674(void) {
+extern "C" int SwooshStreak__RenderAll(void) {
     G* g = &lbl_803D7078;
     if (g->head) {
         fn_8028D338(0);
-        fn_802B1920(6, 0);
+        RenderState__Change(6, 0);
         fn_802B1D28(6);
         N* n = g->head;
         while (n) {

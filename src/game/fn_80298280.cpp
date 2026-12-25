@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
@@ -20,14 +18,14 @@ typedef struct {
     S32 field32;
 } TexCache;
 extern U16 lbl_80405828;
-extern GP(TexCache) lbl_804058E4;
+extern GP(TexCache) gGfxContext;
 void *fn_802BCDF0(void *cache, void *args, int a, int b);
 void fn_802BFDA8(int id, int a, int b, int c);
 void fn_802BFEB4(int id, int a, int b);
 int fn_802C00C0(int id, int a, int b);
-void fn_80323820(int a, int b);
+void GXCallDisplayList(int a, int b);
 }
-extern "C" void fn_80298280(unsigned int id) {
+extern "C" void ParticleMgr__BindTexture(unsigned int id) {
     AcquireArgs args;
     TexCache *cache;
     void *mat;
@@ -43,17 +41,17 @@ extern "C" void fn_80298280(unsigned int id) {
     args.b13 = v0;
     args.id = id;
     args.b8 = 3;
-    mat = fn_802BCDF0(lbl_804058E4, &args, 0, 0);
+    mat = fn_802BCDF0(gGfxContext, &args, 0, 0);
     fn_802BFDA8(lbl_80405828, 0, 0, 0);
     fn_802BFEB4(lbl_80405828, 1, 0);
     fn_802C00C0(lbl_80405828, 0, 0);
-    cache = lbl_804058E4;
+    cache = gGfxContext;
     if (cache->field32 != 0) {
         return;
     }
     if (cache->field16 == mat) {
         return;
     }
-    fn_80323820((int)mat, PORT_F(S32, mat, 2836));
+    GXCallDisplayList((int)mat, PORT_F(S32, mat, 2836));
     cache->field16 = mat;
 }

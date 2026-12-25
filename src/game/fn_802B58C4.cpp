@@ -5,13 +5,13 @@ extern "C" {
 extern F32 lbl_80406F68;     // pi
 extern const F32 lbl_80406F70;     // pi / 2
 extern Vec3f lbl_803DA624[];          // unit circle, 12 points
-float fn_8018D424(float);            // sinf
-float fn_8018D25C(float);            // cosf
-int fn_8000FBA0(M4*, const M4*);     // out-of-line copy of operator=
-void fn_8020EF38(M4* m, Vec3f* in, Vec3f* out, int n);
-void fn_802B5854(Vec3f* a, Vec3f* b, void* col);
+float sinf(float);            // sinf
+float cosf(float);            // cosf
+int Mtx44_Copy(M4*, const M4*);     // out-of-line copy of operator=
+void Matrix__TransformPoints(M4* m, Vec3f* in, Vec3f* out, int n);
+void DebugDraw__QueueLine(Vec3f* a, Vec3f* b, void* col);
 }
-static inline void SinCos(float a, float& s, float& c) { s = fn_8018D424(a); c = fn_8018D25C(a); }
+static inline void SinCos(float a, float& s, float& c) { s = sinf(a); c = cosf(a); }
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -80,7 +80,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotX(float a)
     {
@@ -142,9 +142,9 @@ extern "C" void fn_802B58C4(Vec3f* o, float s, void* col)
         ring.m[3][0] = o->x;
         ring.m[3][1] = o->y;
         ring.m[3][2] = o->z;
-        fn_8020EF38(&ring, lbl_803DA624, pts, 12);
+        Matrix__TransformPoints(&ring, lbl_803DA624, pts, 12);
         unsigned j;
-        for (j = 0; j <= 10; j++) fn_802B5854(&pts[j], &pts[j + 1], col);
-        fn_802B5854(&pts[j], &pts[0], col);
+        for (j = 0; j <= 10; j++) DebugDraw__QueueLine(&pts[j], &pts[j + 1], col);
+        DebugDraw__QueueLine(&pts[j], &pts[0], col);
     }
 }

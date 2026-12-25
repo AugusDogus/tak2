@@ -5,17 +5,13 @@ extern "C" {
 void fn_801554D0(char*);
 int fn_80086358(char*, int);
 void fn_8010F7AC(char*, int);
-int fn_80294BF0(char*);                      // release effect
+int ParticleEmitter_Kill(char*);                      // release effect
 }
 struct V3 { F32 x, y, z; };
 struct PosProp { char pad[4]; virtual void Set(V3*); };
 struct Speed { F32 v; F32 rest[5]; };
 struct SpeedProp { char pad[4]; virtual void Set(Speed*); virtual void Get(Speed*); };
 struct Pair { U8 a, b; void Set(U8 x, U8 y) { a = x; b = y; } };
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_AFTER=V@93000014:a2+0=0xbf800000 PPC_POKE=0x92000000=0x92100000,0x92106374=2,0x921003ec=0x92200000,0x92200004=0x92210000,0x92210010=0,0x92210014=0x93000014,0x921003f8=0x92300000,0x92300004=0x92310000,0x92310008=0,0x9231000c=0x9300000c,0x920001f8=1,0x92000204=0x92500000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_AFTER=V@93000014:a2+0=0x3f800000 PPC_POKE=0x92000000=0x92100000,0x92106374=3,0x921003ec=0x92200000,0x92200004=0x92210000,0x92210010=0,0x92210014=0x93000014,0x921003f8=0x92300000,0x92300004=0x92310000,0x92310008=0,0x9231000c=0x9300000c,0x920001f8=0,0x92000204=0x0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_AFTER=V@93000014:a2+0=0x3f800000 PPC_POKE=0x92000000=0x92100000,0x92106374=2,0x921003ec=0x92200000,0x92200004=0x92210000,0x92210010=0,0x92210014=0x93000014,0x921003f8=0x92300000,0x92300004=0x92310000,0x92310008=0,0x9231000c=0x9300000c,0x920001f8=1,0x92000204=0x0
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_AFTER=V@93000014:a2+0=0xbf800000 PPC_POKE=0x92000000=0x92100000,0x92106374=1,0x921003ec=0x92200000,0x92200004=0x92210000,0x92210010=0,0x92210014=0x93000014,0x921003f8=0x92300000,0x92300004=0x92310000,0x92310008=0,0x9231000c=0x9300000c,0x920001f8=0,0x92000204=0x92500000
 // Leave the state: restore the saved body/controller bytes and mode, reset the animation, then re-enable input when the
 // body's speed query is below the threshold, clear the pending flag and release the held effect.
 static inline void SetMode(char* w, int m) { fn_80086358(w + 0x50, 0x6a); F(S32, w, 0x3a4) = m; }
@@ -33,7 +29,7 @@ extern "C" void fn_80161798(char* o) {
     if (!(v.v >= 0.0f)) fn_8010F7AC(F(GP(char), o, 0), 0);
     if (F(S32, o, 0x1f8)) F(S32, o, 0x1f8) = 0;
     if (F(GP(char), o, 0x204)) {
-        fn_80294BF0(F(GP(char), o, 0x204));
+        ParticleEmitter_Kill(F(GP(char), o, 0x204));
         F(GP(char), o, 0x204) = 0;
     }
 }

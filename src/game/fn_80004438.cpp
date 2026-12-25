@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "math/vec.h"
 
 struct Mat33 {
@@ -57,33 +54,33 @@ struct Hud { char p0[0x1a8]; GP(void) scene; };
 struct Game { char p0[0x388c]; GP(Hud) hud; };
 extern "C" {
 extern F32 lbl_80406F68;             // pi
-extern GP(char) lbl_80404EDC;
-extern GP(Game) lbl_80404F64;
+extern GP(char) gGame;
+extern GP(Game) gWorld;
 extern Vec3f lbl_803D6148;
-extern char lbl_803D53E4[];
+extern char gDataPath[];
 extern S32 lbl_80404CE0;
 extern S32 lbl_80405B44, lbl_80405B48, lbl_80405B4C;   // guards of the function-level statics
 extern Vec3f lbl_803BE9AC;            // eye offset
 extern Vec3f lbl_803BE9B8[4][4];      // corners of the four screen quarters
 extern Vec2f lbl_803BEA78[4];         // and their texture coordinates
 void fn_8010F194(void*, void*);
-void fn_8005559C(void*, int, float, int);
+void CGameMgr_ShowHint(void*, int, float, int);
 int fn_80214620(void*, int);
-char* fn_8021467C(void*, int);
+char* CameraList_Find(void*, int);
 Vec3f* fn_80217598(void*);
 void fn_80217548(void*, const Vec3f&);
 void fn_80217568(void*, Vec3f*);
 Vec3f* fn_80217590(void*);
 int fn_802174F8(void*, Vec3f*);
-int fn_80190E70(const char*);                         // strlen
+int strlen(const char*);                         // strlen
 Target* fn_801CBA50(void*, const char*, int, int);
 Actor* fn_801D5A28(const char*);
-float fn_8018C24C(float, float);                      // atan2f
-float fn_8018D424(float);                             // sinf
-float fn_8018D25C(float);                             // cosf
+float atan2f(float, float);                      // atan2f
+float sinf(float);                             // sinf
+float cosf(float);                             // cosf
 int fn_80066874(void);
 float fn_800679F0(float);
-int fn_8029F1D4(void*);
+int EffectHandle__SelectTextureSet(void*);
 void* fn_8029FEEC(int);
 void* fn_8029F2E4(void*, int, int, int, Vec3f*, Vec2f*, S32*, int);
 }
@@ -93,9 +90,9 @@ static inline float Atan2(float y, float x) {
         if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
-static inline float LenXZ(const Vec3f& d) { return fn_8018CF54(d.x * d.x + d.z * d.z); }
+static inline float LenXZ(const Vec3f& d) { return sqrtf(d.x * d.x + d.z * d.z); }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 static inline float Pitch(const Vec3f& v) { float y = v.y; return Atan2(y, LenXZ(v)); }
 
@@ -104,7 +101,7 @@ static inline float Pitch(const Vec3f& v) { float y = v.y; return Atan2(y, LenXZ
 extern "C" void fn_80004438(Look* p) {
     fn_8010F194(p->avatar, p->state);
     p->actor = p->avatar->actor;
-    fn_8005559C(lbl_80404EDC + 0x516c, 0, 0.0f, 0);
+    CGameMgr_ShowHint(gGame + 0x516c, 0, 0.0f, 0);
 
     Skeleton* sk = p->avatar->bones;
     if (fn_80214620((char*)sk + 0x70, 4)) {
@@ -115,7 +112,7 @@ extern "C" void fn_80004438(Look* p) {
             sk->rot2 = sk->rot;
         }
     }
-    char* view = fn_8021467C((char*)(Skeleton*)p->avatar->bones + 0x70, 4);
+    char* view = CameraList_Find((char*)(Skeleton*)p->avatar->bones + 0x70, 4);
     p->eye = *fn_80217598(view);
     if (!lbl_80405B44) {
         lbl_803BE9AC.Set(0.0f, 2.0f, 0.0f);
@@ -125,7 +122,7 @@ extern "C" void fn_80004438(Look* p) {
     fn_80217568(view, &lbl_803D6148);
 
     Target* t = 0;
-    if (fn_80190E70(p->actor->lookAt)) t = fn_801CBA50(lbl_803D53E4, p->actor->lookAt, 0, 0);
+    if (strlen(p->actor->lookAt)) t = fn_801CBA50(gDataPath, p->actor->lookAt, 0, 0);
     if (!t) {
         Actor* o = fn_801D5A28(p->actor->lookAt);
         if (o) t = o->target;
@@ -135,7 +132,7 @@ extern "C" void fn_80004438(Look* p) {
     } else {
         Skeleton* s = p->avatar->bones;
         float a = Atan2(-s->rot.m[6], -s->rot.m[8]);
-        p->dir.Set(fn_8018D424(a), 0.0f, fn_8018D25C(a));
+        p->dir.Set(sinf(a), 0.0f, cosf(a));
     }
     fn_802174F8(view, &p->dir);
     p->zoom = 25.0f;
@@ -145,7 +142,7 @@ extern "C" void fn_80004438(Look* p) {
     p->restPitch = Pitch(p->dir);
     p->yaw = p->restYaw;
     p->pitch = p->restPitch;
-    fn_8029F1D4(lbl_80404F64->hud->scene);
+    EffectHandle__SelectTextureSet(gWorld->hud->scene);
 
     // function-level statics; fn_8029F2E4 keeps pointers to them, so the host build fills the guest copies
 #ifndef TAK2_HOST

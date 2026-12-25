@@ -4,15 +4,15 @@ struct Slot { char pad[0xa0]; U16 flags; char pad2[6]; };
 struct Entry { U16 start, size; GP(Slot) slots; };
 struct Table { Entry e[30]; U16 n; };
 extern "C" {
-extern GP(Table) lbl_804058EC;
-char* fn_801BA0CC(int, int);             // aligned heap allocation
-void fn_801BADE8(void*);
+extern GP(Table) gGfxState244;
+char* MemAlloc(int, int);             // aligned heap allocation
+void MemDebugStub(void*);
 }
 // Allocate an id: first range with free slots (its 100-slot block created on demand), first
 // free slot in it; 0xffff when full. Tracks the highest id handed out.
 extern "C" unsigned short fn_802BEF4C(void)
 {
-    Table* t = lbl_804058EC;
+    Table* t = gGfxState244;
     Entry* e = t->e;
     if (!e->size) {
         int n = 30;
@@ -22,8 +22,8 @@ extern "C" unsigned short fn_802BEF4C(void)
         } while (--n);
     }
     if (!e->slots) {
-        e->slots = (Slot*)fn_801BA0CC(0x41a0, 8);
-        fn_801BADE8(e->slots);
+        e->slots = (Slot*)MemAlloc(0x41a0, 8);
+        MemDebugStub(e->slots);
         memset(e->slots, 0, 0x41a0);
     }
     Slot* s = e->slots;

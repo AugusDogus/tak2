@@ -1,11 +1,6 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=a1+0=0x92500000,0x9250032c=0,0x9250040c=0x92600000,0x92600008=7,0x80405B40=0
-// ppcdiff-run: PPC_POKE=a1+0=0x92500000,0x9250032c=0,0x9250040c=0x92600000,0x92600008=7,0x80405B40=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92500000,0x9250032c=0,0x9250040c=0x92600000,0x92600008=7,0x80405B40=1 PPC_CMPVALS=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_POKE=a1+0=0x92500000,0x9250032c=0,0x9250040c=0x92600000,0x92600008=1,0x92500008=0 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
 #include "math/vec.h"
-// Collision queries on the stack (fn_800034B4, fn_8000AF5C). needs port/types.h, math/vec.h
+// Collision queries on the stack (fn_800034B4, Gator__CheckLeap). needs port/types.h, math/vec.h
 struct Pool;
 struct Mark;
 struct Chunk { GP(Pool) pool; S32 prev, self, end; };   // block header
@@ -70,7 +65,7 @@ inline void Pool::Rewind()
     limit = size;
 }
 extern "C" {
-extern char lbl_80344E50[], lbl_80344E68[], lbl_80381640[], lbl_8037FC10[], lbl_80384B20[];
+extern char lbl_80344E50[], lbl_80344E68[], CStageEntity__vtable[], CQuery__vtable[], lbl_80384B20[];
 }
 struct Result {
     GP(Pool) pool;
@@ -101,16 +96,16 @@ struct Flags {
 struct Bits { S32 v; };   // collision layers
 struct EntityId { S32 w[4]; };
 extern "C" {
-extern EntityId lbl_803C5CAC;
-extern Bits lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BF4, lbl_80405BCC;
+extern EntityId kClass_68000000;
+extern Bits kLayerNone, kLayerAll, kLayer20000000, kLayerC0000000, kLayer10000000;
 extern U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4;
 extern U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
 extern F32 lbl_80405900, lbl_80405908;
 struct World;
-extern GP(World) lbl_80405750;
+extern GP(World) gCollision;
 struct Entity;
-void fn_8021D378(World*, Result*, Pool*, Entity*);
-void fn_80004020(void*, int);
+void CCollisionMgr_Cast(World*, Result*, Pool*, Entity*);
+void CQuery__dtor(void*, int);
 }
 struct Shape;
 struct ShapeList { char pad[0x18]; S32 count; S32 f1c; GP(GP(Shape)) items; };
@@ -123,13 +118,13 @@ struct Entity {
     GP(void) vt;
     Entity(const EntityId& i, void* table)
     {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC.v;
-        f14 = lbl_80405BEC.v;
-        f18 = lbl_80405BBC.v;
-        f1c = lbl_80405BBC.v;
-        f20 = lbl_80405BBC.v;
+        f10 = kLayerNone.v;
+        f14 = kLayerAll.v;
+        f18 = kLayerNone.v;
+        f1c = kLayerNone.v;
+        f20 = kLayerNone.v;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -148,9 +143,9 @@ struct Query : Entity {
     GP(ShapeList) list;
     S32 owned;
     Mark mark;
-    Query(void* table) : Entity(lbl_803C5CAC, lbl_8037FC10)
+    Query(void* table) : Entity(kClass_68000000, CQuery__vtable)
     {
-        f10 |= lbl_80405BC8.v;
+        f10 |= kLayer20000000.v;
         list = 0;
         owned = 0;
         f24 = 1;
@@ -181,7 +176,7 @@ struct Query : Entity {
         f2c = s;
         filter.Set(s);
     }
-    void Destroy(int) asm("fn_80004020");
+    void Destroy(int) asm("CQuery__dtor");
 };
 static inline void SetBits(U32& f, U32 v, U32 m) { f = (f & ~m) | (v & m); }
 static inline U32 Ins(U32 f, U32 v, U32 m) { return (f & ~m) | (v & m); }
@@ -235,7 +230,7 @@ struct World {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -243,7 +238,7 @@ struct World {
         return n;
     }
 };
-static inline Result* Cast(Entity* q) { lbl_80405750->pool.Rewind(); return lbl_80405750->Find(q); }
+static inline Result* Cast(Entity* q) { gCollision->pool.Rewind(); return gCollision->Find(q); }
 struct State { S32 f0, f4, id; };
 struct StateList { GP(State) s[1]; State* operator[](int i) { return s[i]; } };
 struct Hook { char p0[0xa]; S16 fa; };
@@ -293,7 +288,7 @@ extern "C" void fn_800034B4(Self* self, float dt) {
         SetBits(q.shape.flags, lbl_80406FBC, lbl_80406FD4);
         SetBits(q.shape.flags, lbl_80406FAC, lbl_80406FD0);
         SetBits(q.shape.flags, lbl_80406FC4, lbl_80406FD8);
-        q.f14 = lbl_80405BF4.v;
+        q.f14 = kLayerC0000000.v;
         RayFrom(st, di, self->actor->pos);
         if (Cast(&q)) {
             Vec3f& p = self->actor->pos;

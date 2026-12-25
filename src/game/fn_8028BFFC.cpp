@@ -2,13 +2,13 @@
 #include "game/vtab.h"
 struct E { GP(E) next; };
 struct T { GP(E) head; S32 a; S32 b; S32 c; S32 d; };
-extern "C" { int fn_801BAC74(void* p); }
-extern "C" void fn_8028BFFC(T* t)
+extern "C" { int MemFree(void* p); }
+extern "C" void EventNameRegistry__Clear(T* t)
 {
     E* e = t->head;
     if (e) do {
         E* nx = e->next;
-        fn_801BAC74(e);
+        MemFree(e);
         e = nx;
     } while (e);
     int a = t->a;

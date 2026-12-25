@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_FEWVALS=4
 #include "port/types.h"
 #include "game/vtab.h"
 // HUD widget (vtable at +0x198); text widgets are 0x1ec bytes, sprites 0x19c.
@@ -26,8 +22,8 @@ struct Widget {
     VS8(p) VS8(q) VS5(r)
     virtual void SetFade(float);                           // +0x3e8
 };
-struct SpriteWidget : Widget { SpriteWidget() asm("fn_802D208C"); };
-struct TextWidget : Widget { char more[0x50]; TextWidget() asm("fn_802D6D08"); };
+struct SpriteWidget : Widget { SpriteWidget() asm("CMenuItem_ctor"); };
+struct TextWidget : Widget { char more[0x50]; TextWidget() asm("CTextItem_ctor"); };
 struct Entry { S32 used; GP(char) text; GP(Widget) w; };
 struct Hud {
     Entry e[13];             // the item list
@@ -52,11 +48,11 @@ extern GP(Hud) lbl_804050EC;             // current HUD slot
 extern GP(void) lbl_80406428;            // sprite texture
 extern GP(void) lbl_80406424;            // sprite texture for the list background
 extern ItemPlace lbl_803A1518[];         // list item placement table
-extern GP(Game) lbl_80404F64;
-float fn_802D2388();                     // screen width
-float fn_802D23D4();                     // screen height
+extern GP(Game) gWorld;
+float GetScreenWidthF();                     // screen width
+float GetScreenHeightF();                     // screen height
 int fn_800F1EFC();
-int fn_80190D44(const char*, const char*);   // strcmp
+int strcmp(const char*, const char*);   // strcmp
 }
 
 // Build the HUD widgets of slot idx: either the title/hint set (background sprite plus up to four text lines) or, when the
@@ -69,7 +65,7 @@ extern "C" int fn_800F1FC8(int idx)
         lbl_804050EC->back = new SpriteWidget;
         lbl_804050EC->back->Init(lbl_80406428, 0, 0, 1, 1);
         lbl_804050EC->back->SetScale(0.5f, 0.5f);
-        lbl_804050EC->back->SetPos(fn_802D2388() * 0.5f, fn_802D23D4() * 0.5f);
+        lbl_804050EC->back->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.5f);
         lbl_804050EC->back->SetFlags(0x1500);
         lbl_804050EC->back->SetSize(40.0f, 30.0f);
         lbl_804050EC->back->Refresh();
@@ -109,12 +105,12 @@ extern "C" int fn_800F1FC8(int idx)
             lbl_804050EC->textB->SetText(lbl_804050EC->lineB);
             lbl_804050EC->textB->Refresh();
         }
-        if (lbl_804050EC->hint && lbl_80404F64->level->mode == 1) {
+        if (lbl_804050EC->hint && gWorld->level->mode == 1) {
             lbl_804050EC->hintText = new TextWidget;
             lbl_804050EC->hintText->SetColor(0xd9, 0xaa, 0x6d, 0xff);
             lbl_804050EC->hintText->SetSize(1.0f, 1.0f);
             lbl_804050EC->hintText->SetScale(0.5f, 0.5f);
-            lbl_804050EC->hintText->SetPos(fn_802D2388() * 0.5f, fn_802D23D4() * 0.41666666f);
+            lbl_804050EC->hintText->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.41666666f);
             lbl_804050EC->hintText->SetFlags(0x3000);
             lbl_804050EC->hintText->SetFade(0.5f);
             lbl_804050EC->hintText->SetText(lbl_804050EC->hint);
@@ -126,7 +122,7 @@ extern "C" int fn_800F1FC8(int idx)
             lbl_804050EC->hintText->SetColor(0xd9, 0xaa, 0x6d, 0xff);
             lbl_804050EC->hintText->SetSize(1.0f, 1.0f);
             lbl_804050EC->hintText->SetScale(0.5f, 0.5f);
-            lbl_804050EC->hintText->SetPos(fn_802D2388() * 0.5f, fn_802D23D4() * 0.41666666f);
+            lbl_804050EC->hintText->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.41666666f);
             lbl_804050EC->hintText->SetFlags(0x3000);
             lbl_804050EC->hintText->SetFade(0.5f);
             lbl_804050EC->hintText->SetText(lbl_804050EC->hint2);
@@ -152,7 +148,7 @@ extern "C" int fn_800F1FC8(int idx)
     lbl_804050EC->listBack = new SpriteWidget;
     lbl_804050EC->listBack->Init(lbl_80406424, fn_800F1EFC(), 0, 1, 1);
     lbl_804050EC->listBack->SetScale(0.5f, 0.5f);
-    lbl_804050EC->listBack->SetPos(fn_802D2388() * 0.5f, fn_802D23D4() * 0.5f);
+    lbl_804050EC->listBack->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.5f);
     lbl_804050EC->listBack->SetFlags(0x2000);
     lbl_804050EC->listBack->SetSize(1.6f, 1.6f);
     lbl_804050EC->listBack->Refresh();
@@ -162,14 +158,14 @@ extern "C" int fn_800F1FC8(int idx)
             lbl_804050EC->e[i].w->SetColor(0xd9, 0xaa, 0x6d, 0xff);
             lbl_804050EC->e[i].w->SetSize(0.75f, 0.75f);
             lbl_804050EC->e[i].w->SetScale(lbl_803A1518[i].ax, lbl_803A1518[i].ay);
-            lbl_804050EC->e[i].w->SetPos(fn_802D2388() * 0.5f + lbl_803A1518[i].x, fn_802D23D4() * 0.5f + lbl_803A1518[i].y);
+            lbl_804050EC->e[i].w->SetPos(GetScreenWidthF() * 0.5f + lbl_803A1518[i].x, GetScreenHeightF() * 0.5f + lbl_803A1518[i].y);
             lbl_804050EC->e[i].w->SetFlags(0x3000);
             lbl_804050EC->e[i].w->SetFade(1.0f);
             lbl_804050EC->e[i].w->SetText(lbl_804050EC->e[i].text);
             lbl_804050EC->e[i].w->Refresh();
-            if (lbl_804050EC->e[i].text && fn_80190D44(lbl_804050EC->e[i].text, "Juju hover") == 0) {
+            if (lbl_804050EC->e[i].text && strcmp(lbl_804050EC->e[i].text, "Juju hover") == 0) {
                 lbl_804050EC->e[i].w->SetScale(0.0f, lbl_803A1518[i].ay);
-                lbl_804050EC->e[i].w->SetPos(fn_802D2388() * 0.5f + (lbl_803A1518[i].x + 5.0f), fn_802D23D4() * 0.5f + lbl_803A1518[i].y);
+                lbl_804050EC->e[i].w->SetPos(GetScreenWidthF() * 0.5f + (lbl_803A1518[i].x + 5.0f), GetScreenHeightF() * 0.5f + lbl_803A1518[i].y);
             }
         }
     }

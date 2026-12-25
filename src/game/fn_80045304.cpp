@@ -129,16 +129,16 @@ struct Wd {
 };
 static inline void MarkUsed(Panel* pn) { pn->slot[pn->cur] = 1; }
 extern "C" {
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(char) gGame;              // HUD
 extern Pair lbl_8034D30C[];             // message id
 extern const F32 lbl_8034D320[];
-void fn_802CDD90(void*, float, int);
+void BaseMenu_Transition(void*, float, int);
 }
 
 // Mark the current HUD panel slot used, close the dialog, show the message.
 extern "C" void fn_80045304(Wd* w) {
-    MarkUsed(F(Panel*, lbl_80404EDC, 0x54a4));
-    fn_802CDD90((char*)w + 0x3b7b0, lbl_8034D320[0], 0);
+    MarkUsed(F(Panel*, gGame, 0x54a4));
+    BaseMenu_Transition((char*)w + 0x3b7b0, lbl_8034D320[0], 0);
     Pair m = lbl_8034D30C[0];
     w->Message(&m);
 }

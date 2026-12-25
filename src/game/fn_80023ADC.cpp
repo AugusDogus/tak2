@@ -1,11 +1,11 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-int fn_802AB650(void*, void*);
-void fn_802AB988(void*, void*, const char*, float);   // set script variable (float)
-void fn_802AB940(void*, void*, const char*, int);     // set script variable (int)
-void* fn_801BB8D8(int);                 // new
-extern GP(char) lbl_804056D4;              // parameter database
+int ts_PopInt(void*, void*);
+void ts_SetVarFloat(void*, void*, const char*, float);   // set script variable (float)
+void ts_SetVarInt(void*, void*, const char*, int);     // set script variable (int)
+void* Heap_New(int);                 // new
+extern GP(char) gTuning;              // parameter database
 extern char lbl_80347120[];                   // "PinzTVillageAI"
 extern char lbl_80347130[];             // "var"
 extern char lbl_80347580[];                   // vtable
@@ -22,9 +22,9 @@ struct ParamSet {
     char pad[0x24];
     AIParams p;
 };
-extern "C" ParamSet* fn_801CD9DC(void*, const char*, int);   // find
+extern "C" ParamSet* TuningTable__FindByName(void*, const char*, int);   // find
 extern "C" int fn_801CDA94(void*);                         // base ctor
-extern "C" void fn_801CDB30(void*, const char*, const char*);
+extern "C" void TuningTable__Load(void*, const char*, const char*);
 extern "C" void fn_801CDA84(void*, void*);                  // add
 
 struct NewSet {
@@ -36,32 +36,32 @@ struct NewSet {
 };
 
 static inline ParamSet* FindOrCreate(char* db, const char* name, const char* type) {
-    ParamSet* s = fn_801CD9DC(db, name, 0x30);
+    ParamSet* s = TuningTable__FindByName(db, name, 0x30);
     if (!s) {
         s = (ParamSet*)new NewSet;
-        fn_801CDB30(s, name, type);
+        TuningTable__Load(s, name, type);
         fn_801CDA84(db, s);
     }
     return s;
 }
 
 // Script (on): load the PinzTVillageAI parameter set (creating it if missing) into script variables.
-extern "C" void fn_80023ADC(char* a, void* b) {
-    int on = fn_802AB650(a, b) != 0;
+extern "C" void TVillage__GetPinzParameters(char* a, void* b) {
+    int on = ts_PopInt(a, b) != 0;
     if (on) {
-        ParamSet* s = FindOrCreate(lbl_804056D4, lbl_80347120, lbl_80347130);
+        ParamSet* s = FindOrCreate(gTuning, lbl_80347120, lbl_80347130);
         AIParams& p = s->p;
-        fn_802AB988(a, b, lbl_80347060, p.rotateSpeed);
-        fn_802AB988(a, b, lbl_8034706C, p.getAmmoRunSpeed);
-        fn_802AB988(a, b, lbl_8034707C, p.ammoPickupDistSq);
-        fn_802AB940(a, b, lbl_80347094, p.ammoRefuel);
-        fn_802AB988(a, b, lbl_803470A0, p.f10);
-        fn_802AB988(a, b, lbl_803470B0, p.f14);
-        fn_802AB988(a, b, lbl_803470C0, p.f18);
-        fn_802AB988(a, b, lbl_803470D0, p.f1c);
-        fn_802AB988(a, b, lbl_803470E0, p.f20);
-        fn_802AB988(a, b, lbl_803470F0, p.f24);
-        fn_802AB988(a, b, lbl_80347100, p.f28);
-        fn_802AB940(a, b, lbl_80347110, p.hitsUntilDeath);
+        ts_SetVarFloat(a, b, lbl_80347060, p.rotateSpeed);
+        ts_SetVarFloat(a, b, lbl_8034706C, p.getAmmoRunSpeed);
+        ts_SetVarFloat(a, b, lbl_8034707C, p.ammoPickupDistSq);
+        ts_SetVarInt(a, b, lbl_80347094, p.ammoRefuel);
+        ts_SetVarFloat(a, b, lbl_803470A0, p.f10);
+        ts_SetVarFloat(a, b, lbl_803470B0, p.f14);
+        ts_SetVarFloat(a, b, lbl_803470C0, p.f18);
+        ts_SetVarFloat(a, b, lbl_803470D0, p.f1c);
+        ts_SetVarFloat(a, b, lbl_803470E0, p.f20);
+        ts_SetVarFloat(a, b, lbl_803470F0, p.f24);
+        ts_SetVarFloat(a, b, lbl_80347100, p.f28);
+        ts_SetVarInt(a, b, lbl_80347110, p.hitsUntilDeath);
     }
 }

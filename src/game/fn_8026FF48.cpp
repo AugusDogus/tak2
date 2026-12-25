@@ -8,7 +8,7 @@ struct Vec3Ptr {
     Vec3f* operator->() const { return p; }
 };
 extern "C" {
-void fn_8026F9E0(void* sink);                 // reset the bounds accumulator
+void AABB__SetEmpty(void* sink);                 // reset the bounds accumulator
 void fn_8026FA30(void* sink, Vec3f* p);       // add a point to the accumulator
 }
 
@@ -23,7 +23,7 @@ static inline Vec3f Xf(const Vec3f& v, const F32* M) {
 // (min,min,min), (min,min,max) twice, (min,max,max), (max,min,min), (max,min,max) twice and
 // (max,max,max): two corners are missing and two repeated (a copy/paste slip).
 extern "C" void fn_8026FF48(Box* box, void* sink, F32* M) {
-    fn_8026F9E0(sink);
+    AABB__SetEmpty(sink);
     Vec3Ptr hi(&box->hi);
     Vec3f v = box->lo;
     Vec3f* pv = &v;

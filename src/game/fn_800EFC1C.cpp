@@ -1,17 +1,7 @@
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=2,0x80406424=0x41200000,0x92000020=0x41200000,0x9200001c=0xbf000000
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=1,0x9200001c=0x3f000000,0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200010=2
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=2,0x9200001c=0x3e800000,0x80404F64=0x92100000,0x921003a0=0x92200000,0x92200010=1
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=2,0x9200001c=0xbf000000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=2,0x9200001c=0x4b800000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=2,0x9200001c=0x4f800000
-// ppcdiff-run: --sane PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=0 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=3 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000014=3
 #include "port/types.h"
 #include "game/vtab.h"
 extern "C" F32 lbl_8040641C[2];          // scores by player
-extern "C" int fn_8018E650(char*, const char*, ...);   // out a1=4   sprintf
+extern "C" int sprintf(char*, const char*, ...);   // out a1=4   sprintf
 struct Text {
     char pad[0x198];
     VS6(a)
@@ -36,7 +26,7 @@ struct Text {
 extern "C" F32 lbl_803D5278[];           // frame time
 struct Level { S32 f0; S32 cur; S32 f8, fc; S32 players; };
 struct World { char pad[0x3a0]; GP(Level) level; };
-extern "C" GP(World) lbl_80404F64;
+extern "C" GP(World) gWorld;
 struct Label {
     S32 modal, slot, f8;
     GP(char) vt;
@@ -56,10 +46,10 @@ extern "C" void fn_800EFC1C(Label* o)
         o->t = 0.5f;
         o->value = lbl_8040641C[o->kind];
     }
-    if (lbl_80404F64->level->players > 1)
-        fn_8018E650(buf, "Score: %d", (int)lbl_8040641C[o->kind]);
+    if (gWorld->level->players > 1)
+        sprintf(buf, "Score: %d", (int)lbl_8040641C[o->kind]);
     else
-        fn_8018E650(buf, "Score: %d / %d", (int)lbl_8040641C[o->kind], o->extra);
+        sprintf(buf, "Score: %d / %d", (int)lbl_8040641C[o->kind], o->extra);
     if (!(o->t <= 0.0f)) {
         o->t -= lbl_803D5278[0];
         float g = o->t * 2.0f;

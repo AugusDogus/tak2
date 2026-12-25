@@ -1,4 +1,3 @@
-// ppcdiff-run: --sane
 #include "port/types.h"
 extern "C" {
 extern char lbl_8036C0A0[];                   // vtable of the component
@@ -16,7 +15,7 @@ struct Functor {
 };
 struct FunctorA : Functor { void Init(State* o, Handler f) { vt = lbl_8036C1C0; owner = o; fn = f; } };
 struct FunctorB : Functor { void Init(State* o, Handler f) { vt = lbl_8036C1A8; owner = o; fn = f; } };
-extern "C"  int  fn_80115048(void*, void*, const char*, int);   // register a named member handler on the player
+extern "C"  int  AvatarRegisterScriptMethod(void*, void*, const char*, int);   // register a named member handler on the player
 struct EventFunctor : Functor {
     void Clear() { vt = lbl_8036C190; owner = 0; fn = 0; }
     EventFunctor* Set(State* o, Handler f) { owner = o; fn = f; return this; }
@@ -37,8 +36,8 @@ struct State {
     void D() asm("fn_8014BC48");
     void E() asm("fn_8014BCE8");
     void F() asm("fn_8014BCEC");
-    void G() asm("fn_8014BAE0");
-    void H() asm("fn_8014BB48");
+    void G() asm("CompleteSurfaceStroke");
+    void H() asm("CompleteJump");
 };
 extern "C" State* fn_80150AD4(State*, char*, U32);   // base component constructor
 extern "C"  char*  fn_80154C30(char* p, char* a, char* b);
@@ -59,7 +58,7 @@ extern "C" State* fn_8014A984(State* s, char* owner, U32 arg)
     s->stroke.Clear();
     s->jump.Clear();
     s->data = s->tuning;
-    fn_80115048(s->pl, s->stroke.Set(s, &State::G), "CompleteSurfaceStroke", 0);
-    fn_80115048(s->pl, s->jump.Set(s, &State::H), "CompleteJump", 0);
+    AvatarRegisterScriptMethod(s->pl, s->stroke.Set(s, &State::G), "CompleteSurfaceStroke", 0);
+    AvatarRegisterScriptMethod(s->pl, s->jump.Set(s, &State::H), "CompleteJump", 0);
     return s;
 }

@@ -1,7 +1,7 @@
 #include "port/types.h"
 extern "C" void fn_802EF760(void* a, void* b, char* c);
 struct P { char pad[0x58]; GP(char) arr; S32 n; };
-extern "C" void fn_802EF6F8(void* o, P* p) {
+extern "C" void LeafSystem__UpdateSpawners(void* o, P* p) {
     int i = 0;
     if (i < p->n) {
         int off = 0;

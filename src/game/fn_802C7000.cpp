@@ -1,7 +1,3 @@
-// ppcdiff-plain: off the child loop ends when fn_802C6854 unlinks the child from n20->c4; the stub does not, so unsteered runs never end
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000020=0x82000000,0x82000004=0x82000100 PPC_AFTER=fn_802C6854#1:0x82000004+0=0x82000200;fn_802C6854#2:0x82000004+0=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000020=0x82000000,0x82000004=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000020=0
 #include "port/types.h"
 struct W { char d[0x2c];
     virtual void s0();
@@ -36,14 +32,14 @@ struct Nd { S32 pad; GP(Nd) c4; };
 struct O { char pad[4]; F32 f4, f8, fc; char pad1[4]; S32 i14, i18, i1c; GP(Nd) n20; };
 extern "C" {
 extern F32 lbl_80384FA4[];
-void fn_802C6854(void*, int);
+void UiKeyframe__Destroy(void*, int);
 }
-extern "C" void fn_802C7000(O* o)
+extern "C" void UiAnimator__ClearKeys(O* o)
 {
     ((W*)o)->A();
     if (o->n20) {
-        while (o->n20->c4) fn_802C6854(o->n20->c4, 3);
-        if (o->n20) fn_802C6854(o->n20, 3);
+        while (o->n20->c4) UiKeyframe__Destroy(o->n20->c4, 3);
+        if (o->n20) UiKeyframe__Destroy(o->n20, 3);
         o->n20 = 0;
         o->i14 = 0;
         o->i18 = 0;

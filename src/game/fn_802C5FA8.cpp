@@ -17,7 +17,7 @@ extern GP(char) lbl_80405918;
 void* memcpy(void*, const void*, ...);
 void fn_802C6488(O*);
 }
-extern "C" void fn_802C5FA8(O* o) {
+extern "C" void DebugWindow__Show(O* o) {
     if (o->i74 && o->i84) {
         if (lbl_80405914) lbl_80405914->S1();
         char* dst = lbl_80405918 + (o->i58 << 1) + o->i5c * 0xa0;

@@ -1,13 +1,12 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct TypeId { U32 value, mask; };
 extern "C" {
-int fn_802AB650(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_8023AF58(void*, float);
+int ts_PopInt(void*, void*);
+void ts_PushInt(void*, void*, int);
+void CActor_MarkForDeath(void*, float);
 
-void fn_8020B34C(void*);
+void CSimple_UpdateCollisionMask(void*);
 }
 struct RingEnt { GP(char) obj; char pad[0x14]; };
 struct Ring {
@@ -32,10 +31,10 @@ struct Member {
     virtual void SetHidden(int);   // +0x60
 };
 
-// Script (group, mode): for every group member: 0 hide, 1 reset and show, 2 fn_8023AF58(o, 0).
-extern "C" void fn_8002504C(char* a, void* b) {
-    int id = fn_802AB650(a, b);
-    int mode = fn_802AB650(a, b);
+// Script (group, mode): for every group member: 0 hide, 1 reset and show, 2 CActor_MarkForDeath(o, 0).
+extern "C" void EnemyGroup__Activate(char* a, void* b) {
+    int id = ts_PopInt(a, b);
+    int mode = ts_PopInt(a, b);
     Group* g = fn_800B6220(id);
     if (g) {
         for (int i = 0; i < g->ring.Count(); i++) {
@@ -48,18 +47,13 @@ extern "C" void fn_8002504C(char* a, void* b) {
             case 1:
                 F(int, o, 0x250) = 0;
                 F(int, o, 0x24c) = mode;
-                fn_8020B34C(o);
+                CSimple_UpdateCollisionMask(o);
                 ((Member*)o)->SetHidden(1);
                 break;
             case 2:
-                fn_8023AF58(o, 0.0f);
+                CActor_MarkForDeath(o, 0.0f);
                 break;
             }
         }
     }
 }
-// ppcdiff-run: PPC_RET=fn_800B6220=0x92600000 PPC_POKE=0x92600004=0x92610000,0x92600008=2,0x92610000=0x92620000,0x92610018=0x92621000 PPC_RETSEQ=fn_802AB650=1/0 PPC_VRET=0
-// ppcdiff-run: PPC_RET=fn_800B6220=0x92600000 PPC_POKE=0x92600004=0x92610000,0x92600008=2,0x92610000=0x92620000,0x92610018=0x92621000 PPC_RETSEQ=fn_802AB650=1/1 PPC_VRET=0
-// ppcdiff-run: PPC_RET=fn_800B6220=0x92600000 PPC_POKE=0x92600004=0x92610000,0x92600008=2,0x92610000=0x92620000,0x92610018=0x92621000 PPC_RETSEQ=fn_802AB650=1/2 PPC_VRET=0
-// ppcdiff-run: PPC_RET=fn_800B6220=0x92600000 PPC_POKE=0x92600004=0x92610000,0x92600008=2,0x92610000=0x92620000,0x92610018=0x92621000 PPC_RETSEQ=fn_802AB650=1/3 PPC_VRET=0
-// ppcdiff-run: PPC_RET=fn_800B6220=0 PPC_RETSEQ=fn_802AB650=1/0

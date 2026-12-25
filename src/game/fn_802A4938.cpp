@@ -10,14 +10,14 @@ typedef struct Entry {
     char pad1[0x44 - 0x38]; GP(Obj) obj; GP(void) res;
 } Entry;
 
-void fn_802C0BD8(void *, int);
-int fn_801BAC74(void *);
-void fn_801BBB44(void *, void *);
-void fn_801BBC00(void *, void *);
+void SwooshStreak__DestroyResource(void *, int);
+int MemFree(void *);
+void SList__Remove(void *, void *);
+void SList__PushFront(void *, void *);
 extern char lbl_803D7078[];
 extern char lbl_803D7084[];
 
-void fn_802A4938(Entry *self) {
+void SwooshStreak__FreeEntry(Entry *self) {
     Obj *o = self->obj;
     void *r;
     if (o != 0) {
@@ -26,13 +26,13 @@ void fn_802A4938(Entry *self) {
     r = self->res;
     self->obj = 0;
     if (r != 0) {
-        fn_802C0BD8(r, 3);
+        SwooshStreak__DestroyResource(r, 3);
     }
     self->res = 0;
-    fn_801BAC74(self->buf);
+    MemFree(self->buf);
     self->buf = 0;
     self->f0 = 0;
-    fn_801BBB44(lbl_803D7084, self);
-    fn_801BBC00(lbl_803D7078, self);
+    SList__Remove(lbl_803D7084, self);
+    SList__PushFront(lbl_803D7078, self);
 }
 }

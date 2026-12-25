@@ -4,12 +4,12 @@
 extern "C" {
 extern F32 lbl_8037C9C4[], lbl_8037C9C8[];
 extern F32 lbl_80406F68;   // pi
-float fn_8018C24C(float x, float z);
-void fn_802AB5A4(void* o, int ch, float v);
+float atan2f(float x, float z);
+void ts_PushFloat(void* o, int ch, float v);
 }
 struct Hd { char d[0x14]; VS2(a) virtual Vec3f Get(float t); };   // slot 2
 // Pushes the heading (atan2 of x / z; +-pi/2 scaled when z is 0) of the vector the owner's sub-object handle returns for its time (+0x1c); 0 when it is zero.
-extern "C" void fn_801DC794(char* o, int ch)
+extern "C" void Floater__GetPathHeading(char* o, int ch)
 {
     char* s = PORT_F(char*, o, 0xc8) + 0x40c;
     Hd* h = PORT_F(Hd*, s, 4);
@@ -26,7 +26,7 @@ extern "C" void fn_801DC794(char* o, int ch)
             r = -lbl_80406F68 * lbl_8037C9C8[0];
         }
     } else {
-        r = fn_8018C24C(x, z);
+        r = atan2f(x, z);
     }
-    fn_802AB5A4(o, ch, r);
+    ts_PushFloat(o, ch, r);
 }

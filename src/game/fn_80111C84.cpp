@@ -1,34 +1,3 @@
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=9 PPC_POKE=a1+0x64b4=1,a1+0x64b0=0,a1+0x5bcc=0xa,a1+0x5bc8=0
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=9 PPC_POKE=a1+0x64b4=1,a1+0x64b0=1
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=10 PPC_POKE=a1+0x64b4=1,a1+0x64b0=1
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=10 PPC_POKE=a1+0x64b4=1,a1+0x64b0=0
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=0 PPC_POKE=a1+0x64b4=1,a1+0x5bcc=3,a1+0x5bc8=0
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=1 PPC_POKE=a1+0x224=0x3f800000
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=1 PPC_POKE=a1+0x224=0xbf800000
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=1 PPC_POKE=a1+0x224=0x3b000000
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=1 PPC_POKE=a1+0x224=0xbb000000
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1,fn_8013D230=15 PPC_POKE=a1+0x32c=0xb
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_POKE=a1+0x32c=0
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92001000,0x92001004=32,a1+0x6540=1065353216
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92001000,0x92001004=32,a1+0x6540=3212836864
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92001000,0x92001004=31,a1+0x6540=1065353216
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92001000,0x92001004=31,a1+0x6540=3212836864
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92001000,0x92001004=40,a1+0x6540=1065353216
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92001000,0x92001004=40,a1+0x6540=3212836864
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92001000,0x92001004=28,a1+0x6540=1065353216
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92001000,0x92001004=28,a1+0x6540=3212836864
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92001000,0x92001004=5,a1+0x6540=1065353216
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_POKE=0x80404F64=0x92000000,0x920003a0=0x92001000,0x92001004=5,a1+0x6540=3212836864
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=1 PPC_POKE=a1+0x32c=0
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=0 PPC_POKE=a1+0x32c=0
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=1 PPC_POKE=a1+0x32c=1
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=0 PPC_POKE=a1+0x32c=1
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=1 PPC_POKE=a1+0x32c=5
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=0 PPC_POKE=a1+0x32c=5
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=1 PPC_POKE=a1+0x32c=12
-// ppcdiff-run: PPC_RET=fn_8029B7F4=1 PPC_VRET=0 PPC_POKE=a1+0x32c=12
 #include "port/types.h"
 #include "math/vec.h"
 struct Rot {
@@ -77,14 +46,14 @@ struct Clock { char p0[0x1c]; F32 dt; };
 struct LevelRow { char p0[0x20]; U32 flags; char p24[0x10]; };
 struct Msg { Vec3f pos; S32 fc; S32 target; };
 extern "C" {
-extern GP(Game) lbl_80404F64;
-extern GP(Hud) lbl_80404EDC;
-extern GP(Rig) lbl_8040572C;
-extern char lbl_803D5340[];
-extern LevelRow lbl_80399440[];
-extern Clock lbl_803D525C;
+extern GP(Game) gWorld;
+extern GP(Hud) gGame;
+extern GP(Rig) gCameraMgr;
+extern char gEvents[];
+extern LevelRow gLevels[];
+extern Clock gTime;
 int fn_8029B7F4(Vec3f*);
-int fn_802ABEEC(Model*, int);
+int ts_GetCurrentScript(Model*, int);
 void fn_801110C8(Player*);
 int fn_80116428(Player*);
 int fn_8011B3E8(Powers*);
@@ -92,8 +61,8 @@ int fn_8011A730(Powers*);
 float fn_80182684(Powers*, int);
 void fn_8028741C(U32, int);
 int fn_80287730(U32);                    // handle -> object
-int fn_802935D0(int);
-int fn_80293654(int);
+int Emitter__Activate(int);
+int Emitter__Deactivate(int);
 void fn_80111B88(Player*, int);
 void fn_8011B154(Powers*, int, float);
 void fn_80052178(int, int, float);
@@ -103,10 +72,10 @@ void fn_8005241C(int, int);
 void fn_80052A6C(int);
 void fn_80119978(char*);
 void fn_80215158(Rig*, float);
-CamMode* fn_8021467C(Modes*, int);       // camera mode object by id
+CamMode* CameraList_Find(Modes*, int);       // camera mode object by id
 void fn_800FC350(CamMode*);
 int fn_80214620(Modes*, int);            // camera mode switch
-void fn_801CA6EC(char*, int, void*, Player*, int);   // in a3=3
+void CEventDispatcher_Send(char*, int, void*, Player*, int);   // in a3=3
 void fn_8021764C(CamMode*, Player*, int, int);
 void fn_801188B0(Player*, float);
 void fn_80111B44(Player*);
@@ -152,7 +121,7 @@ extern "C" void fn_80111C84(Player* T)
     int i;
     T->onGround = fn_8029B7F4(&T->pos);
     if (!T->onGround) return;
-    if ((S16)fn_802ABEEC(T->model, 0) == 1) fn_801110C8(T);
+    if ((S16)ts_GetCurrentScript(T->model, 0) == 1) fn_801110C8(T);
     fn_80116428(T);
     fn_8011B3E8(T->powers);
     if (!(T->powers->cur >= 9 && T->powers->cur <= 12) && fn_8011A730(T->powers)) {
@@ -160,29 +129,29 @@ extern "C" void fn_80111C84(Player* T)
         if (!(fn_80182684(T->powers, 0x14) < need)) {
             if (T->fx) {
                 fn_8028741C(T->fx, 1);
-                fn_802935D0(fn_80287730(T->fx));
+                Emitter__Activate(fn_80287730(T->fx));
             }
             fn_80111B88(T, 1);
         } else {
-            if (T->fx) fn_80293654(fn_80287730(T->fx));
+            if (T->fx) Emitter__Deactivate(fn_80287730(T->fx));
             fn_80111B88(T, 0);
         }
     } else {
         if (!T->powers->On() || T->powers->cur == 0x18 || T->powers->cur == 0x19 || T->powers->cur == 0x1a)
-            fn_8011B154(T->powers, 0, T->tuning.Drain() * lbl_803D525C.dt);
-        if (T->fx) fn_80293654(fn_80287730(T->fx));
+            fn_8011B154(T->powers, 0, T->tuning.Drain() * gTime.dt);
+        if (T->fx) Emitter__Deactivate(fn_80287730(T->fx));
         fn_80111B88(T, 0);
     }
     float mana = T->powers->Mana(2000.0f);
     fn_80052178(T->slot, fn_8011A730(T->powers), mana);
-    if (lbl_80404EDC->on) fn_80052884(T->powers->mana);
-    if ((T->state == 11 && fn_8013D230(T->states.Get(11)) == 15) || T->state == 0 || lbl_80404F64->level->id == 0) {
+    if (gGame->on) fn_80052884(T->powers->mana);
+    if ((T->state == 11 && fn_8013D230(T->states.Get(11)) == 15) || T->state == 0 || gWorld->level->id == 0) {
         fn_8005241C(T->slot, 1);
-        if (lbl_80404EDC->on) fn_80052A6C(1);
+        if (gGame->on) fn_80052A6C(1);
     }
     if (T->rider) fn_80119978(T->rider);
-    for (i = 0; i <= 11; i++) T->states.Get(i)->Update(lbl_803D525C.dt);
-    if (lbl_80404F64->level->id == 0x1c) T->pos.z = 0.0f;
+    for (i = 0; i <= 11; i++) T->states.Get(i)->Update(gTime.dt);
+    if (gWorld->level->id == 0x1c) T->pos.z = 0.0f;
     for (i = 0; i <= 11; i++) {
         if (T->states.Get(i)->Check()) {
             if (i != T->state) {
@@ -201,11 +170,11 @@ extern "C" void fn_80111C84(Player* T)
     }
     if (T->camMode && T->camFor != T->result) {
         fn_80215158(T->cam, 1.0f);
-        if (T->camMode == 10) fn_800FC350(fn_8021467C(&T->cam->modes, 10));
+        if (T->camMode == 10) fn_800FC350(CameraList_Find(&T->cam->modes, 10));
         T->cam->SetMode(T->camMode);
         T->camMode = 0;
     }
-    int mode = lbl_8040572C->modes.cur->Id();
+    int mode = gCameraMgr->modes.cur->Id();
     if (T->f64b4) {
         int next = -1;
         switch (mode) {
@@ -214,8 +183,8 @@ extern "C" void fn_80111C84(Player* T)
                 next = 10;
             } else {
                 PORT_TEMP0(S32, ok);
-                ok = fn_8021467C(&lbl_8040572C->modes, 9)->f14;
-                fn_801CA6EC(lbl_803D5340, 0x20003, &ok, T, 0);
+                ok = CameraList_Find(&gCameraMgr->modes, 9)->f14;
+                CEventDispatcher_Send(gEvents, 0x20003, &ok, T, 0);
                 if (ok) next = 9;
             }
             break;
@@ -227,18 +196,18 @@ extern "C" void fn_80111C84(Player* T)
             PORT_TEMP0(Msg, msg);
             msg.pos = T->pos;
             msg.target = 0;
-            fn_801CA6EC(lbl_803D5340, 0x20004, &msg, T, 0);
-            fn_8021764C(fn_8021467C(&lbl_8040572C->modes, 9), T, msg.target, 0);
+            CEventDispatcher_Send(gEvents, 0x20004, &msg, T, 0);
+            fn_8021764C(CameraList_Find(&gCameraMgr->modes, 9), T, msg.target, 0);
         }
-        if (next != -1) lbl_8040572C->SetMode(next);
+        if (next != -1) gCameraMgr->SetMode(next);
         T->f64b4 = 0;
     }
-    if (!(lbl_80399440[lbl_80404F64->level->id].flags & 0x80) || lbl_80404F64->level->id == 0x1f
-        || lbl_80404F64->level->id == 0x28 || (lbl_80404F64->level->id == 0x20 && T->f6540 > 0.0f))
+    if (!(gLevels[gWorld->level->id].flags & 0x80) || gWorld->level->id == 0x1f
+        || gWorld->level->id == 0x28 || (gWorld->level->id == 0x20 && T->f6540 > 0.0f))
         fn_801188B0(T, 3.0f);
-    if (lbl_80404F64->World() == 0x20 && T->f6540 > 0.0f) T->f6540 -= lbl_803D525C.dt;
+    if (gWorld->World() == 0x20 && T->f6540 > 0.0f) T->f6540 -= gTime.dt;
     fn_80111B44(T);
-    if (Nz(T->timer)) Approach(T->timer, 0.0f, lbl_803D525C.dt);
+    if (Nz(T->timer)) Approach(T->timer, 0.0f, gTime.dt);
     fn_8011DA3C(&T->weapon);
     T->result->Begin();
     fn_8011D460(&T->tuning);

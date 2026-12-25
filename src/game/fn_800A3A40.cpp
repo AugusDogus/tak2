@@ -2,9 +2,9 @@
 #include "math/vec.h"
 struct M4;
 extern "C" {
-M4* fn_8000FBA0(M4*, const M4*);         // out-of-line copy of operator=
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
+M4* Mtx44_Copy(M4*, const M4*);         // out-of-line copy of operator=
+float sinf(float);                // sinf
+float cosf(float);                // cosf
 extern const F32 lbl_80406F88;           // degrees to radians
 extern F32 lbl_803C6E88[][20];           // arc-length tables of the two curves
 }
@@ -76,7 +76,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetTranslate(float x, float y, float z)
     {
@@ -88,8 +88,8 @@ struct M4 {
     M4& Ref() { return *this; }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;

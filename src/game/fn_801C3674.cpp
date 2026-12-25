@@ -1,6 +1,6 @@
-extern "C" int fn_801C21FC(void*, const char*);   // run command file
+extern "C" int CConsole_ExecFile(void*, const char*);   // run command file
 // "exec" command.
-extern "C" int fn_801C3674(void* o, const char* cmd, const char* file)
+extern "C" int Cmd_exec(void* o, const char* cmd, const char* file)
 {
-    return fn_801C21FC(o, file);
+    return CConsole_ExecFile(o, file);
 }

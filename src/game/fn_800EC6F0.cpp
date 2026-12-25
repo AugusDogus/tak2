@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1
 #include "port/types.h"
 #include "math/vec.h"
 struct M33 : Mtx33 {
@@ -70,7 +68,7 @@ static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
 }
 static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
 static inline void Norm(Vec3f& d) { float l = d.Length(); d *= 1.0f / l; }
-static inline float Gain(float a, float b, float c, float v) { return c / fn_8018CF54(a + b * v * v); }
+static inline float Gain(float a, float b, float c, float v) { return c / sqrtf(a + b * v * v); }
 // Set up the tether frame of the tongue grab: a basis (target direction v, perpendicular n and v x n) in p+0x168,
 // the grab points in that basis (p+0x18c, +0x198, +0x1a4), a ratio (p+0x1c8) and the four spring gain terms
 // (p+0x1b0, +0x1b8, +0x1bc, +0x1c4). The zero components are multiplied for real, as in the original.
@@ -88,9 +86,9 @@ extern "C" void fn_800EC6F0(Wheel* w)
     w->v1a4.Set(0.0f, w->length - w->rest, 0.0f);
     w->v1a4 = w->v1a4 * w->rot;
     Vec3f& g = w->v1b0;
-    g.x = w->sideA / fn_8018CF54(w->sideB * w->rot.m[3] * w->rot.m[3] + w->sideC);
-    g.z = w->sideA / fn_8018CF54(w->sideB * w->rot.m[5] * w->rot.m[5] + w->sideC);
+    g.x = w->sideA / sqrtf(w->sideB * w->rot.m[3] * w->rot.m[3] + w->sideC);
+    g.z = w->sideA / sqrtf(w->sideB * w->rot.m[5] * w->rot.m[5] + w->sideC);
     Vec3f& h = w->v1bc;
-    h.x = w->f20 / fn_8018CF54(w->f1c * w->rot.m[3] * w->rot.m[3] + w->f18);
-    h.z = w->f20 / fn_8018CF54(w->f1c * w->rot.m[5] * w->rot.m[5] + w->f18);
+    h.x = w->f20 / sqrtf(w->f1c * w->rot.m[3] * w->rot.m[3] + w->f18);
+    h.z = w->f20 / sqrtf(w->f1c * w->rot.m[5] * w->rot.m[5] + w->f18);
 }

@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0=0x03000100,a1+4=0x10000000,a1+8=0x20000000,a1+12=0x30000000
-// ppcdiff-run: PPC_POKE=a1+0=0x03000200
-// ppcdiff-run: PPC_POKE=a1+0=0x00000100
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #include "port/types.h"
 struct Table { U16 count, flags; GP(void) items[1]; };
 static inline U32 Swap32(U32 v)

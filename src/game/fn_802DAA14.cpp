@@ -1,7 +1,6 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_SEEDSTUB=1
 #include "game/vtab.h"
-extern "C" float fn_8018C698(float a, float b);              // fmodf
+extern "C" float fmodf(float a, float b);              // fmodf
 struct BlendMode { S32 src, dst; };
 // HUD widget (vptr at +0x198); the labels are the implementations, for members of known type.
 struct Widget {
@@ -19,25 +18,25 @@ struct Widget {
     BlendMode blend;                                            // +0x118
     char d120[0x198 - 0x120];
     VS8(a) VS3(b)
-    virtual void Init(int set, int id, int, int, int) asm("fn_802D2DE0");            // 11
+    virtual void Init(int set, int id, int, int, int) asm("Sphere__SetTexture");            // 11
     VS2(c)
     virtual void Reset() asm("fn_802D30D4");                                         // 14
     virtual void SetSize(float w, float h) asm("fn_802D3130");                       // 15
     VS3(e)
-    virtual void SetPos(float x, float y) asm("fn_802D3004");                        // 19
+    virtual void SetPos(float x, float y) asm("CMenuItem_SetPos");                        // 19
     VS3(f)
     virtual void SetScale(float x, float y) asm("fn_802D30C8");                      // 23
     VS1(g)
     virtual void SetAngle(float deg) asm("fn_802D31EC");                             // 25
     VS1(h)
-    virtual void SetAnchor(float x, float y) asm("fn_802D309C");                     // 27
+    virtual void SetAnchor(float x, float y) asm("CMenuItem_SetSize");                     // 27
     virtual void MoveTo(float x, float y);                                           // 28
     VS2(i)
-    virtual void SetColor(float r, float g, float b, float a) asm("fn_802D32EC");    // 31
+    virtual void SetColor(float r, float g, float b, float a) asm("CMenuItem_SetColor");    // 31
     VS6(j)
-    virtual void SetCornerColor(int i, float r, float g, float b, float a) asm("fn_802D3728");  // 38
+    virtual void SetCornerColor(int i, float r, float g, float b, float a) asm("Sphere__SetCornerColor");  // 38
     VS4(k)
-    virtual void SetTexRect(float x0, float y0, float x1, float y1) asm("fn_802D3848");   // 43
+    virtual void SetTexRect(float x0, float y0, float x1, float y1) asm("Sphere__SetUVRect");   // 43
     VS7(l)
     virtual void Show();                                                             // 51
     VS1(m)
@@ -156,8 +155,8 @@ extern "C" void fn_802DAA14(Panel* p)
         float ly = ih + my * 2.0f;
         int nx = (int)(lx / 128.0f);
         int ny = (int)(ly / 128.0f);
-        if (fn_8018C698(lx, p->top[0].Width()) > p->topLeft.Width() * 0.5f) nx++;
-        if (fn_8018C698(ly, p->top[0].Width()) > p->topLeft.Width() * 0.5f) ny++;
+        if (fmodf(lx, p->top[0].Width()) > p->topLeft.Width() * 0.5f) nx++;
+        if (fmodf(ly, p->top[0].Width()) > p->topLeft.Width() * 0.5f) ny++;
         float v = ih / p->topLeft.Height() * 0.5f + 1.0f;
         if (v < 0.0f) v = 0.0f;
         if (v > 1.0f) v = 1.0f;

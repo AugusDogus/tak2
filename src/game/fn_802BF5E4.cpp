@@ -1,10 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_VRET=1 PPC_FEWVALS=2
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_ARGS=a2=0
-// ppcdiff-run: PPC_ARGS=a4=0
 struct Mip { S32 pad; GP(Mip) next; };
 struct TexDesc {
     U32 format;                     // +0x00 (bits 3..5 class, 0..2 variant, 0x8000 flag)
@@ -43,30 +37,30 @@ struct Range {
     }
 };
 extern "C" {
-extern GP(char) lbl_804058EC;               // range table
+extern GP(char) gGfxState244;               // range table
 int fn_802B874C(void);
 int fn_802B871C(void);
 int fn_802B8728(void);
-Range* fn_802C15D8(char*, int);   // range containing id
-void fn_802BF49C(unsigned short, int);
+Range* TexBind__FindBlock(char*, int);   // range containing id
+void TexBind__ClearFlags(unsigned short, int);
 int GXGetTexBufferSize(unsigned short, unsigned short, int, int, int);
-char* fn_801BA0CC(int, int);             // aligned heap allocation
+char* MemAlloc(int, int);             // aligned heap allocation
 void fn_802BFDA8(unsigned short, int, int, int);
 void fn_802BFEB4(unsigned short, int, int);
 int fn_802B8740(void);
 char* fn_802B8734(void);
-int fn_80191110(const char*, const char*);
+int strstr(const char*, const char*);
 void fn_802B8758(unsigned short);
 }
 // Texture slot for id (honours the redirect when active).
 static inline Tex* GetTex(int id)
 {
-    char* table = lbl_804058EC;
+    char* table = gGfxState244;
     if (fn_802B874C()) {
         fn_802B871C();
         if (id == fn_802B8728()) id = fn_802B871C();
     }
-    Range* r = fn_802C15D8(table, id);
+    Range* r = TexBind__FindBlock(table, id);
     if (!r) return 0;
     return r->Get(id);
 }
@@ -77,7 +71,7 @@ extern "C" int fn_802BF5E4(unsigned short id, int skip, TexDesc* d, int alloc)
     if (skip) return 1;
     Tex* t = GetTex(id);
     t->owned = 0;
-    fn_802BF49C(id, 2);
+    TexBind__ClearFlags(id, 2);
     t->width = d->width;
     t->height = d->height;
     switch (d->format & 0x38) {
@@ -120,7 +114,7 @@ extern "C" int fn_802BF5E4(unsigned short id, int skip, TexDesc* d, int alloc)
     }
     t->imageSize = GXGetTexBufferSize(d->width, d->height, t->gxFormat, 0, 0);
     if (alloc) {
-        t->image = fn_801BA0CC(t->imageSize, 0x20);
+        t->image = MemAlloc(t->imageSize, 0x20);
         if (t->image) t->owned |= 1;
     } else {
         t->image = d->data;
@@ -132,7 +126,7 @@ extern "C" int fn_802BF5E4(unsigned short id, int skip, TexDesc* d, int alloc)
         else { t->tlutEntries = 0x10; n = 0x100; }
         t->tlutSize = n * 2;
         if (alloc) {
-            t->tlut = fn_801BA0CC(t->tlutSize, 0x20);
+            t->tlut = MemAlloc(t->tlutSize, 0x20);
             if (t->tlut) t->owned |= 2;
         } else {
             t->tlut = d->tlut;
@@ -150,6 +144,6 @@ extern "C" int fn_802BF5E4(unsigned short id, int skip, TexDesc* d, int alloc)
     while (mips) { mips = mips->next; t->filter = 5; t->levels++; }
     fn_802BFEB4(id, t->filter, 1);
     t->owned |= 8;
-    if (fn_802B8740() && fn_80191110(d->name, fn_802B8734())) fn_802B8758(id);
+    if (fn_802B8740() && strstr(d->name, fn_802B8734())) fn_802B8758(id);
     return 1;
 }

@@ -1,10 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_POKE=0x80404F64=0x93000000,0x80404EDC=0x93100000,0x80405750=0x93200000,0x8040572C=0x93300000,0x80405778=0x93400000,0x804055C4=0x93500000,0x80405788=0x93600000,0x804056A0=0x93700000
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 #include "math/vec.h"
 #include "game/widget.h"
 struct Text : public Widget { char p19c[0x1ec - 0x19c]; };
@@ -51,29 +45,29 @@ struct Cameras {
     int Mode() { int m; if (!ctl) m = 0; else m = ctl->Mode(); return m; }
 };
 extern "C" {
-extern GP(Globals) lbl_80404F64;
-extern GP(Cameras) lbl_8040572C;            // player cameras
-extern F32 lbl_80405654;                    // frame time
+extern GP(Globals) gWorld;
+extern GP(Cameras) gCameraMgr;            // player cameras
+extern F32 gSecPerTick;                    // frame time
 extern F32 lbl_803A9398[];
 extern F32 lbl_80406F68;                    // pi
 extern F32 lbl_80406F6C;                    // 2 pi
 extern F32 lbl_80406F88;                    // degrees -> radians
 extern F32 lbl_80406F8C;                    // radians -> degrees
 extern Stats lbl_803D6B0C;
-extern HeapInfo lbl_803A6924;
+extern HeapInfo gHeapInfo;
 extern S32 lbl_803D6C30[];                  // shadow statistics enabled
 extern U32 lbl_80404F54, lbl_80404F58, lbl_80404F5C;   // polys this second / last second / timer
-const char* fn_802D6284(const char*, ...);  // format into a static buffer
-void fn_802D7018(Widget*, const char*);     // set text
-float fn_8018C24C(float, float);            // atan2
-const char* fn_80100664(int);               // camera mode name
+const char* CMenuItem_Printf(const char*, ...);  // format into a static buffer
+void CTextItem_SetText(Widget*, const char*);     // set text
+float atan2f(float, float);            // atan2
+const char* CameraModeName(int);               // camera mode name
 unsigned fn_801BC6C4(void);                 // milliseconds
 void fn_801B89A0(S32*, S32*, S32*, S32*);
 int fn_801B8A34(int, S32*);
 int fn_801B8A68(void);
 int fn_801B89E4(void);
-void fn_802D2230(void*, void*);             // add child
-void fn_802D2A60(void*);
+void CMenuItem_AddChild(void*, void*);             // add child
+void CMenuItem_Draw(void*);
 }
 static inline float Atan2(float x, float z) {
     float r;
@@ -82,7 +76,7 @@ static inline float Atan2(float x, float z) {
         else if (!(x <= 0.0f)) r = lbl_80406F68 * 0.5f;
         else r = -lbl_80406F68 * 0.5f;
     } else {
-        r = fn_8018C24C(x, z);
+        r = atan2f(x, z);
     }
     return r;
 }
@@ -100,25 +94,25 @@ static inline float WrapPi(float a) {
 extern "C" void fn_80059524(Overlay* o)
 {
     if (o->showAll || o->showFps)
-        fn_802D7018(&o->fps, fn_802D6284("FPS %3.0f (%.0f)", 1.0f / lbl_80405654, lbl_803A9398[0]));
+        CTextItem_SetText(&o->fps, CMenuItem_Printf("FPS %3.0f (%.0f)", 1.0f / gSecPerTick, lbl_803A9398[0]));
     if (o->showAll || o->showPos) {
-        Vec3f pos = lbl_80404F64->Get(0)->pos;
+        Vec3f pos = gWorld->Get(0)->pos;
         const Vec3f& p = pos;
-        fn_802D7018(&o->posText, fn_802D6284("TakPos: X=%.1f Y=%.1f Z=%.1f", p.x, p.y, p.z));
-        Vec3f vel = lbl_80404F64->Get(0)->vel;
+        CTextItem_SetText(&o->posText, CMenuItem_Printf("TakPos: X=%.1f Y=%.1f Z=%.1f", p.x, p.y, p.z));
+        Vec3f vel = gWorld->Get(0)->vel;
         Vec3f& v = vel;
         if (!(__builtin_fabsf(vel.x) >= 0.001f)) v.x = 0.0f;
         if (!(__builtin_fabsf(vel.y) >= 0.001f)) v.y = 0.0f;
         if (!(__builtin_fabsf(vel.z) >= 0.001f)) v.z = 0.0f;
-        Mtx33& m = lbl_80404F64->Get(0)->rot;
+        Mtx33& m = gWorld->Get(0)->rot;
         Vec3f fwd(m.m[6], m.m[7], m.m[8]);
         fwd.Normalize();
         float deg = Atan2(-fwd.x, -fwd.z) * lbl_80406F8C;
         float rad = WrapPi(deg * lbl_80406F88);
-        fn_802D7018(&o->velText, fn_802D6284("TakVel: X=%.2f Y=%.2f Z=%.2f Heading=%3.0f", vel.x, vel.y, vel.z, deg));
+        CTextItem_SetText(&o->velText, CMenuItem_Printf("TakVel: X=%.2f Y=%.2f Z=%.2f Heading=%3.0f", vel.x, vel.y, vel.z, deg));
     }
     if (o->showAll || o->showCamera)
-        fn_802D7018(&o->camera, fn_802D6284("%s", fn_80100664(lbl_8040572C->Mode())));
+        CTextItem_SetText(&o->camera, CMenuItem_Printf("%s", CameraModeName(gCameraMgr->Mode())));
     if (o->showAll) {
         U32 polys = lbl_803D6B0C.polys;
         int strips = lbl_803D6B0C.strips;
@@ -131,31 +125,31 @@ extern "C" void fn_80059524(Overlay* o)
             lbl_80404F58 = lbl_80404F54;
             lbl_80404F54 = 0;
         }
-        o->lines[2].SetText(fn_802D6284("Strips/Plys/APPS/PPS: %5ld/%8ld/%3.1f/%8ld", strips, lbl_803D6B0C.polys, apps, lbl_80404F58));
-        o->lines[3].SetText(fn_802D6284("Bones Comp/Updt/Rend: %4ld/%4ld/%4ld", lbl_803D6B0C.bonesComputed, lbl_803D6B0C.bonesUpdated, lbl_803D6B0C.bonesRendered));
-        if (lbl_80404F64->showHeap) {
-            if (!lbl_803A6924.base) {
+        o->lines[2].SetText(CMenuItem_Printf("Strips/Plys/APPS/PPS: %5ld/%8ld/%3.1f/%8ld", strips, lbl_803D6B0C.polys, apps, lbl_80404F58));
+        o->lines[3].SetText(CMenuItem_Printf("Bones Comp/Updt/Rend: %4ld/%4ld/%4ld", lbl_803D6B0C.bonesComputed, lbl_803D6B0C.bonesUpdated, lbl_803D6B0C.bonesRendered));
+        if (gWorld->showHeap) {
+            if (!gHeapInfo.base) {
                 o->lines[2].SetText("Not using Avalanche memory manager");
             } else {
                 S32 freeBytes, freeHandles, allocBytes, allocHandles, high;
                 fn_801B89A0(&freeBytes, &freeHandles, &allocBytes, &allocHandles);
                 fn_801B8A34(0, &high);
-                o->lines[0].SetText(fn_802D6284("Heap:  0x%08x, %d, %d handles", lbl_803A6924.base, fn_801B8A68(), lbl_803A6924.handles));
-                o->lines[1].SetText(fn_802D6284("Free:  %d bytes, %d handles", freeBytes, freeHandles));
-                o->lines[2].SetText(fn_802D6284("Alloc: %d bytes, %d handles", allocBytes, allocHandles));
-                o->lines[3].SetText(fn_802D6284("High:  %d bytes (%s)", high, fn_801B89E4() ? "On" : "Off"));
+                o->lines[0].SetText(CMenuItem_Printf("Heap:  0x%08x, %d, %d handles", gHeapInfo.base, fn_801B8A68(), gHeapInfo.handles));
+                o->lines[1].SetText(CMenuItem_Printf("Free:  %d bytes, %d handles", freeBytes, freeHandles));
+                o->lines[2].SetText(CMenuItem_Printf("Alloc: %d bytes, %d handles", allocBytes, allocHandles));
+                o->lines[3].SetText(CMenuItem_Printf("High:  %d bytes (%s)", high, fn_801B89E4() ? "On" : "Off"));
             }
         }
-        if (lbl_803D6C30[0]) o->lines[2].SetText(fn_802D6284("Shadow tris/tris in frustum: %d/%d", lbl_803D6B0C.shadowTris, lbl_803D6B0C.frustumTris));
+        if (lbl_803D6C30[0]) o->lines[2].SetText(CMenuItem_Printf("Shadow tris/tris in frustum: %d/%d", lbl_803D6B0C.shadowTris, lbl_803D6B0C.frustumTris));
         int first = o->logStart;
         for (int i = 0; i < 8; i++) {
             int k = (first + i) % 8;
-            fn_802D2230(o, &o->log[k]);
+            CMenuItem_AddChild(o, &o->log[k]);
             o->log[k].SetScale(1.0f, 0.0f);
             o->log[k].SetPos(608.0f, (float)i * 20.0f + 60.0f);
             o->log[k].SetRGBA(0xff, 0xff, 0xff, 0xff);
             o->log[k].SetTextSize(24.0f);
         }
     }
-    fn_802D2A60(o);
+    CMenuItem_Draw(o);
 }

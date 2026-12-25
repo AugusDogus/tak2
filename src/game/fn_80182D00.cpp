@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_801151BC(int, int);
+void SetAnimationRate(int, int);
 }
-extern "C" void fn_80182D00(int a, int b, int c) { fn_801151BC(c, b); }
+extern "C" void ScriptThunk_SetAnimationRate(int a, int b, int c) { SetAnimationRate(c, b); }

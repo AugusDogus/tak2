@@ -8,25 +8,25 @@ struct W { char d[0xc];
     virtual int A(int);
 };
 extern "C" {
-extern S32 lbl_803A693C[];
+extern S32 gVirtualPool[];
 int OSDisableInterrupts(void);
 void OSDisableScheduler(void);
 void OSEnableScheduler(void);
 void OSRestoreInterrupts(int);
-int fn_801BA014(int);
-void* fn_801BA0CC(int, int);
+int MemPool_SetCurrent(int);
+void* MemAlloc(int, int);
 void* memset(void*, int, unsigned);
 }
-extern "C" void* fn_801ACF34(W* w, int n)
+extern "C" void* MemoryCard__Alloc(W* w, int n)
 {
     int s = OSDisableInterrupts();
     OSDisableScheduler();
     OSRestoreInterrupts(s);
-    int save = fn_801BA014(lbl_803A693C[0]);
+    int save = MemPool_SetCurrent(gVirtualPool[0]);
     int sz = w->A(((n + 7) & ~7) + 0x40) << 13;
-    char* p = (char*)fn_801BA0CC(sz, 8);
-    fn_801BA014(save);
-    if (!p) p = (char*)fn_801BA0CC(sz, 8);
+    char* p = (char*)MemAlloc(sz, 8);
+    MemPool_SetCurrent(save);
+    if (!p) p = (char*)MemAlloc(sz, 8);
     s = OSDisableInterrupts();
     OSEnableScheduler();
     OSRestoreInterrupts(s);

@@ -6,7 +6,7 @@ void fn_801BDA74(void*, void*, void*);   // debug line
 void fn_801BDB48(void*, void*, float);   // debug point
 }
 // Debug arrow: line from p along d * s, with a point at the end.
-extern "C" void fn_801BE0E0(Vec3f* p, const Vec3f* d, void* col, float s)
+extern "C" void DebugDraw__Vector(Vec3f* p, const Vec3f* d, void* col, float s)
 {
     Vec3f e = *p + *d * s;
     fn_801BDA74(p, &e, col);

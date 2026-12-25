@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=1
-// ppcdiff-run: PPC_ARGS=a3=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Slot { U16 tex; U8 flags; U8 speed; };

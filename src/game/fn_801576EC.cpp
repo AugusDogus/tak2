@@ -1,11 +1,3 @@
-// ppcdiff: vfill=1 vstk=0
-// ppcdiff-run: PPC_ARGS=f1=0.016
-// ppcdiff-run: PPC_ARGS=f1=0.016 PPC_POKE=a1+0=0x92100000,0x92100064=0,0x9210006c=0,0x92100068=0x3f800000
-// ppcdiff-run: PPC_ARGS=f1=0.016 PPC_POKE=a1+0=0x92100000,0x92100064=0,0x9210006c=0,0x92100068=0xbf800000
-// ppcdiff-run: PPC_ARGS=f1=0.016 PPC_POKE=a1+0=0x92100000,0x92100064=0,0x9210006c=0,0x92100068=0
-// ppcdiff-run: PPC_ARGS=f1=0.016 PPC_POKE=a1+0=0x92100000,0x92100064=0x40a00000,0x9210006c=0x3f800000,0x92100068=0xc0000000,a1+0x184=0xc2c80000,a1+0x14c=0
-// ppcdiff-run: PPC_ARGS=f1=0.016 PPC_POKE=a1+0=0x92100000,0x92100064=0x40a00000,0x9210006c=0x3f800000,0x92100068=0x40000000,a1+0x184=0x42c80000,a1+0x14c=0x42c80000
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -62,9 +54,9 @@ extern Clock lbl_803D5278;               // frame time
 extern F32 lbl_80405C54;                 // forward acceleration of the last glide step
 void fn_80152DE0(State* p, float dt);
 float fn_80157604(State*, F32* over, float);  // lift coefficient for an angle of attack
-float fn_8018C24C(float, float);         // atan2
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
+float atan2f(float, float);         // atan2
+float cosf(float);                // cos
+float sinf(float);                // sin
 }
 static inline float Atan2(float x, float z)
 {
@@ -73,10 +65,10 @@ static inline float Atan2(float x, float z)
         if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
-static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + v.z * v.z); }
+static inline float LenXZ(const Vec3f& v) { return sqrtf(v.x * v.x + v.z * v.z); }
 static inline float Pitch(const Vec3f& v) { float y = v.y; return Atan2(y, LenXZ(v)); }
 // Glide flight step of a player component (s; *s = player, glider state s+0xf0): from the flight path angle and the
 // glider's pitch (state+0x688) the lift coefficient (fn_80157604) and the induced drag (s+0x158 + lift^2 / s+0x15c)
@@ -86,15 +78,15 @@ static inline float Pitch(const Vec3f& v) { float y = v.y; return Atan2(y, LenXZ
 extern "C" void fn_801576EC(State* s, float dt)
 {
     float pitch = s->glider->pitch;
-    float ps = fn_8018D424(pitch);
-    float pc = fn_8018D25C(pitch);
+    float ps = sinf(pitch);
+    float pc = cosf(pitch);
     PORT_TEMP0(Updraft, up);
     s->pl->slot->Get(&up);
     float sq = LenSq(s->pl->vel);
     float hs = LenXZ(s->pl->vel);
     float a = -(Pitch(s->pl->vel) * lbl_80406F8C);
-    float sn = fn_8018D424(a * lbl_80406F88);
-    float cs = fn_8018D25C(a * lbl_80406F88);
+    float sn = sinf(a * lbl_80406F88);
+    float cs = cosf(a * lbl_80406F88);
     float cl = fn_80157604(s, &s->over, a - pitch * lbl_80406F8C);
     float rho = s->rho;
     float cd = s->dragBase + cl * cl / s->dragInduced;

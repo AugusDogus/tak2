@@ -1,11 +1,11 @@
 extern "C" {
 extern int lbl_804055BC;
-int fn_801AE7F8(void*);
+int CInputMgr_Init(void*);
 }
-extern "C" int fn_801AC498(char* o)
+extern "C" int Platform__CreateControllers(char* o)
 {
     if (!lbl_804055BC) {
-        if (!fn_801AE7F8(o + 0x480)) return 0;
+        if (!CInputMgr_Init(o + 0x480)) return 0;
         lbl_804055BC = 1;
     }
     return 1;

@@ -6,7 +6,7 @@ extern Batch lbl_803D6F84;
 Sprite* fn_801B79A8(char*);              // pool alloc
 }
 // Allocate a sprite; its handle is (index << 16) | serial, never 0.
-extern "C" Sprite* fn_8029FAF8(void)
+extern "C" Sprite* EffectHandle__AllocateEntry(void)
 {
     Sprite* s = fn_801B79A8(lbl_803D6F84.pool);
     if (!s) return 0;

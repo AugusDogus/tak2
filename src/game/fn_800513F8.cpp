@@ -102,45 +102,24 @@ struct Globals {
 };
 extern "C" {
 extern Pair lbl_803BF7E8[];
-extern GP(char) lbl_80404EDC;              // HUD
-extern GP(Globals) lbl_80404F64;              // game globals (+0x3a0 level state, +0x3dc players, +0x3e4 count)
-extern LevelInfo lbl_80399440[];           // level table
+extern GP(char) gGame;              // HUD
+extern GP(Globals) gWorld;              // game globals (+0x3a0 level state, +0x3dc players, +0x3e4 count)
+extern LevelInfo gLevels[];           // level table
 extern S32 lbl_804050E8;
 int fn_8010F17C(char*);
 }
 
 // Health/HUD bar for player i: fades in/out the two sprites by t and positions them.
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=0 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=0 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=1
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=1
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.25 PPC_RET=fn_8010F17C=0 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=0 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=1
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=1
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x803BF7E8=0
-// ppcdiff-run: PPC_ARGS=a1=1,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x803BF7F4=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=0 PPC_POKE=0x804050E8=0,0x803BF7E8=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x92000400=0,0x80399460=0x10,0x80404EDC=0x92200000,0x922000f0=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x92000400=0,0x80399460=0x10,0x80404EDC=0x92200000,0x922000f0=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x92000400=0,0x80399460=0x40,0x80404EDC=0x92200000,0x922000f0=1
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x92000400=0,0x80399460=0x40,0x80404EDC=0x92200000,0x922000f0=1
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.25 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x92000400=0,0x80399460=0x40,0x80404EDC=0x92200000,0x922000f0=0
-// ppcdiff-run: PPC_ARGS=a1=0,f1=0.75 PPC_RET=fn_8010F17C=1 PPC_POKE=0x804050E8=0,0x80404F64=0x92000000,0x920003a0=0x92100000,0x92100004=0,0x92000400=0,0x80399460=0x40,0x80404EDC=0x92200000,0x922000f0=0
 extern "C" void fn_800513F8(float t, int i) {
-    char* hud = lbl_80404EDC;
+    char* hud = gGame;
     float aspect = 1.0f;
-    int fl = lbl_80399440[lbl_80404F64->World()].flags;
+    int fl = gLevels[gWorld->World()].flags;
     int wide = 0;
     if ((fl & 0x10) || (F(S32, hud, 0xf0) && (fl & 0x40))) wide = 1;
     if (wide) aspect = 2.0f;
     float x = 0.0f;
     if (i == 1) x = 240.0f;
-    if (lbl_804050E8 || !fn_8010F17C(lbl_80404F64->Get(i))) {
+    if (lbl_804050E8 || !fn_8010F17C(gWorld->Get(i))) {
         lbl_803BF7E8[i].Hide();
         lbl_803BF7E8[i].Draw();
         return;

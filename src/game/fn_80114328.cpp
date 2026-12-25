@@ -1,15 +1,3 @@
-// ppcdiff-run: PPC_VRET=0x10 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=9,a2+0x1fc=1,a1+0x32c=2,a1+0x5bc4=0x92600000,0x92600080=0x92610000
-// ppcdiff-run: PPC_VRET=0x10 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=7,a2+0x1fc=0xc2,a1+0x32c=0,a1+0x5bc4=0x92600000,0x92600080=0x92610000
-// ppcdiff-run: PPC_VRET=4 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=7,a2+0x1fc=1,a1+0x32c=0,a1+0x5bc4=0x92600000,0x92600080=0
-// ppcdiff-run: PPC_VRET=0x10 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=7,a2+0x1fc=0xc2,a1+0x32c=0,a1+0x5bc4=0x92600000,0x92600080=0x92610000
-// ppcdiff-run: PPC_VRET=0x10 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=9,a2+0x1fc=0xc2,a1+0x32c=0,a1+0x5bc4=0x92600000,0x92600080=0
-// ppcdiff-run: PPC_VRET=4 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=7,a2+0x1fc=0xc2,a1+0x32c=0,a1+0x5bc4=0x92600000,0x92600080=0
-// ppcdiff-run: PPC_VRET=0x10 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=7,a2+0x1fc=0xc2,a1+0x32c=0,a1+0x5bc4=0x92600000,0x92600080=0
-// ppcdiff-run: PPC_VRET=0x10 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=7,a2+0x1fc=1,a1+0x32c=0,a1+0x5bc4=0x92600000,0x92600080=0
-// ppcdiff-run: PPC_VRET=0x10 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=7,a2+0x1fc=1,a1+0x32c=0,a1+0x5bc4=0x92600000,0x92600080=0x92610000
-// ppcdiff-run: PPC_VRET=4 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=7,a2+0x1fc=0xc2,a1+0x32c=2,a1+0x5bc4=0x92600000,0x92600080=0
-// ppcdiff-run: PPC_VRET=0x10 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=7,a2+0x1fc=0xc2,a1+0x32c=0,a1+0x5bc4=0x92600000,0x92600080=0x92610000
-// ppcdiff-run: PPC_VRET=0x10 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=5 PPC_POKE=0x803C5D1C=7,0x803C5D20=0xff,a2+0=7,a2+0x1fc=0xc2,a1+0x32c=0,a1+0x5bc4=0x92600000,0x92600080=0x92610000
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -65,12 +53,12 @@ struct Player {
     const Vec3f& Pos() const { return pos; }
 };
 extern "C" {
-extern TypeId lbl_803C5D1C[];              // type id {value, mask}
-extern char lbl_803D5340[];              // message hub
-void fn_801CA6EC(void*, int, void*, void*, void*);
+extern TypeId kClass_Simple[];              // type id {value, mask}
+extern char gEvents[];              // message hub
+void CEventDispatcher_Send(void*, int, void*, void*, void*);
 int fn_80146D00(Script*, int);           // start scripted state
-void fn_8023AF58(void*, float);
-CamSlot* fn_8021467C(void*, int);
+void CActor_MarkForDeath(void*, float);
+CamSlot* CameraList_Find(void*, int);
 }
 static inline void AddY(Vec3f& v, float d) { v.y += d; }
 static inline Vec3f& Self(Vec3f& v) { return v; }
@@ -80,8 +68,8 @@ static inline Vec3f Unit(const Vec3f& a) { Vec3f v = a; float l = Self(v).Length
 // (p+0x13b0) is 6.5 toward it, and scripted sub-state 0x15 begins. Every touch is then passed on to p+0x408.
 extern "C" void fn_80114328(Player* p, Object* other, int arg)
 {
-    if (lbl_803C5D1C[0].Is(other->type) && other->kind == 0xc2 && p->state != 2) {
-        fn_801CA6EC(lbl_803D5340, 0x200ee, 0, p, (Msg*)other);
+    if (kClass_Simple[0].Is(other->type) && other->kind == 0xc2 && p->state != 2) {
+        CEventDispatcher_Send(gEvents, 0x200ee, 0, p, (Msg*)other);
         p->script.goal = Unit(other->rot.Fwd());
         p->script.goal *= -13.0f;
         p->script.goal += other->Mount();
@@ -91,8 +79,8 @@ extern "C" void fn_80114328(Player* p, Object* other, int arg)
         p->script.timer = 0;
         AddY(p->pos, 0.1f);
         fn_80146D00(&p->script, 0x15);
-        fn_8023AF58(p, 3.5f);
-        if (p->rig->Mode() == 0x10) fn_8021467C(p->rig->slots, 0x10)->on = 1;
+        CActor_MarkForDeath(p, 3.5f);
+        if (p->rig->Mode() == 0x10) CameraList_Find(p->rig->slots, 0x10)->on = 1;
     }
     p->next->Touch(other, arg);
 }

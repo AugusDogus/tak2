@@ -1,5 +1,5 @@
 #include "port/types.h"
-extern "C" { extern char lbl_80366570[]; void fn_801BB9E0(void*); void fn_801BBA44(void*); }
+extern "C" { extern char lbl_80366570[]; void Heap_Delete(void*); void Heap_DeleteArray(void*); }
 struct S {
     GP(void) vt;
     GP(void) buf;
@@ -11,19 +11,19 @@ struct S {
 };
 extern "C" void fn_8017DF64(S* s, int flags) {
     s->vt = lbl_80366570;
-    fn_801BB9E0(s->obj);
+    Heap_Delete(s->obj);
     int i;
-    for (i = 0; i < s->n1; i++) fn_801BB9E0(s->a1[i]);
-    if (s->a1) fn_801BBA44(s->a1);
+    for (i = 0; i < s->n1; i++) Heap_Delete(s->a1[i]);
+    if (s->a1) Heap_DeleteArray(s->a1);
     s->a1 = 0;
     s->n1 = 0;
-    for (i = 0; i < s->n2; i++) fn_801BB9E0(s->a2[i]);
-    if (s->a2) fn_801BBA44(s->a2);
+    for (i = 0; i < s->n2; i++) Heap_Delete(s->a2[i]);
+    if (s->a2) Heap_DeleteArray(s->a2);
     s->a2 = 0;
     s->n2 = 0;
     if (s->buf) {
-        fn_801BBA44(s->buf);
+        Heap_DeleteArray(s->buf);
         s->buf = 0;
     }
-    if (flags & 1) fn_801BB9E0(s);
+    if (flags & 1) Heap_Delete(s);
 }

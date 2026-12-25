@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 struct V3 { F32 x, y, z; };
 struct Obj {

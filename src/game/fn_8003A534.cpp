@@ -18,13 +18,13 @@ struct Actor {
     virtual void Show(int);         // vtable +0x60
 };
 extern "C" {
-extern TypeId lbl_803C5D1C[];
+extern TypeId kClass_Simple[];
 extern Vec3f lbl_803D613C;              // zero offset
 void fn_8020B5C8(void*, int);
 void fn_80275DE0(void*);                // show model
 void fn_80275DD0(void*);                // hide model
-int fn_80293654(void*);                // start effect
-int fn_802935D0(void*);                // stop effect
+int Emitter__Deactivate(void*);                // start effect
+int Emitter__Activate(void*);                // stop effect
 void fn_8003A004(char*, void*, unsigned char, Vec3f*);   // attach
 }
 static inline int IsA(void* o, const TypeId* t) { return (F(unsigned, o, 0x0) & t->mask) == t->value; }
@@ -35,15 +35,15 @@ extern "C" int fn_8003A534(char* p, int on) {
     switch (F(int, p, 0x18)) {
     case 2:
         F(Actor*, p, 0x28)->Show(on);
-        if (IsA(F(char*, p, 0x28), lbl_803C5D1C)) fn_8020B5C8(F(char*, p, 0x28), on);
+        if (IsA(F(char*, p, 0x28), kClass_Simple)) fn_8020B5C8(F(char*, p, 0x28), on);
         break;
     case 3:
         if (on) fn_80275DE0(F(void*, p, 0x2c));
         else fn_80275DD0(F(void*, p, 0x2c));
         break;
     case 5:
-        if (on) fn_80293654(F(void*, p, 0x3c));
-        else fn_802935D0(F(void*, p, 0x3c));
+        if (on) Emitter__Deactivate(F(void*, p, 0x3c));
+        else Emitter__Activate(F(void*, p, 0x3c));
         break;
     case 14:
         if (F(void*, p, 0x54)) {

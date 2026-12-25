@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1
 struct N { char pad[0x10]; U32 flags; };
 struct Draw {
     GP(N) node;
@@ -19,7 +17,7 @@ extern U32 lbl_80405BD0;
 Draw* fn_80259998(List*);   // empty
 Draw* fn_80259990(List*);   // first
 void fn_8023E5B8(Draw*, int, Draw*);
-void fn_8023E690(Draw*, Draw*);
+void ActorNode__InsertAfter(Draw*, Draw*);
 void fn_80248804(void*, N*, GP(Draw)*, int, List*);
 int fn_80248928(void*, N*, N*, GP(Draw)*, int, List*);
 void fn_80248BDC(void*, N*, GP(Draw)*, int);
@@ -76,7 +74,7 @@ static inline void Bind(Draw* d, int mode, GP(Draw)* cur)
         fn_8023E5B8(d, mode, *cur);
         d->mode = mode;
     } else if (d->base != *cur) {
-        fn_8023E690(d, *cur);
+        ActorNode__InsertAfter(d, *cur);
     }
     *cur = d;
 }

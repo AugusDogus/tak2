@@ -1,9 +1,5 @@
 #include "port/types.h"
 #include "game/vtab.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0
 struct Vec3 {
     F32 x, y, z;
     Vec3() {}
@@ -62,13 +58,13 @@ struct Widget {
     virtual void EndUpdate();                     // 89
 };
 extern "C" {
-float fn_802D2388(void);                 // screen width
-float fn_802D23D4(void);                 // screen height
-int fn_8029F828(char*, int);             // set sprite frame
+float GetScreenWidthF(void);                 // screen width
+float GetScreenHeightF(void);                 // screen height
+int EffectHandle__SetPriority(char*, int);             // set sprite frame
 U16 fn_802B7F44(TexSet*, int);           // texture id of entry
-int fn_802BF53C(int, int);               // texture flag set
+int TexBind__TestFlags(int, int);               // texture flag set
 int fn_8029F578(char*, int, int, int, Vec3*, UV*, Rgba*);   // set sprite quad
-int fn_8029F8F0(char*);
+int EffectHandle__ClearFrontPriority(char*);
 }
 static inline int Bits(float f)
 {
@@ -101,12 +97,12 @@ extern "C" void fn_802D5154(Widget* w)
         w->Hide();
         return;
     }
-    float sx = 1.0f / fn_802D2388();
-    float sy = 1.0f / fn_802D23D4();
+    float sx = 1.0f / GetScreenWidthF();
+    float sy = 1.0f / GetScreenHeightF();
     w->BeginUpdate();
     if (!w->sprites || !w->sprites[0]) return;
     U16 frame = w->Frame();
-    for (int i = 0; i < w->nSprites; i++) fn_8029F828(w->sprites[i], frame);
+    for (int i = 0; i < w->nSprites; i++) EffectHandle__SetPriority(w->sprites[i], frame);
     Vec3 c[4];
     w->GetCorners(&w->m, c);
     Vec3 pos[4];
@@ -158,7 +154,7 @@ extern "C" void fn_802D5154(Widget* w)
         if (!w->sprites[i]) continue;
         if (w->cacheIdx == 0x12345678)
             fn_8029F578(w->sprites[i], 0, frame, 0, pos, 0, rgba);
-        else if (!fn_802BF53C(fn_802B7F44(w->cacheTex, w->cacheIdx), 8))
+        else if (!TexBind__TestFlags(fn_802B7F44(w->cacheTex, w->cacheIdx), 8))
             fn_8029F578(w->sprites[i], 0, frame, 0, pos, uv, rgba);
         else {
             UV r[4];                     // rotated image: u and v exchanged
@@ -172,7 +168,7 @@ extern "C" void fn_802D5154(Widget* w)
             r[3].v = uv[3].u;
             fn_8029F578(w->sprites[i], 0, frame, 0, pos, r, rgba);
         }
-        fn_8029F8F0(w->sprites[i]);
+        EffectHandle__ClearFrontPriority(w->sprites[i]);
     }
     w->EndUpdate();
 }

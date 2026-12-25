@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_80139698(int);
+void SlideParticle(int);
 }
-extern "C" void fn_80182878(int a, int b, int c) { fn_80139698(c); }
+extern "C" void ScriptThunk_SlideParticle(int a, int b, int c) { SlideParticle(c); }

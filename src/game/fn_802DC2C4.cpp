@@ -1,3 +1,3 @@
 #include "port/types.h"
-extern "C" { void* fn_801BB8D8(int); int fn_802CC34C(void*); }
-extern "C" void fn_802DC2C4() { fn_802CC34C(fn_801BB8D8(0x14)); }
+extern "C" { void* Heap_New(int); int EzNode__ctor(void*); }
+extern "C" void fn_802DC2C4() { EzNode__ctor(Heap_New(0x14)); }

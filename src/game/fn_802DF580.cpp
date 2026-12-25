@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_802DF1F0=1 PPC_FEWVALS=2
-// ppcdiff-run: PPC_SEEDSTUB=1
 struct V3 { F32 x, y, z; };
 struct S {
     S32 id;
@@ -20,23 +18,23 @@ struct D {
     F32 f2c, f30;
 };
 extern "C" {
-int fn_802DF080(void*, void*);
-int fn_802DF154(void*, void*);
-int fn_802DF1F0(void*, void*);
+int MaterialLayer__ParseTevMode(void*, void*);
+int MaterialLayer__ParseLightingMode(void*, void*);
+int MaterialLayer__ParseMapType(void*, void*);
 }
 extern "C" int fn_802DF580(void* a, S* s, D* d)
 {
-    d->name = fn_802DF080(a, s->name);
+    d->name = MaterialLayer__ParseTevMode(a, s->name);
     if (d->name < 0) return 0;
     d->id = s->id;
-    d->target = fn_802DF154(a, s->target);
+    d->target = MaterialLayer__ParseLightingMode(a, s->target);
     if (s->off) d->on = 0;
     else d->on = 1;
     if (!s->loop) d->loop = 0;
     else d->loop = 1;
     d->f14 = s->f4c;
     d->f18 = s->f50;
-    int k = fn_802DF1F0(a, s->kind);
+    int k = MaterialLayer__ParseMapType(a, s->kind);
     d->kind = k;
     switch (k) {
     case 1:

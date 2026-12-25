@@ -2,8 +2,8 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
-extern GP(char) lbl_80404F64;
-float fn_802AB6B8(void*, void*);
+extern GP(char) gWorld;
+float ts_PopFloat(void*, void*);
 void fn_8002E950(void*, int, float, float);   // particle controller init
 int fn_803092F0(Vec3f* pos, Vec3f* vel, int, int, float, float, float, float, float, float, float,
                 int, float, void* ctl, Vec4f* c0, Vec4f* c1,
@@ -18,17 +18,17 @@ struct Ctl {
 };
 
 // Script (x, y, z, vx, vy, vz): particle burst at (x, y, z), except in level 13.
-extern "C" void fn_800230B8(char* a, void* b) {
-    float x = fn_802AB6B8(a, b);
-    float y = fn_802AB6B8(a, b);
-    float z = fn_802AB6B8(a, b);
-    float vx = fn_802AB6B8(a, b);
-    float vy = fn_802AB6B8(a, b);
-    float vz = fn_802AB6B8(a, b);
+extern "C" void Rift__OpenCloseEffect(char* a, void* b) {
+    float x = ts_PopFloat(a, b);
+    float y = ts_PopFloat(a, b);
+    float z = ts_PopFloat(a, b);
+    float vx = ts_PopFloat(a, b);
+    float vy = ts_PopFloat(a, b);
+    float vz = ts_PopFloat(a, b);
     Vec3f pos(x, y, z);
     Vec3f vel(vx, vy, vz);
     int ok = 1;
-    if (F(int, F(char*, lbl_80404F64, 0x3a0), 0x4) == 0xd) ok = 0;
+    if (F(int, F(char*, gWorld, 0x3a0), 0x4) == 0xd) ok = 0;
     if (ok) {
         Vec4f c0(1.0f, 1.0f, 1.0f, 1.0f);
         Vec4f c1(1.0f, 1.0f, 1.0f, 1.0f);
@@ -38,5 +38,3 @@ extern "C" void fn_800230B8(char* a, void* b) {
                     &c2, 0.125f, 0.0f, 0, 0.0f, 0.0f);
     }
 }
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003a0=0x92600000,0x92600004=0xd
-// ppcdiff-run: PPC_POKE=0x80404F64=0x92400000,0x924003a0=0x92600000,0x92600004=5 PPC_SEEDSTUB=1

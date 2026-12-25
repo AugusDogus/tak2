@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000
 #include "port/types.h"
 struct Player { char pad0[0x22c]; char vars[4]; };   // tuning variable table at +0x22c
 struct Functor { GP(char) vt; S32 owner; S32 fn[2]; };
@@ -18,8 +17,8 @@ struct State {
     F32 maxAscent, maxDescent, neutralPitch;                                       // +0x158
     F32 breakPitch, breakSpeed, peakPitch, peakSpeed;                              // +0x164
 };
-extern "C" void fn_8011D1C4(char* tbl, F32* slot, const char* name, float def, float lo, float hi, int flag);
-#define Reg(m, name, def, lo, hi, flag) fn_8011D1C4(s->player->vars, &s->m, name, def, lo, hi, flag)
+extern "C" void AvatarConfig__RegisterFloatSetting(char* tbl, F32* slot, const char* name, float def, float lo, float hi, int flag);
+#define Reg(m, name, def, lo, hi, flag) AvatarConfig__RegisterFloatSetting(s->player->vars, &s->m, name, def, lo, hi, flag)
 // Fan updraft flight state setup (its curves are validated by fn_8017B8B4): internal pointers / cleared links and its 16
 // tuning variables (name, default, range) registered in the player's variable table (player + 0x22c).
 extern "C" void fn_8017B578(State* s)

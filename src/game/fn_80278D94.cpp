@@ -1,11 +1,7 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_ZEROBSS=1
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "math/vec.h"
 struct M4;
-extern "C" int fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" int Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     // *this = a * b for affine matrices
@@ -45,7 +41,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
 };
 static inline Vec3f operator*(const Vec3f& v, const M4& M) {
@@ -80,13 +76,13 @@ struct Light {
 extern "C" {
 extern S32 lbl_803D5298[];
 extern S32 lbl_80405F88;
-float fn_801CDFCC(S32*, float lo, float hi);
+float RandRange(S32*, float lo, float hi);
 }
 // Animates a point light: flickering intensity, position on the body or bone it is attached to, random jitter around its base.
 extern "C" void fn_80278D94(int, Light* l)
 {
     if (lbl_803D5298[0] && (l->flags & 1)) {
-        l->intensity = fn_801CDFCC(&lbl_80405F88, 1.0f - l->flicker, 1.0f);
+        l->intensity = RandRange(&lbl_80405F88, 1.0f - l->flicker, 1.0f);
         if (l->Attached()) {
             if (l->bone) {
                 M4 m;
@@ -97,11 +93,11 @@ extern "C" void fn_80278D94(int, Light* l)
             }
         }
         if (l->flags & 2) {
-            Vec3f v(fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f), fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f), fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f));
+            Vec3f v(RandRange(&lbl_80405F88, -1.0f, 1.0f), RandRange(&lbl_80405F88, -1.0f, 1.0f), RandRange(&lbl_80405F88, -1.0f, 1.0f));
             v *= l->jitter;
             l->pos = l->base + v;
         } else if (l->flags & 4) {
-            Vec3f v(fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f), fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f), fn_801CDFCC(&lbl_80405F88, -1.0f, 1.0f));
+            Vec3f v(RandRange(&lbl_80405F88, -1.0f, 1.0f), RandRange(&lbl_80405F88, -1.0f, 1.0f), RandRange(&lbl_80405F88, -1.0f, 1.0f));
             v *= l->jitterCm * 0.5f;
             l->pos = l->Base() + v;
         }

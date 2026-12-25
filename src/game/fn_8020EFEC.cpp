@@ -6,7 +6,7 @@ struct Vec3 {
     Vec3 Set(float ax, float ay, float az) { x = ax; y = ay; z = az; return *this; }   // by value, like the other setters
 };
 // Rotates n vectors by the 3x3 part of a 4x4 matrix (row vectors).
-extern "C" void fn_8020EFEC(F32* m, Vec3* in, Vec3* out, int n) {
+extern "C" void Matrix__RotateVectors(F32* m, Vec3* in, Vec3* out, int n) {
     for (int i = 0; i < n; i++) {
         float x = in->x, y = in->y, z = in->z;
         out->Set(x * m[0] + y * m[4] + z * m[8],

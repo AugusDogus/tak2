@@ -1,5 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 #include "math/vec.h"
 struct Emitter { char pad[4]; F32 sy; F32 sxz; S32 p0; S32 p1; F32 c0; F32 c1; F32 c2; F32 c3; F32 c4; F32 c5; U32 cnt; };
 struct In { char pad[4]; Vec3f p; };

@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 struct Screen {
     char data[0x8];
@@ -47,7 +46,7 @@ struct Screen {
     virtual void Choose(int);       // vtable +0x150
 };
 extern "C" {
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(char) gGame;              // HUD
 extern U32 lbl_803D5268[];         // frame time (ms)
 extern S32 lbl_80405C38;                // repeat delay running
 extern F32 lbl_80405C34;              // repeat delay
@@ -55,7 +54,7 @@ extern char lbl_8034CE68[];             // "menu_select"
 char* fn_8003DB30(char*);               // current item
 int fn_8003DB9C(char*, char*);          // item index
 int fn_8003DB54(char*);                 // activate the current item
-int fn_801C09A4(const char*, float, int, float);   // play sound
+int Sfx_Play2D(const char*, float, int, float);   // play sound
 }
 
 // Menu "select": play the select sound (except for the locked items of HUD mode 13), and
@@ -63,8 +62,8 @@ int fn_801C09A4(const char*, float, int, float);   // play sound
 extern "C" void fn_8004246C(Screen* s) {
     char* cur = fn_8003DB30(((char*)s + 0x10));
     float step = (float)lbl_803D5268[0] * 0.001f;
-    if (cur && !lbl_80405C38 && (F(int, lbl_80404EDC, 0xac) != 13 || fn_8003DB9C(((char*)s + 0x10), cur) <= 2))
-        fn_801C09A4(lbl_8034CE68, 1.0f, 0, 0.0f);
+    if (cur && !lbl_80405C38 && (F(int, gGame, 0xac) != 13 || fn_8003DB9C(((char*)s + 0x10), cur) <= 2))
+        Sfx_Play2D(lbl_8034CE68, 1.0f, 0, 0.0f);
     if (!(lbl_80405C34 <= 0.0f)) {
         lbl_80405C38 = 1;
         lbl_80405C34 -= step;

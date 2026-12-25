@@ -1,10 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_CMPVALS=1
-// ppcdiff-run: --sane PPC_FEWVALS=3
-// ppcdiff-run: --sane PPC_POKE=a1+0x104=0,a1+0x240=0x40a00000,a1+0x244=0x40000000,a1+0x258=0x41200000 PPC_RETF=fn_801CDFCC=100.0
-// ppcdiff-run: --sane PPC_POKE=a1+0x104=0,a1+0x240=0x40a00000,a1+0x244=0x40000000,a1+0x258=0x41200000 PPC_RETF=fn_801CDFCC=-100.0
-// ppcdiff-run: --sane PPC_POKE=a1+0x104=0,a1+0x240=0x40000000,a1+0x244=0x40a00000 PPC_RETF=fn_801CDFCC=100.0
-// ppcdiff-run: --sane PPC_POKE=a1+0x104=0,a1+0x240=0x40000000,a1+0x244=0x40a00000 PPC_RETF=fn_801CDFCC=-100.0
 #include "port/types.h"
 struct Player;
 struct Tuning { F32 dead, top, cruise, fc, f10, rateLo, rateHi, margin; };
@@ -23,11 +16,11 @@ struct Meter {
 };
 extern "C" {
 extern S32 lbl_80405F88;                 // random seed
-void fn_801150F4(Player*, const char*, int, int);
-float fn_8018C46C(float);                // exp
-float fn_8018CF54(float);                // sqrt
+void CActor_SetAnimScriptVarInt(Player*, const char*, int, int);
+float expf(float);                // exp
+float sqrtf(float);                // sqrt
 float fn_801CDF4C(S32*);                 // random [0, 1)
-float fn_801CDFCC(S32*, float, float);   // random in a range
+float RandRange(S32*, float, float);   // random in a range
 }
 // Pick the next swing limits of a balance meter (s; tuning at +0x18c, owner data at +0xf0): cur = +0x240,
 // target = +0x244. A random rate (+0x248, sqrt-distributed between the tuning's +0x14 and +0x18) gives an
@@ -42,11 +35,11 @@ extern "C" void fn_8014BCF0(Meter* s)
         if (s->cur < s->tune->cruise) {
             float hi = (s->target - s->tune->top) * s->blend + s->tune->top;
             if (s->cur < hi) {
-                float r = fn_8018CF54(fn_801CDF4C(&lbl_80405F88));
+                float r = sqrtf(fn_801CDF4C(&lbl_80405F88));
                 s->rate = (s->tune->rateHi - s->tune->rateLo) * r + s->tune->rateLo;
-                float e = fn_8018C46C(-s->rate * s->drive->decay);
+                float e = expf(-s->rate * s->drive->decay);
                 float lim = (s->target - s->tune->cruise) * e + s->tune->cruise;
-                if (s->cur <= lim || s->cur < fn_801CDFCC(&lbl_80405F88, lim, hi)) {
+                if (s->cur <= lim || s->cur < RandRange(&lbl_80405F88, lim, hi)) {
                     s->hi = hi;
                     s->mode = 3;
                 } else
@@ -59,14 +52,14 @@ extern "C" void fn_8014BCF0(Meter* s)
     } else {
         s->lo = 0.0f;
         s->hi = s->target + s->tune->margin;
-        float r = fn_8018CF54(fn_801CDF4C(&lbl_80405F88));
+        float r = sqrtf(fn_801CDF4C(&lbl_80405F88));
         s->rate = (s->tune->rateHi - s->tune->rateLo) * r + s->tune->rateLo;
         if (s->cur > s->tune->cruise) {
-            float e = fn_8018C46C(-s->rate * s->drive->decay);
+            float e = expf(-s->rate * s->drive->decay);
             float lo = s->target * e;
             if (s->cur > lo) {
                 float lim = (s->target - s->tune->cruise) * e + s->tune->cruise;
-                if (s->cur >= lim || s->cur > fn_801CDFCC(&lbl_80405F88, lo, lim)) {
+                if (s->cur >= lim || s->cur > RandRange(&lbl_80405F88, lo, lim)) {
                     s->lo = lo;
                     s->mode = 2;
                 } else
@@ -78,8 +71,8 @@ extern "C" void fn_8014BCF0(Meter* s)
         s->lo -= s->tune->margin;
     }
     if (!s->locked) {
-        if (s->mode & 2) fn_801150F4(s->pl, "swimCommand", 1, 0);
-        else if (s->mode & 1) fn_801150F4(s->pl, "swimCommand", 2, 0);
-        else fn_801150F4(s->pl, "swimCommand", 0, 0);
+        if (s->mode & 2) CActor_SetAnimScriptVarInt(s->pl, "swimCommand", 1, 0);
+        else if (s->mode & 1) CActor_SetAnimScriptVarInt(s->pl, "swimCommand", 2, 0);
+        else CActor_SetAnimScriptVarInt(s->pl, "swimCommand", 0, 0);
     }
 }

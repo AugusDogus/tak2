@@ -7,8 +7,8 @@ struct O {
 extern "C" {
 extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2 pi
-float fn_8018D25C(float);  // cosf
-float fn_8018D424(float);  // sinf
+float cosf(float);  // cosf
+float sinf(float);  // sinf
 void fn_802A4C90(unsigned);
 }
 static inline float WrapPi(float a)
@@ -27,8 +27,8 @@ extern "C" int fn_802A2520(O* o, float dt)
 {
     o->t += dt;
     float a = WrapPi(o->t * 3.0f);
-    float c = fn_8018D25C(a);
-    float s = fn_8018D424(a);
+    float c = cosf(a);
+    float s = sinf(a);
     float z = o->base->z, x = o->base->x;
     o->a[0].Set(x + s * 3.0f, o->base->y, z + c * 3.0f);
     SetOffset(o->b[0], *o->base, s * 2.0f, 0.0f, c * 2.0f);

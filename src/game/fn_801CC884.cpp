@@ -6,12 +6,12 @@ struct O { char pad[0x114]; L l; L l124; char pad2[0x154 - 0x134]; S32 i154; cha
 extern "C" {
 extern F32 lbl_803D5278[];
 extern char lbl_8037B0A8[];
-extern S32 lbl_80405750;
-int fn_801CC7C8(O*, void*, Q*);
-void* fn_80274F60(int, char*, int, int);
-void fn_80281F94(void* n);   // takes the previous call's result, left in r3 (protoscan LEFTOVER, 2026-10-07)
+extern S32 gCollision;
+int PartitionMgr__ListContains(O*, void*, Q*);
+void* dblFindSection(int, char*, int, int);
+void SceneNode__Unlink(void* n);   // takes the previous call's result, left in r3 (protoscan LEFTOVER, 2026-10-07)
 void fn_8021D0B0(int, int);
-void fn_801CA940(Nd*, int);
+void Partition__Destroy(Nd*, int);
 }
 static inline float Min(float a, float b) { if (!(a >= b)) return a; return b; }
 static inline void Unlink(L* l, Nd* n)
@@ -25,7 +25,7 @@ static inline void Release(O* o, L* l, Nd* n)
 {
     Unlink(l, n);
     if (l->flag) {
-        if (n) fn_801CA940(n, 3);
+        if (n) Partition__Destroy(n, 3);
     } else {
         n->prev = 0;
         n->next = 0;
@@ -33,7 +33,7 @@ static inline void Release(O* o, L* l, Nd* n)
     l->count--;
     GP(Nd)* r = o->l2;
     if (n) {
-        fn_801CA940(n, 2);
+        Partition__Destroy(n, 2);
         n->prev = *r;
         *r = n;
     }
@@ -46,11 +46,11 @@ extern "C" void fn_801CC884(O* o, int flag)
     while (n) {
         Nd* cur = n;
         n = cur->next;
-        if (fn_801CC7C8(o, &o->l124, cur->q)) cur->f1c = 2.0f;
+        if (PartitionMgr__ListContains(o, &o->l124, cur->q)) cur->f1c = 2.0f;
         cur->f1c -= dt;
         if (!(cur->f1c >= 0.0f)) {
-            fn_80281F94(fn_80274F60(0x68, lbl_8037B0A8, cur->ic, 0));
-            fn_8021D0B0(lbl_80405750, cur->i10);
+            SceneNode__Unlink(dblFindSection(0x68, lbl_8037B0A8, cur->ic, 0));
+            fn_8021D0B0(gCollision, cur->i10);
             cur->q->flags &= ~4u;
             Release(o, &o->l, cur);
             o->i154 = 1;

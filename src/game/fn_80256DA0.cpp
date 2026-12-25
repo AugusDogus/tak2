@@ -2,7 +2,7 @@
 #include "game/vtab.h"
 extern "C" { extern char lbl_80381058[]; }
 // Initialises the fields (table pointer at +4, capacity 7).
-extern "C" char* fn_80256DA0(char* o)
+extern "C" char* SurfaceType__Construct(char* o)
 {
     int z = 0;
     PORT_F(S32, o, 0) = z;

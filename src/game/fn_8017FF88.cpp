@@ -79,32 +79,32 @@ struct Actor2 { char pad[0x224]; };
 extern "C" {
 extern Zero6 lbl_803BF7B8[2];
 extern Zero2 lbl_803BF7E8[2];
-extern System lbl_803BF7F8;
+extern System gGameMgrStatic;
 extern Actor lbl_803C4CB4[4];
 extern Actor2 lbl_803C57EC[2];
-extern Op lbl_803C5C4C, lbl_803C5C5C, lbl_803C5C6C, lbl_803C5C7C, lbl_803C5C8C, lbl_803C5C9C, lbl_803C5CAC,
-    lbl_803C5CBC, lbl_803C5CCC, lbl_803C5CDC, lbl_803C5CEC, lbl_803C5CFC, lbl_803C5D0C, lbl_803C5D1C,
-    lbl_803C5D2C, lbl_803C5D3C, lbl_803C5D4C, lbl_803C5D5C, lbl_803C5D6C, lbl_803C5D7C, lbl_803C5D8C,
-    lbl_803C5D9C, lbl_803C5DAC, lbl_803C5DBC, lbl_803C5DCC, lbl_803C5DDC, lbl_803C5DEC, lbl_803C5DFC,
-    lbl_803C5E0C, lbl_803C5E1C, lbl_803C5E2C, lbl_803C5E3C, lbl_803C5E4C, lbl_803C5E5C, lbl_803C5E6C,
-    lbl_803C5E7C, lbl_803C5E8C, lbl_803C5E9C;
+extern Op kClass_Root, lbl_803C5C5C, kClass_40000000, lbl_803C5C7C, kClass_Actor, kClass_64000000, kClass_68000000,
+    lbl_803C5CBC, lbl_803C5CCC, lbl_803C5CDC, lbl_803C5CEC, kClass_Protagonist, lbl_803C5D0C, kClass_Simple,
+    kClass_Floater, lbl_803C5D3C, kClass_Mover, kClass_Avatar, lbl_803C5D6C, lbl_803C5D7C, kClass_Catapult,
+    kClass_Missile, lbl_803C5DAC, lbl_803C5DBC, lbl_803C5DCC, lbl_803C5DDC, lbl_803C5DEC, lbl_803C5DFC,
+    lbl_803C5E0C, lbl_803C5E1C, lbl_803C5E2C, kClass_Fighter, lbl_803C5E4C, kClass_Pickup, lbl_803C5E6C,
+    lbl_803C5E7C, kClass_Enemy, lbl_803C5E9C;
 extern Vec3f lbl_803C5EAC[4];
 extern Ring lbl_803C605C, lbl_803C6080, lbl_803C6098;
 extern Vec3f lbl_803C63D0, lbl_803C63DC, lbl_803C63E8, lbl_803C63F4;
-extern Flags lbl_80405BBC, lbl_80405BC0, lbl_80405BC4, lbl_80405BC8, lbl_80405BCC, lbl_80405BD0, lbl_80405BD4, lbl_80405BD8,
-    lbl_80405BDC, lbl_80405BE0, lbl_80405BE4, lbl_80405BE8, lbl_80405BEC, lbl_80405BF0, lbl_80405BF4, lbl_80405BF8,
+extern Flags kLayerNone, lbl_80405BC0, lbl_80405BC4, kLayer20000000, kLayer10000000, lbl_80405BD0, lbl_80405BD4, lbl_80405BD8,
+    lbl_80405BDC, lbl_80405BE0, kLayer00400000, lbl_80405BE8, kLayerAll, kLayer1FBFFFFF, kLayerC0000000, lbl_80405BF8,
     lbl_80405BFC, lbl_80405C00, lbl_80405C04, lbl_80405C08, lbl_80405C0C, lbl_80405C10, lbl_80405C14, lbl_80405C18,
     lbl_80405C1C, lbl_80405C20, lbl_80405C24, lbl_80405C28;
 extern U32 lbl_80405C2C;
 extern U32 lbl_8040516C, lbl_80405170, lbl_80405174, lbl_80405178, lbl_8040517C, lbl_80405180;
-int fn_80052B88(System*);
+int CGameMgr_ctor(System*);
 void fn_80052D04(System*, int);
 int fn_80053F78(Actor*);
 int fn_8011A688(Actor2*);
 void fn_8011A6FC(Actor2*, int);
 }
 // Static initialisation (init != 0) / destruction (init == 0) of this TU's globals, priority 0xffff.
-extern "C" void fn_8017FF88(int init, int prio)
+extern "C" void StaticInit_GameMgrAndLayers(int init, int prio)
 {
     if (prio != 0xffff) return;
     if (init) {
@@ -118,7 +118,7 @@ extern "C" void fn_8017FF88(int init, int prio)
             int i = 1;
             do { new (p) Zero2; p++; } while (i-- != 0);
         }
-        fn_80052B88(&lbl_803BF7F8);
+        CGameMgr_ctor(&gGameMgrStatic);
         {
             Actor* p = lbl_803C4CB4;
             int i = 3;
@@ -133,21 +133,21 @@ extern "C" void fn_8017FF88(int init, int prio)
             int i = 1;
             do { fn_8011A688(p); p++; } while (i-- != 0);
         }
-        lbl_80405BBC.Set(0);
+        kLayerNone.Set(0);
         lbl_80405BC0.Set(0x80000000);
         lbl_80405BC4.Set(0x40000000);
-        lbl_80405BC8.Set(0x20000000);
-        lbl_80405BCC.Set(0x10000000);
+        kLayer20000000.Set(0x20000000);
+        kLayer10000000.Set(0x10000000);
         lbl_80405BD0.Set(0x8000000);
         lbl_80405BD4.Set(0x4000000);
         lbl_80405BD8.Set(0x2000000);
         lbl_80405BDC.Set(0x1000000);
         lbl_80405BE0.Set(0x800000);
-        lbl_80405BE4.Set(0x400000);
+        kLayer00400000.Set(0x400000);
         lbl_80405BE8.Set(0x200000);
-        lbl_80405BEC = lbl_80405BEC.SetNot(lbl_80405BBC);
-        lbl_80405BF0 = lbl_80405BF0.SetNot(lbl_80405BC0 | lbl_80405BC4 | lbl_80405BC8 | lbl_80405BE4);
-        lbl_80405BF4 = lbl_80405BF4.SetOr(lbl_80405BC0, lbl_80405BC4);
+        kLayerAll = kLayerAll.SetNot(kLayerNone);
+        kLayer1FBFFFFF = kLayer1FBFFFFF.SetNot(lbl_80405BC0 | lbl_80405BC4 | kLayer20000000 | kLayer00400000);
+        kLayerC0000000 = kLayerC0000000.SetOr(lbl_80405BC0, lbl_80405BC4);
         lbl_80405BF8.Set(1);
         lbl_80405BFC.Set(2);
         lbl_80405C00.Set(4);
@@ -161,44 +161,44 @@ extern "C" void fn_8017FF88(int init, int prio)
         lbl_80405C20.Set(0x800);
         lbl_80405C24.Set(0x1000);
         lbl_80405C28 = lbl_80405C28.SetOr(lbl_80405BD0, lbl_80405BD8);
-        new (&lbl_803C5C4C) Op(4);
-        lbl_803C5C4C.Child(lbl_803C5C5C, 1);
-        lbl_803C5C4C.Child(lbl_803C5C6C, 2);
-        lbl_803C5C4C.Child(lbl_803C5C7C, 3, 6);
-        lbl_803C5C4C.Child(lbl_803C5C8C, 4, 1);
-        lbl_803C5C7C.Child(lbl_803C5C9C, 1);
-        lbl_803C5C7C.Child(lbl_803C5CAC, 2);
+        new (&kClass_Root) Op(4);
+        kClass_Root.Child(lbl_803C5C5C, 1);
+        kClass_Root.Child(kClass_40000000, 2);
+        kClass_Root.Child(lbl_803C5C7C, 3, 6);
+        kClass_Root.Child(kClass_Actor, 4, 1);
+        lbl_803C5C7C.Child(kClass_64000000, 1);
+        lbl_803C5C7C.Child(kClass_68000000, 2);
         lbl_803C5C7C.Child(lbl_803C5CBC, 3);
         lbl_803C5C7C.Child(lbl_803C5CCC, 4);
         lbl_803C5C7C.Child(lbl_803C5CDC, 5);
         lbl_803C5C7C.Child(lbl_803C5CEC, 6);
-        lbl_803C5C8C.Child(lbl_803C5CFC, 1, 3);
-        lbl_803C5CFC.Child(lbl_803C5D0C, 1, 3);
-        lbl_803C5CFC.Child(lbl_803C5D1C, 2, 8);
-        lbl_803C5D1C.Child(lbl_803C5D2C, 1, 5);
-        lbl_803C5D1C.Child(lbl_803C5D3C, 2);
-        lbl_803C5D2C.Child(lbl_803C5D4C, 1, 5);
-        lbl_803C5CFC.Child(lbl_803C5D5C, 3);
+        kClass_Actor.Child(kClass_Protagonist, 1, 3);
+        kClass_Protagonist.Child(lbl_803C5D0C, 1, 3);
+        kClass_Protagonist.Child(kClass_Simple, 2, 8);
+        kClass_Simple.Child(kClass_Floater, 1, 5);
+        kClass_Simple.Child(lbl_803C5D3C, 2);
+        kClass_Floater.Child(kClass_Mover, 1, 5);
+        kClass_Protagonist.Child(kClass_Avatar, 3);
         lbl_803C5D0C.Child(lbl_803C5D6C, 1);
         lbl_803C5D0C.Child(lbl_803C5D7C, 2, 1);
-        lbl_803C5D0C.Child(lbl_803C5D8C, 3);
-        lbl_803C5D7C.Child(lbl_803C5D9C, 1);
-        lbl_803C5D1C.Child(lbl_803C5DAC, 3);
-        lbl_803C5D1C.Child(lbl_803C5DBC, 4);
-        lbl_803C5D1C.Child(lbl_803C5DCC, 5);
-        lbl_803C5D1C.Child(lbl_803C5DDC, 6);
-        lbl_803C5D1C.Child(lbl_803C5DEC, 8);
-        lbl_803C5D2C.Child(lbl_803C5DFC, 2);
-        lbl_803C5D2C.Child(lbl_803C5E0C, 3);
-        lbl_803C5D2C.Child(lbl_803C5E1C, 4);
-        lbl_803C5D2C.Child(lbl_803C5E2C, 5);
-        lbl_803C5D4C.Child(lbl_803C5E3C, 1, 2);
-        lbl_803C5D4C.Child(lbl_803C5E4C, 2);
-        lbl_803C5D4C.Child(lbl_803C5E5C, 3);
-        lbl_803C5D4C.Child(lbl_803C5E6C, 4);
-        lbl_803C5D4C.Child(lbl_803C5E7C, 5);
-        lbl_803C5E3C.Child(lbl_803C5E8C, 1);
-        lbl_803C5E3C.Child(lbl_803C5E9C, 2);
+        lbl_803C5D0C.Child(kClass_Catapult, 3);
+        lbl_803C5D7C.Child(kClass_Missile, 1);
+        kClass_Simple.Child(lbl_803C5DAC, 3);
+        kClass_Simple.Child(lbl_803C5DBC, 4);
+        kClass_Simple.Child(lbl_803C5DCC, 5);
+        kClass_Simple.Child(lbl_803C5DDC, 6);
+        kClass_Simple.Child(lbl_803C5DEC, 8);
+        kClass_Floater.Child(lbl_803C5DFC, 2);
+        kClass_Floater.Child(lbl_803C5E0C, 3);
+        kClass_Floater.Child(lbl_803C5E1C, 4);
+        kClass_Floater.Child(lbl_803C5E2C, 5);
+        kClass_Mover.Child(kClass_Fighter, 1, 2);
+        kClass_Mover.Child(lbl_803C5E4C, 2);
+        kClass_Mover.Child(kClass_Pickup, 3);
+        kClass_Mover.Child(lbl_803C5E6C, 4);
+        kClass_Mover.Child(lbl_803C5E7C, 5);
+        kClass_Fighter.Child(kClass_Enemy, 1);
+        kClass_Fighter.Child(lbl_803C5E9C, 2);
         {
             Vec3f* v = lbl_803C5EAC;
             new (v) Vec3f(2.0f, 3.0f, 2.0f); v++;
@@ -230,6 +230,6 @@ extern "C" void fn_8017FF88(int init, int prio)
             Actor* p = lbl_803C4CB4 + 4;
             while (p != lbl_803C4CB4) --p;
         }
-        fn_80052D04(&lbl_803BF7F8, 2);
+        fn_80052D04(&gGameMgrStatic, 2);
     }
 }

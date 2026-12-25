@@ -3,12 +3,12 @@
 struct O { char a[0x198]; GP(void) vt; };
 extern "C" {
 extern char lbl_803870D8[];
-int fn_802D208C(O* o);
+int CMenuItem_ctor(O* o);
 void fn_802D2690(O* o);
 }
 extern "C" O* fn_802C9328(O* o)
 {
-    fn_802D208C(o);
+    CMenuItem_ctor(o);
     o->vt = lbl_803870D8;
     fn_802D2690(o);
     return o;

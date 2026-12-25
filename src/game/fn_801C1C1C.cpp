@@ -20,7 +20,7 @@ struct Mgr {
 extern "C" {
 extern char lbl_8037A3D8[];              // name of the default element
 int fn_801C1E9C(Mgr*, const char*);
-int fn_80190C20(const char*, const char*);
+int strcasecmp(const char*, const char*);
 void memcpy(void*, const void*, ...);    // called without a prototype (crclr)
 void memset(void*, int, int);
 void memmove(void*, const void*, int);
@@ -28,10 +28,10 @@ void fn_801C3548(Mgr*);
 }
 // Add element e (its name comes first) unless one with that name exists; the first element must
 // be the default one. Appends to the ring, growing it by `grow`.
-extern "C" int fn_801C1C1C(Mgr* o, const char* e)
+extern "C" int CmdCon__AddContext(Mgr* o, const char* e)
 {
     if (fn_801C1E9C(o, e)) return 1;
-    if (o->ring.r->count > 0 && !fn_80190C20(e, lbl_8037A3D8)) return 0;
+    if (o->ring.r->count > 0 && !strcasecmp(e, lbl_8037A3D8)) return 0;
     Ring* r = o->ring.r;
     int v = (int)e;
     S32* pv = &v;

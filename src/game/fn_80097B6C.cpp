@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: --sane PPC_POKE=0x8040505C=0
-// ppcdiff-run: --sane PPC_POKE=0x8040505C=0 PPC_RET=fn_801BB8D8=0x92500000
-// ppcdiff-run: --sane PPC_POKE=0x8040505C=0x92100000
 #include "math/vec.h"
 struct Gauge;
 struct Mat3 {
@@ -10,18 +7,18 @@ struct Mat3 {
 };
 extern "C" {
 extern F32 lbl_803D527C[];               // game time
-extern GP(Gauge) lbl_8040505C;           // the gauge
+extern GP(Gauge) gTimer;           // the gauge
 void fn_8018453C(Gauge* g, Mat3* m, Vec3f* verts, Vec2f* uvs, float x, float y, float w, float h, float flip);   // in a2=9 out a3=12 a4=8
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
-int fn_80273AA0(const char*, int, int);  // find resource
-int fn_8029F1D4(int);
+float cosf(float);                // cos
+float sinf(float);                // sin
+int dblLoad(const char*, int, int);  // find resource
+int EffectHandle__SelectTextureSet(int);
 int fn_8029F2E4(int, int, U16, int, Vec3f*, Vec2f*, int*, int);   // in a5=12 a6=8   create a screen quad
 }
 static inline void SetRotZ(Mat3& r, float a)
 {
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
+    float s = sinf(a);
+    float c = cosf(a);
     r.m[0] = c;
     r.m[1] = s;
     r.m[2] = 0.0f;
@@ -54,7 +51,7 @@ struct Gauge {
     void MakeQuads()
     {
         PORT_TEMP0(Mat3, rot);
-        SetRotZ(rot.Ref(), fn_8018D424(lbl_803D527C[0] * speed) * amp);
+        SetRotZ(rot.Ref(), sinf(lbl_803D527C[0] * speed) * amp);
         for (int i = 0; i < 2; i++) {
             PORT_TEMP0(Vec3f, verts[4]);
             PORT_TEMP0(Vec2f, uvs[4]);
@@ -63,17 +60,17 @@ struct Gauge {
         }
     }
 };
-// Create the HUD gauge once (lbl_8040505C): a 64 x 128 quad at (416, 288) on the 512 x 448 screen with its pivot
+// Create the HUD gauge once (gTimer): a 64 x 128 quad at (416, 288) on the 512 x 448 screen with its pivot
 // fractions, sway speed 5 and amplitude 0.05, its texture, and two screen quads built from the current sway
 // rotation (sin(time * speed) * amplitude about the z axis).
-extern "C" void fn_80097B6C(void)
+extern "C" void Timer__Create(void)
 {
-    if (lbl_8040505C == 0) {
+    if (gTimer == 0) {
         Gauge* g = PORT_NEW(Gauge);
         g->Place(64.0f, 128.0f, 32.0f);
-        g->tex = fn_80273AA0("fluff\\timer.dbl", 0, 0);
-        fn_8029F1D4(g->tex);
+        g->tex = dblLoad("fluff\\timer.dbl", 0, 0);
+        EffectHandle__SelectTextureSet(g->tex);
         g->MakeQuads();
-        lbl_8040505C = g;
+        gTimer = g;
     }
 }

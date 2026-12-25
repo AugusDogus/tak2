@@ -48,7 +48,7 @@ struct CameraMgr {
 };
 extern "C" void fn_802152D8(CameraMgr*);   // clears the shake
 // Constructor of the camera manager: empty stack, no blend, identity matrices.
-extern "C" CameraMgr* fn_80214700(CameraMgr* o)
+extern "C" CameraMgr* CCameraMgr_ctor(CameraMgr* o)
 {
     new (&o->stack) CameraStack;
     o->blending = 0;

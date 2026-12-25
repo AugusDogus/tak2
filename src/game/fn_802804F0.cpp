@@ -5,7 +5,7 @@ extern "C" {
 int fn_80279C40(int, float, int);
 extern S32 lbl_803D6A08[];
 
-void fn_802804F0(void *arg0, float farg0) {
+void SecondaryModelSet__Update(void *arg0, float farg0) {
     int idx;
     int i;
     int off;

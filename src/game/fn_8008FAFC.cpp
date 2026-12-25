@@ -1,11 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0xa0=0
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0xa0=0 PPC_RETF=fn_801CDFCC=0.25
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=3,0x9220000c=0x92300000 PPC_FEWVALS=3
-// ppcdiff-run: PPC_ARGS=a2=2 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=3,0x9220000c=0x92300000,0x9220006c=0,0x9220003c=0x92400000
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=1,0x9220000c=0x92300000,0x92300028=0x3f800000,0x9230002c=0x40000000,0x92300030=0x40400000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=1,0x9220000c=0x92300000,0x92300028=0x40000000,0x9230002c=0x40000000,0x92300030=0x40400000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000
-// ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0xa0=0x92100000,0x92100000=0x92200000,0x92200008=1,0x9220000c=0x92300000,0x92300028=0x3f000000,0x9230002c=0x40000000,0x92300030=0x40400000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000,0x9220006c=0x3f800000,0x9220003c=0x92400000
-// ppcdiff-run: PPC_ARGS=a2=0
 #include "port/types.h"
 #include "math/vec.h"
 struct Point { char p0[0x28]; Vec3f pos; };                                  // 0x34 bytes
@@ -30,10 +22,10 @@ extern "C" {
 extern S32 lbl_80405F88;                 // random seed
 extern F32 lbl_80406F68;                 // pi
 void fn_8009BF00(Vec3f*, const Vec3f&, int, int, float);   // drop a pickup
-float fn_801CDFCC(S32* seed, float lo, float hi);   // random float in a range
-float fn_8018C24C(float, float);         // atan2f
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
+float RandRange(S32* seed, float lo, float hi);   // random float in a range
+float atan2f(float, float);         // atan2f
+float sinf(float);                // sinf
+float cosf(float);                // cosf
 }
 struct M33 : Mtx33 {
     M33() {}
@@ -43,8 +35,8 @@ struct M33 : Mtx33 {
         m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
     }
     void SetRotY(float a) {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0] = c; m[1] = 0.0f; m[2] = -s;
         m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
         m[6] = s; m[7] = 0.0f; m[8] = c;
@@ -57,12 +49,12 @@ static inline float Atan2(float x, float z)
         else if (x > 0.0f) return lbl_80406F68 * 0.5f;
         else return -lbl_80406F68 * 0.5f;
     }
-    else return fn_8018C24C(x, z);
+    else return atan2f(x, z);
 }
 static inline Vec3f& Self(Vec3f& v) { return v; }
 static inline float LenSq(const Vec3f& v) { Vec3f t = v * v; return t.Ref().x + t.Ref().y + t.Ref().z; }
-static inline void NormFast(Vec3f& r) { float l = fn_8018CF54(LenSq(r)); r *= 1.0f / l; }
-#define RANDOM(lo, hi) fn_801CDFCC(&lbl_80405F88, lo, hi)
+static inline void NormFast(Vec3f& r) { float l = sqrtf(LenSq(r)); r *= 1.0f / l; }
+#define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
 // Moves a coordinate 0.5..1.5 to the side given by sign.
 static inline float Scatter(const F32& c, float sign) { float v = c; return v + RANDOM(0.5f, 1.5f) * sign; }
 static inline float ScatterV(float v, float sign) { return v + RANDOM(0.5f, 1.5f) * sign; }

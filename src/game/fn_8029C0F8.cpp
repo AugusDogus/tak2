@@ -1,7 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1 PPC_SEEDSTUB=1
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 extern "C" {
@@ -25,37 +22,37 @@ struct Hooks {
 };
 extern Hooks lbl_803D6B98;
 void* memset(void*, int, unsigned int);
-float fn_8018C24C(float, float);         // atan2f
+float atan2f(float, float);         // atan2f
 void fn_8029BCC8(char*);
 int fn_8020E6CC(char*, F32*);
-void fn_802989E4(char*);
-int fn_802B6DBC(char*);
+void ReflectionMgr__RenderAll(char*);
+int View__Apply(char*);
 int fn_802B6ECC(char*);
 void fn_80270A7C(char*, F32*);
 void fn_80281FDC(char*, char*);
 void fn_802720AC(char*);
 void fn_8029CDB4(char*, int);
 void fn_80309520(F32*);
-void fn_801BCD70(int);
-void fn_801BCE44(int);
-void fn_8028201C(char*);
+void Profiler_Start(int);
+void Profiler_Stop(int);
+void SceneTree__Render(char*);
 int fn_802BB2BC(void);
 void fn_802B1CE8(void);
-void fn_802B1D78(void);
+void RenderState__SetDefaults(void);
 void fn_8029CAF4(char*, int);
 int fn_8029D2E0(char*);
 unsigned fn_8029D2A8(char*);
 void fn_8029E374(char*);
 int fn_8029C8A4(char*);
 void fn_8028E024(char*);
-int fn_802A1674(void);
-void fn_8028B4EC(char*);
+int SwooshStreak__RenderAll(void);
+void SceneLights__RenderProjectedLights(char*);
 void fn_802B1D44(int);
 void fn_802BA2C4(int);
-void fn_802B973C(F32*);
+void MatrixStack__Load(F32*);
 int fn_802B56C4(void);
 int fn_802B8D50(void);
-void fn_802820B8(char*);
+void SceneTree__DebugDrawBounds(char*);
 }
 
 struct Mtx44 {
@@ -77,7 +74,7 @@ static inline float Atan2(float y, float x) {
         if (y > z) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(y, x);
+    return atan2f(y, x);
 }
 
 static inline float Yaw(const Vec3f& v) { return Atan2(v.z, v.x); }
@@ -93,7 +90,7 @@ extern "C" void fn_8029C0F8(char* c, int skip) {
         fn_8029BCC8(c);
         fn_8020E6CC(F(char*, c, 8), M);
         F(Vec3f, c, 0x2c4) = ((Mtx44*)M)->Pos();
-        fn_802989E4(c);
+        ReflectionMgr__RenderAll(c);
     }
     lbl_803D6A44[0] = c;
     F32* src = F(F32*, c, 8);
@@ -103,7 +100,7 @@ extern "C" void fn_8029C0F8(char* c, int skip) {
     CP16(lbl_803D5FF8, M)
     if (lbl_803D6B98.en0) lbl_803D6B98.fn0(lbl_803D6B98.arg0);
     char* p = c + 0xc;
-    fn_802B6DBC(p);
+    View__Apply(p);
     fn_802B6ECC(p);
     if (lbl_8040603C == 0) {
         lbl_803D5C0C[0] = 1.0f;
@@ -121,46 +118,46 @@ extern "C" void fn_8029C0F8(char* c, int skip) {
     fn_802720AC(p2);
     fn_8029CDB4(c, 1);
     fn_80309520(lbl_803D5FB8);
-    fn_801BCD70(7);
-    fn_8028201C(F(char*, c, 0x2d0));
-    fn_801BCE44(7);
+    Profiler_Start(7);
+    SceneTree__Render(F(char*, c, 0x2d0));
+    Profiler_Stop(7);
     fn_802BB2BC();
     fn_802B1CE8();
-    fn_802B1D78();
-    fn_801BCD70(8);
+    RenderState__SetDefaults();
+    Profiler_Start(8);
     fn_8029CAF4(c, 0);
     fn_8029CAF4(c, 1);
     if (fn_8029D2E0(c) && !(fn_8029D2A8(c) & 0x10)) fn_8029CAF4(c, 2);
     fn_8029CAF4(c, 3);
     fn_8029CAF4(c, 4);
-    fn_801BCE44(8);
-    fn_801BCD70(9);
+    Profiler_Stop(8);
+    Profiler_Start(9);
     fn_8029E374(c);
-    fn_801BCE44(9);
+    Profiler_Stop(9);
     if (lbl_803D6B98.en1) lbl_803D6B98.fn1(lbl_803D6B98.arg1);
     if (fn_8029D2E0(c) && !(fn_8029D2A8(c) & 0x20)) {
         fn_8029C8A4(c);
         if (fn_8029D2A8(c) & 0x10) fn_8029CAF4(c, 2);
     }
-    fn_801BCD70(6);
+    Profiler_Start(6);
     fn_8028E024(c);
-    fn_802A1674();
-    fn_801BCE44(6);
+    SwooshStreak__RenderAll();
+    Profiler_Stop(6);
     if (fn_8029D2E0(c) && (fn_8029D2A8(c) & 0x20)) {
         fn_8029C8A4(c);
         if (fn_8029D2A8(c) & 0x10) fn_8029CAF4(c, 2);
     }
-    fn_8028B4EC(c);
+    SceneLights__RenderProjectedLights(c);
     fn_802B1D44(0);
-    fn_802B1D78();
+    RenderState__SetDefaults();
     fn_802BA2C4(1);
-    fn_802B973C(lbl_803D5FB8);
+    MatrixStack__Load(lbl_803D5FB8);
     fn_802B56C4();
     fn_802B8D50();
     if (lbl_803D6C28[0]) {
         fn_802BA2C4(1);
-        fn_802B973C(lbl_803D5FB8);
-        fn_802820B8(F(char*, c, 0x2d0));
+        MatrixStack__Load(lbl_803D5FB8);
+        SceneTree__DebugDrawBounds(F(char*, c, 0x2d0));
     }
     fn_80281FDC(F(char*, c, 0x2d0), 0);
 }

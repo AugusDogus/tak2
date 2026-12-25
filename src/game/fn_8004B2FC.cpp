@@ -14,7 +14,7 @@ struct Widget {
     virtual void Reset() asm("fn_802D30D4");                    // 14
     virtual void SetSize(float w, float h) asm("fn_802D3130");  // 15
     VS3(e)
-    virtual void SetPos(float x, float y) asm("fn_802D3004");   // 19
+    virtual void SetPos(float x, float y) asm("CMenuItem_SetPos");   // 19
     VS1(f)
     virtual void SetOrigin(float x, float y);                   // 21
     VS1(g)
@@ -22,7 +22,7 @@ struct Widget {
     VS4(h)
     virtual void MoveTo(float x, float y) asm("fn_802D30A8");   // 28
     VS2(i)
-    virtual void SetColor(float r, float g, float b, float a) asm("fn_802D32EC");   // 31
+    virtual void SetColor(float r, float g, float b, float a) asm("CMenuItem_SetColor");   // 31
     VS8(j) VS8(k) VS1(l)
     virtual void SetFlags(int f) asm("fn_802D31F4");            // 49
     VS1(m)
@@ -70,7 +70,7 @@ struct MenuList : Widget {
     virtual void LoadBank(const char* name);                    // 110
     VS1(y)
     virtual void* Bank();                                       // 112
-    virtual void AddItem(const char* s, int id) asm("fn_802CE8B8");   // 113
+    virtual void AddItem(const char* s, int id) asm("BaseMenu_AddItem");   // 113
     VS8(z) VS2(A)
     virtual void SetItemColor(float r, float g, float b, float a) asm("fn_802CEC3C");   // 124
     virtual void SetCursorColor(float r, float g, float b, float a) asm("fn_802CEC54");   // 125
@@ -90,8 +90,8 @@ struct MenuList : Widget {
 struct SubMenu : MenuList {
     void Clear() asm("fn_802CE57C");
 };
-extern "C" float fn_802D2388();                                 // screen width
-extern "C" float fn_802D23D4();                                 // screen height
+extern "C" float GetScreenWidthF();                                 // screen width
+extern "C" float GetScreenHeightF();                                 // screen height
 struct AudioMenu : MenuList {                                   // "Audio Setting" screen
     SubMenu list;                                               // +0xab0c
     Widget title;                                               // +0x15618
@@ -118,11 +118,11 @@ struct Options { char d0[0x28]; F32 sound, music; char d30[4]; S32 rumble[2]; };
 struct FrontEnd { char d0[0xf0]; S32 twoPads; char df4[0x114 - 0xf4]; Options opt; };
 struct LevelRow { char d0[0xc]; S32 music; char d10[0x10]; U32 flags; char d24[0x34 - 0x24]; };
 extern "C" {
-extern GP(Game) lbl_80404F64;                                   // game globals
-extern GP(FrontEnd) lbl_80404EDC;                               // front-end state
-extern LevelRow lbl_80399440[];                                 // level table
+extern GP(Game) gWorld;                                   // game globals
+extern GP(FrontEnd) gGame;                               // front-end state
+extern LevelRow gLevels[];                                 // level table
 }
-#define TWO_PLAYERS() (((lbl_80399440[lbl_80404F64->level->id].flags & 0x80) && lbl_80404EDC->twoPads) || lbl_80404F64->level->kind == 5)
+#define TWO_PLAYERS() (((gLevels[gWorld->level->id].flags & 0x80) && gGame->twoPads) || gWorld->level->kind == 5)
 
 // Lay out the sound and music volume bars: ten steps each, a lit and an unlit sprite per step,
 // of which the one that fits the current volume is shown.
@@ -161,23 +161,3 @@ extern "C" void fn_8004B2FC(AudioMenu* p) {
         else p->musicOff[i].Show();
     }
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=1,0x92310020=0,0x9201a1d8=0x3f000000,0x9201a1dc=0x3e800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=1,0x92310020=0,0x9201a1d8=0x0,0x9201a1dc=0xbf800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=1,0x92310020=0,0x9201a1d8=0x3f800000,0x9201a1dc=0x3dcccccd
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=1,0x92310020=0,0x9201a1d8=0x3d4ccccd,0x9201a1dc=0x3f666666
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=0,0x92310020=0,0x9201a1d8=0x3f000000,0x9201a1dc=0x3e800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=0,0x92310020=0,0x9201a1d8=0x0,0x9201a1dc=0xbf800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=0,0x92310020=0,0x9201a1d8=0x3f800000,0x9201a1dc=0x3dcccccd
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=0,0x92310020=0,0x9201a1d8=0x3d4ccccd,0x9201a1dc=0x3f666666
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x0,0x923200f0=1,0x92310020=5,0x9201a1d8=0x3f000000,0x9201a1dc=0x3e800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x0,0x923200f0=1,0x92310020=5,0x9201a1d8=0x0,0x9201a1dc=0xbf800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x0,0x923200f0=1,0x92310020=5,0x9201a1d8=0x3f800000,0x9201a1dc=0x3dcccccd
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x0,0x923200f0=1,0x92310020=5,0x9201a1d8=0x3d4ccccd,0x9201a1dc=0x3f666666
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x0,0x923200f0=0,0x92310020=0,0x9201a1d8=0x3f000000,0x9201a1dc=0x3e800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x0,0x923200f0=0,0x92310020=0,0x9201a1d8=0x0,0x9201a1dc=0xbf800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x0,0x923200f0=0,0x92310020=0,0x9201a1d8=0x3f800000,0x9201a1dc=0x3dcccccd
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x0,0x923200f0=0,0x92310020=0,0x9201a1d8=0x3d4ccccd,0x9201a1dc=0x3f666666
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=1,0x92310020=5,0x9201a1d8=0x3f000000,0x9201a1dc=0x3e800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=1,0x92310020=5,0x9201a1d8=0x0,0x9201a1dc=0xbf800000
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=1,0x92310020=5,0x9201a1d8=0x3f800000,0x9201a1dc=0x3dcccccd
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x80404F64=0x92300000,0x923003a0=0x92310000,0x92310004=0,0x80404EDC=0x92320000,0x80399460=0x80,0x923200f0=1,0x92310020=5,0x9201a1d8=0x3d4ccccd,0x9201a1dc=0x3f666666

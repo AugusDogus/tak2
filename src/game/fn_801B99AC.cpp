@@ -1,10 +1,10 @@
 #include "port/types.h"
-extern "C" { extern S32 lbl_80405624; int fn_801B9848(S32*, S32*); int fn_801BC6C4(); }
-extern "C" int fn_801B99AC(S32* s, int mode, S32* a, S32* b, S32* err) {
+extern "C" { extern S32 gFileError; int DvdFile__PollStatus(S32*, S32*); int fn_801BC6C4(); }
+extern "C" int DvdFile__WaitForCompletion(S32* s, int mode, S32* a, S32* b, S32* err) {
     int q;
 top:
     if (s[6] == 0) {
-        lbl_80405624 = 0xb;
+        gFileError = 0xb;
         s[7] = 0xb;
         if (err) *err = 0xb;
         goto one;
@@ -19,15 +19,15 @@ one:
     return 1;
 busy:
     if (mode == 0) {
-        if (fn_801B9848(s, b)) goto top;
+        if (DvdFile__PollStatus(s, b)) goto top;
         if (err) *err = s[7];
         return 0;
     }
     if (mode < 0) {
-        while (!fn_801B9848(s, 0)) {}
+        while (!DvdFile__PollStatus(s, 0)) {}
         goto top;
     }
     fn_801BC6C4();
-    while (!fn_801B9848(s, 0)) fn_801BC6C4();
+    while (!DvdFile__PollStatus(s, 0)) fn_801BC6C4();
     goto top;
 }

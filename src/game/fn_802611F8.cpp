@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-int fn_801BAC74(int);
+int MemFree(int);
 }
-extern "C" int fn_802611F8(int pa3) { return fn_801BAC74(pa3); }
+extern "C" int fn_802611F8(int pa3) { return MemFree(pa3); }

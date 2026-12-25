@@ -6,7 +6,7 @@ extern Levels lbl_803C64B4;
 void fn_8007233C(char*);
 }
 // Run fn_8007233C in mode 2 with the level temporarily set to 99.
-extern "C" void fn_80071814(char* o)
+extern "C" void SaveGame__RestoreForReset(char* o)
 {
     Levels* l = &lbl_803C64B4;
     int c = l->cur;

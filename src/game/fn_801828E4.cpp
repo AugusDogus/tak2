@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_801397A0(int);
+void HitTripWire(int);
 }
-extern "C" void fn_801828E4(int a, int b, int c) { fn_801397A0(c); }
+extern "C" void ScriptThunk_HitTripWire(int a, int b, int c) { HitTripWire(c); }

@@ -62,7 +62,7 @@ struct Obj {
     virtual void Warp(V3*, float);
 };
 extern "C" { Obj* fn_801D5A28(const char*); }
-extern "C" void fn_80005908() {
+extern "C" void Day2__LowerBearPlatform() {
     Obj* o = fn_801D5A28("log_017");
     if (o) {
         V3 p = F(V3, o, 0x34);

@@ -7,7 +7,7 @@ struct Color {
 };
 extern "C" {
 extern Vec4f lbl_803A92F0;
-void fn_803218B4(int, Color);
+void GXSetChanAmbColor(int, Color);
 }
 extern "C" void fn_802BA708(Vec3f* v)
 {
@@ -23,5 +23,5 @@ extern "C" void fn_802BA708(Vec3f* v)
     c.g = (int)(Min(v->y, 1.0f) * 255.0f);
     c.b = (int)(Min(v->z, 1.0f) * 255.0f);
     c.a = 0xff;
-    fn_803218B4(4, c);
+    GXSetChanAmbColor(4, c);
 }

@@ -16,7 +16,7 @@ struct Self { char d[0xa8];
     virtual void B(int);
 };
 struct O { GP(X) x; char pad[8]; S32 c; char pad2[0x98]; };
-extern "C" void fn_801ABE60(O* o)
+extern "C" void GameApp__EndCurrentLoop(O* o)
 {
     if (o->x) {
         int r = o->x->A();

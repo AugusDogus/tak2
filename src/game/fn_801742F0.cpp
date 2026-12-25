@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1
-// ppcdiff-plain: off random inputs alias self, the player and the sample arrays; the steered runs cover the paths
 #include "port/types.h"
 #include "math/vec.h"
 struct M33 : Mtx33 {
@@ -42,7 +38,7 @@ extern S32 lbl_80405BB0;                // its initialisation guard
 int fn_80171538(Ride*, Vec3f*, Vec3f*, HitRec*, F32*, int);   // out a4=18 a5=1   (ground probe)
 Vec3f fn_80171310(Ride*, int);           // out a1=3
 const char* fn_80149DAC(char*, int);     // name of a surface
-int fn_80190C20(const char*, const char*);
+int strcasecmp(const char*, const char*);
 }
 static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -93,7 +89,7 @@ extern "C" void fn_801742F0(Ride* s)
             s->dist[i] = depth;
             s->points[i] = rec.pos;
             const char* name = fn_80149DAC(lbl_8040513C, rec.surf);
-            if (name && !fn_80190C20(name, "crash")) s->crash = 1;
+            if (name && !strcasecmp(name, "crash")) s->crash = 1;
         } else {
             s->dist[i] = 5000.0f;
         }

@@ -1,11 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_ARGS=a4=0
-// ppcdiff-run: PPC_POKE=0x80406390=0x3f800000,0x80406394=0,a1+0x20=0x3f000000,a1+8=0,a1+0xc=0,a1+0x10=0,a2+0=0x3fc00000,a2+4=0,a2+8=0,a3+0=0x3f800000,a3+8=0,a1+4=0
-// ppcdiff-run: PPC_POKE=0x80406390=0x3f800000,0x80406394=0,a1+0x20=0x3f000000,a1+8=0,a1+0xc=0,a1+0x10=0,a2+0=0x3fc00000,a2+4=0,a2+8=0,a3+0=0x3f800000,a3+8=0,a1+4=0x90000000,0x90000068=15
-// ppcdiff-run: PPC_POKE=0x80406390=0x3f800000,0x80406394=0,a1+0x20=0x3f000000,a1+8=0,a1+0xc=0,a1+0x10=0,a2+0=0x3fc00000,a2+4=0,a2+8=0,a3+0=0x3f800000,a3+8=0,a1+4=0x90000000,0x90000068=3
-// ppcdiff-run: PPC_POKE=0x80406390=0x42c80000,0x80406394=0,a1+0x20=0x3f000000,a1+8=0,a1+0xc=0,a1+0x10=0,a2+0=0x3fc00000,a2+4=0,a2+8=0,a3+0=0x3f800000,a3+8=0,a1+4=0x90000000,0x90000068=1
-// ppcdiff-run: PPC_POKE=0x80406390=0x42c80000,0x80406394=0,a1+0x20=0x3f000000,a1+8=0,a1+0xc=0,a1+0x10=0,a2+0=0x3fc00000,a2+4=0,a2+8=0,a3+0=0x3f800000,a3+8=0,a1+4=0x90000000,0x90000068=5
-// ppcdiff-plain: off random segment lengths make the subdivision loop run to the step limit in most plain trials
 #ifndef MATH_VEC_H
 #define MATH_VEC_H
 
@@ -15,7 +8,7 @@
 // (GCC 2.95 inlining): operators build results with the 3-float constructor, and operator*=
 // returns by VALUE, as the original does. Keep new members inline and in this style.
 
-extern "C" float fn_8018CF54(float x);  // sqrtf (libm)
+extern "C" float sqrtf(float x);  // sqrtf (libm)
 
 // Float literals land in the including TU's .rodata. A single-function unit cannot own the
 // original TU's constant pool, so it can point these at the original constants instead,
@@ -67,13 +60,13 @@ struct Vec3f {
                      x * M.m[2] + y * M.m[5] + z * M.m[8]);
     }
     Vec3f operator*=(float s) { *this = *this * s; return *this; }  // by value, as in the original
-    // Returns the sum by value through a temporary, as in the original (fn_80005FD4).
+    // Returns the sum by value through a temporary, as in the original (Planetarium__TowerFindGunkBonePosHide).
     Vec3f operator+=(const Vec3f& o) { Vec3f t = *this + o; *this = t; return t; }
 
     float Sum() const { return x + y + z; }
     // Ref() matters: the original sums through a reference to the squared temporary.
     const Vec3f& Ref() const { return *this; }
-    float Length() const { return fn_8018CF54((*this * *this).Ref().Sum()); }
+    float Length() const { return sqrtf((*this * *this).Ref().Sum()); }
     Vec3f& Rf() { return *this; }
     void Norm() { float l = Length(); *this *= 1.0f / l; }
     Vec3f& NormR() { float l = Length(); *this *= 1.0f / l; return *this; }
@@ -97,7 +90,7 @@ extern F32 lbl_80405968;
 extern F32 lbl_80404870[];               // texture v offset per strip pair
 void fn_802C0C7C(VertBuf*);              // lock a dynamic mesh
 void fn_802C0E3C(VertBuf*);              // unlock it
-void fn_802F68A8(StripSet*, Strip*);     // release a finished strip
+void LevelObjectList__FreeEntry(StripSet*, Strip*);     // release a finished strip
 Strip* fn_802F67DC(StripSet*);           // new strip
 void fn_802F6154(Trail*, Vec3f*, Vec3f*, Vec3f*, Vec3f*);
 void fn_80307E5C(Strip*, int, Vec3f*, Vec3f*, float);   // write a vertex pair
@@ -174,7 +167,7 @@ extern "C" void fn_802F5A18(Trail* r, Vec3f* pos, Vec3f* dir, int on)
     if (!on) {
         if (r->strip) {
             r->strip->refs--;
-            if (r->strip->n == 1) fn_802F68A8(r->set, r->strip);
+            if (r->strip->n == 1) LevelObjectList__FreeEntry(r->set, r->strip);
             r->strip = 0;
         }
         return;
@@ -197,7 +190,7 @@ extern "C" void fn_802F5A18(Trail* r, Vec3f* pos, Vec3f* dir, int on)
         return;
     }
     float prev = r->len;
-    r->len += fn_8018CF54(distSq);
+    r->len += sqrtf(distSq);
     while (r->len > lbl_80406390) {
         float t = (lbl_80406390 - prev) / (r->len - prev);
         Vec3f p, n;

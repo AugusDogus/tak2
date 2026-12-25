@@ -25,23 +25,23 @@ extern Vec3 lbl_803C5710;               // camera position
 extern S32 lbl_804063D0;
 struct Rng { S32 a, b; };
 extern Rng lbl_80405F88;
-void fn_8026F704(void*, int, int);
-void fn_8027509C(Small*, int, int);
-void* fn_801BB8D8(unsigned int);        // operator new
-void* fn_802B7190(void*, void*, void*, int, int);
-void fn_802B742C(void*, int);
-void fn_80277234(void*);
-void* fn_802B0CAC(int, void*);
-int fn_80281E38(const char*, void*, int);
-int fn_801CDE94(void*, int);
+void Instance__Initialize(void*, int, int);
+void Database__ResolveRootObject(Small*, int, int);
+void* Heap_New(unsigned int);        // operator new
+void* TextureAnim__Init(void*, void*, void*, int, int);
+void TextureAnim__SetFrame(void*, int);
+void RenderInstance__AllocInstanceData(void*);
+void* AnimMixer__Create(int, void*);
+int AnimationTable__Load(const char*, void*, int);
+int Rand__IntInclusive(void*, int);
 }
 
 // Set up the title-screen scene: model, animation, camera at the origin with an identity
 // transform.
 extern "C" void fn_800558FC(void*, int model) {
-    fn_8026F704(&lbl_803C5544, 0, 0);
+    Instance__Initialize(&lbl_803C5544, 0, 0);
     Small h;
-    fn_8027509C(&h, model, 0);
+    Database__ResolveRootObject(&h, model, 0);
     Scene* s = &lbl_803C5544;
     strcpy(s->name, "LoadingTak");
     s->obj = h.obj;
@@ -49,15 +49,15 @@ extern "C" void fn_800558FC(void*, int model) {
     char* o = F(char*, h.obj, 0x64);
     void* a = F(void*, o, 0x38);
     if (a) {
-        s->anim = fn_802B7190(fn_801BB8D8(0x30), o, a, 0, -1);
-        fn_802B742C(s->anim, 0xf);
+        s->anim = TextureAnim__Init(Heap_New(0x30), o, a, 0, -1);
+        TextureAnim__SetFrame(s->anim, 0xf);
     }
-    fn_80277234(s);
-    s->x174 = fn_802B0CAC(1, s->xc);
-    fn_80281E38("players\\dave\\dave.mdb", s, 0);
+    RenderInstance__AllocInstanceData(s);
+    s->x174 = AnimMixer__Create(1, s->xc);
+    AnimationTable__Load("players\\dave\\dave.mdb", s, 0);
     lbl_803C5710.x = -2.2f;
     lbl_803C5710.y = 0.0f;
     lbl_803C5710.z = 0.0f;
-    lbl_804063D0 = fn_801CDE94(&lbl_80405F88, 100) <= 0x31;
+    lbl_804063D0 = Rand__IntInclusive(&lbl_80405F88, 100) <= 0x31;
     s->m.Translation(lbl_803C5710);
 }

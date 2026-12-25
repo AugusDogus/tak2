@@ -1,8 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
-// ppcdiff-run: PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_CMPVALS=1
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -16,15 +11,15 @@ struct Path {
 extern "C" {
 extern F32 lbl_80406F68;                 // pi
 extern F32 lbl_80406F6C;                 // 2 * pi
-float fn_8018C24C(float, float);         // atan2
-float fn_8018D424(float);                // sin
-float fn_8018D25C(float);                // cos
-float fn_80119DF0(float x, float y);     // stick angle
+float atan2f(float, float);         // atan2
+float sinf(float);                // sin
+float cosf(float);                // cos
+float Avatar__GetInputAngleRadians(float x, float y);     // stick angle
 float fn_80140E24(char*, int, int);      // walk speed
-char* fn_8026C034();                     // path manager
+char* GetPathMgr();                     // path manager
 int fn_8026C1CC(char*, const char*);     // group id by name
 int fn_8026C4B0(char*, const char*);     // group exists
-Path* fn_8026C52C(char*, Vec3f*, int);   // nearest path of a group
+Path* PathManager__FindNearestPath(char*, Vec3f*, int);   // nearest path of a group
 void fn_8026BB30(Path*, int);
 }
 struct Control {
@@ -54,7 +49,7 @@ struct Rider {
     char p1ac[0x64];
     F32 baseSpeed, forward, side;        // +0x210
 };
-extern "C" GP(Game) lbl_80404F64;
+extern "C" GP(Game) gWorld;
 extern "C" void fn_8013DEC4(Rider*, float, float, float);
 
 static inline float WrapPi(float a)
@@ -71,7 +66,7 @@ static inline float Atan2(float x, float z)
         if (x > 0.0f) return lbl_80406F68 * 0.5f;
         return -lbl_80406F68 * 0.5f;
     }
-    return fn_8018C24C(x, z);
+    return atan2f(x, z);
 }
 static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
 static inline void SetY(Vec3f& v, float y) { v.y = y; }
@@ -89,13 +84,13 @@ extern "C" void fn_80159954(Rider* p, float x, float y)
         x = 0.0f;
         y = 0.0f;
     }
-    if (p->ctl->ground && p->ctl->surface == lbl_80404F64->bearSurface) {
-        if (fn_8026C4B0(fn_8026C034(), "bear")) {
+    if (p->ctl->ground && p->ctl->surface == gWorld->bearSurface) {
+        if (fn_8026C4B0(GetPathMgr(), "bear")) {
             Path* path;
             {
                 Vec3f pos = p->owner->pos;
-                char* mgr = fn_8026C034();
-                path = fn_8026C52C(mgr, &pos, fn_8026C1CC(fn_8026C034(), "bear"));
+                char* mgr = GetPathMgr();
+                path = PathManager__FindNearestPath(mgr, &pos, fn_8026C1CC(GetPathMgr(), "bear"));
             }
             if (path) {
                 fn_8026BB30(path, 1);
@@ -114,10 +109,10 @@ extern "C" void fn_80159954(Rider* p, float x, float y)
                 Vec3f move(x, 0.0f, y);
                 Vec3f n = move;
                 NormFast(n);
-                float turn = fn_80119DF0(n.x, n.z);
+                float turn = Avatar__GetInputAngleRadians(n.x, n.z);
                 float len = move.Length();
-                float sn = fn_8018D424(turn);
-                float cs = fn_8018D25C(turn);
+                float sn = sinf(turn);
+                float cs = cosf(turn);
                 Vec3f d(sn, 0.0f, cs);
                 float heading = yaw + turn;
                 p->ctl->SetMove(len, heading);

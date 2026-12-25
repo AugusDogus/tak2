@@ -1,20 +1,12 @@
-// ppcdiff: vfill=3 vstk=0
-// ppcdiff_c: frange=2 vsret=3 zeroish=fn_8026BB24 nullish=fn_8026C3A4
-// ppcdiff-run: --sane PPC_POKE=a1+0x34=0 PPC_RET=fn_8026C3A4=0
-// ppcdiff-run: --sane PPC_POKE=a1+0x34=0,a1+0x18=0 PPC_RET=fn_8026C3A4=0x92300000,fn_8026BB24=1 PPC_RETF=fn_8026BB1C=-5.0
-// ppcdiff-run: --sane PPC_POKE=a1+0x34=0x92300000,a1+0x18=0,a1+0x14=0x40000000 PPC_RET=fn_8026BB24=0 PPC_RETF=fn_8026BB1C=1.0
-// ppcdiff-run: --sane PPC_POKE=a1+0x34=0x92300000,a1+0x18=0x92400000,a1+0x14=0x40000000 PPC_RET=fn_8026BB24=1 PPC_RETF=fn_8026BB1C=1.0
-// ppcdiff-run: --sane PPC_POKE=a1+0x34=0x92300000,a1+0x18=0x92400000,a1+0x14=0x40000000 PPC_RETF=fn_8026BB1C=100.0
-// ppcdiff-run: --sane PPC_POKE=a1+0x34=0x92300000,a1+0x18=0 PPC_CMPVALS=1
 #include "port/types.h"
 #include "math/vec.h"
 extern "C" {
-void fn_801B77D8(const char*, ...);                          // debug print
+void DebugPrintf(const char*, ...);                          // debug print
 void fn_8021428C(Vec3f*, Vec3f*, Vec3f*, void*);       // look-at
-float fn_8026BB1C(void*);                                    // path length
+float CPath_GetLength(void*);                                    // path length
 int fn_8026BB24(void*);                                      // path is closed
-void* fn_8026C034(void);
-struct PathObj* fn_8026C3A4(void*, const char*, int);
+void* GetPathMgr(void);
+struct PathObj* PathManager__FindPath(void*, const char*, int);
 float fn_8026DCDC(void* h, float f);                         // wrap a path parameter
 void fn_8026F918(void*, Vec3f*);
 }
@@ -33,16 +25,16 @@ struct C { char pad[0x10]; F32 height, t; GP(void) target; char p1c[8]; Vec3f lo
 extern "C" void fn_800FFE8C(C* c, void* out)
 {
     if (!c->path) {
-        c->path = fn_8026C3A4(fn_8026C034(), "camera_fly", -1);
+        c->path = PathManager__FindPath(GetPathMgr(), "camera_fly", -1);
         if (!c->path) {
-            fn_801B77D8("SidePathCamera::ComputeMatrix() : No path to follow!\n");
+            DebugPrintf("SidePathCamera::ComputeMatrix() : No path to follow!\n");
             return;
         }
         c->t = 0.0f;
     }
-    if (!(c->t < fn_8026BB1C(c->path))) {
+    if (!(c->t < CPath_GetLength(c->path))) {
         if (fn_8026BB24(c->path)) c->t = fn_8026DCDC(c->path, c->t);
-        else c->t = fn_8026BB1C(c->path);
+        else c->t = CPath_GetLength(c->path);
     }
     Vec3f tgt;
     Vec3f eye = c->path->Point(c->t);

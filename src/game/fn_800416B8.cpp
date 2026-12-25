@@ -38,7 +38,7 @@ struct Screen {
     virtual void Moved();           // vtable +0x110
 };
 extern "C" {
-extern GP(char) lbl_80404EDC;              // HUD
+extern GP(char) gGame;              // HUD
 extern char lbl_8034C650[];             // sound
 extern const F32 lbl_8034CD08[];
 extern const F32 lbl_8034CD0C[];
@@ -51,14 +51,14 @@ void fn_8003DAA8(char*);                // last item
 void fn_8003DA9C(char*);
 void fn_8003D91C(char*);
 void fn_8003D8E8(char*);
-int fn_801C09A4(const char*, float, int, float);   // play sound
+int Sfx_Play2D(const char*, float, int, float);   // play sound
 }
 
 // Main menu "up": move within the item grid (0 -> next, 1-3 -> previous, 4 -> first).
 extern "C" void fn_800416B8(Screen* s) {
     char* m = (char*)s + 0x10;
     char* cur = fn_8003DB30(m);
-    if (!F(int, lbl_80404EDC, 0xac)) {
+    if (!F(int, gGame, 0xac)) {
     int moved = 0;
     switch (fn_8003DB9C(m, cur)) {
     case 0:
@@ -78,7 +78,7 @@ extern "C" void fn_800416B8(Screen* s) {
         break;
     }
     if (moved) {
-        fn_801C09A4(lbl_8034C650, lbl_8034CD08[0], 0, lbl_8034CD0C[0]);
+        Sfx_Play2D(lbl_8034C650, lbl_8034CD08[0], 0, lbl_8034CD0C[0]);
         s->Moved();
     }
     } else {

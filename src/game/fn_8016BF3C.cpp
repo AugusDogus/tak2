@@ -1,5 +1,3 @@
-// ppcdiff-run: --sane
-// ppcdiff-run: --sane PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
@@ -42,9 +40,9 @@ void fn_8016F8F8(Ride*, const Vec3f&);
 void fn_80173DE4(Ride*, Vec3f, Vec3f);
 void fn_80177C6C(Tracker*, int);
 void fn_80177F34(Tracker*, float, int);
-void fn_801B74A0(float, float, Vec3f*, Vec3f*);   // direction of a heading in degrees
-void fn_801C0E70(char*);
-void fn_802D2A60(void*);
+void MathUtil__OffsetPointXZByAngle(float, float, Vec3f*, Vec3f*);   // direction of a heading in degrees
+void SfxLoop_Stop(char*);
+void CMenuItem_Draw(void*);
 void fn_802D3E3C(void*);
 }
 // Put the ride (s; *s = player) at a position and heading and reset its run state: the player is moved and turned,
@@ -72,7 +70,7 @@ extern "C" void fn_8016BF3C(Ride* s, Vec3f* pos, float heading)
     Vec3f up(0.0f, 1.0f, 0.0f);
     s->m944 = 1;
     s->m974 = 0;
-    fn_801B74A0(heading * lbl_80406F8C + 90.0f, 1.0f, &org, &dir);
+    MathUtil__OffsetPointXZByAngle(heading * lbl_80406F8C + 90.0f, 1.0f, &org, &dir);
     SetY(dir, 0.0f);
     NormFast(dir);
     fn_80173DE4(s, dir, up);
@@ -81,9 +79,9 @@ extern "C" void fn_8016BF3C(Ride* s, Vec3f* pos, float heading)
     s->ma08 = 0;
     s->ma3c = 0;
     fn_802D3E3C(s->widget);
-    fn_802D2A60(s->widget);
+    CMenuItem_Draw(s->widget);
     s->ma10 = 0.0f;
-    fn_801C0E70(s->sound);
+    SfxLoop_Stop(s->sound);
     fn_80050A04(s->player->hud);
     s->m93c = 0;
     s->ma00 = 0.0f;

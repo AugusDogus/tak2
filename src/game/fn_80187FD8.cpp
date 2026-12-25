@@ -1,5 +1,5 @@
 #include "port/types.h"
 extern "C" {
-void fn_8017FF88(int, unsigned int);
+void StaticInit_GameMgrAndLayers(int, unsigned int);
 }
-extern "C" void fn_80187FD8(void) { fn_8017FF88(1, 0xffffu); }
+extern "C" void fn_80187FD8(void) { StaticInit_GameMgrAndLayers(1, 0xffffu); }

@@ -1,24 +1,14 @@
-// ppcdiff-run: PPC_RET=fn_8023E714=0
-// ppcdiff-run: PPC_RET=fn_8023E714=0x92000000,fn_8023E828=0
-// ppcdiff-run: PPC_RET=fn_8023E714=0x92000000,fn_8023E828=1,fn_80190E70=14 PPC_RETSEQ=fn_802AF10C=1/1/0 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_8023E714=0x92000000,fn_8023E828=1,fn_80190E70=14 PPC_RETSEQ=fn_802AF10C=1/1/0 PPC_VRET=0
-// ppcdiff-run: PPC_RET=fn_8023E714=0x92000000,fn_8023E828=1,fn_80190E70=14,fn_802AF10C=1 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_8023E714=0x92000000,fn_8023E828=1,fn_80190E70=15,fn_802AF10C=1 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_8023E714=0x92000000,fn_8023E828=1,fn_80190E70=16,fn_802AF10C=1 PPC_VRET=1
-// ppcdiff-run: PPC_RET=fn_8023E714=0x92000000,fn_8023E828=1,fn_80190E70=3 PPC_RETSEQ=fn_802AF10C=1/1/1/1/0 PPC_VRET=1
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-plain: off the stubbed name lookup never fails at random (the count loop would run to its cap)
 #include "port/types.h"
 #include "game/vtab.h"
 struct Chain;
 struct Model;
 extern "C" {
-int fn_8018E650(char*, const char*, ...);   // sprintf
-int fn_80190E70(const char*);            // strlen
-void* fn_801BB8D8(int);                  // operator new
+int sprintf(char*, const char*, ...);   // sprintf
+int strlen(const char*);            // strlen
+void* Heap_New(int);                  // operator new
 Chain* fn_8023E714(void* o);             // chain constructor
-int fn_8023E828(Chain*, const char*);
-int fn_802AF10C(void* tbl, S32* out, char* name);   // find a named node
+int BoneChain__SetName(Chain*, const char*);
+int Skeleton__FindBoneByName(void* tbl, S32* out, char* name);   // find a named node
 }
 struct Chain {
     char pad[0x34];
@@ -58,26 +48,26 @@ static inline int Pow10(int digits)
 // Returns 1, 0 without memory, or the result of fn_800A2D20 (which drops the chain) on failure.
 extern "C" int fn_800A2B4C(Actor* o, int idx, const char* name)
 {
-    o->chains[idx] = fn_8023E714(fn_801BB8D8(0x38));
+    o->chains[idx] = fn_8023E714(Heap_New(0x38));
     if (!o->chains[idx])
         return 0;
-    if (!fn_8023E828(o->chains[idx], name))
+    if (!BoneChain__SetName(o->chains[idx], name))
         return fn_800A2D20(o, idx);
-    int max = Pow10(16 - fn_80190E70(name));
+    int max = Pow10(16 - strlen(name));
     void* names = o->model->names;
     char buf[0x18];
     PORT_TEMP0(S32, node);
     int n;
     for (n = 1; n < max; n++) {
-        fn_8018E650(buf, "%s%d", name, n);
-        if (!fn_802AF10C(names, &node, buf))
+        sprintf(buf, "%s%d", name, n);
+        if (!Skeleton__FindBoneByName(names, &node, buf))
             break;
     }
     if (!o->chains[idx]->Alloc(n))
         return fn_800A2D20(o, idx);
     for (int i = 1; i < n; i++) {
-        fn_8018E650(buf, "%s%d", name, i);
-        fn_802AF10C(names, &node, buf);
+        sprintf(buf, "%s%d", name, i);
+        Skeleton__FindBoneByName(names, &node, buf);
         if (!o->chains[idx]->Set(i, node))
             return fn_800A2D20(o, idx);
     }

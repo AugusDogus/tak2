@@ -32,10 +32,10 @@ struct FrameLists {
 };
 struct M4;
 extern "C" {
-extern Gfx lbl_803A9380;
-extern RenderMode lbl_803AF3E0;          // NTSC
-extern RenderMode lbl_803AF7DC;          // PAL
-extern RenderMode lbl_803AF638;          // MPAL
+extern Gfx gScreenWidth;
+extern RenderMode GXNtsc480IntDf;          // NTSC
+extern RenderMode GXPal528IntDf;          // PAL
+extern RenderMode GXMpal480IntDf;          // MPAL
 extern M4 lbl_803DA554;                  // screen mapping
 extern GP(char) lbl_80406094[2];         // external frame buffers
 extern GP(char) lbl_80406098;            // line buffer
@@ -44,46 +44,46 @@ extern GP(char) lbl_80405860;            // current frame buffer
 extern U16 lbl_8040609E;                 // draw sync token
 extern GP(FrameLists) lbl_804060A4[2];   // swapped every frame
 extern GP(FrameLists) lbl_8040586C;      // lists collecting for the next frame
-extern GP(Renderer) lbl_804058E4;
+extern GP(Renderer) gGfxContext;
 void fn_802706B0(void);
 unsigned VIGetTvFormat(void);
-char* fn_801BA0CC(int, int);             // aligned heap allocation
+char* MemAlloc(int, int);             // aligned heap allocation
 void DCInvalidateRange(void*, int);
-void fn_801A3790(RenderMode*);           // VIConfigure
+void VIConfigure(RenderMode*);           // VIConfigure
 void* GXInit(void*, int);
-void fn_80323634(int, int);
-void fn_80323BD8(float, float, float, float, float, float);   // GXSetViewport
-void fn_80323C20(int, int, int, int);    // GXSetScissor
-void fn_80320C3C(unsigned short, unsigned short, unsigned short, unsigned short);   // GXSetDispCopySrc
-int fn_80320D34(unsigned short, unsigned short);   // GXSetDispCopyDst
-void fn_80320F14(float);                 // GXSetDispCopyYScale
-void fn_80321058(unsigned char, unsigned char (*)[2], int, unsigned char*);   // GXSetCopyFilter
-void fn_80320EBC(int);
-void fn_80323574(int);
-void fn_803235CC(int, int, int);         // GXSetZMode
-void fn_80320BA0(int);
-void fn_80320FE0(GXCol, unsigned);       // GXSetCopyClear
-void fn_80321274(char*, int);            // GXCopyDisp
+void GXSetPixelFmt(int, int);
+void GXSetViewport(float, float, float, float, float, float);   // GXSetViewport
+void GXSetScissor(int, int, int, int);    // GXSetScissor
+void GXSetDispCopySrc(unsigned short, unsigned short, unsigned short, unsigned short);   // GXSetDispCopySrc
+int GXSetDispCopyDst(unsigned short, unsigned short);   // GXSetDispCopyDst
+void GXSetDispCopyYScale(float);                 // GXSetDispCopyYScale
+void GXSetCopyFilter(unsigned char, unsigned char (*)[2], int, unsigned char*);   // GXSetCopyFilter
+void GXSetCopyClamp(int);
+void GXSetColorUpdate(int);
+void GXSetZMode(int, int, int);         // GXSetZMode
+void GXSetCullMode(int);
+void GXSetCopyClear(GXCol, unsigned);       // GXSetCopyClear
+void GXCopyDisp(char*, int);            // GXCopyDisp
 void GXDrawDone(void);
 void VISetBlack(int);
-void fn_801A2AF0(void (*)(void));        // VI retrace callback
+void VISetPreRetraceCallback(void (*)(void));        // VI retrace callback
 void fn_802B3BD8(void);
 void VIWaitForRetrace(void);
-void fn_80323820(int, int);
+void GXCallDisplayList(int, int);
 void fn_802B95F0(void);
-void fn_8031F558(int, int, int, int, int);   // GXSetVtxAttrFmt
-void fn_80323014(int, int, int, int);    // GXSetTevOrder (stage, coord, map, colour)
-void fn_803223E8(int, int, int, int);    // per texgen
-int fn_8000FBA0(M4*, const M4*);         // out-of-line copy of operator=
-void fn_802B3C28(int);
-void fn_803206FC(void (*)(void));
+void GXSetVtxAttrFmt(int, int, int, int, int);   // GXSetVtxAttrFmt
+void GXSetTevOrder(int, int, int, int);    // GXSetTevOrder (stage, coord, map, colour)
+void GXSetTexCoordScaleManually(int, int, int, int);    // per texgen
+int Mtx44_Copy(M4*, const M4*);         // out-of-line copy of operator=
+void DEMOSetGPHangMetric(int);
+void GXSetDrawSyncCallback(void (*)(void));
 void fn_802B3E98(void);
-void fn_80320474(unsigned short);        // GXSetDrawSync
-void fn_8032013C(void);                  // GXFlush
-void fn_8031E88C(void*, GP(char)*, GP(char)*);   // GXGetFifoPtrs
-void fn_8031E968(char*);
-void fn_801BADE8(void*);
-void fn_8031EC88(void);
+void GXSetDrawSync(unsigned short);        // GXSetDrawSync
+void GXFlush(void);                  // GXFlush
+void GXGetFifoPtrs(void*, GP(char)*, GP(char)*);   // GXGetFifoPtrs
+void GXEnableBreakPt(char*);
+void MemDebugStub(void*);
+void GXResetOverflowCount(void);
 }
 struct M4 {
     F32 m[4][4];
@@ -153,7 +153,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetIdentity()
     {
@@ -191,147 +191,147 @@ struct M4 {
 };
 // GX and VI start-up: render mode by TV format, fifo and external frame buffer, viewport and copy
 // set-up, black clear, vertex formats, screen-mapping matrix, per-frame lists.
-extern "C" int fn_802B25C8(void)
+extern "C" int gfxInitVideo(void)
 {
     fn_802706B0();
     RenderMode* rm;
     switch (VIGetTvFormat()) {
     case 0:
-        rm = &lbl_803AF3E0;
+        rm = &GXNtsc480IntDf;
         break;
     case 1:
-        rm = &lbl_803AF7DC;
-        lbl_803A9380.fifoSize -= 0xf000;
+        rm = &GXPal528IntDf;
+        gScreenWidth.fifoSize -= 0xf000;
         break;
     case 2:
-        rm = &lbl_803AF638;
+        rm = &GXMpal480IntDf;
         break;
     }
-    lbl_803A9380.mode = rm;
-    lbl_803A9380.width = rm->fbWidth;
-    lbl_803A9380.height = rm->xfbHeight;
+    gScreenWidth.mode = rm;
+    gScreenWidth.width = rm->fbWidth;
+    gScreenWidth.height = rm->xfbHeight;
     int xfbSize = ((rm->fbWidth + 15) & 0xfff0) * rm->xfbHeight * 2;
-    lbl_803A9380.fifoBuf = fn_801BA0CC(lbl_803A9380.fifoSize + xfbSize, 0x20);
-    lbl_80406098 = fn_801BA0CC(rm->fbWidth * 2, 0x20);
-    DCInvalidateRange(lbl_803A9380.fifoBuf, lbl_803A9380.fifoSize + xfbSize);
-    lbl_80406094[0] = lbl_803A9380.fifoBuf + lbl_803A9380.fifoSize;
-    fn_801A3790(rm);
-    lbl_803A9380.fifo = GXInit(lbl_803A9380.fifoBuf, lbl_803A9380.fifoSize);
-    fn_80323634(0, 0);
-    fn_80323BD8(0.0f, 0.0f, (float)rm->fbWidth, (float)rm->xfbHeight, 0.0f, 1.0f);
-    fn_80323C20(0, 0, rm->fbWidth, rm->efbHeight);
-    fn_80320C3C(0, 0, rm->fbWidth, rm->efbHeight);
-    fn_80320D34(rm->fbWidth, rm->xfbHeight);
-    fn_80320F14((float)rm->xfbHeight / (float)rm->efbHeight);
-    fn_80321058(rm->aa, rm->sample, 1, rm->vfilter);
-    fn_80320EBC(3);
-    fn_80323574(1);
-    fn_803235CC(1, 3, 1);
-    fn_80320BA0(1);
+    gScreenWidth.fifoBuf = MemAlloc(gScreenWidth.fifoSize + xfbSize, 0x20);
+    lbl_80406098 = MemAlloc(rm->fbWidth * 2, 0x20);
+    DCInvalidateRange(gScreenWidth.fifoBuf, gScreenWidth.fifoSize + xfbSize);
+    lbl_80406094[0] = gScreenWidth.fifoBuf + gScreenWidth.fifoSize;
+    VIConfigure(rm);
+    gScreenWidth.fifo = GXInit(gScreenWidth.fifoBuf, gScreenWidth.fifoSize);
+    GXSetPixelFmt(0, 0);
+    GXSetViewport(0.0f, 0.0f, (float)rm->fbWidth, (float)rm->xfbHeight, 0.0f, 1.0f);
+    GXSetScissor(0, 0, rm->fbWidth, rm->efbHeight);
+    GXSetDispCopySrc(0, 0, rm->fbWidth, rm->efbHeight);
+    GXSetDispCopyDst(rm->fbWidth, rm->xfbHeight);
+    GXSetDispCopyYScale((float)rm->xfbHeight / (float)rm->efbHeight);
+    GXSetCopyFilter(rm->aa, rm->sample, 1, rm->vfilter);
+    GXSetCopyClamp(3);
+    GXSetColorUpdate(1);
+    GXSetZMode(1, 3, 1);
+    GXSetCullMode(1);
     GXCol black;
     black.r = 0;
     black.g = 0;
     black.b = 0;
     black.a = 0xff;
-    fn_80320FE0(black, 0xffffff);
-    fn_80321274(lbl_80406094[0], 1);
-    fn_80321274(lbl_80406094[0], 0);
+    GXSetCopyClear(black, 0xffffff);
+    GXCopyDisp(lbl_80406094[0], 1);
+    GXCopyDisp(lbl_80406094[0], 0);
     GXDrawDone();
     DCInvalidateRange(lbl_80406094[0], xfbSize);
     lbl_8040609C = 0;
     lbl_80405860 = lbl_80406094[0];
     VISetBlack(0);
-    fn_801A2AF0(fn_802B3BD8);
+    VISetPreRetraceCallback(fn_802B3BD8);
     VIWaitForRetrace();
-    fn_80323820(lbl_804058E4->cullA, lbl_804058E4->cullB);
+    GXCallDisplayList(gGfxContext->cullA, gGfxContext->cullB);
     fn_802B95F0();
     // formats 0 to 3: position, normal, colour, texture coordinates 0 to 7
-    fn_8031F558(0, 9, 1, 4, 0);
-    fn_8031F558(0, 10, 0, 4, 0);
-    fn_8031F558(0, 11, 1, 5, 0);
-    fn_8031F558(0, 13, 1, 4, 0);
-    fn_8031F558(0, 14, 1, 4, 0);
-    fn_8031F558(0, 15, 1, 4, 0);
-    fn_8031F558(0, 16, 1, 4, 0);
-    fn_8031F558(0, 17, 1, 4, 0);
-    fn_8031F558(0, 18, 1, 4, 0);
-    fn_8031F558(0, 19, 1, 4, 0);
-    fn_8031F558(0, 20, 1, 4, 0);
-    fn_8031F558(1, 9, 1, 4, 0);
-    fn_8031F558(1, 10, 0, 1, 6);
-    fn_8031F558(1, 11, 1, 5, 0);
-    fn_8031F558(1, 13, 1, 4, 0);
-    fn_8031F558(1, 14, 1, 4, 0);
-    fn_8031F558(1, 15, 1, 4, 0);
-    fn_8031F558(1, 16, 1, 4, 0);
-    fn_8031F558(1, 17, 1, 4, 0);
-    fn_8031F558(1, 18, 1, 4, 0);
-    fn_8031F558(1, 19, 1, 4, 0);
-    fn_8031F558(1, 20, 1, 4, 0);
-    fn_8031F558(2, 9, 1, 4, 0);
-    fn_8031F558(2, 10, 0, 4, 0);
-    fn_8031F558(2, 11, 0, 0, 0);
-    fn_8031F558(2, 13, 1, 4, 0);
-    fn_8031F558(2, 14, 1, 4, 0);
-    fn_8031F558(2, 15, 1, 4, 0);
-    fn_8031F558(2, 16, 1, 4, 0);
-    fn_8031F558(2, 17, 1, 4, 0);
-    fn_8031F558(2, 18, 1, 4, 0);
-    fn_8031F558(2, 19, 1, 4, 0);
-    fn_8031F558(2, 20, 1, 4, 0);
-    fn_8031F558(3, 9, 1, 4, 0);
-    fn_8031F558(3, 10, 0, 1, 6);
-    fn_8031F558(3, 11, 0, 0, 0);
-    fn_8031F558(3, 13, 1, 4, 0);
-    fn_8031F558(3, 14, 1, 4, 0);
-    fn_8031F558(3, 15, 1, 4, 0);
-    fn_8031F558(3, 16, 1, 4, 0);
-    fn_8031F558(3, 17, 1, 4, 0);
-    fn_8031F558(3, 18, 1, 4, 0);
-    fn_8031F558(3, 19, 1, 4, 0);
-    fn_8031F558(3, 20, 1, 4, 0);
-    fn_80323014(0, 0xff, 0xff, 4);
-    fn_80323014(1, 0xff, 0xff, 4);
-    fn_80323014(2, 0xff, 0xff, 4);
-    fn_80323014(3, 0xff, 0xff, 4);
-    fn_80323014(4, 0xff, 0xff, 4);
-    fn_80323014(5, 0xff, 0xff, 4);
-    fn_80323014(6, 0xff, 0xff, 4);
-    fn_80323014(7, 0xff, 0xff, 4);
-    fn_80323014(8, 0xff, 0xff, 0xff);
-    fn_80323014(9, 0xff, 0xff, 0xff);
-    fn_80323014(10, 0xff, 0xff, 0xff);
-    fn_80323014(11, 0xff, 0xff, 0xff);
-    fn_80323014(12, 0xff, 0xff, 0xff);
-    fn_80323014(13, 0xff, 0xff, 0xff);
-    fn_80323014(14, 0xff, 0xff, 0xff);
-    fn_80323014(15, 0xff, 0xff, 0xff);
-    fn_803223E8(0, 1, 1, 1);
-    fn_803223E8(1, 1, 1, 1);
-    fn_803223E8(2, 1, 1, 1);
-    fn_803223E8(3, 1, 1, 1);
-    fn_803223E8(4, 1, 1, 1);
-    fn_803223E8(5, 1, 1, 1);
-    fn_803223E8(6, 1, 1, 1);
-    fn_803223E8(7, 1, 1, 1);
+    GXSetVtxAttrFmt(0, 9, 1, 4, 0);
+    GXSetVtxAttrFmt(0, 10, 0, 4, 0);
+    GXSetVtxAttrFmt(0, 11, 1, 5, 0);
+    GXSetVtxAttrFmt(0, 13, 1, 4, 0);
+    GXSetVtxAttrFmt(0, 14, 1, 4, 0);
+    GXSetVtxAttrFmt(0, 15, 1, 4, 0);
+    GXSetVtxAttrFmt(0, 16, 1, 4, 0);
+    GXSetVtxAttrFmt(0, 17, 1, 4, 0);
+    GXSetVtxAttrFmt(0, 18, 1, 4, 0);
+    GXSetVtxAttrFmt(0, 19, 1, 4, 0);
+    GXSetVtxAttrFmt(0, 20, 1, 4, 0);
+    GXSetVtxAttrFmt(1, 9, 1, 4, 0);
+    GXSetVtxAttrFmt(1, 10, 0, 1, 6);
+    GXSetVtxAttrFmt(1, 11, 1, 5, 0);
+    GXSetVtxAttrFmt(1, 13, 1, 4, 0);
+    GXSetVtxAttrFmt(1, 14, 1, 4, 0);
+    GXSetVtxAttrFmt(1, 15, 1, 4, 0);
+    GXSetVtxAttrFmt(1, 16, 1, 4, 0);
+    GXSetVtxAttrFmt(1, 17, 1, 4, 0);
+    GXSetVtxAttrFmt(1, 18, 1, 4, 0);
+    GXSetVtxAttrFmt(1, 19, 1, 4, 0);
+    GXSetVtxAttrFmt(1, 20, 1, 4, 0);
+    GXSetVtxAttrFmt(2, 9, 1, 4, 0);
+    GXSetVtxAttrFmt(2, 10, 0, 4, 0);
+    GXSetVtxAttrFmt(2, 11, 0, 0, 0);
+    GXSetVtxAttrFmt(2, 13, 1, 4, 0);
+    GXSetVtxAttrFmt(2, 14, 1, 4, 0);
+    GXSetVtxAttrFmt(2, 15, 1, 4, 0);
+    GXSetVtxAttrFmt(2, 16, 1, 4, 0);
+    GXSetVtxAttrFmt(2, 17, 1, 4, 0);
+    GXSetVtxAttrFmt(2, 18, 1, 4, 0);
+    GXSetVtxAttrFmt(2, 19, 1, 4, 0);
+    GXSetVtxAttrFmt(2, 20, 1, 4, 0);
+    GXSetVtxAttrFmt(3, 9, 1, 4, 0);
+    GXSetVtxAttrFmt(3, 10, 0, 1, 6);
+    GXSetVtxAttrFmt(3, 11, 0, 0, 0);
+    GXSetVtxAttrFmt(3, 13, 1, 4, 0);
+    GXSetVtxAttrFmt(3, 14, 1, 4, 0);
+    GXSetVtxAttrFmt(3, 15, 1, 4, 0);
+    GXSetVtxAttrFmt(3, 16, 1, 4, 0);
+    GXSetVtxAttrFmt(3, 17, 1, 4, 0);
+    GXSetVtxAttrFmt(3, 18, 1, 4, 0);
+    GXSetVtxAttrFmt(3, 19, 1, 4, 0);
+    GXSetVtxAttrFmt(3, 20, 1, 4, 0);
+    GXSetTevOrder(0, 0xff, 0xff, 4);
+    GXSetTevOrder(1, 0xff, 0xff, 4);
+    GXSetTevOrder(2, 0xff, 0xff, 4);
+    GXSetTevOrder(3, 0xff, 0xff, 4);
+    GXSetTevOrder(4, 0xff, 0xff, 4);
+    GXSetTevOrder(5, 0xff, 0xff, 4);
+    GXSetTevOrder(6, 0xff, 0xff, 4);
+    GXSetTevOrder(7, 0xff, 0xff, 4);
+    GXSetTevOrder(8, 0xff, 0xff, 0xff);
+    GXSetTevOrder(9, 0xff, 0xff, 0xff);
+    GXSetTevOrder(10, 0xff, 0xff, 0xff);
+    GXSetTevOrder(11, 0xff, 0xff, 0xff);
+    GXSetTevOrder(12, 0xff, 0xff, 0xff);
+    GXSetTevOrder(13, 0xff, 0xff, 0xff);
+    GXSetTevOrder(14, 0xff, 0xff, 0xff);
+    GXSetTevOrder(15, 0xff, 0xff, 0xff);
+    GXSetTexCoordScaleManually(0, 1, 1, 1);
+    GXSetTexCoordScaleManually(1, 1, 1, 1);
+    GXSetTexCoordScaleManually(2, 1, 1, 1);
+    GXSetTexCoordScaleManually(3, 1, 1, 1);
+    GXSetTexCoordScaleManually(4, 1, 1, 1);
+    GXSetTexCoordScaleManually(5, 1, 1, 1);
+    GXSetTexCoordScaleManually(6, 1, 1, 1);
+    GXSetTexCoordScaleManually(7, 1, 1, 1);
     lbl_803DA554.SetIdentity();
     lbl_803DA554.PostTranslate(1.0f, -1.0f, 0.0f);
     lbl_803DA554.PostScale(0.5f, -0.5f, 1.0f);
-    fn_802B3C28(1);
-    fn_803206FC(fn_802B3E98);
+    DEMOSetGPHangMetric(1);
+    GXSetDrawSyncCallback(fn_802B3E98);
     lbl_8040609E = 0x8000;
-    fn_80320474(lbl_8040609E);
-    fn_8032013C();
-    fn_8032013C();
+    GXSetDrawSync(lbl_8040609E);
+    GXFlush();
+    GXFlush();
     PORT_TEMP0(GP(char), rd);
     PORT_TEMP0(GP(char), wr);
-    fn_8031E88C(lbl_803A9380.fifo, &rd, &wr);
-    fn_8031E968(wr);
+    GXGetFifoPtrs(gScreenWidth.fifo, &rd, &wr);
+    GXEnableBreakPt(wr);
     lbl_804060A4[0] = new FrameLists;
-    fn_801BADE8(lbl_804060A4[0]);
+    MemDebugStub(lbl_804060A4[0]);
     lbl_804060A4[1] = new FrameLists;
-    fn_801BADE8(lbl_804060A4[1]);
+    MemDebugStub(lbl_804060A4[1]);
     lbl_8040586C = lbl_804060A4[0];
-    fn_8031EC88();
+    GXResetOverflowCount();
     return 1;
 }

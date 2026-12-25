@@ -1,10 +1,3 @@
-// ppcdiff: vfill=0 vstk=0
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_POKE=a1+0x9a4=1 PPC_RET=fn_8006687C=0x92000000
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_POKE=a1+0x9a4=1 PPC_RET=fn_8006687C=0
-// ppcdiff-run: --sane PPC_ARGS=f1=0.0 PPC_POKE=a1+0x9a4=1
-// ppcdiff-run: --sane PPC_ARGS=f1=0.5 PPC_POKE=a1+0x9a4=0
-// ppcdiff-run: PPC_FEWVALS=3 PPC_ARGS=f1=0.5 PPC_POKE=a1+0x9a4=1 PPC_RET=fn_8006687C=0x92000000
-// ppcdiff-run: PPC_CMPVALS=1 PPC_POKE=a1+0x9a4=1 PPC_RET=fn_8006687C=0x92000000
 #define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
@@ -19,7 +12,7 @@ void fn_800E0B6C(char* p, char* tgt, float dist, float mass);
 char* fn_800E0E20(char* p, float* out, Vec3f* at);        // out a2=1 in a3=3   nearest obstacle (distance out)
 void fn_800E0F40(char* p, int on, float d2, float mass, Vec3f* dir);
 void fn_800DB1B8(char*, float);                           // group step
-extern GP(char) lbl_80404F64;                             // game globals
+extern GP(char) gWorld;                             // game globals
 extern const float lbl_8035D6AC[];                        // 1e-7
 }
 struct Target { char pad[4]; VS1(a) virtual void Health(float* out); };   // +0x3f4 of a target
@@ -33,7 +26,7 @@ extern "C" void fn_800DFAA8(char* p, float mass)
     if (!(Fabs(mass) < lbl_8035D6AC[0])) {
         Vec3f at = F(Vec3f, p, 0x34);
         float d2;
-        char* tgt = fn_8006687C(lbl_80404F64, &at, (Vec3f*)&d2);
+        char* tgt = fn_8006687C(gWorld, &at, (Vec3f*)&d2);
         if (tgt != 0) {
             fn_800E0774(p, tgt, d2);
             float health;

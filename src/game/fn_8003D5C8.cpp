@@ -27,8 +27,8 @@ struct Pads {
     virtual Device* Get(int pad);               // vtable +0x60
 };
 extern "C" {
-extern GP(Pads) lbl_804055C4;
-extern GP(char) lbl_80404F64;              // game globals
+extern GP(Pads) gInput;
+extern GP(char) gWorld;              // game globals
 int fn_8003CD38(int);                   // player active?
 }
 
@@ -36,9 +36,9 @@ int fn_8003CD38(int);                   // player active?
 // is cleared now (0).
 extern "C" int fn_8003D5C8(int player) {
     if (fn_8003CD38(player)) {
-        char* s = lbl_804055C4->State(player);
+        char* s = gInput->State(player);
         if (Pressed(s, 0x70)) {
-            char* m = F(char*, lbl_80404F64, 0x388c);
+            char* m = F(char*, gWorld, 0x388c);
             if (!F(int, m, 0x6cf34)) return 1;
             F(int, m, 0x6cf34) = 0;
         }

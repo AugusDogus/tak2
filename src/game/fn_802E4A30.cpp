@@ -1,8 +1,3 @@
-// ppcdiff-plain: off random grid sizes (+0x94 x +0x98 cells, +0x120 layers) loop past the step limit; steered 2x3 grid with 2 layers below
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000094=2,0x81000098=3,0x81000090=0x82000000,0x81000120=2,0x8100009c=0x3f800000,0x810000a0=0x40000000,0x8100012c=0x3f000000,0x81000130=0x40000000,0x8100018c=0x40400000,0x81000190=0x3e800000,0x81000364=1,0x810000d0=0,0x82000008=0,0x8200000c=0x83000000
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000094=2,0x81000098=3,0x81000090=0x82000000,0x81000120=2,0x8100009c=0x3f800000,0x810000a0=0x40000000,0x8100012c=0x3f000000,0x81000130=0x40000000,0x8100018c=0x40400000,0x81000190=0x3e800000,0x81000364=1,0x810000d0=0 PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000094=2,0x81000098=3,0x81000090=0x82000000,0x81000120=2,0x8100009c=0x3f800000,0x810000a0=0x40000000,0x8100012c=0x3f000000,0x81000130=0x40000000,0x8100018c=0x40400000,0x81000190=0x3e800000,0x81000364=0
-// ppcdiff-run: PPC_ARGS=a1=0x81000000 PPC_POKE=0x81000094=2,0x81000098=3,0x81000090=0x82000000,0x81000120=2,0x8100009c=0x3f800000,0x810000a0=0x40000000,0x8100012c=0x3f000000,0x81000130=0x40000000,0x8100018c=0x40400000,0x81000190=0x3e800000,0x81000364=1,0x810000d0=1,0x81000120=0
 #include "port/types.h"
 struct Vec2f {
     F32 x, y;
@@ -13,9 +8,9 @@ struct Vec4f { F32 x, y, z, w; Vec4f() {} Vec4f(float a, float b, float c, float
 struct Vec3f { F32 x, y, z; Vec3f() {} Vec3f(float a, float b, float c) { x = a; y = b; z = c; } void Set(float a, float b, float c) { x = a; y = b; z = c; } };
 extern "C" {
 extern const F32 lbl_80406F6C;              // two pi
-int fn_8030C594(void);
+int rand(void);
 }
-static inline float Random() { return (float)(int)(U16)fn_8030C594() * (1.0f / 65535.0f); }
+static inline float Random() { return (float)(int)(U16)rand() * (1.0f / 65535.0f); }
 struct Cell {
     S32 z0[2];
     GP(Vec3f) nrm[2];

@@ -64,7 +64,7 @@ struct Slot {
 extern "C" {
 Slot* fn_8028435C(void);
 int fn_80286FFC(Src*, void*, float, Slot*);
-Ent* fn_8028BE9C(Slot*);
+Ent* InstancePool__Alloc(Slot*);
 void fn_8028734C(Slot*);
 int fn_8029AEA0(Inst*, int, int);
 }
@@ -72,7 +72,7 @@ extern "C" U32 fn_80285C44(Def* o, Src* a, void* b, float f, Vec3f* v, float t)
 {
     Slot* s = fn_8028435C();
     if (!s) return 0;
-    if (!fn_80286FFC(a, b, f, s) || !(s->ent = fn_8028BE9C(s))) {
+    if (!fn_80286FFC(a, b, f, s) || !(s->ent = InstancePool__Alloc(s))) {
         fn_8028734C(s);
         return 0;
     }

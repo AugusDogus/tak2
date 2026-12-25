@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
 struct M4;
 struct Part;
@@ -7,12 +6,12 @@ struct Bone;
 extern "C" {
 extern F32 lbl_803D5278[];               // frame time
 extern F32 lbl_80406F88;                 // degrees -> radians
-M4* fn_8000FBA0(M4*, const M4*);         // out-of-line copy of operator=
+M4* Mtx44_Copy(M4*, const M4*);         // out-of-line copy of operator=
 int fn_800843D8(Part*);
-Bone* fn_802AD9D8(char*, int);
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
-void fn_802AD2A8(Bone*);
+Bone* Skeleton__GetBoneById(char*, int);
+float sinf(float);                // sinf
+float cosf(float);                // cosf
+void Bone__MarkTransformDirty(Bone*);
 }
 // Copies s to d and returns the copy by value (the unused result stays on the stack).
 static inline Vec3f SetV(Vec3f& d, const Vec3f& s) { d.Set(s.x, s.y, s.z); return d; }
@@ -84,12 +83,12 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -97,8 +96,8 @@ struct M4 {
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -106,8 +105,8 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -143,7 +142,7 @@ extern "C" void fn_80078BC4(Part* o)
     o->f42c = 0;
     if (o->kind->think && !o->off) o->kind->think(o, &o->h368);
     if (o->kind->flags & 0x2000) {
-        Bone* bone = fn_802AD9D8(o->model->skel, o->bone);
+        Bone* bone = Skeleton__GetBoneById(o->model->skel, o->bone);
         Vec3f rate;
         SetV(rate, o->kind->spin->rate);
         o->ang = o->ang + rate * lbl_803D5278[0];
@@ -157,6 +156,6 @@ extern "C" void fn_80078BC4(Part* o)
         PORT_TEMP0(M4, xy);
         xy.Mul(x, ry);
         dst.Mul(rz, xy);
-        fn_802AD2A8(bone);
+        Bone__MarkTransformDirty(bone);
     }
 }

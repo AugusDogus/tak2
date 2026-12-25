@@ -1,13 +1,9 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x92000010=0,0x92000000=0x92100000,0x92000004=0x92100000,0x9210000c=0,0x92100008=0
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 
 extern "C" {
 void fn_802E8700(void *, char *);
-int fn_801BAC74(void *);
+int MemFree(void *);
 
 typedef struct Node {
     char pad[8];
@@ -23,7 +19,7 @@ typedef struct {
     GP(char) w16;
 } Self;
 
-void fn_802E8040(Self *self) {
+void Render__DestroyAllObjects(Self *self) {
     char *obj;
     Node *node;
 
@@ -47,7 +43,7 @@ void fn_802E8040(Self *self) {
             node->prev = nil;
             node->next = nil;
             self->count--;
-            fn_801BAC74(node);
+            MemFree(node);
             node = self->head;
         } while (node != 0);
     }

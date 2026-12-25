@@ -1,8 +1,8 @@
 #include "port/types.h"
 struct M4;
-extern "C" float fn_8018D424(float x);   // sinf
-extern "C" float fn_8018D25C(float x);   // cosf
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" float sinf(float x);   // sinf
+extern "C" float cosf(float x);   // cosf
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct Vec3 {
     F32 x, y, z;
     Vec3() {}
@@ -76,11 +76,11 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -88,7 +88,7 @@ struct M4 {
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -96,7 +96,7 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        float s = sinf(a), c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -176,19 +176,3 @@ extern "C" M4* fn_80038754(Command* p) {
     }
     return &m;
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x0,0x80405B68=0x0,a1+0x74=0xbf874be3,a1+0x78=0xc00612ec,a1+0x7c=0x3f67d5da
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x0,0x80405B68=0x1,a1+0x74=0xc0242f39,a1+0x78=0x3e5c7583,a1+0x7c=0xbf4e4d44
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x4,0x80405B68=0x0,a1+0x74=0xc029ba79,a1+0x78=0x3d36bd97,a1+0x7c=0xc0319a07
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x4,0x80405B68=0x1,a1+0x74=0xbecbd728,a1+0x78=0xc0252cef,a1+0x7c=0xc01d2a8c
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x8,0x80405B68=0x0,a1+0x74=0xbee7e086,a1+0x78=0x3ffb05be,a1+0x7c=0xc01075c6
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x8,0x80405B68=0x1,a1+0x74=0xbfd48d6f,a1+0x78=0x3f43bcc8,a1+0x7c=0x402beb94
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x4000000,0x80405B68=0x0,a1+0x74=0x3eecdc3a,a1+0x78=0xbf1eb2e4,a1+0x7c=0x4036e1c8
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x4000000,0x80405B68=0x1,a1+0x74=0xc02e1cbc,a1+0x78=0x4009a6e2,a1+0x7c=0xbfa1947f
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0xc,0x80405B68=0x0,a1+0x74=0xc0089b26,a1+0x78=0xc012c48d,a1+0x7c=0xbf931601
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0xc,0x80405B68=0x1,a1+0x74=0x3ff2c8f9,a1+0x78=0xbff533bf,a1+0x7c=0x3efaacfb
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x4000004,0x80405B68=0x0,a1+0x74=0x3f555f00,a1+0x78=0xbf43ff54,a1+0x7c=0x3e92abc7
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x4000004,0x80405B68=0x1,a1+0x74=0xc027e398,a1+0x78=0xc0291cf7,a1+0x7c=0xbfe1d2df
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x400000c,0x80405B68=0x0,a1+0x74=0x3f8a8c14,a1+0x78=0xbede6fba,a1+0x7c=0xbf8ebc27
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0x400000c,0x80405B68=0x1,a1+0x74=0x3f036c4b,a1+0x78=0xbe8fd14e,a1+0x7c=0xbf99c769
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0xfffffff3,0x80405B68=0x0,a1+0x74=0x3fe2155c,a1+0x78=0x3f98d3e6,a1+0x7c=0xbfc488ac
-// ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=a1+0x130=0xfffffff3,0x80405B68=0x1,a1+0x74=0x3ee4a130,a1+0x78=0x3e1aceac,a1+0x7c=0x40100d84

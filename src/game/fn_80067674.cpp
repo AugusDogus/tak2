@@ -1,6 +1,6 @@
 #include "port/types.h"
 extern "C" {
-extern GP(char) lbl_80405788;
+extern GP(char) gSound;
 float fn_8025BC04(char*);
 float fn_8025BB94(char*);
 }
@@ -11,8 +11,8 @@ extern "C" void fn_80067674(Game* g, int fresh, float t)
     if (g->done == 0) {
         if (fresh) {
             g->s0 = g->s1 = 0.001f;
-            g->v1 = fn_8025BC04(lbl_80405788);
-            g->v0 = fn_8025BB94(lbl_80405788);
+            g->v1 = fn_8025BC04(gSound);
+            g->v0 = fn_8025BB94(gSound);
         } else {
             g->s1 = g->v1;
             g->s0 = g->v0;

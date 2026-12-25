@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 #include "math/vec.h"
 struct Pool;
 struct Result;
@@ -16,13 +15,13 @@ struct Flags {
     Flags operator|(const Flags& o) const { Flags r(*this); r.v |= o.v; return r; }
 };
 extern "C" {
-extern GP(CollMgr) lbl_80405750;
-extern Id16 lbl_803C5C9C;
-extern Flags lbl_80405BBC, lbl_80405BEC, lbl_80405BC8, lbl_80405BD8, lbl_80405BDC, lbl_80405BF8, lbl_80405C0C;
+extern GP(CollMgr) gCollision;
+extern Id16 kClass_64000000;
+extern Flags kLayerNone, kLayerAll, kLayer20000000, lbl_80405BD8, lbl_80405BDC, lbl_80405BF8, lbl_80405C0C;
 extern const U32 lbl_80406FAC, lbl_80406FBC, lbl_80406FC0, lbl_80406FC4, lbl_80406FCC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
-extern char lbl_80381640[], lbl_8037FC10[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
-void fn_8021D378(CollMgr*, Result*, Pool*, Query*);   // runs the query: fills the result's hit list
-void fn_8002E9AC(Query*, int);                        // query destructor
+extern char CStageEntity__vtable[], CQuery__vtable[], lbl_80384B70[], lbl_80344E68[], lbl_80344E50[];
+void CCollisionMgr_Cast(CollMgr*, Result*, Pool*, Query*);   // runs the query: fills the result's hit list
+void CastQuery_dtor_a(Query*, int);                        // query destructor
 }
 // A block taken from the pool; its users have their vtable pointer at +0x10.
 struct Chunk { GP(Pool) pool; S32 prev, self, end; };
@@ -109,7 +108,7 @@ struct CollMgr {
         Pool* p = &pool;
         Result* n = NewResult(p);
         if (!n) return 0;
-        fn_8021D378(this, n, p, q);
+        CCollisionMgr_Cast(this, n, p, q);
         if (!n->hits) {
             Delete(n);
             n = 0;
@@ -155,13 +154,13 @@ struct StageEntity {
     GP(void) f2c;
     GP(char) vt;
     StageEntity(const Id16& i) {
-        vt = lbl_80381640;
+        vt = CStageEntity__vtable;
         id = i;
-        f10 = lbl_80405BBC;
-        f14 = lbl_80405BEC;
-        f18 = lbl_80405BBC;
-        f1c = lbl_80405BBC;
-        f20 = lbl_80405BBC;
+        f10 = kLayerNone;
+        f14 = kLayerAll;
+        f18 = kLayerNone;
+        f1c = kLayerNone;
+        f20 = kLayerNone;
         f24 = 1;
         f28 = 0;
         f2c = 0;
@@ -175,7 +174,7 @@ struct Filter {
 };
 struct Targets { char p0[0x18]; S32 count; S32 f1c; GP(S32) ids; };
 struct QueryVt : StageEntity {
-    QueryVt(const Id16& i) : StageEntity(i) { vt = lbl_8037FC10; }
+    QueryVt(const Id16& i) : StageEntity(i) { vt = CQuery__vtable; }
 };
 struct Query : QueryVt {
     S32 f34;
@@ -184,14 +183,14 @@ struct Query : QueryVt {
     S32 owns;
     Mark mark;
     Query(const Id16& i) : QueryVt(i) {
-        f10 |= lbl_80405BC8;
+        f10 |= kLayer20000000;
         targets = 0;
         owns = 0;
         f24 = 1;
         f28 = 0;
         f34 = 0;
     }
-    void Destroy(int) asm("fn_8002E9AC");
+    void Destroy(int) asm("CastQuery_dtor_a");
     void SetTargets() {
         if (targets == 0) {
             f24 = 0;
@@ -213,7 +212,7 @@ struct SegQueryVt : Query {
 };
 struct SegQuery : SegQueryVt {
     Ray ray;
-    SegQuery(const Id16& i = lbl_803C5C9C) : SegQueryVt(i) {
+    SegQuery(const Id16& i = kClass_64000000) : SegQueryVt(i) {
         f24 = 0;
         f34 = 1;
         f2c = &ray;
@@ -263,7 +262,7 @@ struct SurfMap {
     virtual int Find(const Vec3f& p, const Vec3f& dir, int);
 };
 struct Obj { U32 type; char p4[0x98 - 4]; GP(SurfMap) surfaces; };
-extern "C" TypeId lbl_803C5C6C[], lbl_803C5CFC[];
+extern "C" TypeId kClass_40000000[], kClass_Protagonist[];
 static inline bool IsType(Obj* o, TypeId* t) { return (o->type & t->mask) == t->value; }
 struct Touch { char p0[0x1c]; GP(Prim) prim; char p20[8]; GP(Touch) next; bool Is(Prim* p) const { return prim == p; } };
 struct Hit { char p0[0x18]; GP(Obj) obj; GP(Touch) touches; char p20[8]; GP(Hit) next;
@@ -330,12 +329,12 @@ struct HitRec {
         case 1:
             pos = p->pos1;
             nrm = p->nrm1;
-            if (IsType(obj, lbl_803C5C6C)) {
+            if (IsType(obj, kClass_40000000)) {
                 Surface* s = p->surface;
                 sub = 0;
                 mat = s->mat;
                 surf = s->surf;
-            } else if (IsType(obj, lbl_803C5CFC)) {
+            } else if (IsType(obj, kClass_Protagonist)) {
                 sub = obj;
                 mat = -1;
                 SurfMap* sm = sub->surfaces;
@@ -359,7 +358,7 @@ struct HitRec {
     }
 };
 struct M4;
-extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" M4* Mtx44_Copy(M4*, const M4*);   // out-of-line copy of operator=
 struct M4 {
     F32 m[4][4];
     M4() {}
@@ -398,7 +397,7 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetPos(const Vec3f& p) { m[3][0] = p.x; m[3][1] = p.y; m[3][2] = p.z; }
 };
@@ -428,7 +427,7 @@ struct Blob {
     char pad14c[0x1c4 - 0x14c];
     GP(Owner) owner;                            // 0x1c4
 };
-static inline int Cast(SegQuery& q, HitRec& h) { return h.Fill(q.GetRay(), lbl_80405750->Find(&q)); }
+static inline int Cast(SegQuery& q, HitRec& h) { return h.Fill(q.GetRay(), gCollision->Find(&q)); }
 struct Segment { Vec3f a, b; };
 extern "C" {
 extern F32 lbl_80406F68;                    // pi
@@ -439,11 +438,11 @@ int fn_80082848(Blob*, float);
 int fn_8008276C(Blob*, float);
 void fn_800826A8(Blob*, float);
 int fn_80082594(Blob*, float);
-int fn_8028D774(char*, Vec3f*, Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
+int ParticleEffect_Spawn(char*, Vec3f*, Vec3f*, int, int, float, float, int, float, float, int, int, int, int);
 int fn_8026410C(SoundBank*, char*, Vec3f*);
 int fn_802648D4(SoundBank*, char*, float);
-int fn_802649BC(SoundBank*, char*);
-int fn_8026A5CC(char*, int);
+int SfxPlayer__StartVoice(SoundBank*, char*);
+int VoiceHandle__Destroy(char*, int);
 int fn_8020EC80(M4*, const Vec3f*, int, int, int);   // frame from a normal
 }
 // Blob update for frame time dt: age/shrink checks (0 when the blob dies); while flying, a fading
@@ -476,20 +475,20 @@ extern "C" int fn_800816B0(Blob* b, float dt)
         q.GetRay().Set(seg.a, seg.b);
         q.GetRay().SetKind(lbl_80406FC4);
         HitRec h;
-        lbl_80405750->pool.Rewind();
+        gCollision->pool.Rewind();
         q.f1c = lbl_80405BF8 | lbl_80405BDC | lbl_80405BD8 | lbl_80405C0C;
         if (Cast(q, h)) {
             b->pos = h.pos;
             fn_800826A8(b, -lbl_80406F68);
             b->rate = -1.0f / b->type->shrink;
-            fn_8028D774(lbl_80404F98[b->kind], &b->pos, &h.nrm, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            ParticleEffect_Spawn(lbl_80404F98[b->kind], &b->pos, &h.nrm, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
             SoundBank* sb = b->owner->sounds;
             if (sb) {
                 char* s = sb->Find("glop");
                 fn_8026410C(sb, s, &b->pos);
                 fn_802648D4(sb, s, 1.0f);
-                fn_802649BC(sb, s);
-                if (s) fn_8026A5CC(s, 3);
+                SfxPlayer__StartVoice(sb, s);
+                if (s) VoiceHandle__Destroy(s, 3);
             }
             ZeroVec(b->vel);
             fn_80082594(b, 2.0f);
@@ -510,21 +509,3 @@ extern "C" int fn_800816B0(Blob* b, float dt)
     b->mtx.SetPos(b->pos);
     return 1;
 }
-// ppcdiff-run:  PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=a1+0xd0=0,a1+0xb4=0,a1+8=0x92a00000,0x92a0000c=0xc1200000,0x92a00018=0x3f800000,0x92a00014=0x3f000000,a1+0x1c4=0x92a10000,0x92a1003c=0,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x9250011c=0x92600000,0x92500000=0x92610000,0x92610004=0,0x92500054=0,0x92600034=0x3f800000,0x92600040=0x3f800000,0x92600044=0,0x92600048=0,0x92850004=0x00000500,0x803C5C6C=0x3000,0x803C5C70=0xff00,0x803C5CFC=0x4000,0x803C5D00=0xff00,0x9282001c=0x92880000,0x92820014=0,0x92850023=5,0x92830000=0x2055 PPC_VRET=3 PPC_RET=fn_80082908=1,fn_80082848=1
-// ppcdiff-run:  PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=a1+0xd0=0,a1+0xb4=0,a1+8=0x92a00000,0x92a0000c=0xc1200000,0x92a00018=0x3f800000,0x92a00014=0x3f000000,a1+0x1c4=0x92a10000,0x92a1003c=0,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x9250011c=0x92600000,0x92500000=0x92610000,0x92610004=0,0x92500054=0,0x92600034=0x3f800000,0x92600040=0x3f800000,0x92600044=0,0x92600048=0,0x92850004=0x00000500,0x803C5C6C=0x3000,0x803C5C70=0xff00,0x803C5CFC=0x4000,0x803C5D00=0xff00,0x9282001c=0x92880000,0x92820014=0,0x92850023=0,0x92830000=0x2055 PPC_VRET=3 PPC_RET=fn_80082908=1,fn_80082848=1
-// ppcdiff-run:  PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=a1+0xd0=0,a1+0xb4=0,a1+8=0x92a00000,0x92a0000c=0xc1200000,0x92a00018=0x3f800000,0x92a00014=0x3f000000,a1+0x1c4=0x92a10000,0x92a1003c=0,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x9250011c=0x92600000,0x92500000=0x92610000,0x92610004=0,0x92500054=0,0x92600034=0x3f800000,0x92600040=0x3f800000,0x92600044=0,0x92600048=0,0x92850004=0x00000500,0x803C5C6C=0x3000,0x803C5C70=0xff00,0x803C5CFC=0x4000,0x803C5D00=0xff00,0x9282001c=0x92880000,0x92820014=1,0x92830000=0x3055 PPC_VRET=3 PPC_RET=fn_80082908=1,fn_80082848=1
-// ppcdiff-run:  PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=a1+0xd0=0,a1+0xb4=0,a1+8=0x92a00000,0x92a0000c=0xc1200000,0x92a00018=0x3f800000,0x92a00014=0x3f000000,a1+0x1c4=0x92a10000,0x92a1003c=0,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x9250011c=0x92600000,0x92500000=0x92610000,0x92610004=0,0x92500054=0,0x92600034=0x3f800000,0x92600040=0x3f800000,0x92600044=0,0x92600048=0,0x92850004=0x00000500,0x803C5C6C=0x3000,0x803C5C70=0xff00,0x803C5CFC=0x4000,0x803C5D00=0xff00,0x9282001c=0x92880000,0x92820014=1,0x92830000=0x4055,0x92830098=0 PPC_VRET=3 PPC_RET=fn_80082908=1,fn_80082848=1
-// ppcdiff-run:  PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=a1+0xd0=0,a1+0xb4=0,a1+8=0x92a00000,0x92a0000c=0xc1200000,0x92a00018=0x3f800000,0x92a00014=0x3f000000,a1+0x1c4=0x92a10000,0x92a1003c=0,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x9250011c=0x92600000,0x92500000=0x92610000,0x92610004=0,0x92500054=0,0x92600034=0x3f800000,0x92600040=0x3f800000,0x92600044=0,0x92600048=0,0x92850004=0x00000500,0x803C5C6C=0x3000,0x803C5C70=0xff00,0x803C5CFC=0x4000,0x803C5D00=0xff00,0x9282001c=0x92880000,0x92820014=1,0x92830000=0x4055,0x92830098=0x92890000 PPC_VRET=3 PPC_RET=fn_80082908=1,fn_80082848=1
-// ppcdiff-run:  PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=a1+0xd0=0,a1+0xb4=0,a1+8=0x92a00000,0x92a0000c=0xc1200000,0x92a00018=0x3f800000,0x92a00014=0x3f000000,a1+0x1c4=0x92a10000,0x92a1003c=0,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x9250011c=0x92600000,0x92500000=0x92610000,0x92610004=0,0x92500054=0,0x92600034=0x3f800000,0x92600040=0x3f800000,0x92600044=0,0x92600048=0,0x92850004=0x00000500,0x803C5C6C=0x3000,0x803C5C70=0xff00,0x803C5CFC=0x4000,0x803C5D00=0xff00,0x9282001c=0x92880000,0x92820014=1,0x92830000=0x2055 PPC_VRET=3 PPC_RET=fn_80082908=1,fn_80082848=1
-// ppcdiff-run:  PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=a1+0xd0=0,a1+0xb4=0,a1+8=0x92a00000,0x92a0000c=0xc1200000,0x92a00018=0x3f800000,0x92a00014=0x3f000000,a1+0x1c4=0x92a10000,0x92a1003c=0,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x9250011c=0x92600000,0x92500000=0x92610000,0x92610004=0,0x92500054=0,0x92600034=0x3f800000,0x92600040=0x3f800000,0x92600044=0,0x92600048=0,0x92850004=0x00000500,0x803C5C6C=0x3000,0x803C5C70=0xff00,0x803C5CFC=0x4000,0x803C5D00=0xff00,0x9282001c=0x92880000,0x92820014=4,0x92830000=0x2055 PPC_VRET=3 PPC_RET=fn_80082908=1,fn_80082848=1
-// ppcdiff-run:  PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=a1+0xd0=0,a1+0xb4=0,a1+8=0x92a00000,0x92a0000c=0xc1200000,0x92a00018=0x3f800000,0x92a00014=0x3f000000,a1+0x1c4=0x92a10000,0x92a1003c=0,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0x10fffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x9250011c=0x92600000,0x92500000=0x92610000,0x92610004=0,0x92500054=0,0x92600034=0x3f800000,0x92600040=0x3f800000,0x92600044=0,0x92600048=0,0x92850004=0x00000500,0x803C5C6C=0x3000,0x803C5C70=0xff00,0x803C5CFC=0x4000,0x803C5D00=0xff00,0x9282001c=0x92880000,0x92820014=1,0x92830000=0x3055 PPC_VRET=3 PPC_RET=fn_80082908=1,fn_80082848=1
-// ppcdiff-run: PPC_RET=fn_80082908=1,fn_80082848=1 PPC_POKE=a1+8=0x92a00000,a1+0x1c4=0x92a10000,0x92a1003c=0,a1+0xd0=0,a1+0xb4=0x3f000000 PPC_ARGS=f1=0.1
-// ppcdiff-run: PPC_RET=fn_80082908=1,fn_80082848=1 PPC_POKE=a1+8=0x92a00000,a1+0x1c4=0x92a10000,0x92a1003c=0,a1+0xd0=0,a1+0xb4=0x3dcccccd PPC_ARGS=f1=0.5
-// ppcdiff-run: PPC_RET=fn_80082908=1,fn_80082848=1 PPC_POKE=a1+8=0x92a00000,a1+0x1c4=0x92a10000,0x92a1003c=0,a1+0xd0=0,a1+0xb4=0xbf000000 PPC_ARGS=f1=0.1
-// ppcdiff-run: PPC_RET=fn_80082908=1,fn_80082848=1 PPC_POKE=a1+8=0x92a00000,a1+0x1c4=0x92a10000,0x92a1003c=0,a1+0xd0=0,a1+0xb4=0xbdcccccd PPC_ARGS=f1=0.5
-// ppcdiff-run: PPC_RET=fn_80082908=1,fn_80082848=1 PPC_POKE=a1+8=0x92a00000,a1+0x1c4=0x92a10000,0x92a1003c=0,a1+0xd0=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_80082908=0
-// ppcdiff-run: PPC_RET=fn_80082908=1,fn_80082848=0
-// ppcdiff-run:  PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=a1+0xd0=0,a1+0xb4=0,a1+8=0x92a00000,0x92a0000c=0xc1200000,0x92a00018=0x3f800000,0x92a00014=0x3f000000,a1+0x1c4=0x92a10000,0x92a1003c=0x92b00000,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x9250011c=0x92600000,0x92500000=0x92610000,0x92610004=0,0x92500054=0,0x92600034=0x3f800000,0x92600040=0x3f800000,0x92600044=0,0x92600048=0,0x92850004=0x00000500,0x803C5C6C=0x3000,0x803C5C70=0xff00,0x803C5CFC=0x4000,0x803C5D00=0xff00,0x9282001c=0x92880000,0x92820014=1,0x92830000=0x3055 PPC_VRET=0x92b10000 PPC_RET=fn_80082908=1,fn_80082848=1
-// ppcdiff-run:  PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=a1+0xd0=0,a1+0xb4=0,a1+8=0x92a00000,0x92a0000c=0xc1200000,0x92a00018=0x3f800000,0x92a00014=0x3f000000,a1+0x1c4=0x92a10000,0x92a1003c=0x92b00000,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0xffffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x9250011c=0x92600000,0x92500000=0x92610000,0x92610004=0,0x92500054=0,0x92600034=0x3f800000,0x92600040=0x3f800000,0x92600044=0,0x92600048=0,0x92850004=0x00000500,0x803C5C6C=0x3000,0x803C5C70=0xff00,0x803C5CFC=0x4000,0x803C5D00=0xff00,0x9282001c=0x92880000,0x92820014=1,0x92830000=0x3055 PPC_VRET=0 PPC_RET=fn_80082908=1,fn_80082848=1
-// ppcdiff-run:  PPC_AFTER=fn_8021D378:a2+0x14=0x92800000;fn_8021D378:a4+0x88=0x92820000;fn_8021D378:a4+0x84=0x3f800000 PPC_POKE=a1+0xd0=0,a1+0xb4=0,a1+8=0x92a00000,0x92a0000c=0xc1200000,0x92a00018=0x3f800000,0x92a00014=0x3f000000,a1+0x1c4=0x92a10000,0x92a1003c=0,0x80405750=0x92100000,0x92100034=0x92100100,0x9210010c=0,0x92100110=0x10fffffff,0x9210000c=0x100000,0x92100004=0x92300000,0x80405754=0x92200000,0x92200000=0x92400000,0x9220000c=0,0x92200014=0x100000,0x92200010=0xffffffff,0x92200030=0x92210000,0x9221000c=0,0x92210010=0xffffffff,0x92800028=0,0x9280001c=0x92810000,0x92810028=0,0x9281001c=0x92820000,0x92800018=0x92830000,0x92820034=0x92850000,0x92850020=1,0x9285001f=0x00,0x9250011c=0x92600000,0x92500000=0x92610000,0x92610004=0,0x92500054=0,0x92600034=0x3f800000,0x92600040=0x3f800000,0x92600044=0,0x92600048=0,0x92850004=0x00000500,0x803C5C6C=0x3000,0x803C5C70=0xff00,0x803C5CFC=0x4000,0x803C5D00=0xff00,0x9282001c=0x92880000,0x92820014=1,0x92830000=0x3055 PPC_VRET=3 PPC_RET=fn_80082908=1,fn_80082848=1

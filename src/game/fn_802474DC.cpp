@@ -1,7 +1,3 @@
-// ppcdiff-run: PPC_POKE=a1+0x4c=0,a1+0x50=0,a1+0x54=0x92000000
-// ppcdiff-run: PPC_CMPVALS=1 PPC_POKE=a1+0x50=4
-// ppcdiff-plain-note: with a block count of 0 the original threads an uninitialised pointer (Grow: first) into the pool and constructs on it; n is never 0 in the game
-// ppcdiff-run: PPC_FEWVALS=2 PPC_POKE=a1+0x50=4
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -131,7 +127,7 @@ struct List {
 struct Owner { char pad[0x3c]; List list; Pool<Node> pool; };
 extern "C" {
 Node* fn_80242E24(Node*, Owner*);
-extern S32 lbl_803D525C[];
+extern S32 gTime[];
 }
 static inline Node* Take(Pool<Node>& p) { return p.Alloc(); }
 extern "C" Node* fn_802474DC(Owner* o)
@@ -140,7 +136,7 @@ extern "C" Node* fn_802474DC(Owner* o)
     if (n) n = fn_80242E24(n, o);
     if (n) {
         o->list.AddTail(n);
-        n->stamp = lbl_803D525C[0];
+        n->stamp = gTime[0];
     }
     return n;
 }

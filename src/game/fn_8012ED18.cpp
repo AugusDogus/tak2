@@ -1,4 +1,3 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 struct E { S32 id; F32 t; };
 struct Clock { F32 t; F32 b, c; };

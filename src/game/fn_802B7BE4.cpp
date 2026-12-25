@@ -4,7 +4,7 @@ extern "C" {
 extern S lbl_803DAE68;
 void fn_802BF038(int, int);
 }
-extern "C" void fn_802B7BE4(void)
+extern "C" void TextureMgr__ReleaseScreenTextures(void)
 {
     S* s = &lbl_803DAE68;
     if (s->h14) {

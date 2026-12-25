@@ -123,11 +123,11 @@ struct Scr {
     virtual void s118();
     virtual void V3c0(int, int, int, int, int, float, float, float, float, float, float, float, float);   // vtable +0x3c0
 };
-extern "C" char* lbl_80404EDC;
+extern "C" char* gGame;
 // Unless the 0x800 option is set, run the screen's slot 0x3c0 action.
 // pass-through: the original leaves r4-r8 and f1-f8 untouched for the virtual call (no direct callers: a virtual/callback entry), so the
 // caller's arguments reach the callee; the callee's arity is unknown here, so they are declared and forwarded (same code).
 extern "C" void fn_8005AEAC(Scr* s, int pa4, int pa5, int pa6, int pa7, int pa8, float pf1, float pf2, float pf3, float pf4, float pf5, float pf6, float pf7, float pf8)
 {
-    if (!(F(unsigned, F(char*, lbl_80404EDC, 0x54a0), 0x4c) & 0x800))
+    if (!(F(unsigned, F(char*, gGame, 0x54a0), 0x4c) & 0x800))
         s->V3c0(pa4, pa5, pa6, pa7, pa8, pf1, pf2, pf3, pf4, pf5, pf6, pf7, pf8); }

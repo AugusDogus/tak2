@@ -5,7 +5,7 @@ extern char lbl_803DAFCC[];              // global B
 int fn_802C5638(char*);                 // A ctor
 int fn_802C5660(char*);                 // B ctor
 void fn_802C5674(char*, int);            // B dtor
-void fn_802C586C(void*, int);            // node dtor
+void DebugWindowGroup__Destroy(void*, int);            // node dtor
 }
 struct Node { char pad[0x10]; GP(Node) prev; GP(Node) next; };
 struct List {
@@ -22,7 +22,7 @@ struct List {
                 if (tail == n) tail = n->prev;
                 else n->next->prev = n->prev;
                 if (owns) {
-                    if (n) fn_802C586C(n, 3);
+                    if (n) DebugWindowGroup__Destroy(n, 3);
                 } else {
                     n->prev = 0;
                     n->next = 0;
@@ -35,7 +35,7 @@ struct List {
 extern "C" List lbl_803DAFD8;            // node list
 inline void* operator new(unsigned, void* p) { return p; }
 // Static initialisation (init != 0) / destruction of the TU's globals, priority 0xffff.
-extern "C" void fn_802C6304(int init, int prio)
+extern "C" void DebugSession__ConstructOrDestroyStatics(int init, int prio)
 {
     if (prio != 0xffff) return;
     if (init) {

@@ -1,7 +1,7 @@
 #include "port/types.h"
 #include "game/vtab.h"
 struct O { S32 v0; GP(unsigned char) p; };
-extern "C" void fn_802C5B10(O* o, unsigned char a, unsigned char b)
+extern "C" void DebugConsole__Fill(O* o, unsigned char a, unsigned char b)
 {
     if (!o->v0) return;
     int i = 0;

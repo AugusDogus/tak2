@@ -17,35 +17,35 @@ struct O {
     S32 i268, i26c, i270, i274;
 };
 extern "C" {
-void fn_802B6EFC(O*);
+void View__UpdateFrustum(O*);
 void fn_802BA2C4(int);
-float* fn_802B709C(O*);
-void fn_802B973C(float* m);   // takes the previous call's result, left in r3 (protoscan LEFTOVER, 2026-10-07)
+float* View__ApplyProjection(O*);
+void MatrixStack__Load(float* m);   // takes the previous call's result, left in r3 (protoscan LEFTOVER, 2026-10-07)
 void fn_802B1D44(int);
 void fn_802B1D28(int);
-void fn_802B1920(int, int);
+void RenderState__Change(int, int);
 int fn_802B1F64(float);
-int fn_802B2070(char*);
+int Gfx__PackColor(char*);
 void fn_802B9EA4(char*);
 }
-extern "C" int fn_802B6DBC(O* o) {
+extern "C" int View__Apply(O* o) {
     o->i268 = 1;
     if (o->i88) {
-        fn_802B6EFC(o);
+        View__UpdateFrustum(o);
         o->i26c = o->i18;
         o->i270 = o->a24c;
         o->i274 = o->a250;
     }
     fn_802BA2C4(0);
-    fn_802B973C(fn_802B709C(o));
+    MatrixStack__Load(View__ApplyProjection(o));
     fn_802B1D44(9);
-    fn_802B1920(9, o->i18);
+    RenderState__Change(9, o->i18);
     if (o->i18) {
-        fn_802B1920(0xc, fn_802B1F64(o->f10));
-        fn_802B1920(0xd, fn_802B1F64(o->f14));
-        fn_802B1920(0xb, fn_802B2070(o->sub1c));
-        fn_802B1920(0xa, o->i20);
-        fn_802B1920(0xe, fn_802B1F64(o->f24));
+        RenderState__Change(0xc, fn_802B1F64(o->f10));
+        RenderState__Change(0xd, fn_802B1F64(o->f14));
+        RenderState__Change(0xb, Gfx__PackColor(o->sub1c));
+        RenderState__Change(0xa, o->i20);
+        RenderState__Change(0xe, fn_802B1F64(o->f24));
     } else {
         fn_802B1D28(9);
     }

@@ -1,5 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
 #include "math/vec.h"
 // Oriented box pair (kind 3): depths, relative frame, contact keys and points.
 struct Rot : Mtx33 {

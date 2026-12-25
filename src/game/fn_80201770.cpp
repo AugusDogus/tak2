@@ -1,11 +1,10 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 extern "C" {
 extern F32 lbl_8037D330[];
 void fn_80200E94(void* o);
 void fn_8024C648(void* m, void* l, int v);
-void fn_802597D8(void* a, void* l);
-void fn_8024C530(void* m);
+void DynamicBoneChain__CollideAllWithBoxes(void* a, void* l);
+void DynamicBoneChain__ApplyResults(void* m);
 }
 // In state 4 counts the timer (+0x604) down by dt and finishes at the limit; unless in state 3 refreshes the member.
 extern "C" void fn_80201770(char* o, float dt)
@@ -21,7 +20,7 @@ extern "C" void fn_80201770(char* o, float dt)
         char* l = o + 0x588;
         fn_8024C648(m, l, 0);
         char* a = PORT_F(char*, m, 0x38);
-        if (a) fn_802597D8(a, l);
-        fn_8024C530(m);
+        if (a) DynamicBoneChain__CollideAllWithBoxes(a, l);
+        DynamicBoneChain__ApplyResults(m);
     }
 }

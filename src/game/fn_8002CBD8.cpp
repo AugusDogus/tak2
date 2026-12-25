@@ -1,16 +1,16 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-extern GP(char) lbl_80404F64;
-char* fn_802AB650(void*, void*);
-float fn_802AB6B8(void*, void*);
-void fn_802AB564(void*, void*, int);
-void fn_802AB5A4(void*, void*, float);
-void* fn_801BB8D8(int);                 // new
+extern GP(char) gWorld;
+char* ts_PopInt(void*, void*);
+float ts_PopFloat(void*, void*);
+void ts_PushInt(void*, void*, int);
+void ts_PushFloat(void*, void*, float);
+void* Heap_New(int);                 // new
 
 }
 
 // Script (pointer): push *(F32*)pointer.
-extern "C" void fn_8002CBD8(char* a, void* b) {
-    fn_802AB5A4(a, b, *(F32*)fn_802AB650(a, b));
+extern "C" void Pressure__GetFloat(char* a, void* b) {
+    ts_PushFloat(a, b, *(F32*)ts_PopInt(a, b));
 }

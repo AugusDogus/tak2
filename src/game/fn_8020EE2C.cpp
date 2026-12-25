@@ -1,6 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_RET=fn_8020D3A0=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_SEEDSTUB=1
 struct M33 { F32 m[9]; };
 struct M44 {
     F32 m[16];

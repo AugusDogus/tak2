@@ -3,26 +3,26 @@ struct Big { char d[0x53c]; };
 extern "C" {
 extern F32 lbl_8038523C[];
 char* fn_802CE21C(void*, int);
-void fn_802D3EEC(void*, int);
-void fn_802D7018(void*, int);
-void fn_802D309C(void*, float, float);
-void fn_802D2230(void*, void*);
-void fn_802D32EC(void*, float, float, float, float);
-void fn_802CC428(void*, void*);
+void Sphere__EnsureAnimSet(void*, int);
+void CTextItem_SetText(void*, int);
+void CMenuItem_SetSize(void*, float, float);
+void CMenuItem_AddChild(void*, void*);
+void CMenuItem_SetColor(void*, float, float, float, float);
+void EzNode__AddChild(void*, void*);
 }
 struct O { char pad[0xaa8c]; F32 a[8]; };
-extern "C" void fn_802CE8B8(char* o, int a, int b)
+extern "C" void BaseMenu_AddItem(char* o, int a, int b)
 {
     char* n = fn_802CE21C(new Big, b);
     if (n) {
         char* p = n + 0x18;
-        fn_802D3EEC(p, 0);
-        fn_802D7018(p, a);
-        fn_802D309C(p, lbl_8038523C[0], lbl_8038523C[0]);
-        fn_802D2230(o + 0x1a0, p);
+        Sphere__EnsureAnimSet(p, 0);
+        CTextItem_SetText(p, a);
+        CMenuItem_SetSize(p, lbl_8038523C[0], lbl_8038523C[0]);
+        CMenuItem_AddChild(o + 0x1a0, p);
         O* q = (O*)o;
-        if (n == *(GP(char)*)(o + 0xaa84)) fn_802D32EC(p, q->a[4], q->a[5], q->a[6], q->a[7]);
-        else fn_802D32EC(p, q->a[0], q->a[1], q->a[2], q->a[3]);
+        if (n == *(GP(char)*)(o + 0xaa84)) CMenuItem_SetColor(p, q->a[4], q->a[5], q->a[6], q->a[7]);
+        else CMenuItem_SetColor(p, q->a[0], q->a[1], q->a[2], q->a[3]);
     }
-    fn_802CC428(o + 0xaa70, n);
+    EzNode__AddChild(o + 0xaa70, n);
 }

@@ -1,4 +1,4 @@
 #include "port/types.h"
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" { extern GP(char) lbl_80404EDC; void fn_802AB564(void*, void*, int); }
-extern "C" void fn_80021424(void* a, void* b) { fn_802AB564(a, b, F(int, F(char*, lbl_80404EDC, 0xdc), 0x94)); }
+extern "C" { extern GP(char) gGame; void ts_PushInt(void*, void*, int); }
+extern "C" void DinkyTemple__GetLastPlayerToWin(void* a, void* b) { ts_PushInt(a, b, F(int, F(char*, gGame, 0xdc), 0x94)); }

@@ -10,7 +10,7 @@ typedef struct {
 } VolVtable;
 }
 // Stores the value (+0x34) clamped to [lo, hi] and runs the virtual.
-extern "C" void fn_802686CC(void *self, float vol) {
+extern "C" void Voice__SetVolume(void *self, float vol) {
     float lo = 0.0f;
     float hi = 1.0f;
     float v = lo;

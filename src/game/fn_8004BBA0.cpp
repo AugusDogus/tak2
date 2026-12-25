@@ -45,8 +45,8 @@ struct Flags { S32 s[2]; int& operator[](int i) { return s[i]; } };
 struct Screen { char pad[0x15aec]; Page a[2]; Page b[2]; char pad2[0x4064]; Flags fl; };
 struct Hud { char pad[0x148]; Flags fl; };
 extern "C" {
-extern GP(Hud) lbl_80404EDC;               // HUD
-extern GP(Pads) lbl_804055C4;
+extern GP(Hud) gGame;               // HUD
+extern GP(Pads) gInput;
 }
 
 // Toggle player i's option (rumble): flip the flag, buzz or stop the pad, update both icons and
@@ -54,19 +54,19 @@ extern GP(Pads) lbl_804055C4;
 extern "C" void fn_8004BBA0(Screen* w, int i) {
     int on = w->fl[i] ^= 1;
     if (on) {
-        if (lbl_804055C4->Connected(i)) {
-            lbl_804055C4->Get(i)->rumbling = 1;
-            lbl_804055C4->Get(i)->Rumble(500, 200, 0);
+        if (gInput->Connected(i)) {
+            gInput->Get(i)->rumbling = 1;
+            gInput->Get(i)->Rumble(500, 200, 0);
         }
         w->a[i].SetFrame(0x21, 0, 1, 1);
         w->b[i].SetFrame(0x1f, 0, 1, 1);
     } else {
-        if (lbl_804055C4->Connected(i)) {
-            lbl_804055C4->Get(i)->StopRumble(1);
-            lbl_804055C4->Get(i)->rumbling = on;
+        if (gInput->Connected(i)) {
+            gInput->Get(i)->StopRumble(1);
+            gInput->Get(i)->rumbling = on;
         }
         w->a[i].SetFrame(0x22, 0, 1, 1);
         w->b[i].SetFrame(0x20, 0, 1, 1);
     }
-    lbl_80404EDC->fl[i] = w->fl[i];
+    gGame->fl[i] = w->fl[i];
 }

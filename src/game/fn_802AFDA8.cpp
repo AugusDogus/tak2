@@ -1,6 +1,6 @@
 #include "port/types.h"
 #include "game/vtab.h"
-extern "C" unsigned fn_802AFDA8(unsigned mask, S32* tab)
+extern "C" unsigned Instance__RemapBoneMask(unsigned mask, S32* tab)
 {
     unsigned r = 0;
     int cnt = 32;

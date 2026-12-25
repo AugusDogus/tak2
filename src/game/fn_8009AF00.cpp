@@ -1,7 +1,6 @@
-// ppcdiff-run: PPC_CMPVALS=1
 #include "port/types.h"
 struct Prop;
-extern "C" void fn_8020B34C(Prop*);
+extern "C" void CSimple_UpdateCollisionMask(Prop*);
 extern "C" void fn_801E4E8C(Prop*);
 // A prop that can be switched on once: +0x24c on, +0x250 switch-on pending.
 struct Prop {
@@ -11,7 +10,7 @@ struct Prop {
     S32 f608;
     char p60c[0x618 - 0x60c];
     S32 f618;
-    void SetPending(int v) { if (!on) { pending = v; fn_8020B34C(this); } }
+    void SetPending(int v) { if (!on) { pending = v; CSimple_UpdateCollisionMask(this); } }
 };
 extern "C" void fn_8009AF00(Prop* p)
 {

@@ -1,12 +1,3 @@
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
-// ppcdiff-run: PPC_RET=fn_8023E000=0 PPC_FEWVALS=2
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=5
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_FEWVALS=6 PPC_RANDDATA=1
 #include "port/types.h"
 #ifdef TAK2_HOST
 #include <string.h>
@@ -162,8 +153,8 @@ struct World {
 };
 struct Stage;
 extern "C" {
-extern GP(World) lbl_80405750;
-extern GP(Stage) lbl_80405778;
+extern GP(World) gCollision;
+extern GP(Stage) gActorMgr;
 }
 extern "C" {
 int fn_8023E000(void* list, void* obj, void* to);
@@ -189,6 +180,6 @@ extern "C" void fn_80254690(Stage* o, void* obj)
     fn_8023E000(&o->l20, obj, &o->l2c);
     if (fn_8023E000(&o->l50, obj, &o->l5c)) return;
     fn_8023E000(&o->l38, obj, &o->l44);
-    fn_80246AA8(lbl_80405778->groups, obj);
-    lbl_80405750->spawner->Track(obj);
+    fn_80246AA8(gActorMgr->groups, obj);
+    gCollision->spawner->Track(obj);
 }

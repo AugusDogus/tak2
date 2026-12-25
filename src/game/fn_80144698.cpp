@@ -11,8 +11,8 @@ struct Path;
 extern "C" {
 void fn_802417A4(Path*, int, Vec3f*);     // out a3=3   direction of a point
 int fn_80242708(Path*, Vec3f*, Vec3f*, S32*, F32*);   // in a2=3 out a3=3 a5=1   closest point on the path
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
+float sinf(float);                // sinf
+float cosf(float);                // cosf
 }
 struct Path {
     char p0[8]; S32 n; GP(Point) pts;
@@ -70,8 +70,8 @@ extern "C" int fn_80144698(Swing* s)
         s->cur = s->seg;
     }
     Vec3f v;
-    float sn = fn_8018D424(s->o->yaw);
-    float cs = fn_8018D25C(s->o->yaw);
+    float sn = sinf(s->o->yaw);
+    float cs = cosf(s->o->yaw);
     v.x = sn;
     SetY(v, 0.0f);
     v.z = cs;

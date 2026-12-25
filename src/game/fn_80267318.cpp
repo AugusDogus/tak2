@@ -1,21 +1,20 @@
-// ppcdiff-run: PPC_SEEDSTUB=1
 // Source adapted from dbzsagas-decomp (CC0)
 #include "port/types.h"
 extern "C" {
-int fn_8026725C(void*, int);
-int fn_8030C594(void);
+int SoundGroup__CountReclaimCandidates(void*, int);
+int rand(void);
 int fn_802671CC(void*, int);
-int fn_80267170(void*, int);
+int SoundGroup__NextReclaimCandidate(void*, int);
 }
 // Picks a random node of the search results.
-extern "C" void *fn_80267318(void *arg0, int arg1, int arg2) {
+extern "C" void *VoiceReclaim__PickRandom(void *arg0, int arg1, int arg2) {
     int count;
     int n;
     int cand;
-    count = fn_8026725C(arg0, arg2);
+    count = SoundGroup__CountReclaimCandidates(arg0, arg2);
     if (count != 0) {
-        n = fn_8030C594() % count;
-        cand = fn_80267170(arg0, arg2);
+        n = rand() % count;
+        cand = SoundGroup__NextReclaimCandidate(arg0, arg2);
         while (cand != 0) {
             n -= 1;
             if (n + 1 == 0) {

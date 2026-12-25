@@ -3,7 +3,7 @@
 struct Sl2 { char a[0x38]; S32 v38; };
 struct Sl { char a[8]; S8 b8; S8 b9; U16 h0a; S32 vc; char c[0xc]; GP(Sl2) p1c; char d[0x10]; GP(S32) v30; };
 struct O { char a[0xf0]; GP(Sl) s[4]; char b[0x10]; U32 v104; char c[8]; U32 v110; };
-extern "C" int fn_802A6A6C(O* o, int i, S32* pc)
+extern "C" int AnimScript__OpPop(O* o, int i, S32* pc)
 {
     Sl* s = o->s[i];
     if (s) {

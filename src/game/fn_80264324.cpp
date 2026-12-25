@@ -3,9 +3,9 @@ struct M9 { F32 f[9]; M9& operator=(const M9& o){ f[0]=o.f[0]; f[1]=o.f[1]; f[2]
 struct V3 { S32 a, b, c; };
 struct O;
 extern "C" void* fn_80269408(void*, O*);
-extern "C" void* fn_8026942C(void*, O*, void*);
+extern "C" void* SoundGroup__NextVoiceForPlayer(void*, O*, void*);
 extern "C" void fn_80267940(void*);
-extern "C" int fn_80264B68(O*);
+extern "C" int Sfx2DPlayer__Activate(O*);
 struct O {
     char pad[0x24];
     GP(void) p24;
@@ -17,12 +17,12 @@ struct O {
     GP(V3) sa4;
     S32 a8;
 };
-extern "C" int fn_80264324(O* o) {
+extern "C" int Sfx3DPlayer__Activate(O* o) {
     void* e = fn_80269408(o->p24, o);
     if (e) {
         do {
             fn_80267940(e);
-            e = fn_8026942C(o->p24, o, e);
+            e = SoundGroup__NextVoiceForPlayer(o->p24, o, e);
         } while (e);
     }
     o->a8 = 0;
@@ -31,5 +31,5 @@ extern "C" int fn_80264324(O* o) {
         o->m70 = *o->s94;
         o->v98 = *o->sa4;
     }
-    return fn_80264B68(o);
+    return Sfx2DPlayer__Activate(o);
 }

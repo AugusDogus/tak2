@@ -1,20 +1,3 @@
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=0 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0,0x92610000=0,0x9261017c=0,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=0,0x9261003c=0x92640000,0x92620008=0,0x9262003c=0x92641000,a1+0x434=7
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=1 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=2,0x9261003c=0x92640000,0x92620008=3,0x9262003c=0x92641000,a1+0x434=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=0 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0,0x92610000=0,0x9261017c=0,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=0,0x9261003c=0x92640000,0x92620008=3,0x9262003c=0x92641000,a1+0x434=7
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=1 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0x92620000,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=2,0x9261003c=0x92640000,0x92620008=3,0x9262003c=0x92641000,a1+0x434=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=0 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0,0x92600000=0,0x92610000=0,0x9261017c=0,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=2,0x9261003c=0x92640000,0x92620008=3,0x9262003c=0x92641000,a1+0x434=7
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=1 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0x92620000,0x9261017c=0,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=2,0x9261003c=0x92640000,0x92620008=0,0x9262003c=0x92641000,a1+0x434=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=0 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=0,0x9261003c=0x92640000,0x92620008=0,0x9262003c=0x92641000,a1+0x434=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=1 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0x92620000,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=0,0x9261003c=0x92640000,0x92620008=0,0x9262003c=0x92641000,a1+0x434=7
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=0 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=2,0x9261003c=0x92640000,0x92620008=3,0x9262003c=0x92641000,a1+0x434=7
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=1 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0,0x92600000=0x92610000,0x92610000=0x92620000,0x9261017c=0,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=2,0x9261003c=0x92640000,0x92620008=3,0x9262003c=0x92641000,a1+0x434=0
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=0 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0x92620000,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=2,0x9261003c=0x92640000,0x92620008=0,0x9262003c=0x92641000,a1+0x434=7
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=1 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0x92620000,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=2,0x9261003c=0x92640000,0x92620008=3,0x9262003c=0x92641000,a1+0x434=7
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=0 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0x92620000,0x9261017c=0,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=2,0x9261003c=0x92640000,0x92620008=3,0x9262003c=0x92641000,a1+0x434=7
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=1 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=2,0x9261003c=0x92640000,0x92620008=0,0x9262003c=0x92641000,a1+0x434=7
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=1,fn_802AF10C=0 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0,0x92600000=0x92610000,0x92610000=0,0x9261017c=0x92620000,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=2,0x9261003c=0x92640000,0x92620008=3,0x9262003c=0x92641000,a1+0x434=7
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80202138=0,fn_802AF10C=1 PPC_AFTER=fn_802AF10C:a2+0=0x92660000 PPC_POKE=a1+0x80=0x92680000,0x926600d8=0x92670000,a1+0x40c=0x92650000,a1+0xa0=0x92600000,0x92600000=0x92610000,0x92610000=0,0x9261017c=0x92620000,0x92620000=0,0x9262017c=0,0x9261000c=0x92630000,0x92610008=0,0x9261003c=0x92640000,0x92620008=3,0x9262003c=0x92641000,a1+0x434=7
-// ppcdiff-run: PPC_FEWVALS=3
 #include "port/types.h"
 #include "math/vec.h"
 struct M4;
@@ -31,24 +14,24 @@ struct Part;
 struct M44;
 struct M33;
 extern "C" {
-extern char lbl_803D55F4[];          // level stream
-extern char lbl_803D53E4[];          // resource manager
+extern char gAttrReader[];          // level stream
+extern char gDataPath[];          // resource manager
 extern U32 lbl_80405C00;
-extern Flags lbl_80405BF0, lbl_80405BE4, lbl_80405BCC;
+extern Flags kLayer1FBFFFFF, kLayer00400000, kLayer10000000;
 extern U32 lbl_80407054;             // link flag: pinned
 char* fn_801E1F28(char*);
 int fn_801CBA50(char*, const char*, int, int);
 int fn_80202138(Obj*);
 int fn_80207D58(Obj*, const char*, int);
-int fn_802AF10C(void* tbl, GP(Part)* out, const char* name);   // out a2=1
+int Skeleton__FindBoneByName(void* tbl, GP(Part)* out, const char* name);   // out a2=1
 int fn_8020F088(M44* src, M33* rot, Vec3f* pos, F32* sx, F32* sy, F32* sz, F32* a, F32* b, F32* c);  // in a1=16f out a2=9 a3=3 a4=1 a5=1 a6=1 a7=1 a8=1 a9=1
-void fn_8009DB28(M33*, Vec3f* mn, Vec3f* mx, float, float, float);   // in a1=9 a2=3 a3=3 out a2=3 a3=3
-void fn_8020B34C(Obj*);
+void AABB__IncludeTransformedPoint(M33*, Vec3f* mn, Vec3f* mx, float, float, float);   // in a1=9 a2=3 a3=3 out a2=3 a3=3
+void CSimple_UpdateCollisionMask(Obj*);
 void fn_80252418(Obj*);
-int fn_8024FA6C(Chain*, int, M4*);   // in a3=16f
-M4* fn_8000FBA0(M4*, const M4*);     // out-of-line copy of operator=; out a1=16 in a2=16f
-float fn_8018D424(float);            // sinf
-float fn_8018D25C(float);            // cosf
+int DynamicBoneChain__SetRootTransform(Chain*, int, M4*);   // in a3=16f
+M4* Mtx44_Copy(M4*, const M4*);     // out-of-line copy of operator=; out a1=16 in a2=16f
+float sinf(float);            // sinf
+float cosf(float);            // cosf
 }
 struct M4 {
     F32 m[4][4];
@@ -75,8 +58,8 @@ struct M4 {
     }
     void SetRotX(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
@@ -84,8 +67,8 @@ struct M4 {
     }
     void SetRotZ(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
         m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
@@ -136,12 +119,12 @@ struct M4 {
         t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
         t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
         t.m[3][3] = 1.0f;
-        fn_8000FBA0(this, &t);
+        Mtx44_Copy(this, &t);
     }
     void SetRotY(float a)
     {
-        float s = fn_8018D424(a);
-        float c = fn_8018D25C(a);
+        float s = sinf(a);
+        float c = cosf(a);
         m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
         m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
         m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
@@ -282,7 +265,7 @@ struct Obj {
     S32 f448;
     F32 f44c;
     S32 f450, f454, f458;
-    void SetKind(Flags k) { f37c = k & (lbl_80405BF0 | lbl_80405BE4); }
+    void SetKind(Flags k) { f37c = k & (kLayer1FBFFFFF | kLayer00400000); }
 };
 
 // Breakable trunk or log set-up: material, box from the "Trunk" part of the model (or a default box), collision
@@ -291,12 +274,12 @@ extern "C" int fn_8009C65C(Obj* o)
 {
     o->f444 = 0.0f;
     o->f43c = 1.0f;
-    o->templ = fn_801CBA50(lbl_803D53E4, fn_801E1F28(lbl_803D55F4), 0, 0);
+    o->templ = fn_801CBA50(gDataPath, fn_801E1F28(gAttrReader), 0, 0);
     if (!fn_80202138(o)) return 0;
     o->f10 |= lbl_80405C00;
     fn_80207D58(o, "wood", 0);
     PORT_TEMP0(GP(Part), part);
-    if (fn_802AF10C(o->inst->parts, &part, "Trunk")) {
+    if (Skeleton__FindBoneByName(o->inst->parts, &part, "Trunk")) {
         PORT_TEMP0(F32, sx);
         PORT_TEMP0(F32, sy);
         PORT_TEMP0(F32, sz);
@@ -311,27 +294,27 @@ extern "C" int fn_8009C65C(Obj* o)
         Vec3f hi = part->geom->hi;
         PORT_TEMP(Vec3f, mn)(lo * s);
         PORT_TEMP(Vec3f, mx)(mn);
-        fn_8009DB28(&s, &mn, &mx, hi.x, lo.y, lo.z);
-        fn_8009DB28(&s, &mn, &mx, lo.x, hi.y, lo.z);
-        fn_8009DB28(&s, &mn, &mx, hi.x, hi.y, lo.z);
-        fn_8009DB28(&s, &mn, &mx, lo.x, lo.y, hi.z);
-        fn_8009DB28(&s, &mn, &mx, hi.x, lo.y, hi.z);
-        fn_8009DB28(&s, &mn, &mx, lo.x, hi.y, hi.z);
-        fn_8009DB28(&s, &mn, &mx, hi.x, hi.y, hi.z);
+        AABB__IncludeTransformedPoint(&s, &mn, &mx, hi.x, lo.y, lo.z);
+        AABB__IncludeTransformedPoint(&s, &mn, &mx, lo.x, hi.y, lo.z);
+        AABB__IncludeTransformedPoint(&s, &mn, &mx, hi.x, hi.y, lo.z);
+        AABB__IncludeTransformedPoint(&s, &mn, &mx, lo.x, lo.y, hi.z);
+        AABB__IncludeTransformedPoint(&s, &mn, &mx, hi.x, lo.y, hi.z);
+        AABB__IncludeTransformedPoint(&s, &mn, &mx, lo.x, hi.y, hi.z);
+        AABB__IncludeTransformedPoint(&s, &mn, &mx, hi.x, hi.y, hi.z);
         Vec3f center = (mn + mx) * 0.5f;
         Aabb& bb = o->box.b;
         bb.hi = mx - center;
         bb.lo = Neg(bb.hi);
         bb.Grow(0.0f);
         o->world += center * o->rot;
-        o->SetKind(lbl_80405BCC);
-        fn_8020B34C(o);
+        o->SetKind(kLayer10000000);
+        CSimple_UpdateCollisionMask(o);
         o->part = (S32)PORT_ADDR(part);
         o->f450 = 1;
     } else {
         o->part = 0;
-        o->SetKind(lbl_80405BE4);
-        fn_8020B34C(o);
+        o->SetKind(kLayer00400000);
+        CSimple_UpdateCollisionMask(o);
         o->world = o->pos;
         o->rot.SetIdentity();
         o->box.b.hi.Set(0.2f, 1.0f, 0.2f);
@@ -348,7 +331,7 @@ extern "C" int fn_8009C65C(Obj* o)
             PORT_TEMP0(M4, m);
             m.SetEuler(o->def->rot);
             m.SetPos(o->def->pos);
-            fn_8024FA6C(n, o->part, &m);
+            DynamicBoneChain__SetRootTransform(n, o->part, &m);
             n->gravity.Set(0.0f, -9.81f, 0.0f);
             n->SetMass(0, 1.0f);
             n->SetFlags(0, lbl_80407054);

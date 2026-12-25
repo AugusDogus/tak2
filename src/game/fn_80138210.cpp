@@ -1,12 +1,4 @@
 #include "port/types.h"
-// ppcdiff-run: PPC_FEWVALS=2
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_FEWVALS=3
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_RANDDATA=1
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_FEWVALS=5
-// ppcdiff-run: PPC_SEEDSTUB=1 PPC_CMPVALS=1 PPC_FEWVALS=6 PPC_RANDDATA=1
-// ppcdiff_c: retmod=fn_8013D230:14 zeroish=fn_801152A8,fn_8011515C,fn_801386D8 frange=8
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 #include "game/vtab.h"
@@ -15,23 +7,23 @@ extern F32 lbl_80406F68;   // pi
 extern F32 lbl_80406F6C;   // 2 pi
 extern F32 lbl_80406F70;   // pi / 2
 extern char lbl_80360E80[];  // "thwarkChargeEmitterHandle"
-extern char lbl_803D5340[];  // message dispatcher
+extern char gEvents[];  // message dispatcher
 int fn_8013D230(char*);
 void fn_8015C4DC(char*);
 void fn_80130734(char*);
 int fn_801152A8(char*);
 void fn_80115318(char*, int);
-int fn_8011515C(char*, const char*, int);
-int fn_80287308(unsigned h);   // the handle fn_8011515C returned (PORT proto_asm 2026-10-06)
-void fn_801150F4(char*, const char*, int, int);
+int AvatarGetScriptVarInt(char*, const char*, int);
+int fn_80287308(unsigned h);   // the handle AvatarGetScriptVarInt returned (PORT proto_asm 2026-10-06)
+void CActor_SetAnimScriptVarInt(char*, const char*, int, int);
 void fn_801380EC(char*);
 void fn_801CA8D4(char*, int, int, char*);
 void fn_80115880(char*, float);
-float fn_8018C24C(float, float);
+float atan2f(float, float);
 void fn_80118E08(char*);
 void fn_80130B38(char*);
 int fn_801386D8(char*);
-int fn_801187FC(char*, int, int, int, int, int);
+int CAvatar_StartAnimation(char*, int, int, int, int, int);
 }
 struct Ctl { char pad[0x4]; VS8(a) VS8(b) VS8(c) virtual int s24(); };
 static inline Vec3f Neg(const Vec3f& d) { return Vec3f(-d.x, -d.y, -d.z); }
@@ -41,7 +33,7 @@ static inline float WrapPi(float a) {
     return a;
 }
 static inline float Max(float a, float b) { if (a > b) return a; return b; }
-static inline float Yaw(const Vec3f& v) { float x = v.x, z = v.z; if (z == 0.0f) { if (x == 0.0f) return 0.0f; if (x > 0.0f) return lbl_80406F68 * 0.5f; return -lbl_80406F68 * 0.5f; } return fn_8018C24C(x, z); }
+static inline float Yaw(const Vec3f& v) { float x = v.x, z = v.z; if (z == 0.0f) { if (x == 0.0f) return 0.0f; if (x > 0.0f) return lbl_80406F68 * 0.5f; return -lbl_80406F68 * 0.5f; } return atan2f(x, z); }
 #define G F(char*, p, 0)
 
 struct Pl { char p0[0x64]; Vec3f vel; char p70[0x224 - 0x70]; F32 f224; };
@@ -56,9 +48,9 @@ extern "C" void fn_80138210(char* p, int unused, Vec3f* dir, float a, float b, i
         fn_80130734(p);
     }
     if (fn_801152A8(G) != 0) fn_80115318(G, 0);
-    if (unsigned h = fn_8011515C(G, lbl_80360E80, 0)) {
+    if (unsigned h = AvatarGetScriptVarInt(G, lbl_80360E80, 0)) {
         fn_80287308(h);
-        fn_801150F4(G, lbl_80360E80, 0, 0);
+        CActor_SetAnimScriptVarInt(G, lbl_80360E80, 0, 0);
     }
     if (F(int, G, 0x210) > 2) return;
     if (F(short, F(char*, F(char*, G, 0x80), 0xf0), 0xa) == 0x3700) return;
@@ -67,7 +59,7 @@ extern "C" void fn_80138210(char* p, int unused, Vec3f* dir, float a, float b, i
         return;
     }
     b = -b;
-    if (mode == 0x66) fn_801CA8D4(lbl_803D5340, 0x200db, (int)b, p);
+    if (mode == 0x66) fn_801CA8D4(gEvents, 0x200db, (int)b, p);
     fn_80115880(G, b);
     F(float, G, 0x224) = 0.5f;
     Vec3f v = Neg(*dir);
@@ -103,6 +95,6 @@ extern "C" void fn_80138210(char* p, int unused, Vec3f* dir, float a, float b, i
         }
     } else {
         if (fn_8013D230(p) == 6) fn_80130734(p);
-        if (fn_801386D8(p) == 0) fn_801187FC(G, 0x1400, 0, 0, 0, 1);
+        if (fn_801386D8(p) == 0) CAvatar_StartAnimation(G, 0x1400, 0, 0, 0, 1);
     }
 }

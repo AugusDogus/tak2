@@ -1,13 +1,13 @@
 #define F(T, p, off) (*(T*)((char*)(p) + (off)))
 extern "C" {
-void fn_802D2DE0(void*, int, int, int, int, int);   // create sprite layer
-void fn_802D3750(void*, int, int, int, int, int);   // corner colour
-void fn_802D3004(void*, float, float);
-float fn_802D2388(void);                // screen width
-float fn_802D23D4(void);                // screen height
+void Sphere__SetTexture(void*, int, int, int, int, int);   // create sprite layer
+void Sphere__SetCornerColorRGBA8(void*, int, int, int, int, int);   // corner colour
+void CMenuItem_SetPos(void*, float, float);
+float GetScreenWidthF(void);                // screen width
+float GetScreenHeightF(void);                // screen height
 void fn_802D3198(void*, float);
 void fn_802D31A0(void*, float);
-void fn_802D2A60(void*);
+void CMenuItem_Draw(void*);
 void fn_802D3DB4(void*);
 }
 
@@ -15,15 +15,15 @@ void fn_802D3DB4(void*);
 extern "C" void fn_8003C64C(char* p) {
     char* q = p + 0x204;
     F(int, p, 0xee4) = 0;
-    fn_802D2DE0(q, F(int, p, 0xc), 0x12345678, 0, 1, 1);
-    fn_802D3750(q, 0, 0, 0, 0, 0xff);
-    fn_802D3750(q, 1, 0, 0, 0, 0xff);
-    fn_802D3750(q, 2, 0, 0, 0, 0xff);
-    fn_802D3750(q, 3, 0, 0, 0, 0xff);
-    fn_802D3004(q, 0.0f, 0.0f);
-    fn_802D3198(q, fn_802D2388());
-    fn_802D31A0(q, fn_802D23D4());
-    fn_802D2A60(q);
+    Sphere__SetTexture(q, F(int, p, 0xc), 0x12345678, 0, 1, 1);
+    Sphere__SetCornerColorRGBA8(q, 0, 0, 0, 0, 0xff);
+    Sphere__SetCornerColorRGBA8(q, 1, 0, 0, 0, 0xff);
+    Sphere__SetCornerColorRGBA8(q, 2, 0, 0, 0, 0xff);
+    Sphere__SetCornerColorRGBA8(q, 3, 0, 0, 0, 0xff);
+    CMenuItem_SetPos(q, 0.0f, 0.0f);
+    fn_802D3198(q, GetScreenWidthF());
+    fn_802D31A0(q, GetScreenHeightF());
+    CMenuItem_Draw(q);
     fn_802D3DB4(q);
     F(float, p, 0xee8) = 30.0f;
 }
