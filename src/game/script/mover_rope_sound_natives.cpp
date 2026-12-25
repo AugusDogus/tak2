@@ -1,0 +1,214 @@
+// Script natives: placing movers on the ground, model instances by handle or by name, ropes, sounds and voices.
+#define OWNS_801DE334
+#include "game/functions.h"
+#include "game/actor.h"
+#include "game/devices.h"
+#include "game/files.h"
+#include "game/floater.h"
+#include "game/model.h"
+#include "game/script.h"
+#include "game/texture.h"
+
+extern "C" {
+
+// Puts the mover on the ground below it, raised by the height the script passes.
+void Mover__PlaceOnGround(ts_Actor* ts, int thread) {
+    CMover* mover = (CMover*)ts->actorInfo.actor;
+    fn_801E8C54(mover, ts_PopFloat(ts, thread));
+}
+
+// Pitches the mover towards the slope between two points, given as distances along its forward axis.
+void Mover__AlignWithGround(ts_Actor* ts, int thread) {
+    float second = ts_PopFloat(ts, thread);
+    float first = ts_PopFloat(ts, thread);
+    fn_801E9488((char*)ts->actorInfo.actor, first, second);
+}
+
+// The heading of a free direction out of `directions` around the mover: nothing in the way for `distance`, and ground at
+// most `drop` below its end.
+void Mover__FindBestEscapeAngle(ts_Actor* ts, int thread) {
+    float drop = ts_PopFloat(ts, thread);
+    float distance = ts_PopFloat(ts, thread);
+    int directions = ts_PopInt(ts, thread);
+    ts_PushFloat(ts, thread, fn_801F488C((char*)ts->actorInfo.actor, directions, distance, drop));
+}
+
+void Mover__SetIgnoreGroundCol(ts_Actor* ts, int thread) {
+    CMover* mover = (CMover*)ts->actorInfo.actor;
+    int ignore = ts_PopInt(ts, thread);
+    mover->ignoreGroundCol = ignore == 1;
+}
+
+void Mover__SetPlayerDisplace(ts_Actor* ts, int thread) {
+    int displace = ts_PopInt(ts, thread) != 0;
+    ((CMover*)ts->actorInfo.actor)->playerDisplace = displace;
+}
+
+void Instance__Show(ts_Actor* ts, int thread) { fn_80275DD0((Instance*)ts_PopInt(ts, thread)); }
+
+void Instance__Hide(ts_Actor* ts, int thread) { fn_80275DE0((Instance*)ts_PopInt(ts, thread)); }
+
+void Instance__ShowByName(ts_Actor* ts, int thread) {
+    int owned;
+    char* name = ts_PopString(ts, thread, &owned);
+    Instance* instance = (Instance*)fn_801CBA50((char*)&gDataPath, name, 0, 0);
+    if (instance) fn_80275DD0(instance);
+    if (owned && name) delete[] name;
+}
+
+void Instance__HideByName(ts_Actor* ts, int thread) {
+    int owned;
+    char* name = ts_PopString(ts, thread, &owned);
+    Instance* instance = (Instance*)fn_801CBA50((char*)&gDataPath, name, 0, 0);
+    if (instance) fn_80275DE0(instance);
+    if (owned && name) delete[] name;
+}
+
+void Instance__SetAlphaOther(ts_Actor* ts, int thread) {
+    Instance* instance = (Instance*)ts_PopInt(ts, thread);
+    float alpha = ts_PopFloat(ts, thread);
+    if (alpha < 0.0f) alpha = 0.0f;
+    if (alpha > 1.0f) alpha = 1.0f;
+    instance->alpha = alpha;
+}
+
+void Instance__ExistsByName(ts_Actor* ts, int thread) {
+    int owned;
+    char* name = ts_PopString(ts, thread, &owned);
+    if (fn_801CBA50((char*)&gDataPath, name, 0, 0) == 0) ts_PushInt(ts, thread, 0);
+    else ts_PushInt(ts, thread, 1);
+    if (owned && name) delete[] name;
+}
+
+// Leaves x on top of the stack, unlike GetPosition.
+void Instance__GetCenter(ts_Actor* ts, int thread) {
+    Instance* instance = (Instance*)ts_PopInt(ts, thread);
+    Vec3f* center = &instance->center;
+    ts_PushFloat(ts, thread, center->z);
+    ts_PushFloat(ts, thread, center->y);
+    ts_PushFloat(ts, thread, instance->center.x);
+}
+
+// Scrolls the textures of an instance by (u, v) per second.
+void Instance__UVTextureScroll(ts_Actor* ts, int thread) {
+    float v = ts_PopFloat(ts, thread);
+    float u = ts_PopFloat(ts, thread);
+    Instance* instance = (Instance*)ts_PopInt(ts, thread);
+    if (!instance->textureAnim) {
+        Model* model = (Model*)fn_8027606C((char*)instance);
+        instance->textureAnim = (TextureAnim*)TextureAnim__CreateForSet((int)model->textures);
+    }
+    TextureAnim* anim = instance->textureAnim;
+    anim->uSpeed = u;
+    TextureAnim__RefreshUvFlag((char*)anim);
+    TextureAnim* same = instance->textureAnim;  // the compiler needs the second variable
+    anim = same;
+    anim->vSpeed = v;
+    TextureAnim__RefreshUvFlag((char*)anim);
+}
+
+void Rope__SetFixedAttach(ts_Actor* ts) { fn_802007D0((int)ts->actorInfo.actor); }
+
+// The rope's attach node follows the actor that runs the script.
+void Rope__SetMovingAttach(ts_Actor* ts, int thread) {
+    CRope* rope = (CRope*)ts_PopActor(ts, thread, 0);
+    fn_80200950((char*)rope, (char*)&ts->actorInfo.actor->pos);
+}
+
+void Rope__ReleaseAttach(ts_Actor* ts, int thread) { fn_80200640(ts_PopActor(ts, thread, 0)); }
+
+void Rope__SetGrabable(ts_Actor* ts, int thread) {
+    int grabable = ts_PopInt(ts, thread) != 0;
+    ((CRope*)ts_PopActor(ts, thread, 0))->unk_610 = grabable;
+}
+
+void Sfx__Init() {}
+
+// In the Sfx and Voice natives a script may pass the number -1 instead of a name for no sound.
+void Sfx__Play(ts_Actor* ts, int thread) {
+    int owned;
+    CActor* actor = ts->actorInfo.actor;
+    char* sound = ts_PopString(ts, thread, &owned);
+    if ((int)sound != -1) actor->sounds->PlaySoundNoOffset(sound);
+    if (owned && sound) delete[] sound;
+}
+
+void Sfx__PlayAtPos(ts_Actor* ts, int thread) {
+    int owned;
+    CActor* actor = ts->actorInfo.actor;
+    char* sound = ts_PopString(ts, thread, &owned);
+    float x = ts_PopFloat(ts, thread);
+    float y = ts_PopFloat(ts, thread);
+    float z = ts_PopFloat(ts, thread);
+    Vec3f offset;
+    Vec3f* p = &offset;
+    offset.x = x;
+    p->y = y;
+    p->z = z;
+    if ((int)sound != -1) actor->sounds->PlaySound(sound, &offset);
+    if (owned && sound) delete[] sound;
+}
+
+void Sfx__PlayAtBone(ts_Actor* ts, int thread) {
+    int soundOwned;
+    int boneOwned;
+    CActor* actor = ts->actorInfo.actor;
+    char* sound = ts_PopString(ts, thread, &soundOwned);
+    char* bone = ts_PopString(ts, thread, &boneOwned);
+    if ((int)sound != -1) actor->sounds->PlayAtBone(sound, bone);
+    if (soundOwned && sound) delete[] sound;
+    if (boneOwned && bone) delete[] bone;
+}
+
+void Sfx__Stop(ts_Actor* ts, int thread) {
+    int owned;
+    CActor* actor = ts->actorInfo.actor;
+    char* sound = ts_PopString(ts, thread, &owned);
+    if ((int)sound != -1) actor->sounds->Stop(sound);
+    if (owned && sound) delete[] sound;
+}
+
+void Sfx__ChangeVolume(ts_Actor* ts, int thread) {
+    int owned;
+    CActor* actor = ts->actorInfo.actor;
+    char* sound = ts_PopString(ts, thread, &owned);
+    float volume = ts_PopFloat(ts, thread);
+    if ((int)sound != -1) actor->sounds->ChangeVolume(sound, volume);
+    if (owned && sound) delete[] sound;
+}
+
+void Sfx__ChangePitch(ts_Actor* ts, int thread) {
+    int owned;
+    CActor* actor = ts->actorInfo.actor;
+    char* sound = ts_PopString(ts, thread, &owned);
+    float pitch = ts_PopFloat(ts, thread);
+    if ((int)sound != -1) actor->sounds->ChangePitch(sound, pitch);
+    if (owned && sound) delete[] sound;
+}
+
+void Sfx__IsPlaying(ts_Actor* ts, int thread) {
+    int owned;
+    CActor* actor = ts->actorInfo.actor;
+    char* sound = ts_PopString(ts, thread, &owned);
+    int playing = 0;
+    if ((int)sound != -1) playing = actor->sounds->IsPlaying(sound);
+    ts_PushInt(ts, thread, playing);
+    if (owned && sound) delete[] sound;
+}
+
+void Voice__Play(ts_Actor* ts, int thread) {
+    int owned;
+    CActor* actor = ts->actorInfo.actor;
+    char* name = ts_PopString(ts, thread, &owned);
+    if ((int)name != -1) actor->sounds->PlayVoice(name);
+    if (owned && name) delete[] name;
+}
+
+void Voice__Stop(ts_Actor* ts) { ts->actorInfo.actor->sounds->StopVoice(); }
+
+void Voice__IsPlaying(ts_Actor* ts, int thread) {
+    CActorSoundEmitter* sounds = ts->actorInfo.actor->sounds;
+    ts_PushInt(ts, thread, sounds->IsVoicePlaying());
+}
+
+}
