@@ -723,7 +723,7 @@ address	name	origin	evidence
 80035844	CutsceneCommand__ReadLight	descriptive	Reader for type 7 (light): light_type flags and colour
 8003590C	CutsceneCommand__ReadDistortion	descriptive	Reader for type 8 (distortion): grid and two waves
 80035A24	CutsceneCommand__ReadMotionBlur	descriptive	Reader for type 9 (MotionBlur)
-80035A74	CutsceneCommand__ReadSound	descriptive	Setup of command type 'sound'; finds the first .wav and stores it in CutscenePlayer::movie
+80035A74	CutsceneCommand__ReadSound	descriptive	Setup of command type 'sound'; finds the first .wav and stores it in CutscenePlayer::sound
 80035B58	CutsceneCommand__ReadTrigger	descriptive	Setup of type 'Trigger', only reads the time of the first event
 80035B78	CutsceneCommand__ReadDummyParent	descriptive	Setup of type 'DummyParent', identity transform
 80035BE0	CutsceneCommand__ReadFade	descriptive	Setup of type 'FadeDuringCutScene', saves the current fade, reads colour, alpha and settings
@@ -1114,7 +1114,7 @@ address	name	origin	evidence
 800558FC	LoadingScreen__CreateTak	descriptive	initialises the instance LoadingTak with model, texture animation, mixer and animation table
 80055A98	LoadingScreen__DestroyTak	descriptive	frees the instance data, mixer and texture animation of that instance
 80055B00	LoadingScreen__ThreadMain	descriptive	entry of the thread: waits for the start message, draws frames and disc messages until the stop message, answers
-80055E14	LoadingScreen__EndFrameHook	descriptive	registered as frame hook 4; only calls fn_802732DC, which restores the database lookup state, and returns 1
+80055E14	LoadingScreen__EndFrameHook	descriptive	registered as frame hook 4; only calls Database__RestoreQuery, which restores the database lookup state, and returns 1
 80055E38	LoadingScreen__LoadLevelArchive	descriptive	reads DBUS/NAME.dbu in full, registers it and sets the name replacements
 80055F20	LoadingScreen__LoadGuiseModel	descriptive	loads dave, TakCat, TakDragon, TakPiranha or TakEagle.dbl and stores it in CGameMgr::guiseData
 80055FF4	LoadingScreen__LoadCharacterModel	descriptive	loads players\dave\NAME.dbl for a character number
@@ -1276,11 +1276,11 @@ address	name	origin	evidence
 80066874	CWorld__GetInstance	descriptive	Returns gWorldAlias, the running level
 8006687C	CWorld__FindNearestPlayer	descriptive	Returns the player nearest to a point and stores the distance
 800669A0	CWorld__LoadStartPositions	descriptive	Binds startPos%d and startRot%d to variables and runs the variable file "player" of the level
-80066AC8	CWorld__SetPlayerControl	descriptive	Stores playerControl and calls fn_8010F108, which enables or disables the input, for every player
-80066B3C	CWorld__IsAnyPlayerControlled	descriptive	1 if fn_8010F17C (input enabled) is true for any player
+80066AC8	CWorld__SetPlayerControl	descriptive	Stores playerControl and calls CAvatar__EnableControl, which enables or disables the input, for every player
+80066B3C	CWorld__IsAnyPlayerControlled	descriptive	1 if CAvatar__IsControlEnabled (input enabled) is true for any player
 80066BB8	CWorld__SetupMainMenu	descriptive	Calls MainMenu::Setup if there is a main menu and clears GameSetup::unk_1C
 80066C10	CWorld__DrawMenus	descriptive	Draws the load and save menus and the main menu and counts down the message of the alchemy menu
-80066D00	CWorld__UpdateDinkyTemple	descriptive	Chooses the animator layers as fn_80066C10 does and calls gGame->dinkyTemple->Update()
+80066D00	CWorld__UpdateDinkyTemple	descriptive	Chooses the animator layers as CWorld__DrawMenus does and calls gGame->dinkyTemple->Update()
 80066D60	CWorld__Update	descriptive	is CWorld::Update, slot 2 of AppState
 800675BC	CWorld__EndLevel	descriptive	clears bossFightRunning and sets CWorld::done, so Update returns 0
 80067604	CWorld__Exit	descriptive	override of AppState::Exit (slot 3), returns the next game mode
@@ -1295,9 +1295,9 @@ address	name	origin	evidence
 80068070	CWorld__GetLevelFilePath	descriptive	writes worlds\NAME\FILE to a buffer
 800680E4	CWorld__ChangeLevel	descriptive	requests a level and leaves after a fade, or at once with fade -1
 800682D0	CWorld__SetPaused	descriptive	stores the pause request, applied at the end of the frame, or at once when unpausing
-80068360	CWorld__ApplyPause	descriptive	carries out the request of 800682D0: clock, sound, control, pause menu
+80068360	CWorld__ApplyPause	descriptive	carries out the request of CWorld__SetPaused: clock, sound, control, pause menu
 8006871C	CWorld__ShowAlchemyCards	descriptive	stops the game and opens the alchemy card menu, or closes the menu
-800688C0	CWorld__CountResult	descriptive	counts the result of a round and how often it came in a row
+800688C0	CWorld__CountResult	descriptive	counts the winner of a Dinky game and, for the winning streak, the games
 80068908	CWorld__GetLevelDir	descriptive	
 80068928	CWorld__InitViews	descriptive	loads the two light sets and creates one or two scenes with their viewports
 80068B68	CWorld__InitCameras	descriptive	adds all cameras to the stack of each player, sets them up, chooses the first, sets up the LODs
@@ -1315,8 +1315,8 @@ address	name	origin	evidence
 8006CAFC	CWorld__SelectViewLighting	descriptive	Callback registered in CWorld__Init; finds the view being drawn and applies its light
 8006CB7C	CWorld__ApplyLighting	descriptive	Applies the WorldLighting of view i unless it is the current one
 8006CBD8	CWorld__AfterSpritesHook	descriptive	empty frame hook for stage 4, set by CWorld__Init
-8006CBE0	CWorld__RespawnPlayer	descriptive	Places player i at a door or its last safe place, restores health and juju, resets the cameras, fades in
-8006D18C	CWorld__RespawnPlayers	descriptive	Calls 8006CBE0 for all players, then starts the music
+8006CBE0	CWorld__RespawnPlayer	descriptive	Places player i at its warp destination or its last safe place, restores health and juju, resets the cameras, fades in
+8006D18C	CWorld__RespawnPlayers	descriptive	Calls CWorld__RespawnPlayer for all players, then starts the music
 8006D1E4	CWorld__InitSound	descriptive	Opens the sound bank of the level, the plant sounds and the listeners
 8006D308	CWorld__InitSoundOcclusion	descriptive	Sets volume and pitch for sounds behind surfaces 0 to 19, switches occlusion on, registers the environment sounds
 8006D4A8	CWorld__ShutdownSound	descriptive	Undoes 8006D1E4
@@ -1346,10 +1346,10 @@ address	name	origin	evidence
 80070A18	CWorld__ApplyPendingSave	descriptive	applies the save record when LevelRequest::restore is set, then clears it
 80070A64	CWorld__FinishForLoadedGame	descriptive	sets setup state SETUP_LEVEL, quit and done; called after a game was loaded
 80070A80	CWorld__OpenLoadMenu	descriptive	plays menu_fade, then loadMenu Setup and StartFirstAction
-80070AF0	CWorld__QuitLevel	descriptive	goes back to the Dinky Temple after a Dinky game, otherwise to the main menu
+80070AF0	CWorld__QuitLevel	descriptive	goes back to the Dinky Temple after a Dinky game, otherwise to the title screen
 80070C48	CWorld__GoToMainMenu	descriptive	state SETUP_MAIN_MENU, requests LEVEL_INTRO and starts it
 80070CB4	CWorld__OpenSaveMenu	descriptive	plays menu_fade, then saveMenu Setup and StartFirstAction
-80070D2C	CWorld__NewGame	descriptive	clears persistent data, controller maps and save records, optionally starts the requested level
+80070D2C	CWorld__NewGame	descriptive	clears the persistent data, the inventories of the players and the save records, optionally starts the requested level
 80070DB8	CWorld__CreateRenderTargets	descriptive	describes the three kinds of texture render targets (one 128x128 per player) and applies the change
 80070E48	CWorld__OnDestroy	descriptive	empty, called first by the CWorld destructor
 80070E4C	SaveGame__ctor	descriptive	initialises all fields, allocates the save file, returns self
@@ -1409,7 +1409,7 @@ address	name	origin	evidence
 800747B0	SaveGame__FindLastValidSlot	descriptive, from dbzsagas-decomp (same engine)	
 80074810	SaveGame__PrintActor	descriptive	Debug print of a message with the actor's name and save key
 8007487C	SaveGame__GetSlotBlocks	descriptive	MemoryCard::GetFileBlocks for the slot and the size of the save data
-800748CC	WeaponRegistry__AddLevelWeapons	descriptive	Calls fn_8008674C with the whole weapon table, which makes the definitions that the level needs
+800748CC	WeaponRegistry__AddLevelWeapons	descriptive	Calls WeaponRegistry__Load with the whole weapon table, which makes the definitions that the level needs
 800748F8	MeleeWeaponDef__ctor	descriptive	Base constructor, vtable 8036E0B0, defaults
 80074948	MeleeWeaponDef__dtor	descriptive	Slot 0 of vtable 8036E0B0
 80074978	MeleeWeaponDef__Create	descriptive	Slot 3: allocates 0xE0 bytes and constructs a MeleeWeapon
@@ -9118,7 +9118,7 @@ address	name	origin	evidence
 802DEF58	WaterSurface__LayerVarName	descriptive	sprintf(out, "Layer%d_%s", index, name), returns out
 802DEF9C	WaterSurface__ParseSignalType	descriptive	SIN, COS, NOISE, FASTNOISE, FASTSMOOTHNOISE to WaterSignalType, 0 if frequency or amplitude is about 0
 802DF080	MaterialLayer__ParseTevMode	descriptive, from dbzsagas-decomp (same engine)	
-802DF154	MaterialLayer__ParseBlendMode	descriptive	wrong name: BlendMode of the setting blend
+802DF154	MaterialLayer__ParseBlendMode	descriptive	BlendMode of the setting blend
 802DF1F0	MaterialLayer__ParseMapType	descriptive, from dbzsagas-decomp (same engine)	
 802DF2E0	Water__SetupMaterial	descriptive	Parses the layers, stores the number of valid ones and passes base colour, texture file and layers to the mesh
 802DF3BC	Water__SetupSurfaceWaves	descriptive, from dbzsagas-decomp (same engine)	
@@ -9134,7 +9134,7 @@ address	name	origin	evidence
 802E0A08	WaterMesh__SetupMaterial	descriptive	Allocates the Material, loads the texture file and fills the texture layers
 802E0DF4	WaterMesh__Create	descriptive	Allocates the cells, builds vertices, strips, instance and clip rectangle from grid size and flags
 802E14FC	WaterMesh__EnablePhysics	descriptive	Sets physics, the cell stiffness from waveSpeed and the damping from viscosity
-802E1610	WaterMesh__ChangeCell	descriptive	wrong name: applies a WaterCellChange to a cell
+802E1610	WaterMesh__ChangeCell	descriptive	applies a WaterCellChange to a cell
 802E17A0	WaterMesh__RecalcBounds	descriptive	Box, centre and radius from the cell positions, then the bounds of the instance
 802E1AA0	WaterMesh__SetTransform	descriptive	Sets the matrix of the instance, its inverse, the bounds and the local light of the layers
 802E1DCC	WaterMesh__SetLODDistances	descriptive	Stores geometryAnimateLOD, textureAnimateLOD and nothingLOD
@@ -9146,13 +9146,13 @@ address	name	origin	evidence
 802E2140	WaterMesh__Update	descriptive	Per-frame update of level, flow, positions, texture coordinates and normals
 802E3480	WaterMesh__GetCellWorldPos	descriptive	Rest position of a cell times the instance matrix, zero outside of the grid
 802E359C	WaterMesh__CastSegment	descriptive	Virtual slot 7: nearest hit of a segment with the surface
-802E3DA4	WaterMesh__CastSegmentCell	descriptive	wrong name: segment against the two triangles of a cell
+802E3DA4	WaterMesh__CastSegmentCell	descriptive	segment against the two triangles of a cell
 802E3E90	WaterMesh__CastSegmentTriangle	descriptive	Segment against one triangle of the grid, keeps the nearest hit
 802E42DC	WaterMesh__InitColumns	descriptive	Writes the vertex positions of two columns and joins the cells to their normals
 802E4618	WaterMesh__CreateInstance	descriptive	Allocates and initialises the Instance and InstanceInfo that draw the mesh
 802E49BC	WaterMesh__FillVertexColors	descriptive	Writes one colour to all vertices
 802E4A30	WaterMesh__InitCells	descriptive	Rest position, random phases and rest texture coordinates of all cells
-802E4EA4	WaterMesh__GetCoordMode	descriptive	wrong name: maps a WaterMapType to WaterMeshLayer::coordMode
+802E4EA4	WaterMesh__GetCoordMode	descriptive	maps a WaterMapType to WaterMeshLayer::coordMode
 802E4ED0	WaterMesh__ComputeNormal	descriptive	normalised sum of the cross products of the offsets to the eight neighbours of a cell
 802E5BAC	WaterMesh__StepPhysics	descriptive	wave step over all cells: velocity from neighbour heights, damping, height
 802E5F48	WaterMesh__Draw	descriptive	slot 1 of the WaterMesh and WaterPathMesh vtables, draws the model with layer and ripple matrices
@@ -9368,7 +9368,7 @@ address	name	origin	evidence
 802FC454	Water__FindPoolByName	descriptive	index of the pool with a name, or -1
 802FC504	WaterPoolSurface__SetPhysicsHeightAt	descriptive	sets the physics grid around a world point inside the bounds
 802FC62C	WaterPoolSurface__SplatPhysicsHeight	descriptive	spreads a height bilinearly over four grid points
-802FC788	WaterPoolSurface__SetGridHeight	descriptive	wrong class: sets a point of the physics grid of a WaterPoolSurface
+802FC788	WaterPoolSurface__SetGridHeight	descriptive	sets a point of the physics grid of a WaterPoolSurface
 802FC7C8	WaterPoolSurface__ClearPhysics	descriptive	zeroes the four grid pointers and usePhysics
 802FC7E4	WaterPoolSurface__GetGridHeight	descriptive	height of one grid point, counts the points that exist
 802FC844	WaterPoolSurface__SamplePhysicsHeight	descriptive	bilinear sample of the physics grid
@@ -9391,8 +9391,8 @@ address	name	origin	evidence
 802FF9B0	WaterPool__StartRing	descriptive	replaces the oldest of the three rings
 802FFA9C	WaterPool__GetRingHeight	descriptive	height of the three rings at a point
 802FFC48	WaterPool__AddWakePoint	descriptive	writes position, velocity, life 1 and height into the next entry of wakePoints
-802FFDD4	WaterPool__GetWakeHeight	descriptive	highest contribution of the live wake points at (x, z); one term of the height sum in fn_802FA9B4
-802FFF0C	WaterPool__GetNoiseHeight	descriptive	product of two noise samples scaled by noiseScale.y; one term of the height sum in fn_802FA9B4
+802FFDD4	WaterPool__GetWakeHeight	descriptive	highest contribution of the live wake points at (x, z); one term of the height sum in WaterPoolSurface__GetHeight
+802FFF0C	WaterPool__GetNoiseHeight	descriptive	product of two noise samples scaled by noiseScale.y; one term of the height sum in WaterPoolSurface__GetHeight
 802FFFB0	WaterPool__AddRipple	descriptive	adds a WaterRipple, at most ten, replacing the one with the least time left
 80300244	WaterPool__AddFloater	descriptive	adds a WaterPoolFloater to WaterPool::floaters
 8030033C	WaterPool__UpdateFloaters	descriptive	every floater in the pool pushes the surface grids and starts wake points
@@ -9403,15 +9403,15 @@ address	name	origin	evidence
 80301A34	WaterPoolSurface__WriteQuarterCorners	descriptive	writes the middle and the four corners of a quarter
 80301CB0	WaterPoolSurface__WriteQuarter	descriptive	writes all vertices of an unsplit quarter, returns their number and the strip set
 803024AC	WaterPoolSurface__AddQuarterNormals	descriptive	adds the triangle normals of a quarter to its middle and corners
-80302F10	WaterPoolSurface__AddStrip	descriptive	adds base to the indices of a strip and passes it to fn_802BDA0C
+80302F10	WaterPoolSurface__AddStrip	descriptive	adds base to the indices of a strip and passes it to ProcModel__AddStrip
 80302F64	WaterPoolSurface__AddQuarterStrips	descriptive	adds the 2 or 3 strips of one of the six quarter shapes
 80303144	WaterPoolSurface__BuildNode	descriptive	recursive: writes vertices and strips of a node and the nodes below it
 8030329C	WaterPoolSurface__SampleNode	descriptive	recursive: samples the heights of a node, clears its normals and links its quarters
-8030349C	WaterPoolSurface__ComputeNormals	descriptive	recursive: calls fn_803024AC for every quarter that is not split
+8030349C	WaterPoolSurface__ComputeNormals	descriptive	recursive: calls WaterPoolSurface__AddQuarterNormals for every quarter that is not split
 8030351C	WaterPoolSurface__JoinNormals	descriptive	recursive: both sides of a common edge get the sum of their normals
 80303674	WaterPoolSurface__SampleHeights	descriptive	samples corners and tree, then runs both normal passes
-803037E0	WaterPoolSurface__ResetModels	descriptive	calls fn_802BDE44 on every model and sets the ripple textures
-803038E0	WaterPoolSurface__Draw	descriptive	Draw override (its address is in the table at 8038B3F8); written as the real member WaterPoolSurface::Draw
+803037E0	WaterPoolSurface__ResetModels	descriptive	calls ProcModel__ClearStrips on every model and sets the ripple textures
+803038E0	WaterPoolSurface__Draw	descriptive	Draw override (its address is in the table at WaterPoolSurface__vtable); written as the real member WaterPoolSurface::Draw
 80303BC8	WaterPoolSurface__DrawLayers	descriptive	builds the mesh and draws layers, ripples and light
 803040DC	WaterPoolSurface__DrawVisible	descriptive	only calls WaterPoolSurface__DrawLayers, called by WaterPoolSurface::Draw
 803040FC	WaterRipple__ctor	descriptive	sets all members of a WaterRipple and returns it
@@ -9423,7 +9423,7 @@ address	name	origin	evidence
 80305544	WaterPoolSurface__BuildSubtree	descriptive	the same
 8030562C	WaterPoolSurface__RefineRect	descriptive	takes a WaterPoolSurface
 803058C4	WaterPoolSurface__RefineAroundFloaters	descriptive	takes a WaterPoolSurface
-80305AFC	WaterPoolSurface__BuildTree	descriptive	wrong class: takes a WaterPoolSurface and builds its quadtree, no ripples
+80305AFC	WaterPoolSurface__BuildTree	descriptive	takes a WaterPoolSurface and builds its quadtree, no ripples
 80305BB0	WaterPoolSurface__Update	descriptive	per-frame update: camera place, time, bounds, physics, layer opacity
 80305EE4	WaterPoolSurface__DistToSwellSegment	descriptive	horizontal distance of a point from a segment swell
 80306208	WaterPoolSurface__DistToSwellArc	descriptive	horizontal distance of a point from an arc swell
@@ -11698,7 +11698,7 @@ address	name	origin	evidence
 80405678	gProfilerLegendChanged	descriptive	sections were added since the legend was printed
 8040567C	gTimerNeverStarted	descriptive	cleared by the first Timer__Init
 80405680	gPathRemaps	descriptive	replacements of File__RemapPath
-80405684	gLevelLoading	descriptive	1 while a level is loaded or removed
+80405684	gLevelLoading	descriptive	1 while a level or a cutscene is loaded or removed
 80405688	gSfx3DBank	descriptive	bank loaded by Sfx__Init3D
 8040568C	gSfx2DBank	descriptive	bank loaded by Sfx__Init2D
 80405690	gSfx2DPlayer	descriptive	it is the Sfx2DPlayer, not a SoundGroup

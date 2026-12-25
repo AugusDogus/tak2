@@ -26,7 +26,7 @@ const char* gAttractMovies[] = { "Attract1", "Attract2", "Attract3", "Attract4" 
 extern "C" {
 CWorld* gWorld = 0;
 CWorld* gWorldAlias = 0;                     // the same pointer
-extern S32 gLevelLoading;                    // 1 while a level is loaded or removed, never read
+extern S32 gLevelLoading;                    // 1 while a level or a cutscene is loaded or removed, never read
 extern S32 gTextureAnimsEnabled;                    // 0 while a level loads: new texture animations are off
 }
 
