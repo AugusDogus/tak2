@@ -1,116 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-struct M44 { F32 m[16]; };
-struct Ptr { GP(char) p; };
-extern "C" {
-extern char lbl_8034BA74[];          // "main"
-extern char lbl_80365A8C[];          // "jujujuniorsnowb"
-int fn_802AF10C(char* tbl, Ptr* out, char* name);   // out a2=1
-void fn_802AF940(char*, int);
-void fn_802AD2A8(char* node);        // node transform changed
-void fn_8000FBA0(M44*, M44*);        // out a1=16 in a2=16
-float fn_8018D424(float);            // sinf
-float fn_8018D25C(float);            // cosf
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline void Ident(M44* m)
-{
-    for (int k = 0; k < 16; k++)
-        m->m[k] = (k % 5 == 0) ? 1.0f : 0.0f;
-}
-// L = X * L (affine). Rows 1..3 of X are read back from memory in the original (all three terms); row 0 is folded: it is
-// c0 * L[0] plus at most one other term (k = 1 or 2 with coefficient ck, k = 0 for none).
-static inline void Pre(char* L, const M44* X, float c0, int k, float ck)
-{
-    PORT_TEMP0(M44, P);
-    PORT_TEMP0(M44, R);
-    const volatile F32* x = X->m;
-    for (int j = 0; j < 3; j++) {
-        if (k == 0)
-            P.m[j] = c0 * F(F32, L, j * 4);
-        else
-            P.m[j] = c0 * F(F32, L, j * 4) + Mulf(ck, F(F32, L, (k * 4 + j) * 4));
-    }
-    P.m[3] = 0.0f;
-    for (int i = 1; i < 4; i++) {
-        for (int j = 0; j < 3; j++) {
-            float s = x[i * 4] * F(F32, L, j * 4) + Mulf(x[i * 4 + 1], F(F32, L, (4 + j) * 4));
-            s = x[i * 4 + 2] * F(F32, L, (8 + j) * 4) + s;
-            if (i == 3)
-                s = s + F(F32, L, (12 + j) * 4);
-            P.m[i * 4 + j] = s;
-        }
-        P.m[i * 4 + 3] = i == 3 ? 1.0f : 0.0f;
-    }
-    fn_8000FBA0(&R, &P);
-    for (int n = 0; n < 16; n++)
-        F(F32, L, n * 4) = R.m[n];
-}
-// Board/sled model: rebuild the local matrix of its main node as T(-pivot) * RotY(a1) * RotZ(a2) * RotX(a0) * T(pivot), pivot =
-// the node's rest offset at half a unit height; mirrored (and flagged) when the rider is goofy-footed (+0xa08).
-extern "C" void fn_8016F8F8(char* o, F32* ang)
-{
-    PORT_TEMP0(Ptr, node);
-    char* tbl = F(char*, F(char*, F(char*, o, 0), 0x80), 0xc);
-    if (fn_802AF10C(tbl, &node, lbl_8034BA74) == 0)
-        fn_802AF10C(F(char*, F(char*, F(char*, o, 0), 0x80), 0xc), &node, lbl_80365A8C);
-    fn_802AF940(node.p, 0);
-    char* n = node.p;
-    char* A = F(char*, n, 0xd8);
-    float tx = F(F32, A, 0x30), tz = F(F32, A, 0x38);
-    char* L = n + 0x40;
-    for (int k = 0; k < 16; k++)
-        F(F32, L, k * 4) = (k % 5 == 0) ? 1.0f : 0.0f;
-    F(F32, L, 0x30) = tx;
-    F(F32, L, 0x34) = 0.5f;
-    F(F32, L, 0x38) = tz;
-    M44 X;
-    volatile float one = 1.0f;
-    {
-        float a = ang[0];
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
-        Ident(&X);
-        X.m[9] = -s; X.m[5] = c; X.m[10] = c; X.m[6] = s;
-        Pre(L, &X, one, 0, 0.0f);
-    }
-    {
-        float a = ang[2];
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
-        Ident(&X);
-        X.m[4] = -s; X.m[5] = c; X.m[0] = c; X.m[1] = s;
-        volatile float c0 = c;
-        Pre(L, &X, c0, 1, s);
-    }
-    {
-        float a = ang[1];
-        float s = fn_8018D424(a), c = fn_8018D25C(a);
-        Ident(&X);
-        X.m[10] = c; X.m[8] = s; X.m[0] = c; X.m[2] = -s;
-        volatile float c0 = c;
-        Pre(L, &X, c0, 2, -s);
-    }
-    if (F(S32, o, 0xa08) != 0) {
-        float x = -F(F32, L, 0x20), y = -F(F32, L, 0x24), z = -F(F32, L, 0x28);
-        F(F32, L, 0x20) = x;
-        F(F32, L, 0x24) = y;
-        F(F32, L, 0x28) = z;
-        char* nd = F(char*, F(char*, o, 0), 0x80);
-        F(U16, nd, 2) = F(U16, nd, 2) | 2;
-    } else {
-        char* nd = F(char*, F(char*, o, 0), 0x80);
-        F(U16, nd, 2) = F(U16, nd, 2) & 0xfffd;
-    }
-    Ident(&X);
-    X.m[12] = -tx;
-    X.m[13] = -0.5f;
-    X.m[14] = -tz;
-    Pre(L, &X, one, 0, 0.0f);
-    fn_802AD2A8(node.p);
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_AFTER=fn_802AF10C:a2+0=0x92600000 PPC_POKE=a1+0=0x92610000,0x92610080=0x92620000,0x926000d8=0x92630000,a1+0xa08=1 PPC_RET=fn_802AF10C=1
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_AFTER=fn_802AF10C:a2+0=0x92600000 PPC_POKE=a1+0=0x92610000,0x92610080=0x92620000,0x926000d8=0x92630000,a1+0xa08=0 PPC_RET=fn_802AF10C=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_AFTER=fn_802AF10C:a2+0=0x92600000 PPC_POKE=a1+0=0x92610000,0x92610080=0x92620000,0x926000d8=0x92630000,a1+0xa08=1,a2+0=0x7fc00000 PPC_RET=fn_802AF10C=1
@@ -118,3 +5,178 @@ extern "C" void fn_8016F8F8(char* o, F32* ang)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_AFTER=fn_802AF10C:a2+0=0x92600000 PPC_POKE=a1+0=0x92610000,0x92610080=0x92620000,0x926000d8=0x92630000,a1+0xa08=0,a2+8=0xff800000,0x92630030=0x7f800000 PPC_RET=fn_802AF10C=1
 // ppcdiff-run: PPC_ARGS=a1=0x92500000,a2=0x92510000 PPC_AFTER=fn_802AF10C:a2+0=0x92600000 PPC_POKE=a1+0=0x92610000,0x92610080=0x92620000,0x926000d8=0x92630000,a1+0xa08=1,a2+0=0x7f800000,a2+4=0x7fc00000,a2+8=0x7fc00000,0x92630038=0x7fc00000 PPC_RET=fn_802AF10C=0
 // ppcdiff-run: PPC_FEWVALS=3
+#include "port/types.h"
+#include "math/vec.h"
+struct M4;
+struct Node;
+struct NodeTable;
+extern "C" {
+int fn_802AF10C(NodeTable*, GP(Node)* out, const char* name);   // out a2=1   find a node by name
+void fn_802AF940(Node*, int);
+void fn_802AD2A8(Node*);                 // node transform changed
+float fn_8018D424(float x);              // sinf
+float fn_8018D25C(float x);              // cosf
+int fn_8000FBA0(M4*, const M4*);         // out a1=16 in a2=16   out-of-line copy of operator=
+}
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    M4 operator*(const M4& b) const
+    {
+        PORT_TEMP0(M4, r);
+        r.Mul(*this, b);
+        return r;
+    }
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetTranslate(float x, float y, float z)
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = x; m[3][1] = y; m[3][2] = z; m[3][3] = 1.0f;
+    }
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a), c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    Vec3f Fwd() const { return Vec3f(m[2][0], m[2][1], m[2][2]); }
+    void SetFwd(const Vec3f& v) { m[2][0] = v.x; m[2][1] = v.y; m[2][2] = v.z; }
+    Vec3f Pos() const { return Vec3f(m[3][0], m[3][1], m[3][2]); }
+};
+struct Node {
+    char pad0[0x40];
+    M4 mtx;                              // +0x40
+    char pad80[0xd8 - 0x80];
+    GP(M4) rest;                         // +0xd8
+};
+struct Model { char pad0[2]; U16 flags; char pad4[8]; GP(NodeTable) nodes; };
+struct Player { char pad0[0x80]; GP(Model) model; };
+struct Ride {
+    GP(Player) player;
+    char pad4[0xa08 - 4];
+    S32 flipped;                         // +0xa08
+};
+// Board/sled model: rebuild the local matrix of its main node as T(-pivot) * RotY * RotZ * RotX * T(pivot), pivot =
+// the node's rest offset at half a unit height; mirrored (and flagged) when the rider is goofy-footed (+0xa08).
+extern "C" void fn_8016F8F8(Ride* s, const Vec3f& ang)
+{
+    PORT_TEMP0(GP(Node), node);
+    PORT_TEMP0(M4, r);
+    if (!fn_802AF10C(s->player->model->nodes, &node, "main"))
+        fn_802AF10C(s->player->model->nodes, &node, "jujujuniorsnowb");
+    fn_802AF940(node, 0);
+    Vec3f t = node->rest->Pos();
+    M4& m = node->mtx;
+    m.SetTranslate(t.x, 0.5f, t.z);
+    r.SetIdentity();
+    r.SetRotX(ang.x);
+    m = r * m;
+    r.SetRotZ(ang.z);
+    m = r * m;
+    r.SetRotY(ang.y);
+    m = r * m;
+    if (s->flipped) {
+        Vec3f f; f = m.Fwd();
+        m.SetFwd(-f);
+        s->player->model->flags |= 2;
+    } else {
+        s->player->model->flags &= ~2;
+    }
+    r.SetTranslate(-t.x, -0.5f, -t.z);
+    m = r * m;
+    fn_802AD2A8(node);
+}

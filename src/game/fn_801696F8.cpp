@@ -28,66 +28,75 @@
 // ppcdiff-run: PPC_POKE=a1+0xf0=0x92100000,0x9210034c=0x92200000,0x92200038=0x3f800000,0x803D5278=0x3c888889,a1+0x180=0x3f000000,a1+0x17c=0,a1+0x184=0,0x921000c0=0x3f800000,0x92200004=0 PPC_RET=fn_8011515C=1 PPC_FEWVALS=3
 // ppcdiff-run: PPC_POKE=a1+0xf0=0x92100000,0x9210034c=0x92200000,0x92200038=0x3f800000,0x803D5278=0x3c888889,a1+0x180=0x40000000,a1+0x17c=0,a1+0x184=0,0x921000c0=0x3f800000,0x92200004=1 PPC_RET=fn_8011515C=1
 // ppcdiff-run: PPC_POKE=a1+0xf0=0x92100000,0x9210034c=0x92200000,0x92200038=0x3f800000,0x803D5278=0x3c888889,a1+0x180=0x3f000000,a1+0x17c=0,a1+0x184=1,0x921000c0=0x3f800000,0x92200004=1 PPC_RET=fn_8011515C=1
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
+struct Tuning { char pad0[4]; S32 kayak; char pad8[0x30]; F32 minTime; char pad3c[0x1c]; F32 jumpForce; };
+struct Mtx44 { F32 m[16]; };
+struct Hull {
+    char pad[0xb8];
+    F32 depth;        // +0xb8, positive in water
+    char padbc[4];
+    S32 airborne;     // +0xc0
+};
+struct Float {
+    char pad[8];
+    Hull hull;
+    Mtx44 world;      // +0xcc
+    char pad10c[0x118 - 0x10c];
+    Vec3f force;
+    char pad124[0x34c - 0x124];
+    GP(Tuning) tuning;
+    int IsKayak() { int r = 1; if (tuning->kayak == 0) r = 0; return r; }
+    void AddImpulse(const Vec3f& v, float dt) { force += v * 0.03333f * (1.0f / dt); }
+    // World point to the float's frame.
+    Vec3f ToLocal(const Vec3f& p) const {
+        const F32* m = world.m;
+        float x = p.x - m[12], y = p.y - m[13], z = p.z - m[14];
+        return Vec3f(x * m[0] + y * m[1] + z * m[2],
+                     x * m[4] + y * m[5] + z * m[6],
+                     x * m[8] + y * m[9] + z * m[10]);
+    }
+};
+struct Rider { char pad[0x80]; GP(char) anim; };
+struct FloatState {
+    GP(Rider) owner;
+    char pad4[0xec];
+    GP(Float) flt;
+    char padf4[0x88];
+    S32 jumping;
+    F32 hold;
+    S32 ducking;
+};
+struct Clock { char p0[0x1c]; F32 dt; F32 time; F32 real; };
 extern "C" {
-extern F32 lbl_803D5278;                 // frame time
-extern char lbl_803655B4[], lbl_803655C4[];     // input names
-extern char lbl_803655D0[], lbl_803655E4[];     // animation names (jump / hop)
-void fn_801150F4(char*, const char*, int, int);
-int fn_8011515C(void*, const char*, int);
-void fn_80167D8C(char*, char*, float, int);     // start an animation on the float
+extern Clock lbl_803D525C;
+void fn_801150F4(Rider*, const char*, int, int);
+int fn_8011515C(Rider*, const char*, int);
+void fn_80167D8C(Float*, const char*, int, float);   // start an animation on the float
 int fn_802ABEEC(char*, int);             // current animation id of a channel
 }
-static inline float Mulf(float a, float b)
+// Jump input of the float-riding state: once the time since the last jump has reached the config's minimum and the
+// float is in the water, a press makes a kayak jump at once (an impulse towards the config's upward speed in the
+// float's frame, and the jump animation); any other float starts charging the jump.
+extern "C" void fn_801696F8(FloatState* s)
 {
-    volatile float r = a * b;
-    return r;
-}
-// Jump input of the float (raft) rider state (s; *s = player, float s+0xf0 with config +0x34c): once the charge
-// timer (s+0x180) has reached the config time and the float is in the water (float+0xc0 > 0), a press makes the
-// float jump: with the config's jump enabled (+4) an impulse towards the upward speed config+0x58 is added in the
-// float's frame (rows float+0xcc.., velocity float+0xfc, impulse float+0x118, scaled 0.03333 / dt) and the jump
-// animation starts; otherwise only the hop animation and the s+0x17c flag.
-extern "C" void fn_801696F8(char* s)
-{
-    char* fl = F(GP(char), s, 0xf0);
-    if (OLt(F(F32, s, 0x180), F(F32, F(GP(char), fl, 0x34c), 0x38)))
-        return;
-    if (F(S32, s, 0x17c) != 0 || F(S32, s, 0x184) != 0)
-        return;
-    if (fn_8011515C(F(GP(void), s, 0), lbl_803655B4, 0) == 0)
-        return;
-    fl = F(GP(char), s, 0xf0);
-    if (OLe(F(F32, fl, 0xc0), 0.0f))
-        return;
-    char* cfg = F(GP(char), fl, 0x34c);
-    if (F(S32, cfg, 4) != 0) {
-        float up = F(F32, cfg, 0x58);
-        F(S32, fl, 0xc8) = 1;
-        float idt = 1.0f / lbl_803D5278;
-        fl = F(GP(char), s, 0xf0);
-        const F32* B = &F(F32, fl, 0xcc);
-        float ry = up - B[13], rx = 0.0f - B[12], rz = 0.0f - B[14];
-        float tz = rz * B[10] + (rx * B[8] + Mulf(ry, B[9]));
-        float tx = rz * B[2] + (rx * B[0] + Mulf(ry, B[1]));
-        float ty = rz * B[6] + (rx * B[4] + Mulf(ry, B[5]));
-        float ax = Mulf(Mulf(tx, 0.033330000936985016f), idt);
-        float ay = Mulf(Mulf(ty, 0.033330000936985016f), idt);
-        float az = Mulf(Mulf(tz, 0.033330000936985016f), idt);
-        float x = F(F32, fl, 0x118) + ax, y = F(F32, fl, 0x11c) + ay, z = F(F32, fl, 0x120) + az;
-        F(F32, fl, 0x118) = x;
-        F(F32, fl, 0x120) = z;
-        F(F32, fl, 0x11c) = y;
-        fn_801150F4(F(GP(char), s, 0), lbl_803655C4, 1, 0);
-        fn_80167D8C(F(GP(char), s, 0xf0), lbl_803655D0, 0.0f, 0x4a00);
-        F(F32, s, 0x180) = 0.0f;
+    if (s->hold < s->flt->tuning->minTime) return;
+    if (s->jumping || s->ducking) return;
+    if (!fn_8011515C(s->owner, "RR_jump_enabled", 0)) return;
+    Hull* h = &s->flt->hull;
+    if (h->depth <= 0.0f) return;
+    if (s->flt->IsKayak()) {
+        float up = s->flt->tuning->jumpForce;
+        h->airborne = 1;
+        s->flt->AddImpulse(s->flt->ToLocal(Vec3f(0.0f, up, 0.0f)), lbl_803D525C.dt);
+        fn_801150F4(s->owner, "jumpType", 1, 0);
+        fn_80167D8C(s->flt, "Float_JumpTrigger", 0x4a00, 0.0f);
+        s->hold = 0.0f;
     } else {
-        fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 0);
-        F(F32, s, 0x180) = 0.0f;
-        F(S32, s, 0x17c) = 1;
-        fn_801150F4(F(GP(char), s, 0), lbl_803655C4, 0, 0);
-        fn_80167D8C(F(GP(char), s, 0xf0), lbl_803655E4, 0.0f, 0x4a00);
+        fn_802ABEEC(s->owner->anim, 0);
+        s->hold = 0.0f;
+        s->jumping = 1;
+        fn_801150F4(s->owner, "jumpType", 0, 0);
+        fn_80167D8C(s->flt, "Float_JumpCharge", 0x4a00, 0.0f);
     }
 }

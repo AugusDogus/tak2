@@ -1,56 +1,52 @@
-#define F(T, p, off) PORT_F(T, p, off)
+// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000
 #include "port/types.h"
-extern "C" {
-extern char lbl_80364490[];              // "SquirrelUpdraftMaxPitch"
-extern char lbl_803644A8[];              // "SquirrelUpdraftUpdraftScale"
-extern char lbl_803644C4[];              // "SquirrelUpdraftPitchTimeConstant"
-extern char lbl_803644E8[];              // "SquirrelUpdraftMaxTurnRate"
-extern char lbl_80364504[];              // "SquirrelUpdraftVerticalTimeConstant"
-extern char lbl_80364528[];              // "SquirrelUpdraftMinForwardThrust"
-extern char lbl_80364548[];              // "SquirrelUpdraftHorizontalTimeConstant"
-extern char lbl_80364570[];              // "SquirrelUpdraftTurnTimeConstant"
-extern char lbl_80364590[];              // "SquirrelUpdraftInducedDragCoefficient"
-extern char lbl_803645B8[];              // "SquirrelUpdraftParasiticDragCoefficient"
-extern char lbl_803645E0[];              // "SquirrelUpdraftLiftCoefficient"
-extern char lbl_80364600[];              // "SquirrelUpdraftNeutralPitch"
-extern char lbl_8036461C[];              // "SquirrelUpdraftInverseMassKG"
-extern char lbl_8036463C[];              // "SquirrelUpdraftMaxAOA"
-extern char lbl_80364654[];              // "SquirrelUpdraftLiftCoefficientSlope"
-extern char lbl_80364678[];              // "SquirrelUpdraftSRho"
-extern char lbl_8036468C[];              // "SquirrelUpdraftGravity"
-extern char lbl_803646A4[];              // "SquirrelUpdraftLiftMinimum"
-extern char lbl_803646C0[];              // "SquirrelUpdraftOutsideOfEnvelopeFactor"
-extern char lbl_803646E8[];              // "SquirrelUpdraftMaxDescent"
-extern char lbl_80364704[];              // "SquirrelUpdraftfixAscent"
-void fn_8011D1C4(char* tbl, char* slot, char* name, int flag, float a, float b, float c);
-}
+struct Player { char p0[0x22c]; char vars[4]; };
+struct Refs {
+    char p0[0x30];
+    GP(char) f30;
+    GP(char) f34;
+    char p38[0xac];
+    GP(char) fe4;
+};
+struct State {
+    GP(Player) pl;
+    char p4[4];
+    Refs refs;
+    char pf0[0x14];
+    char f104[0x10];
+    char f114[0x10];
+    char f124[0x10];
+    F32 f134, f138, f13c, f140, f144, f148, f14c, f150, f154, f158, f15c;
+    F32 f160, f164, f168, f16c, f170, f174, f178, f17c, f180, f184, f188;
+};
+extern "C" void fn_8011D1C4(char* tbl, F32* slot, const char* name, float def, float min, float max, int flag);
 // Squirrel updraft (glide) state setup: three internal pointers and the state's 21 tuning variables (name, default, range) registered
 // in the player's variable table (player + 0x22c); flag 1 marks the ones saved with the state.
-extern "C" void fn_80156FA4(char* s)
+extern "C" void fn_80156FA4(State* s)
 {
-    F(GP(char), s, 0xec) = s + 0x104;
-    F(GP(char), s, 0x38) = s + 0x114;
-    F(GP(char), s, 0x3c) = s + 0x124;
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x134, lbl_80364490, 0, 45.0f, 0.0f, 90.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x138, lbl_803644A8, 0, 0.1f, 0.0f, 1.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x13c, lbl_803644C4, 0, 0.05f, 0.0f, 1.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x140, lbl_803644E8, 0, 6.0f, 0.0f, 10.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x144, lbl_80364504, 0, 0.0f, 0.0f, 2.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x14c, lbl_80364528, 0, 5.0f, 0.0f, 10.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x150, lbl_80364548, 0, 0.0f, 0.0f, 2.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x154, lbl_80364570, 0, 0.0f, 0.0f, 2.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x15c, lbl_80364590, 1, 3.0f, 0.0f, 10.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x158, lbl_803645B8, 1, 0.5f, 0.0f, 1.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x160, lbl_803645E0, 1, 0.5f, 0.0f, 1.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x164, lbl_80364600, 1, 10.0f, -45.0f, 45.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x168, lbl_8036461C, 1, 1.0f, 0.1f, 100.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x16c, lbl_8036463C, 1, 15.0f, 10.0f, 20.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x170, lbl_80364654, 1, 0.1f, 0.05f, 2.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x174, lbl_80364678, 1, 1.0f, 0.0f, 10.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x178, lbl_8036468C, 1, 9.8f, 0.0f, 20.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x17c, lbl_803646A4, 1, 2.0f, 0.0f, 10.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x180, lbl_803646C0, 1, 10.0f, 0.0f, 20.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x184, lbl_803646E8, 1, -6.0f, 0.0f, -20.0f);
-    fn_8011D1C4(F(GP(char), s, 0) + 0x22c, s + 0x188, lbl_80364704, 1, 1.35f, 1.0f, 2.0f);
+    Refs* r = &s->refs;
+    r->f30 = s->f114;
+    r->f34 = s->f124;
+    r->fe4 = s->f104;
+    fn_8011D1C4(s->pl->vars, &s->f134, "SquirrelUpdraftMaxPitch", 45.0f, 0.0f, 90.0f, 0);
+    fn_8011D1C4(s->pl->vars, &s->f138, "SquirrelUpdraftUpdraftScale", 0.1f, 0.0f, 1.0f, 0);
+    fn_8011D1C4(s->pl->vars, &s->f13c, "SquirrelUpdraftPitchTimeConstant", 0.05f, 0.0f, 1.0f, 0);
+    fn_8011D1C4(s->pl->vars, &s->f140, "SquirrelUpdraftMaxTurnRate", 6.0f, 0.0f, 10.0f, 0);
+    fn_8011D1C4(s->pl->vars, &s->f144, "SquirrelUpdraftVerticalTimeConstant", 0.0f, 0.0f, 2.0f, 0);
+    fn_8011D1C4(s->pl->vars, &s->f14c, "SquirrelUpdraftMinForwardThrust", 5.0f, 0.0f, 10.0f, 0);
+    fn_8011D1C4(s->pl->vars, &s->f150, "SquirrelUpdraftHorizontalTimeConstant", 0.0f, 0.0f, 2.0f, 0);
+    fn_8011D1C4(s->pl->vars, &s->f154, "SquirrelUpdraftTurnTimeConstant", 0.0f, 0.0f, 2.0f, 0);
+    fn_8011D1C4(s->pl->vars, &s->f15c, "SquirrelUpdraftInducedDragCoefficient", 3.0f, 0.0f, 10.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f158, "SquirrelUpdraftParasiticDragCoefficient", 0.5f, 0.0f, 1.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f160, "SquirrelUpdraftLiftCoefficient", 0.5f, 0.0f, 1.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f164, "SquirrelUpdraftNeutralPitch", 10.0f, -45.0f, 45.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f168, "SquirrelUpdraftInverseMassKG", 1.0f, 0.1f, 100.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f16c, "SquirrelUpdraftMaxAOA", 15.0f, 10.0f, 20.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f170, "SquirrelUpdraftLiftCoefficientSlope", 0.1f, 0.05f, 2.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f174, "SquirrelUpdraftSRho", 1.0f, 0.0f, 10.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f178, "SquirrelUpdraftGravity", 9.8f, 0.0f, 20.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f17c, "SquirrelUpdraftLiftMinimum", 2.0f, 0.0f, 10.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f180, "SquirrelUpdraftOutsideOfEnvelopeFactor", 10.0f, 0.0f, 20.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f184, "SquirrelUpdraftMaxDescent", -6.0f, 0.0f, -20.0f, 1);
+    fn_8011D1C4(s->pl->vars, &s->f188, "SquirrelUpdraftfixAscent", 1.35f, 1.0f, 2.0f, 1);
 }
-// ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0=0x92600000

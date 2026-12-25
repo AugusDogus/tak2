@@ -1,204 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/vtab.h"
-#include "game/fcmp.h"
-struct Segment { Vec3f a, b; };
-struct CamCtl {
-    char pad[0xc];
-    VS4(a)
-    virtual int Mode();                  // slot 4
-};
-extern "C" {
-extern const float lbl_80406F68;         // pi
-extern F32 lbl_803D5278;                 // frame time
-extern F32 lbl_803D527C;                 // game time
-extern F32 lbl_803D6148[];               // camera up vector
-extern GP(char) lbl_80405948;            // terrain
-extern GP(char) lbl_804060DC;            // dynamic surfaces
-extern char lbl_803550C8[];              // splash effect name
-extern char lbl_80363C6C[];              // splash sound name
-void fn_80163C28(char*);
-int fn_802DD678(void*, Segment*, Vec3f* hit, int);    // in a2=6 out a3=3
-int fn_802FC184(void*, Segment*, Vec3f* hit, int);    // in a2=6 out a3=3
-void fn_8028D774(const char*, Vec3f*, int, int, int, int, float, float, float, float, int, int, int, int);
-void fn_801C0BD0(const char*, char*, int, float, float);
-void fn_80294BF0(char*);
-char* fn_8021467C(void*, int);
-char* fn_80217588(char*);
-char* fn_80217590(char*);
-void fn_80217548(void*, Vec3f*);         // in a2=3
-void fn_80217568(void*, Vec3f*);         // in a2=3
-float fn_8018CF54(float);                // sqrt
-float fn_8018C24C(float, float);         // atan2
-float fn_8018D424(float);                // sin
-float fn_8018D25C(float);                // cos
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline int CamMode(char* s)
-{
-    char* cam = F(GP(char), F(GP(char), F(GP(char), s, 0), 0x5bc4), 0x80);
-    if (cam == 0)
-        return 0;
-    return ((CamCtl*)cam)->Mode();
-}
-static inline void Ease(char* s, float rate, float cap)
-{
-    float v = lbl_803D5278 * rate + F(F32, s, 0x1e4);
-    F(F32, s, 0x1e4) = v;
-    if (!OLe(v, cap))
-        F(F32, s, 0x1e4) = cap;
-}
-// Carried-object power, camera side (sibling of fn_801627EC). State 7: the object follows its target with a local
-// offset. State 5: it has been thrown; when it comes down through the ground / water surface it splashes and the state
-// goes to 13. While the camera is in mode 4 and the state is 5..9 or 11, the follow camera is placed behind the object
-// along the throw direction at an eased distance (s+0x1e4), with an eased roll (s+0x1d8 toward s+0x1dc); and in mode 4
-// the look-at point (s+0x194) is kept 4 units ahead of the camera.
-extern "C" void fn_801632C4(char* s)
-{
-    if (F(S32, s, 0x150) == 0) {
-        char* own = F(GP(char), s, 0);
-        float vx = F(F32, own, 0x64), vz = F(F32, own, 0x6c), vy = F(F32, own, 0x68);
-        if (!OLe(Mulf(vx, vx) + Mulf(vy, vy) + Mulf(vz, vz), 0.01f))
-            fn_80163C28(s);
-    }
-    if (F(S32, s, 0x150) == 7) {
-        char* t = F(GP(char), s, 0x164);
-        Vec3f w = F(Vec3f, s, 0x168) * F(Mtx33, t, 0x40);
-        char* c = F(GP(char), s, 0x154);
-        float px = F(F32, t, 0x34) + w.x, pz = F(F32, t, 0x3c) + w.z, py = F(F32, t, 0x38) + w.y;
-        F(F32, c, 0x34) = px;
-        F(F32, c, 0x3c) = pz;
-        F(F32, c, 0x38) = py;
-    }
-    if (F(S32, s, 0x150) == 5) {
-        char* c = F(GP(char), s, 0x154);
-        PORT_TEMP0(Segment, seg);
-        PORT_TEMP0(Vec3f, hit);
-        seg.a.x = F(F32, c, 0x34); seg.a.y = F(F32, c, 0x38); seg.a.z = F(F32, c, 0x3c);
-        seg.b.x = F(F32, c, 0x34); seg.b.z = F(F32, c, 0x3c); seg.b.y = F(F32, c, 0x38);
-        seg.a.y = seg.a.y + 5.0f;
-        if (fn_802DD678(lbl_80405948, &seg, &hit, 0) != 0 || fn_802FC184(lbl_804060DC, &seg, &hit, 0) != -1) {
-            if (!OLe(hit.y, F(F32, F(GP(char), s, 0x154), 0x38))) {
-                fn_8028D774(lbl_803550C8, &hit, 0, 0, 0, 0, 0.0f, 1.0f, 1.0f, 1.0f, 0, -1, 0, 0);
-                fn_801C0BD0(lbl_80363C6C, F(GP(char), s, 0x154), 0, 0.5f, 0.0f);
-                F(S32, s, 0x150) = 0xd;
-                F(F32, s, 0x174) = lbl_803D527C + 0.5f;
-                c = F(GP(char), s, 0x154);
-                float x = F(F32, c, 0x64) * 0.25f, y = F(F32, c, 0x68) * 0.25f, z = F(F32, c, 0x6c) * 0.25f;
-                F(F32, c, 0x64) = x;
-                F(F32, c, 0x6c) = z;
-                F(F32, c, 0x68) = y;
-            }
-        }
-    }
-    if (CamMode(s) == 4) {
-        S32 st = F(S32, s, 0x150);
-        if (st >= 5 && (st <= 9 || st == 0xb)) {
-            if (F(GP(char), s, 0x190) != 0) {
-                fn_80294BF0(F(GP(char), s, 0x190));
-                F(GP(char), s, 0x190) = 0;
-            }
-            if (F(F32, s, 0x1e4) == 0.0f) {
-                char* pc = F(GP(char), F(GP(char), s, 0), 0x5bc4);
-                char* c = F(GP(char), s, 0x154);
-                float dx = F(F32, pc, 0x40) - F(F32, c, 0x34), dz = F(F32, pc, 0x48) - F(F32, c, 0x3c), dy = F(F32, pc, 0x44) - F(F32, c, 0x38);
-                F(F32, s, 0x1e4) = fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-            }
-            switch (F(S32, s, 0x150)) {
-            case 5: {
-                float v = F(F32, s, 0x1e4) - lbl_803D5278;
-                F(F32, s, 0x1e4) = v;
-                if (!OGe(v, 0.75f))
-                    F(F32, s, 0x1e4) = 0.75f;
-                break;
-            }
-            case 6:
-            case 7:
-                Ease(s, 20.0f, 2.0f);
-                break;
-            case 8:
-            case 9:
-                Ease(s, 20.0f, 4.0f);
-                break;
-            case 0xb:
-                Ease(s, 20.0f, 3.0f);
-                break;
-            default:
-                break;
-            }
-            char* camobj = fn_8021467C(F(GP(char), F(GP(char), s, 0), 0x5bc4) + 0x70, 4);
-            float dist = F(F32, s, 0x1e4);
-            float by = Mulf(F(F32, s, 0x15c), dist), bz = Mulf(F(F32, s, 0x160), dist), bx = Mulf(F(F32, s, 0x158), dist);
-            char* c = F(GP(char), s, 0x154);
-            PORT_TEMP(Vec3f, P)(F(F32, c, 0x34) - bx, F(F32, c, 0x38) - by, F(F32, c, 0x3c) - bz);
-            fn_80217548(camobj, &P);
-            float cur = F(F32, s, 0x1d8), tgt = F(F32, s, 0x1dc);
-            float stp = Mulf(F(F32, s, 0x1e0), lbl_803D5278);
-            if (!OGe(cur, tgt)) {
-                float n = cur + stp;
-                F(F32, s, 0x1d8) = n;
-                if (!OLe(n, tgt))
-                    F(F32, s, 0x1d8) = tgt;
-            } else if (!OLe(cur, tgt)) {
-                float n = cur - stp;
-                F(F32, s, 0x1d8) = n;
-                if (!OGe(n, tgt))
-                    F(F32, s, 0x1d8) = tgt;
-            }
-            float az = F(F32, s, 0x160), ax = F(F32, s, 0x158);
-            float yaw;
-            if (az == 0.0f) {
-                if (ax == 0.0f)
-                    yaw = 0.0f;
-                else if (OLe(ax, 0.0f))
-                    yaw = -lbl_80406F68 * 0.5f;
-                else
-                    yaw = lbl_80406F68 * 0.5f;
-            } else
-                yaw = fn_8018C24C(ax, az);
-            float sy = fn_8018D424(yaw), cy = fn_8018D25C(yaw);
-            F32 as[9], bs[9];
-            as[0] = cy; as[2] = -sy; as[1] = 0.0f; as[3] = 0.0f; as[8] = cy; as[6] = sy; as[4] = 1.0f; as[5] = 0.0f; as[7] = 0.0f;
-            float roll = F(F32, s, 0x1d8);
-            float sr = fn_8018D424(roll), cr = fn_8018D25C(roll);
-            float nsr = -sr;
-            bs[0] = cr; bs[4] = cr; bs[7] = 0.0f; bs[1] = sr; bs[3] = nsr; bs[8] = 1.0f; bs[2] = 0.0f; bs[5] = 0.0f; bs[6] = 0.0f;
-            // the original multiplies with the stored zeros, except in the first element
-            const volatile F32* A = as;
-            const volatile F32* B = bs;
-            float T[9];
-            {
-                float a1 = A[1], b0 = B[0], a0 = A[0];
-                T[0] = a0 * b0 + Mulf(a1, nsr);
-            }
-            for (int n = 1; n < 9; n++) {
-                int i = n / 3, j = n % 3;
-                T[n] = A[i * 3 + 2] * B[6 + j] + (A[i * 3] * B[j] + Mulf(A[i * 3 + 1], B[3 + j]));
-            }
-            float gy = lbl_803D6148[1], gx = lbl_803D6148[0], gz = lbl_803D6148[2];
-            PORT_TEMP0(Vec3f, up);
-            up.x = gz * T[6] + (gx * T[0] + Mulf(gy, T[3]));
-            up.y = gz * T[7] + (gx * T[1] + Mulf(gy, T[4]));
-            up.z = gz * T[8] + (gx * T[2] + Mulf(gy, T[5]));
-            fn_80217568(camobj, &up);
-        }
-    }
-    if (CamMode(s) == 4) {
-        char* co = fn_8021467C(F(GP(char), F(GP(char), s, 0), 0x5bc4) + 0x70, 4);
-        char* eye = fn_80217590(co);
-        char* fwd = fn_80217588(co);
-        float fz = Mulf(F(F32, fwd, 8), 4.0f), fx = Mulf(F(F32, fwd, 0), 4.0f), fy = Mulf(F(F32, fwd, 4), 4.0f);
-        float lx = F(F32, eye, 0) + fx, lz = F(F32, eye, 8) + fz, ly = F(F32, eye, 4) + fy;
-        F(F32, s, 0x194) = lx;
-        F(F32, s, 0x19c) = lz;
-        F(F32, s, 0x198) = ly;
-    }
-}
 // ppcdiff-run: PPC_VRET=2 PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DD678=1,fn_802FC184=0xffffffff PPC_POKE=a1+0x150=5,a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0x154=0x92630000,a1+0x164=0x92640000,a1+0x190=0,a1+0x1e4=0x3f428f5c,0x803D5278=0x3c888889,a1+0x1d8=0x3ba3d70a,a1+0x1dc=0x00000000,a1+0x1e0=0x40400000,a1+0x158=0xbf800000,a1+0x15c=0x3dcccccd,a1+0x160=0x00000000,0x92600064=0x3f800000,0x92600068=0x00000000,0x9260006c=0x00000000,0x92630038=0xc0a00000
 // ppcdiff-run: PPC_VRET=4 PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DD678=0,fn_802FC184=3 PPC_POKE=a1+0x150=6,a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0x154=0x92630000,a1+0x164=0x92640000,a1+0x190=0,a1+0x1e4=0x41200000,0x803D5278=0x3c888889,a1+0x1d8=0x3ba3d70a,a1+0x1dc=0x3f000000,a1+0x1e0=0x40400000,a1+0x158=0x3f19999a,a1+0x15c=0x3dcccccd,a1+0x160=0xbe99999a,0x92600064=0x00000000,0x92600068=0x00000000,0x9260006c=0x3d4ccccd,0x92630038=0x40a00000
 // ppcdiff-run: PPC_VRET=4 PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DD678=1,fn_802FC184=0xffffffff PPC_POKE=a1+0x150=7,a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0x154=0x92630000,a1+0x164=0x92640000,a1+0x190=0,a1+0x1e4=0x4079999a,0x803D5278=0x3c888889,a1+0x1d8=0x3ba3d70a,a1+0x1dc=0x3f000000,a1+0x1e0=0x3f800000,a1+0x158=0xbf800000,a1+0x15c=0x3dcccccd,a1+0x160=0x00000000,0x92600064=0x3d4ccccd,0x92600068=0x00000000,0x9260006c=0x00000000,0x92630038=0x40a00000
@@ -243,3 +42,242 @@ extern "C" void fn_801632C4(char* s)
 // ppcdiff-run: PPC_VRET=4 PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DD678=0,fn_802FC184=0xffffffff PPC_POKE=a1+0x150=7,a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0x154=0x92630000,a1+0x164=0x92640000,a1+0x190=0x92650000,a1+0x1e4=0x41200000,0x803D5278=0x3c888889,a1+0x1d8=0xbf000000,a1+0x1dc=0xbf000000,a1+0x1e0=0x3f800000,a1+0x158=0x3f19999a,a1+0x15c=0x3dcccccd,a1+0x160=0xbe99999a,0x92600064=0x3d4ccccd,0x92600068=0x00000000,0x9260006c=0x00000000,0x92630038=0x40a00000
 // ppcdiff-run: PPC_VRET=2 PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DD678=0,fn_802FC184=3 PPC_POKE=a1+0x150=5,a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0x154=0x92630000,a1+0x164=0x92640000,a1+0x190=0x92650000,a1+0x1e4=0x3f800000,0x803D5278=0x3c888889,a1+0x1d8=0x3f000000,a1+0x1dc=0xbf000000,a1+0x1e0=0x3f800000,a1+0x158=0x3f19999a,a1+0x15c=0x3dcccccd,a1+0x160=0xbe99999a,0x92600064=0x3d4ccccd,0x92600068=0x00000000,0x9260006c=0x3d4ccccd,0x92630038=0x00000000
 // ppcdiff-run: PPC_VRET=4 PPC_ARGS=a1=0x92500000 PPC_RET=fn_802DD678=0,fn_802FC184=0xffffffff PPC_POKE=a1+0x150=10,a1+0=0x92600000,0x92605bc4=0x92610000,0x92610080=0x92620000,a1+0x154=0x92630000,a1+0x164=0x92640000,a1+0x190=0,a1+0x1e4=0x3f800000,0x803D5278=0x3c888889,a1+0x1d8=0xbf000000,a1+0x1dc=0x00000000,a1+0x1e0=0x3f800000,a1+0x158=0xbf800000,a1+0x15c=0x3dcccccd,a1+0x160=0x3f4ccccd,0x92600064=0x3f800000,0x92600068=0x00000000,0x9260006c=0x3d4ccccd,0x92630038=0xc0a00000
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+extern "C" {
+extern F32 lbl_80406F68;                 // pi
+float fn_8018C24C(float, float);         // atan2
+float fn_8018D424(float);                // sin
+float fn_8018D25C(float);                // cos
+}
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = s; m[2] = 0.0f;
+        m[3] = -s; m[4] = c; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    // *this = *this * r
+    void Mul(const M33& r)
+    {
+        PORT_TEMP0(M33, t);
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+    M33& Ref() { return *this; }   // writes the rotation through a pointer, as the original does
+    // *this = *this * rotation about Z
+    void RotateZ(float a)
+    {
+        M33 t;
+        t.Ref().SetRotZ(a);
+        Mul(t);
+    }
+};
+inline Vec3f operator*(const Vec3f& v, const M33& M)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[3] + v.z * M.m[6],
+                 v.x * M.m[1] + v.y * M.m[4] + v.z * M.m[7],
+                 v.x * M.m[2] + v.y * M.m[5] + v.z * M.m[8]);
+}
+struct Cam;
+struct Rig { char p0[0x104]; U32 flags; U16 frame; };
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;                           // +0x34
+    M33 rot;                           // +0x40
+    Vec3f vel, acc;                      // +0x64
+    char p7c[4];
+    GP(Rig) rig;                         // +0x80
+    char p84[0x110];
+    char brain[0x1d8];                   // +0x194
+    F32 yaw;                             // +0x36c
+    char p370[0x5854];
+    GP(Cam) cam;                         // +0x5bc4
+};
+struct Hook {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x24];
+    Vec3f vel;                           // +0x64
+    char p70[0x10];
+    GP(Rig) rig;                         // +0x80
+    char p84[0x110];
+    char brain[0x3a0];                   // +0x194
+    F32 f534;
+};
+struct Control { char p0[0x27e4]; S32 mode; };
+struct Links {
+    GP(char) v[0x3a];
+    void Set(int i, char* x) { v[i] = x; }
+};
+struct Swing {
+    GP(Actor) owner;
+    S32 f4;
+    Links links;                         // +8
+    GP(Control) ctl;                     // +0xf0
+    char pf4[0x1c];
+    char onA[0x10], onB[0x10], onC[0x10], onD[0x10];   // +0x110: event handlers
+    S32 state;                           // +0x150
+    GP(Hook) hook;                       // +0x154
+    Vec3f dir;                           // +0x158
+    GP(Actor) target;                    // +0x164
+    Vec3f grip;                          // +0x168
+    F32 timer;                           // +0x174
+    S32 accepted;                        // +0x178
+    F32 f17c, hintTime;
+    S32 hints, hintOn, f18c;             // +0x184
+    GP(char) reticle;                    // +0x190
+    Vec3f aim;                           // +0x194
+    S32 f1a0;
+    char p1a4[0x10];
+    Vec3f f1b4;
+    F32 f1c0, f1c4, f1c8, yaw, f1d0, f1d4, roll, rollTo, rollRate, dist;   // +0x1c0
+};
+struct Clock { char p0[0x1c]; F32 dt, now; };
+struct CamMode { char pad[0xc]; VS4(a) virtual S32 Id(); };
+struct Cam {
+    char p0[0x40];
+    Vec3f pos;                           // +0x40
+    M33 rot;
+    char modes[0x10];                    // +0x70
+    GP(CamMode) mode;
+    int ModeId() { int id; if (!mode) id = 0; else id = mode->Id(); return id; }
+};
+struct Segment { Vec3f a, b; };
+extern "C" {
+extern Clock lbl_803D525C;               // game clock
+extern Vec3f lbl_803D6148;               // up vector
+extern GP(char) lbl_80405948;            // terrain
+extern GP(char) lbl_804060DC;            // dynamic surfaces
+void fn_80163C28(Swing*);
+int fn_802DD678(void*, Segment*, Vec3f* hit, int);
+int fn_802FC184(void*, Segment*, Vec3f* hit, int);
+int fn_8028D774(const char*, Vec3f*, int, int, int, float, float, int, float, float, int, int, int, int);
+int fn_801C0BD0(const char*, Hook*, float, float, int);
+void fn_80294BF0(char*);
+char* fn_8021467C(char*, int);           // camera mode object by id
+Vec3f* fn_80217588(char*);
+Vec3f* fn_80217590(char*);
+void fn_80217548(char*, const Vec3f&);
+void fn_80217568(char*, const Vec3f&);
+}
+static inline void AddY(Vec3f& v, float k) { v.y += k; }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline float Atan2(float x, float z)
+{
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (x > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(x, z);
+}
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+// Carried-object power, camera side (sibling of fn_801627EC). State 7: the object follows its target with a local
+// offset. State 5: it has been thrown; when it comes down through the ground / water surface it splashes and the state
+// goes to 13. While the camera is in mode 4 and the state is 5..9 or 11, the follow camera is placed behind the object
+// along the throw direction at an eased distance (s+0x1e4), with an eased roll (s+0x1d8 toward s+0x1dc); and in mode 4
+// the look-at point (s+0x194) is kept 4 units ahead of the camera.
+extern "C" void fn_801632C4(Swing* s)
+{
+    if (s->state == 0 && LenSq(s->owner->vel) > 0.1f * 0.1f) fn_80163C28(s);
+    if (s->state == 7) s->hook->pos = s->target->pos + s->grip * s->target->rot;
+    if (s->state == 5) {
+        Segment seg;
+        Vec3f hit;
+        Vec3f normal;                    // unused
+        seg.a = s->hook->pos;
+        seg.b = s->hook->pos;
+        AddY(seg.a, 5.0f);
+        if ((fn_802DD678(lbl_80405948, &seg, &hit, 0) || fn_802FC184(lbl_804060DC, &seg, &hit, 0) != -1) && hit.y > s->hook->pos.y) {
+            fn_8028D774("SplashSm", &hit, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
+            fn_801C0BD0("water_exit", s->hook, 0.5f, 0.0f, 0);
+            s->state = 13;
+            s->timer = lbl_803D525C.now + 0.5f;
+            s->hook->vel *= 0.25f;
+        }
+    }
+    if (s->owner->cam->ModeId() == 4) {
+        switch (s->state) {
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+        case 9:
+        case 11: {
+            if (s->reticle) {
+                fn_80294BF0(s->reticle);
+                s->reticle = 0;
+            }
+            if (s->dist == 0.0f) s->dist = (s->owner->cam->pos - s->hook->pos).Length();
+            switch (s->state) {
+            case 5:
+                s->dist -= lbl_803D525C.dt;
+                if (s->dist < 0.75f) s->dist = 0.75f;
+                break;
+            case 8:
+            case 9:
+                s->dist += lbl_803D525C.dt * 20.0f;
+                if (s->dist > 4.0f) s->dist = 4.0f;
+                break;
+            case 6:
+            case 7:
+                s->dist += lbl_803D525C.dt * 20.0f;
+                if (s->dist > 2.0f) s->dist = 2.0f;
+                break;
+            case 11:
+                s->dist += lbl_803D525C.dt * 20.0f;
+                if (s->dist > 3.0f) s->dist = 3.0f;
+                break;
+            }
+            char* view = fn_8021467C(s->owner->cam->modes, 4);
+            fn_80217548(view, s->hook->pos - s->dir * s->dist);
+            float step = s->rollRate * lbl_803D525C.dt;
+            if (s->roll < s->rollTo) {
+                s->roll += step;
+                if (s->roll > s->rollTo) s->roll = s->rollTo;
+            } else if (s->roll > s->rollTo) {
+                s->roll -= step;
+                if (s->roll < s->rollTo) s->roll = s->rollTo;
+            }
+            M33 rot;
+            rot.SetRotY(Yaw(s->dir));
+            rot.RotateZ(s->roll);
+            fn_80217568(view, lbl_803D6148 * rot);
+            break;
+        }
+        }
+    }
+    if (s->owner->cam->ModeId() == 4) {
+        char* view = fn_8021467C(s->owner->cam->modes, 4);
+        s->aim = *fn_80217590(view) + *fn_80217588(view) * 4.0f;
+    }
+}

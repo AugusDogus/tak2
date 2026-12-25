@@ -1,75 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern U32 lbl_8040516C, lbl_80405170, lbl_80405174, lbl_80405178, lbl_8040517C, lbl_80405180;   // zone side flags
-extern U32 lbl_80405188, lbl_8040518C, lbl_80405190;   // wall hit / sound / landing flags
-extern F32 lbl_80405160, lbl_80405164, lbl_80405168;   // lean rates per zone kind
-extern char lbl_80365A24[];              // "rotation_air"
-extern char lbl_80365A34[];              // "successful_grunt"
-int fn_80115E5C(char*, char*, float);
-void fn_801187FC(char*, int, int, int, int, int);
-void fn_8011B9B8(void*, int, int, float);
-void fn_80171310(float* out, char* p, int);   // out a1=3   (velocity)
-void fn_80177154(char*, float);
-void fn_80177E10(char*, float, int);
-float fn_8018CF54(float);                // sqrt
-void fn_801C0BD0(char*, char*, char*, float, float);
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Board ride: act on the contact result record (see fn_801791CC / fn_80178BB0): {flags, animation (u16 at +6),
-// trick points, bounce factor, power gain}. Zone side flags lean the rider's pose (three channels of s+0xa5c),
-// an animation request is started, trick points fill the boost meter (s+0xa28, scale s+0xa30, at most 1), a wall
-// hit shakes by speed (fn_80177154), a power gain is granted unless it was a wall hit, plus a sound and an event.
-extern "C" void fn_8016F3B0(char* s, S32* rec, float dt)
-{
-    U32 fl = (U32)rec[0];
-    if (fl & lbl_8040516C)
-        fn_80177E10(s + 0xa5c, Mulf(lbl_80405164, dt), 0);
-    if (fl & lbl_80405178)
-        fn_80177E10(s + 0xa5c, Mulf(-lbl_80405164, dt), 0);
-    if (fl & lbl_80405170)
-        fn_80177E10(s + 0xa5c, Mulf(lbl_80405160, dt), 1);
-    if (fl & lbl_8040517C)
-        fn_80177E10(s + 0xa5c, Mulf(-lbl_80405160, dt), 1);
-    if (F(S32, s, 0xa04) != 0) {
-        if (fl & lbl_80405174)
-            fn_80177E10(s + 0xa5c, Mulf(lbl_80405168, dt), 2);
-        if (fl & lbl_80405180)
-            fn_80177E10(s + 0xa5c, Mulf(-lbl_80405168, dt), 2);
-    }
-    if (rec[1] != 0)
-        fn_801187FC(F(GP(char), s, 0), F(U16, rec, 6), 0, 0, 0, 1);
-    if (rec[2] != 0) {
-        float v = F(F32, s, 0xa28) + (float)rec[2] / (float)F(S32, s, 0xa30);
-        F(F32, s, 0xa28) = v;
-        if (!OLe(v, 1.0f))
-            F(F32, s, 0xa28) = 1.0f;
-    }
-    if ((U32)rec[0] & lbl_80405188) {
-        float bounce = F(F32, rec, 0xc);
-        PORT_TEMP0(F32, vel[3]);
-        fn_80171310(vel, s, 0);
-        float r = fn_8018CF54(Mulf(vel[0], vel[0]) + Mulf(vel[1], vel[1]) + Mulf(vel[2], vel[2])) / F(F32, s, 0x9e8);
-        if (!OLe(r, 1.0f))
-            r = 1.0f;
-        if (!OGe(r, 0.1f))
-            r = 0.1f;
-        fn_80177154(s, bounce * Mulf(r, 4.0f));
-    }
-    if (rec[4] != 0 && !((U32)rec[0] & lbl_80405188)) {
-        fn_8011B9B8(F(GP(void), F(GP(char), s, 0), 0x5bf8), 3, 0, (float)rec[4]);
-        F(S32, s, 0xaa8) = 0;
-    }
-    if ((U32)rec[0] & lbl_8040518C)
-        fn_801C0BD0(lbl_80365A24, F(GP(char), s, 0), 0, 1.0f, 0.0f);
-    if ((U32)rec[0] & lbl_80405190)
-        fn_80115E5C(F(GP(char), s, 0), lbl_80365A34, 1.0f);
-}
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405188=0x200,0x8040518C=0x400,0x80405190=0x4000,0x80405160=0x3fc00000,0x80405164=0x40000000,0x80405168=0x3f333333,a1+0=0x92600000,0x92605bf8=0x92610000,a1+0xa04=0,a1+0xa28=0x3f733333,a1+0xa30=10,a1+0x9e8=0x43480000,a2+0=0x7,a2+4=0x00001006,a2+8=30,a2+0xc=0x40000000,a2+0x10=0
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405188=0x200,0x8040518C=0x400,0x80405190=0x4000,0x80405160=0x3fc00000,0x80405164=0x40000000,0x80405168=0x3f333333,a1+0=0x92600000,0x92605bf8=0x92610000,a1+0xa04=1,a1+0xa28=0x3e4ccccd,a1+0xa30=10,a1+0x9e8=0x41a00000,a2+0=0x437,a2+4=0,a2+8=5,a2+0xc=0x3f000000,a2+0x10=25
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405188=0x200,0x8040518C=0x400,0x80405190=0x4000,0x80405160=0x3fc00000,0x80405164=0x40000000,0x80405168=0x3f333333,a1+0=0x92600000,0x92605bf8=0x92610000,a1+0xa04=1,a1+0xa28=0x3f733333,a1+0xa30=10,a1+0x9e8=0x43480000,a2+0=0x403,a2+4=0x00001006,a2+8=0,a2+0xc=0x3f000000,a2+0x10=25
@@ -102,3 +30,69 @@ extern "C" void fn_8016F3B0(char* s, S32* rec, float dt)
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405188=0x200,0x8040518C=0x400,0x80405190=0x4000,0x80405160=0x3fc00000,0x80405164=0x40000000,0x80405168=0x3f333333,a1+0=0x92600000,0x92605bf8=0x92610000,a1+0xa04=1,a1+0xa28=0x3f733333,a1+0xa30=10,a1+0x9e8=0x43480000,a2+0=0x415,a2+4=0x00001006,a2+8=30,a2+0xc=0x40000000,a2+0x10=25
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405188=0x200,0x8040518C=0x400,0x80405190=0x4000,0x80405160=0x3fc00000,0x80405164=0x40000000,0x80405168=0x3f333333,a1+0=0x92600000,0x92605bf8=0x92610000,a1+0xa04=1,a1+0xa28=0x3e4ccccd,a1+0xa30=100,a1+0x9e8=0x3f000000,a2+0=0x601,a2+4=0,a2+8=0,a2+0xc=0x40000000,a2+0x10=0
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,a2=0x92580000,f1=0.016 PPC_POKE=0x8040516C=0x1,0x80405170=0x2,0x80405174=0x4,0x80405178=0x8,0x8040517C=0x10,0x80405180=0x20,0x80405188=0x200,0x8040518C=0x400,0x80405190=0x4000,0x80405160=0x3fc00000,0x80405164=0x40000000,0x80405168=0x3f333333,a1+0=0x92600000,0x92605bf8=0x92610000,a1+0xa04=1,a1+0xa28=0x3e4ccccd,a1+0xa30=100,a1+0x9e8=0x3f000000,a2+0=0x225,a2+4=0x00001006,a2+8=0,a2+0xc=0x3f000000,a2+0x10=0
+#include "port/types.h"
+#include "math/vec.h"
+struct Meter;
+struct Player { char pad0[0x5bf8]; GP(Meter) meter; };
+struct Result { U32 flags; S32 anim, points; F32 bounce; S32 power; };   // contact result record (fn_801791CC)
+struct Tracker { char pad0[0x4c]; S32 m4c; };
+struct Ride {
+    GP(Player) player;
+    char pad4[0x9e8 - 4];
+    F32 maxSpeed;                        // +0x9e8
+    char pad9ec[0xa04 - 0x9ec];
+    S32 ma04;
+    char pada08[0xa28 - 0xa08];
+    F32 boost;                           // +0xa28
+    char pada2c[0xa30 - 0xa2c];
+    S32 boostMax;                        // +0xa30
+    char pada34[0xa5c - 0xa34];
+    Tracker tracker;                     // +0xa5c
+};
+extern "C" {
+extern const U32 lbl_8040516C, lbl_80405170, lbl_80405174, lbl_80405178, lbl_8040517C, lbl_80405180;   // zone side flags
+extern const U32 lbl_80405188, lbl_8040518C, lbl_80405190;   // wall hit / sound / landing flags
+extern F32 lbl_80405160, lbl_80405164, lbl_80405168;   // lean rates per zone kind
+int fn_80115E5C(Player*, const char*, float);
+void fn_801187FC(Player*, int, int, int, int, int);
+int fn_8011B9B8(Meter*, int, int, float);
+Vec3f fn_80171310(Ride*, int);
+void fn_80177154(Ride*, float);
+void fn_80177E10(Tracker*, float, int);
+int fn_801C0BD0(const char*, Player*, float, float, S32*);
+}
+// Board ride: act on the contact result record (see fn_801791CC / fn_80178BB0): {flags, animation (u16 at +6),
+// trick points, bounce factor, power gain}. Zone side flags lean the rider's pose (three channels of s+0xa5c),
+// an animation request is started, trick points fill the boost meter (s+0xa28, scale s+0xa30, at most 1), a wall
+// hit shakes by speed (fn_80177154), a power gain is granted unless it was a wall hit, plus a sound and an event.
+extern "C" void fn_8016F3B0(Ride* s, Result* res, float dt)
+{
+    U32 fl = res->flags;
+    if (fl & lbl_8040516C) fn_80177E10(&s->tracker, lbl_80405164 * dt, 0);
+    if (fl & lbl_80405178) fn_80177E10(&s->tracker, -lbl_80405164 * dt, 0);
+    if (fl & lbl_80405170) fn_80177E10(&s->tracker, lbl_80405160 * dt, 1);
+    if (fl & lbl_8040517C) fn_80177E10(&s->tracker, -lbl_80405160 * dt, 1);
+    if (s->ma04) {
+        if (fl & lbl_80405174) fn_80177E10(&s->tracker, lbl_80405168 * dt, 2);
+        if (fl & lbl_80405180) fn_80177E10(&s->tracker, -lbl_80405168 * dt, 2);
+    }
+    if (res->anim) fn_801187FC(s->player, (U16)res->anim, 0, 0, 0, 1);
+    if (res->points) {
+        s->boost += (float)res->points / (float)s->boostMax;
+        if (s->boost > 1.0f) s->boost = 1.0f;
+    }
+    if (res->flags & lbl_80405188) {
+        float bounce = res->bounce;
+        Vec3f vel = fn_80171310(s, 0);
+        float r = vel.Length() / s->maxSpeed;
+        if (r > 1.0f) r = 1.0f;
+        if (r < 0.1f) r = 0.1f;
+        r *= 4.0f; fn_80177154(s, bounce * r);
+    }
+    if (res->power && !(res->flags & lbl_80405188)) {
+        fn_8011B9B8(s->player->meter, 3, 0, (float)res->power);
+        s->tracker.m4c = 0;
+    }
+    if (res->flags & lbl_8040518C) fn_801C0BD0("rotation_air", s->player, 1.0f, 0.0f, 0);
+    if (res->flags & lbl_80405190) fn_80115E5C(s->player, "successful_grunt", 1.0f);
+}

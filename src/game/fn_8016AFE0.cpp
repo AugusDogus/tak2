@@ -1,66 +1,4 @@
 // ppcdiff: vfill=3 vstk=0   (virtual call returning Vec3f: the stub fills the return slot)
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern const F32 lbl_80406F88;           // degrees to radians
-extern char lbl_80351D50[];              // "TheRightWay"
-void* fn_8026C034(void);                 // path manager
-int fn_8026C1CC(void*, const char*);
-void* fn_8026C3A4(void*, const char*, int);
-float fn_8018CF54(float);                // sqrt
-float fn_8018D25C(float);                // cos
-}
-struct Path { char pad[0x14]; VS2(a) virtual Vec3f Tangent(float t); virtual float Nearest(Vec3f* p); };   // +0x18, +0x20
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-// Float (raft) contact test: +1 when the travel direction `vel` leaves the surface (normal `nrm`) by more than the
-// limit, else -1. The limit is 0 without the guide path, cos 120 / cos 60 degrees depending on whether the normal
-// points along or against the path's direction at `pos`. The vertical part of the velocity only counts when it has
-// the same sign as the normal's.
-extern "C" float fn_8016AFE0(Vec3f* vel, Vec3f* nrm, Vec3f* pos)
-{
-    float lim = 0.0f;
-    void* mgr = fn_8026C034();
-    Path* path = (Path*)fn_8026C3A4(mgr, lbl_80351D50, fn_8026C1CC(fn_8026C034(), lbl_80351D50));
-    if (path != 0) {
-        PORT_TEMP(Vec3f, P)(pos->x, pos->y, pos->z);
-        float t = path->Nearest(&P);
-        Vec3f T = path->Tangent(t);
-        float dot = Mulf(nrm->x, T.x) + Mulf(nrm->y, T.y) + Mulf(nrm->z, T.z);
-        if (!OLt(dot, 0.0f))
-            lim = fn_8018D25C(lbl_80406F88 * 120.0f);
-        else
-            lim = fn_8018D25C(lbl_80406F88 * 60.0f);
-    }
-    float vx = vel->x, vy = vel->y, vz = vel->z;
-    float ny = nrm->y;
-    bool keep;
-    if (vy == 0.0f || ny == 0.0f) {
-        keep = true;
-    } else if (!OGe(vy, 0.0f) && !OGe(ny, 0.0f)) {
-        keep = true;
-    } else {
-        keep = false;
-        if (!OLe(vy, 0.0f))
-            keep = OGt(ny, 0.0f);
-    }
-    if (!keep)
-        vy = 0.0f;
-    if (Mulf(vx, vx) + Mulf(vy, vy) + Mulf(vz, vz) == 0.0f) {
-        vx = vel->x;
-        vy = vel->y;
-        vz = vel->z;
-    }
-    float inv = 1.0f / fn_8018CF54(Mulf(vx, vx) + Mulf(vy, vy) + Mulf(vz, vz));
-    float dot = Mulf(Mulf(vx, inv), nrm->x) + Mulf(Mulf(vy, inv), nrm->y) + Mulf(Mulf(vz, inv), nrm->z);
-    return OGe(dot, lim) ? 1.0f : -1.0f;
-}
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8026C3A4=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92510000,a3=0x92520000 PPC_POKE=a1+0=0x3ffa0bf3,a1+4=0x3f800000,a1+8=0x00000000,a2+0=0xbf46d6b1,a2+4=0x00000000,a2+8=0x3f703a2e,a3+0=0x405ea61d,a3+4=0xc069ab2c,a3+8=0x407232e5
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8026C3A4=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92510000,a3=0x92520000 PPC_POKE=a1+0=0x00000000,a1+4=0xbf800000,a1+8=0x00000000,a2+0=0xbeb28325,a2+4=0x00000000,a2+8=0xbee8d217,a3+0=0x40896661,a3+4=0xc0069226,a3+8=0x409b39c1
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8026C3A4=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92510000,a3=0x92520000 PPC_POKE=a1+0=0xbfdfcec6,a1+4=0x3f800000,a1+8=0xbfcdab2f,a2+0=0x3f243584,a2+4=0x3f333333,a2+8=0xbefe958d,a3+0=0x40279153,a3+4=0x3f426efd,a3+8=0x40415ac5
@@ -101,3 +39,45 @@ extern "C" float fn_8016AFE0(Vec3f* vel, Vec3f* nrm, Vec3f* pos)
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8026C3A4=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92510000,a3=0x92520000 PPC_POKE=a1+0=0xbf77d567,a1+4=0xbf800000,a1+8=0x3f2c4afe,a2+0=0xbe40e681,a2+4=0x00000000,a2+8=0x3f278911,a3+0=0xbe3e2b55,a3+4=0xc081a3be,a3+8=0x4003074e
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8026C3A4=0x92600000 PPC_ARGS=a1=0x92500000,a2=0x92510000,a3=0x92520000 PPC_POKE=a1+0=0x00000000,a1+4=0x40000000,a1+8=0x3fb029f2,a2+0=0xbeac7d4c,a2+4=0x3f333333,a2+8=0x3ef2b396,a3+0=0x40929540,a3+4=0x4081c9c0,a3+8=0xbf83f80f
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8026C3A4=0 PPC_ARGS=a1=0x92500000,a2=0x92510000,a3=0x92520000 PPC_POKE=a1+0=0xbe665262,a1+4=0x3f800000,a1+8=0x00000000,a2+0=0x3e8fc5af,a2+4=0x3f333333,a2+8=0xbf3db17b,a3+0=0x3e0b47ed,a3+4=0x4037e194,a3+8=0x3f023279
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Path { char pad[0x14]; VS2(a) virtual Vec3f Tangent(float t); virtual float Nearest(Vec3f p); };   // +0x18, +0x20
+extern "C" {
+extern const F32 lbl_80406F88;           // degrees to radians
+void* fn_8026C034(void);                 // path manager
+int fn_8026C1CC(void*, const char*);
+Path* fn_8026C3A4(void*, const char*, int);
+float fn_8018D25C(float);                // cos
+}
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline float LenSq(const Vec3f& a) { return (a * a).Ref().Sum(); }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline bool SameSign(float a, float b)
+{
+    if (a == 0.0f || b == 0.0f) return true;
+    if (a < 0.0f && b < 0.0f) return true;
+    return a > 0.0f && b > 0.0f;
+}
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+// Contact test of the board: +1 when the travel direction leaves the surface with normal nrm by more than the limit,
+// else -1. The limit is 0 without the guide path, else cos 120 or cos 60 degrees depending on whether the normal
+// points along or against the path's direction at pos. The vertical part of the velocity only counts when it has the
+// same sign as the normal's.
+extern "C" float fn_8016AFE0(const Vec3f* vel, const Vec3f* nrm, const Vec3f* pos)
+{
+    Vec3f v;
+    float lim = 0.0f;
+    Path* path = fn_8026C3A4(fn_8026C034(), "TheRightWay", fn_8026C1CC(fn_8026C034(), "TheRightWay"));
+    if (path) {
+        float t = path->Nearest(*pos);
+        Vec3f dir = path->Tangent(t);
+        if (Dot(*nrm, dir) >= 0.0f) lim = fn_8018D25C(lbl_80406F88 * 120.0f);
+        else lim = fn_8018D25C(lbl_80406F88 * 60.0f);
+    }
+    v = *vel;
+    if (!SameSign(vel->y, nrm->y)) SetY(v, 0.0f);
+    if (LenSq(v) == 0.0f) v = *vel;
+    NormFast(v);
+    return Dot(v, *nrm) < lim ? -1.0f : 1.0f;
+}

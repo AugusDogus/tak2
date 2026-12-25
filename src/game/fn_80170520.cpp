@@ -73,90 +73,122 @@
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
 // ppcdiff_c: frange=2 zeroish=fn_80119BE8
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-extern "C" {
-extern F32 lbl_80406F88;     // degrees -> radians
-void fn_801187FC(char*, int, int, int, int, int);
-int fn_80119BE8(char*, int);
-void fn_801C0BD0(const char*, char*, int, float, float);
-}
-#define ANIM(code) fn_801187FC(g, (code), 0, 0, 0, 1)
-// Turn direction from the lean angle +0x99c: -1 / 0 / +1 (mirrored by +0xa08).
-static inline int Lean(char* p) {
-    int s = 0;
-    float a = F(F32, p, 0x99c);
-    if (a < lbl_80406F88 * -5.0f) s = -1;
-    else if (a > lbl_80406F88 * 5.0f) s = 1;
-    if (F(S32, p, 0xa08) != 0) s = -s;
-    return s;
-}
-
-// Choose the locomotion animation for player p from the current move state (kind in the low byte).
-extern "C" void fn_80170520(char* p, float dt) {
-    char* g = F(GP(char), p, 0);
-    char* st = F(GP(char), g, 0x80);
-    int a = F(S16, F(GP(char), st, 0xf0), 0xa);
-    if (F(S32, g, 0x210) == 3) return;
-    if (a == 0) {
-        ANIM(0x101);
-        a = 0x101;
+#include "math/vec.h"
+extern "C" const F32 lbl_80406F88;       // degrees to radians
+struct Anim { char pad0[0xa]; S16 id; };
+struct Model { char pad0[0xf0]; GP(Anim) anim; };
+struct Pad;
+struct Player {
+    char pad0[0x80];
+    GP(Model) model;                     // +0x80
+    char pad84[0x210 - 0x84];
+    S32 mode;                            // +0x210
+    char pad214[0x330 - 0x214];
+    GP(Pad) pad;                         // +0x330
+};
+struct Ride {
+    GP(Player) player;
+    char pad4[0x954 - 4];
+    S32 grounded, m958, wasGrounded, m960, m964, m968, skip;   // +0x954
+    char pad970[0x99c - 0x970];
+    F32 lean;                            // +0x99c
+    char pad9a0[0x9d8 - 0x9a0];
+    F32 turn, slope;                     // +0x9d8
+    char pad9e0[0x9f4 - 0x9e0];
+    F32 fall;                            // +0x9f4
+    char pad9f8[0xa08 - 0x9f8];
+    S32 flipped;                         // +0xa08
+    F32 hopTime;                         // +0xa0c
+    char pada10[0xa60 - 0xa10];
+    S32 trick;                           // +0xa60
+    char pada64[0xaa4 - 0xa64];
+    S32 maa4;                            // +0xaa4
+    char padaa8[0xbec - 0xaa8];
+    F32 rise;                            // +0xbec
+    char padbf0[0xca0 - 0xbf0];
+    F32 dist[7];                         // +0xca0
+    // Turn direction from the lean angle: -1, 0 or 1, mirrored while the board is flipped.
+    int LeanDir() const
+    {
+        int r = 0;
+        if (lean < lbl_80406F88 * -5.0f) r = -1;
+        else if (lean > lbl_80406F88 * 5.0f) r = 1;
+        if (flipped) r = -r;
+        return r;
     }
-    if (F(S32, p, 0x96c) != 0) {
-        F(S32, p, 0x96c) = 0;
+};
+extern "C" {
+void fn_801187FC(Player*, int, int, int, int, int);
+int fn_80119BE8(Pad*, int);
+int fn_801C0BD0(const char*, Player*, float, float, S32*);
+}
+static inline float Abs(float x) { return __builtin_fabs(x); }
+// Choose the locomotion animation of the board ride from the current one (kind in the low byte): lean and turn
+// variants, slope variants, a hop when the ground rises or flattens, and the crouch while button 4 is held.
+extern "C" void fn_80170520(Ride* s, float dt)
+{
+    Model* model = s->player->model;
+    int id = model->anim->id;
+    if (s->player->mode == 3) return;
+    if (id == 0) {
+        fn_801187FC(s->player, 0x101, 0, 0, 0, 1);
+        id = 0x101;
+    }
+    if (s->skip) {
+        s->skip = 0;
         return;
     }
-    if ((a & 0xff) != 6) F(S32, p, 0xaa4) = 1;
-    if (F(S32, p, 0x954) != 0 && F(S32, p, 0xa60) == 0) {
-        if (F(F32, p, 0x9dc) < -0.8f && F(F32, p, 0xbec) > 0.0f && F(S32, p, 0x964) == 0) {
-            float v = F(F32, p, 0xbec) - dt * 15.0f;
-            F(F32, p, 0xbec) = v;
-            if (v < 0.0f) F(F32, p, 0xbec) = 0.0f;
+    if ((id & 0xff) != 6) s->maa4 = 1;
+    if (s->grounded && !s->trick) {
+        if (s->slope < -0.8f && s->rise > 0.0f && !s->m964) {
+            s->rise -= dt * 15.0f;
+            if (s->rise < 0.0f) s->rise = 0.0f;
         }
-        if ((unsigned)((a & 0xff) - 2) <= 1) {
-            float d = F(F32, p, 0xcac) - F(F32, p, 0xca0);
-            if (d < -0.05f) ANIM(0x1507);
-            else if (d > 0.05f) ANIM(0x1607);
-            a = F(S16, F(GP(char), st, 0xf0), 0xa);
+        if ((id & 0xff) == 2 || (id & 0xff) == 3) {
+            float d = s->dist[3] - s->dist[0];
+            if (d < -0.05f) fn_801187FC(s->player, 0x1507, 0, 0, 0, 1);
+            else if (d > 0.05f) fn_801187FC(s->player, 0x1607, 0, 0, 0, 1);
+            id = model->anim->id;
         }
-        int kind = a & 0xff;
-        if (kind == 1) {
-            if (F(F32, p, 0xbec) != 0.0f) ANIM(0x202);
-        } else if (kind == 2) {
-            int s = Lean(p);
-            if (s < 0) {
-                float f = fabsf(F(F32, p, 0x9d8));
-                ANIM(f > 0.8f ? 0x702 : f > 0.4f ? 0x502 : 0x302);
-            } else if (s > 0) {
-                float f = fabsf(F(F32, p, 0x9d8));
-                ANIM(f > 0.8f ? 0x802 : f > 0.4f ? 0x602 : 0x402);
+        if ((id & 0xff) == 1) {
+            if (s->rise != 0.0f) fn_801187FC(s->player, 0x202, 0, 0, 0, 1);
+        } else if ((id & 0xff) == 2) {
+            int dir = s->LeanDir();
+            if (dir < 0) {
+                float t = Abs(s->turn);
+                if (t > 0.8f) fn_801187FC(s->player, 0x702, 0, 0, 0, 1);
+                else if (t > 0.4f) fn_801187FC(s->player, 0x502, 0, 0, 0, 1);
+                else fn_801187FC(s->player, 0x302, 0, 0, 0, 1);
+            } else if (dir > 0) {
+                float t = Abs(s->turn);
+                if (t > 0.8f) fn_801187FC(s->player, 0x802, 0, 0, 0, 1);
+                else if (t > 0.4f) fn_801187FC(s->player, 0x602, 0, 0, 0, 1);
+                else fn_801187FC(s->player, 0x402, 0, 0, 0, 1);
             } else {
-                ANIM(0x202);
+                fn_801187FC(s->player, 0x202, 0, 0, 0, 1);
             }
-        } else if (kind == 3) {
-            int s = Lean(p);
-            if (s < 0) ANIM(0x903);
-            else if (s > 0) ANIM(0xa03);
-            else ANIM(0xb03);
+        } else if ((id & 0xff) == 3) {
+            int dir = s->LeanDir();
+            if (dir < 0) fn_801187FC(s->player, 0x903, 0, 0, 0, 1);
+            else if (dir > 0) fn_801187FC(s->player, 0xa03, 0, 0, 0, 1);
+            else fn_801187FC(s->player, 0xb03, 0, 0, 0, 1);
         }
-        int lowv = F(F32, p, 0x9f4) < -10.0f;
-        float lim = 0.0f;
-        if (kind != 8 && kind != 6) {
-            float bec = F(F32, p, 0xbec);
-            float c = F(F32, p, 0x9dc);
-            float v9 = F(F32, p, 0x9f4);
-            if (bec < 2.5f && bec > -0.5f && c > 0.8f) lim = 6.0f;
-            else if (!(c < 0.0f) && fabsf(v9) < 15.0f && fabsf(bec) < 6.0f) lim = 8.0f;
+        int falling = s->fall < -10.0f;
+        float hop = 0.0f;
+        if ((id & 0xff) != 8 && (id & 0xff) != 6) {
+            if (s->rise < 2.5f && s->rise > -0.5f && s->slope > 0.8f) hop = 6.0f;
+            else if (s->slope >= 0.0f && Abs(s->fall) < 15.0f && Abs(s->rise) < 6.0f) hop = 8.0f;
         }
         int ok = 1;
-        if (!(lim > 0.0f && F(F32, p, 0xa0c) <= 0.0f)) ok = 0;
-        if (F(S32, p, 0x964) != 0 && lowv != 0) ok = 0;
+        if (hop <= 0.0f || s->hopTime > 0.0f) ok = 0;
+        if (s->m964 && falling) ok = 0;
         if (ok) {
-            ANIM(0x1a08);
-            F(F32, p, 0xbec) = F(F32, p, 0xbec) + lim;
-            fn_801C0BD0("hop_on_board", g, 0, 1.0f, 0.0f);
-            F(F32, p, 0xa0c) = 1.0f;
+            fn_801187FC(s->player, 0x1a08, 0, 0, 0, 1);
+            s->rise += hop;
+            fn_801C0BD0("hop_on_board", s->player, 1.0f, 0.0f, 0);
+            s->hopTime = 1.0f;
         }
     }
-    if (fn_80119BE8(F(GP(char), g, 0x330), 4) != 0 && (a & 0xff) == 2) ANIM(0xb03);
+    if (fn_80119BE8(s->player->pad, 4) && (id & 0xff) == 2) fn_801187FC(s->player, 0xb03, 0, 0, 0, 1);
 }

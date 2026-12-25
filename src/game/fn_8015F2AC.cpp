@@ -1,249 +1,4 @@
 // ppcdiff-plain: off states other than 0..5 (+0x16c) reach the rope update with the caller's saved f27/f28 in the original (never set on that path); steered runs use states 0..5
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/vtab.h"
-#include "game/fcmp.h"
-struct V3 { F32 x, y, z; };
-extern "C" {
-extern F32 lbl_803D5278[];           // frame time
-extern const float lbl_80406F68;     // pi
-extern const float lbl_80406F70;     // pi / 2
-extern char lbl_80364C30[];
-void fn_80136478(char*);
-void fn_801550F8(char*, float);
-void fn_8015FEE8(char*);
-V3 fn_8015E00C(char* s);   // returns by value like its definition (was an out pointer; host ABI, 2026-10-07)                               // out a1=3
-float fn_8000BD2C(V3* a, char* from, char* to, float, float);     // in a1=3 a2=3 a3=3
-void fn_8000C024(char* h, V3* a, char* from);                     // in a2=3 a3=3
-void fn_8020FFEC(V3* out, char* v, char* axis, float ang);        // out a1=3 in a2=3 a3=3
-void fn_802A4D94(char*);
-void fn_801187FC(char*, int, int, int, int, int);
-float fn_8018CF54(float);            // sqrtf
-float fn_8018D424(float);            // sinf
-float fn_8018D25C(float);            // cosf
-float fn_8018BDD4(float);            // acosf
-float fn_8018C24C(float, float);     // atan2f
-}
-struct Voice { char pad[0xc]; VS1(a) virtual void Play(char*); };
-static inline float Fabs(float x)
-{
-    unsigned b = *(unsigned*)&x & 0x7fffffffu;
-    return *(float*)&b;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline float Atan2(float y, float x)
-{
-    if (x == 0.0f) {
-        if (y == 0.0f)
-            return 0.0f;
-        if (OLe(y, 0.0f))
-            return -lbl_80406F68 * 0.5f;
-        return lbl_80406F68 * 0.5f;
-    }
-    return fn_8018C24C(y, x);
-}
-static inline void Set3(char* p, float x, float y, float z)
-{
-    F(F32, p, 0) = x;
-    F(F32, p, 4) = y;
-    F(F32, p, 8) = z;
-}
-// fly towards the anchor at 7.5 units/s; within 1 unit the state becomes 5 (release)
-static inline void Reel(char* s)
-{
-    char* anchor = s + 0x19c;
-    Set3(s + 0x190, F(F32, anchor, 0), F(F32, anchor, 4), F(F32, anchor, 8));
-    F(S32, s, 0x104) = 1;
-    F(F32, s, 0x1f0) = 7.5f;
-    F(F32, s, 0x108) = 7.5f;
-    char* a = F(char*, s, 0xf0);
-    F(F32, a, 0x27f8) = 7.5f;
-    F(S32, a, 0x27f4) = 0;
-    char* b = F(char*, s, 0);
-    float dx = F(F32, anchor, 0) - F(F32, b, 0x34), dy = F(F32, anchor, 4) - F(F32, b, 0x38), dz = F(F32, anchor, 8) - F(F32, b, 0x3c);
-    if (!OGe(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz), 1.0f))
-        F(S32, s, 0x16c) = 5;
-    float inv = 1.0f / fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-    dx = dx * inv;
-    dy = dy * inv;
-    dz = dz * inv;
-    b = F(char*, s, 0);
-    Set3(b + 0x64, dx * 7.5f, dy * 7.5f, dz * 7.5f);
-    if (!OLe(dy, 0.0f))
-        F(S32, F(char*, s, 0xf0), 0x2824) = 0;
-}
-// Grapnel swing state (+0x16c): 1 throw (wait for the hook), 3 attach and set the pendulum up, 2 reel in, 4 swing, 5 release;
-// every state then updates the rope (stretch +0x1c0) and drops it when it has gone slack on release.
-extern "C" void fn_8015F2AC(char* s)
-{
-    fn_80136478(F(char*, s, 0xf0));
-    fn_801550F8(s + 0x110, 1.0f);
-    fn_8015FEE8(s);
-    int st = F(S32, s, 0x16c);
-    if (st == 0)
-        return;
-    float ka = 0.0f, kb = 0.0f;
-    char* anchor = s + 0x19c;
-    char* from = s + 0x190;
-    if (st == 1) {
-        ka = 30.0f;
-        kb = 15.0f;
-        if (!OLt(F(F32, s, 0x1c0), F(F32, s, 0x1c4))) {
-            if (F(S32, s, 0x188) != 0) {
-                if (F(U32, s, 0x1a8) <= 1) {
-                    F(S32, s, 0x16c) = 3;
-                    F(F32, s, 0x1c8) = 0.0f;
-                } else {
-                    F(S32, s, 0x16c) = 2;
-                    fn_801187FC(F(char*, s, 0), 0x4304, 1, 1, 0, 1);
-                }
-                F(Voice*, F(char*, s, 0), 0xa8)->Play(lbl_80364C30);
-            } else
-                F(S32, s, 0x16c) = 5;
-        }
-        F(S32, s, 0x104) = 1;
-        F(F32, s, 0x108) = 0.0f;
-    } else if (st == 2 || st == 3) {
-        ka = -1e-6f;
-        kb = 0.0f;
-        int reel = 1;
-        if (st == 3) {
-            char* b = F(char*, s, 0);
-            float dx = F(F32, b, 0x34) - F(F32, anchor, 0), dy = F(F32, b, 0x38) - F(F32, anchor, 4), dz = F(F32, b, 0x3c) - F(F32, anchor, 8);
-            Set3(s + 0x1dc, dx, dy, dz);
-            float lx = F(F32, s, 0x1dc), ly = F(F32, s, 0x1e0), lz = F(F32, s, 0x1e4);
-            if (!OGe(Mulf(lx, lx) + Mulf(ly, ly) + Mulf(lz, lz), F(F32, s, 0x1ac))) {
-                F(S32, s, 0x16c) = 4;
-                b = F(char*, s, 0);
-                dx = F(F32, b, 0x34) - F(F32, anchor, 0);
-                dy = F(F32, b, 0x38) - F(F32, anchor, 4);
-                dz = F(F32, b, 0x3c) - F(F32, anchor, 8);
-                Set3(s + 0x1dc, dx, dy, dz);
-                volatile float d0 = 0.0f, d1 = -1.0f, d2 = 0.0f;   // straight down, kept in memory by the original
-                float nx = d0, ny = d1, nz = d2;
-                float ux = F(F32, s, 0x1dc), uy = F(F32, s, 0x1e0), uz = F(F32, s, 0x1e4);
-                float inv = 1.0f / fn_8018CF54(Mulf(ux, ux) + Mulf(uy, uy) + Mulf(uz, uz));
-                ux = ux * inv;
-                uy = uy * inv;
-                uz = uz * inv;
-                float cx = uy * nz - Mulf(ny, uz);
-                float cz = ux * ny - Mulf(nx, uy);
-                float cy = nx * uz - Mulf(ux, nz);
-                Set3(s + 0x1cc, cx, cy, cz);
-                float c = Mulf(ux, nx) + Mulf(uy, ny) + Mulf(uz, nz);
-                F(F32, s, 0x1d8) = 0.0f;
-                F(F32, s, 0x1ec) = 1.0f;
-                if (!OGe(c, -1.0f))
-                    c = -1.0f;
-                if (!OLe(c, 1.0f))
-                    c = 1.0f;
-                F(F32, s, 0x1e8) = fn_8018BDD4(c);
-                if (F(S32, s, 0x1a8) == 1) {
-                    float wx = F(F32, s, 0x1b0), wy = F(F32, s, 0x1b4), wz = F(F32, s, 0x1b8);
-                    float ex = wy * nz - Mulf(ny, wz);
-                    float ez = wx * ny - Mulf(nx, wy);
-                    float a1 = Atan2(ex, ez);
-                    float a2 = Atan2(F(F32, s, 0x1cc), F(F32, s, 0x1d4));
-                    F(F32, s, 0x1f4) = a1 - a2;
-                }
-            }
-        }
-        if (reel)
-            Reel(s);
-    } else if (st == 4) {
-        ka = -1e-6f;
-        kb = 0.0f;
-        Set3(s + 0x190, F(F32, anchor, 0), F(F32, anchor, 4), F(F32, anchor, 8));
-        F(S32, F(char*, s, 0xf0), 0x2824) = 0;
-        float pi = lbl_80406F68;
-        float dt = lbl_803D5278[0];
-        float sw = fn_8018D25C(F(F32, s, 0x1d8) / (F(F32, s, 0x1e8) + F(F32, s, 0x1e8)) * pi - lbl_80406F70);
-        if (!OGe(sw, 0.0f))
-            sw = 0.0f;
-        {
-            float dir = F(F32, s, 0x1ec);
-            float k1 = Mulf(Mulf(Mulf(dt, 0.5f), pi), dir);
-            float k2 = Mulf(dt, Mulf(dir, 0.5f));
-            float ph = F(F32, s, 0x1d8) + (k1 * sw + k2);
-            float full = F(F32, s, 0x1e8) + F(F32, s, 0x1e8);
-            F(F32, s, 0x1d8) = ph;
-            if (!OLe(ph, full))
-                F(F32, s, 0x1ec) = -1.0f;
-            if (!OGe(F(F32, s, 0x1d8), 0.0f))
-                F(F32, s, 0x1ec) = 1.0f;
-        }
-        if (F(S32, s, 0x1a8) == 1 && !OLt(Fabs(F(F32, s, 0x1f4)), 1e-7f)) {
-            float tw = F(F32, s, 0x1f4);
-            float step = dt * sw;
-            if (!OLe(tw, 0.0f)) {
-                float n = tw - step;
-                F(F32, s, 0x1f4) = n;
-                if (!OGe(n, 0.0f))
-                    F(F32, s, 0x1f4) = 0.0f;
-            } else if (!OGe(tw, 0.0f)) {
-                float n = tw + step;
-                F(F32, s, 0x1f4) = n;
-                if (!OLe(n, 0.0f))
-                    F(F32, s, 0x1f4) = 0.0f;
-            }
-            float delta = tw - F(F32, s, 0x1f4);
-            float sn = fn_8018D424(delta), cs = fn_8018D25C(delta);
-            volatile float R[9];
-            R[0] = cs; R[1] = 0.0f; R[2] = -sn;
-            R[3] = 0.0f; R[4] = 1.0f; R[5] = 0.0f;
-            R[6] = sn; R[7] = 0.0f; R[8] = cs;
-            {
-                float vx = F(F32, s, 0x1cc), vy = F(F32, s, 0x1d0), vz = F(F32, s, 0x1d4);
-                float x = vx * R[0] + Mulf(vz, sn);
-                float z = vx * -sn + Mulf(vz, cs);
-                Set3(s + 0x1cc, x, vy, z);
-            }
-            {
-                float wx = F(F32, s, 0x1dc), wy = F(F32, s, 0x1e0), wz = F(F32, s, 0x1e4);
-                float x = wx * R[0] + Mulf(wy, R[3]) + wz * R[6];
-                float y = wx * R[1] + Mulf(wy, R[4]) + wz * R[7];
-                float z = wx * R[2] + Mulf(wy, R[5]) + wz * R[8];
-                Set3(s + 0x1dc, x, y, z);
-            }
-        }
-        PORT_TEMP0(V3, arm);
-        fn_8020FFEC(&arm, s + 0x1dc, s + 0x1cc, F(F32, s, 0x1d8));
-        float k = 1.2f / dt;
-        float nx = arm.x + F(F32, anchor, 0), ny = arm.y + F(F32, anchor, 4), nz = arm.z + F(F32, anchor, 8);
-        char* b = F(char*, s, 0);
-        Set3(b + 0x64, (nx - F(F32, b, 0x34)) * k, (ny - F(F32, b, 0x38)) * k, (nz - F(F32, b, 0x3c)) * k);
-        b = F(char*, s, 0);
-        float sp = fn_8018CF54(F(F32, b, 0x64) * F(F32, b, 0x64) + Mulf(F(F32, b, 0x6c), F(F32, b, 0x6c)));
-        char* a = F(char*, s, 0xf0);
-        F(F32, s, 0x1f0) = sp;
-        F(S32, s, 0x104) = 1;
-        F(F32, s, 0x108) = sp;
-        F(S32, a, 0x27f4) = 0;
-        F(F32, a, 0x27f8) = sp;
-        Set3(F(char*, s, 0) + 0x34, nx, ny, nz);
-        Set3(F(char*, s, 0xf0) + 0x2844, nx, ny, nz);
-    } else if (st == 5) {
-        ka = -20.0f;
-        kb = 0.0f;
-    }
-    PORT_TEMP0(V3, hand);
-    hand = fn_8015E00C(s);
-    F(F32, s, 0x1c0) = fn_8000BD2C(&hand, from, anchor, ka, kb);
-    char* rope = F(char*, s, 0x18c);
-    hand = fn_8015E00C(s);
-    fn_8000C024(rope, &hand, from);
-    if (!OGe(ka, 0.0f) && !OGe(F(F32, s, 0x1c0), 1.0f)) {
-        if (F(char*, s, 0x18c) != 0)
-            fn_802A4D94(F(char*, s, 0x18c));
-        F(S32, s, 0x16c) = 0;
-        F(S32, s, 0x18c) = 0;
-        fn_801187FC(F(char*, s, 0), 0x100, 1, 1, 0, 1);
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RETF=fn_8000BD2C=0.5 PPC_POKE=a1+0x16c=0,a1+0=0x92600000,a1+0xf0=0x92610000,0x926000a8=0x92620000,a1+0x188=1,a1+0x1a8=0,a1+0x1c0=0x40000000,a1+0x1c4=0x3f800000,a1+0x19c=0,a1+0x1a0=0,a1+0x1a4=0,a1+0x1ac=0x42c80000,a1+0x18c=0,0x92600034=0x3e4ccccd,0x92600038=0xbe99999a,0x9260003c=0x3dcccccd,a1+0x1d8=0x3f000000,a1+0x1e8=0x3f800000,a1+0x1ec=0x3f800000,a1+0x1f4=0x3e99999a,0x803D5278=0x3c83126f,a1+0x1b0=0x3f800000,a1+0x1b8=0xbf800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RETF=fn_8000BD2C=2.0 PPC_POKE=a1+0x16c=1,a1+0=0x92600000,a1+0xf0=0x92610000,0x926000a8=0x92620000,a1+0x188=0,a1+0x1a8=2,a1+0x1c0=0x40000000,a1+0x1c4=0x3f800000,a1+0x19c=0,a1+0x1a0=0,a1+0x1a4=0,a1+0x1ac=0x42c80000,a1+0x18c=0,0x92600034=0x40400000,0x92600038=0xc0800000,0x9260003c=0x3f800000,a1+0x1d8=0x00000000,a1+0x1e8=0x3f800000,a1+0x1ec=0xbf800000,a1+0x1f4=0xbe99999a,0x803D5278=0x3c83126f,a1+0x1b0=0x3f800000,a1+0x1b8=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RETF=fn_8000BD2C=0.5 PPC_POKE=a1+0x16c=2,a1+0=0x92600000,a1+0xf0=0x92610000,0x926000a8=0x92620000,a1+0x188=1,a1+0x1a8=1,a1+0x1c0=0x3f000000,a1+0x1c4=0x3f800000,a1+0x19c=0,a1+0x1a0=0,a1+0x1a4=0,a1+0x1ac=0x3c23d70a,a1+0x18c=0,0x92600034=0x00000000,0x92600038=0x40000000,0x9260003c=0x00000000,a1+0x1d8=0xbdcccccd,a1+0x1e8=0x3f800000,a1+0x1ec=0x3f800000,a1+0x1f4=0x3e99999a,0x803D5278=0x3d072b02,a1+0x1b0=0x3f800000,a1+0x1b8=0x00000000
@@ -321,3 +76,228 @@ extern "C" void fn_8015F2AC(char* s)
 // ppcdiff-run: PPC_FEWVALS=3 PPC_CMPVALS=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x16c=3,a1+0=0x92600000,a1+0xf0=0x92610000,0x926000a8=0x92620000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_CMPVALS=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x16c=4,a1+0=0x92600000,a1+0xf0=0x92610000,0x926000a8=0x92620000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_CMPVALS=1 PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x16c=5,a1+0=0x92600000,a1+0xf0=0x92610000,0x926000a8=0x92620000
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Rope;
+struct State;
+struct Clock { char p0[0x1c]; F32 dt; F32 time; F32 real; };
+extern "C" {
+extern Clock lbl_803D525C;               // game clock
+extern const F32 lbl_80406F68;           // pi
+extern const F32 lbl_80406F70;           // pi / 2
+void fn_801550F8(char*, float);
+void fn_8015FEE8(State*);
+Vec3f fn_8015E00C(State*);               // tongue root
+float fn_8000BD2C(const Vec3f& start, Vec3f* cur, Vec3f* target, float speed, float limit);
+void fn_8000C024(Rope*, const Vec3f& a, Vec3f* b);
+Vec3f fn_8020FFEC(float ang, const Vec3f& v, const Vec3f& axis);
+void fn_802A4D94(Rope*);
+float fn_8018D424(float);                // sinf
+float fn_8018D25C(float);                // cosf
+float fn_8018BDD4(float);                // acosf
+float fn_8018C24C(float, float);         // atan2f
+}
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + v.z * v.z); }
+static inline void NormFast(Vec3f& r) { float l = r.Length(); r *= 1.0f / l; }
+static inline float Max(float a, float b) { if (!(a >= b)) return b; return a; }
+static inline float Atan2(float y, float x)
+{
+    if (x == 0.0f) {
+        if (y == 0.0f) return 0.0f;
+        if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(y, x);
+}
+static inline float ACos(float c)
+{
+    if (!(c >= -1.0f)) c = -1.0f;
+    if (!(c <= 1.0f)) c = 1.0f;
+    return fn_8018BDD4(c);
+}
+static inline void Approach(F32& v, float z, float d)
+{
+    if (v > z) {
+        v -= d;
+        if (v < z) v = z;
+    } else if (v < z) {
+        v += d;
+        if (v > z) v = z;
+    }
+}
+static inline void SetRotY(Mtx33& r, float a)
+{
+    float s = fn_8018D424(a);
+    float c = fn_8018D25C(a);
+    r.m[0] = c; r.m[1] = 0.0f; r.m[2] = -s;
+    r.m[3] = 0.0f; r.m[4] = 1.0f; r.m[5] = 0.0f;
+    r.m[6] = s; r.m[7] = 0.0f; r.m[8] = c;
+}
+struct Hook { char p0[0xc]; virtual void S0(); virtual void Say(const char*); };
+struct Player { char p0[0x34]; Vec3f pos; Mtx33 rot; Vec3f vel; char p70[0xa8 - 0x70]; GP(Hook) hook; };
+struct Beast {
+    char p0[0x27f4];
+    S32 xMode;
+    F32 xV;
+    char p27fc[0x2824 - 0x27fc];
+    S32 flapping;
+    char p2828[0x1c];
+    Vec3f pos;                           // +0x2844
+    void SetX(int m, float v) { xMode = m; xV = v; }
+};
+extern "C" void fn_80136478(Beast*);
+extern "C" void fn_801187FC(Player*, int, int, int, int, int);   // start a move
+struct State {
+    GP(Player) player;
+    char p4[0xf0 - 4];
+    GP(Beast) beast;
+    char pf4[0x104 - 0xf4];
+    S32 moving;
+    F32 speed;
+    char p10c[4];
+    char bound[0x5c];                    // +0x110
+    S32 phase;
+    char p170[0x188 - 0x170];
+    S32 locked;
+    GP(Rope) rope;
+    Vec3f tip;                           // +0x190
+    Vec3f target;                        // +0x19c
+    U32 kind;
+    F32 range;                           // squared
+    Vec3f dir;                           // +0x1b0
+    char p1bc[4];
+    F32 length, reach;                   // +0x1c0
+    F32 f1c8;
+    Vec3f axis;                          // +0x1cc
+    F32 angle;
+    Vec3f arm;                           // +0x1dc
+    F32 swing;
+    F32 side;                            // direction of the swing, 1 or -1
+    F32 f1f0;
+    F32 turn;
+    void SetMove(int m, float v) { moving = m; speed = v; }
+};
+// Tongue whip state (+0x16c): 1 throw (wait for the tip), 3 attach and set the pendulum up, 2 reel in, 4 swing, 5 release;
+// every state then updates the tongue (length +0x1c0) and drops it when it has gone slack on release.
+extern "C" void fn_8015F2AC(State* s)
+{
+    fn_80136478(s->beast);
+    fn_801550F8(s->bound, 1.0f);
+    fn_8015FEE8(s);
+    if (s->phase == 0) return;
+    float speed, limit;
+    switch (s->phase) {
+    case 1:
+        speed = 30.0f;
+        limit = 15.0f;
+        if (s->length >= s->reach) {
+            if (s->locked) {
+                if (s->kind <= 1) {
+                    s->phase = 3;
+                    s->f1c8 = 0.0f;
+                } else {
+                    s->phase = 2;
+                    fn_801187FC(s->player, 0x4304, 1, 1, 0, 1);
+                }
+                s->player->hook->Say("tongue_impact");
+            } else {
+                s->phase = 5;
+            }
+        }
+        s->SetMove(1, 0.0f);
+        break;
+    case 3:
+        s->arm = s->player->pos - s->target;
+        if (LenSq(s->arm) < s->range) {
+            s->phase = 4;
+            s->arm = s->player->pos - s->target;
+            Vec3f down(0.0f, -1.0f, 0.0f);
+            Vec3f u = s->arm;
+            NormFast(u);
+            s->axis = Cross(u, down);
+            s->angle = 0.0f;
+            s->side = 1.0f;
+            s->swing = ACos(Dot(u, down));
+            if (s->kind == 1) {
+                Vec3f d = Cross(s->dir, down);
+                s->turn = Atan2(d.x, d.z) - Atan2(X(s->axis), Z(s->axis));
+            }
+        }
+    case 2: {
+        s->tip = s->target;
+        speed = -1e-6f;
+        limit = 0.0f;
+        s->f1f0 = 7.5f;
+        s->SetMove(1, 7.5f);
+        s->beast->SetX(0, 7.5f);
+        Vec3f d = s->target - s->player->pos;
+        if (LenSq(d) < 1.0f) s->phase = 5;
+        NormFast(d);
+        s->player->vel = d * 7.5f;
+        if (Y(d) > 0.0f) s->beast->flapping = 0;
+        break;
+    }
+    case 4: {
+        s->tip = s->target;
+        speed = -1e-6f;
+        limit = 0.0f;
+        s->beast->flapping = 0;
+        float dt = lbl_803D525C.dt;
+        float w = fn_8018D25C(s->angle / (s->swing * 2.0f) * lbl_80406F68 - lbl_80406F70);
+        w = Max(w, 0.0f);
+        float k = dt * 0.5f;
+        float h = s->side * 0.5f;
+        s->angle += k * lbl_80406F68 * s->side * w + dt * h;
+        if (s->angle > s->swing * 2.0f) s->side = -1.0f;
+        if (s->angle < 0.0f) s->side = 1.0f;
+        if (s->kind == 1 && __builtin_fabsf(s->turn) >= 1e-7f) {
+            float old = s->turn;
+            Approach(s->turn, 0.0f, dt * w);
+            Mtx33 M;
+            SetRotY(M, old - s->turn);
+            s->axis = s->axis * M;
+            s->arm = s->arm * M;
+        }
+        Vec3f a = fn_8020FFEC(s->angle, s->arm, s->axis);
+        Vec3f p = a + s->target;
+        s->player->vel = (p - s->player->pos) * (1.2f / dt);
+        float v = LenXZ(s->player->vel);
+        s->f1f0 = v;
+        s->SetMove(1, v);
+        s->beast->SetX(0, v);
+        s->player->pos = p;
+        s->beast->pos = p;
+        break;
+    }
+    case 5:
+        speed = -20.0f;
+        limit = 0.0f;
+        break;
+    }
+    {
+        PORT_TEMP(Vec3f, hand)(fn_8015E00C(s));
+        s->length = fn_8000BD2C(hand, &s->tip, &s->target, speed, limit);
+    }
+    {
+        Rope* rope = s->rope;
+        PORT_TEMP(Vec3f, hand)(fn_8015E00C(s));
+        fn_8000C024(rope, hand, &s->tip);
+    }
+    if (speed < 0.0f && s->length < 1.0f) {
+        if (s->rope) fn_802A4D94(s->rope);
+        s->rope = 0;
+        s->phase = 0;
+        fn_801187FC(s->player, 0x100, 1, 1, 0, 1);
+    }
+}

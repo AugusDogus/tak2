@@ -1,285 +1,3 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/fcmp.h"
-extern "C" {
-extern U32 lbl_80406FD0, lbl_80406FD4, lbl_80406FD8, lbl_80406FB4, lbl_80406FB8, lbl_80406FBC;
-extern const F32 lbl_8037F7A4[];   // -3.39e38
-extern const F32 lbl_8037F7A8[];   // 3.39e38
-float fn_8018CF54(float);            // sqrtf
-}
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Fabs(float x)
-{
-    unsigned b = *(unsigned*)&x & 0x7fffffffu;
-    return *(float*)&b;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline float Row3(float x, float a, float y, float b, float z, float c)
-{
-    volatile float t = y * b;
-    float r = x * a + t;
-    return z * c + r;
-}
-// one slab of the box: entry/exit parameters into o+0x34 / o+0x3c with the face numbers at o+0x30 / o+0x38
-static inline int Slab(char* o, float d, float s, float half, int lo, int hi)
-{
-    if (!Tiny(d, Fabs(s) + half)) {
-        float t1 = (s + half) / d;
-        float t0 = (s - half) / d;
-        if (!OGt(t0, t1)) {
-            if (OGt(t0, F(F32, o, 0x3c)))
-                return 0;
-            if (OLt(t1, F(F32, o, 0x34)))
-                return 0;
-            if (!OLe(t0, F(F32, o, 0x34))) {
-                F(S32, o, 0x30) = lo;
-                F(F32, o, 0x34) = t0;
-            }
-            if (!OGe(t1, F(F32, o, 0x3c))) {
-                F(S32, o, 0x38) = hi;
-                F(F32, o, 0x3c) = t1;
-            }
-            return 1;
-        }
-        if (OGt(t1, F(F32, o, 0x3c)))
-            return 0;
-        if (!OGe(t0, F(F32, o, 0x34)))
-            return 0;
-        if (!OLe(t1, F(F32, o, 0x34))) {
-            F(S32, o, 0x30) = hi;
-            F(F32, o, 0x34) = t1;
-        }
-        if (!OGe(t0, F(F32, o, 0x3c))) {
-            F(S32, o, 0x38) = lo;
-            F(F32, o, 0x3c) = t0;
-        }
-        return 1;
-    }
-    if (OGt(Fabs(s), half))
-        return 0;
-    return 1;
-}
-static inline int InRange(char* A, float t)
-{
-    unsigned mode = F(U32, A, 0x1c) & lbl_80406FD0;
-    if (mode == 1)
-        return OGe(t, F(F32, A, 0x20));
-    if (mode == 0)
-        return 0;
-    if (mode != 2) {
-        if (OLt(t, F(F32, A, 0x20)))
-            return 0;
-    }
-    return OLe(t, F(F32, A, 0x24));
-}
-static inline void HitPos(char* o, float t)
-{
-    char* A = F(char*, o, 0x18);
-    float x = F(F32, A, 4) + Mulf(F(F32, A, 0x10), t);
-    float y = F(F32, A, 8) + Mulf(F(F32, A, 0x14), t);
-    float z = F(F32, A, 0xc) + Mulf(F(F32, A, 0x18), t);
-    F(F32, o, 0x7c) = x;
-    F(F32, o, 0x80) = y;
-    F(F32, o, 0x84) = z;
-}
-static inline void FaceNormal(char* o, int face)
-{
-    char* m = F(char*, F(char*, o, 0x1c), 0x20);
-    int axis = (unsigned)face >> 1;
-    char* row = axis == 1 ? m + 0xc : (axis == 2 ? m + 0x18 : m);
-    float x = F(F32, row, 0);
-    float y = F(F32, row, 4);
-    float z = F(F32, row, 8);
-    if (!(face & 1)) {
-        x = -x;
-        y = -y;
-        z = -z;
-    }
-    F(F32, o, 0x88) = x;
-    F(F32, o, 0x8c) = y;
-    F(F32, o, 0x90) = z;
-}
-static inline void DirNormal(char* o, int neg)
-{
-    char* A = F(char*, o, 0x18);
-    float x = F(F32, A, 0x10);
-    float y = F(F32, A, 0x14);
-    float z = F(F32, A, 0x18);
-    float inv = 1.0f / fn_8018CF54(Mulf(x, x) + Mulf(y, y) + Mulf(z, z));
-    x = x * inv;
-    y = y * inv;
-    z = z * inv;
-    if (neg) {
-        x = -x;
-        y = -y;
-        z = -z;
-    }
-    F(F32, o, 0x88) = x;
-    F(F32, o, 0x8c) = y;
-    F(F32, o, 0x90) = z;
-}
-static inline void Link(char* o)
-{
-    F(S32, o, 0x70) = 1;
-    char* A = F(char*, o, 0x18);
-    char* prev = F(char*, A, 0x2c);
-    F(char*, A, 0x2c) = o;
-    F(char*, o, 0x74) = prev;
-}
-// Ray (o+0x18: origin +4, direction +0x10, range +0x20/+0x24, flags +0x1c) against an oriented box (o+0x1c: half extents
-// +0x10, rotation *+0x20, centre *+0x24): slab test in box space, range check by ray kind, then the hit record (point +0x7c,
-// normal +0x88, chained into the ray's hit list) for nearest (0x10), farthest (0x20) or any (0x30) queries.
-extern "C" void fn_802250D8(char* o)
-{
-    F(S32, o, 0x20) = F(S32, o, 0x20) | 1;
-    char* A = F(char*, o, 0x18);
-    char* B = F(char*, o, 0x1c);
-    char* c = F(char*, B, 0x24);
-    float rx = F(F32, A, 4) - F(F32, c, 0), ry = F(F32, A, 8) - F(F32, c, 4), rz = F(F32, A, 0xc) - F(F32, c, 8);
-    char* m = F(char*, B, 0x20);
-    float lx = Row3(rx, F(F32, m, 0x00), ry, F(F32, m, 0x04), rz, F(F32, m, 0x08));
-    float ly = Row3(rx, F(F32, m, 0x0c), ry, F(F32, m, 0x10), rz, F(F32, m, 0x14));
-    float lz = Row3(rx, F(F32, m, 0x18), ry, F(F32, m, 0x1c), rz, F(F32, m, 0x20));
-    m = F(char*, B, 0x20);
-    float ax = F(F32, A, 0x10), ay = F(F32, A, 0x14), az = F(F32, A, 0x18);
-    float dx = Row3(ax, F(F32, m, 0x00), ay, F(F32, m, 0x04), az, F(F32, m, 0x08));
-    float dy = Row3(ax, F(F32, m, 0x0c), ay, F(F32, m, 0x10), az, F(F32, m, 0x14));
-    float dz = Row3(ax, F(F32, m, 0x18), ay, F(F32, m, 0x1c), az, F(F32, m, 0x20));
-    F(F32, o, 0x34) = lbl_8037F7A4[0];
-    F(F32, o, 0x3c) = lbl_8037F7A8[0];
-    int ok = 0;
-    if (Slab(o, dx, -lx, F(F32, B, 0x10), 0, 1) && Slab(o, dy, -ly, F(F32, B, 0x14), 2, 3) && Slab(o, dz, -lz, F(F32, B, 0x18), 4, 5))
-        ok = 1;
-    if (ok) {
-        float lo = F(F32, o, 0x34), hi = F(F32, o, 0x3c);
-        if (!OLe(lo, hi)) {
-            float t = lo;
-            lo = hi;
-            hi = t;
-        }
-        A = F(char*, o, 0x18);
-        unsigned mode = F(U32, A, 0x1c) & lbl_80406FD0;
-        if (mode == 1)
-            ok = OGe(hi, F(F32, A, 0x20));
-        else if (mode == 0)
-            ok = 0;
-        else if (mode == 2)
-            ok = OLe(lo, F(F32, A, 0x24));
-        else {
-            ok = 0;
-            if (!OLt(hi, F(F32, A, 0x20)) && !OGt(lo, F(F32, A, 0x24)))
-                ok = OLe(F(F32, A, 0x20), F(F32, A, 0x24));
-        }
-    }
-    if (!ok) {
-        F(S32, o, 0x2c) = 0;
-        F(S32, o, 0x24) = 0;
-        F(S32, o, 0x28) = 0;
-        return;
-    }
-    F(S32, o, 0x24) = 1;
-    A = F(char*, o, 0x18);
-    int in0 = 0;
-    if ((F(U32, A, 0x1c) & lbl_80406FB4) != 0 && InRange(A, F(F32, o, 0x34)))
-        in0 = 1;
-    F(S32, o, 0x28) = in0;
-    A = F(char*, o, 0x18);
-    int in1 = 0;
-    if ((F(U32, A, 0x1c) & lbl_80406FB8) != 0 && InRange(A, F(F32, o, 0x3c)))
-        in1 = 1;
-    F(S32, o, 0x2c) = in1;
-    A = F(char*, o, 0x18);
-    unsigned kind = F(U32, A, 0x1c) & lbl_80406FD8;
-    if (kind == 0x10) {
-        F(F32, o, 0x78) = F(F32, A, 0x24);
-        if (F(S32, o, 0x28) != 0) {
-            float t = F(F32, o, 0x34);
-            if (OGe(t, F(F32, A, 0x24)))
-                return;
-            F(F32, A, 0x24) = t;
-            HitPos(o, F(F32, o, 0x34));
-            FaceNormal(o, F(S32, o, 0x30));
-            Link(o);
-            return;
-        }
-        if (in1) {
-            float t = F(F32, o, 0x3c);
-            if (!OGe(t, F(F32, A, 0x24))) {
-                F(F32, A, 0x24) = t;
-                HitPos(o, F(F32, o, 0x3c));
-                FaceNormal(o, F(S32, o, 0x38));
-                Link(o);
-                return;
-            }
-        }
-        A = F(char*, o, 0x18);
-        if ((F(U32, A, 0x1c) & lbl_80406FD4) != lbl_80406FBC)
-            return;
-        float t = F(F32, A, 0x20);
-        if (OGe(t, F(F32, A, 0x24)))
-            return;
-        F(F32, A, 0x24) = t;
-        HitPos(o, F(F32, F(char*, o, 0x18), 0x20));
-        DirNormal(o, 1);
-        Link(o);
-        return;
-    }
-    if (kind == 0x20) {
-        F(F32, o, 0x78) = F(F32, A, 0x20);
-        if (in1) {
-            float t = F(F32, o, 0x3c);
-            if (OLe(t, F(F32, A, 0x20)))
-                return;
-            F(F32, A, 0x20) = t;
-            HitPos(o, F(F32, o, 0x3c));
-            FaceNormal(o, F(S32, o, 0x38));
-            Link(o);
-            return;
-        }
-        if (F(S32, o, 0x28) != 0) {
-            float t = F(F32, o, 0x34);
-            if (!OLe(t, F(F32, A, 0x20))) {
-                F(F32, A, 0x20) = t;
-                HitPos(o, F(F32, o, 0x34));
-                FaceNormal(o, F(S32, o, 0x30));
-                Link(o);
-                return;
-            }
-        }
-        A = F(char*, o, 0x18);
-        if ((F(U32, A, 0x1c) & lbl_80406FD4) != lbl_80406FBC)
-            return;
-        float t = F(F32, A, 0x24);
-        if (OLe(t, F(F32, A, 0x20)))
-            return;
-        F(F32, A, 0x20) = t;
-        HitPos(o, F(F32, F(char*, o, 0x18), 0x24));
-        DirNormal(o, 0);
-        Link(o);
-        return;
-    }
-    if (kind == 0x30) {
-        if (F(char*, A, 0x2c) == 0)
-            Link(o);
-        return;
-    }
-    if (kind == 0)
-        return;
-    F(S32, o, 0x2c) = 0;
-    F(S32, o, 0x24) = 0;
-    F(S32, o, 0x28) = 0;
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x18=0x92600000,a1+0x1c=0x92610000,0x92610024=0x92620000,0x92610020=0x92630000,0x9260001c=23,0x92600020=0x00000000,0x92600024=0x42c80000,0x9260002c=0,0x92600004=0xbe3ec374,0x92600010=0xbc847199,0x92610010=0x3f800000,0x92620000=0x3dcccccd,0x92600008=0x40a00000,0x92600014=0xbf800000,0x92610014=0x3f800000,0x92620004=0x00000000,0x9260000c=0x3e10b4d7,0x92600018=0x00000000,0x92610018=0x3f800000,0x92620008=0x3dcccccd,0x92630000=0x3f800000,0x92630004=0x00000000,0x92630008=0x00000000,0x9263000c=0x00000000,0x92630010=0x3f800000,0x92630014=0x00000000,0x92630018=0x00000000,0x9263001c=0x00000000,0x92630020=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x18=0x92600000,a1+0x1c=0x92610000,0x92610024=0x92620000,0x92610020=0x92630000,0x9260001c=23,0x92600020=0x00000000,0x92600024=0x42c80000,0x9260002c=0,0x92600004=0xbe87cfd9,0x92600010=0x00000000,0x92610010=0x3f800000,0x92620000=0x3dcccccd,0x92600008=0xbeb7c60a,0x92600014=0x3ce0a1e5,0x92610014=0x3f800000,0x92620004=0x00000000,0x9260000c=0x3e99999a,0x92600018=0x3f800000,0x92610018=0x3f800000,0x92620008=0x00000000,0x92630000=0x3f800000,0x92630004=0x00000000,0x92630008=0x00000000,0x9263000c=0x00000000,0x92630010=0x3f800000,0x92630014=0x00000000,0x92630018=0x00000000,0x9263001c=0x00000000,0x92630020=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x18=0x92600000,a1+0x1c=0x92610000,0x92610024=0x92620000,0x92610020=0x92630000,0x9260001c=23,0x92600020=0x40900000,0x92600024=0x42c80000,0x9260002c=0,0x92600004=0xc0a00000,0x92600010=0x3f800000,0x92610010=0x3f800000,0x92620000=0x3dcccccd,0x92600008=0x3ea8803e,0x92600014=0x00000000,0x92610014=0x3f800000,0x92620004=0x3dcccccd,0x9260000c=0xbda9810d,0x92600018=0x00000000,0x92610018=0x3f800000,0x92620008=0x00000000,0x92630000=0x00000000,0x92630004=0x3f800000,0x92630008=0x00000000,0x9263000c=0xbf800000,0x92630010=0x00000000,0x92630014=0x00000000,0x92630018=0x00000000,0x9263001c=0x00000000,0x92630020=0x3f800000
@@ -448,3 +166,197 @@ extern "C" void fn_802250D8(char* o)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x18=0x92600000,a1+0x1c=0x92610000,0x92610024=0x92620000,0x92610020=0x92630000,0x9260001c=63,0x92600020=0x00000000,0x92600024=0x42c80000,0x9260002c=0x92640000,0x92600004=0xc0a00000,0x92600010=0x3f800000,0x92610010=0x3f800000,0x92620000=0x00000000,0x92600008=0x3db69bd6,0x92600014=0x00000000,0x92610014=0x3f800000,0x92620004=0x3dcccccd,0x9260000c=0x3e6a1b60,0x92600018=0x00000000,0x92610018=0x3f800000,0x92620008=0x00000000,0x92630000=0x3f800000,0x92630004=0x00000000,0x92630008=0x00000000,0x9263000c=0x00000000,0x92630010=0x3f800000,0x92630014=0x00000000,0x92630018=0x00000000,0x9263001c=0x00000000,0x92630020=0x3f800000
 // ppcdiff-run: PPC_CMPVALS=1 PPC_FEWVALS=3
 // ppcdiff-run: PPC_FEWVALS=2 PPC_POKE=a1+0x18=0x92600000,a1+0x1c=0x92610000,0x92610024=0x92620000,0x92610020=0x92630000
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern const U32 lbl_80406FB4, lbl_80406FB8, lbl_80406FBC, lbl_80406FD0, lbl_80406FD4, lbl_80406FD8;
+}
+struct RayBoxPair;
+struct Rot : Mtx33 {
+    Vec3f Row(int i) const
+    {
+        switch (i) {
+        case 0:
+        default: return Vec3f(m[0], m[1], m[2]);
+        case 1: return Vec3f(m[3], m[4], m[5]);
+        case 2: return Vec3f(m[6], m[7], m[8]);
+        }
+    }
+};
+static inline Vec3f Rows(const Vec3f& v, const Rot& M)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline Vec3f Unit(const Vec3f& a)
+{
+    Vec3f v = a;
+    float l = Self(v).Length();
+    Self(v) *= 1.0f / l;
+    return v;
+}
+// Clips [t0, t1] against one pair of box faces; f0 and f1 get the face numbers (axis * 2, + 1 for the positive side).
+static inline void Put(S32& f, F32& t, int a, float v) { f = a; t = v; }
+static inline int Slab(float d, float s, float h, int axis, S32& f0, F32& t0, S32& f1, F32& t1)
+{
+    if (!IsZero(d, __builtin_fabsf(s) + h)) {
+        float lo = (s - h) / d;
+        float hi = (s + h) / d;
+        if (!(lo > hi)) {
+            if (lo > t1 || hi < t0) return 0;
+            if (!(lo <= t0)) Put(f0, t0, axis * 2, lo);
+            if (!(hi >= t1)) Put(f1, t1, axis * 2 + 1, hi);
+        } else {
+            if (hi > t1 || lo < t0) return 0;
+            if (!(hi <= t0)) Put(f0, t0, axis * 2 + 1, hi);
+            if (!(lo >= t1)) Put(f1, t1, axis * 2, lo);
+        }
+    } else {
+        if (__builtin_fabsf(s) > h) return 0;
+    }
+    return 1;
+}
+struct Bounds {
+    Vec3f lo, hi;
+    const Vec3f& Hi() const { return hi; }
+    int Clip(const Vec3f& o, const Vec3f& d, S32& f0, F32& t0, S32& f1, F32& t1) const
+    {
+        if (Slab(d.x, -o.x, Hi().x, 0, f0, t0, f1, t1) &&
+            Slab(d.y, -o.y, Hi().y, 1, f0, t0, f1, t1) &&
+            Slab(d.z, -o.z, Hi().z, 2, f0, t0, f1, t1)) return 1;
+        return 0;
+    }
+};
+struct Obb {
+    S32 type;
+    Bounds box;
+    F32 radius;
+    GP(Rot) rot;
+    GP(Vec3f) pos;
+    void FaceNormal(int face, Vec3f& n) const
+    {
+        if ((face & 1) == 0) n = -rot->Row((U32)face >> 1);
+        else n = rot->Row((U32)face >> 1);
+    }
+};
+struct Ray {
+    S32 type;
+    Vec3f start, dir;
+    U32 flags;
+    F32 t0, t1, t;
+    GP(RayBoxPair) hits;
+    int Has(U32 f) const { int r = 1; if (!(flags & f)) r = 0; return r; }
+    Vec3f At(float s) const { return start + dir * s; }
+    bool InRange(float s) const
+    {
+        switch (flags & lbl_80406FD0) {
+        case 0: return false;
+        case 1: return s >= t0;
+        case 2: return s <= t1;
+        default: return s >= t0 && s <= t1;
+        }
+    }
+    bool Overlaps(float lo, float hi) const
+    {
+        if (!(lo <= hi)) { float t = lo; lo = hi; hi = t; }
+        switch (flags & lbl_80406FD0) {
+        case 0: return false;
+        case 1: return hi >= t0;
+        case 2: return lo <= t1;
+        default: return hi >= t0 && lo <= t1 && t0 <= t1;
+        }
+    }
+    int Nearer(float s) { if (!(s >= t1)) { t1 = s; return 1; } return 0; }
+    int Farther(float s) { if (!(s <= t0)) { t0 = s; return 1; } return 0; }
+};
+struct Side { S32 face; F32 t; };
+struct RayBoxPair {
+    S32 p0[5];
+    S32 kind;
+    GP(Ray) ray;
+    GP(Obb) box;
+    U32 flags;
+    S32 hit, in, out;
+    Side enter, exit;   // box faces and ray parameters
+    Vec3f pts[4];
+    S32 linked;
+    GP(RayBoxPair) next;
+    F32 prevT;          // ray limit before this hit
+    Vec3f point, normal;
+
+    void SetPoint(float s) { point = ray->At(s); }
+    void Clear() { hit = 0; in = 0; out = 0; }
+    int Clip()
+    {
+        Vec3f o = Rows(ray->start - *box->pos, *box->rot);
+        Vec3f d = Rows(ray->dir, *box->rot);
+        enter.t = -3.39e38f;
+        exit.t = 3.39e38f;
+        return box->box.Clip(o, d, enter.face, enter.t, exit.face, exit.t);
+    }
+    void Link()
+    {
+        linked = 1;
+        RayBoxPair* old = ray->hits;
+        ray->hits = this;
+        next = old;
+    }
+};
+// Ray against oriented box: slab test in box space, range check by ray kind, then the hit record (point, normal, linked into the
+// ray's hit list) for nearest (0x10), farthest (0x20) or any (0x30) queries.
+extern "C" void fn_802250D8(RayBoxPair* p)
+{
+    p->flags |= 1;
+    if (!p->Clip() || !p->ray->Overlaps(p->enter.t, p->exit.t)) {
+        p->Clear();
+        return;
+    }
+    p->hit = 1;
+    p->in = p->ray->Has(lbl_80406FB4) && p->ray->InRange(p->enter.t);
+    p->out = p->ray->Has(lbl_80406FB8) && p->ray->InRange(p->exit.t);
+    switch (p->ray->flags & lbl_80406FD8) {
+    case 0x10:
+        p->prevT = p->ray->t1;
+        if (p->in) {
+            if (!p->ray->Nearer(p->enter.t)) return;
+            p->SetPoint(p->enter.t);
+            p->box->FaceNormal(p->enter.face, p->normal);
+        } else if (p->out && p->ray->Nearer(p->exit.t)) {
+            p->SetPoint(p->exit.t);
+            p->box->FaceNormal(p->exit.face, p->normal);
+        } else if ((p->ray->flags & lbl_80406FD4) == lbl_80406FBC && p->ray->Nearer(p->ray->t0)) {
+            p->SetPoint(p->ray->t0);
+            p->normal = -Unit(p->ray->dir);
+        } else
+            return;
+        p->Link();
+        break;
+    case 0x20:
+        p->prevT = p->ray->t0;
+        if (p->out) {
+            if (!p->ray->Farther(p->exit.t)) return;
+            p->SetPoint(p->exit.t);
+            p->box->FaceNormal(p->exit.face, p->normal);
+        } else if (p->in && p->ray->Farther(p->enter.t)) {
+            p->SetPoint(p->enter.t);
+            p->box->FaceNormal(p->enter.face, p->normal);
+        } else if ((p->ray->flags & lbl_80406FD4) == lbl_80406FBC && p->ray->Farther(p->ray->t1)) {
+            p->SetPoint(p->ray->t1);
+            p->normal = Unit(p->ray->dir);
+        } else
+            return;
+        p->Link();
+        break;
+    case 0x30:
+        if (!p->ray->hits) p->Link();
+        return;
+    case 0:
+        return;
+    default:
+        p->Clear();
+        return;
+    }
+}

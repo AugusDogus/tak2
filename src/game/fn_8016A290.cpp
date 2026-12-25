@@ -1,106 +1,4 @@
 // ppcdiff: vfill=18 vstk=0   (the ground-record getter fills its 18-word record)
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern char lbl_80365690[];              // "Float_LandedHard"
-extern char lbl_803656A4[];              // "Float_Landed"
-extern char lbl_803656B4[];              // "Float_Catch_Air"
-void fn_80167D8C(char*, char*, float, int);   // start an animation on the float
-void fn_801681E8(char*);
-void fn_8016AA0C(char*);
-void fn_8016AA50(char*);
-}
-struct Ground { S32 w[8]; U8 b20, b21, kind, b23; S32 w2[5]; F32 vel[3]; S32 tail[4]; };   // kind at +0x22, velocity at +0x38
-struct Slot { char pad[4]; virtual void Set(void* v); virtual void Get(void* v); };   // +0x8, +0x10
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline void Ramp(char* s, int off, float lim, float dt)
-{
-    float t = F(F32, s, off);
-    if (!OGe(t, lim)) {
-        t = t + dt;
-        F(F32, s, off) = t;
-    }
-}
-// Float (raft) rider state update. Two timers (s+0x180, s+0x188) and a third (s+0x18c) run up to limits from the
-// float's config (float = s+0xf0, cfg = float+0x34c); the float's thrust is cleared and its +0xbc set to 1; then
-// fn_801681E8. When the float has just touched down (float+0x60 == 0 with float+0xc0 still set) the landing animation
-// is picked by the rider's speed relative to the ground it landed on (hard above cfg+0x68), and when it has just left
-// the ground the take-off animation.
-extern "C" void fn_8016A290(char* s, float dt)
-{
-    F(F32, s, 0x194) = 0.0f;
-    F(F32, s, 0x19c) = 0.0f;
-    F(F32, s, 0x198) = 0.0f;
-    {
-        char* cfg = F(GP(char), F(GP(char), s, 0xf0), 0x34c);
-        float lim = F(S32, s, 0x17c) != 0 ? F(F32, cfg, 0x30) : F(F32, cfg, 0x38);
-        float t = F(F32, s, 0x180);
-        if (!OGe(t, lim)) {
-            t = t + dt;
-            F(F32, s, 0x180) = t;
-            if (!OLt(t, lim)) {
-                F(F32, s, 0x180) = lim;
-                if (F(S32, s, 0x17c) == 0) {
-                    char* fl = F(GP(char), s, 0xf0);
-                    if (!OLe(F(F32, fl, 0xc0), 0.0f))
-                        F(S32, fl, 0xc8) = 0;
-                }
-            }
-        }
-    }
-    {
-        char* cfg = F(GP(char), F(GP(char), s, 0xf0), 0x34c);
-        float lim = F(S32, s, 0x184) != 0 ? F(F32, cfg, 0x34) : F(F32, cfg, 0x3c);
-        float t = F(F32, s, 0x188);
-        if (!OGe(t, lim)) {
-            t = t + dt;
-            F(F32, s, 0x188) = t;
-            if (!OLt(t, lim))
-                F(F32, s, 0x188) = lim;
-        }
-    }
-    Ramp(s, 0x18c, F(F32, F(GP(char), F(GP(char), s, 0xf0), 0x34c), 0xa4), dt);
-    {
-        char* fl = F(GP(char), s, 0xf0);
-        F(F32, fl, 0x118) = 0.0f;
-        F(F32, fl, 0x120) = 0.0f;
-        F(F32, fl, 0x11c) = 0.0f;
-        F(F32, F(GP(char), s, 0xf0), 0xbc) = 1.0f;
-    }
-    fn_801681E8(s);
-    char* fl = F(GP(char), s, 0xf0);
-    if (F(F32, fl, 0x60) == 0.0f && !(F(F32, fl, 0xc0) == 0.0f)) {
-        F(S32, fl, 0xc8) = 0;
-        PORT_TEMP0(Ground, g);
-        g.w[1] = 0;
-        F(GP(Slot), F(GP(char), s, 0), 0x3f0)->Get(&g);
-        char* pl = F(GP(char), s, 0);
-        float vx = F(F32, pl, 0x64), vy = F(F32, pl, 0x68), vz = F(F32, pl, 0x6c);
-        if (g.kind != 0xff) {
-            vx = vx - g.vel[0];
-            vy = vy - g.vel[1];
-            vz = vz - g.vel[2];
-        }
-        float hard = F(F32, F(GP(char), F(GP(char), s, 0xf0), 0x34c), 0x68);
-        if (!OLe(Mulf(vx, vx) + Mulf(vy, vy) + Mulf(vz, vz), Mulf(hard, hard)))
-            fn_80167D8C(F(GP(char), s, 0xf0), lbl_80365690, 0.0f, 0x4b00);
-        else
-            fn_80167D8C(F(GP(char), s, 0xf0), lbl_803656A4, 0.0f, 0x4b00);
-        fn_8016AA0C(s + 0x104);
-    } else {
-        fl = F(GP(char), s, 0xf0);
-        if (!(F(F32, fl, 0x60) == 0.0f) && F(F32, fl, 0xc0) == 0.0f) {
-            fn_80167D8C(fl, lbl_803656B4, 0.0f, -1);
-            fn_8016AA50(s + 0x104);
-        }
-    }
-}
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,f1=0.016 PPC_POKE=a1+0=0x92600000,0x926003f0=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,a1+0x17c=1,a1+0x184=1,a1+0x180=0x00000000,a1+0x188=0x00000000,a1+0x18c=0x40000000,0x92630030=0x3f800000,0x92630034=0x3f800000,0x92630038=0x3f800000,0x9263003c=0x3f800000,0x926300a4=0x3f800000,0x92630068=0x3f000000,0x92620060=0x3f800000,0x926200c0=0x3f800000,0x926200c8=5,0x92600064=0xbf5d00f3,0x92600068=0xbfb3d07f,0x9260006c=0x3eb622f3
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,f1=0.016 PPC_POKE=a1+0=0x92600000,0x926003f0=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,a1+0x17c=0,a1+0x184=1,a1+0x180=0x3f7d70a4,a1+0x188=0x3f7d70a4,a1+0x18c=0x40000000,0x92630030=0x3f800000,0x92630034=0x3f800000,0x92630038=0x3f800000,0x9263003c=0x3f800000,0x926300a4=0x3f800000,0x92630068=0x40400000,0x92620060=0x3f800000,0x926200c0=0xbf800000,0x926200c8=5,0x92600064=0x3f511314,0x92600068=0xbf0094bc,0x9260006c=0xbfb125cf
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,f1=0.016 PPC_POKE=a1+0=0x92600000,0x926003f0=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,a1+0x17c=0,a1+0x184=1,a1+0x180=0x40000000,a1+0x188=0x40000000,a1+0x18c=0x40000000,0x92630030=0x3f800000,0x92630034=0x3f800000,0x92630038=0x3f800000,0x9263003c=0x3f800000,0x926300a4=0x3f800000,0x92630068=0x3f000000,0x92620060=0x00000000,0x926200c0=0x3f800000,0x926200c8=5,0x92600064=0x3e91e463,0x92600068=0x3ff992a3,0x9260006c=0x3edf1f68
@@ -141,3 +39,116 @@ extern "C" void fn_8016A290(char* s, float dt)
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,f1=0.02 PPC_POKE=a1+0=0x92600000,0x926003f0=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,a1+0x17c=1,a1+0x184=1,a1+0x180=0x40000000,a1+0x188=0x3f7d70a4,a1+0x18c=0x00000000,0x92630030=0x3f800000,0x92630034=0x3f800000,0x92630038=0x3f800000,0x9263003c=0x3f800000,0x926300a4=0x3f800000,0x92630068=0x40400000,0x92620060=0x00000000,0x926200c0=0xbf800000,0x926200c8=5,0x92600064=0x3ff222cd,0x92600068=0x3f6508ef,0x9260006c=0xbf51f97f
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,f1=0.02 PPC_POKE=a1+0=0x92600000,0x926003f0=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,a1+0x17c=1,a1+0x184=0,a1+0x180=0x40000000,a1+0x188=0x3f7d70a4,a1+0x18c=0x00000000,0x92630030=0x3f800000,0x92630034=0x3f800000,0x92630038=0x3f800000,0x9263003c=0x3f800000,0x926300a4=0x3f800000,0x92630068=0x3f000000,0x92620060=0x3f800000,0x926200c0=0x00000000,0x926200c8=5,0x92600064=0xbe916ce1,0x92600068=0x3f11c3f3,0x9260006c=0x3f67219f
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_VZERO=18 PPC_ARGS=a1=0x92500000,f1=0.016 PPC_POKE=a1+0=0x92600000,0x926003f0=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,a1+0x17c=1,a1+0x184=0,a1+0x180=0x40000000,a1+0x188=0x40000000,a1+0x18c=0x00000000,0x92630030=0x3f800000,0x92630034=0x3f800000,0x92630038=0x3f800000,0x9263003c=0x3f800000,0x926300a4=0x3f800000,0x92630068=0x40400000,0x92620060=0x00000000,0x926200c0=0x00000000,0x926200c8=5,0x92600064=0xbf4557a8,0x92600068=0x3f311b3e,0x9260006c=0x3f30eec1
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Tuning {
+    char pad0[0x30];
+    F32 maxJump, maxDuck, minJumpGap, minDuckGap;   // +0x30
+    char pad40[0x68 - 0x40];
+    F32 landHardSpeed;                       // +0x68
+    char pad6c[0xa4 - 0x6c];
+    F32 minAttackGap;                        // +0xa4
+};
+struct Vel : Vec3f { void Zero() { x = 0.0f; y = 0.0f; z = 0.0f; } };
+struct Hull {
+    char pad[0x58];
+    F32 lastDepth;                           // +0x58
+    char pad5c[0xb4 - 0x5c];
+    F32 scale;                               // +0xb4
+    F32 depth;                               // +0xb8, share of the hull below the water line
+    char padbc[4];
+    S32 airborne;                            // +0xc0
+};
+struct Float {
+    char pad[8];
+    Hull hull;
+    char padcc[0x118 - 0xcc];
+    Vel force;                               // +0x118
+    char pad124[0x34c - 0x124];
+    GP(Tuning) tuning;
+};
+// Result of a ground query: surface kind +0x22 (0xff: none), velocity +0x38.
+struct Ground {
+    S32 f0;
+    S32 f4;
+    char pad8[0x1a];
+    U8 kind;
+    char pad23[0x15];
+    Vec3f vel;
+    char pad44[4];
+    Ground() { f4 = 0; }
+};
+struct Body { char pad[4]; VS1(a) virtual void GetGround(Ground*); };
+struct Rider { char pad[0x64]; Vec3f vel; char pad70[0x3f0 - 0x70]; GP(Body) body; };
+struct Sound { char d[8]; };
+struct FloatState {
+    GP(Rider) owner;
+    char pad4[0xec];
+    GP(Float) flt;
+    Sound snd[3];
+    char on[0x70];
+    S32 jumping;                             // +0x17c
+    F32 jumpTime;
+    S32 ducking;
+    F32 duckTime;
+    F32 attackTime;
+    char pad190[4];
+    Vel push;                                // +0x194
+};
+extern "C" {
+void fn_80167D8C(Float*, const char*, int, float);   // start an animation on the float
+void fn_801681E8(FloatState*);
+void fn_8016AA0C(Sound*);
+void fn_8016AA50(Sound*);
+}
+static inline Vec3f Subtract(Vec3f& a, const Vec3f& b) { Vec3f t = a - b; a = t; return t; }
+// Frame update of the float-riding state. The jump, duck and attack clocks run up to the limits of the tuning, the
+// float's thrust is cleared, then the common update runs. When the float has just touched the water the landing
+// animation is picked by the rider's speed relative to what it landed on, and when it has just left the water the
+// take-off animation starts.
+extern "C" void fn_8016A290(FloatState* s, float dt)
+{
+    s->push.Zero();
+    float lim;
+    if (s->jumping) lim = s->flt->tuning->maxJump;
+    else lim = s->flt->tuning->minJumpGap;
+    if (!(s->jumpTime >= lim)) {
+        s->jumpTime += dt;
+        if (s->jumpTime >= lim) {
+            s->jumpTime = lim;
+            if (!s->jumping) {
+                Hull* h = &s->flt->hull;
+                if (h->depth > 0.0f) h->airborne = 0;
+            }
+        }
+    }
+    if (s->ducking) lim = s->flt->tuning->maxDuck;
+    else lim = s->flt->tuning->minDuckGap;
+    if (!(s->duckTime >= lim)) {
+        s->duckTime += dt;
+        if (s->duckTime >= lim) s->duckTime = lim;
+    }
+    if (!(s->attackTime >= s->flt->tuning->minAttackGap)) s->attackTime += dt;
+    s->flt->force.Zero();
+    s->flt->hull.scale = 1.0f;
+    fn_801681E8(s);
+    Hull* h = &s->flt->hull;
+    if (h->lastDepth == 0.0f && h->depth != 0.0f) {
+        h->airborne = 0;
+        PORT_TEMP0(Ground, g);
+        s->owner->body->GetGround(&g);
+        Vec3f v = s->owner->vel;
+        if (g.kind != 0xff) Subtract(v, g.vel);
+        float hard = s->flt->tuning->landHardSpeed;
+        if ((v * v).Ref().Sum() > hard * hard) fn_80167D8C(s->flt, "Float_LandedHard", 0x4b00, 0.0f);
+        else fn_80167D8C(s->flt, "Float_Landed", 0x4b00, 0.0f);
+        fn_8016AA0C(&s->snd[2]);
+    } else {
+        h = &s->flt->hull;
+        if (h->lastDepth != 0.0f && h->depth == 0.0f) {
+            fn_80167D8C(s->flt, "Float_Catch_Air", -1, 0.0f);
+            fn_8016AA50(&s->snd[2]);
+        }
+    }
+}

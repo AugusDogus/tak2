@@ -1,97 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern GP(char) lbl_80404F64;            // game globals
-void fn_80167D8C(char*, char*, float, int);   // start an animation on the float
-void fn_8023BDC4(char*, int, float);          // animation blend position
-int fn_802ABEEC(char*, int);                  // current animation id
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Addf(float a, float b)
-{
-    volatile float r = a + b;
-    return r;
-}
-// Float (raft) rider steering with the stick (sx, sy). Outside levels 2 and 0x26 the rider's lean animation follows
-// sx (0x4900 centre, 0x4e00 left, 0x4f00 right, with 0x51 / 0x52 transitions) and its blend position follows the
-// lean. The float gets a yaw torque (+0x10c) and thrust (+0x118: sideways from sx, forward / backward from sy), with
-// separate gains (cfg = float+0x34c) above and below speed fraction 0.2 (float+0xc0).
-extern "C" void fn_80169D38(char* s, float sx, float sy)
-{
-    S32 level = F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4);
-    char* model = F(GP(char), F(GP(char), s, 0), 0x80);
-    if (level != 2 && level != 0x26) {
-        S32 anim = (S16)fn_802ABEEC(model, 0);
-        if (!OLt(Fabs(sx), 0.1f)) {
-            if (!OLe(sx, 0.0f)) {
-                if (anim == 0x4900) {
-                    fn_80167D8C(F(GP(char), s, 0xf0), 0, 0.0f, 0x4f00);
-                    anim = 0x4f00;
-                } else if (anim == 0x4e00) {
-                    fn_80167D8C(F(GP(char), s, 0xf0), 0, 0.0f, 0x5200);
-                    anim = 0x4f00;
-                }
-            } else {
-                if (anim == 0x4900) {
-                    fn_80167D8C(F(GP(char), s, 0xf0), 0, 0.0f, 0x4e00);
-                    anim = 0x4e00;
-                } else if (anim == 0x4f00) {
-                    fn_80167D8C(F(GP(char), s, 0xf0), 0, 0.0f, 0x5100);
-                    anim = 0x4e00;
-                }
-            }
-        } else if (anim == 0x4e00 || anim == 0x4f00) {
-            fn_80167D8C(F(GP(char), s, 0xf0), 0, 0.0f, 0x4900);
-            anim = 0x4900;
-        }
-        if (anim == 0x4e00 || anim == 0x4f00) {
-            char* cfg = F(GP(char), F(GP(char), s, 0xf0), 0x34c);
-            fn_8023BDC4(F(GP(char), s, 0), 0, (-sx * F(F32, cfg, 0xa0) + 1.0f) * 0.5f);
-        }
-    }
-    char* fl = F(GP(char), s, 0xf0);
-    char* cfg = F(GP(char), fl, 0x34c);
-    float yawT = -sx * F(F32, cfg, 0x64);
-    F(F32, fl, 0x10c) = 0.0f;
-    F(F32, fl, 0x114) = 0.0f;
-    F(F32, fl, 0x110) = yawT;
-    fl = F(GP(char), s, 0xf0);
-    float kSide = OGe(F(F32, fl, 0xc0), 0.2f) ? F(F32, F(GP(char), fl, 0x34c), 0x60) : F(F32, F(GP(char), fl, 0x34c), 0x5c);
-    float side = Mulf(sx, kSide);
-    fl = F(GP(char), s, 0xf0);
-    {
-        volatile float x = F(F32, fl, 0x118) + side, y = F(F32, fl, 0x11c), z = F(F32, fl, 0x120);
-        F(F32, fl, 0x118) = x;
-        F(F32, fl, 0x120) = z;
-        F(F32, fl, 0x11c) = y;
-    }
-    float kFwd;
-    fl = F(GP(char), s, 0xf0);
-    if (!OGe(sy, 0.0f))
-        kFwd = OGe(F(F32, fl, 0xc0), 0.2f) ? F(F32, F(GP(char), fl, 0x34c), 0x74) : F(F32, F(GP(char), fl, 0x34c), 0x78);
-    else
-        kFwd = OGe(F(F32, fl, 0xc0), 0.2f) ? F(F32, F(GP(char), fl, 0x34c), 0x6c) : F(F32, F(GP(char), fl, 0x34c), 0x70);
-    float fwd = Mulf(sy, -kFwd);
-    fl = F(GP(char), s, 0xf0);
-    {
-        volatile float x = Addf(F(F32, fl, 0x118), 0.0f), y = F(F32, fl, 0x11c), z = F(F32, fl, 0x120) + fwd;
-        F(F32, fl, 0x118) = x;
-        F(F32, fl, 0x120) = z;
-        F(F32, fl, 0x11c) = y;
-    }
-}
 // ppcdiff-run: PPC_RET=fn_802ABEEC=0x4900 PPC_ARGS=a1=0x92500000,f1=0.8,f2=0.0 PPC_POKE=0x80404F64=0x92800000,0x928003a0=0x92810000,0x92810004=0x26,a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,0x926200c0=0x3f000000,0x92620118=0x3e0cc029,0x9262011c=0x3f29eb17,0x92620120=0xbeeae54c,0x9263005c=0x400f8c7a,0x92630060=0x4028bfc7,0x92630064=0x3fb86ce6,0x9263006c=0x3ff0f845,0x92630070=0x3fcf73fc,0x92630074=0x3f0bb116,0x92630078=0x40120d7a,0x926300a0=0x400bb193
 // ppcdiff-run: PPC_RET=fn_802ABEEC=0x4e00 PPC_ARGS=a1=0x92500000,f1=0.8,f2=-0.7 PPC_POKE=0x80404F64=0x92800000,0x928003a0=0x92810000,0x92810004=2,a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,0x926200c0=0x3f000000,0x92620118=0xbfae5dd2,0x9262011c=0xbf8c40b8,0x92620120=0x3feba99e,0x9263005c=0x4007486e,0x92630060=0x3feee0e6,0x92630064=0x40330ae7,0x9263006c=0x3f27ddd9,0x92630070=0x3fbdb0cf,0x92630074=0x3fc980f2,0x92630078=0x3fb83841,0x926300a0=0x3fa53d01
 // ppcdiff-run: PPC_RET=fn_802ABEEC=0x4f00 PPC_ARGS=a1=0x92500000,f1=0.8,f2=0.0 PPC_POKE=0x80404F64=0x92800000,0x928003a0=0x92810000,0x92810004=5,a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,0x926200c0=0x3f000000,0x92620118=0x3fa1315f,0x9262011c=0xbff422fd,0x92620120=0x3ff95ef6,0x9263005c=0x4015671e,0x92630060=0x3fad4748,0x92630064=0x40104158,0x9263006c=0x3fb8c1ae,0x92630070=0x40004e59,0x92630074=0x40233274,0x92630078=0x402008ca,0x926300a0=0x402edee4
@@ -132,3 +38,83 @@ extern "C" void fn_80169D38(char* s, float sx, float sy)
 // ppcdiff-run: PPC_RET=fn_802ABEEC=0x4e00 PPC_ARGS=a1=0x92500000,f1=-0.8,f2=0.0 PPC_POKE=0x80404F64=0x92800000,0x928003a0=0x92810000,0x92810004=0x26,a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,0x926200c0=0x3f000000,0x92620118=0xbd40f43a,0x9262011c=0xbf4de43f,0x92620120=0xbf1f2f0d,0x9263005c=0x3f02c81f,0x92630060=0x403bdf7c,0x92630064=0x402b6cc5,0x9263006c=0x3f88d531,0x92630070=0x400edbdb,0x92630074=0x3fbaf3c6,0x92630078=0x3fbec497,0x926300a0=0x403b39b6
 // ppcdiff-run: PPC_RET=fn_802ABEEC=0x4f00 PPC_ARGS=a1=0x92500000,f1=-0.8,f2=0.0 PPC_POKE=0x80404F64=0x92800000,0x928003a0=0x92810000,0x92810004=5,a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,0x926200c0=0x3f000000,0x92620118=0xbfd2f44d,0x9262011c=0x3d5ba5a3,0x92620120=0xbedb3a70,0x9263005c=0x3f971179,0x92630060=0x3faccd7a,0x92630064=0x3f9654ac,0x9263006c=0x3f328ae3,0x92630070=0x3fd790b2,0x92630074=0x3f82b5a4,0x92630078=0x401f3dc2,0x926300a0=0x3f628758
 // ppcdiff-run: PPC_RET=fn_802ABEEC=0x100 PPC_ARGS=a1=0x92500000,f1=-0.8,f2=-0.7 PPC_POKE=0x80404F64=0x92800000,0x928003a0=0x92810000,0x92810004=5,a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x9262034c=0x92630000,0x926200c0=0x3f000000,0x92620118=0x3e3f7e7e,0x9262011c=0x3faf71ce,0x92620120=0xbf8aec3d,0x9263005c=0x401d574f,0x92630060=0x3faf1224,0x92630064=0x3fcc8c0f,0x9263006c=0x3feb69ee,0x92630070=0x3ff6ded4,0x92630074=0x3fdd0131,0x92630078=0x402f45eb,0x926300a0=0x40249904
+#include "port/types.h"
+#include "math/vec.h"
+struct Tuning {
+    char pad0[0x5c];
+    F32 controlOutOfWater, controlInWater;   // +0x5c
+    F32 turnScale;                           // +0x64
+    char pad68[4];
+    F32 accelInWater, accelOutOfWater, brakeInWater, brakeOutOfWater;   // +0x6c
+    char pad7c[0xa0 - 0x7c];
+    F32 leanScale;                           // +0xa0
+};
+struct Float {
+    char pad[0xc0];
+    F32 depth;                               // +0xc0, share of the float below the water line
+    char padc4[0x10c - 0xc4];
+    Vec3f torque;
+    Vec3f force;                             // +0x118
+    char pad124[0x34c - 0x124];
+    GP(Tuning) tuning;
+    void AddForce(const Vec3f& v) { force += v; }
+};
+struct Rider { char pad[0x80]; GP(char) anim; };
+struct FloatState { GP(Rider) owner; char pad4[0xec]; GP(Float) flt; };
+struct Level { char pad[4]; S32 id; };
+struct Globals { char pad[0x3a0]; GP(Level) level; };
+extern "C" {
+extern GP(Globals) lbl_80404F64;
+void fn_80167D8C(Float*, const char*, int, float);   // start an animation on the float
+int fn_8023BDC4(Rider*, int, float);         // animation blend position
+int fn_802ABEEC(char*, int);                 // current animation id
+}
+// Steering of the float with the stick (sx, sy). Outside levels 2 and 0x26 the rider's lean animation follows
+// sx (0x4900 centre, 0x4e00 left, 0x4f00 right, with 0x51 / 0x52 transitions) and its blend position follows the
+// lean. The float gets a yaw torque and a thrust (sideways from sx, forward / backward from sy) with separate
+// gains in and out of the water.
+extern "C" void fn_80169D38(FloatState* s, float sx, float sy)
+{
+    int level = lbl_80404F64->level->id;
+    char* model = s->owner->anim;
+    if (level != 2 && level != 0x26) {
+        int anim = (S16)fn_802ABEEC(model, 0);
+        if (!(__builtin_fabsf(sx) < 0.1f)) {
+            if (!(sx <= 0.0f)) {
+                if (anim == 0x4900) {
+                    fn_80167D8C(s->flt, 0, 0x4f00, 0.0f);
+                    anim = 0x4f00;
+                } else if (anim == 0x4e00) {
+                    fn_80167D8C(s->flt, 0, 0x5200, 0.0f);
+                    anim = 0x4f00;
+                }
+            } else {
+                if (anim == 0x4900) {
+                    fn_80167D8C(s->flt, 0, 0x4e00, 0.0f);
+                    anim = 0x4e00;
+                } else if (anim == 0x4f00) {
+                    fn_80167D8C(s->flt, 0, 0x5100, 0.0f);
+                    anim = 0x4e00;
+                }
+            }
+        } else if (anim == 0x4e00 || anim == 0x4f00) {
+            fn_80167D8C(s->flt, 0, 0x4900, 0.0f);
+            anim = 0x4900;
+        }
+        if (anim == 0x4e00 || anim == 0x4f00)
+            fn_8023BDC4(s->owner, 0, (-sx * s->flt->tuning->leanScale + 1.0f) * 0.5f);
+    }
+    s->flt->torque = Vec3f(0.0f, -sx * s->flt->tuning->turnScale, 0.0f);
+    float gain;
+    if (!(s->flt->depth >= 0.2f)) gain = s->flt->tuning->controlOutOfWater;
+    else gain = s->flt->tuning->controlInWater;
+    s->flt->AddForce(Vec3f(sx * gain, 0.0f, 0.0f));
+    if (!(sy >= 0.0f)) {
+        if (!(s->flt->depth >= 0.2f)) gain = s->flt->tuning->brakeOutOfWater;
+        else gain = s->flt->tuning->brakeInWater;
+    } else {
+        if (!(s->flt->depth >= 0.2f)) gain = s->flt->tuning->accelOutOfWater;
+        else gain = s->flt->tuning->accelInWater;
+    }
+    s->flt->AddForce(Vec3f(0.0f, 0.0f, sy * -gain));
+}

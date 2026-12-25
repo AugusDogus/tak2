@@ -1,97 +1,4 @@
 // ppcdiff: vfill=6 vstk=0   (the updraft getter fills six words behind its pointer argument)
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-void fn_8015DD10(char*, int);
-float fn_8018CF54(float);                // sqrt
-}
-struct Updraft { S32 id; F32 bottom, top; F32 x, y, z; };
-struct Slot { char pad[4]; virtual void Set(void* v); virtual void Get(void* v); };   // +0x8, +0x10
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-// Squirrel updraft state, stick handling. Until centred (s+0x130) the glider is pulled toward the updraft's axis
-// (record from the player's slot +0x3ec: bottom / top heights and position): wanted velocity = 2 * unit offset while
-// more than 0.2 away horizontally and the column is at least 1 high, else it is centred. Centred: fn_8015DD10(pl +
-// 0x371c, 1) and the stick drives the turn rate (sx) and the climb (sy).
-extern "C" void fn_80156AD4(char* s, float sx, float sy)
-{
-    PORT_TEMP0(Updraft, up);
-    F(GP(Slot), F(GP(char), s, 0), 0x3ec)->Get(&up);
-    if (F(S32, s, 0x130) == 0) {
-        char* pl = F(GP(char), s, 0);
-        float dx = up.x - F(F32, pl, 0x34), dy = up.y - F(F32, pl, 0x38), dz = up.z - F(F32, pl, 0x3c);
-        float hx = Mulf(dx, dx), hz = Mulf(dz, dz);
-        if (!OLe(hx + hz, 0.04f) && !OLt(up.top - up.bottom, 1.0f)) {
-            float len = fn_8018CF54(hx + Mulf(dy, dy) + hz);
-            if (!Tiny(len, 1.0f)) {
-                float inv = 1.0f / len;
-                dx = Mulf(dx, inv);
-                dz = Mulf(dz, inv);
-                dy = Mulf(dy, inv);
-            }
-            char* sm = F(GP(char), s, 0xf0);
-            F(S32, sm, 0x6e0) = 1;
-            F(F32, sm, 0x6e4) = dx + dx;
-            F(F32, sm, 0x6ec) = dz + dz;
-            F(F32, sm, 0x6e8) = dy + dy;
-            float rate = F(F32, s, 0x164), turn = -sx * F(F32, s, 0x158);
-            sm = F(GP(char), s, 0xf0);
-            F(F32, sm, 0x6b4) = rate;
-            F(S32, sm, 0x6ac) = 0;
-            F(F32, sm, 0x6b0) = turn;
-        } else {
-            char* sm = F(GP(char), s, 0xf0);
-            F(S32, sm, 0x6e0) = 0;
-            F(F32, sm, 0x6e4) = 0.0f;
-            F(F32, sm, 0x6ec) = 0.0f;
-            F(F32, sm, 0x6e8) = 0.0f;
-            float turn = -sx * F(F32, s, 0x158);
-            sm = F(GP(char), s, 0xf0);
-            float rate = F(F32, s, 0x164);
-            F(S32, sm, 0x6ac) = 0;
-            F(F32, sm, 0x6b4) = rate;
-            F(F32, sm, 0x6b0) = turn;
-            sm = F(GP(char), s, 0xf0);
-            F(F32, sm, 0x6c8) = 0.1f;
-            F(F32, sm, 0x6c4) = 0.0f;
-            F(S32, s, 0x130) = 1;
-        }
-    } else {
-        fn_8015DD10(F(GP(char), s, 0) + 0x371c, 1);
-        if (!OGe(Fabs(sx), 0.0001f))
-            sx = 0.0f;
-        float turn = -sx * F(F32, s, 0x158);
-        char* sm = F(GP(char), s, 0xf0);
-        float rate = F(F32, s, 0x164);
-        F(S32, sm, 0x6ac) = 0;
-        F(F32, sm, 0x6b4) = rate;
-        F(F32, sm, 0x6b0) = turn;
-        float climb = sy * F(F32, s, 0x15c), cr = F(F32, s, 0x160);
-        sm = F(GP(char), s, 0xf0);
-        F(F32, sm, 0x6c8) = cr;
-        F(F32, sm, 0x6c4) = climb;
-    }
-}
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,f1=-0.5,f2=-0.7 PPC_POKE=a1+0=0x92600000,0x926003ec=0x92610000,a1+0xf0=0x92620000,a1+0x130=0,a1+0x158=0x40000000,a1+0x15c=0x40400000,a1+0x160=0x3f000000,a1+0x164=0x3fc00000,0x92600034=0xbf49963e,0x92600038=0x3f7d3171,0x9260003c=0x3f1b8f38
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,f1=0.5,f2=-0.7 PPC_POKE=a1+0=0x92600000,0x926003ec=0x92610000,a1+0xf0=0x92620000,a1+0x130=0,a1+0x158=0x40000000,a1+0x15c=0x40400000,a1+0x160=0x3f000000,a1+0x164=0x3fc00000,0x92600034=0xbe9ab1f9,0x92600038=0xbf9590f1,0x9260003c=0xbf29970b
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,f1=-0.5,f2=0.7 PPC_POKE=a1+0=0x92600000,0x926003ec=0x92610000,a1+0xf0=0x92620000,a1+0x130=1,a1+0x158=0x40000000,a1+0x15c=0x40400000,a1+0x160=0x3f000000,a1+0x164=0x3fc00000,0x92600034=0x3f266f89,0x92600038=0x3f2b9285,0x9260003c=0x3f840541
@@ -116,3 +23,84 @@ extern "C" void fn_80156AD4(char* s, float sx, float sy)
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,f1=0.00001,f2=-0.7 PPC_POKE=a1+0=0x92600000,0x926003ec=0x92610000,a1+0xf0=0x92620000,a1+0x130=0,a1+0x158=0x40000000,a1+0x15c=0x40400000,a1+0x160=0x3f000000,a1+0x164=0x3fc00000,0x92600034=0x3f0090f3,0x92600038=0x3dd42d6e,0x9260003c=0xbfbc7648
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92500000,f1=0.5,f2=0.7 PPC_POKE=a1+0=0x92600000,0x926003ec=0x92610000,a1+0xf0=0x92620000,a1+0x130=0,a1+0x158=0x40000000,a1+0x15c=0x40400000,a1+0x160=0x3f000000,a1+0x164=0x3fc00000,0x92600034=0x3f9ba1cd,0x92600038=0xbfafc0f2,0x9260003c=0xbee8c79d
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_VZERO=6 PPC_ARGS=a1=0x92500000,f1=0.5,f2=-0.7 PPC_POKE=a1+0=0x92600000,0x926003ec=0x92610000,a1+0xf0=0x92620000,a1+0x130=1,a1+0x158=0x40000000,a1+0x15c=0x40400000,a1+0x160=0x3f000000,a1+0x164=0x3fc00000,0x92600034=0x3ff48495,0x92600038=0xbfc4c803,0x9260003c=0x3e1d10b4
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+extern "C" {
+extern F32 lbl_80406F68;                 // pi
+void fn_8015DD10(char*, int);
+float fn_8018C24C(float, float);         // atan2
+}
+struct Updraft { S32 id; F32 bottom, top; Vec3f pos; };
+struct Slot { char pad[4]; virtual void Set(void* v); virtual void Get(Updraft* v); };   // +0x8, +0x10
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+struct Player {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x3ac];
+    GP(Slot) slot;
+};
+struct Glider {
+    char p0[0x6ac];
+    S32 f6ac;
+    F32 turn, turnRate;
+    char p6b8[0xc];
+    F32 speed, speedRate;
+    char p6cc[0x14];
+    S32 seeking;
+    Vec3f want;
+    void SetTurn(float v, float rate) { f6ac = 0; turn = v; turnRate = rate; }
+    void SetSpeed(float v, float rate) { speed = v; speedRate = rate; }
+    void Seek(const Vec3f& v) { seeking = 1; want = v; }
+    void StopSeek() { seeking = 0; Zero(want); }
+};
+struct State {
+    GP(Player) pl;
+    char p4[0xec];
+    GP(Glider) glider;
+    char pf4[0x3c];
+    S32 centred;
+    char p134[0x24];
+    F32 maxTurn, maxClimb, climbRate, turnRate;
+};
+static inline float Atan2(float x, float z)
+{
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (!(x <= 0.0f)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(x, z);
+}
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+static inline float LenSqXZ(const Vec3f& v) { return v.x * v.x + v.z * v.z; }
+// Squirrel updraft state, stick handling. Until centred (s+0x130) the glider is pulled toward the updraft's axis
+// (record from the player's slot +0x3ec: bottom / top heights and position): wanted velocity = 2 * unit offset while
+// more than 0.2 away horizontally and the column is at least 1 high, else it is centred. Centred: fn_8015DD10(pl +
+// 0x371c, 1) and the stick drives the turn rate (sx) and the climb (sy).
+extern "C" void fn_80156AD4(State* s, float sx, float sy)
+{
+    Vec3f d;
+    PORT_TEMP0(Updraft, up);
+    s->pl->slot->Get(&up);
+    if (!s->centred) {
+        d = up.pos - s->pl->pos;
+        Yaw(d);
+        if (!(LenSqXZ(d) <= 0.2f * 0.2f) && !(up.top - up.bottom < 1.0f)) {
+            d.Normalize();
+            d = d * 2.0f;
+            s->glider->Seek(d);
+            s->glider->SetTurn(-sx * s->maxTurn, s->turnRate);
+        } else {
+            s->glider->StopSeek();
+            s->glider->SetTurn(-sx * s->maxTurn, s->turnRate);
+            s->glider->SetSpeed(0.0f, 0.1f);
+            s->centred = 1;
+        }
+    } else {
+        fn_8015DD10((char*)(GP(Player))s->pl + 0x371c, 1);
+        if (!(__builtin_fabsf(sx) >= 0.0001f)) sx = 0.0f;
+        s->glider->SetTurn(-sx * s->maxTurn, s->turnRate);
+        s->glider->SetSpeed(sy * s->maxClimb, s->climbRate);
+    }
+}

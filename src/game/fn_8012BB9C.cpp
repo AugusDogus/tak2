@@ -1,85 +1,3 @@
-// ppcdiff: vfill=1 vstk=0   (the ground-height virtual fills one float behind its pointer argument)
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern F32 lbl_803D527C;                 // game time
-void fn_801187FC(char*, int, int, int, int, int);
-int fn_8011A730(char*);                  // sprint requested
-float fn_80182684(char*, int);           // power left
-}
-struct Ground4 { char pad[4]; VS1(a) virtual void Height(F32* out); };   // +0x10
-static inline bool Jumping(char* pl) { return F(S16, F(GP(char), F(GP(char), pl, 0x80), 0xf0), 0xa) == 0x300; }
-static inline void Arm(char* s, S32 second, S32 boosted)
-{
-    F(S32, s, 0x2f0) = -1;
-    F(F32, s, 0x2e4) = 0.0f;
-    F(F32, s, 0x2ec) = 0.0f;
-    F(S32, s, 0x324) = boosted;
-    F(S32, s, 0x318) = 1;
-    F(S32, s, 0x320) = second;
-}
-// Player jump button handling (alt = the alternative jump animation 0x3500). First jump: within the grace time
-// after leaving the ground (s+0x2e8 + state machine +0x5cc), boosted (s+0x324) when sprinting with power to spare.
-// Double jump (s+0x31c): while rising faster than the state's threshold in the jump animation. Also jumps out of two
-// player flag conditions (pl+0x1dc bit 2 when 0.5 above the ground object's height, bit 4 unless power mode 1).
-extern "C" void fn_8012BB9C(char* s, S32 alt)
-{
-    char* pl = F(GP(char), s, 0);
-    if (F(S32, pl, 0x210) > 2)
-        return;
-    S32 dbl = F(S32, s, 0x31c);
-    char* sm = F(GP(char), s, 0xf0);
-    bool tryDouble = dbl != 0;
-    if (F(S32, s, 0x318) == 0) {
-        if (dbl == 0 && !OGt(lbl_803D527C, F(F32, s, 0x2e8) + F(F32, sm, 0x5cc))) {
-            S32 air = F(S32, sm, 0x2824);
-            if (!(Jumping(pl) && air != 0)) {
-                fn_801187FC(pl, alt != 0 ? 0x3500 : 0x300, air ^ 1, 0, 0, 1);
-                Arm(s, 0, 0);
-                F(S32, F(GP(char), s, 0xf0), 0x280c) = 0;
-                F(S32, F(GP(char), s, 0xf0), 0x2818) = 0;
-                S32 boosted = 0;
-                if (fn_8011A730(F(GP(char), F(GP(char), s, 0), 0x5bf8))) {
-                    char* p2 = F(GP(char), s, 0);
-                    float cost = F(F32, p2, 0x2e0);
-                    if (!OLt(fn_80182684(F(GP(char), p2, 0x5bf8), 0x14), cost))
-                        boosted = 1;
-                }
-                F(S32, s, 0x324) = boosted;
-                return;
-            }
-        }
-    }
-    pl = F(GP(char), s, 0);
-    if (tryDouble && F(S32, sm, 0x2824) == 0 && Jumping(pl) && F(S32, s, 0x324) == 0 && F(S32, s, 0x320) == 0) {
-        if (OLe(F(F32, pl, 0x68), F(F32, F(GP(char), sm, 0x128), 0x40)))
-            return;
-        fn_801187FC(pl, alt != 0 ? 0x3500 : 0x300, 1, 0, 0, 1);
-        Arm(s, 1, 0);
-        F(S32, F(GP(char), s, 0xf0), 0x280c) = 1;
-        return;
-    }
-    if (F(S32, sm, 0x2824) == 0 && F(S32, s, 0x320) == 0 && (F(U32, pl, 0x1dc) & 2)) {
-        PORT_TEMP0(F32, h);
-        F(GP(Ground4), pl, 0x3c4)->Height(&h);
-        pl = F(GP(char), s, 0);
-        if (OLe(F(F32, pl, 0x38) - h, 0.5f))
-            return;
-        fn_801187FC(pl, 0x300, F(S32, F(GP(char), s, 0xf0), 0x2824) ^ 1, 0, 0, 1);
-        Arm(s, 1, 0);
-        F(S32, F(GP(char), s, 0xf0), 0x280c) = 1;
-        return;
-    }
-    if ((F(U32, pl, 0x1dc) & 4) && F(S32, sm, 0x2824) == 0 && F(S32, F(GP(char), pl, 0x5bf8), 0x1b0) != 1) {
-        fn_801187FC(pl, 0x300, 1, 0, 0, 1);
-        Arm(s, 1, 0);
-        F(S32, F(GP(char), s, 0xf0), 0x280c) = 1;
-        char* p2 = F(GP(char), s, 0);
-        F(U32, p2, 0x1dc) = F(U32, p2, 0x1dc) & ~4u;
-    }
-}
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8011A730=0 PPC_RETF=fn_80182684=2.0 PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00000300,0x92600210=0,a1+0x318=0,a1+0x31c=1,a1+0x320=1,a1+0x324=0,0x803D527C=0x41200000,a1+0x2e8=0x411ccccd,0x926105cc=0x3e99999a,0x92612824=0,0x92610128=0x92640000,0x92640040=0x3f800000,0x92600068=0x3f000000,0x926001dc=4,0x926003c4=0x92650000,0x92600038=0x3e4ccccd,0x92605bf8=0x92660000,0x926601b0=0,0x926002e0=0x3f800000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8011A730=0 PPC_RETF=fn_80182684=2.0 PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00000300,0x92600210=2,a1+0x318=0,a1+0x31c=0,a1+0x320=0,a1+0x324=0,0x803D527C=0x41200000,a1+0x2e8=0x411ccccd,0x926105cc=0x3e99999a,0x92612824=1,0x92610128=0x92640000,0x92640040=0x3f800000,0x92600068=0x40400000,0x926001dc=0,0x926003c4=0x92650000,0x92600038=0x3e4ccccd,0x92605bf8=0x92660000,0x926601b0=0,0x926002e0=0x3f800000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=0.5 PPC_ARGS=a1=0x92500000,a2=1 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00000100,0x92600210=2,a1+0x318=0,a1+0x31c=0,a1+0x320=0,a1+0x324=1,0x803D527C=0x41200000,a1+0x2e8=0x411ccccd,0x926105cc=0x3e99999a,0x92612824=0,0x92610128=0x92640000,0x92640040=0x3f800000,0x92600068=0x3f000000,0x926001dc=0,0x926003c4=0x92650000,0x92600038=0x3e4ccccd,0x92605bf8=0x92660000,0x926601b0=1,0x926002e0=0x3f800000
@@ -144,3 +62,134 @@ extern "C" void fn_8012BB9C(char* s, S32 alt)
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=0.5 PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00000300,0x92600210=2,a1+0x318=0,a1+0x31c=0,a1+0x320=0,a1+0x324=0,0x803D527C=0x41200000,a1+0x2e8=0x40a00000,0x926105cc=0x3e99999a,0x92612824=0,0x92610128=0x92640000,0x92640040=0x3f800000,0x92600068=0x3f000000,0x926001dc=6,0x926003c4=0x92650000,0x92600038=0x40a00000,0x92605bf8=0x92660000,0x926601b0=0,0x926002e0=0x3f800000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=2.0 PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00000300,0x92600210=2,a1+0x318=0,a1+0x31c=0,a1+0x320=1,a1+0x324=0,0x803D527C=0x41200000,a1+0x2e8=0x40a00000,0x926105cc=0x3e99999a,0x92612824=0,0x92610128=0x92640000,0x92640040=0x3f800000,0x92600068=0x40400000,0x926001dc=6,0x926003c4=0x92650000,0x92600038=0x3e4ccccd,0x92605bf8=0x92660000,0x926601b0=1,0x926002e0=0x3f800000
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_RET=fn_8011A730=1 PPC_RETF=fn_80182684=2.0 PPC_ARGS=a1=0x92500000,a2=0 PPC_POKE=a1+0=0x92600000,a1+0xf0=0x92610000,0x92600080=0x92620000,0x926200f0=0x92630000,0x92630008=0x00000300,0x92600210=3,a1+0x318=1,a1+0x31c=1,a1+0x320=0,a1+0x324=0,0x803D527C=0x41200000,a1+0x2e8=0x40a00000,0x926105cc=0x3e99999a,0x92612824=0,0x92610128=0x92640000,0x92640040=0x3f800000,0x92600068=0x40400000,0x926001dc=4,0x926003c4=0x92650000,0x92600038=0x40a00000,0x92605bf8=0x92660000,0x926601b0=1,0x926002e0=0x3f800000
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Machine {
+    char p0[0x128];
+    struct Tuning { char p0[0x40]; F32 riseSpeed; };
+    GP(Tuning) tuning;
+    char p12c[0x5cc - 0x12c];
+    F32 grace;
+    char p5d0[0x280c - 0x5d0];
+    S32 doubled;
+    char p2810[0x2818 - 0x2810];
+    S32 f2818;
+    char p281c[0x2824 - 0x281c];
+    S32 enabled;
+    int Enabled() const { return enabled; }
+};
+struct Meter {
+    char p0[0x1b0];
+    S32 mode;
+};
+struct AnimState { char p0[0xa]; S16 id; };
+struct Anim { char p0[0xf0]; GP(AnimState) cur; };
+struct Probe { char pad[4]; VS1(a) virtual void Height(F32* out); };
+struct Player {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x64 - 0x40];
+    Vec3f vel;
+    char p70[0x80 - 0x70];
+    GP(Anim) anim;
+    char p84[0x1dc - 0x84];
+    S32 flags;
+    char p1e0[0x210 - 0x1e0];
+    S32 f210;
+    char p214[0x2e0 - 0x214];
+    F32 cost;
+    char p2e4[0x3c4 - 0x2e4];
+    GP(Probe) ground;
+    char p3c8[0x5bf8 - 0x3c8];
+    GP(Meter) meter;
+};
+struct Comp {
+    GP(Player) pl;
+    char p4[0xf0 - 4];
+    GP(Machine) sm;
+    char pf4[0x2e4 - 0xf4];
+    F32 f2e4;
+    F32 leftGround;
+    F32 f2ec;
+    S32 f2f0;
+    Vec3f goal;
+    char p300[0x318 - 0x300];
+    S32 jumping;
+    S32 canDouble;
+    S32 second;
+    S32 boosted;
+};
+extern "C" {
+extern F32 lbl_803D527C[];               // game time
+void fn_801187FC(Player*, int, int, int, int, int);
+int fn_8011A730(Meter*);                 // sprint requested
+float fn_80182684(Meter*, int);          // power left
+}
+static inline bool Has(Meter* m, float cost) { return fn_80182684(m, 0x14) >= cost; }
+static inline bool Late(float span, float now, float since) { return now > since + span; }
+// Player jump button handling (alt = the alternative jump animation 0x3500). First jump: within the grace time
+// after leaving the ground (s+0x2e8 + state machine +0x5cc), boosted (s+0x324) when sprinting with power to spare.
+// Double jump (s+0x31c): while rising faster than the state's threshold in the jump animation. Also jumps out of two
+// player flag conditions (pl+0x1dc bit 2 when 0.5 above the ground object's height, bit 4 unless power mode 1).
+extern "C" void fn_8012BB9C(Comp* s, int alt)
+{
+    if (s->pl->f210 > 2)
+        return;
+    if (!s->jumping && !s->canDouble && !Late(s->sm->grace, lbl_803D527C[0], s->leftGround)
+        && (s->pl->anim->cur->id != 0x300 || !s->sm->enabled)) {
+        if (alt)
+            fn_801187FC(s->pl, 0x3500, s->sm->enabled ^ 1, 0, 0, 1);
+        else
+            fn_801187FC(s->pl, 0x300, s->sm->enabled ^ 1, 0, 0, 1);
+        s->f2f0 = -1;
+        s->f2ec = 0.0f;
+        s->f2e4 = 0.0f;
+        s->jumping = 1;
+        s->second = 0;
+        s->sm->doubled = 0;
+        s->sm->f2818 = 0;
+        if (fn_8011A730(s->pl->meter) && Has(s->pl->meter, s->pl->cost))
+            s->boosted = 1;
+        else
+            s->boosted = 0;
+    } else if (s->canDouble && !s->sm->Enabled() && s->pl->anim->cur->id == 0x300 && !s->boosted && !s->second) {
+        if (s->pl->vel.y <= s->sm->tuning->riseSpeed)
+            return;
+        if (alt)
+            fn_801187FC(s->pl, 0x3500, 1, 0, 0, 1);
+        else
+            fn_801187FC(s->pl, 0x300, 1, 0, 0, 1);
+        s->f2f0 = -1;
+        s->f2ec = 0.0f;
+        s->f2e4 = 0.0f;
+        s->boosted = 0;
+        s->jumping = 1;
+        s->second = 1;
+        s->sm->doubled = 1;
+    } else if (!s->sm->enabled && !s->second && (s->pl->flags & 2)) {
+        F32 unused[16];                  // only reserves its stack space
+        PORT_TEMP0(F32, h);
+        s->pl->ground->Height(&h);
+        if (s->pl->pos.y - h <= 0.5f)
+            return;
+        fn_801187FC(s->pl, 0x300, s->sm->enabled ^ 1, 0, 0, 1);
+        s->f2f0 = -1;
+        s->f2ec = 0.0f;
+        s->f2e4 = 0.0f;
+        s->boosted = 0;
+        s->jumping = 1;
+        s->second = 1;
+        s->sm->doubled = 1;
+    } else if ((s->pl->flags & 4) && !s->sm->enabled && s->pl->meter->mode != 1) {
+        fn_801187FC(s->pl, 0x300, 1, 0, 0, 1);
+        s->f2f0 = -1;
+        s->f2ec = 0.0f;
+        s->f2e4 = 0.0f;
+        s->boosted = 0;
+        s->jumping = 1;
+        s->second = 1;
+        s->sm->doubled = 1;
+        s->pl->flags &= ~4;
+    }
+}

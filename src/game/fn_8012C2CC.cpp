@@ -56,72 +56,85 @@
 // ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0=0x92100000,0x92105bf8=0x92200000,0x92100304=0x40000000,0x9210021c=0x3f800000,0x92106524=3 PPC_RET=fn_8010F17C=0,fn_802ABEEC=0x403,fn_8011515C=1,fn_8011A730=1 PPC_RETF=fn_8011518C=0.001,fn_80182684=5.0 PPC_FEWVALS=3
 // ppcdiff-run: PPC_ARGS=a2=0 PPC_POKE=a1+0=0x92100000,0x92105bf8=0x92200000,0x92100304=0x40000000,0x9210021c=0x3f800000,0x92106524=3 PPC_RET=fn_8010F17C=1,fn_802ABEEC=0x404,fn_8011515C=2,fn_8011A730=1 PPC_RETF=fn_8011518C=0.5,fn_80182684=1.0 PPC_FEWVALS=3
 // ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0=0x92100000,0x92105bf8=0x92200000,0x92100304=0x40000000,0x9210021c=0,0x92106524=3 PPC_RET=fn_8010F17C=1,fn_802ABEEC=0x100,fn_8011515C=2,fn_8011A730=0 PPC_RETF=fn_8011518C=0.001,fn_80182684=1.0
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+extern "C" char lbl_8035FAA4[], lbl_8035FAB0[];   // input names
+struct Player;
+struct Meter;
 extern "C" {
-extern char lbl_8035FAA4[], lbl_8035FAB0[], lbl_80360DEC[];   // input names
-int fn_8010F17C(char*);
-void fn_801150F4(char*, const char*, int, int);
-int fn_8011515C(void*, const char*, int);
-float fn_8011518C(char* a, const char* name, int b);
-void fn_801187FC(char*, int, int, int, int, int);   // hit reaction / move start
-int fn_8011A730(char*);
-void fn_8011B0F8(char*, float, int);
-float fn_80182684(char*, int);
-int fn_802ABEEC(char*, int);             // current animation id of a channel
+int fn_8010F17C(Player*);
+void fn_801150F4(Player*, const char*, int, int);
+int fn_8011515C(Player*, const char*, int);
+float fn_8011518C(Player*, const char* name, int b);
+void fn_801187FC(Player*, int, int, int, int, int);   // hit reaction / move start
+int fn_8011A730(Meter*);
+int fn_8011B0F8(Meter*, int, float);
+float fn_80182684(Meter*, int);
+int fn_802ABEEC(void*, int);          // current animation id of a channel
 }
-static inline bool Charged(char* s)
-{
-    char* pl = F(GP(char), s, 0);
-    if (fn_8011A730(F(GP(char), pl, 0x5bf8)) == 0)
-        return false;
-    pl = F(GP(char), s, 0);
-    float need = F(F32, pl, 0x304);
-    if (OLt(fn_80182684(F(GP(char), pl, 0x5bf8), 0x14), need))
-        return false;
-    pl = F(GP(char), s, 0);
-    if (!(F(S32, pl, 0x6524) > 4))
-        return false;
-    fn_8011B0F8(F(GP(char), pl, 0x5bf8), F(F32, pl, 0x304), 0);
-    return true;
-}
+struct Player {
+    char p0[0x80];
+    GP(void) anim;
+    char p84[0x21c - 0x84];
+    F32 f21c;
+    char p220[0x304 - 0x220];
+    F32 cost;
+    char p308[0x5bf8 - 0x308];
+    GP(Meter) meter;
+    char p5bfc[0x6524 - 0x5bfc];
+    S32 health;
+};
+struct Comp {
+    GP(Player) pl;
+};
+static inline bool Has(Meter* m, float cost) { return fn_80182684(m, 0x14) >= cost; }
 // Attack input of a player component (s; *s = player; alt picks the second charged move): outside the playable
 // state both inputs are just consumed. Otherwise a press of the second input with the first held at level 1..3
 // (and the lower-body animation not already 0x403 / 0x404) starts an attack: by the stick value (below or from
 // 0.002) a forward or standing one, upgraded to its charged form when the item meter allows (cost player+0x304,
 // at least 5 health).
-extern "C" void fn_8012C2CC(char* s, int alt)
+extern "C" void fn_8012C2CC(Comp* s, int alt)
 {
-    char* pl = F(GP(char), s, 0);
-    if (F(F32, pl, 0x21c) == 0.0f || fn_8010F17C(pl) == 0) {
-        fn_801150F4(F(GP(char), s, 0), lbl_8035FAA4, 0, 1);
-        fn_801150F4(F(GP(char), s, 0), lbl_8035FAB0, 0, 1);
+    if (s->pl->f21c == 0.0f || !fn_8010F17C(s->pl)) {
+        fn_801150F4(s->pl, lbl_8035FAA4, 0, 1);
+        fn_801150F4(s->pl, lbl_8035FAB0, 0, 1);
         return;
     }
-    fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 0);
-    int low = (S16)fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 1);
-    if (fn_8011515C(F(GP(void), s, 0), lbl_8035FAB0, 1) != 1)
-        return;
-    int n = fn_8011515C(F(GP(void), s, 0), lbl_8035FAA4, 1);
-    float stick = fn_8011518C(F(GP(char), s, 0), lbl_80360DEC, 0);
-    if (n == 0 || n < 0 || n > 3)
-        return;
-    if ((unsigned)(low - 0x403) <= 1)
-        return;
-    if (FcNan(stick) || (double)stick < 0.002) {      // double compare in the original (lbl_80360E08)
-        if (Charged(s))
-            fn_801187FC(F(GP(char), s, 0), alt == 0 ? 0x4302 : 0x4307, 1, 1, 0, 1);
-        else
-            fn_801187FC(F(GP(char), s, 0), 0x4301, 1, 1, 0, 1);
-        fn_801187FC(F(GP(char), s, 0), 0x402, 1, 1, 1, 1);
-    } else {
-        if (Charged(s)) {
-            fn_801187FC(F(GP(char), s, 0), 0x404, 1, 1, 1, 1);
-            fn_801187FC(F(GP(char), s, 0), alt == 0 ? 0x4306 : 0x4308, 1, 1, 0, 1);
-        } else {
-            fn_801187FC(F(GP(char), s, 0), 0x403, 1, 1, 1, 1);
-            fn_801187FC(F(GP(char), s, 0), 0x4305, 1, 1, 0, 1);
+    fn_802ABEEC(s->pl->anim, 0);
+    S16 low = fn_802ABEEC(s->pl->anim, 1);
+    if (fn_8011515C(s->pl, lbl_8035FAB0, 1) == 1) {
+        int n = fn_8011515C(s->pl, lbl_8035FAA4, 1);
+        float speed = fn_8011518C(s->pl, "longitudinalSpeed", 0);
+        switch (n) {
+        case 0:
+            break;
+        case 1:
+        case 2:
+        case 3:
+            if (low == 0x403 || low == 0x404)
+                break;
+            if (!(speed >= 0.002)) {
+                if (fn_8011A730(s->pl->meter) && Has(s->pl->meter, s->pl->cost) && s->pl->health > 4) {
+                    fn_8011B0F8(s->pl->meter, 0, s->pl->cost);
+                    if (alt == 0)
+                        fn_801187FC(s->pl, 0x4302, 1, 1, 0, 1);
+                    else
+                        fn_801187FC(s->pl, 0x4307, 1, 1, 0, 1);
+                } else
+                    fn_801187FC(s->pl, 0x4301, 1, 1, 0, 1);
+                fn_801187FC(s->pl, 0x402, 1, 1, 1, 1);
+            } else {
+                if (fn_8011A730(s->pl->meter) && Has(s->pl->meter, s->pl->cost) && s->pl->health > 4) {
+                    fn_8011B0F8(s->pl->meter, 0, s->pl->cost);
+                    fn_801187FC(s->pl, 0x404, 1, 1, 1, 1);
+                    if (alt == 0)
+                        fn_801187FC(s->pl, 0x4306, 1, 1, 0, 1);
+                    else
+                        fn_801187FC(s->pl, 0x4308, 1, 1, 0, 1);
+                } else {
+                    fn_801187FC(s->pl, 0x403, 1, 1, 1, 1);
+                    fn_801187FC(s->pl, 0x4305, 1, 1, 0, 1);
+                }
+            }
         }
     }
 }

@@ -1,158 +1,200 @@
 // ppcdiff: vstk=0 vfill=1
 #include "port/types.h"
+#include "math/vec.h"
 #include "game/vtab.h"
-#define F(T, p, off) PORT_F(T, p, off)
+struct Rot33 {
+    F32 m[9];
+    Rot33& operator=(const Rot33& o) {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+};
+struct Pair { S32 a, b; };
+struct Entity { char pad[0x108]; S32 id; };
+// Animation property (vptr at +4): slot 1 reads the current value.
+struct Prop { S32 pad; virtual void Set(void* in); virtual void Get(void* out); };
+struct Props {
+    GP(Prop) p[13];
+    void Get(int i, void* out) { p[i]->Get(out); }
+};
+struct Inventory { char pad[0x220]; virtual int Size(); virtual void Pack(char* dst, int save); };
+struct SaveState {
+    Vec3f f0, fc, f18, f24, f30, f3c, f48, f54, f60, f6c;   // 0x00
+    Pair f78;
+    Vec3f f80, f8c, f98;
+    Vec3f trailPos[20];           // 0xa4
+    Vec3f f194;
+    Rot33 rot;                    // 0x1a0
+    S32 f1c4;
+    F32 f1c8, f1cc, f1d0, f1d4, f1d8, f1dc, f1e0, f1e4;
+    F32 trailAngle[20];           // 0x1e8
+    S32 f238;
+    S32 trailOn[20];              // 0x23c
+    S32 id[4];                    // 0x28c
+    S32 f29c;
+    U32 b0 : 1, b1 : 1, b2 : 1;   // 0x2a0
+    S32 f2a4, f2a8, f2ac;
+    char f2b0[0x44];
+    char f2f4[0x18];
+    char f30c[0x18];
+    S32 f324, f328;
+};
+struct Object { char pad0[0x30]; VS8(a) VS8(b) VS1(c) virtual void Init(); VS2(d) virtual void Start(); };
+struct Player : Object {
+    Vec3f pos;                    // 0x34
+    char p40[0x190];
+    Vec3f f1d0; S32 f1dc; char p1e0[4]; F32 f1e4;
+    char p1e8[0x34]; F32 f21c, f220; char p224[0x110];
+    Vec3f f334, f340, f34c, f358; char p364[8];
+    F32 f36c, f370; Vec3f f374; Rot33 f380; Vec3f f3a4, f3b0;
+    Props props;                  // 0x3bc
+    char p3f0[0x5808]; GP(Inventory) inv;   // 0x5bf8
+    char p5bfc[0x500]; S32 slot;  // 0x60fc
+    char p6100[0x90];
+    Vec3f trailPos[20];           // 0x6190
+    F32 trailAngle[20];           // 0x6280
+    S32 trailOn[20];              // 0x62d0
+    S32 restoring; char p6324[0x10]; F32 f6334, f6338; char p633c[0xc];
+    Vec3f f6348, f6354; char p6360[4]; GP(Entity) f6364; char p6368[0x150];
+    F32 f64b8; Vec3f f64bc, f64c8; char p64d4[4];
+    GP(Entity) f64d8; GP(Entity) f64dc; GP(Entity) f64e0; char p64e4[4];
+    Pair f64e8; Vec3f f64f0, f64fc; char p6508[0x1c]; S32 f6524;
+};
+struct Camera { char pad[0x260]; };
+struct Game { char pad[0x2d18]; Camera cam[4]; };
 extern "C" {
-int fn_80117CD0(char*);
-void fn_80117CD8(char*);
-char* fn_8010F4E0(char*);
-void fn_8011A864(char*);
-char* fn_80066874();
-void fn_800FC350(char*);
-void fn_8023D070(char*);
-void fn_80110C5C(char*, int);
-}
-struct W3 { S32 w[3]; };
-struct W1 { U32 w[1]; };
-struct P1 { GP(char) w[1]; };      // one guest pointer (query result)
-// Queryable sub-object (vptr at +4): slot 1 = Get(out).
-struct Qry { S32 pad; virtual void q0(); virtual void Get(void* out); };
-// State archive object (vptr at +0x220): slot 0 = Begin(), slot 1 = Pack(dst, flag).
-struct Arc { char pad[0x220]; virtual void Begin(); virtual void Pack(char* dst, int flag); };
-// Player (vptr at +0x30): slot 17 = Init(), slot 20 = Start().
-struct Ply { char pad[0x30]; virtual void p0(); VS8(a) VS8(b) virtual void Init(); VS2(c) virtual void Start(); };
-
-static inline unsigned Ins(unsigned d, unsigned s, int sh, int mb, int me) {
-    unsigned r = (s << sh) | (s >> ((32 - sh) & 31));
-    if (sh == 0) r = s;
-    unsigned m = (0xffffffffu >> mb) & (0xffffffffu << (31 - me));
-    return (d & ~m) | (r & m);
+int fn_80117CD0(Player*);
+int fn_80117CD8(Player*);
+Entity* fn_8010F4E0(Player*);
+int fn_8011A864(Inventory*);
+Game* fn_80066874();
+int fn_800FC350(Camera*);
+int fn_8023D070(Player*);
+int fn_80110C5C(Player*, int);
 }
 
-// Player state archive: flag != 0 saves the player T's state block into the buffer R (positions, rotation matrix, scalars, the 20
-// slot records +0x23c/+0x1e8/+0xa4, the pickup flags and the query bits from the sub-objects T+0x3bc[...]), flag == 0 restores it
-// (and re-initialises the camera/helpers afterwards). Both end with the archive object packing its own part behind the block.
-extern "C" void fn_80117D68(char* T, char* R, int flag) {
-    char* o = T + 0x3bc;
-    float f31 = 0;
-    if (flag != 0) {
-        F(W3, R, 0) = F(W3, T, 0x1d0);
-        F(W3, R, 0xc) = F(W3, T, 0x334);
-        F(W3, R, 0x18) = F(W3, T, 0x340);
-        F(W3, R, 0x24) = F(W3, T, 0x34c);
-        F(W3, R, 0x30) = F(W3, T, 0x358);
-        F(W3, R, 0x3c) = F(W3, T, 0x374);
-        F(W3, R, 0x48) = F(W3, T, 0x3a4);
-        F(W3, R, 0x54) = F(W3, T, 0x3b0);
-        F(W3, R, 0x60) = F(W3, T, 0x6348);
-        F(W3, R, 0x6c) = F(W3, T, 0x6354);
-        F(S32, R, 0x78) = F(S32, T, 0x64e8);
-        F(S32, R, 0x7c) = F(S32, T, 0x64ec);
-        F(W3, R, 0x80) = F(W3, T, 0x64f0);
-        F(W3, R, 0x8c) = F(W3, T, 0x64bc);
-        F(W3, R, 0x98) = F(W3, T, 0x64c8);
-        for (int k = 0; k < 9; k++) F(F32, R, 0x1a0 + k * 4) = F(F32, T, 0x380 + k * 4);
-        F(S32, R, 0x1c4) = F(S32, T, 0x6524);
-        F(F32, R, 0x1c8) = F(F32, T, 0x1e4);
-        F(F32, R, 0x1cc) = F(F32, T, 0x21c);
-        F(F32, R, 0x1d0) = F(F32, T, 0x220);
-        F(F32, R, 0x1d4) = F(F32, T, 0x36c);
-        F(F32, R, 0x1d8) = F(F32, T, 0x370);
-        F(F32, R, 0x1dc) = F(F32, T, 0x6334);
-        F(F32, R, 0x1e0) = F(F32, T, 0x6338);
-        F(F32, R, 0x1e4) = F(F32, T, 0x64b8);
-        F(S32, R, 0x238) = F(S32, T, 0x1dc);
-        F(W3, R, 0x194) = F(W3, T, 0x64fc);
+// Player state archive: save != 0 copies the player's state into s (positions, rotation, scalars, the 20 trail records, ids of
+// the held objects and the animation properties), save == 0 restores it and re-initialises the camera and helpers. The
+// inventory packs its own part behind the block; when saving, the total size is returned.
+extern "C" int fn_80117D68(Player* p, SaveState* s, int save) {
+    float f31;
+    if (save) {
+        s->f0 = p->f1d0;
+        s->fc = p->f334;
+        s->f18 = p->f340;
+        s->f24 = p->f34c;
+        s->f30 = p->f358;
+        s->f3c = p->f374;
+        s->f48 = p->f3a4;
+        s->f54 = p->f3b0;
+        s->f60 = p->f6348;
+        s->f6c = p->f6354;
+        s->f78 = p->f64e8;
+        s->f80 = p->f64f0;
+        s->f8c = p->f64bc;
+        s->f98 = p->f64c8;
+        s->rot = p->f380;
+        s->f1c4 = p->f6524;
+        s->f1c8 = p->f1e4;
+        s->f1cc = p->f21c;
+        s->f1d0 = p->f220;
+        s->f1d4 = p->f36c;
+        s->f1d8 = p->f370;
+        s->f1dc = p->f6334;
+        s->f1e0 = p->f6338;
+        s->f1e4 = p->f64b8;
+        s->f238 = p->f1dc;
+        s->f194 = p->f64fc;
         for (int i = 0; i < 20; i++) {
-            F(S32, R, 0x23c + i * 4) = F(S32, T, 0x62d0 + i * 4);
-            F(F32, R, 0x1e8 + i * 4) = F(F32, T, 0x6280 + i * 4);
-            F(W3, R, 0xa4 + i * 12) = F(W3, T, 0x6190 + i * 12);
+            s->trailOn[i] = p->trailOn[i];
+            s->trailAngle[i] = p->trailAngle[i];
+            s->trailPos[i] = p->trailPos[i];
         }
-        F(S32, R, 0x298) = 0;
-        F(S32, R, 0x28c) = 0;
-        F(S32, R, 0x290) = 0;
-        F(S32, R, 0x294) = 0;
-        if (F(GP(char), T, 0x6364)) F(S32, R, 0x28c) = F(S32, F(GP(char), T, 0x6364), 0x108);
-        if (F(GP(char), T, 0x64d8)) F(S32, R, 0x290) = F(S32, F(GP(char), T, 0x64d8), 0x108);
-        if (F(GP(char), T, 0x64dc)) F(S32, R, 0x294) = F(S32, F(GP(char), T, 0x64dc), 0x108);
-        if (F(GP(char), T, 0x64e0)) F(S32, R, 0x298) = F(S32, F(GP(char), T, 0x64e0), 0x108);
-        PORT_TEMP0(W1, v8);
-        PORT_TEMP0(P1, vc);
-        ((Qry*)(char*)F(GP(char), T, 0x3bc))->Get(&v8);
-        F(U32, R, 0x2a0) = Ins(F(U32, R, 0x2a0), v8.w[0], 31, 0, 0);
-        ((Qry*)(char*)F(GP(char), o, 0x10))->Get(&v8);
-        F(U32, R, 0x2a0) = Ins(F(U32, R, 0x2a0), v8.w[0], 30, 1, 1);
-        ((Qry*)(char*)F(GP(char), o, 0x24))->Get(&v8);
-        F(U32, R, 0x2a0) = Ins(F(U32, R, 0x2a0), v8.w[0], 29, 2, 2);
-        ((Qry*)(char*)F(GP(char), o, 0x8))->Get(R + 0x2a4);
-        ((Qry*)(char*)F(GP(char), o, 0xc))->Get(R + 0x2a8);
-        ((Qry*)(char*)F(GP(char), o, 0x14))->Get(R + 0x2ac);
-        ((Qry*)(char*)F(GP(char), o, 0x4))->Get(R + 0x2b0);
-        ((Qry*)(char*)F(GP(char), o, 0x30))->Get(R + 0x2f4);
-        ((Qry*)(char*)F(GP(char), o, 0x28))->Get(R + 0x30c);
-        ((Qry*)(char*)F(GP(char), o, 0x1c))->Get(&vc);
-        char* c = vc.w[0];
-        if (c) F(S32, R, 0x324) = F(S32, c, 0x108);
-        else F(S32, R, 0x324) = 0;
-        char* r3 = fn_8010F4E0(T);
-        if (r3) F(S32, R, 0x328) = F(S32, r3, 0x108);
-        else F(S32, R, 0x328) = 0;
+        s->id[0] = 0;
+        s->id[1] = 0;
+        s->id[2] = 0;
+        s->id[3] = 0;
+        if (p->f6364) s->id[0] = p->f6364->id;
+        if (p->f64d8) s->id[1] = p->f64d8->id;
+        if (p->f64dc) s->id[2] = p->f64dc->id;
+        if (p->f64e0) s->id[3] = p->f64e0->id;
+        PORT_TEMP0(S32, on);
+        p->props.Get(0, &on);
+        s->b0 = on;
+        p->props.Get(4, &on);
+        s->b1 = on;
+        p->props.Get(9, &on);
+        s->b2 = on;
+        p->props.Get(2, &s->f2a4);
+        p->props.Get(3, &s->f2a8);
+        p->props.Get(5, &s->f2ac);
+        p->props.Get(1, &s->f2b0);
+        p->props.Get(12, &s->f2f4);
+        p->props.Get(10, &s->f30c);
+        PORT_TEMP0(GP(Entity), e);
+        p->props.Get(7, &e);
+        if (e) s->f324 = e->id;
+        else s->f324 = 0;
+        Entity* e2 = fn_8010F4E0(p);
+        if (e2) s->f328 = e2->id;
+        else s->f328 = 0;
     } else {
-        F(S32, T, 0x6320) = 1;
-        F(W3, T, 0x1d0) = F(W3, R, 0);
-        F(W3, T, 0x334) = F(W3, R, 0xc);
-        F(W3, T, 0x340) = F(W3, R, 0x18);
-        F(W3, T, 0x34c) = F(W3, R, 0x24);
-        F(W3, T, 0x358) = F(W3, R, 0x30);
-        F(W3, T, 0x374) = F(W3, R, 0x3c);
-        F(W3, T, 0x3a4) = F(W3, R, 0x48);
-        F(W3, T, 0x3b0) = F(W3, R, 0x54);
-        F(W3, T, 0x6348) = F(W3, R, 0x60);
-        F(W3, T, 0x6354) = F(W3, R, 0x6c);
-        F(S32, T, 0x64e8) = F(S32, R, 0x78);
-        F(S32, T, 0x64ec) = F(S32, R, 0x7c);
-        F(W3, T, 0x64f0) = F(W3, R, 0x80);
-        F(W3, T, 0x64bc) = F(W3, R, 0x8c);
-        F(W3, T, 0x64c8) = F(W3, R, 0x98);
-        for (int k = 0; k < 9; k++) F(F32, T, 0x380 + k * 4) = F(F32, R, 0x1a0 + k * 4);
-        F(S32, T, 0x6524) = F(S32, R, 0x1c4);
-        F(F32, T, 0x1e4) = F(F32, R, 0x1c8);
-        f31 = F(F32, R, 0x1cc);
-        F(F32, T, 0x21c) = f31;
-        F(F32, T, 0x220) = F(F32, R, 0x1d0);
-        F(F32, T, 0x36c) = F(F32, R, 0x1d4);
-        F(F32, T, 0x370) = F(F32, R, 0x1d8);
-        F(F32, T, 0x6334) = F(F32, R, 0x1dc);
-        F(F32, T, 0x6338) = F(F32, R, 0x1e0);
-        F(F32, T, 0x64b8) = F(F32, R, 0x1e4);
-        F(S32, T, 0x1dc) = F(S32, R, 0x238);
-        F(W3, T, 0x64fc) = F(W3, R, 0x194);
+        p->restoring = 1;
+        p->f1d0 = s->f0;
+        p->f334 = s->fc;
+        p->f340 = s->f18;
+        p->f34c = s->f24;
+        p->f358 = s->f30;
+        p->f374 = s->f3c;
+        p->f3a4 = s->f48;
+        p->f3b0 = s->f54;
+        p->f6348 = s->f60;
+        p->f6354 = s->f6c;
+        p->f64e8 = s->f78;
+        p->f64f0 = s->f80;
+        p->f64bc = s->f8c;
+        p->f64c8 = s->f98;
+        p->f380 = s->rot;
+        p->f6524 = s->f1c4;
+        p->f1e4 = s->f1c8;
+        f31 = s->f1cc;
+        p->f21c = f31;
+        p->f220 = s->f1d0;
+        p->f36c = s->f1d4;
+        p->f370 = s->f1d8;
+        p->f6334 = s->f1dc;
+        p->f6338 = s->f1e0;
+        p->f64b8 = s->f1e4;
+        p->f1dc = s->f238;
+        p->f64fc = s->f194;
         for (int i = 0; i < 20; i++) {
-            F(S32, T, 0x62d0 + i * 4) = F(S32, R, 0x23c + i * 4);
-            F(F32, T, 0x6280 + i * 4) = F(F32, R, 0x1e8 + i * 4);
-            F(W3, T, 0x6190 + i * 12) = F(W3, R, 0xa4 + i * 12);
+            p->trailOn[i] = s->trailOn[i];
+            p->trailAngle[i] = s->trailAngle[i];
+            p->trailPos[i] = s->trailPos[i];
         }
-        F(S32, T, 0x64d8) = 0;
+        p->f64d8 = 0;
     }
-    int n = fn_80117CD0(T);
-    Arc* ar = F(GP(Arc), T, 0x5bf8);
-    ar->Pack(R + n, flag);
-    F(GP(Arc), T, 0x5bf8)->Begin();
-    if (flag != 0) {
-        fn_80117CD8(T);
-        return;
+    char* data = (char*)s;
+    data += fn_80117CD0(p);
+    p->inv->Pack(data, save);
+    data += p->inv->Size();
+    if (!save) {
+        if (p->trailOn[0]) {
+            p->pos = p->trailPos[0];
+            p->f36c = p->trailAngle[0];
+        }
+        fn_8011A864(p->inv);
+        p->Init();
+        p->Start();
+        fn_800FC350(&fn_80066874()->cam[p->slot]);
+        fn_8023D070(p);
+        fn_80110C5C(p, 0);
+        p->f21c = f31;
+        p->restoring = save;
+        return 0;
+    } else {
+        return fn_80117CD8(p);
     }
-    if (F(S32, T, 0x62d0) != 0) {
-        F(W3, T, 0x34) = F(W3, T, 0x6190);
-        F(F32, T, 0x36c) = F(F32, T, 0x6280);
-    }
-    fn_8011A864(F(GP(char), T, 0x5bf8));
-    ((Ply*)T)->Init();
-    ((Ply*)T)->Start();
-    char* base = fn_80066874();
-    fn_800FC350(base + F(S32, T, 0x60fc) * 0x260 + 0x2d18);
-    fn_8023D070(T);
-    fn_80110C5C(T, 0);
-    F(F32, T, 0x21c) = f31;
-    F(S32, T, 0x6320) = flag;
 }

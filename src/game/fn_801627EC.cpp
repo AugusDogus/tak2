@@ -1,253 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern GP(char) lbl_80404F64;            // game globals
-extern GP(char) lbl_80404EDC;            // HUD / session
-extern F32 lbl_8040641C;
-extern F32 lbl_803D527C;                 // game time
-extern F32 lbl_803C63E8[];               // carry offset
-extern F32 lbl_803C63F4[];
-extern F32 lbl_803D613C[];
-extern char lbl_803D5340[];              // message hub
-extern char lbl_803BF0E0[];
-extern char lbl_803E0370[];
-extern char lbl_80364E5C[];              // two hint names
-void fn_80164D54(char*);
-void fn_80163C28(char*);
-void fn_80163DAC(char*);
-void fn_80164F00(char*);
-void fn_80205680(void*, float);
-void fn_8005559C(char*, int, int, float);
-void fn_8003371C(void*, const char*, int);
-float fn_8018D424(float);                // sin
-float fn_8018D25C(float);                // cos
-float fn_8018CF54(float);                // sqrt
-char* fn_8021467C(void*, int);
-char* fn_80217588(char*);
-void fn_802062E4(char*, Vec3f*, float, float);
-void fn_801CA8D4(void*, int, void*, void*);
-void fn_801CA6EC(void*, int, void*, void*, void*);
-void fn_802F3A24(char*, int, float, float);
-void fn_80206B40(char*, F32*, int, float, float);   // in a2=3
-void fn_80130734(void*);
-int fn_802ABEEC(char*, int);
-}
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
-{
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline char* Handle(char* o) { return o ? o + 0x194 : 0; }
-static inline bool Level29() { return F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) == 0x29; }
-// Carried-object (egg / item) power state machine, per frame. States 0..2: the object (s+0x154) rides on the player
-// (s+0), with a per-item hand offset in level 0x29. 3: throw it along the camera direction. 4..7: wait, hand over to the
-// target (s+0x164). 8..15: timed endings back to state 16.
-extern "C" void fn_801627EC(char* s)
-{
-    fn_80164D54(s);
-    if (Level29() && lbl_8040641C == -1.0f)
-        fn_80163C28(s);
-    if (F(S32, s, 0x150) <= 2) {
-        char* m = F(GP(char), F(GP(char), s, 0x154), 0x80);
-        if (F(U32, m, 0x104) & 2)
-            F(U16, m, 0x108) = F(U16, F(GP(char), F(GP(char), s, 0), 0x80), 0x108);
-        char* own = F(GP(char), s, 0);
-        char* c = F(GP(char), s, 0x154);
-        U32 px = F(U32, own, 0x34), py = F(U32, own, 0x38), pz = F(U32, own, 0x3c);
-        F(U32, c, 0x34) = px;
-        F(U32, c, 0x3c) = pz;
-        F(U32, c, 0x38) = py;
-        if (Level29()) {
-            own = F(GP(char), s, 0);
-            float rx = F(F32, own, 0x40), rz = F(F32, own, 0x48), ry = F(F32, own, 0x44);
-            float ox = 0.0f, oy = 0.0f, oz = 0.0f;
-            switch (F(S32, lbl_80404EDC, 0xf4)) {
-            case 3:
-                oz = rz * -0.03f; ox = rx * -0.03f; oy = -0.01f;
-                break;
-            case 2:
-                oz = rz * -0.01f; ox = rx * -0.01f; oy = -0.03f;
-                break;
-            case 4:
-            case 6:
-                oy = -0.01f;
-                break;
-            case 5:
-                oz = rz * 0.01f; ox = rx * 0.01f; oy = -0.01f;
-                break;
-            case 7:
-                oz = rz * -0.11f; ox = rx * -0.11f; oy = 0.04f;
-                break;
-            case 8:
-                oy = 0.015f;
-                break;
-            default:
-                break;
-            }
-            (void)ry;
-            c = F(GP(char), s, 0x154);
-            float nx = F(F32, c, 0x34) + ox, nz = F(F32, c, 0x3c) + oz, ny = F(F32, c, 0x38) + oy;
-            F(F32, c, 0x34) = nx;
-            F(F32, c, 0x3c) = nz;
-            F(F32, c, 0x38) = ny;
-        }
-        fn_80205680(F(GP(char), s, 0x154), F(F32, F(GP(char), s, 0), 0x36c));
-    }
-    switch (F(S32, s, 0x150)) {
-    case 0: {
-        if (OLe(lbl_803D527C, F(F32, s, 0x180)))
-            break;
-        if (F(S32, s, 0x188) != 0) {
-            fn_8005559C(lbl_80404EDC + 0x516c, 0x16, 0, 3.0f);
-        } else {
-            char* h = lbl_80404EDC + 0x516c;
-            U8 b = F(U8, h, 0xfc);
-            if (b != 0)
-                F(U8, h, 0xfc) = b - 1;
-            fn_8005559C(lbl_80404EDC + 0x516c, 0x15, 0, 3.0f);
-            S32 n = F(S32, s, 0x184) + 1;
-            F(S32, s, 0x184) = n;
-            if (n <= 4)
-                fn_8003371C(lbl_803BF0E0, F(GP(char), lbl_80364E5C, (n & 1) * 4), 2);
-        }
-        F(S32, s, 0x188) = F(S32, s, 0x188) == 1 ? 0 : 1;
-        F(F32, s, 0x180) = lbl_803D527C + 10.0f;
-        break;
-    }
-    case 3: {
-        float a = F(F32, s, 0x1cc);
-        F(S32, s, 0x150) = 4;
-        float sn = fn_8018D424(a);
-        float cs = fn_8018D25C(a);
-        // carry offset turned by the heading
-        float vz = lbl_803C63E8[2], vx = lbl_803C63E8[0], vy = lbl_803C63E8[1];
-        float tz = vx * -sn + Mulf(vz, cs);
-        float tx = vx * cs + Mulf(vz, sn);
-        char* own = F(GP(char), s, 0);
-        char* c = F(GP(char), s, 0x154);
-        float qx = F(F32, own, 0x34) + tx, qz = F(F32, own, 0x3c) + tz, qy = F(F32, own, 0x38) + vy;
-        F(F32, c, 0x34) = qx;
-        F(F32, c, 0x3c) = qz;
-        F(F32, c, 0x38) = qy;
-        char* cam = fn_80217588(fn_8021467C(F(GP(char), F(GP(char), s, 0), 0x5bc4) + 0x70, 4));
-        float dx = F(F32, cam, 0), dy = F(F32, cam, 4), dz = F(F32, cam, 8);
-        float len = fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-        if (!Tiny(len, 1.0f)) {
-            float inv = 1.0f / len;
-            dx = Mulf(dx, inv);
-            dy = Mulf(dy, inv);
-            dz = Mulf(dz, inv);
-        }
-        F(F32, s, 0x158) = dx;
-        F(F32, s, 0x160) = dz;
-        F(F32, s, 0x15c) = dy;
-        c = F(GP(char), s, 0x154);
-        F(F32, c, 0x64) = dx * 5.0f;
-        F(F32, c, 0x68) = dy * 5.0f;
-        F(F32, c, 0x6c) = dz * 5.0f;
-        c = F(GP(char), s, 0x154);
-        PORT_TEMP(Vec3f, T)(F(F32, c, 0x34) + F(F32, s, 0x158), F(F32, c, 0x38) + F(F32, s, 0x15c), F(F32, c, 0x3c) + F(F32, s, 0x160));
-        fn_802062E4(c, &T, 0.1f, 0.0f);
-        fn_801CA8D4(lbl_803D5340, 0x200b2, F(GP(char), s, 0x154), 0);
-        break;
-    }
-    case 4:
-        if (OLe(lbl_803D527C, F(F32, s, 0x174)))
-            break;
-        F(F32, s, 0x1e4) = 0.0f;
-        F(S32, s, 0x150) = 5;
-        fn_802F3A24(lbl_803E0370, 2, 9999.0f, 1.0f);
-        break;
-    case 6:
-        F(S32, s, 0x178) = 1;
-        fn_801CA6EC(lbl_803D5340, 0x200b6, 0, F(GP(char), s, 0x154), Handle(F(GP(char), s, 0x164)));
-        if (F(S32, s, 0x178) == 0) {
-            F(S32, s, 0x150) = 0xc;
-            break;
-        }
-        F(S32, s, 0x150) = 7;
-        F(F32, s, 0x174) = lbl_803D527C + 3.0f;
-        if (Level29()) {
-            fn_80163DAC(s);
-        } else if (F(U32, F(GP(char), F(GP(char), s, 0x164), 0x80), 0x104) & 0x01000000u) {
-            fn_8005559C(lbl_80404EDC + 0x516c, 0x19, 0, 0.0f);
-            F(GP(char), s, 0x44) = s + 0x130;
-        } else {
-            fn_8005559C(lbl_80404EDC + 0x516c, 0x18, 0, 0.0f);
-        }
-        fn_80206B40(F(GP(char), s, 0x154), lbl_803D613C, 0, 0.25f, 0.0f);
-        break;
-    case 7:
-        if (OLe(lbl_803D527C, F(F32, s, 0x174)))
-            break;
-        fn_801CA6EC(lbl_803D5340, 0x200ba, 0, F(GP(char), s, 0x154), Handle(F(GP(char), s, 0x164)));
-        fn_80206B40(F(GP(char), s, 0x154), lbl_803C63F4, 0, 0.25f, 0.0f);
-        F(S32, s, 0x150) = 0xc;
-        break;
-    case 8:
-    case 9: {
-        if (OLe(lbl_803D527C, F(F32, s, 0x174)))
-            break;
-        fn_80206B40(F(GP(char), s, 0x154), lbl_803C63F4, 0, 0.25f, 0.0f);
-        char* c = F(GP(char), s, 0x154);
-        char* own = F(GP(char), s, 0);
-        F(S32, s, 0x150) = 0x10;
-        fn_801CA6EC(lbl_803D5340, 0x2000e, 0, own, Handle(c));
-        fn_80130734(F(GP(char), s, 0xf0));
-        break;
-    }
-    case 0xc: {
-        F(S32, s, 0x150) = 0xd;
-        F(F32, s, 0x174) = lbl_803D527C + 0.5f;
-        char* c = F(GP(char), s, 0x154);
-        float bx = F(F32, s, 0x158) * -0.5f, bz = F(F32, s, 0x160) * -0.5f, by = F(F32, s, 0x15c) * -0.5f;
-        F(F32, c, 0x64) = bx;
-        F(F32, c, 0x6c) = bz;
-        F(F32, c, 0x68) = by;
-        F(F32, F(GP(char), s, 0x154), 0x68) = 0.5f;
-        c = F(GP(char), s, 0x154);
-        fn_801CA6EC(lbl_803D5340, 0x200bb, 0, F(GP(char), s, 0), Handle(c));
-        break;
-    }
-    case 10:
-    case 11:
-    case 0xd:
-    case 0xf: {
-        if (OLe(lbl_803D527C, F(F32, s, 0x174)))
-            break;
-        char* c = F(GP(char), s, 0x154);
-        F(S32, s, 0x150) = 0x10;
-        fn_801CA6EC(lbl_803D5340, 0x2000e, 0, F(GP(char), s, 0), Handle(c));
-        fn_80130734(F(GP(char), s, 0xf0));
-        break;
-    }
-    case 0xe:
-        if (OLe(lbl_803D527C, F(F32, s, 0x174)))
-            break;
-        fn_80164F00(s);
-        F(S32, s, 0x150) = 0xd;
-        F(F32, s, 0x174) = lbl_803D527C + 0.25f;
-        break;
-    case 1:
-        if ((S16)fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 0) != 0x5f00) {
-            F(S32, s, 0x150) = 0x10;
-            fn_80130734(F(GP(char), s, 0xf0));
-        }
-        break;
-    default:
-        break;
-    }
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0xffff5f00 PPC_POKE=a1+0x150=0,0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=41,0x8040641C=0xbf800000,0x80404EDC=0x92620000,0x926200f4=2,a1+0=0x92630000,a1+0x154=0x92640000,0x92640080=0x92650000,0x92650104=0,0x92630080=0x92660000,a1+0x164=0x92670000,0x92670080=0x92680000,0x92680104=0,0x803D527C=0x3f800000,a1+0x174=0x40000000,a1+0x180=0,a1+0x188=0,a1+0x184=0,0x9262526c=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0x1234 PPC_POKE=a1+0x150=1,0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=41,0x8040641C=0xbf800000,0x80404EDC=0x92620000,0x926200f4=3,a1+0=0x92630000,a1+0x154=0x92640000,0x92640080=0x92650000,0x92650104=0,0x92630080=0x92660000,a1+0x164=0x92670000,0x92670080=0x92680000,0x92680104=0x01000000,0x803D527C=0x3f800000,a1+0x174=0x40000000,a1+0x180=0x40000000,a1+0x188=1,a1+0x184=0,0x9262526c=0x05000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0x1234 PPC_POKE=a1+0x150=2,0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=41,0x8040641C=0xbf800000,0x80404EDC=0x92620000,0x926200f4=4,a1+0=0x92630000,a1+0x154=0x92640000,0x92640080=0x92650000,0x92650104=0,0x92630080=0x92660000,a1+0x164=0,0x92670080=0x92680000,0x92680104=0,0x803D527C=0x3f800000,a1+0x174=0x40000000,a1+0x180=0x40000000,a1+0x188=0,a1+0x184=7,0x9262526c=0x05000000
@@ -297,3 +47,275 @@ extern "C" void fn_801627EC(char* s)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0x5f00 PPC_POKE=a1+0x150=1,0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=41,0x8040641C=0xbf800000,0x80404EDC=0x92620000,0x926200f4=7,a1+0=0x92630000,a1+0x154=0x92640000,0x92640080=0x92650000,0x92650104=0,0x92630080=0x92660000,a1+0x164=0x92670000,0x92670080=0x92680000,0x92680104=0x01000000,0x803D527C=0x3f800000,a1+0x174=0x40000000,a1+0x180=0x40000000,a1+0x188=0,a1+0x184=4,0x9262526c=0x05000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0x1234 PPC_POKE=a1+0x150=2,0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=41,0x8040641C=0,0x80404EDC=0x92620000,0x926200f4=8,a1+0=0x92630000,a1+0x154=0x92640000,0x92640080=0x92650000,0x92650104=2,0x92630080=0x92660000,a1+0x164=0,0x92670080=0x92680000,0x92680104=0x01000000,0x803D527C=0x3f800000,a1+0x174=0,a1+0x180=0x40000000,a1+0x188=0,a1+0x184=4,0x9262526c=0x05000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_802ABEEC=0x5f00 PPC_POKE=a1+0x150=0,0x80404F64=0x92600000,0x926003a0=0x92610000,0x92610004=41,0x8040641C=0xbf800000,0x80404EDC=0x92620000,0x926200f4=9,a1+0=0x92630000,a1+0x154=0x92640000,0x92640080=0x92650000,0x92650104=2,0x92630080=0x92660000,a1+0x164=0,0x92670080=0x92680000,0x92680104=0,0x803D527C=0x3f800000,a1+0x174=0,a1+0x180=0,a1+0x188=0,a1+0x184=7,0x9262526c=0
+#include "port/types.h"
+#include "math/vec.h"
+struct Cam;
+struct Rig { char p0[0x104]; U32 flags; U16 frame; };
+struct Actor {
+    char p0[0x34];
+    Vec3f pos;                           // +0x34
+    Mtx33 rot;                           // +0x40
+    Vec3f vel, acc;                      // +0x64
+    char p7c[4];
+    GP(Rig) rig;                         // +0x80
+    char p84[0x110];
+    char brain[0x1d8];                   // +0x194
+    F32 yaw;                             // +0x36c
+    char p370[0x5854];
+    GP(Cam) cam;                         // +0x5bc4
+};
+struct Hook {
+    char p0[0x34];
+    Vec3f pos;
+    char p40[0x24];
+    Vec3f vel;                           // +0x64
+    char p70[0x10];
+    GP(Rig) rig;                         // +0x80
+    char p84[0x110];
+    char brain[0x3a0];                   // +0x194
+    F32 f534;
+};
+struct Control { char p0[0x27e4]; S32 mode; };
+struct Links {
+    GP(char) v[0x3a];
+    void Set(int i, char* x) { v[i] = x; }
+};
+struct Swing {
+    GP(Actor) owner;
+    S32 f4;
+    Links links;                         // +8
+    GP(Control) ctl;                     // +0xf0
+    char pf4[0x1c];
+    char onA[0x10], onB[0x10], onC[0x10], onD[0x10];   // +0x110: event handlers
+    S32 state;                           // +0x150
+    GP(Hook) hook;                       // +0x154
+    Vec3f dir;                           // +0x158
+    GP(Actor) target;                    // +0x164
+    Vec3f grip;                          // +0x168
+    F32 timer;                           // +0x174
+    S32 accepted;                        // +0x178
+    F32 f17c, hintTime;
+    S32 hints, hintOn, f18c;             // +0x184
+    GP(char) reticle;                    // +0x190
+    Vec3f aim;                           // +0x194
+    S32 f1a0;
+    char p1a4[0x10];
+    Vec3f f1b4;
+    F32 f1c0, f1c4, f1c8, yaw, f1d0, f1d4, roll, rollTo, rollRate, dist;   // +0x1c0
+};
+struct Clock { char p0[0x1c]; F32 dt, now; };
+struct Mode { S32 f0; S32 level; };
+struct World { char pad[0x3a0]; GP(Mode) mode; };
+extern "C" int fn_8005559C(char*, int, int, float);
+struct Hint {
+    char p0[0xfc];
+    U8 depth;
+    void Pop() { if (depth) depth--; }
+};
+struct Hud { char p0[0xf4]; S32 frame; char pf8[0x5074]; Hint hint; };
+extern "C" {
+extern GP(World) lbl_80404F64;           // game globals
+extern GP(Hud) lbl_80404EDC;             // HUD / session
+extern F32 lbl_8040641C;
+extern Clock lbl_803D525C;               // game clock
+extern Vec3f lbl_803C63E8;               // carry offset
+extern char lbl_803C63F4[];
+extern char lbl_803D613C[];
+extern char lbl_803D5340[];              // message hub
+extern char lbl_803BF0E0[];
+extern char lbl_803E0370[];
+void fn_80164D54(Swing*);
+void fn_80163C28(Swing*);
+void fn_80163DAC(Swing*);
+void fn_80164F00(Swing*);
+void fn_80205680(Hook*, float);
+void fn_8003371C(void*, const char*, int);
+float fn_8018D424(float);                // sin
+float fn_8018D25C(float);                // cos
+char* fn_8021467C(char*, int);           // camera mode object by id
+Vec3f* fn_80217588(char*);
+void fn_802062E4(Hook*, const Vec3f&, float, float);
+void fn_801CA8D4(char*, int, Hook*, int);
+void fn_801CA6EC(char*, int, int, void*, char*);
+void fn_802F3A24(char*, int, float, float);
+void fn_80206B40(Hook*, char*, int, float, float);
+void fn_80130734(Control*);
+int fn_802ABEEC(Rig*, int);
+}
+struct Cam { char p0[0x70]; char modes[0x10]; };
+static inline void SetRotY(Mtx33& r, float a)
+{
+    float s = fn_8018D424(a);
+    float c = fn_8018D25C(a);
+    r.m[0] = c;
+    r.m[1] = 0.0f;
+    r.m[2] = -s;
+    r.m[3] = 0.0f;
+    r.m[4] = 1.0f;
+    r.m[5] = 0.0f;
+    r.m[6] = s;
+    r.m[7] = 0.0f;
+    r.m[8] = c;
+}
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+
+static inline Vec3f Row(const Mtx33& r, int i) { return Vec3f(r.m[i * 3], r.m[i * 3 + 1], r.m[i * 3 + 2]); }
+static inline void SetY(Vec3f& v, float k) { v.y = k; }
+static inline Vec3f Scale(Vec3f& v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+static inline int Level() { return lbl_80404F64->mode->level; }
+// Carried-object (flea) power state machine, per frame. States 0..2: the object (s+0x154) rides on the player
+// (s+0), with a per-frame hand offset in level 0x29. 3: throw it along the camera direction. 4..7: wait, hand over to the
+// target (s+0x164). 8..15: timed endings back to state 16.
+extern "C" void fn_801627EC(Swing* s)
+{
+    fn_80164D54(s);
+    if (Level() == 0x29 && lbl_8040641C == -1.0f) fn_80163C28(s);
+    if (s->state <= 2) {
+        Rig* rig = s->hook->rig;
+        if (rig->flags & 2) rig->frame = s->owner->rig->frame;
+        s->hook->pos = s->owner->pos;
+        if (Level() == 0x29) {
+            Vec3f ofs;
+            Zero(ofs);
+            Vec3f side = Row(s->owner->rot, 0);
+            switch (lbl_80404EDC->frame) {
+            case 3:
+                ofs = side * -0.03f;
+                SetY(ofs, -0.01f);
+                break;
+            case 2:
+                ofs = side * -0.01f;
+                SetY(ofs, -0.03f);
+                break;
+            case 4:
+                Scale(ofs, 0.0f);
+                SetY(ofs, -0.01f);
+                break;
+            case 5:
+                ofs = side * 0.01f;
+                SetY(ofs, -0.01f);
+                break;
+            case 6:
+                Scale(ofs, 0.0f);
+                SetY(ofs, -0.01f);
+                break;
+            case 7:
+                ofs = side * -0.11f;
+                SetY(ofs, 0.04f);
+                break;
+            case 8:
+                {
+                    Vec3f none;
+                    Zero(none);
+                    ofs = none;
+                }
+                SetY(ofs, 0.015f);
+                break;
+            }
+            s->hook->pos += ofs;
+        }
+        fn_80205680(s->hook, s->owner->yaw);
+    }
+    switch (s->state) {
+    case 0:
+        if (lbl_803D525C.now > s->hintTime) {
+            if (s->hintOn) {
+                fn_8005559C((char*)&lbl_80404EDC->hint, 0x16, 0, 3.0f);
+            } else {
+                lbl_80404EDC->hint.Pop();
+                fn_8005559C((char*)&lbl_80404EDC->hint, 0x15, 0, 3.0f);
+                const char* names[2] = { "JIB_840", "JIB_850" };
+                if (++s->hints <= 4) fn_8003371C(lbl_803BF0E0, names[s->hints & 1], 2);
+            }
+            s->hintOn = s->hintOn == 1 ? 0 : 1;
+            s->hintTime = lbl_803D525C.now + 10.0f;
+        }
+        break;
+    case 3: {
+        s->state = 4;
+        Mtx33 rot;
+        SetRotY(rot, s->yaw);
+        s->hook->pos = s->owner->pos + lbl_803C63E8 * rot;
+        Vec3f v = *fn_80217588(fn_8021467C(s->owner->cam->modes, 4));
+        v.Normalize();
+        s->dir = v;
+        v *= 5.0f;
+        s->hook->vel = v;
+        fn_802062E4(s->hook, s->hook->pos + s->dir, 0.1f, 0.0f);
+        fn_801CA8D4(lbl_803D5340, 0x200b2, s->hook, 0);
+        break;
+    }
+    case 4:
+        if (lbl_803D525C.now > s->timer) {
+            s->state = 5;
+            s->dist = 0.0f;
+            fn_802F3A24(lbl_803E0370, 2, 9999.0f, 1.0f);
+        }
+        break;
+    case 6:
+        s->accepted = 1;
+        fn_801CA6EC(lbl_803D5340, 0x200b6, 0, s->hook, s->target ? s->target->brain : 0);
+        if (s->accepted) {
+            s->state = 7;
+            s->timer = lbl_803D525C.now + 3.0f;
+            if (Level() == 0x29) {
+                fn_80163DAC(s);
+            } else if (s->target->rig->flags & 0x1000000) {
+                fn_8005559C((char*)&lbl_80404EDC->hint, 0x19, 0, 0.0f);
+                s->links.Set(15, s->onC);
+            } else {
+                fn_8005559C((char*)&lbl_80404EDC->hint, 0x18, 0, 0.0f);
+            }
+            fn_80206B40(s->hook, lbl_803D613C, 0, 0.25f, 0.0f);
+        } else {
+            s->state = 12;
+        }
+        break;
+    case 7:
+        if (lbl_803D525C.now > s->timer) {
+            fn_801CA6EC(lbl_803D5340, 0x200ba, 0, s->hook, s->target ? s->target->brain : 0);
+            fn_80206B40(s->hook, lbl_803C63F4, 0, 0.25f, 0.0f);
+            s->state = 12;
+        }
+        break;
+    case 8:
+    case 9:
+        if (lbl_803D525C.now > s->timer) {
+            fn_80206B40(s->hook, lbl_803C63F4, 0, 0.25f, 0.0f);
+            s->state = 16;
+            fn_801CA6EC(lbl_803D5340, 0x2000e, 0, s->owner, s->hook ? s->hook->brain : 0);
+            fn_80130734(s->ctl);
+        }
+        break;
+    case 12:
+        s->state = 13;
+        s->timer = lbl_803D525C.now + 0.5f;
+        s->hook->vel = s->dir * -0.5f;
+        s->hook->vel.y = 0.5f;
+        fn_801CA6EC(lbl_803D5340, 0x200bb, 0, s->owner, s->hook ? s->hook->brain : 0);
+        break;
+    case 10:
+    case 11:
+    case 13:
+    case 15:
+        if (lbl_803D525C.now > s->timer) {
+            s->state = 16;
+            fn_801CA6EC(lbl_803D5340, 0x2000e, 0, s->owner, s->hook ? s->hook->brain : 0);
+            fn_80130734(s->ctl);
+        }
+        break;
+    case 14:
+        if (lbl_803D525C.now > s->timer) {
+            fn_80164F00(s);
+            s->state = 13;
+            s->timer = lbl_803D525C.now + 0.25f;
+        }
+        break;
+    case 1:
+        if ((S16)fn_802ABEEC(s->owner->rig, 0) != 0x5f00) {
+            s->state = 16;
+            fn_80130734(s->ctl);
+        }
+        break;
+    }
+}

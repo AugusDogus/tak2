@@ -1,81 +1,112 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-struct Pmf { U32 w[2]; };                // a g++ 2.95 pointer to member (delta/index, function)
 extern "C" {
-extern char lbl_8036ABF8[];              // vtable of the component
-extern char lbl_8036AD38[], lbl_8036AD20[];     // vtables of its state objects (first one, the other four)
-extern char lbl_8036AD08[];              // vtable of its animation-event handlers
-extern Pmf lbl_80365704, lbl_8036570C, lbl_80365714, lbl_8036571C, lbl_80365724;   // state update methods
-extern Pmf lbl_8036573C, lbl_8036575C, lbl_80365778, lbl_8036579C;                 // event handler methods
-extern char lbl_8036572C[], lbl_80365744[], lbl_80365764[], lbl_80365780[], lbl_803657A4[];   // event names
-void fn_80182C20();
-void fn_8011501C(char*, void*, const char*, char*, int);    // register a named callback on the player
-void fn_80115048(void*, void*, const char*, int);           // register a named member handler on the player
-void fn_80119EA8(char*);
-void fn_80177B08(char*, char*);
-void fn_802D6D08(void*);                 // text widget constructor
+extern char lbl_8036ABF8[];                   // vtable of this component
+extern char lbl_8036AD38[], lbl_8036AD20[];   // vtables of the two state handler classes
+extern char lbl_8036AD08[];                   // vtable of the animation event handlers
 }
-static inline void State(char* s, int off, char* vt, const Pmf* m)
-{
-    F(GP(char), s, off) = vt;
-    F(U32, s, off + 8) = m->w[0];
-    F(U32, s, off + 0xc) = m->w[1];
-    F(GP(char), s, off + 4) = s;
+struct Player;
+struct Board;
+typedef void (Board::*Handler)();
+// functors bound to a member function of the component; the classes differ only in their vtable
+struct Functor {
+    GP(char) vt;
+    GP(Board) owner;
+    Handler fn;
+};
+struct FunctorA : Functor { void Init(Board* o, Handler f) { vt = lbl_8036AD38; owner = o; fn = f; } };
+struct FunctorB : Functor { void Init(Board* o, Handler f) { vt = lbl_8036AD20; owner = o; fn = f; } };
+struct EventFunctor : Functor {
+    void Clear() { vt = lbl_8036AD08; owner = 0; fn = 0; }
+    EventFunctor* Set(Board* o, Handler f) { owner = o; fn = f; return this; }
+};
+struct Text { char d[0x1ec]; };
+// Two arrays of seven elements whose empty constructors leave two empty loops; the element type and the exact place
+// behind the trick tracker are not known.
+struct Sample { F32 x, y, z; Sample() {} };
+struct History { Sample a[7], b[7]; History() {} };
+struct Board {
+    GP(Player) pl;
+    GP(char) vt;
+    char base[0xe8];
+    FunctorA onA;                             // +0xf0
+    FunctorB onB, onC, onD, onE;
+    U32 arg;                                  // +0x140
+    EventFunctor freeze, repel, prone, wall;
+    Text text[4];                             // +0x184
+    char pad934[0xc];
+    S32 f940;
+    char pad944[0x28];
+    S32 f96c;
+    char pad970[8];
+    S32 sounds[8];                            // +0x978
+    char pad998[0xa5c - 0x998];
+    char tricks[0x1f0];                       // +0xa5c
+    History past;
+    char pad2[0xcfc - 0xa5c - 0x1f0 - 0xa8];
+    S32 fcfc, fd00;
+    void A() asm("fn_801772D8");
+    void B() asm("fn_801774A8");
+    void C() asm("fn_801775EC");
+    void D() asm("fn_801775F0");
+    void E() asm("fn_801775F4");
+    void Freeze() asm("fn_8016C380");
+    void Repel() asm("fn_8016C3B8");
+    void Prone() asm("fn_8016C45C");
+    void Wall() asm("fn_8016C4E8");
+};
+#ifdef TAK2_HOST
+#include <new>
+#else
+inline void* operator new(unsigned, void* p) { return p; }
+#endif
+extern "C" {
+void fn_80182C20(int, int, int);
+void fn_8011501C(Player*, void (*)(int, int, int), const char*, void*, int);   // register a named callback on the player
+void fn_80115048(Player*, EventFunctor*, const char*, int);   // register a named member handler on the player
+int fn_80119EA8(char*);                       // state slots constructor
+int fn_80177B08(char*, Board*);               // trick tracker constructor
+int fn_802D6D08(Text*);                       // text widget constructor
 }
-static inline void Handler0(char* s, int off)
+// Constructor of the board-riding component s of a player: state slots, vtable, five state handlers bound to s, four
+// animation event handlers, four text widgets and the trick tracker; then one plain callback and the four handlers
+// are registered on the player by name.
+extern "C" Board* fn_8016B340(Board* s, Player* owner, U32 arg)
 {
-    F(GP(char), s, off) = lbl_8036AD08;
-    F(S32, s, off + 4) = 0;
-    F(S32, s, off + 8) = 0;
-    F(S32, s, off + 0xc) = 0;
-}
-static inline void Bind(char* s, int off, const Pmf* m, const char* name)
-{
-    char* owner = F(GP(char), s, 0);
-    F(GP(char), s, off + 4) = s;
-    F(U32, s, off + 8) = m->w[0];
-    F(U32, s, off + 0xc) = m->w[1];
-    fn_80115048(owner, s + off, name, 0);
-}
-// Constructor of a float-board ride component (s) of the player `owner`: five state objects (s+0xf0..s+0x130, each a
-// vptr, the component and a member-function pointer), four animation-event handlers (s+0x144..s+0x174), four text
-// widgets, the sub-object at s+0xa5c; then one plain callback and the four handlers are registered on the player.
-extern "C" char* fn_8016B340(char* s, char* owner, U32 arg)
-{
-    F(GP(char), s, 0) = owner;
-    F(GP(char), s, 4) = lbl_8036ABF8;
-    fn_80119EA8(s + 8);
-    State(s, 0xf0, lbl_8036AD38, &lbl_80365704);
-    State(s, 0x100, lbl_8036AD20, &lbl_8036570C);
-    State(s, 0x110, lbl_8036AD20, &lbl_80365714);
-    State(s, 0x120, lbl_8036AD20, &lbl_8036571C);
-    State(s, 0x130, lbl_8036AD20, &lbl_80365724);
-    F(U32, s, 0x140) = arg;
-    Handler0(s, 0x144);
-    Handler0(s, 0x154);
-    Handler0(s, 0x164);
-    Handler0(s, 0x174);
-    fn_802D6D08(s + 0x184);
-    fn_802D6D08(s + 0x370);
-    fn_802D6D08(s + 0x55c);
-    fn_802D6D08(s + 0x748);
-    fn_80177B08(s + 0xa5c, s);
-    F(S32, s, 0x96c) = 0;
-    F(S32, s, 0xcfc) = 0;
-    F(S32, s, 0xd00) = 0;
-    F(S32, s, 0x978) = 0;
-    F(S32, s, 0x97c) = 0;
-    F(S32, s, 0x984) = 0;
-    F(S32, s, 0x980) = 0;
-    F(S32, s, 0x988) = 0;
-    F(S32, s, 0x98c) = 0;
-    F(S32, s, 0x990) = 0;
-    F(S32, s, 0x994) = 0;
-    F(S32, s, 0x940) = 1;
-    fn_8011501C(F(GP(char), s, 0), (void*)fn_80182C20, lbl_8036572C, s, 0);
-    Bind(s, 0x144, &lbl_8036573C, lbl_80365744);
-    Bind(s, 0x154, &lbl_8036575C, lbl_80365764);
-    Bind(s, 0x164, &lbl_80365778, lbl_80365780);
-    Bind(s, 0x174, &lbl_8036579C, lbl_803657A4);
+    s->pl = owner;
+    s->vt = lbl_8036ABF8;
+    fn_80119EA8(s->base);
+    s->onA.Init(s, &Board::A);
+    s->onB.Init(s, &Board::B);
+    s->onC.Init(s, &Board::C);
+    s->onD.Init(s, &Board::D);
+    s->onE.Init(s, &Board::E);
+    s->arg = arg;
+    s->freeze.Clear();
+    s->repel.Clear();
+    s->prone.Clear();
+    s->wall.Clear();
+    fn_802D6D08(&s->text[0]);
+    fn_802D6D08(&s->text[1]);
+    fn_802D6D08(&s->text[2]);
+    fn_802D6D08(&s->text[3]);
+    fn_80177B08(s->tricks, s);
+    new (&s->past) History;
+    s->fcfc = 0;
+    s->fd00 = 0;
+    s->sounds[0] = 0;
+    s->sounds[1] = 0;
+    s->sounds[3] = 0;
+    s->sounds[2] = 0;
+    s->sounds[4] = 0;
+    s->sounds[5] = 0;
+    s->sounds[6] = 0;
+    s->sounds[7] = 0;
+    s->f96c = 0;
+    s->f940 = 1;
+    fn_8011501C(s->pl, fn_80182C20, "BoardJumpLaunch", s, 0);
+    fn_80115048(s->pl, s->freeze.Set(s, &Board::Freeze), "BoardWallSplatFreeze", 0);
+    fn_80115048(s->pl, s->repel.Set(s, &Board::Repel), "BoardWallSplatRepel", 0);
+    fn_80115048(s->pl, s->prone.Set(s, &Board::Prone), "GetBoardProneOrientation", 0);
+    fn_80115048(s->pl, s->wall.Set(s, &Board::Wall), "GetBoardWallOrientation", 0);
     return s;
 }

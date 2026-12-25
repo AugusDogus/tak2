@@ -1,128 +1,131 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/fcmp.h"
-struct Fl { F32 v; };
+#include "math/vec.h"
+static inline float X(const Vec3f& v) { return v.x; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline void SetCross(Vec3f& r, const Vec3f& a, const Vec3f& b)
+{
+    r.Set(Y(a) * Z(b) - Y(b) * Z(a), -(X(a) * Z(b) - X(b) * Z(a)), X(a) * Y(b) - X(b) * Y(a));
+}
+static inline Vec3f Cross(const Vec3f& a, const Vec3f& b) { Vec3f r; SetCross(r, a, b); return r; }
+// Infinity or NaN
+static inline bool IsBad(float f) { return (*(int*)&f & 0x7f800000) == 0x7f800000; }
+static inline bool IsBad(const Vec3f& v) { return IsBad(v.x) || IsBad(v.y) || IsBad(v.z); }
+struct M33 : public Mtx33 {
+    M33() {}
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetIdentity()
+    {
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    M33 operator*(const M33& b) const
+    {
+        M33 r;
+        r.m[0] = m[0] * b.m[0] + m[1] * b.m[3] + m[2] * b.m[6];
+        r.m[1] = m[0] * b.m[1] + m[1] * b.m[4] + m[2] * b.m[7];
+        r.m[2] = m[0] * b.m[2] + m[1] * b.m[5] + m[2] * b.m[8];
+        r.m[3] = m[3] * b.m[0] + m[4] * b.m[3] + m[5] * b.m[6];
+        r.m[4] = m[3] * b.m[1] + m[4] * b.m[4] + m[5] * b.m[7];
+        r.m[5] = m[3] * b.m[2] + m[4] * b.m[5] + m[5] * b.m[8];
+        r.m[6] = m[6] * b.m[0] + m[7] * b.m[3] + m[8] * b.m[6];
+        r.m[7] = m[6] * b.m[1] + m[7] * b.m[4] + m[8] * b.m[7];
+        r.m[8] = m[6] * b.m[2] + m[7] * b.m[5] + m[8] * b.m[8];
+        return r;
+    }
+};
+static inline bool IsBad(const M33& a)
+{
+    return IsBad(a.m[0]) || IsBad(a.m[1]) || IsBad(a.m[2]) || IsBad(a.m[3]) || IsBad(a.m[4]) || IsBad(a.m[5])
+        || IsBad(a.m[6]) || IsBad(a.m[7]) || IsBad(a.m[8]);
+}
+struct Body {
+    U8 pad000[0x1a0];
+    F32 invMass;      // 0x1a0
+    M33 inertia;      // 0x1a4
+    M33 invInertia;   // 0x1c8
+    U8 pad1ec[0x21c - 0x1ec];
+    Vec3f center;     // 0x21c the body's state in its principal frame
+    M33 orient;       // 0x228
+    Vec3f vel;        // 0x24c
+    Vec3f angVel;     // 0x258
+    Vec3f center0;    // 0x264 the state at the start of the step
+    M33 orient0;      // 0x270
+    Vec3f vel0;       // 0x294
+    Vec3f angVel0;    // 0x2a0
+    U8 pad2ac[0x30c - 0x2ac];
+    Vec3f force;      // 0x30c
+    Vec3f torque;     // 0x318
+    Vec3f force2;     // 0x324
+    Vec3f torque2;    // 0x330
+    F32 step;         // 0x33c
+};
 extern "C" {
-extern char lbl_80379368[], lbl_80379390[], lbl_803793C4[], lbl_803793EC[], lbl_80379414[];
-void fn_801B77D8(const char*, ...);                   // assert message (format, file, line)
-void fn_801B1F34(char*, Fl* s, Fl* c, float ang);     // out a2=1 a3=1
-void fn_801B05A4(char*);
-float fn_8018CF54(float);                             // sqrtf
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-// inf or NaN (exponent all ones)
-static inline int Bad(float f) { return (*(unsigned*)&f & 0x7f800000u) == 0x7f800000u; }
-// row vector times the 3x3 at m (middle product rounded first, as the original does)
-static inline void VM(F32* r, char* m, float x, float y, float z)
-{
-    r[0] = x * F(F32, m, 0x00) + Mulf(y, F(F32, m, 0x0c)) + z * F(F32, m, 0x18);
-    r[1] = x * F(F32, m, 0x04) + Mulf(y, F(F32, m, 0x10)) + z * F(F32, m, 0x1c);
-    r[2] = x * F(F32, m, 0x08) + Mulf(y, F(F32, m, 0x14)) + z * F(F32, m, 0x20);
-}
-static inline void St(char* p, float x, float y, float z)
-{
-    F(F32, p, 0) = x;
-    F(F32, p, 4) = y;
-    F(F32, p, 8) = z;
+void fn_801B77D8(const char*, ...);                   // warning message (format, file, line)
+void fn_801B1F34(Body*, float, F32* s, F32* c);       // sine and cosine of a small angle
+void fn_801B05A4(Body*);                              // derive the object's transform and velocities
 }
 // Rigid body: first half of the integration step. Linear: acceleration from the summed forces through the world matrix and
 // the inverse mass, mid-step velocity. Angular: Euler's equations in body space, mid-step angular velocity, orientation
 // advanced by the three small angles, body-space angular velocity carried into the new frame (capped at 50). Each result
 // is checked for inf/NaN and reset with an assert message.
-extern "C" void fn_801AF16C(char* b, float dt)
+extern "C" void fn_801AF16C(Body* b, float dt)
 {
     float half = dt * 0.5f;
-    float a[3];
-    VM(a, b + 0x270, F(F32, b, 0x30c) + F(F32, b, 0x324), F(F32, b, 0x310) + F(F32, b, 0x328), F(F32, b, 0x314) + F(F32, b, 0x32c));
-    float k = Mulf(half, F(F32, b, 0x1a0));
-    float a1x = Mulf(a[0], k), a1y = Mulf(a[1], k), a1z = Mulf(a[2], k);
-    float a2x = a1x + F(F32, b, 0x294), a2y = a1y + F(F32, b, 0x298), a2z = a1z + F(F32, b, 0x29c);
-    St(b + 0x24c, a1x + a2x, a1y + a2y, a1z + a2z);
-    if (Bad(F(F32, b, 0x24c)) || Bad(F(F32, b, 0x250)) || Bad(F(F32, b, 0x254))) {
-        St(b + 0x24c, 0.0f, 0.0f, 0.0f);
-        fn_801B77D8(lbl_80379368, lbl_80379390, 0x73);
+    Vec3f a, v;
+    a = (b->force + b->force2) * b->orient0 * (half * b->invMass);
+    v = a + b->vel0;
+    b->vel = a + v;
+    if (IsBad(b->vel)) {
+        Zero(b->vel);
+        fn_801B77D8("WARNING - %s(%d): CG Velocity is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0x73);
     }
-    St(b + 0x21c, F(F32, b, 0x264) + Mulf(a2x, dt), F(F32, b, 0x268) + Mulf(a2y, dt), F(F32, b, 0x26c) + Mulf(a2z, dt));
-    if (Bad(F(F32, b, 0x21c)) || Bad(F(F32, b, 0x220)) || Bad(F(F32, b, 0x224))) {
-        St(b + 0x21c, 0.0f, 0.0f, 0.0f);
-        fn_801B77D8(lbl_803793C4, lbl_80379390, 0x80);
+    b->center = b->center0 + v * dt;
+    if (IsBad(b->center)) {
+        Zero(b->center);
+        fn_801B77D8("WARNING - %s(%d): CG in World is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0x80);
     }
-    float wx = F(F32, b, 0x2a0), wy = F(F32, b, 0x2a4), wz = F(F32, b, 0x2a8);
-    float gx = Mulf(-wy, wz), gy = Mulf(wx, wz), gz = Mulf(wx, wy);
-    float tx = F(F32, b, 0x318) + F(F32, b, 0x330), ty = F(F32, b, 0x31c) + F(F32, b, 0x334), tz = F(F32, b, 0x320) + F(F32, b, 0x338);
-    float h[3];
-    float L[3];
-    float al[3];
-    VM(h, b + 0x1a4, gx, gy, gz);
-    float ux = tx - h[0], uy = ty - h[1], uz = tz - h[2];
-    VM(L, b + 0x1a4, wx, F(F32, b, 0x2a4), F(F32, b, 0x2a8));
-    float cx = F(F32, b, 0x2a4) * L[2] - Mulf(L[1], F(F32, b, 0x2a8));
-    float cy = L[0] * F(F32, b, 0x2a8) - Mulf(wx, L[2]);
-    float cz = wx * L[1] - Mulf(L[0], F(F32, b, 0x2a4));
-    VM(al, b + 0x1c8, ux - cx, uy - cy, uz - cz);
-    float alx = Mulf(al[0], half), aly = Mulf(al[1], half), alz = Mulf(al[2], half);
-    float nx = alx + wx, ny = aly + F(F32, b, 0x2a4), nz = alz + F(F32, b, 0x2a8);
-    float rx = Mulf(nx, dt), ry = Mulf(ny, dt), rz = Mulf(nz, dt);
-    PORT_TEMP0(Fl, pa);
-    PORT_TEMP0(Fl, pb);
-    PORT_TEMP0(Fl, pc);
-    PORT_TEMP0(Fl, pd);
-    PORT_TEMP0(Fl, pe);
-    PORT_TEMP0(Fl, pf);
-    fn_801B1F34(b, &pa, &pb, rx);
-    fn_801B1F34(b, &pc, &pd, ry);
-    fn_801B1F34(b, &pe, &pf, rz);
-    float A = pa.v, B = pb.v, C = pc.v, D = pd.v, E = pe.v, Fv = pf.v;
-    float Rm[9];
-    float ac = Mulf(A, C), ad = Mulf(A, D);
-    Rm[0] = D * Fv - Mulf(ac, E);
-    Rm[1] = D * E - Mulf(ac, Fv);
-    Rm[2] = Mulf(-B, C);
-    Rm[3] = Mulf(-B, E);
-    Rm[4] = Mulf(B, Fv);
-    Rm[5] = A;
-    Rm[6] = C * Fv + Mulf(ad, E);
-    Rm[7] = C * E - Mulf(ad, Fv);
-    Rm[8] = Mulf(B, D);
-    float N[9];
-    char* M = b + 0x270;
-    for (int i = 0; i < 3; i++)
-        for (int j = 0; j < 3; j++) {
-            float s = Rm[i * 3] * F(F32, M, j * 4) + Mulf(Rm[i * 3 + 1], F(F32, M, 0xc + j * 4));
-            N[i * 3 + j] = Rm[i * 3 + 2] * F(F32, M, 0x18 + j * 4) + s;
-        }
-    int bad = 0;
-    for (int n = 0; n < 9; n++)
-        F(F32, b, 0x228 + n * 4) = N[n];
-    for (int n = 0; n < 9; n++)
-        if (Bad(N[n]))
-            bad = 1;
-    if (bad) {
-        for (int n = 0; n < 9; n++)
-            F(F32, b, 0x228 + n * 4) = (n % 4 == 0) ? 1.0f : 0.0f;
-        fn_801B77D8(lbl_803793EC, lbl_80379390, 0xc3);
+    v.Set(-Y(b->angVel0) * Z(b->angVel0), X(b->angVel0) * Z(b->angVel0), X(b->angVel0) * Y(b->angVel0));
+    a = (b->torque + b->torque2 - v * b->inertia - Cross(b->angVel0, b->angVel0 * b->inertia)) * b->invInertia;
+    a = a * half;
+    v = a + b->angVel0;
+    Vec3f ang = v * dt;
+    F32 sx, cx, sy, cy, sz, cz;
+    fn_801B1F34(b, ang.x, &sx, &cx);
+    fn_801B1F34(b, ang.y, &sy, &cy);
+    fn_801B1F34(b, ang.z, &sz, &cz);
+    M33 r;
+    r.m[0] = cy * cz - sx * sy * sz;
+    r.m[1] = cy * sz - sx * sy * cz;
+    r.m[2] = -cx * sy;
+    r.m[3] = -cx * sz;
+    r.m[4] = cx * cz;
+    r.m[5] = sx;
+    r.m[6] = sy * cz + sx * cy * sz;
+    r.m[7] = sy * sz - sx * cy * cz;
+    r.m[8] = cx * cy;
+    b->orient = r * b->orient0;
+    if (IsBad(b->orient)) {
+        b->orient.SetIdentity();
+        fn_801B77D8("WARNING - %s(%d): CG to World is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0xc3);
     }
-    float sx = alx + nx, sy = aly + ny, sz = alz + nz;
-    float zb = Mulf(sz, B);
-    float ox = sx * D - Mulf(zb, C);
-    float oy = sz * A + sy;
-    float oz = zb * D + Mulf(sx, C);
-    St(b + 0x258, ox, oy, oz);
-    if (Bad(F(F32, b, 0x258)) || Bad(oy) || Bad(oz)) {
-        St(b + 0x258, 0.0f, 0.0f, 0.0f);
-        fn_801B77D8(lbl_80379414, lbl_80379390, 0xdc);
+    v = a + v;
+    b->angVel.Set(X(v) * cy - Z(v) * cx * sy, Z(v) * sx + Y(v), Z(v) * cx * cy + X(v) * sy);
+    if (IsBad(b->angVel)) {
+        Zero(b->angVel);
+        fn_801B77D8("WARNING - %s(%d): Omega is NaN\n", "c:/dev/Avalanche/Tak2_Gamelib/physics/RigidBody.cpp", 0xdc);
     } else {
-        float qx = F(F32, b, 0x258), qy = F(F32, b, 0x25c), qz = F(F32, b, 0x260);
-        float m2 = Mulf(qx, qx) + Mulf(qy, qy) + Mulf(qz, qz);
-        if (!OLe(m2, 2500.0f)) {
-            float kk = 50.0f / fn_8018CF54(m2);
-            St(b + 0x258, F(F32, b, 0x258) * kk, F(F32, b, 0x25c) * kk, F(F32, b, 0x260) * kk);
-        }
+        float d = (b->angVel * b->angVel).Ref().Sum();
+        if (!(d <= 2500.0f)) b->angVel = b->angVel * (50.0f / fn_8018CF54(d));
     }
     fn_801B05A4(b);
-    F(F32, b, 0x33c) = dt;
+    b->step = dt;
 }

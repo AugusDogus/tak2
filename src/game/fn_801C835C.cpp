@@ -1,28 +1,41 @@
-#include "port/types.h"
-struct V3 { F32 x, y, z; };
-static inline bool Inside(float x, float lo, float hi) { return x >= lo && x <= hi; }
-// o1 = a; o2 = exit through the x = p[0] or z = p[3] edge.
-extern "C" int fn_801C835C(F32* p, V3* a, V3* b, V3* o1, V3* o2)
+#include "math/vec.h"
+// Direction of the segment a -> b, copied member by member (d.y and d.z are used from registers).
+static inline void Dir(Vec3f& d, const Vec3f& s) { d.x = s.x; d.y = s.y; d.z = s.z; }
+// Points where the line a + t * d crosses the plane x = k / z = k.
+static inline void HitX(const Vec3f& d, const Vec3f* a, float k, Vec3f* o)
 {
-    V3 d;
-    d.x = b->x - a->x;
-    d.y = b->y - a->y;
-    d.z = b->z - a->z;
-    V3 e;
-    e.x = d.x;
-    e.y = d.y;
-    e.z = d.z;
+    float t = (k - a->x) / d.x;
+    o->Set(k, d.y * t + a->y, d.z * t + a->z);
+}
+static inline void HitZ(const Vec3f& d, const Vec3f* a, float k, Vec3f* o)
+{
+    float t = (k - a->z) / d.z;
+    o->Set(d.x * t + a->x, d.y * t + a->y, k);
+}
+// p is a rectangle x0, z0, x1, z1.
+static inline bool InX(const F32* p, float x) { return x >= p[0] && x <= p[2]; }
+static inline bool InZ(const F32* p, float z) { return z >= p[1] && z <= p[3]; }
+// The crossing of x = kx or z = kz that comes later / earlier on the line.
+static inline void HitMax(const Vec3f& d, const Vec3f* a, float kx, float kz, Vec3f* o)
+{
+    float tx = (kx - a->x) / d.x;
+    float tz = (kz - a->z) / d.z;
+    if (tx > tz) o->Set(kx, d.y * tx + a->y, d.z * tx + a->z);
+    else o->Set(d.x * tz + a->x, d.y * tz + a->y, kz);
+}
+static inline void HitMin(const Vec3f& d, const Vec3f* a, float kx, float kz, Vec3f* o)
+{
+    float tx = (kx - a->x) / d.x;
+    float tz = (kz - a->z) / d.z;
+    if (tx < tz) o->Set(kx, d.y * tx + a->y, d.z * tx + a->z);
+    else o->Set(d.x * tz + a->x, d.y * tz + a->y, kz);
+}
+// o1 = a; o2 = exit through the x = p[0] or z = p[3] edge.
+extern "C" int fn_801C835C(const F32* p, const Vec3f* a, const Vec3f* b, Vec3f* o1, Vec3f* o2)
+{
+    Vec3f d;
+    Dir(d, *b - *a);
     *o1 = *a;
-    float u1 = (p[0] - a->x) / e.x;
-    float u2 = (p[3] - a->z) / e.z;
-    if (u1 > u2 || u1 == u2) {
-        o2->z = p[3];
-        o2->x = e.x * u2 + a->x;
-        o2->y = e.y * u2 + a->y;
-    } else {
-        o2->z = e.z * u1 + a->z;
-        o2->x = p[0];
-        o2->y = e.y * u1 + a->y;
-    }
+    HitMin(d, a, p[0], p[3], o2);
     return 1;
 }
