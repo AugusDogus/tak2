@@ -20,9 +20,11 @@ int PlaySound_BoardState(const char* name, float volume, void** sound, float pit
 
 enum { ITEM_FEATHERS = 3 };             // index in AvatarInventory::slots
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarBoardState>;
 extern template struct FunctorB<AvatarBoardState>;
 extern template struct EventFunctor<AvatarBoardState>;
+#endif
 
 AvatarModeBoard::AvatarModeBoard(CAvatar* avatar) : AvatarMode(avatar), board(avatar, this) {}
 

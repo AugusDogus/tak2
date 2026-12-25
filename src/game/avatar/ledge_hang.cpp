@@ -10,8 +10,10 @@
 #include "math/geom.h"
 #include "game/inline/avatar_helpers.h"
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarLedgeState>;
 extern template struct FunctorB<AvatarLedgeState>;
+#endif
 
 // AvatarLedgeState::flags
 enum LedgeFlags {

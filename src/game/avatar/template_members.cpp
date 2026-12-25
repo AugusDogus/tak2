@@ -11,6 +11,7 @@ extern const char PooledArray_CActor__vtable[];   // vtable of PooledArray<CActo
 extern char PooledObject__vtable[];         // vtable of PooledObject
 }
 
+#ifndef WHOLE_UNIT      // there they are in game/inline/functor.h
 extern template struct FunctorA<AvatarInteractState>;
 extern template struct FunctorA<AvatarRoamBoomDust>;
 extern template struct FunctorA<AvatarRoamSheep>;
@@ -34,6 +35,7 @@ template <> void EventFunctor<AvatarTuning>::Call()
 {
     if (owner && fn) (owner->*fn)();
 }
+#endif
 
 // Destructor of PooledArray<CActor*>. The elements are freed only when they are on the heap.
 extern "C" void PooledArray_CActor__dtor(PooledArray<CActor*>* self, int flags)

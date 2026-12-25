@@ -72,7 +72,9 @@ CPickup* ConstructPickup(void* memory, int kind, const Vec3f& pos, int owner) as
 
 #ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarInteractState>;
+#ifndef WHOLE_UNIT
 extern template struct FunctorB<AvatarInteractState>;
+#endif
 extern template struct EventFunctor<AvatarInteractState>;
 #endif
 

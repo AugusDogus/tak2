@@ -956,6 +956,9 @@ struct AvatarGoal {
 };
 SIZE_CHECK(AvatarGoal, 0x18);
 
+// Not at the top: the vtable of LazyValueBase lies between those of AvatarRoamTrampoline and AvatarRoamGoTo.
+#include "game/lazy_value.h"
+
 // Goes to the point in CAvatar::goal. The stick can move the point.
 class AvatarRoamGoTo : public AvatarRoamState {
 public:

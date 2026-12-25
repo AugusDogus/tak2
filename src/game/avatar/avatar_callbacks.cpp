@@ -7,6 +7,7 @@
 #include "game/query.h"
 #include "game/surface_pairs.h"
 
+#ifndef WHOLE_UNIT      // there they are in game/inline/functor.h
 // Stores a value, which is then valid.
 template <class T, class V> static inline void SetValue(LazyValue<T, V>* self, const void* v) {
     self->valid = 1;
@@ -27,6 +28,7 @@ template <> void EventFunctor<AvatarBoardState>::Call() {
 }
 template <> void FunctorA<AvatarBoardState>::Call() { (owner->*fn)(); }
 template <> void FunctorB<AvatarBoardState>::Call() { (owner->*fn)(); }
+#endif
 
 // Slots 3 (Load) and 7 (GetCell) of the editor side of the table of avatar surfaces.
 extern "C" int AvatarSurfaceTable__Load(RecordTable<AvatarSurface>* self, char* name) { return AvatarSurfaceGrid__Load(self, name); }
@@ -35,6 +37,7 @@ extern "C" AvatarSurface* AvatarSurfaceTable__GetCell(RecordTable<AvatarSurface>
     return &self->cells[row * self->columnCount + column];
 }
 
+#ifndef WHOLE_UNIT
 template <> void EventFunctor<AvatarWeapons>::Call() {
     if (owner && fn) (owner->*fn)();
 }
@@ -74,3 +77,4 @@ template <> void LazyValue<AvatarCannonState, S32>::Set(const void* v) { SetValu
 template <> void LazyValue<AvatarCannonState, S32>::Get(void* out) { GetValue(this, out); }
 
 template <> void FunctorB<AvatarRideState>::Call() { (owner->*fn)(); }
+#endif

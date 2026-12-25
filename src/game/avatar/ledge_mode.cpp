@@ -136,8 +136,7 @@ void AvatarModeLedge::Place(Vec3f* pos, float heading)
 
 int AvatarModeLedge::AcceptsStart(Vec3f* pos, float heading) { return 0; }
 
-// AvatarModeLedge::Init
-extern "C" void AvatarModeLedge__Init(AvatarModeLedge* self) { self->hang.Init(); }
+void AvatarModeLedge::Init() { hang.Init(); }
 
 extern "C" {
 // Finds the top of a ledge in front of pos. The first ray falls from the height lift + height at the full distance to the

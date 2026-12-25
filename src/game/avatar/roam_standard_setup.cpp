@@ -3,7 +3,9 @@
 #include "game/avatar_modes.h"
 #include "game/inline/avatar_helpers.h"
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarRoamStandard>;
+#endif
 
 AvatarRoamStandard::AvatarRoamStandard(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),

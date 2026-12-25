@@ -202,7 +202,7 @@ extern "C" float AvatarRideState__Dropped(CAvatar* avatar, CActor* actor)
     if (distSq > 2.4264002f || distSq < 0.44f * 0.44f) return kPI;
     if (Dot(d, avatar->vel) < 0.0f) return kPI;
     F32 angle;
-    Camera__TryComputeHeadingBetweenXZPoints(&avatar->Pos(), X(actor->Pos()), Z(actor->Pos()), &angle);
+    Camera__TryComputeHeadingBetweenXZPoints(&avatar->CActor::pos, X(actor->Pos()), Z(actor->Pos()), &angle);
     return WrapPi(angle * kDegToRad - avatar->yaw);
 }
 #endif

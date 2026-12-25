@@ -33,8 +33,10 @@ enum FloatAnimation {
     ANIM_ATTACK_B = 0x5A00
 };
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarFloatKayakState>;
 extern template struct FunctorB<AvatarFloatKayakState>;
+#endif
 
 extern "C" {
 extern F32 gLastIgnoredTouch;   // game time of the last ignored contact

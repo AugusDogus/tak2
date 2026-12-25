@@ -15,7 +15,9 @@ int PlayFollowingSound(const char* name, CActor* actor, S32* handle) asm("Sfx__P
 
 #ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarRoamChicken>;
+#ifndef WHOLE_UNIT
 extern template struct FunctorB<AvatarRoamChicken>;
+#endif
 extern template struct LazyValue<AvatarRoamChicken, F32>;
 #endif
 

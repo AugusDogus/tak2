@@ -8,8 +8,10 @@
 
 enum { ANIM_FAN_FLY = 0x1D00 };
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarUpdraftFan>;
 extern template struct FunctorB<AvatarUpdraftFan>;
+#endif
 
 AvatarIdleMode::AvatarIdleMode(CAvatar* avatar) : AvatarMode(avatar), state(avatar) { active = 0; }
 

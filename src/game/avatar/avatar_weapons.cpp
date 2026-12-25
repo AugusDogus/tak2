@@ -14,7 +14,9 @@ extern "C" {
 void RegisterMethod(CAvatar* avatar, Functor* handler, const char* name, int) asm("AvatarRegisterScriptMethod");
 }
 
+#ifndef WHOLE_UNIT
 extern template struct EventFunctor<AvatarWeapons>;
+#endif
 
 static inline Weapon* CurrentWeapon(AvatarWeapons* self) { return (Weapon*)WeaponInventory__GetCurrent(&self->inventory, 1); }
 static inline void Rumble(CAvatar* avatar, int strength)

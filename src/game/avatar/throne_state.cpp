@@ -26,8 +26,10 @@ enum {
 
 // A row and a column of AvatarInputMap::handlers.
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarThroneState>;
 extern template struct LazyValue<AvatarThroneState, S32>;
+#endif
 
 static inline CNutcracker* Throne(AvatarThroneState* self) { return (CNutcracker*)(CActor*)self->mode->mount; }
 

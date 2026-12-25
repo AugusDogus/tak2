@@ -3,7 +3,9 @@
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarRoamSheep>;
+#endif
 
 AvatarRoamSheep::AvatarRoamSheep(CAvatar* owner, AvatarModeRoam* mode)
     : AvatarRoamState(owner, mode),

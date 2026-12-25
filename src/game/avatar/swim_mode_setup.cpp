@@ -6,8 +6,10 @@
 
 #ifndef WHOLE_UNIT
 extern template struct LazyValue<AvatarModeSwim, S32>;
+#ifndef WHOLE_UNIT
 extern template struct LazyValue<AvatarModeSwim, U32>;
 extern template struct LazyValue<AvatarModeSwim, F32>;
+#endif
 extern template struct LazyValue<AvatarModeSwim, Vec3f>;
 #endif
 

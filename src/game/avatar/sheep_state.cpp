@@ -68,18 +68,17 @@ enum {
 
 static inline CMover* Sheep(CAvatar* avatar) { return (CMover*)(CActor*)avatar->held; }
 
-// AvatarRoamSheep::Init: X puts the sheep down, B, Y, A and input 11 make it bleat. Not a member, because that would put the
-// vtable into this file.
-extern "C" void AvatarRoamSheep__Init(AvatarRoamSheep* self)
+// X puts the sheep down, B, Y, A and input 11 make it bleat.
+void AvatarRoamSheep::Init()
 {
-    AvatarInputMap& map = self->inputs;
-    self->flags = 0;
-    map.handlers[INPUT_X][INPUT_PRESSED] = &self->on_110;
-    map.handlers[INPUT_B][INPUT_PRESSED] = &self->on_120;
-    map.handlers[INPUT_Y][INPUT_PRESSED] = &self->on_120;
-    map.handlers[INPUT_A][INPUT_PRESSED] = &self->on_120;
-    map.handlers[INPUT_11][INPUT_PRESSED] = &self->on_120;
-    map.stick = &self->on_F4;
+    AvatarInputMap& map = inputs;
+    flags = 0;
+    map.handlers[INPUT_X][INPUT_PRESSED] = &on_110;
+    map.handlers[INPUT_B][INPUT_PRESSED] = &on_120;
+    map.handlers[INPUT_Y][INPUT_PRESSED] = &on_120;
+    map.handlers[INPUT_A][INPUT_PRESSED] = &on_120;
+    map.handlers[INPUT_11][INPUT_PRESSED] = &on_120;
+    map.stick = &on_F4;
 }
 
 // Puts the sheep 0.75 in front of the avatar and starts to pick it up.

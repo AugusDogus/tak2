@@ -11,8 +11,10 @@ enum {
     ANIM_TRANSFORM_LANDED = 0xF100
 };
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarRoamTransform>;
 extern template struct FunctorB<AvatarRoamTransform>;
+#endif
 
 AvatarRoamTransform::AvatarRoamTransform(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarRoamState(avatar, mode),

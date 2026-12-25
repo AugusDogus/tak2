@@ -3,9 +3,11 @@
 #include "game/avatar.h"
 #include "game/inline/avatar_helpers.h"
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarSwimSubmerged>;
 extern template struct FunctorB<AvatarSwimSubmerged>;
 extern template struct EventFunctor<AvatarSwimSubmerged>;
+#endif
 
 enum {
     ANIM_SWIM_DIVE = 0x1E00,

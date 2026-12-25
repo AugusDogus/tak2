@@ -13,8 +13,10 @@
 #include "game/inline/avatar_helpers.h"
 #include "game/inline/helpers.h"
 
+#ifndef WHOLE_UNIT
 extern template struct LazyValue<AvatarModeFloat, RayHit>;
 extern template struct LazyValue<AvatarModeFloat, F32>;
+#endif
 
 enum {
     kHitByWoody = 0x3F,         // kind of a hit: the spear of a woody on the river

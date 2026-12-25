@@ -15,7 +15,9 @@ void TouchActor(AvatarModeRoam* mode, CActor* other) asm("AvatarModeRoam__Touch"
 void StepMode(AvatarModeRoam* mode, float dt) asm("AvatarModeRoam__Step");
 }
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorB<AvatarRoamState>;
+#endif
 
 AvatarRoamState::AvatarRoamState(CAvatar* avatar, AvatarModeRoam* mode)
     : AvatarState(avatar), mode(mode), on_F4(this, &AvatarRoamState::On_8013DE5C)

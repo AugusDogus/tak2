@@ -26,8 +26,10 @@ extern "C" {
 FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraStack__Find");
 }
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarRideState>;
 extern template struct FunctorB<AvatarRideState>;
+#endif
 
 AvatarRideState::AvatarRideState(CAvatar* avatar, AvatarModeMount* mode)
     : AvatarMountState(avatar, mode),

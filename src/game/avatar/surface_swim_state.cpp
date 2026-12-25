@@ -13,7 +13,9 @@
 
 #ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarSwimSurface>;
+#ifndef WHOLE_UNIT
 extern template struct FunctorB<AvatarSwimSurface>;
+#endif
 extern template struct EventFunctor<AvatarSwimSurface>;
 #endif
 

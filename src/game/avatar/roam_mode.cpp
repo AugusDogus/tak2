@@ -20,11 +20,15 @@ void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) as
 int PlaySound_RoamMode(const char* name, float volume, void** handle, float) asm("Sfx__Play2D");
 }
 
+#ifndef WHOLE_UNIT
 extern template struct FunctorA<AvatarModeRoam>;
+#ifndef WHOLE_UNIT
 extern template struct EventFunctor<AvatarModeRoam>;
 extern template struct LazyValue<AvatarModeRoam, RayHit>;
 extern template struct LazyValue<AvatarModeRoam, S32>;
+#endif
 extern template struct LazyValue<AvatarModeRoam, F32>;
+#endif
 
 extern "C" {
 // Tables by FootEffect.
