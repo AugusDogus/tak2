@@ -13,8 +13,11 @@ struct TitleScreen;
 struct UnusedStatusScreen : MenuItem {
     ButtonHintBar hints;                    // 0x019C
     WindowFrame frame;                      // 0x423C
-    MenuItem sprites[16];                   // 0x6FAC, 0 and 1 are the two parts of the bar
-    TextItem texts[11];                     // 0x896C
+    MenuItem barLeft, barRight;             // 0x6FAC
+    // Single members: the destructor has no loop for them
+    MenuItem sprite2, sprite3, sprite4, sprite5, sprite6, sprite7, sprite8, sprite9, sprite10, sprite11, sprite12, sprite13;
+    MenuItem sprite14, sprite15;
+    TextItem text0, text1, text2, text3, text4, text5, text6, text7, text8, text9, text10;     // 0x896C
     // vtable 0x803703F8
 
     virtual void Reset();                               // slot 5, 0x8017D588
@@ -22,8 +25,8 @@ struct UnusedStatusScreen : MenuItem {
     virtual void OnInit();                        // slot 94, 0x8017D840
 };
 SIZE_CHECK(UnusedStatusScreen, 0x9E90);
-OFFSET_CHECK(UnusedStatusScreen, sprites, 0x6FAC);
-OFFSET_CHECK(UnusedStatusScreen, texts, 0x896C);
+OFFSET_CHECK(UnusedStatusScreen, barLeft, 0x6FAC);
+OFFSET_CHECK(UnusedStatusScreen, text0, 0x896C);
 
 // MenuList with a vtable of its own but no new functions (descriptive name).
 struct PauseMenuList : MenuList {           // vtable 0x8036FEC8
