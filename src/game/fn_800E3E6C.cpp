@@ -22,185 +22,214 @@
 // ppcdiff-run: PPC_FEWVALS=2 PPC_SEEDSTUB=1 PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=4 PPC_SEEDSTUB=1 PPC_RANDDATA=1
 // ppcdiff-plain: off random inputs alias self and the pad; the steered runs cover the paths
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+struct Kart;
+struct Pad { S32 f0; F32 x, y; };
+struct Energy;
+struct Bag;
+struct LevelInfo { S32 pad; S32 level; };
+struct Player { char p0[0x5bf8]; GP(Energy) energy; char p5bfc[0x60fc - 0x5bfc]; S32 hud; };
+struct PGlobals {
+    char pad[0x3a0];
+    GP(LevelInfo) info;
+    char pad3a4[0x3dc - 0x3a4];
+    GP(Player) players[2];
+    U32 count;
+    Player* Get(unsigned i) { return i < count ? players[i] : 0; }
+    int Level() { return info->level; }
+};
 extern "C" {
-extern float lbl_8035D918[], lbl_8035D91C[], lbl_8035D920[], lbl_8035D924[], lbl_8035D928[], lbl_8035D92C[], lbl_8035D938[], lbl_8035D93C[];
-extern float lbl_8035D940[], lbl_8035D944[], lbl_8035D948[], lbl_8035D94C[], lbl_803D5278[];
-extern F32 lbl_80406F88;
-extern S32 lbl_803D5298;
-extern GP(char) lbl_80404F64;
-void fn_800E7190(char*);
-void fn_800513F8(int, float, float, float);
-void fn_800E37E8(char*);
-int fn_80054500(char*, int, int);
-unsigned fn_80054618(char*, int, int);
-int fn_80066B3C(char*);
-int fn_8011A730(char*);
-float fn_80182684(char*, int);
-void fn_8011B0F8(char*, float, int);
-void fn_800862D4(char*, int);
-void fn_80086358(char*, int);
-void fn_8023B8C8(char*, int, int, int, int);
-void fn_800E6F0C(char*);
-void fn_800E7034(char*);
-void fn_800E787C(char*);
+extern F32 lbl_803D5278[];               // frame time
+extern S32 lbl_803D5298[];               // game paused/driven
+extern const F32 lbl_80406F88;           // degrees to radians
+extern GP(PGlobals) lbl_80404F64;
+void fn_800E7190(Kart*);
+void fn_800513F8(float, int, float, float);
+void fn_800E37E8(Kart*);
+int fn_80054500(Pad*, int, int);
+unsigned fn_80054618(Pad*, int, int);
+int fn_80066B3C(PGlobals*);
+int fn_8011A730(Energy*);
+float fn_80182684(Energy*, int);
+int fn_8011B0F8(Energy*, int, float);
+int fn_800862D4(Bag*, int);
+char* fn_80086358(Bag*, int);
+void fn_8023B8C8(Kart*, int, int, int, int);
+int fn_800E6F0C(Kart*);
+void fn_800E7034(Kart*);
+void fn_800E787C(Kart*);
 }
-// Player i (0 or 1) of the global game object, or 0.
-static inline char* PlayerOf(unsigned i) {
-    if (i > 1) return 0;
-    char* g = lbl_80404F64;
-    if (i < F(unsigned, g, 0x3e4)) return F(char*, g, 0x3dc + i * 4);
-    return 0;
-}
-
-// Pad / charge-meter update of the swing-style mini-game: reads the pad bits, starts or ends a charge (self+0x2adc selects the player whose
-// energy is drained), converts the pad pressure to the pull value at +0x580 and eases the two 0x1160-byte ring entries and the tilt at
-// +0x28fc.
-extern "C" void fn_800E3E6C(char* self) {
-    if (F(int, self, 0x2bc8) != 0) fn_800E7190(self);
-    float t = (F(float, self, 0x2ae0) - lbl_8035D918[0]) * lbl_8035D91C[0];
-    float f1 = (lbl_8035D920[0] - t) * lbl_8035D924[0];
-    unsigned idx = F(unsigned, self, 0x2adc);
-    if (idx <= 1 && F(int, F(char*, lbl_80404F64, 0x3a0), 4) != 0x25)
-        fn_800513F8(F(int, PlayerOf(idx), 0x60fc), f1, lbl_8035D928[0], lbl_8035D928[0]);
-    float f29 = lbl_803D5278[0];
-    int cleared = 0;
-    if (F(int, self, 0x438) != 0) { F(int, self, 0x438) = 0; cleared = 1; }
-    if (cleared) fn_800E37E8(self);
-    float f30 = lbl_8035D928[0];
-    int haveInput = 1;
-    if (lbl_803D5298 == 0) {
-        if (F(int, self, 0x430) == 0) haveInput = 0;
-        else {
-            char* s = F(char*, self, 0x42c);
-            if (fn_80054500(s, 1, 0) != 0 || fn_80054500(s, 10, 0) != 0) F(int, self, 0x434) = 1;
+static inline int CanPay(Energy* e, float cost) { return fn_80182684(e, 0x14) >= cost; }
+struct Tuning {
+    S32 dirty;
+    char p4[0x5c - 0x4];
+    F32 power, boost;                    // 0x5c
+    char p64[0x134 - 0x64];
+    F32 boostCost, shotCost;             // 0x134
+    char p13c[0x144 - 0x13c];
+    F32 steer, drive;                    // 0x144
+    char p14c[0x188 - 0x14c];
+    int Changed()
+    {
+        if (dirty) {
+            dirty = 0;
+            return 1;
         }
+        return 0;
     }
-    if (haveInput && F(int, self, 0x430) != 0 && fn_80066B3C(lbl_80404F64) != 0) {
-        char* s = F(char*, self, 0x42c);
-        F(float, self, 0x57c) = -F(float, s, 4);
-        if (!OLt(F(float, self, 0x2b50), lbl_8035D92C[0])) {
-            f30 = (float)fn_80054618(s, 0, 0);
-            if (f30 == lbl_8035D928[0]) f30 = (float)fn_80054618(s, 9, 0);
+};
+struct View {                            // one wheel
+    char p0[0x34];
+    F32 rest, slope, rate;               // 0x34
+    char p40[0x9c - 0x40];
+    F32 len, force;                      // 0x9c
+    char pa4[0x8a8 - 0xa4];
+    void SetLoad(float t)
+    {
+        if (t < 0.0f) t = 0.0f;
+        if (t > 1.0f) t = 1.0f;
+        len = t * slope + rest;
+        force = rate * len;
+    }
+};
+struct Wheel { S32 f0; View view; };
+struct Axle { char p0[8]; Wheel wheel[2]; };
+struct Bag { char p0[0x1b0]; };
+struct Anim { char p0[0xa]; S16 id; };
+struct Model { char p0[0xf0]; GP(Anim) anim; char pf4[0x104 - 0xf4]; U32 flags; int Has(U32 m) { return flags & m; } };
+struct Kart {
+    char p0[0x64];
+    Vec3f vel;                           // 0x64
+    char p70[0x80 - 0x70];
+    GP(Model) model;                     // 0x80
+    char p84[0x42c - 0x84];
+    GP(Pad) pad;                         // 0x42c
+    S32 hasPad;                          // 0x430
+    S32 fire;                            // 0x434
+    Tuning tuning;                       // 0x438
+    Axle axle[2];                        // 0x5c0
+    char p2880[0x28fc - 0x2880];
+    F32 tilt, tiltSpeed, f2904;          // 0x28fc
+    Bag bag;                             // 0x2908
+    char p2ab8[0x2adc - 0x2ab8];
+    U32 player;                          // 0x2adc
+    F32 charge;                          // 0x2ae0
+    S32 f2ae4;
+    Vec3f torque;                        // 0x2ae8
+    char p2af4[0x2b50 - 0x2af4];
+    F32 f2b50;
+    S32 f2b54;
+    char p2b58[0x2bc0 - 0x2b58];
+    S32 boosted;                         // 0x2bc0
+    S32 f2bc4;
+    S32 active;                          // 0x2bc8
+    char p2bcc[0x2c00 - 0x2bcc];
+    S32 f2c00;
+    float Reload() { return 1.0f - (charge - 0.25f) * 1.3333334f; }
+    Player* GetPlayer()
+    {
+        Player* pl = 0;
+        if (player <= 1) pl = lbl_80404F64->Get(player);
+        return pl;
+    }
+};
+// Frame update of the catapult vehicle (p): HUD of the shot charge, tuning refresh, pad input (steering +0x57c, drive
+// +0x580, shot with the energy of the player +0x2adc), wheel load, and the arm tilt at +0x28fc.
+extern "C" void fn_800E3E6C(Kart* p)
+{
+    if (p->active) fn_800E7190(p);
+    float ready = (p->charge - 0.25f) * 1.3333334f;
+    ready = 1.0f - ready;
+    ready *= 0.5f;
+    if (p->player <= 1 && lbl_80404F64->Level() != 0x25)
+        fn_800513F8(ready, lbl_80404F64->Get(p->player)->hud, 0.0f, 0.0f);
+    float dt = lbl_803D5278[0];
+    if (p->tuning.Changed()) fn_800E37E8(p);
+    float drive = 0.0f;
+    if (!lbl_803D5298[0] && p->hasPad) {
+        if (fn_80054500(p->pad, 1, 0) || fn_80054500(p->pad, 10, 0)) p->fire = 1;
+    }
+    if (p->hasPad && fn_80066B3C(lbl_80404F64)) {
+        p->tuning.steer = -p->pad->x;
+        if (p->f2b50 >= -0.6f) {
+            drive = fn_80054618(p->pad, 0, 0);
+            if (drive == 0.0f) drive = fn_80054618(p->pad, 9, 0);
         }
-        if (!OGt(F(float, self, 0x2b50), lbl_8035D938[0]) && f30 == lbl_8035D928[0])
-            f30 = (float)fn_80054618(s, 3, 0) * lbl_8035D93C[0];
-        F(float, self, 0x2b50) = lbl_8035D928[0];
-        if (lbl_803D5298 != 0 && F(int, self, 0x430) != 0 && F(int, self, 0x2b54) == 0) {
-            char* body = F(char*, self, 0x80);
-            if (!(F(unsigned, body, 0x104) & 1)) {
-                if (fn_80054500(s, 1, 0) != 0 || fn_80054500(s, 10, 0) != 0 || F(int, self, 0x434) != 0) {
-                    unsigned i2 = F(unsigned, self, 0x2adc);
-                    F(int, self, 0x434) = 0;
-                    char* pl = PlayerOf(i2);
-                    float tt = (F(float, self, 0x2ae0) - lbl_8035D918[0]) * lbl_8035D91C[0];
-                    float f31 = F(float, self, 0x570) * (lbl_8035D920[0] - tt);
-                    int ok = 0;
-                    if (pl != 0 && fn_8011A730(F(char*, pl, 0x5bf8)) != 0 &&
-                        !OLt(fn_80182684(F(char*, pl, 0x5bf8), 0x14), f31) && F(int, F(char*, lbl_80404F64, 0x3a0), 4) != 0x25) {
-                        fn_8011B0F8(F(char*, pl, 0x5bf8), f31, 0);
-                        ok = 1;
-                    }
-                    F(int, self, 0x2bc0) = ok;
-                    int mode = F(int, F(char*, lbl_80404F64, 0x3a0), 4);
-                    float v = F(float, F(char*, self, 0x42c), 8);
-                    if (mode == 0x25 && OLt(v, lbl_8035D940[0])) {
-                        F(int, self, 0x2c00) = 1;
-                        char* p = self + 0x2908;
-                        fn_800862D4(p, 0x50);
-                        fn_80086358(p, 0x50);
-                        fn_8023B8C8(self, 0x600, 0, 0, 0);
+        if (p->f2b50 <= 0.6f && drive == 0.0f) drive = fn_80054618(p->pad, 3, 0) * -0.8f;
+        p->f2b50 = 0.0f;
+        if (lbl_803D5298[0] && p->hasPad && !p->f2b54) {
+            if (!p->model->Has(1)) {
+                if (fn_80054500(p->pad, 1, 0) || fn_80054500(p->pad, 10, 0) || p->fire) {
+                    p->fire = 0;
+                    Player* pl = p->GetPlayer();
+                    float cost = p->tuning.shotCost * p->Reload();
+                    if (pl && fn_8011A730(pl->energy) && CanPay(pl->energy, cost) && lbl_80404F64->Level() != 0x25) {
+                        fn_8011B0F8(pl->energy, 0, cost);
+                        p->boosted = 1;
                     } else {
-                        F(int, self, 0x2c00) = 0;
-                        char* p = self + 0x2908;
-                        if (F(int, F(char*, lbl_80404F64, 0x3a0), 4) == 0x25) {
-                            fn_800862D4(p, 0x4f);
-                            fn_80086358(p, 0x4f);
+                        p->boosted = 0;
+                    }
+                    float y = p->pad->y;
+                    if (lbl_80404F64->Level() == 0x25 && y < -0.5f) {
+                        p->f2c00 = 1;
+                        fn_800862D4(&p->bag, 0x50);
+                        fn_80086358(&p->bag, 0x50);
+                        fn_8023B8C8(p, 0x600, 0, 0, 0);
+                    } else {
+                        p->f2c00 = 0;
+                        if (lbl_80404F64->Level() == 0x25) {
+                            fn_800862D4(&p->bag, 0x4f);
+                            fn_80086358(&p->bag, 0x4f);
                         } else {
-                            fn_800862D4(p, 0x3d);
-                            fn_80086358(p, 0x3d);
+                            fn_800862D4(&p->bag, 0x3d);
+                            fn_80086358(&p->bag, 0x3d);
                         }
-                        fn_8023B8C8(self, 0x300, 0, 0, 0);
+                        fn_8023B8C8(p, 0x300, 0, 0, 0);
                     }
-                } else {
-                    char* s2 = F(char*, self, 0x42c);
-                    if (fn_80054618(s2, 1, 0) != 0 || fn_80054618(s2, 10, 0) != 0) {
-                        F(int, self, 0x434) = 0;
-                        fn_8023B8C8(self, 0x200, 0, 0, 0);
-                        fn_800E6F0C(self);
-                    }
+                } else if (fn_80054618(p->pad, 1, 0) || fn_80054618(p->pad, 10, 0)) {
+                    p->fire = 0;
+                    fn_8023B8C8(p, 0x200, 0, 0, 0);
+                    fn_800E6F0C(p);
                 }
             } else {
-                int k = F(short, F(char*, body, 0xf0), 0xa);
-                if (k == 0x300 || k == 0x600) fn_800E7034(self);
+                int id = p->model->anim->id;
+                if (id == 0x300 || id == 0x600) fn_800E7034(p);
             }
         }
     } else {
-        F(float, self, 0x57c) = lbl_8035D928[0];
-        f30 = lbl_8035D928[0];
+        p->tuning.steer = 0.0f;
+        drive = 0.0f;
     }
-    char* pl = PlayerOf(F(unsigned, self, 0x2adc));
-    float f0;
-    if (OGt(f30, lbl_8035D928[0]) && pl != 0 && fn_8011A730(F(char*, pl, 0x5bf8)) != 0 &&
-        !OLt(fn_80182684(F(char*, pl, 0x5bf8), 0x14), F(float, self, 0x56c))) {
-        fn_8011B0F8(F(char*, pl, 0x5bf8), F(float, self, 0x56c), 0);
-        f0 = F(float, self, 0x498);
+    Player* pl = p->GetPlayer();
+    if (drive > 0.0f && pl && fn_8011A730(pl->energy) && CanPay(pl->energy, p->tuning.boostCost)) {
+        fn_8011B0F8(pl->energy, 0, p->tuning.boostCost);
+        p->tuning.drive = drive * p->tuning.boost;
     } else {
-        f0 = F(float, self, 0x494);
+        p->tuning.drive = drive * p->tuning.power;
     }
-    F(float, self, 0x580) = f30 * f0;
-    float zero = lbl_8035D928[0];
-    if (f30 == zero) {
-        PORT_TEMP0(Vec3f, sq);
-        sq.x = F(float, self, 0x64) * F(float, self, 0x64);
-        sq.z = F(float, self, 0x6c) * F(float, self, 0x6c);
-        sq.y = F(float, self, 0x68) * F(float, self, 0x68);
-        float sum = (sq.x + sq.y) + sq.z;
-        if (!OGe(sum, lbl_8035D920[0])) {   // cror un,eq,gt + bso: only sum >= 1 goes to the lerp (NaN stays here)
-            float f13 = F(float, self, 0x57c);
-            if (f13 == zero) {
-                for (int i = 0; i < 2; i++)
-                    for (int j = 0; j < 2; j++) {
-                        char* e = self + 0x5cc + i * 0x1160 + j * 0x8ac;
-                        float a = F(float, e, 0x38) + F(float, e, 0x34);
-                        F(float, e, 0x9c) = a;
-                        F(float, e, 0xa0) = F(float, e, 0x3c) * a;
-                    }
-            } else {
-                F(float, self, 0x2ae8) = zero;
-                F(float, self, 0x2af0) = zero;
-                F(float, self, 0x2aec) = f13 * (f29 * lbl_8035D944[0]);
-            }
-        } else goto lerp;
+    if (drive == 0.0f && (p->vel * p->vel).Ref().Sum() < 1.0f) {
+        if (p->tuning.steer == 0.0f) {
+            for (int i = 0; i <= 1; i++)
+                for (int j = 0; j <= 1; j++) p->axle[i].wheel[j].view.SetLoad(1.0f);
+        } else {
+            float k = dt * 300000.0f;
+            p->torque.Set(0.0f, p->tuning.steer * k, 0.0f);
+        }
     } else {
-    lerp:
-        float tl = lbl_8035D928[0];
-        float top = lbl_8035D920[0];
-        if (!OLe(tl, top)) tl = top;
-        for (int i = 0; i < 2; i++)
-            for (int j = 0; j < 2; j++) {
-                char* e = self + 0x5cc + i * 0x1160 + j * 0x8ac;
-                float a = tl * F(float, e, 0x38) + F(float, e, 0x34);
-                F(float, e, 0x9c) = a;
-                F(float, e, 0xa0) = F(float, e, 0x3c) * a;
-            }
+        for (int i = 0; i <= 1; i++)
+            for (int j = 0; j <= 1; j++) p->axle[i].wheel[j].view.SetLoad(0.0f);
     }
-    {
-        float v = f29 * F(float, self, 0x2900) + F(float, self, 0x28fc);
-        F(float, self, 0x28fc) = v;
-        if (!OLe(v, lbl_8035D928[0])) {
-            F(float, self, 0x28fc) = lbl_8035D928[0];
-            F(float, self, 0x2900) = lbl_8035D948[0];
-        }
-        float lim = -(lbl_80406F88 * lbl_8035D94C[0]);
-        if (!OGe(F(float, self, 0x28fc), lim)) {
-            F(float, self, 0x28fc) = lim;
-            F(float, self, 0x2900) = lbl_8035D920[0];
-        }
-        F(float, self, 0x2904) = F(float, self, 0x2904) - f29;
-        fn_800E787C(self);
+    p->tilt += dt * p->tiltSpeed;
+    if (p->tilt > 0.0f) {
+        p->tilt = 0.0f;
+        p->tiltSpeed = -1.0f;
     }
+    float lim = -(lbl_80406F88 * 180.0f);
+    if (p->tilt < lim) {
+        p->tilt = lim;
+        p->tiltSpeed = 1.0f;
+    }
+    p->f2904 -= dt;
+    fn_800E787C(p);
 }

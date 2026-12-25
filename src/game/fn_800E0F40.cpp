@@ -4,69 +4,40 @@
 // ppcdiff-run: PPC_ARGS=a2=1,f1=0.5,f2=2.0 PPC_POKE=a1+0x9a8=0x92100000,0x92100000=0x40000000,a3+0=0,a3+8=0
 // ppcdiff-run: PPC_ARGS=a2=1,f1=0.5,f2=0.0 PPC_POKE=a1+0x9a8=0x92100000,0x92100000=0x40000000
 // ppcdiff-run: PPC_ARGS=a2=1 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-float fn_8018CF54(float);                // sqrt
-}
-static inline U32 Exp(float f)
-{
-    union { F32 f; U32 u; } v;
-    v.f = f;
-    return (v.u >> 23) & 0xff;
-}
-static inline bool Tiny(float a, float b)
-{
-    U32 e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float x)
-{
-    union { F32 f; U32 u; } v;
-    v.f = x;
-    v.u &= 0x7fffffff;
-    return v.f;
-}
+// Affine 4x4 (row vectors, position in row 3).
+struct M4 {
+    F32 m[4][4];
+    // World point to local space of a rigid matrix.
+    void ToLocal(Vec3f& out, const Vec3f& p) const
+    {
+        float x = p.x - m[3][0], y = p.y - m[3][1], z = p.z - m[3][2];
+        out.Set(x * m[0][0] + y * m[0][1] + z * m[0][2], x * m[1][0] + y * m[1][1] + z * m[1][2],
+                x * m[2][0] + y * m[2][1] + z * m[2][2]);
+    }
+};
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+struct Config { F32 radius, speed; };
+struct Body {
+    char p0[0x88c];
+    M4 frame;                            // 0x88c
+    char p8cc[0x8d8 - 0x8cc];
+    Vec3f push;                          // 0x8d8
+    char p8e4[0x9a8 - 0x8e4];
+    GP(Config) cfg;                      // 0x9a8
+    const M4& Frame() const { return frame; }
+};
 // Steering push of a vehicle-like body (p) along a given flat direction (third sibling of fn_800E0874): applied when
 // `on` is set and the squared distance d2 is below the square of the config value +0, with the config speed +4.
-extern "C" void fn_800E0F40(char* p, int on, Vec3f* dir, float d2, float mass)
+extern "C" void fn_800E0F40(Body* p, int on, float d2, float mass, Vec3f* dir)
 {
-    if (on == 0)
-        return;
-    char* cfg = F(GP(char), p, 0x9a8);
-    if (OGe(d2, F(F32, cfg, 0) * F(F32, cfg, 0)))
-        return;
-    float dx = dir->x, dz = dir->z;
-    volatile float zero = 0.0f;
-    float dy = zero;
-    float len = fn_8018CF54(Mulf(dx, dx) + 0.0f + Mulf(dz, dz));
-    if (!Tiny(len, 1.0f)) {
-        float inv = 1.0f / len;
-        dx = Mulf(dx, inv);
-        dz = Mulf(dz, inv);
-        dy = Mulf(dy, inv);
-    }
-    float k = F(F32, F(GP(char), p, 0x9a8), 4);
-    float im = 1.0f / mass;
-    const F32* B = &F(F32, p, 0x88c);
-    float ry = Mulf(dy, k) - B[13], rx = Mulf(dx, k) - B[12], rz = Mulf(dz, k) - B[14];
-    float tz = rz * B[10] + (rx * B[8] + Mulf(ry, B[9]));
-    float tx = rz * B[2] + (rx * B[0] + Mulf(ry, B[1]));
-    float ty = rz * B[6] + (rx * B[4] + Mulf(ry, B[5]));
-    float ax = Mulf(Mulf(tx, 0.033330000936985016f), im);
-    float az = Mulf(Mulf(tz, 0.033330000936985016f), im);
-    float ay = Mulf(Mulf(ty, 0.033330000936985016f), im);
-    float x = F(F32, p, 0x8d8) + ax, y = F(F32, p, 0x8dc) + ay, z = F(F32, p, 0x8e0) + az;
-    F(F32, p, 0x8d8) = x;
-    F(F32, p, 0x8e0) = z;
-    F(F32, p, 0x8dc) = y;
+    if (!on) return;
+    if (d2 >= p->cfg->radius * p->cfg->radius) return;
+    Vec3f d = *dir;
+    SetY(d, 0.0f);
+    d.Normalize();
+    Vec3f l, v = d * p->cfg->speed;
+    p->Frame().ToLocal(l, v);
+    p->push += l * 0.03333f * (1.0f / mass);
 }

@@ -52,158 +52,184 @@
 // ppcdiff-run: PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
 #include "game/vtab.h"
+struct Kart;
+struct View;
+struct Creature;
+struct Handle { char p0[0x10]; U32 flags; };
 extern "C" {
-extern const float lbl_8035D8E8[];
-extern const float lbl_8035D8EC[];
-extern const float lbl_8035D8F0[];
-extern const float lbl_8035D8F4[];
-extern const float lbl_8035D8F8[];
-extern const float lbl_8035D8FC[];
-extern const float lbl_8035D900[];
-extern const float lbl_8035D904[];
-extern char lbl_8035BED8[];
-extern char lbl_8035D8CC[];
-extern char lbl_8035D8D8[];
-extern char lbl_803D5340[];
-extern char* const lbl_8040594C;
-extern char* const lbl_80404F64;
-extern const int lbl_80405708;
-void fn_800E37E8(char*);
-void fn_800E301C(char*);
+extern char lbl_803D5340[];              // message hub
+extern GP(char) lbl_8040594C;
+extern const U32 lbl_80405708;
+void fn_800E37E8(Kart*);
+void fn_800E301C(Kart*);
 void fn_802E83C8(char*, int);
 void fn_802E83A8(char*, int);
-void fn_800E6894(char*);
-void fn_800E68C8(char*);
-void fn_800E7C10(char*);
-void fn_800E7CA0(char*);
-void fn_800EA3F8(char*, int);
-void fn_800B66BC(char*, char*, int, int, float);
-void fn_8020B34C(char*);
-void fn_8020B644(char*);
-void fn_800E7E38(char*, Vec3f*, Vec3f*, Mtx33*, char*, char*, float, float, float, float, float, float);
-void fn_80252418(char*);
-void fn_801CA6EC(char*, int, int, char*, int);
+void fn_800E6894(Kart*);
+void fn_800E68C8(Kart*);
+void fn_800E7C10(Kart*);
+void fn_800E7CA0(Kart*);
+void fn_800EA3F8(View*, Creature*);
+void fn_800B66BC(Creature*, const char*, int, int, float);
+void fn_8020B34C(Creature*);
+void fn_8020B644(Creature*);
+void fn_800E7E38(Kart*, Vec3f, Vec3f, Mtx33, const char*, const char*, float, float, float, float, float, float);
+void fn_80252418(Kart*);
+void fn_801CA6EC(char*, int, int, Kart*, int);
 }
-struct Ob { char pad[0x30]; VS8(a) VS3(b) virtual void s11(int); };
-struct Sb { VS5(a) virtual char* s5(); };
-struct PGlobals { char pad[0x3dc]; GP(char) players[2]; U32 count; char* Get(unsigned i) { return i < count ? players[i] : 0; } };
-
-// Message handler of an interactive object (damage/touch/grab/release ids 0x15..0x137).
-extern "C" void fn_800E3250(char* p, unsigned msg, char* d, int who) {
-    switch ((unsigned short)msg) {
+struct LevelInfo { S32 pad; S32 level; };
+struct PGlobals { char pad[0x3a0]; GP(LevelInfo) info; char pad3a4[0x3dc - 0x3a4]; GP(Creature) players[2]; U32 count; Creature* Get(unsigned i) { return i < count ? players[i] : 0; } };
+extern "C" GP(PGlobals) lbl_80404F64;
+struct Body { VS5(a) virtual Creature* GetOwner(); };
+struct Creature {
+    char p0[0x28];
+    GP(Creature) f28;
+    char p2c[0x10c - 0x2c];
+    U32 flags;                           // 0x10c
+    char p110[0x1f8 - 0x110];
+    S32 f1f8;
+    char p1fc[0x374 - 0x1fc];
+    GP(Body) mount;                      // 0x374
+    GP(Creature) mountOwner;             // 0x378
+    char p37c[0x534 - 0x37c];
+    F32 f534;
+    char p538[0x830 - 0x538];
+    F32 f830;
+    void Release()
+    {
+        f1f8 = 0;
+        fn_8020B34C(this);
+    }
+    void SetMount(Body* b)
+    {
+        mount = b;
+        if (b) {
+            f28 = b->GetOwner();
+            mountOwner = mount->GetOwner();
+            if (lbl_80405708) mountOwner->flags |= lbl_80405708;
+        } else {
+            f28 = 0;
+            mountOwner = 0;
+        }
+    }
+};
+struct View { char p0[0x8a8]; };         // one wheel
+struct Wheel { S32 f0; View view; };
+struct Axle { char p0[8]; Wheel wheel[2]; };
+struct Object {
+    char p0[0x30];
+    VS8(a) VS3(b)                        // 0x30 vptr
+    virtual void Show(int);
+};
+struct Kart : Object {
+    Vec3f pos;                           // 0x34
+    Mtx33 rot;                           // 0x40
+    Vec3f vel, spin;                     // 0x64
+    char p7c[0x190 - 0x7c];
+    Body body;                           // 0x190
+    char p194[0x5c0 - 0x194];
+    Axle axle[2];                        // 0x5c0
+    char p2880[0x2ac8 - 0x2880];
+    F32 health;                          // 0x2ac8
+    S32 shadow;                          // 0x2acc
+    char p2ad0[0x2adc - 0x2ad0];
+    U32 player;                          // 0x2adc
+    char p2ae0[0x2bbc - 0x2ae0];
+    GP(Creature) rider;                  // 0x2bbc
+    char p2bc0[0x2bc8 - 0x2bc0];
+    S32 active;                          // 0x2bc8
+    F32 f2bcc, f2bd0;
+    char p2bd4[0x2bfc - 0x2bd4];
+    GP(Creature) f2bfc;
+    Body* GetBody() { return &body; }
+};
+struct Damage { S32 f0, f4; Vec3f pos; char p14[4]; F32 radius, amount; };
+struct Ptrs { GP(Creature) v[1]; GP(Creature)& operator[](int i) { return v[i]; } };
+struct Riders { GP(Ptrs) data; Ptrs& List() { return *data; } };
+static inline const Vec3f& Self(const Vec3f& v) { return v; }
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+static inline float DistSq(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f d = a - b;
+    return LenSq(Self(d));
+}
+// Message handler of a vehicle (damage/touch/grab/release ids 0x15..0x137).
+extern "C" void fn_800E3250(Kart* p, int msg, void* d, Creature* who)
+{
+    switch ((U32)(U16)msg) {
     case 0x24:
         fn_800E37E8(p);
         break;
     case 0x128:
         fn_800E301C(p);
-        F(F32, p, 0x2bcc) = lbl_8035D8EC[0];
-        if (F(F32, p, 0x2bd0) > lbl_8035D8F0[0]) F(F32, p, 0x2bd0) = lbl_8035D8F4[0];
-        F(F32, p, 0x2ac8) = lbl_8035D8F8[0];
-        ((Ob*)p)->s11(0);
-        if (F(S32, p, 0x2acc)) fn_802E83C8(lbl_8040594C, F(S32, p, 0x2acc));
+        p->f2bcc = 5.0f;
+        if (p->f2bd0 > 0.0f) p->f2bd0 = 0.01f;
+        p->health = 1.0f;
+        p->Show(0);
+        if (p->shadow) fn_802E83C8(lbl_8040594C, p->shadow);
         fn_800E6894(p);
         break;
     case 0x129:
-        F(F32, p, 0x2ac8) = lbl_8035D8FC[0];
+        p->health = 3.39e38f;
         break;
     case 0x136: {
-        int* arr = F(GP(int), d, 0);
         int i = 0;
-        while (arr[i] == 0) i++;
-        int id = arr[i];
-        if (id == -1) break;
-        F(S32, p, 0x2bbc) = id;
-        F(GP(int), d, 0)[i] = 0;
-        F(U32, F(GP(char), p, 0x2bbc), 0x10c) |= 0x20000;
-        fn_800B66BC(F(GP(char), p, 0x2bbc), lbl_8035BED8, 0, 0, lbl_8035D8F0[0]);
-        char* o = F(GP(char), p, 0x2bbc);
-        char* s = p + 0x190;
-        F(GP(char), o, 0x374) = s;
-        if (s) {
-            char* r = ((Sb*)s)->s5();
-            F(GP(char), o, 0x28) = r;
-            char* t = ((Sb*)F(GP(char), o, 0x374))->s5();
-            F(GP(char), o, 0x378) = t;
-            if (lbl_80405708) F(U32, t, 0x10c) |= lbl_80405708;
-        } else {
-            F(GP(char), o, 0x378) = s;
-            F(GP(char), o, 0x28) = s;
-        }
-        F(F32, F(GP(char), p, 0x2bbc), 0x534) = lbl_8035D8F0[0];
-        char* o2 = F(GP(char), p, 0x2bbc);
-        F(S32, o2, 0x1f8) = 0;
-        fn_8020B34C(o2);
-        fn_8020B644(F(GP(char), p, 0x2bbc));
+        while (((Riders*)d)->List()[i] == 0) i++;
+        if ((int)PORT_ADDR(((Riders*)d)->List()[i]) == -1) break;
+        p->rider = ((Riders*)d)->List()[i];
+        ((Riders*)d)->List()[i] = 0;
+        p->rider->flags |= 0x20000;
+        fn_800B66BC(p->rider, "catapultdriver", 0, 0, 0.0f);
+        p->rider->SetMount(p->GetBody());
+        p->rider->f534 = 0.0f;
+        p->rider->Release();
+        fn_8020B644(p->rider);
         break;
     }
     case 0x21:
         fn_800E7C10(p);
         fn_800E7CA0(p);
-        if (F(S32, p, 0x2bc8)) F(F32, p, 0x2bcc) = lbl_8035D8E8[0];
+        if (p->active) p->f2bcc = 1000.0f;
         break;
-    case 0x96: {
-        unsigned k = F(U32, p, 0x2adc);
-        if (k <= 1) {
-            if (who == (int)PORT_ADDR(((PGlobals*)lbl_80404F64)->Get(k))) {
-                fn_800E7C10(p);
-                fn_800E7CA0(p);
+    case 0x96:
+        if (p->player <= 1 && who == lbl_80404F64->Get(p->player)) {
+            fn_800E7C10(p);
+            fn_800E7CA0(p);
+        }
+        if (p->active) p->f2bcc = 1000.0f;
+        break;
+    case 0x127:
+        p->f2bcc = 1000.0f;
+        break;
+    case 0x23:
+        for (int a = 0; a <= 1; a++)
+            for (int b = 0; b <= 1; b++) fn_800EA3F8(&p->axle[a].wheel[b].view, who);
+        if (who == p->f2bfc) p->f2bfc = 0;
+        if (who == p->rider) p->rider = 0;
+        break;
+    case 0x15:
+        if (p->active && !(p->health < 0.0f)) {
+            if (!(DistSq(p->pos, ((Damage*)d)->pos) >= ((Damage*)d)->radius * ((Damage*)d)->radius)) {
+                p->health -= ((Damage*)d)->amount;
+                if (!(p->health >= 0.0f)) {
+                    fn_800E7E38(p, p->pos, p->vel, p->rot, "TRK_EXPLODE", "TRK_PART_SMOKE", 0.5f, 1.0f, 1.0f, 2.0f, 1.0f, 1.0f);
+                    p->Show(1);
+                    if (p->shadow) fn_802E83A8(lbl_8040594C, p->shadow);
+                    fn_800E68C8(p);
+                    fn_80252418(p);
+                    p->f2bd0 = 3.39e38f;
+                    fn_801CA6EC(lbl_803D5340, 0x80135, 0, p, 0);
+                    if (p->rider) p->rider->f830 = 0.0f;
+                }
             }
         }
-        if (F(S32, p, 0x2bc8)) F(F32, p, 0x2bcc) = lbl_8035D8E8[0];
         break;
-    }
-    case 0x127:
-        F(F32, p, 0x2bcc) = lbl_8035D8E8[0];
-        break;
-    case 0x23: {
-        int i = 0;
-        int j;
-        do {
-            char* b = p + 0x5cc + i * 0x1160;
-            i = i + 1;
-            for (j = 2; j != 0; j--) {
-                fn_800EA3F8(b, who);
-                b += 0x8ac;
-            }
-        } while (i <= 1);
-        if (who == F(S32, p, 0x2bfc)) F(S32, p, 0x2bfc) = j;
-        if (who == F(S32, p, 0x2bbc)) F(S32, p, 0x2bbc) = j;
-        break;
-    }
-    case 0x15: {
-        if (!F(S32, p, 0x2bc8)) break;
-        float t = F(F32, p, 0x2ac8);
-        if (t < lbl_8035D8F0[0]) break;
-        Vec3f dd = F(Vec3f, p, 0x34) - F(Vec3f, d, 8);
-        float r = F(F32, d, 0x18);
-        if (!((dd * dd).Ref().Sum() < r * r)) break;
-        t = t - F(F32, d, 0x1c);
-        F(F32, p, 0x2ac8) = t;
-        if (!(t < lbl_8035D8F0[0])) break;
-        Vec3f pos = F(Vec3f, p, 0x34);
-        Vec3f v2 = F(Vec3f, p, 0x64);
-        Mtx33 m = F(Mtx33, p, 0x40);
-        fn_800E7E38(p, &pos, &v2, &m, lbl_8035D8CC, lbl_8035D8D8, lbl_8035D900[0], lbl_8035D8F8[0],
-                    lbl_8035D8F8[0], lbl_8035D904[0], lbl_8035D8F8[0], lbl_8035D8F8[0]);
-        ((Ob*)p)->s11(1);
-        if (F(S32, p, 0x2acc)) fn_802E83A8(lbl_8040594C, F(S32, p, 0x2acc));
-        fn_800E68C8(p);
-        fn_80252418(p);
-        F(F32, p, 0x2bd0) = lbl_8035D8FC[0];
-        fn_801CA6EC(lbl_803D5340, 0x80135, 0, p, 0);
-        if (F(GP(char), p, 0x2bbc)) F(F32, F(GP(char), p, 0x2bbc), 0x830) = lbl_8035D8F0[0];
-        break;
-    }
     case 0x137:
-        ((Ob*)p)->s11(1);
-        if (F(S32, p, 0x2acc)) fn_802E83A8(lbl_8040594C, F(S32, p, 0x2acc));
+        p->Show(1);
+        if (p->shadow) fn_802E83A8(lbl_8040594C, p->shadow);
         fn_800E68C8(p);
-        break;
-    default:
         break;
     }
 }

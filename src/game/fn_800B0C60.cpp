@@ -1,187 +1,113 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
+struct Vec2 {
+    F32 x, y;
+    void Zero() { y = 0.0f; x = 0.0f; }
+    float LenSq() const { return x * x + y * y; }
+};
+struct Node { char p0[0x28]; Vec3f pos; };
+struct Rope {
+    char p0[8];
+    S32 n;
+    GP(Node) nodes;
+    char p10[0x54 - 0x10];
+    F32 limit, limitSq, grab, held;
+    Vec2 swing, vel;
+    F32 speed, heading;
+    GP(Vec3f) rest;
+    char p80[0xac - 0x80];
+    F32 angle;
+    char pb0[8];
+    U32 flags;
+    F32 hookAt;
+    S32 hasHook;
+    Vec3f hook;
+
+    Node& At(int i) { return nodes[i]; }
+
+};
 extern "C" {
 float fn_8018D25C(float);                // cos
 float fn_8018D424(float);                // sin
-char* fn_800AFFF4(char*, float);         // point on the rope at a fraction
-void fn_8023F858(char*);
+Vec3f* fn_800AFFF4(Rope*, float);        // point on the rope at a fraction
+void fn_8023F858(Rope*);
 }
-static inline float Fabs(float x)
-{
-    unsigned b = *(unsigned*)&x & 0x7fffffffu;
-    return *(float*)&b;
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float t = a * b;
-    return t;
-}
-static inline int Trunc(float f)
-{
-    if ((*(unsigned*)&f & 0x7fffffffu) > 0x7f800000u)
-        return (int)0x80000000;
-    if (f >= 2147483648.0f)
-        return 0x7fffffff;
-    if (f <= -2147483648.0f)
-        return (int)0x80000000;
-    return (int)f;
-}
-struct V3 { F32 x, y, z; };
-static inline V3 Rest(char* o, int i)
-{
-    char* r = F(GP(char), o, 0x7c) + i * 0xc;
-    V3 v;
-    v.x = F(F32, r, 0);
-    v.y = F(F32, r, 4);
-    v.z = F(F32, r, 8);
-    return v;
-}
-static inline void Put(char* o, int i, const V3& v)
-{
-    char* n = F(GP(char), o, 0xc) + i * 0x34;
-    F(F32, n, 0x28) = v.x;
-    F(F32, n, 0x30) = v.z;
-    F(F32, n, 0x2c) = v.y;
-}
-static inline V3 Add(const V3& a, const V3& b)
-{
-    V3 r;
-    r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z;
-    return r;
-}
-static inline V3 Sub(const V3& a, const V3& b)
-{
-    V3 r;
-    r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z;
-    return r;
-}
-static inline V3 Scale(const V3& a, float k)
-{
-    V3 r;
-    r.x = Mulf(a.x, k); r.y = Mulf(a.y, k); r.z = Mulf(a.z, k);
-    return r;
-}
+static inline float Fabs(float x) { return __builtin_fabs(x); }
+static inline float X(const Vec2& v) { return v.x; }
+static inline float Y(const Vec2& v) { return v.y; }
+static inline Vec3f Lerp(const Vec3f& a, const Vec3f& b, float k) { return a + (b - a) * k; }
 // Rope / vine shape for this frame. The swing displacement d = (amp * cos(angle), lift, -amp * sin(angle)) is applied
 // to the rest positions (o+0x7c) and written to the nodes (o+0xc, 0x34 bytes, position at +0x28).
 // Free rope (o+0x60 == 0): a parabola along the length, or the rest shape once the swing has died down.
 // Held rope: the node at the grab fraction (o+0x5c) and its neighbours within one segment move fully, the next
 // segment blends, and the rest is scaled toward the fixed end (first node below the grab, last node above it).
 // ppcdiff-plain: off a grab fraction outside [0, 1) makes the original read unset locals (previous node index, last moved position)
-extern "C" void fn_800B0C60(char* o)
+extern "C" void fn_800B0C60(Rope* o)
 {
-    float amp = F(F32, o, 0x64);
-    float c = fn_8018D25C(F(F32, o, 0xac));
-    V3 d;
-    d.x = amp * c;
-    d.y = F(F32, o, 0x68);
-    float amp2 = F(F32, o, 0x64);
-    float s = fn_8018D424(F(F32, o, 0xac));
-    d.z = amp2 * -s;
-    if (F(F32, o, 0x60) == 0.0f) {
-        if (!OGe(Fabs(F(F32, o, 0x64) * F(F32, o, 0x64) + Mulf(F(F32, o, 0x68), F(F32, o, 0x68))), 0.0025f) &&
-            !OGe(Fabs(F(F32, o, 0x6c) * F(F32, o, 0x6c) + Mulf(F(F32, o, 0x70), F(F32, o, 0x70))), 0.0001f)) {
-            for (int i = 0; i < F(S32, o, 0x8); i++) {
-                char* r = F(GP(char), o, 0x7c) + i * 0xc;
-                char* n = F(GP(char), o, 0xc) + i * 0x34;
-                U32 x = F(U32, r, 0), z = F(U32, r, 8), y = F(U32, r, 4);
-                F(U32, n, 0x28) = x;
-                F(U32, n, 0x30) = z;
-                F(U32, n, 0x2c) = y;
-            }
-            F(F32, o, 0x68) = 0.0f;
-            F(F32, o, 0x64) = 0.0f;
-            F(F32, o, 0x70) = 0.0f;
-            F(F32, o, 0x54) = 0.0f;
-            U32 fl = F(U32, o, 0xb8);
-            F(F32, o, 0x6c) = 0.0f;
-            F(F32, o, 0x74) = 0.0f;
-            F(U32, o, 0xb8) = fl & 0x7fffffffu;
-            F(F32, o, 0x78) = 0.0f;
+    Vec3f d(X(o->swing) * fn_8018D25C(o->angle), Y(o->swing), X(o->swing) * -fn_8018D424(o->angle));
+    if (o->held == 0.0f) {
+        if (o->held == 0.0f && !(Fabs(o->swing.LenSq()) >= 0.05f * 0.05f) && !(Fabs(o->vel.LenSq()) >= 0.01f * 0.01f)) {
+            for (int i = 0; i < o->n; i++) o->At(i).pos = o->rest[i];
+            o->swing.Zero();
+            o->vel.Zero();
+            o->speed = 0.0f;
+            o->heading = 0.0f;
+            o->flags &= ~0x80000000;
+            o->limit = 0.0f;
         } else {
-            S32 n = F(S32, o, 0x8);
-            float step = 1.0f / (float)n;
+            float step = 1.0f / (float)o->n;
             float u = step + -0.5f;
-            if (1 < n) {
-                int i = 1;
-                do {
-                    float w = u * Mulf(u, -4.0f) + 1.0f;
-                    V3 t = Scale(d, w);
-                    u = u + step;
-                    Put(o, i, Add(Rest(o, i), t));
-                    i++;
-                } while (i < F(S32, o, 0x8));
+            for (int i = 1; i < o->n; i++) {
+                float w = 1.0f + u * -4.0f * u;
+                o->At(i).pos = o->rest[i] + d * w;
+                u += step;
             }
         }
     } else {
-        S32 n = F(S32, o, 0x8);
-        S32 last = n - 1;
-        float fn = (float)n;
-        S32 g = Trunc(fn * F(F32, o, 0x5c));
-        if (g > last)
-            g = last;
-        float seg = 1.0f / fn;
-        float two = seg + seg;
-        int prev = 0;
-        V3 cur;
-        cur.x = cur.y = cur.z = 0.0f;
-        for (int i = g; i > 0; i--) {
-            float fi = (float)i;
-            float rem = F(F32, o, 0x5c) - Mulf(fi, seg);
-            if (OLe(rem, seg) || i == g) {
+        int g = (int)((float)o->n * o->grab);
+        if (g > o->n - 1) g = o->n - 1;
+        float seg = 1.0f / (float)o->n;
+        float two = 2.0f * seg;
+        Vec3f cur;
+        int i, prev;
+        for (i = g; i > 0; i--) {
+            float t = o->grab - (float)i * seg;
+            if (t <= seg || i == g) {
                 prev = i;
-                cur = Add(Rest(o, i), d);
-                Put(o, i, cur);
-            } else if (!OGt(rem, two)) {
-                float q = rem / seg;
+                cur = o->rest[i] + d;
+                o->At(i).pos = cur;
+            } else if (!(t > two)) {
+                t = t / seg - 1.0f;
                 prev = i;
-                float k = fi / (float)(i + 1);
-                V3 a = Add(Rest(o, i), d);
-                float e = q - 1.0f;
-                V3 b = Add(Rest(o, i + 1), d);
-                V3 e0 = Rest(o, 0);
-                V3 m = Add(e0, Scale(Sub(b, e0), k));
-                cur = Add(a, Scale(Sub(m, a), e));
-                Put(o, i, cur);
+                Vec3f a = o->rest[i] + d;
+                Vec3f m = o->rest[0] + (o->rest[i + 1] + d - o->rest[0]) * ((float)i / (float)(i + 1));
+                cur = a + (m - a) * t;
+                o->At(i).pos = cur;
             } else {
-                float k = fi / (float)prev;
-                V3 e0 = Rest(o, 0);
-                Put(o, i, Add(e0, Scale(Sub(cur, e0), k)));
+                o->At(i).pos = Lerp(o->rest[0], cur, (float)i / (float)prev);
             }
         }
-        last = F(S32, o, 0x8) - 1;
-        for (int i = g + 1; i < last; i++) {
-            float fi = (float)i;
-            float rem = fi * seg - F(F32, o, 0x5c);
-            if (!OGe(rem, seg)) {
+        int last = o->n - 1;
+        for (i = g + 1; i < last; i++) {
+            float t = (float)i * seg - o->grab;
+            if (!(t >= seg)) {
                 prev = i;
-                cur = Add(Rest(o, i), d);
-                Put(o, i, cur);
-            } else if (!OGe(rem, two)) {
-                float q = rem / seg;
+                cur = o->rest[i] + d;
+                o->At(i).pos = cur;
+            } else if (!(t >= two)) {
+                t = t / seg - 1.0f;
                 prev = i;
-                float k = (float)(last - i) / (float)(last + 1 - i);
-                V3 a = Add(Rest(o, i), d);
-                float e = q - 1.0f;
-                V3 b = Add(Rest(o, i - 1), d);
-                V3 e1 = Rest(o, last);
-                V3 m = Add(e1, Scale(Sub(b, e1), k));
-                cur = Add(a, Scale(Sub(m, a), e));
-                Put(o, i, cur);
+                Vec3f a = o->rest[i] + d;
+                Vec3f m = o->rest[last] + (o->rest[i - 1] + d - o->rest[last]) * ((float)(last - i) / (float)(last - (i - 1)));
+                cur = a + (m - a) * t;
+                o->At(i).pos = cur;
             } else {
                 float k = (float)(last - i) / (float)(last - prev);
-                V3 e1 = Rest(o, last);
-                Put(o, i, Add(e1, Scale(Sub(cur, e1), k)));
+                o->At(i).pos = Lerp(o->rest[last], cur, k);
             }
         }
     }
-    if (F(S32, o, 0xc0) != 0) {
-        char* r = fn_800AFFF4(o, F(F32, o, 0xbc));
-        U32 x = F(U32, r, 0), z = F(U32, r, 8), y = F(U32, r, 4);
-        F(U32, o, 0xc4) = x;
-        F(U32, o, 0xcc) = z;
-        F(U32, o, 0xc8) = y;
-    }
+    if (o->hasHook) o->hook = *fn_800AFFF4(o, o->hookAt);
     fn_8023F858(o);
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x8=8,a1+0xc=0x92600000,a1+0x7c=0x92700000,a1+0x60=0,a1+0x5c=0x3e4ccccd,a1+0x64=0xbf800000,a1+0x68=0x00000000,a1+0x6c=0x3ba3d70a,a1+0x70=0x3ba3d70a,a1+0xac=0x3f333333,a1+0xc0=0

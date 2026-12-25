@@ -1,199 +1,231 @@
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
-struct BoneId { U8 id; U8 pad[3]; };
+extern "C" float fn_8018D424(float);   // sinf
+extern "C" float fn_8018D25C(float);   // cosf
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b) {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetRotZ(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = s; m[2] = 0.0f;
+        m[3] = -s; m[4] = c; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    void SetRotX(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
+    }
+    void SetRotY(float a) {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    // *this = *this * r
+    void Mul(const M33& r) {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+    void RotateXr(float a);
+};
+struct RotX : M33 { RotX(float a) { SetRotX(a); } };
+inline void M33::RotateXr(float a) { RotX r(a); Mul(r); }
+struct Pad {
+    S32 f0;
+    F32 x, y;             // 0x04, 0x08 stick
+};
+struct Mission { S32 f0; S32 level; };
+struct Game {
+    char p0[0x3a0];
+    GP(Mission) mission;  // 0x3a0
+};
+struct Level {
+    char p0[0x20];
+    U32 flags;            // 0x20
+    char p24[0x34 - 0x24];
+};
+struct ModelDef { char p0[4]; U8 flags;
+    int SetFlag(U8 f) { U8 old = flags; flags = old | f; return old; }
+    void Restore(U8 old) { flags = old; }
+};
+struct Model {
+    char p0[0xfc];
+    GP(ModelDef) def;     // 0xfc
+};
+struct Projectile {
+    char p0[0x64];
+    Vec3f vel;            // 0x64
+    char p70[0x80 - 0x70];
+    GP(Model) model;      // 0x80
+    void SetVel(const Vec3f& v) { Vec3f& d = vel; d.z = v.z; d.y = v.y; d.x = v.x; }
+};
+struct Cannon {
+    char p0[0x40];
+    M33 rot;              // 0x40
+    char p64[0x82c - 0x64];
+    GP(Pad) pad;          // 0x82c
+    char p830[0x854 - 0x830];
+    Vec3f angle;          // 0x854 pitch, yaw, roll
+    S32 active;           // 0x860
+    char p864[0x874 - 0x864];
+    F32 turn;             // 0x874
+    F32 tilt;             // 0x878
+    F32 yaw;              // 0x87c
+    char p880[0x88c - 0x880];
+    S32 large;            // 0x88c
+    char p890[0x894 - 0x890];
+    S32 animating;        // 0x894
+    F32 animTime;         // 0x898
+    F32 arc;              // 0x89c
+    F32 arcCentre;        // 0x8a0
+    char p8a4[0x8ac - 0x8a4];
+    S32 turnSound;        // 0x8ac
+    S32 firing;           // 0x8b0
+    S32 anim;             // 0x8b4
+    F32 cooldown;         // 0x8b8
+    char p8bc[0x8c0 - 0x8bc];
+    S32 avatar;           // 0x8c0
+};
 extern "C" {
-extern const float lbl_80406F88;         // pi / 180
-extern F32 lbl_803D5278;                 // frame time
-extern GP(char) lbl_80404F64;            // game globals
-extern char lbl_80399440[];              // level table (0x34 bytes each, flags at +0x20)
-extern char lbl_8035D428[];              // "elec_bang"
-extern char lbl_80354DC8[];              // "cannon"
-extern char lbl_80352A50[];              // "chicken"
-extern char lbl_8034BB90[];              // ""
-extern char lbl_80352A90[];              // "environ\chicken\chickenProjectile.adb"
-extern char lbl_80355318[];              // "avatarID"
-extern char lbl_8035D434[];              // "ChickCanShoot"
-extern char lbl_8035D444[];              // "cannon_turn"
-void fn_800933A8(char*);
-void fn_800DF054(char*);
-int fn_80066B3C(void*);
-unsigned fn_80054618(char*, int, int);
-void fn_801C0BA4(const char*, char*, void*);
-void fn_8023B958(char*, const char*, BoneId*);            // out a3=1
-Vec3f fn_8023BF5C(void*, int);
-Vec3f fn_8023BE98(void*, int);
-char* fn_80099780(const char*, const char*, const char*, const char*, Vec3f*, int, float);   // in a5=3
-void fn_8020679C(char*, Vec3f*);                          // in a2=3
-void fn_80204A04(char*);
-void fn_802AB940(void*, int, const char*, int);
+extern const F32 lbl_80406F88;           // pi / 180
+extern F32 lbl_803D5278[];               // frame time
+extern GP(Game) lbl_80404F64;            // game globals
+extern Level lbl_80399440[];             // level table
+void fn_800933A8(Cannon*);
+void fn_800DF054(Cannon*);
+int fn_80066B3C(Game*);
+int fn_80054618(Pad*, int, int);
+int fn_801C0BA4(const char*, Cannon*, S32*);
+int fn_8023B958(Cannon*, const char*, U8*);
+Vec3f fn_8023BF5C(Cannon*, int);
+Vec3f fn_8023BE98(Cannon*, int);
+Projectile* fn_80099780(const char*, const char*, const char*, const char*, Vec3f*, int, float);
+void fn_8020679C(Projectile*, const Vec3f*);
+void fn_80204A04(Projectile*);
+void fn_802AB940(Model*, int, const char*, int);
 void* fn_80293088(const char* name, Vec3f* pos, Vec3f*, Vec3f*, int, int, int, int, int);
 void fn_80294D88(void*, float);
-void fn_800939A8(char*, int);
-void** fn_800939CC(char*, int);
-void fn_800939F8(void*, int);
+void fn_800939A8(Cannon*, int);
+void** fn_800939CC(Cannon*, int);
+void fn_800939F8(Cannon*, int);
 void fn_80093A50(void* self, Vec3f* target, int mode, float time);
-void fn_801C0E70(char*);
-float fn_8018D424(float);                                 // sin
-float fn_8018D25C(float);                                 // cos
+int fn_801C0E70(S32*);
 }
-static inline float Mulf(float a, float b)
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float Z(const Vec3f& v) { return v.z; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+static inline float ToRad(float d) { return d * lbl_80406F88; }
+static inline float ClampA(float v, float lo, float hi)
 {
-    volatile float t = a * b;
-    return t;
+    if (!(v >= lo)) return lo;
+    if (!(v <= hi)) return hi;
+    return v;
 }
-// M = M * R with the general term order of the original (middle product rounded first); the first element is passed in
-// because the original folds the zeros of R differently there.
-static inline void MulInto(char* m, const volatile F32* R, float first)
+static inline float ClampB(float v, float lo, float hi)
 {
-    float T[9];
-    T[0] = first;
-    for (int n = 1; n < 9; n++) {
-        int i = n / 3, j = n % 3;
-        T[n] = F(F32, m, (i * 3 + 2) * 4) * R[6 + j] + (F(F32, m, (i * 3) * 4) * R[j] + Mulf(F(F32, m, (i * 3 + 1) * 4), R[3 + j]));
-    }
-    for (int n = 0; n < 9; n++)
-        F(F32, m, n * 4) = T[n];
+    if (v < lo) return lo;
+    if (!(v <= hi)) return hi;
+    return v;
 }
 // Chicken cannon turret per frame: stick input turns it (yaw +0x858 within its arc, pitch +0x854 clamped), the fire
 // button either shoots a chicken projectile from the "cannon" bone (levels flagged 0x80) or starts the ride launch, the
 // turning sound follows the stick, and the body matrix is rebuilt as Rz(roll) * Rx(pitch) * Ry(yaw).
-extern "C" void fn_800DE248(char* o)
+extern "C" void fn_800DE248(Cannon* o)
 {
     fn_800933A8(o);
-    float dt = lbl_803D5278;
-    if (F(S32, o, 0x894) != 0) {
-        F(F32, o, 0x898) = F(F32, o, 0x898) + dt;
-        if (!OLe(F(F32, o, 0x898), 0.3f))
-            fn_800DF054(o);
+    float dt = lbl_803D5278[0];
+    if (o->animating) {
+        o->animTime += dt;
+        if (!(o->animTime <= 0.3f)) fn_800DF054(o);
     }
-    if (F(S32, o, 0x860) == 0)
-        return;
-    if (F(GP(char), o, 0x82c) != 0 && fn_80066B3C(lbl_80404F64) != 0) {
-        char* pad = F(GP(char), o, 0x82c);
-        F(F32, o, 0x874) = -F(F32, pad, 4);
-        F(F32, o, 0x878) = F(F32, pad, 8);
-        if (F(F32, o, 0x8b8) == 0.0f && F(S32, o, 0x8b0) == 0 && fn_80054618(pad, 1, 1) != 0) {
-            if (F(S32, o, 0x88c) == 0) {
-                F(S32, o, 0x8b4) = 0x3b;
-                fn_801C0BA4(lbl_8035D428, o, 0);
+    if (!o->active) return;
+    if (o->pad && fn_80066B3C(lbl_80404F64)) {
+        o->turn = -o->pad->x;
+        o->tilt = o->pad->y;
+        if (o->cooldown == 0.0f && !o->firing && fn_80054618(o->pad, 1, 1)) {
+            if (!o->large) {
+                o->anim = 0x3b;
+                fn_801C0BA4("elec_bang", o, 0);
             } else {
-                F(S32, o, 0x8b4) = 0x3c;
-                fn_801C0BA4(lbl_8035D428, o, 0);
+                o->anim = 0x3c;
+                fn_801C0BA4("elec_bang", o, 0);
             }
-            F(S32, o, 0x8b0) = 1;
-        } else {
-            float cool = F(F32, o, 0x8b8);
-            U32 lvf = F(U32, lbl_80399440 + 0x20, F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) * 0x34);
-            S32 fired = F(S32, o, 0x8b0);
-            if (fired != 0 && cool == 0.0f) {
-                if (lvf & 0x80) {
-                    F(S32, o, 0x8b0) = 0;
-                    F(F32, o, 0x8b8) = 0.125f;
-                    PORT_TEMP0(BoneId, bone);
-                    fn_8023B958(o, lbl_80354DC8, &bone);
-                    PORT_TEMP0(Vec3f, bp);
-                    bp = fn_8023BF5C(o, bone.id);
-                    PORT_TEMP0(Vec3f, tip);
-                    tip = fn_8023BE98(o, bone.id);
-                    char* proj = fn_80099780(lbl_80352A50, lbl_80352A50, lbl_8034BB90, lbl_80352A90, &bp, -1, F(F32, o, 0x858));
-                    float dx = tip.x - bp.x, dy = tip.y - bp.y, dz = tip.z - bp.z;
-                    float vz = Mulf(dz, 45.0f), vx = Mulf(dx, 45.0f), vy = Mulf(dy, 45.0f);
-                    F(F32, proj, 0x6c) = vz;
-                    F(F32, proj, 0x68) = vy;
-                    F(F32, proj, 0x64) = vx;
-                    PORT_TEMP(Vec3f, size)(1.5f, 1.5f, 1.5f);
-                    fn_8020679C(proj, &size);
-                    fn_80204A04(proj);
-                    char* q = F(GP(char), F(GP(char), proj, 0x80), 0xfc);
-                    U8 old = F(U8, q, 4);
-                    F(U8, q, 4) = old | 2;
-                    fn_802AB940(F(GP(char), proj, 0x80), 3, lbl_80355318, F(S32, o, 0x8c0));
-                    F(U8, F(GP(char), F(GP(char), proj, 0x80), 0xfc), 4) = old;
-                    PORT_TEMP(Vec3f, up)(0.0f, 2.0f, 0.0f);
-                    PORT_TEMP(Vec3f, dir)(tip.x - bp.x, tip.y - bp.y, tip.z - bp.z);
-                    void* fx = fn_80293088(lbl_8035D434, &tip, &up, &dir, 0, 0, 1, 0, -1);
-                    fn_80294D88(fx, 1.0f);
-                } else {
-                    F(S32, o, 0x8b0) = 0;
-                    F(F32, o, 0x8b8) = 1.0f;
-                    fn_800939A8(o, F(S32, o, 0x8b4));
-                    fn_800939CC(o, F(S32, o, 0x8b4));
-                    fn_800939F8(o, 1);
-                    fn_80093A50(o, 0, 0, 10.0f);
-                }
-            } else if (!OLe(cool, 0.0f)) {
-                float c = cool - dt;
-                F(F32, o, 0x8b8) = c;
-                if (!OGe(c, 0.0f))
-                    F(F32, o, 0x8b8) = 0.0f;
-            } else if (!OGe(cool, 0.0f)) {
-                float c = cool + dt;
-                F(F32, o, 0x8b8) = c;
-                if (!OLe(c, 0.0f))
-                    F(F32, o, 0x8b8) = 0.0f;
-            }
+            o->firing = 1;
+        } else if ((lbl_80399440[lbl_80404F64->mission->level].flags & 0x80) && o->firing && o->cooldown == 0.0f) {
+            o->firing = 0;
+            o->cooldown = 0.125f;
+            U8 bone;
+            fn_8023B958(o, "cannon", &bone);
+            Vec3f base = fn_8023BF5C(o, bone);
+            Vec3f tip = fn_8023BE98(o, bone);
+            Projectile* proj = fn_80099780("chicken", "chicken", "", "environ\\chicken\\chickenProjectile.adb", &base, -1, Y(o->angle));
+            Vec3f vel = (tip - base) * 45.0f;
+            proj->SetVel(vel);
+            Vec3f size(1.5f, 1.5f, 1.5f);
+            fn_8020679C(proj, &size);
+            fn_80204A04(proj);
+            U8 old = proj->model->def->SetFlag(2);
+            fn_802AB940(proj->model, 3, "avatarID", o->avatar);
+            proj->model->def->Restore(old);
+            Vec3f up(0.0f, 2.0f, 0.0f);
+            Vec3f dir = tip - base;
+            fn_80294D88(fn_80293088("ChickCanShoot", &tip, &up, &dir, 0, 0, 1, 0, -1), 1.0f);
+        } else if (o->firing && o->cooldown == 0.0f) {
+            o->firing = 0;
+            o->cooldown = 1.0f;
+            fn_800939A8(o, o->anim);
+            fn_800939CC(o, o->anim);
+            fn_800939F8(o, 1);
+            fn_80093A50(o, 0, 0, 10.0f);
+        } else if (!(o->cooldown <= 0.0f)) {
+            o->cooldown -= dt;
+            if (!(o->cooldown >= 0.0f)) o->cooldown = 0.0f;
+        } else if (!(o->cooldown >= 0.0f)) {
+            o->cooldown += dt;
+            if (!(o->cooldown <= 0.0f)) o->cooldown = 0.0f;
         }
     } else {
-        F(F32, o, 0x878) = 0.0f;
-        F(F32, o, 0x874) = 0.0f;
+        o->tilt = o->turn = 0.0f;
     }
-    if ((F(F32, o, 0x874) != 0.0f || F(F32, o, 0x878) != 0.0f) && F(S32, o, 0x8ac) == 0) {
-        fn_801C0BA4(lbl_8035D444, o, o + 0x8ac);
-    } else if (F(F32, o, 0x874) == 0.0f && F(F32, o, 0x878) == 0.0f && F(S32, o, 0x8ac) != 0) {
-        fn_801C0E70(o + 0x8ac);
-        F(S32, o, 0x8ac) = 0;
+    if ((o->turn != 0.0f || o->tilt != 0.0f) && !o->turnSound) {
+        fn_801C0BA4("cannon_turn", o, &o->turnSound);
+    } else if (o->turn == 0.0f && o->tilt == 0.0f && o->turnSound) {
+        fn_801C0E70(&o->turnSound);
+        o->turnSound = 0;
     }
-    F(F32, o, 0x858) = Mulf(F(F32, o, 0x874), 0.9f) * dt + F(F32, o, 0x858);
-    float p = Mulf(F(F32, o, 0x878), 0.6f) * dt + F(F32, o, 0x854);
-    F(F32, o, 0x854) = p;
-    if (!OGe(p, -0.75f))
-        p = -0.75f;
-    else if (!OLe(p, 0.53f))
-        p = 0.53f;
-    float arc = F(F32, o, 0x89c);
-    F(F32, o, 0x854) = p;
-    if (!OGe(arc, 360.0f)) {
-        float half = Mulf(Mulf(arc, 0.5f), lbl_80406F88);
-        float mid = F(F32, o, 0x8a0);
-        float y = F(F32, o, 0x858);
-        float hi = mid + half, lo = mid - half;
-        float r;
-        if (OLt(y, lo))
-            r = lo;
-        else if (OLe(y, hi))
-            r = y;
-        else
-            r = hi;
-        F(F32, o, 0x858) = r;
+    float turn = o->turn * 0.9f;
+    SetY(o->angle, Y(o->angle) + turn * dt);
+    float tilt = o->tilt * 0.6f;
+    o->angle.x += tilt * dt;
+    o->angle.x = ClampA(o->angle.x, -0.75f, 0.53f);
+    if (!(o->arc >= 360.0f)) {
+        float half = ToRad(o->arc * 0.5f);
+        SetY(o->angle, ClampB(Y(o->angle), o->arcCentre - half, o->arcCentre + half));
     }
-    char* m = o + 0x40;
-    float a = F(F32, o, 0x85c);
-    float sa = fn_8018D424(a), ca = fn_8018D25C(a);
-    F(F32, m, 0x00) = ca;
-    F(F32, m, 0x04) = sa;
-    F(F32, m, 0x0c) = -sa;
-    F(F32, m, 0x10) = ca;
-    F(F32, m, 0x08) = 0.0f;
-    F(F32, m, 0x14) = 0.0f;
-    F(F32, m, 0x18) = 0.0f;
-    F(F32, m, 0x1c) = 0.0f;
-    F(F32, m, 0x20) = 1.0f;
-    float b = F(F32, o, 0x854);
-    float sb = fn_8018D424(b), cb = fn_8018D25C(b);
-    F32 xs[9], ys[9];
-    xs[0] = 1.0f; xs[7] = -sb; xs[4] = cb; xs[8] = cb; xs[1] = 0.0f; xs[5] = sb; xs[2] = 0.0f; xs[3] = 0.0f; xs[6] = 0.0f;
-    const volatile F32* X = xs;
-    float x0 = X[0];
-    MulInto(m, X, Mulf(F(F32, m, 0), x0));
-    float c = F(F32, o, 0x858);
-    float sc = fn_8018D424(c), cc = fn_8018D25C(c);
-    ys[0] = cc; ys[4] = 1.0f; ys[7] = 0.0f; ys[2] = -sc; ys[1] = 0.0f; ys[8] = cc; ys[3] = 0.0f; ys[5] = 0.0f; ys[6] = sc;
-    const volatile F32* Y = ys;
-    float y0 = Y[0];
-    MulInto(m, Y, F(F32, m, 0) * y0 + Mulf(F(F32, m, 8), sc));
-    F(F32, o, 0x87c) = F(F32, o, 0x858);
+    o->rot.SetRotZ(Z(o->angle));
+    o->rot.RotateXr(o->angle.x);
+    { M33 t; M33& r = t; r.SetRotY(Y(o->angle)); o->rot.Mul(r); }
+    o->yaw = Y(o->angle);
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054618=1,fn_80099780=0x92630000 PPC_POKE=a1+0x894=1,a1+0x898=0x3e947ae1,a1+0x860=1,a1+0x82c=0x92600000,0x92600004=0xbf800000,0x92600008=0xbf800000,a1+0x8b8=0x3f000000,a1+0x8b0=0,a1+0x88c=0,0x80404F64=0x92610000,0x926103a0=0x92620000,0x92620004=3,0x803994fc=0x80,0x80399530=0x100,a1+0x8ac=1,a1+0x854=0x00000000,a1+0x858=0xc0000000,a1+0x85c=0x3dcccccd,a1+0x89c=0x41f00000,a1+0x8a0=0x00000000,0x803D5278=0x3c888889,0x92630080=0x92640000,0x926400fc=0x92650000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=fn_80066B3C=1,fn_80054618=0,fn_80099780=0x92630000 PPC_POKE=a1+0x894=0,a1+0x898=0x3f000000,a1+0x860=1,a1+0x82c=0x92600000,0x92600004=0x00000000,0x92600008=0x00000000,a1+0x8b8=0x3c23d70a,a1+0x8b0=1,a1+0x88c=0,0x80404F64=0x92610000,0x926103a0=0x92620000,0x92620004=4,0x803994fc=0x80,0x80399530=0x100,a1+0x8ac=0,a1+0x854=0x3e99999a,a1+0x858=0x3f800000,a1+0x85c=0x3dcccccd,a1+0x89c=0x42b40000,a1+0x8a0=0x3f000000,0x803D5278=0x3c888889,0x92630080=0x92640000,0x926400fc=0x92650000
