@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/engine.h"
+#include "game/exploder.h"
 #include "game/model.h"
 #include "game/pickups.h"
 #include "game/query.h"

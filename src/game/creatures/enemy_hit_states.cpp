@@ -4,6 +4,7 @@
 #include "game/enemy.h"
 #include "game/effect.h"
 #include "game/events.h"
+#include "game/exploder.h"
 #include "game/pickups.h"
 
 enum { kPhaseRise = 3 };                    // CEnemy::statePhase of a MERV bola

@@ -4,6 +4,7 @@
 #include "game/actor_mgr.h"
 #include "game/camera.h"
 #include "game/enemy.h"
+#include "game/exploder.h"
 #include "game/files.h"
 #include "game/model.h"
 #include "game/pickups.h"

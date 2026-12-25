@@ -1,5 +1,6 @@
 // CShatterPieces, the flying pieces of a broken object: how they are made.
 #include "game/functions.h"
+#include "game/exploder.h"
 #include "game/pickups.h"
 
 #ifdef WHOLE_UNIT

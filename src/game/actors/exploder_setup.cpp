@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/events.h"
+#include "game/exploder.h"
 #include "game/files.h"
 #include "game/level.h"
 #include "game/model.h"

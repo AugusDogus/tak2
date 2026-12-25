@@ -3,6 +3,7 @@
 #include "math/geom.h"
 #include "game/actor.h"
 #include "game/collision.h"
+#include "game/enemy_class.h"
 #include "game/floater.h"
 #include "game/pool.h"
 #include "game/query.h"

@@ -9,7 +9,7 @@
 #include "game/avatar.h"
 #include "game/check.h"
 #include "game/engine.h"
-#include "game/floater.h"
+#include "game/enemy_class.h"
 #include "game/offset.h"
 #include "game/path.h"
 #include "game/script.h"
