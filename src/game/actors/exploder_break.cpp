@@ -934,7 +934,7 @@ void CExploder__RemoveBroken(CExploder* self, float delay)
         CProtagonist__DisableCollision(self);
     }
     if (((AvatarModeLedge*)modes[AVATAR_MODE_LEDGE])->hang.base == self)
-        AvatarLedgeState__LetGo((char*)&((AvatarModeLedge*)modes[AVATAR_MODE_LEDGE])->hang);
+        AvatarLedgeState__LetGo(&((AvatarModeLedge*)modes[AVATAR_MODE_LEDGE])->hang);
 }
 
 // Counts down to the respawn. The object then waits until nothing is near, and grows from nothing in 1.5 seconds.

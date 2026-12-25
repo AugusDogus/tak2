@@ -134,7 +134,7 @@ void Sound__PlayVoiceOverFlags(ts_Actor* ts, int thread) {
     int owned;
     char* name = ts_PopString(ts, thread, &owned);
     VoiceOverDB__Play(&gVoiceOver, name, flags);
-    if (!strcasecmp(name, "ANT_310")) AvatarInteractState__Start((char*)&gWorld->GetPlayer(0)->interactMode.state, 22);
+    if (!strcasecmp(name, "ANT_310")) AvatarInteractState__Start(&gWorld->GetPlayer(0)->interactMode.state, 22);
     if (owned && name) delete[] name;
 }
 

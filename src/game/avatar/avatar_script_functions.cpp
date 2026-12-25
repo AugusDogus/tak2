@@ -79,7 +79,7 @@ void CAvatar__SetHealth(CAvatar* self, float health)
         self->healthState = HEALTH_LOW;
     } else if (self->healthState != HEALTH_DEAD) {
         bool onCatapult = false;
-        if (self->mode == AVATAR_MODE_MOUNT && AvatarModeMount__IsCatapult((char*)self->modes[AVATAR_MODE_MOUNT])) onCatapult = true;
+        if (self->mode == AVATAR_MODE_MOUNT && AvatarModeMount__IsCatapult((AvatarModeMount*)(AvatarMode*)self->modes[AVATAR_MODE_MOUNT])) onCatapult = true;
         CAvatar__EnableControl(self, 0);
         if (onCatapult) {
             SendEvent(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_DIED, 0, self, 0);

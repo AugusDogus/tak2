@@ -3,19 +3,10 @@
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
+#include "game/snowboard.h"
 #include "game/text.h"
 #include "math/geom.h"
 #include "math/quat.h"
-
-// BoardTrick::kind
-enum TrickKind {
-    TRICK_GRAB = 0,                     // started by a sequence of buttons in the air, lasts as long as the held ones
-    TRICK_ROLL = 1,                     // 1 to 3: turned by a stick axis, about the channel kind - 1
-    TRICK_SPIN = 2,
-    TRICK_FLIP = 3,
-    TRICK_4 = 4,                        // starts like a grab
-    TRICK_RAIL = 5                      // slide on a rail
-};
 
 // TrickKey::state. A key of a trick can match a button that is held or already released.
 enum TrickKeyState {
@@ -30,37 +21,6 @@ enum {
     HISTORY_SIZE = 32
 };
 
-struct TrickKey {
-    S32 button;
-    S32 state;
-};
-
-// A trick, in the tables 0x803A367C and 0x803A369C.
-struct BoardTrick {
-    char name[20];
-    S32 kind;                           // 0x14, TrickKind
-    S32 axis;                           // 0x18, 0 stick x, 1 stick y
-    TrickKey keys[8];                   // 0x1C
-    S32 startAnimation;                 // 0x5C
-    S32 unk_60;
-    S32 endAnimation;                   // 0x64, -1 for none
-    S32 points;                         // 0x68
-    F32 unk_6C;
-    GP(BoardTrick) next;                // 0x70
-};
-SIZE_CHECK(BoardTrick, 0x74);
-
-// A part of the time in the air: the trick that was held and how far the rider turned.
-struct TrickHold {
-    GP(BoardTrick) trick;               // null: only turning
-    F32 time;
-    Vec3f from;                         // 0x08, degrees
-    Vec3f to;                           // 0x14
-    S32 feathers;                       // 0x20, AvatarTrickTracker::unk_4C at the start
-    GP(TrickHold) next;                 // 0x24
-};
-SIZE_CHECK(TrickHold, 0x28);
-
 // AvatarTrickTracker with the angles as arrays: 0 roll, 1 spin, 2 flip, in degrees.
 struct TrickChannels {
     S32 state;
@@ -70,25 +30,6 @@ struct TrickChannels {
     char unk_20[0x148];
     F32 lastTurn[3];                    // 0x168, angles at which the last half turn was reported
 };
-
-// What a step of the tracker reports to the ride.
-struct TrickResult {
-    U32 flags;
-    S32 animation;                      // to start, 0 for none
-    S32 score;                          // of the tricks that were landed
-    F32 bounce;                         // 0x0C, of a crash: 0 upright, 4 upside down
-    S32 feathers;                       // 0x10
-};
-
-// AvatarTrickTracker::state
-enum RailState {
-    RAIL_NONE = 0,
-    RAIL_WANTED = 1,                    // the buttons are held, a rail is searched
-    RAIL_RIDING = 2,
-    RAIL_LEAVING = 3
-};
-
-enum { ANIM_CRASH = 0x1006 };
 
 // Which tricks AvatarTrickTracker__UpdateTricks may start.
 enum {
@@ -693,7 +634,7 @@ void AvatarTrickTracker__Land(AvatarTrickTracker* self, float dt, TrickResult* o
         out->flags |= kTrickAnimation;
         out->flags |= kTrickCrash;
         float d = Dot(*boardUp, *normal);
-        out->animation = ANIM_CRASH;
+        out->animation = BOARD_ANIM_CRASH;
         out->bounce = (d - 1.0f) * -2.0f;
     }
     AvatarTrickTracker__SetGoalAngle(self, 2, 0.0f);

@@ -127,7 +127,7 @@ extern "C" void AvatarSwimSubmerged__TryPickUp(AvatarSwimSubmerged* self)
     if (!CAvatar__FindTarget(avatar, kClass_Pickup, -1, (char*)&avatar->unk_64D4, 1.5f, Rad(90.0f), 0, 1.0f)) return;
     avatar = self->avatar;
     if (((CPickup*)(CActor*)avatar->unk_64D4)->info->flags & kPickupTakenByButton)
-        AvatarInteractState__Start((char*)&avatar->interactMode.state, INTERACT_PICK_UP);
+        AvatarInteractState__Start(&avatar->interactMode.state, INTERACT_PICK_UP);
 }
 
 // Debug display: a yellow cross at the position, half a unit to each side.

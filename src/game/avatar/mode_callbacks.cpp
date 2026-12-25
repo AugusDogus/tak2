@@ -1,6 +1,5 @@
 // The callbacks of the avatar modes and states, one instance per owner class: the handlers of their inputs (FunctorA, and
 // FunctorB for the stick) and animation events (EventFunctor), and the values that they compute on demand (LazyValue).
-#define OWNS_801859EC
 #include "game/functions.h"
 #include "game/avatar_modes.h"
 #include "game/functor.h"

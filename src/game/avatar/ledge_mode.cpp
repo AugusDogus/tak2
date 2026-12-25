@@ -1,5 +1,4 @@
 // The ledge mode of the avatar: finding a ledge in front of it, taking hold, letting go and climbing up.
-#define OWNS_801258C4
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -12,21 +11,18 @@
 #include "game/simple.h"
 #include "math/geom.h"
 
+enum { LEDGE_ATTACHED = 0x1 };                          // AvatarLedgeState::flags
+
 // Animations of the ledge mode, labels of the animation script.
 enum LedgeAnimation {
-    kAnimHang = 0x901,
-    kAnimLetGo = 0xA01,
-    kAnimClimb = 0xB01
+    ANIM_HANG = 0x901,
+    ANIM_LET_GO = 0xA01,
+    ANIM_CLIMB = 0xB01
 };
 
 extern "C" {
 extern F32 lbl_80406F8C;                                // 180 / pi
-
-int Ledge__FindInFront(RayHit* out, Vec3f* pos, float yaw, float height, float lift, float distance, CActor* ignore);
-int AvatarLedgeState__TryGrab(AvatarLedgeState* self);
-void AvatarLedgeState__LetGo(AvatarLedgeState* self);
-
-void ApplyDeadZone(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
+void GetStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");
 CActor* NoCollideActor(CAvatar* avatar) asm("CAvatar__GetNoCollideActor");
 }
 
@@ -48,7 +44,7 @@ void AvatarLedgeState__HandleStick(AvatarLedgeState* self, float stickX, float s
     F32 y;
     x = stickX;
     y = stickY;
-    if (AnimationLabel(self->avatar) != kAnimHang) return;
+    if (AnimationLabel(self->avatar) != ANIM_HANG) return;
     CCameraMgr* camera = self->avatar->camera;
     int type = camera->stack.CurrentId();
     float yaw;
@@ -56,25 +52,25 @@ void AvatarLedgeState__HandleStick(AvatarLedgeState* self, float stickX, float s
         yaw = WrapPi(Atan2(-camera->rot.m[6], -camera->rot.m[8]));
     else
         yaw = 0.0f;
-    ApplyDeadZone(self->avatar->input, &x, &y);
+    GetStick(self->avatar->input, &x, &y);
     float magnitude = Avatar__GetInputLength(x, y);
     float forward = magnitude * cosf(Avatar__GetInputAngleRadians(x, y) + yaw - self->avatar->yaw);
     if (forward < -0.5f) AvatarLedgeState__LetGo(self);
 }
 
-// Button handler: a hanging avatar climbs up.
+// A pressed: a hanging avatar climbs up.
 void AvatarLedgeState__ClimbUp(AvatarLedgeState* self)
 {
-    if (AnimationLabel(self->avatar) != kAnimHang) return;
+    if (AnimationLabel(self->avatar) != ANIM_HANG) return;
     int none = 0;
     CSimple* base = (CSimple*)(CActor*)self->base;
     self->unk_C = none;
-    self->flags &= ~1;
+    self->flags &= ~LEDGE_ATTACHED;
     if (base) {
         base->ProtagonistOff(self->avatar);
         self->base = 0;
     }
-    CAvatar__StartAnimation(self->avatar, kAnimClimb, 0, 0, 0, 1);
+    CAvatar__StartAnimation(self->avatar, ANIM_CLIMB, 0, 0, 0, 1);
 }
 
 void fn_80125BB4(AvatarLedgeState* self) {}
@@ -93,10 +89,10 @@ int AvatarModeLedge::WantsControl()
     int label = AnimationLabel(a);
     if (a->mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId(a->modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) return 0;
     switch (label) {
-    case kAnimHang:
+    case ANIM_HANG:
         AvatarLedgeState__TryGrab(&hang);
-    case kAnimLetGo:
-    case kAnimClimb:
+    case ANIM_LET_GO:
+    case ANIM_CLIMB:
         return 1;
     default:
         return AvatarLedgeState__TryGrab(&hang);
@@ -293,7 +289,7 @@ int AvatarLedgeState__TryGrab(AvatarLedgeState* self)
                 to.y = from.y;
                 query.GetRay().SetSegment(from, to);
                 if (Cast(query, wall) && !wall.actor) return 0;
-                CAvatar__StartAnimation(self->avatar, kAnimHang, 0, 1, 0, 1);
+                CAvatar__StartAnimation(self->avatar, ANIM_HANG, 0, 1, 0, 1);
                 ZeroVec(self->avatar->vel);
                 self->avatar->CActor::pos.y = ledge.pos.y - hangDepth - 0.25f;
                 Vec3f hold;
@@ -334,8 +330,8 @@ extern "C" {
 void AvatarLedgeState__LetGo(AvatarLedgeState* self)
 {
     self->unk_C = 0;
-    self->flags &= ~1;
-    CAvatar__StartAnimation(self->avatar, kAnimLetGo, 0, 0, 0, 1);
+    self->flags &= ~LEDGE_ATTACHED;
+    CAvatar__StartAnimation(self->avatar, ANIM_LET_GO, 0, 0, 0, 1);
     Vec3f origin(0.0f, 0.0f, 0.0f);
     CAvatar* avatar = self->avatar;
     MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C + 180.0f, 1.25f, &origin, &avatar->vel);

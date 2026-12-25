@@ -80,7 +80,7 @@ void AvatarModeFloat::AvatarModeFloat_v15()
 void AvatarModeFloat::AvatarModeFloat_v16(float dt)
 {
     body.Step(dt);
-    fn_80166E80((char*)this);
+    fn_80166E80(this);
 }
 
 void AvatarModeFloat::AvatarModeFloat_v17() {}

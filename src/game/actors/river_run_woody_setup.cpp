@@ -40,7 +40,7 @@ extern "C" CRiverRunWoody* CRiverRunWoody__ctor(CRiverRunWoody* self)
     InitFloatingBody(&self->body, self, &self->floatTuning);
     AvatarVoice__Construct(&self->voice, self);
     AvatarFloatTuning* t = &self->floatTuning;
-    AvatarFloatTuning__SetDefaults((char*)t);
+    AvatarFloatTuning__SetDefaults(t);
     t->CollisionLayer = 1;
     t->HardSurface = 0;
     t->InverseAvatarMass = 2.1f;

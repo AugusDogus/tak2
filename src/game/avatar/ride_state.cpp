@@ -1,5 +1,4 @@
 // The state in which the avatar rides on a creature or in a catapult: setup and mounting.
-#define OWNS_8011D3C0
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -13,9 +12,17 @@
 #include "game/simple.h"
 #include "game/world.h"
 
+// Animations of the avatar.
+enum {
+    ANIM_MOUNT = 0x3200,
+    ANIM_ENTER_CATAPULT = 0x6800
+};
+
+enum { ITEM_THWARK = 5 };               // index in AvatarInventory::slots
+enum { HINT_BOAR = 52 };
+enum { kFollowSwingBehind = 0x5000000 };    // FollowCamera::flags while the avatar rides
+
 extern "C" {
-CMover* GetMountedMover(AvatarModeMount* mode) asm("CAvatar__GetMount");
-CCatapult* GetMountedCatapult(AvatarModeMount* mode) asm("AvatarModeMount__GetCatapult");
 FollowCamera* FindFollowCamera(CameraStack* stack, int type) asm("CameraList__Find");
 }
 
@@ -36,17 +43,17 @@ AvatarMountState_36BC58::AvatarMountState_36BC58(CAvatar* avatar, AvatarModeMoun
 }
 
 // Is the avatar in a catapult?
-int AvatarMountState_36BC58::AvatarState_v23() { return AvatarModeMount__IsCatapult((char*)mode) != 0; }
+int AvatarMountState_36BC58::AvatarState_v23() { return AvatarModeMount__IsCatapult(mode) != 0; }
 
 // All but the stick are called when the button is pressed. on_144 and on_154 stay unused.
 void AvatarMountState_36BC58::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[4][0] = &on_F4;
-    map.handlers[5][0] = &on_114;
-    map.handlers[6][0] = &on_104;
-    map.handlers[0][0] = &on_124;
-    map.handlers[2][0] = &on_134;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_F4;
+    map.handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &on_114;
+    map.handlers[AVATAR_INPUT_L_X][AVATAR_INPUT_PRESSED] = &on_104;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &on_124;
+    map.handlers[AVATAR_INPUT_Y][AVATAR_INPUT_PRESSED] = &on_134;
     map.stick = &on_164;
 }
 
@@ -66,22 +73,22 @@ ActorInterface* AvatarMountState_36BC58::AvatarState_v19()
 void AvatarMountState_36BC58::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
-    AnimPlayer__Rewind(&((ts_Actor*)AvatarModeMount__GetMountInstance((char*)mode))->players[0]);
-    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_MOUNTED, 0, avatar, AvatarModeMount__GetMountEventHandler((char*)mode));
+    AnimPlayer__Rewind(&AvatarModeMount__GetMountInstance(mode)->players[0]);
+    CEventDispatcher__Send((char*)&gEvents, EVENT_TO_ACTORS | EVENT_AVATAR_MOUNTED, 0, avatar, AvatarModeMount__GetMountEventHandler(mode));
     if (AvatarModeMount__IsMover(mode)) {
-        CMover* mover = GetMountedMover(mode);
+        CMover* mover = CAvatar__GetMount(mode);
         mover->pad = avatar->playerIndex;
         switch (mover->actorType) {
         case ACTOR_RHINO:
         default:
-            CAvatar__StartAnimation(avatar, 0x3200, 1, 1, 0, 1);
+            CAvatar__StartAnimation(avatar, ANIM_MOUNT, 1, 1, 0, 1);
             break;
         case ACTOR_BOAR:
-            CAvatar__StartAnimation(avatar, 0x3200, 1, 1, 0, 1);
-            CGameMgr__ShowHint(&gGame->hints, 52, 5.0f, 1);
+            CAvatar__StartAnimation(avatar, ANIM_MOUNT, 1, 1, 0, 1);
+            CGameMgr__ShowHint(&gGame->hints, HINT_BOAR, 5.0f, 1);
             break;
         case ACTOR_PHOENIX:
-            CAvatar__StartAnimation(avatar, 0x3200, 1, 1, 0, 1);
+            CAvatar__StartAnimation(avatar, ANIM_MOUNT, 1, 1, 0, 1);
             break;
         }
         mover->category |= kLayer00000002;
@@ -89,9 +96,9 @@ void AvatarMountState_36BC58::Begin()
         mover->rider = (CMover*)(CActor*)avatar;
     } else {
         CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_AVATAR_MOUNTED, 0, avatar, 0);
-        CCatapult* catapult = GetMountedCatapult(mode);
+        CCatapult* catapult = AvatarModeMount__GetCatapult(mode);
         CCatapult__SetDriver(catapult, avatar->playerIndex);
-        CAvatar__StartAnimation(avatar, 0x6800, 1, 1, 0, 1);
+        CAvatar__StartAnimation(avatar, ANIM_ENTER_CATAPULT, 1, 1, 0, 1);
         catapult->category |= kLayer00000002;
         CProtagonist__AttachTo(avatar, catapult);
         catapult->rider = avatar;
@@ -112,14 +119,14 @@ void AvatarMountState_36BC58::Begin()
     unk_1A0 = gTime.prevTime;
     unk_194 = 0;
     if (AvatarModeMount__IsMover(mode)) {
-        CMover* mover = GetMountedMover(mode);
+        CMover* mover = CAvatar__GetMount(mode);
         if (mover->actorType == ACTOR_BOAR || mover->actorType == ACTOR_RHINO) {
             unk_194 = 1;
-            // Item 5 goes into the hand.
-            AvatarInventory__AddItem(avatar->inventory, 5, 0, 1.0f);
-            AvatarInventory__TakeInHand(avatar->inventory, 5, 0);
+            // The thwark goes into the hand.
+            AvatarInventory__AddItem(avatar->inventory, ITEM_THWARK, 0, 1.0f);
+            AvatarInventory__TakeInHand(avatar->inventory, ITEM_THWARK, 0);
         }
     }
-    FollowCamera__SetFlags(FindFollowCamera(&gCameraMgr->stack, kFollowCam), 0x5000000);
+    FollowCamera__SetFlags(FindFollowCamera(&gCameraMgr->stack, kFollowCam), kFollowSwingBehind);
     unk_198 = 0;
 }

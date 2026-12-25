@@ -1,5 +1,4 @@
 // The mount state of an avatar in a power cannon (CPowerCannon).
-#define OWNS_80154C30
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -11,22 +10,20 @@
 #include "math/geom.h"
 
 enum {
-    kInputLeave = 5,                    // AvatarInputMap::handlers
-    kAnimLeave = 0x300,
-    kAnimEnter = 0x6E00,
-    kHintCannon = 62,
-    kUserCamCannon = 3                  // argument of UserCamera__Start
+    ANIM_GET_OUT = 0x300,
+    ANIM_ENTER_CANNON = 0x6E00,
+    HINT_CANNON = 62,
+    USER_CAM_CANNON = 3                 // argument of UserCamera__Start
 };
 
 extern template struct LazyValue<AvatarMountState_36BA40, S32>;
 extern template struct FunctorA<AvatarMountState_36BA40>;
 
 extern "C" {
-extern U32 lbl_80405708;                // event groups that hear of the removal of an ignored actor
-CPowerCannon* GetCannon(AvatarModeMount* mode) asm("CAvatar__GetMount");
-
-void AvatarMountState_36BA40__GetOut(AvatarMountState_36BA40* self);
+extern U32 lbl_80405708;                // EVENT_TO_ACTORS once the game runs: groups that hear of the removal of an ignored actor
 }
+
+static inline CPowerCannon* GetCannon(AvatarModeMount* mode) { return (CPowerCannon*)CAvatar__GetMount(mode); }
 
 AvatarMountState_36BA40::AvatarMountState_36BA40(CAvatar* avatar, AvatarModeMount* mode)
     : AvatarMountState(avatar, mode), on_114(this, &AvatarMountState_36BA40::On_80155DCC)
@@ -55,7 +52,7 @@ void AvatarMountState_36BA40::AvatarState_v13()
     }
 }
 
-static inline void SetHandler(AvatarInputMap* map, int input, Functor* pressed) { map->handlers[input][0] = pressed; }
+static inline void SetHandler(AvatarInputMap* map, int input, Functor* pressed) { map->handlers[input][AVATAR_INPUT_PRESSED] = pressed; }
 // The two do not collide with each other; the avatar hears when the cannon is removed.
 static inline void SetMount(CActor* actor, CActor* mount)
 {
@@ -80,8 +77,8 @@ void AvatarMountState_36BA40::Begin()
 {
     AvatarInputMap* map = &inputs;
     CAvatar__SetInputMap(avatar, map);
-    if (gWorld->setup->level != LEVEL_D_SKEE) SetHandler(map, kInputLeave, &on_114);
-    CAvatar__StartAnimation(avatar, kAnimEnter, 1, 0, 0, 1);
+    if (gWorld->setup->level != LEVEL_D_SKEE) SetHandler(map, AVATAR_INPUT_X, &on_114);
+    CAvatar__StartAnimation(avatar, ANIM_ENTER_CANNON, 1, 0, 0, 1);
     CProtagonist__AttachTo(avatar, GetCannon(mode));
     CPowerCannon__Enter(GetCannon(mode), (ControllerMap*)CAvatar__GetControllerMap((char*)(CAvatar*)avatar));
     GetCannon(mode)->gunner = avatar;
@@ -90,10 +87,10 @@ void AvatarMountState_36BA40::Begin()
     unk_110 = ((FollowCamera*)CameraList__Find(cameras, kFollowCam))->defaultDistance;
     UserCamera* camera = (UserCamera*)CameraList__Find(cameras, kUserCam);
     camera->player = avatar;
-    UserCamera__Start(camera, kUserCamCannon);
+    UserCamera__Start(camera, USER_CAM_CANNON);
     SetMount(avatar, GetCannon(mode));
     IgnoreInterface(GetCannon(mode), (ActorInterface*)(CollisionInterface*)avatar->collision);
-    if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) CGameMgr__ShowHint(&gGame->hints, kHintCannon, 5.0f, 1);
+    if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) CGameMgr__ShowHint(&gGame->hints, HINT_CANNON, 5.0f, 1);
 }
 
 void AvatarMountState_36BA40::End()
@@ -139,7 +136,7 @@ void AvatarMountState_36BA40::Step(F32 dt)
 // Gets out: 0.75 up and 1.75 behind the cannon.
 extern "C" void AvatarMountState_36BA40__GetOut(AvatarMountState_36BA40* self)
 {
-    CAvatar__StartAnimation(self->avatar, kAnimLeave, 1, 1, 0, 1);
+    CAvatar__StartAnimation(self->avatar, ANIM_GET_OUT, 1, 1, 0, 1);
     CPowerCannon__Leave(GetCannon(self->mode));
     Vec3f vel = GetCannon(self->mode)->vel;
     Vec3f n = vel;

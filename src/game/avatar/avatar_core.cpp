@@ -390,7 +390,7 @@ static inline void Hold(CAvatar* self, CPickup* pickup)
 }
 static inline bool HasGuise(const AvatarInventory* inventory) { return inventory->guise != 0; }
 static inline bool HasFreeHand(const AvatarInventory* inventory) { return inventory->handItem == 0 || inventory->handItem == 5; }
-static inline void Start(AvatarModeInteract* interact, int step) { AvatarInteractState__Start((char*)&interact->state, step); }
+static inline void Start(AvatarModeInteract* interact, int step) { AvatarInteractState__Start(&interact->state, step); }
 static inline void SetPickupKind(AvatarModeInteract* interact, int kind)
 {
     interact->state.unk_278 = kind;
@@ -910,7 +910,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         break;
     case 0x12B:                         // leaves the boar with a jump to the point that the sender names
         if (mode == AVATAR_MODE_MOUNT) {
-            CSimple* mounted = (CSimple*)(CActor*)CAvatar__GetMount((char*)modes[AVATAR_MODE_MOUNT]);
+            CSimple* mounted = CAvatar__GetMount((AvatarModeMount*)(AvatarMode*)modes[AVATAR_MODE_MOUNT]);
             if (mounted && mounted->actorType == ACTOR_BOAR) {
                 state->HandleEvent(EVENT_TO_AVATARS | 0x2C, data, sender);
                 int owned;

@@ -23,6 +23,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/weapons.h`, `missile.h` | weapon definitions, `Weapon`, `WeaponInventory`; `CWeapon`, `CMissile` |
 | `game/devices.h`, `pickups.h`, `floating_body.h` | teeters, trampolines, triggers, plants, `CCatapult`; `CPickup`, `CExploder`; `FloatingBody` |
 | `game/avatar.h`, `avatar_modes.h` | `CAvatar`, its inventory and tuning; its modes and states |
+| `game/snowboard.h` | tricks, rail states, animations and sounds of the snowboard ride |
 | `game/camera.h` | cameras, `CCameraMgr`, `View`, `Frustum`, `Scene`, `CameraLOD` |
 | `game/model.h`, `lodbounds.h`, `animation.h` | `Instance`, `Model`, `Skeleton`, `RenderEffect`; `Instance::UpdateBounds`; animation players |
 | `game/gfx.h`, `texture.h`, `light.h`, `water.h` | render state; textures and materials; lights, shadows, lens flares; water and leaves |

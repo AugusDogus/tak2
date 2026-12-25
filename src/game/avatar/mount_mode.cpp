@@ -1,5 +1,4 @@
 // The mode of an avatar on a mount: which mount it takes, the four states of the mode, and the base of these states.
-#define OWNS_80129B1C
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -8,6 +7,9 @@
 #include "game/events.h"
 #include "game/floater.h"
 #include "game/script.h"
+
+// Another creature that can be ridden. No name of the type table has this number.
+enum { ACTOR_TYPE_15 = 15 };
 
 // The states of AvatarModeMount as they are numbered in a saved game.
 enum MountStateId {
@@ -25,17 +27,6 @@ struct MountSaveRecord {
 
 extern template struct LazyValue<AvatarModeMount, CActor*>;
 extern template struct LazyValue<AvatarModeMount, void*>;
-
-extern "C" {
-void AvatarModeMount__BeginStep(AvatarModeMount* self, F32 dt);
-void AvatarModeMount__Step(AvatarModeMount* self, F32 dt);
-void AvatarModeMount__EndStep(AvatarModeMount* self, F32 dt);
-int AvatarModeMount__SetMount(AvatarModeMount* self, CActor* mount);
-int AvatarModeMount__IsCatapult(AvatarModeMount* self);
-int AvatarModeMount__SaveRecordSize();
-int AvatarModeMount__GetStateId(AvatarModeMount* self);
-void AvatarModeMount__SetStateId(AvatarModeMount* self, int state);
-}
 
 static inline int IsRemoved(CAvatar* avatar)
 {
@@ -113,7 +104,7 @@ int AvatarModeMount::WantsControl()
         CActor* actor = found;
         if (IsType(actor, kClass_Simple)) {
             switch (((CSimple*)actor)->actorType) {
-            case 15:    // not in the table of type names
+            case ACTOR_TYPE_15:
                 if (onGround) return 0;
                 SelectState(this, &ride);
                 AvatarModeMount__SetMount(this, actor);

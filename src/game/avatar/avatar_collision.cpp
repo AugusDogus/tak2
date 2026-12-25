@@ -177,7 +177,7 @@ void CAvatar::Protagonist_v33(CActor* other, Contact* contact)
         interactMode.state.goalVelocity *= 6.5f;
         interactMode.state.unk_278 = 0;
         AddY(pos, 0.1f);
-        AvatarInteractState__Start((char*)&interactMode.state, kInteractRiftKill);
+        AvatarInteractState__Start(&interactMode.state, kInteractRiftKill);
         CActor__MarkForDeath(this, 3.5f);
         if (camera->stack.CurrentId() == kStickCam) ((StickCamera*)CameraList__Find(&camera->stack, kStickCam))->eyeLocked = 1;
     }

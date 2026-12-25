@@ -1,5 +1,4 @@
 // Hanging on a ledge: the constructors of the mode and its state, and the state that moves the avatar with the actor it hangs on.
-#define OWNS_80123F04
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -14,7 +13,7 @@ extern template struct FunctorA<AvatarLedgeState>;
 extern template struct FunctorB<AvatarLedgeState>;
 
 extern "C" {
-extern const S32 lbl_80407084;                      // 0: the contact is ignored
+extern const S32 kContactIgnored asm("lbl_80407084");   // 0
 }
 
 // AvatarLedgeState::flags
@@ -22,8 +21,6 @@ enum LedgeFlags {
     LEDGE_ATTACHED = 0x1,
     LEDGE_FALLING = 0x2                             // set by the event LedgeGravity
 };
-
-enum { INPUT_CLIMB_UP = 4 };                        // a row of AvatarInputMap::handlers
 
 static inline Vec3f& Position(CActor* actor) { return actor->pos; }
 static inline Vec3f& Velocity(CActor* actor) { return actor->vel; }
@@ -51,7 +48,7 @@ void AvatarLedgeState::Init()
     AvatarLedgeState_v29();
     AvatarInputMap* map = &inputs;
     map->stick = &on_13C;
-    map->handlers[INPUT_CLIMB_UP][0] = &on_14C;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_14C;
     base = (CActor*)none;
     unk_C = none;
     unk_14 = CSurfaceTable__FindType(gSurfaces, "NoLedgeHang", -1);
@@ -113,7 +110,7 @@ void AvatarLedgeState::Step(F32 dt)
 
 void AvatarLedgeState::EndStep(F32 dt) {}
 void AvatarLedgeState::AfterSteps() {}
-int AvatarLedgeState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return lbl_80407084; }
+int AvatarLedgeState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return kContactIgnored; }
 
 // The interface of the actor it hangs on.
 ActorInterface* AvatarLedgeState::AvatarState_v19()

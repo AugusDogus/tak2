@@ -46,7 +46,7 @@ float WaterPoolSurface__GetHeight(WaterPoolSurface* self, float x, float z)
     height += WaterPool__GetWakeHeight(self->pool, self->time, x + self->cellX, z + self->cellZ);
     height += WaterPool__GetRingHeight(self->pool, self->time, x + self->cellX, z + self->cellZ);
     if (self->usePhysics) height += WaterPoolSurface__SamplePhysicsHeight(self, x, z);
-    float fade = (float)Bilinear__SampleByteGrid((char*)&self->fadeMap, x, z) / 255.0f;
+    float fade = (float)Bilinear__SampleByteGrid(&self->fadeMap, x, z) / 255.0f;
     height = height * fade + self->pool->level;
     height += WaterPoolSurface__GetSwellHeight(self, x + self->cellX, z + self->cellZ);
     return height;

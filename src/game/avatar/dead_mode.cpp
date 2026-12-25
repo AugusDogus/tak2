@@ -1,5 +1,4 @@
 // The mode of a dead avatar with its only state, the bilinear lookup in square maps, and the empty virtuals that all modes and states share.
-#define OWNS_800034A0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -12,10 +11,10 @@
 #include "game/water.h"
 
 extern "C" {
-extern const S32 lbl_80407090;                      // 4: the avatar is pushed out of the contact
+extern const S32 kContactPush asm("lbl_80407090");  // 4: the avatar is pushed out of the contact
 extern char lbl_80344E50[], lbl_80344EA0[];         // vtables of PooledListChunk and PooledObject
-extern Vec3f sinkVelocity asm("lbl_803BE9A0");
-extern S32 sinkVelocityIsSet asm("lbl_80405B40");
+extern Vec3f gSinkVelocity asm("lbl_803BE9A0");
+extern S32 gSinkVelocityIsSet asm("lbl_80405B40");
 }
 
 AvatarState_344D60::AvatarState_344D60(CAvatar* avatar) : AvatarState(avatar) {}
@@ -25,12 +24,12 @@ AvatarState_344D60::AvatarState_344D60(CAvatar* avatar) : AvatarState(avatar) {}
 void AvatarState_344D60::Step(F32 dt)
 {
     if (((AvatarMode_344CE0*)avatar->CurrentMode())->previous == AVATAR_MODE_SWIM) {
-        // A static local of the original, set at the first use.
-        if (!sinkVelocityIsSet) {
-            sinkVelocity.Set(0.0f, -0.1f, 0.0f);
-            sinkVelocityIsSet = 1;
+        // Set at the first use, like a static local.
+        if (!gSinkVelocityIsSet) {
+            gSinkVelocity.Set(0.0f, -0.1f, 0.0f);
+            gSinkVelocityIsSet = 1;
         }
-        avatar->CActor::pos = avatar->stepPos + sinkVelocity * dt;
+        avatar->CActor::pos = avatar->stepPos + gSinkVelocity * dt;
         return;
     }
     if (landed == 0) {
@@ -106,7 +105,7 @@ float Bilinear__SampleFloatGrid(WaterPoolFloatMap* map, float u, float v)
 }
 
 // The same for a map of bytes; the result is cut to a byte.
-U8 Bilinear__SampleByteGrid(WaterPoolByteMap* map, float u, float v)
+int Bilinear__SampleByteGrid(WaterPoolByteMap* map, float u, float v)
 {
     int width = map->width;
     float cells = (float)map->cells;
@@ -126,7 +125,7 @@ U8 Bilinear__SampleByteGrid(WaterPoolByteMap* map, float u, float v)
     v01 = map->data[x0 + row1];
     float value = (float)v00 * ((1.0f - x) * (1.0f - y)) + (float)v10 * (x * (1.0f - y))
         + (float)v11 * (x * y) + (float)v01 * ((1.0f - x) * y);
-    return (int)value;
+    return (U8)(int)value;
 }
 }
 
@@ -179,7 +178,7 @@ void AvatarState::AvatarState_v12() {}
 void AvatarState::AvatarState_v13() {}
 CollisionInterface* AvatarState::AvatarState_v14(CStageEntity* other) { return 0; }
 int AvatarState::AvatarState_v15(CActor* other, Contact* contact, U32* mine, U32* theirs) { return 0; }
-int AvatarState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return lbl_80407090; }
+int AvatarState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return kContactPush; }
 int AvatarState::AvatarState_v17(CActor* other, Contact* contact) { return 0; }
 void AvatarState::Touch(CActor* other, Contact* contact) {}
 ActorInterface* AvatarState::AvatarState_v19() { return 0; }

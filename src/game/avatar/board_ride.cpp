@@ -1,54 +1,21 @@
 // The snowboard ride of the avatar: speed on a slope, landing, jumping and crashing, the controls, the saved state, and the mode
 // that holds the ride.
-#define OWNS_80176290
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/camera.h"
 #include "game/level.h"
 #include "game/offset.h"
+#include "game/snowboard.h"
 #include "game/world.h"
 #include "math/geom.h"
 
 // The avatar stands sideways on the board: velocity.x is the speed along the board, velocity.z the speed across it.
 
-// AvatarTrickTracker::state
-enum RailState {
-    RAIL_RIDING = 2,
-    RAIL_LEAVING = 3
-};
-
-// Animation labels: the kind of animation is in the low byte.
-enum BoardAnimation {
-    ANIM_BOARD_START = 0x101,
-    ANIM_JUMP = 0xC04,
-    ANIM_CRASH = 0x1006,
-    ANIM_LEAVE_RAIL = 0x2009
-};
-enum { ANIM_KIND_CRASH = 6 };
-
 // AvatarBoardState::slopeFlags: directions in which the slope pulls with unk_9B8 times the gravity.
 enum {
     SLOPE_ALONG_BOARD = 1,
     SLOPE_ACROSS_BOARD = 2
-};
-
-// Rows of AvatarInputMap::handlers
-enum {
-    INPUT_JUMP = 4,
-    INPUT_DRIFT_LEFT = 17,
-    INPUT_DRIFT_RIGHT = 18
-};
-
-// Indices of AvatarBoardState::sounds
-enum {
-    SOUND_POWDER = 0,
-    SOUND_ROCK = 1,
-    SOUND_GLIDE = 2,
-    SOUND_RAIL = 4,
-    SOUND_WIND = 5,
-    SOUND_WIND2 = 6,
-    SOUND_TURBO = 7
 };
 
 // Saved state of the ride. The data of the trick tracker follows it.
@@ -84,17 +51,8 @@ struct BoardSave {
 SIZE_CHECK(BoardSave, 0x7C);
 
 extern "C" {
-extern GP(void) lbl_803A367C[];         // tricks without turbo, ends with a null
-extern char lbl_803E0370[];             // the shaking of the display
-
-void AvatarBoardState__LeaveGround(AvatarBoardState* self);
-void AvatarBoardState__Crash(AvatarBoardState* self, float power);
-void AvatarTrickTracker__ClearScore(AvatarTrickTracker* self);
-void AvatarTrickTracker__Clear(AvatarTrickTracker* self);
-void AvatarTrickTracker__Reset(AvatarTrickTracker* self, AvatarInput* input);
-void AvatarTrickTracker__ClearTricks(AvatarTrickTracker* self);
-void AvatarTrickTracker__AddTricks(AvatarTrickTracker* self, void** tricks);
-void AvatarTrickTracker__Fail(AvatarTrickTracker* self);
+extern GP(BoardTrick) lbl_803A367C[];   // tricks without turbo, ends with a null
+extern char lbl_803E0370[];             // display shake
 
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
@@ -103,10 +61,13 @@ void GetCStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetCStick")
 void SetScriptVarInt(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 void ReturnInt(CAvatar* avatar, int value, int thread) asm("AvatarPushInt");
 void StartLoop(const char* name, S32* sound) asm("Sfx__Play2DDefault");
-int StopSound(const char* name, CAvatar* avatar, int arg) asm("Sfx__Play3DDefault");
+int PlaySound(const char* name, CAvatar* source, S32* sound) asm("Sfx__Play3DDefault");
 BoardCamera* FindCamera(CameraStack* stack, int type) asm("CameraList__Find");
 CWorld* GetWorld() asm("CWorld__GetInstance");
 }
+
+// Normal of the ground under the middle of the board, the fourth of the seven probes.
+#define GROUND_NORMAL(self) OFF(Vec3f, self, 0xC1C)
 
 static inline int AnimationKind(CAvatar* avatar) { return (U8)avatar->ts->threads[TS_THREAD_ANIM]->label; }
 
@@ -142,7 +103,7 @@ extern "C" {
 void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
 {
     if (!self->grounded) return;
-    if (AnimationKind(self->avatar) == ANIM_KIND_CRASH || self->avatar->healthState == 3) {
+    if (AnimationKind(self->avatar) == BOARD_KIND_CRASH || self->avatar->healthState == 3) {
         self->velocity.x *= 0.9f;
         MulZ(self->velocity, 0.9f);
         self->maxSpeed -= dt * 20.0f;
@@ -168,8 +129,8 @@ void AvatarBoardState__UpdateGroundSpeed(AvatarBoardState* self, float dt)
     if (self->grounded) SlowZ(self->velocity, friction, dt);
     if (self->grounded) Slow(self->velocity.x, friction, dt);
     if (self->crash && Abs(self->velocity.x) > 10.0f) {
-        if (AnimationKind(self->avatar) != ANIM_KIND_CRASH) {
-            if (self->avatar->healthState != 3) CAvatar__StartAnimation(self->avatar, ANIM_CRASH, 0, 0, 0, 1);
+        if (AnimationKind(self->avatar) != BOARD_KIND_CRASH) {
+            if (self->avatar->healthState != 3) CAvatar__StartAnimation(self->avatar, BOARD_ANIM_CRASH, 0, 0, 0, 1);
             float power = Abs(self->velocity.x) / self->maxSpeed;
             if (power > 1.0f) power = 1.0f;
             AvatarBoardState__Crash(self, power * 6.0f);
@@ -201,7 +162,7 @@ void AvatarBoardState::Begin()
     unk_A20 = 0.0f;
     unk_A24 = 0.0f;
     adrenaline = 0.0f;
-    SfxLoop__Stop(&sounds[SOUND_TURBO]);
+    SfxLoop__Stop(&sounds[BOARD_LOOP_TURBO]);
     unk_970 = 0;
     Bone* bone;
     if (Skeleton__FindBoneByName(avatar->ts->skeleton, &bone, "jujujuniorsnowb")) unk_970 = 1;
@@ -219,12 +180,12 @@ void AvatarBoardState::Begin()
     unk_A0C = 0.0f;
     if (avatar->turboTrailEmitter) Emitter__Deactivate(avatar->turboTrailEmitter);
     unk_958 = CSurfaceTable__FindType(gAvatarSurfaceTypes, "DaveSnow", -1);
-    if (!Sound__IsHandlePlaying(sounds[SOUND_WIND])) StartLoop("icywind_l", &sounds[SOUND_WIND]);
-    if (!Sound__IsHandlePlaying(sounds[SOUND_WIND2])) StartLoop("icywind2_l", &sounds[SOUND_WIND2]);
+    if (!Sound__IsHandlePlaying(sounds[BOARD_LOOP_WIND])) StartLoop("icywind_l", &sounds[BOARD_LOOP_WIND]);
+    if (!Sound__IsHandlePlaying(sounds[BOARD_LOOP_WIND2])) StartLoop("icywind2_l", &sounds[BOARD_LOOP_WIND2]);
     SetScriptVarInt(avatar, "onGround", 0, 0);
     CAvatar__SetInputMap(avatar, &inputs);
     AvatarBoardState_v31();
-    CAvatar__StartAnimation(avatar, ANIM_BOARD_START, 1, 1, 0, 1);
+    CAvatar__StartAnimation(avatar, BOARD_ANIM_STAND, 1, 1, 0, 1);
     unk_96C = 1;
     avatar->forceAnimation = 1;
     AvatarTrickTracker__Clear(tricks);
@@ -237,33 +198,33 @@ void AvatarBoardState::Begin()
 void AvatarBoardState::End()
 {
     AvatarTrickTracker__Clear(&tracker);
-    if (sounds[SOUND_WIND]) SfxLoop__Stop(&sounds[SOUND_WIND]);
-    if (sounds[SOUND_WIND2]) SfxLoop__Stop(&sounds[SOUND_WIND2]);
-    if (sounds[SOUND_POWDER]) SfxLoop__Stop(&sounds[SOUND_POWDER]);
-    if (sounds[SOUND_ROCK]) SfxLoop__Stop(&sounds[SOUND_ROCK]);
-    if (sounds[3]) SfxLoop__Stop(&sounds[3]);
-    if (sounds[SOUND_RAIL]) SfxLoop__Stop(&sounds[SOUND_RAIL]);
-    if (sounds[SOUND_GLIDE]) SfxLoop__Stop(&sounds[SOUND_GLIDE]);
-    if (sounds[SOUND_TURBO]) SfxLoop__Stop(&sounds[SOUND_TURBO]);
+    if (sounds[BOARD_LOOP_WIND]) SfxLoop__Stop(&sounds[BOARD_LOOP_WIND]);
+    if (sounds[BOARD_LOOP_WIND2]) SfxLoop__Stop(&sounds[BOARD_LOOP_WIND2]);
+    if (sounds[BOARD_LOOP_POWDER]) SfxLoop__Stop(&sounds[BOARD_LOOP_POWDER]);
+    if (sounds[BOARD_LOOP_ROCK]) SfxLoop__Stop(&sounds[BOARD_LOOP_ROCK]);
+    if (sounds[BOARD_LOOP_3]) SfxLoop__Stop(&sounds[BOARD_LOOP_3]);
+    if (sounds[BOARD_LOOP_RAIL]) SfxLoop__Stop(&sounds[BOARD_LOOP_RAIL]);
+    if (sounds[BOARD_LOOP_GLIDE]) SfxLoop__Stop(&sounds[BOARD_LOOP_GLIDE]);
+    if (sounds[BOARD_LOOP_TURBO]) SfxLoop__Stop(&sounds[BOARD_LOOP_TURBO]);
 }
 
 void AvatarBoardState::AvatarBoardState_v31() {}
 
 extern "C" {
-// The board leaves the ground: ends the ride on a rail, stops the sounds of the ground and lifts the camera.
+// The board leaves the ground: ends the ride on a rail, stops the sounds of the ground, plays that of the jump and lifts the camera.
 void AvatarBoardState__LeaveGround(AvatarBoardState* self)
 {
     AvatarTrickTracker* tricks = &self->tracker;
     if (tricks->state == RAIL_RIDING) {
         tricks->state = RAIL_LEAVING;
         tricks->rail = 0;
-        SfxLoop__Stop(&self->sounds[SOUND_RAIL]);
-        CAvatar__StartAnimation(self->avatar, ANIM_LEAVE_RAIL, 0, 0, 0, 1);
+        SfxLoop__Stop(&self->sounds[BOARD_LOOP_RAIL]);
+        CAvatar__StartAnimation(self->avatar, BOARD_ANIM_LEAVE_RAIL, 0, 0, 0, 1);
     }
-    SfxLoop__Stop(&self->sounds[SOUND_POWDER]);
-    SfxLoop__Stop(&self->sounds[SOUND_ROCK]);
-    SfxLoop__Stop(&self->sounds[SOUND_GLIDE]);
-    StopSound("jump", self->avatar, 0);
+    SfxLoop__Stop(&self->sounds[BOARD_LOOP_POWDER]);
+    SfxLoop__Stop(&self->sounds[BOARD_LOOP_ROCK]);
+    SfxLoop__Stop(&self->sounds[BOARD_LOOP_GLIDE]);
+    PlaySound("jump", self->avatar, 0);
     BoardCamera__StartRise(FindCamera(&self->avatar->camera->stack, kBoardCam));
 }
 
@@ -271,7 +232,7 @@ void AvatarBoardState__LeaveGround(AvatarBoardState* self)
 // On flat ground and on a rail it is a fifth of the falling speed. Then starts the sounds of the ground and lowers the camera.
 void AvatarBoardState__Land(AvatarBoardState* self)
 {
-    if (AnimationKind(self->avatar) != ANIM_KIND_CRASH) {
+    if (AnimationKind(self->avatar) != BOARD_KIND_CRASH) {
         Vec3f up, along, downhill, vel, across, level;
         along = AvatarBoardState__GetFront(self);
         across = AvatarBoardState__GetSide(self);
@@ -285,13 +246,13 @@ void AvatarBoardState__Land(AvatarBoardState* self)
                 else self->velocity.x -= Abs(Y(self->velocity)) * 0.2f;
             } else {
                 float share;
-                if (Dot(OFF(Vec3f, self, 0xC1C), up) > 0.995f) {
+                if (Dot(GROUND_NORMAL(self), up) > 0.995f) {
                     if (!(self->velocity.x < 0.0f)) downhill = along;
                     else downhill = -along;
                     share = 0.2f;
                 } else {
-                    level = Cross(up, OFF(Vec3f, self, 0xC1C));
-                    downhill = Cross(level, OFF(Vec3f, self, 0xC1C));
+                    level = Cross(up, GROUND_NORMAL(self));
+                    downhill = Cross(level, GROUND_NORMAL(self));
                     share = Dot(vel, downhill);
                 }
                 float x = Abs(Dot(along, downhill));
@@ -325,13 +286,13 @@ void AvatarBoardState__Land(AvatarBoardState* self)
         }
     }
     self->unk_9E0 = 0.0f;
-    StopSound("landing", self->avatar, 0);
-    if (!Sound__IsHandlePlaying(self->sounds[SOUND_POWDER]))
-        Sfx__Play3D("powder_L", self->avatar, 0.25f, 0.0f, &self->sounds[SOUND_POWDER]);
-    if (!Sound__IsHandlePlaying(self->sounds[SOUND_ROCK]))
-        Sfx__Play3D("Rock_grind", self->avatar, 0.25f, 0.0f, &self->sounds[SOUND_ROCK]);
-    if (!Sound__IsHandlePlaying(self->sounds[SOUND_GLIDE]))
-        Sfx__Play3D("glide_L", self->avatar, 0.0f, 0.0f, &self->sounds[SOUND_GLIDE]);
+    PlaySound("landing", self->avatar, 0);
+    if (!Sound__IsHandlePlaying(self->sounds[BOARD_LOOP_POWDER]))
+        Sfx__Play3D("powder_L", self->avatar, 0.25f, 0.0f, &self->sounds[BOARD_LOOP_POWDER]);
+    if (!Sound__IsHandlePlaying(self->sounds[BOARD_LOOP_ROCK]))
+        Sfx__Play3D("Rock_grind", self->avatar, 0.25f, 0.0f, &self->sounds[BOARD_LOOP_ROCK]);
+    if (!Sound__IsHandlePlaying(self->sounds[BOARD_LOOP_GLIDE]))
+        Sfx__Play3D("glide_L", self->avatar, 0.0f, 0.0f, &self->sounds[BOARD_LOOP_GLIDE]);
     BoardCamera__EndRise(FindCamera(&self->avatar->camera->stack, kBoardCam));
 }
 
@@ -370,8 +331,8 @@ void AvatarBoardState__OnStick(AvatarBoardState* self, float x, float y)
     float angle = Avatar__GetInputAngleRadians(x, y);
     GetStick(self->avatar->input, &self->turn, &self->unk_9DC);
     self->unk_9E0 = 0.0f;
-    if (IsHeld(self->avatar->input, INPUT_DRIFT_LEFT)) self->unk_9E0 -= 1.0f;
-    if (IsHeld(self->avatar->input, INPUT_DRIFT_RIGHT)) self->unk_9E0 += 1.0f;
+    if (IsHeld(self->avatar->input, BOARD_INPUT_L)) self->unk_9E0 -= 1.0f;
+    if (IsHeld(self->avatar->input, BOARD_INPUT_R)) self->unk_9E0 += 1.0f;
     F32 cx, cy;
     GetCStick(self->avatar->input, &cx, &cy);
     self->unk_9E0 += cx;
@@ -382,17 +343,17 @@ void AvatarBoardState__OnStick(AvatarBoardState* self, float x, float y)
     if (self->bodyLean == 0.0f || !self->grounded) self->maxLean = lbl_80406F88 * 60.0f;
 }
 
-// Handler of the jump button, pressed and released: the board jumps when the button is let go. Jumping up to half a second after the
-// board left the ground still gives the full jump.
+// Handler of the jump button, pressed and released: the board jumps when the button is let go. Up to half a second after the board
+// left the ground the jump still gives it speed.
 void AvatarBoardState__OnJumpButton(AvatarBoardState* self)
 {
     CAvatar* avatar = self->avatar;
     S16 label = avatar->ts->threads[TS_THREAD_ANIM]->label;
-    if (!IsHeld(avatar->input, INPUT_JUMP)) {
+    if (!IsHeld(avatar->input, AVATAR_INPUT_A)) {
         U8 kind = (U8)label;
-        if (kind == 3 || kind == 7 || kind == 2 || kind == 9) {
+        if (kind == BOARD_KIND_CROUCH || kind == BOARD_KIND_SLOPE || kind == BOARD_KIND_GLIDE || kind == BOARD_KIND_RAIL) {
             if (self->unk_A3C) {
-                CAvatar__StartAnimation(self->avatar, ANIM_JUMP, 0, 0, 0, 1);
+                CAvatar__StartAnimation(self->avatar, BOARD_ANIM_JUMP, 0, 0, 0, 1);
                 if (self->airTime < 0.5f) {
                     Vec3f* avatarVel = &self->avatar->vel;
                     Vec3f* vel = &self->velocity;
@@ -406,8 +367,8 @@ void AvatarBoardState__OnJumpButton(AvatarBoardState* self)
             }
         }
     }
-    if (IsPressed(self->avatar->input, INPUT_JUMP)) self->unk_A3C = 1;
-    if (AvatarInput__IsReleased(self->avatar->input, INPUT_JUMP)) self->unk_A3C = 0;
+    if (IsPressed(self->avatar->input, AVATAR_INPUT_A)) self->unk_A3C = 1;
+    if (AvatarInput__IsReleased(self->avatar->input, AVATAR_INPUT_A)) self->unk_A3C = 0;
 }
 
 // Button handlers that do nothing.
@@ -416,7 +377,7 @@ void fn_801775F0(AvatarBoardState* self) {}
 void fn_801775F4(AvatarBoardState* self) {}
 }
 
-int AvatarBoardState::GetSaveSize() { return AvatarTrickTracker__GetSaveSize((char*)&tracker) + sizeof(BoardSave); }
+int AvatarBoardState::GetSaveSize() { return AvatarTrickTracker__GetSaveSize(&tracker) + sizeof(BoardSave); }
 
 int AvatarBoardState::Save(void* data, int save)
 {
@@ -436,7 +397,7 @@ int AvatarBoardState::Save(void* data, int save)
 #undef X
     }
 #undef FIELDS
-    AvatarTrickTracker__Save((char*)&tracker, (char*)(s + 1), save);
+    AvatarTrickTracker__Save(&tracker, (TrickTrackerRecord*)(s + 1), save);
     return size;
 }
 
@@ -492,7 +453,6 @@ int AvatarModeBoard::AcceptsStart(Vec3f* pos, float heading)
     }
     return 0;
 }
-
 
 // AvatarModeBoard::Init. As a member it would emit the vtable of the class.
 extern "C" void AvatarModeBoard__Init(AvatarModeBoard* self) { self->board.Init(); }

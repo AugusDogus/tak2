@@ -1,6 +1,5 @@
 // Riding on a creature or driving a catapult: the state that runs while the avatar sits on its mount, from the input
 // handlers to getting off, and the search for a creature to get on.
-#define OWNS_8011F7F0
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -14,7 +13,7 @@
 
 typedef AvatarMountState_36BC58 RideState;
 
-// Another creature that can be ridden like the rhino. No name of the type table has this number.
+// Another creature that can be ridden. No name of the type table has this number.
 enum { ACTOR_TYPE_15 = 15 };
 
 // Animations of the avatar. The low byte is the variant.
@@ -26,6 +25,13 @@ enum {
     ANIM_RIDE = 0x2900,
     ANIM_RIDE_LEAN = 0x2A00,                // the stick chooses the frame
     ANIM_RIDE_ACTION = 0x2B00
+};
+
+// Hint numbers
+enum {
+    HINT_NONE = 0,
+    HINT_MOUNT_RHINO = 1,
+    HINT_LEAVE_CATAPULT = 0x2A
 };
 
 // FollowCamera::flags while the avatar rides.
@@ -47,24 +53,13 @@ enum {
 extern "C" {
 extern F32 lbl_80406F8C;                // 180 / pi
 extern Vec3f lbl_803D613C;              // zero
-
-void AvatarRideState__JumpOff(RideState* self);
-void AvatarRideState__Dismount(RideState* self);
-void AvatarRideState__SteerBoar(RideState* self, float x, float y);
-void AvatarRideState__AvoidObstacles(RideState* self);
-void AvatarRideState__UpdateHint(RideState* self);
-
-int DrivesCatapult(AvatarModeMount* mode) asm("AvatarModeMount__IsCatapult");
-CMover* GetCreature(AvatarModeMount* mode) asm("CAvatar__GetMount");
-CCatapult* GetCatapult(AvatarModeMount* mode) asm("AvatarModeMount__GetCatapult");
-EventHandler* GetMountHandler(AvatarModeMount* mode) asm("AvatarModeMount__GetMountEventHandler");
 void SetNoCollide(CAvatar* avatar, CActor* other) asm("CAvatar__SetNoCollideActor");
 FollowCamera* FindCamera(CameraStack* stack, int type) asm("CameraList__Find");
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 int ProbeSurroundings(CMover* mover, const Flags& layers, float distance, float drop) asm("CMover__AvoidPit");
 }
 
-static inline int AnimClass(CActor* actor) { return ts_GetCurrentScript(actor->ts, 0) & ANIM_CLASS_MASK; }
+static inline int AnimClass(CActor* actor) { return ts_GetCurrentScript(actor->ts, TS_THREAD_ANIM) & ANIM_CLASS_MASK; }
 static inline FollowCamera* RideCamera(CCameraMgr* cameras) { return FindCamera(&cameras->stack, kFollowCam); }
 static inline RigidBodyInterface& Body(CCatapult* catapult) { return *catapult; }
 static inline Flags operator~(const Flags& f)
@@ -95,20 +90,20 @@ void AvatarRideState__JumpOff(RideState* self)
     RayHit hit;
     CQueryLine query;
     Segment ahead;
-    if (!self->mode->mount || (DrivesCatapult(self->mode) && !self->avatar->unk_5BA0) ||
-        (AvatarModeMount__IsMover(self->mode) && (GetCreature(self->mode)->actorType == ACTOR_PHOENIX ||
-                                       GetCreature(self->mode)->actorType == ACTOR_TYPE_15)))
+    if (!self->mode->mount || (AvatarModeMount__IsCatapult(self->mode) && !self->avatar->unk_5BA0) ||
+        (AvatarModeMount__IsMover(self->mode) && (CAvatar__GetMount(self->mode)->actorType == ACTOR_PHOENIX ||
+                                       CAvatar__GetMount(self->mode)->actorType == ACTOR_TYPE_15)))
         return;
     CAvatar__StartAnimation(self->avatar, ANIM_GET_OFF, 1, 1, 0, 1);
     float speed = 7.0f;
     Vec3f vel, forward;
     if (AvatarModeMount__IsMover(self->mode)) {
-        vel = GetCreature(self->mode)->vel;
-        forward = GetCreature(self->mode)->rot.Fwd();
-        if (GetCreature(self->mode)->actorType == ACTOR_BOAR) speed = 5.5f;
+        vel = CAvatar__GetMount(self->mode)->vel;
+        forward = CAvatar__GetMount(self->mode)->rot.Fwd();
+        if (CAvatar__GetMount(self->mode)->actorType == ACTOR_BOAR) speed = 5.5f;
     } else {
-        vel = GetCatapult(self->mode)->CRigidBody::state.vel;
-        forward = GetCatapult(self->mode)->rot.Fwd();
+        vel = AvatarModeMount__GetCatapult(self->mode)->CRigidBody::state.vel;
+        forward = AvatarModeMount__GetCatapult(self->mode)->rot.Fwd();
     }
     if (self->speed < 2.0f) {
         vel = forward;
@@ -131,45 +126,45 @@ void AvatarRideState__JumpOff(RideState* self)
     AvatarRideState__Dismount(self);
 }
 
-// Input 5: jumps off a creature, but not out of a catapult.
+// X button: jumps off a creature, but not out of a catapult.
 void AvatarRideState__JumpOffCreature(RideState* self)
 {
-    if (!DrivesCatapult(self->mode)) AvatarRideState__JumpOff(self);
+    if (!AvatarModeMount__IsCatapult(self->mode)) AvatarRideState__JumpOff(self);
 }
 
-// Input 4: sends event 0x18 to the mount. A boar is also left, but not in the first half second.
+// A button: sends event 0x18 to the mount. A boar is also left, but not in the first half second.
 void AvatarRideState__SendEvent18(RideState* self)
 {
     if (!self->mode->mount) return;
-    SendEvent(&gEvents, EVENT_TO_ACTORS | 0x18, 0, self, GetMountHandler(self->mode));
-    if (!GetCreature(self->mode)) return;
-    if (GetCreature(self->mode)->actorType != ACTOR_BOAR) return;
+    SendEvent(&gEvents, EVENT_TO_ACTORS | 0x18, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
+    if (!CAvatar__GetMount(self->mode)) return;
+    if (CAvatar__GetMount(self->mode)->actorType != ACTOR_BOAR) return;
     if (gTime.prevTime >= self->unk_1A0 + 0.5f) AvatarRideState__JumpOff(self);
 }
 
-// Input 0: sends event 0x6C, the action of the mount. On a boar or a rhino the avatar plays an animation too.
+// B button: sends event 0x6C, the action of the mount. On a boar or a rhino the avatar plays an animation too.
 void AvatarRideState__MountAction(RideState* self)
 {
     if (!self->mode->mount) return;
     if (self->unk_194) {
-        int anim = (S16)ts_GetCurrentScript(self->avatar->ts, 0);
+        int anim = (S16)ts_GetCurrentScript(self->avatar->ts, TS_THREAD_ANIM);
         if ((anim & ~0xFF) == ANIM_RIDE_ACTION) return;
         self->unk_188 = 0.4f;
         CAvatar__StartAnimation(self->avatar, ANIM_RIDE_ACTION, 1, 1, 0, 1);
         self->unk_190 = 1;
-        SendEvent(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, self, GetMountHandler(self->mode));
-        if (GetCreature(self->mode) && GetCreature(self->mode)->actorType == ACTOR_BOAR) self->unk_190 = 0;
+        SendEvent(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
+        if (CAvatar__GetMount(self->mode) && CAvatar__GetMount(self->mode)->actorType == ACTOR_BOAR) self->unk_190 = 0;
     } else {
-        SendEvent(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, self, GetMountHandler(self->mode));
+        SendEvent(&gEvents, EVENT_TO_ACTORS | 0x6C, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
     }
 }
 
-// Input 2: leaves a rhino or a catapult.
+// Y button: leaves a rhino or a catapult.
 void AvatarRideState__LeaveRhinoOrCatapult(RideState* self)
 {
     if (self->mode->mount) {
         int leave = 0;
-        if (!AvatarModeMount__IsMover(self->mode) || GetCreature(self->mode)->actorType == ACTOR_RHINO) leave = 1;
+        if (!AvatarModeMount__IsMover(self->mode) || CAvatar__GetMount(self->mode)->actorType == ACTOR_RHINO) leave = 1;
         if (leave) AvatarRideState__JumpOff(self);
     }
 }
@@ -182,7 +177,7 @@ void AvatarMountState_36BC58::Think()
 {
     if (!mode->mount) return;
     if (!unk_190) {
-        if (AvatarModeMount__IsMover(mode)) GetCreature(mode)->moveSpeed = speed;
+        if (AvatarModeMount__IsMover(mode)) CAvatar__GetMount(mode)->moveSpeed = speed;
         return;
     }
     if (AnimClass(avatar) == ANIM_RIDE_LEAN) {
@@ -191,7 +186,7 @@ void AvatarMountState_36BC58::Think()
         float target = unk_18C;
         if (lean != target) unk_188 = (target - lean) * 0.15f + lean;
     }
-    if (AvatarModeMount__IsMover(mode)) speed = GetCreature(mode)->moveSpeed;
+    if (AvatarModeMount__IsMover(mode)) speed = CAvatar__GetMount(mode)->moveSpeed;
     if (AnimClass(avatar) == ANIM_RIDE_LEAN) {
         AnimPlayer__SetRate(&mode->avatar->ts->players[0], speed * (1.0f / 6.0f));
         AnimPlayer__SetRate(&mode->avatar->ts->players[1], speed * (1.0f / 6.0f));
@@ -205,8 +200,8 @@ void AvatarMountState_36BC58::AfterSteps()
 {
     if (mode->mount && !unk_190) {
         speed = 0.0f;
-        if (AvatarModeMount__IsMover(mode) && GetCreature(mode)->actorType != ACTOR_BOAR)
-            CSimple__SetRotVel(GetCreature(mode), &lbl_803D613C);
+        if (AvatarModeMount__IsMover(mode) && CAvatar__GetMount(mode)->actorType != ACTOR_BOAR)
+            CSimple__SetRotVel(CAvatar__GetMount(mode), &lbl_803D613C);
     }
     AvatarRideState__UpdateHint(this);
 }
@@ -215,13 +210,13 @@ void AvatarMountState_36BC58::AfterSteps()
 void AvatarMountState_36BC58::AvatarState_v13()
 {
     if (AvatarModeMount__IsMover(mode)) {
-        GetCreature(mode)->Mover_v59(&avatar->pos);
-        GetCreature(mode)->Mover_v60(&avatar->rot);
-        avatar->yaw = Y(GetCreature(mode)->angles);
-        avatar->vel = GetCreature(mode)->vel;
-        avatar->angVel = GetCreature(mode)->angVel;
-    } else if (DrivesCatapult(mode)) {
-        CCatapult* catapult = GetCatapult(mode);
+        CAvatar__GetMount(mode)->Mover_v59(&avatar->pos);
+        CAvatar__GetMount(mode)->Mover_v60(&avatar->rot);
+        avatar->yaw = Y(CAvatar__GetMount(mode)->angles);
+        avatar->vel = CAvatar__GetMount(mode)->vel;
+        avatar->angVel = CAvatar__GetMount(mode)->angVel;
+    } else if (AvatarModeMount__IsCatapult(mode)) {
+        CCatapult* catapult = AvatarModeMount__GetCatapult(mode);
         CCatapult__GetSeatPosition(catapult, &avatar->pos);
         avatar->rot.Assign(catapult->rot);
         avatar->vel = catapult->vel;
@@ -244,7 +239,7 @@ void AvatarMountState_36BC58::HandleEvent(int id, void* data, CActor* sender)
         break;
     case EVENT_FALL_DEATH:
         if (mode->mount)
-            SendEvent(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, 0, this, GetMountHandler(mode));
+            SendEvent(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | EVENT_FALL_DEATH, 0, this, AvatarModeMount__GetMountEventHandler(mode));
         break;
     case 0x77:                              // thrown off with 30 units per second
         if (mode->mount) {
@@ -287,16 +282,16 @@ extern "C" {
 // both forget each other.
 void AvatarRideState__Dismount(RideState* self)
 {
-    SendEvent(&gEvents, EVENT_TO_ACTORS | 0x13, 0, self, GetMountHandler(self->mode));
+    SendEvent(&gEvents, EVENT_TO_ACTORS | 0x13, 0, self, AvatarModeMount__GetMountEventHandler(self->mode));
     Vec3f vel;
     if (AvatarModeMount__IsMover(self->mode)) {
-        vel = GetCreature(self->mode)->vel;
+        vel = CAvatar__GetMount(self->mode)->vel;
         Vec3f& v = vel;
         if (v.y > 0.0f) {
             v.y = 0.0f;
-            GetCreature(self->mode)->vel = vel;
+            CAvatar__GetMount(self->mode)->vel = vel;
         }
-    } else if (DrivesCatapult(self->mode)) {
+    } else if (AvatarModeMount__IsCatapult(self->mode)) {
         CAvatar__SetFlags((char*)self->avatar, 1);
         Mat33 inertia;
         Vec3f center;
@@ -304,10 +299,10 @@ void AvatarRideState__Dismount(RideState* self)
         Vec3f bodyVel;
         Vec3f angVel;
         F32 mass;
-        Body(GetCatapult(self->mode)).GetState(&mass, &inertia, &center, &orient, &bodyVel, &angVel);
+        Body(AvatarModeMount__GetCatapult(self->mode)).GetState(&mass, &inertia, &center, &orient, &bodyVel, &angVel);
         if (bodyVel.y > 0.0f) {
             SetY(bodyVel, 0.0f);
-            Body(GetCatapult(self->mode)).SetVelocity(bodyVel, angVel);
+            Body(AvatarModeMount__GetCatapult(self->mode)).SetVelocity(bodyVel, angVel);
         }
         RideCamera(gCameraMgr);             // the result is not used
         gCameraMgr[self->avatar->playerIndex].blending = 1;
@@ -317,13 +312,13 @@ void AvatarRideState__Dismount(RideState* self)
         FollowCamera__SetFocalHeight(camera, 0, self->savedCamera[2]);
     }
     CMover* creature = 0;
-    if (AvatarModeMount__IsMover(self->mode)) creature = GetCreature(self->mode);
+    if (AvatarModeMount__IsMover(self->mode)) creature = CAvatar__GetMount(self->mode);
     SetNoCollide(self->avatar, creature);
     if (AvatarModeMount__IsMover(self->mode)) {
-        GetCreature(self->mode)->rider = 0;
-    } else if (DrivesCatapult(self->mode)) {
-        GetCatapult(self->mode)->rider = 0;
-        CCatapult__SetDriver(GetCatapult(self->mode), -1);
+        CAvatar__GetMount(self->mode)->rider = 0;
+    } else if (AvatarModeMount__IsCatapult(self->mode)) {
+        AvatarModeMount__GetCatapult(self->mode)->rider = 0;
+        CCatapult__SetDriver(AvatarModeMount__GetCatapult(self->mode), -1);
     }
     ClearCategory(self->mode->mount, kLayer00000002);
     int none = 0;
@@ -336,7 +331,7 @@ void AvatarRideState__Dismount(RideState* self)
 // where the stick points, seen from the camera, and runs with 2 units per second at most.
 void AvatarRideState__OnStick(RideState* self, float x, float y)
 {
-    CMover* creature = GetCreature(self->mode);
+    CMover* creature = CAvatar__GetMount(self->mode);
     if (creature && creature->actorType == ACTOR_BOAR) AvatarRideState__SteerBoar(self, x, y);
     if (AnimClass(self->avatar) == ANIM_RIDE_LEAN) {
         self->unk_18C = x * 0.5f + 0.5f;
@@ -376,11 +371,11 @@ void AvatarRideState__OnStick(RideState* self, float x, float y)
 // view, the camera swings behind it. Pulling back shortens the times that its script takes to slow down and to stop.
 void AvatarRideState__SteerBoar(RideState* self, float x, float y)
 {
-    CMover* boar = GetCreature(self->mode);
+    CMover* boar = CAvatar__GetMount(self->mode);
     if (AnimClass(boar) == ANIM_CREATURE_BUSY) return;
     self->turn = -x * ToRad(90.0f) * gTime.dt;
     CSimple__RotateToYAngle(boar, Y(boar->angles) + self->turn, 0.0f, 0.0f);
-    self->speed = GetCreature(self->mode)->moveSpeed;
+    self->speed = CAvatar__GetMount(self->mode)->moveSpeed;
     if (self->speed != 0.0f || Abs(x) < 1e-7f) self->unk_198 = 0;
     if (self->speed == 0.0f && gCameraMgr->stack.CurrentId() == kFollowCam) {
         CCameraMgr* cameras = self->avatar->camera;
@@ -392,21 +387,21 @@ void AvatarRideState__SteerBoar(RideState* self, float x, float y)
         }
     }
     if (y < -0.5) {
-        float time = ScriptGetVariableFloat(boar->ts, 3, "fRidingStopTime");
-        ts_SetVarFloat(boar->ts, 3, "fRidingStopTime", time - gTime.dt * 2.0f);
-        time = ScriptGetVariableFloat(boar->ts, 3, "fRidingSlowDownTime");
-        ts_SetVarFloat(boar->ts, 3, "fRidingSlowDownTime", time - gTime.dt * 2.0f);
+        float time = ScriptGetVariableFloat(boar->ts, TS_THREAD_AI, "fRidingStopTime");
+        ts_SetVarFloat(boar->ts, TS_THREAD_AI, "fRidingStopTime", time - gTime.dt * 2.0f);
+        time = ScriptGetVariableFloat(boar->ts, TS_THREAD_AI, "fRidingSlowDownTime");
+        ts_SetVarFloat(boar->ts, TS_THREAD_AI, "fRidingSlowDownTime", time - gTime.dt * 2.0f);
     }
 }
 
-// Two handlers that do nothing.
-void fn_80121EB4(RideState*) {}
-void fn_80121EB8(RideState*) {}
+// Two handlers that do nothing and are bound to no input.
+void fn_80121EB4(RideState* self) {}
+void fn_80121EB8(RideState* self) {}
 
 // Keeps the creature away from walls and edges. An obstacle in front stops it, a turn towards one at the side becomes a slow
 // turn away. If there is no ground below one corner it turns away from that side, faster and pushed 0.15 aside if there is
-// no ground near its nose either. The original prepares a vertical segment for this last test but never gives it to the
-// query, which casts its default ray.
+// no ground near its nose either. A vertical segment is prepared for this last test but never given to the query, which casts
+// its default ray.
 void AvatarRideState__AvoidObstacles(RideState* self)
 {
     int blocked = 0;                        // not used
@@ -418,15 +413,15 @@ void AvatarRideState__AvoidObstacles(RideState* self)
     query.GetRay().SetMode(kRayNearest);
     query.Ignore(self->mode->mount);
     query.excludeMask = kLayer02000000;
-    int found = ProbeSurroundings(GetCreature(self->mode), kLayer02000000.Plus(kLayer00000008), 0.7f, 1.3f);
+    int found = ProbeSurroundings(CAvatar__GetMount(self->mode), kLayer02000000.Plus(kLayer00000008), 0.7f, 1.3f);
     if ((found & PROBE_FRONT) == PROBE_FRONT) {
         self->speed = 0.0f;
         blocked = 1;
     } else if (found & PROBE_NO_GROUND_A) {
         ZeroVec(offset);
         SetZ(offset, 0.1f);
-        offset = offset * GetCreature(self->mode)->rot;
-        nose = Pos(GetCreature(self->mode)) + offset;
+        offset = offset * CAvatar__GetMount(self->mode)->rot;
+        nose = Pos(CAvatar__GetMount(self->mode)) + offset;
         down.a = nose;
         down.b = nose;
         down.a.y = nose.y + 1.0f;
@@ -437,14 +432,14 @@ void AvatarRideState__AvoidObstacles(RideState* self)
             self->turn = -0.4f;
             ZeroVec(push);
             push.x = -0.15f;
-            push = push * GetCreature(self->mode)->rot;
-            Pos(GetCreature(self->mode)) = Pos(GetCreature(self->mode)) + push;
+            push = push * CAvatar__GetMount(self->mode)->rot;
+            Pos(CAvatar__GetMount(self->mode)) = Pos(CAvatar__GetMount(self->mode)) + push;
         }
     } else if (found & PROBE_NO_GROUND_B) {
         ZeroVec(offset);
         SetZ(offset, 0.1f);
-        offset = offset * GetCreature(self->mode)->rot;
-        nose = Pos(GetCreature(self->mode)) + offset;
+        offset = offset * CAvatar__GetMount(self->mode)->rot;
+        nose = Pos(CAvatar__GetMount(self->mode)) + offset;
         down.a = nose;
         down.b = nose;
         down.a.y = nose.y + 1.0f;
@@ -455,8 +450,8 @@ void AvatarRideState__AvoidObstacles(RideState* self)
             self->turn = 0.4f;
             ZeroVec(push);
             push.x = 0.15f;
-            push = push * GetCreature(self->mode)->rot;
-            Pos(GetCreature(self->mode)) = Pos(GetCreature(self->mode)) + push;
+            push = push * CAvatar__GetMount(self->mode)->rot;
+            Pos(CAvatar__GetMount(self->mode)) = Pos(CAvatar__GetMount(self->mode)) + push;
         }
     } else if (found & PROBE_PLUS_30) {
         if (self->turn > 0.0f) self->turn = -0.2f;
@@ -490,7 +485,7 @@ int CAvatar__FindCreatureToRide(CAvatar* avatar, Vec3f* out)
                 Camera__TryComputeHeadingBetweenXZPoints(&from, to.x, to.z, &angle);
                 angle = WrapPi(angle * lbl_80406F88 - yaw) * lbl_80406F8C;
                 if (Abs(angle) < 45.0f) {
-                    if (creature->actorType == ACTOR_RHINO) CGameMgr__ShowHint(&gGame->hints, 1, 0.0f, 0);
+                    if (creature->actorType == ACTOR_RHINO) CGameMgr__ShowHint(&gGame->hints, HINT_MOUNT_RHINO, 0.0f, 0);
                     *out = creature->CActor::pos;
                     return 1;
                 }
@@ -500,14 +495,14 @@ int CAvatar__FindCreatureToRide(CAvatar* avatar, Vec3f* out)
     return 0;
 }
 
-// Shows hint 0x2A in a catapult that can be left, no hint otherwise.
+// Shows a hint in a catapult that can be left, and none otherwise.
 void AvatarRideState__UpdateHint(RideState* self)
 {
-    int hint = 0;
+    int hint = HINT_NONE;
     float time = 0.0f;
-    if (DrivesCatapult(self->mode)) {
+    if (AvatarModeMount__IsCatapult(self->mode)) {
         CAvatar* avatar = self->avatar;
-        if (avatar->unk_5BA0 && avatar->unk_5BA4) hint = 0x2A;
+        if (avatar->unk_5BA0 && avatar->unk_5BA4) hint = HINT_LEAVE_CATAPULT;
     }
     CGameMgr__ShowHint(&gGame->hints, hint, time, 0);
 }

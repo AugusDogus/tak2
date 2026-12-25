@@ -1,5 +1,4 @@
 // The state in which the avatar carries the flea: constructor and destructor.
-#define OWNS_8015E00C
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -29,8 +28,8 @@ AvatarRoamFlea::AvatarRoamFlea(CAvatar* avatar, AvatarModeRoam* mode)
       on_140(this, &AvatarRoamFlea::On_80163F9C)
 {
     AvatarInputMap* map = &inputs;
-    map->handlers[9][0] = &on_110;
-    map->handlers[4][0] = &on_120;
+    map->handlers[AVATAR_INPUT_Z][AVATAR_INPUT_PRESSED] = &on_110;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_120;
     map->stick = &on_140;
     switch (Level()) {
     case LEVEL_ST1D1:

@@ -1,13 +1,12 @@
 // The updraft state of an avatar in the chicken suit. Flapping makes it rise, otherwise it sinks onto a cushion of air at the
 // bottom of the updraft.
-#define OWNS_80154C30
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/engine.h"
 #include "math/geom.h"
 
-enum { kAnimFly = 0x100 };
+enum { ANIM_CHICKEN_FLY = 0x100 };
 
 extern template struct FunctorA<AvatarUpdraftChicken>;
 extern template struct FunctorB<AvatarUpdraftChicken>;
@@ -15,7 +14,7 @@ extern template struct FunctorB<AvatarUpdraftChicken>;
 extern "C" {
 extern const F32 lbl_80406F70;          // pi / 2
 char* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
-void SetAnimVar(CActor* actor, const char* name, int value, int) asm("CActor__SetAnimScriptVarInt");
+void SetScriptVarInt(CActor* actor, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 }
 
 AvatarUpdraftChicken::AvatarUpdraftChicken(CAvatar* avatar, AvatarModeUpdraft* mode)
@@ -36,8 +35,8 @@ void AvatarUpdraftChicken::Init()
     Functor* flap = &on_104;
     Functor* release = &on_114;
     effect = 0;
-    map.handlers[4][0] = flap;
-    map.handlers[4][1] = release;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = flap;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = release;
     map.stick = &on_F4;
     SETTING(ChickenUpdraftFlapTime, 0.5f, 0.0f, 5.0f);
     SETTING(ChickenUpdraftSpeedStep, 0.5f, 0.0f, 5.0f);
@@ -56,11 +55,11 @@ void AvatarUpdraftChicken::Init()
 }
 
 extern "C" {
-// Button pressed: a stroke adds to the speed. Without an updraft of at least 1 unit there is nothing to gain.
+// A pressed: a stroke adds to the speed. Without an updraft of at least 1 unit there is nothing to gain.
 void AvatarUpdraftChicken__FlapPressed(AvatarUpdraftChicken* self)
 {
     self->unk_12C = 1;
-    SetAnimVar(self->avatar, "chickenFlap", 1, 0);
+    SetScriptVarInt(self->avatar, "chickenFlap", 1, 0);
     AvatarUpdraft updraft;
     self->unk_128 = self->ChickenUpdraftFlapTime;
     self->avatar->updraft->Get(&updraft);
@@ -73,7 +72,7 @@ void AvatarUpdraftChicken__FlapPressed(AvatarUpdraftChicken* self)
     }
 }
 
-// Button released.
+// A released.
 void AvatarUpdraftChicken__FlapReleased(AvatarUpdraftChicken* self) { self->unk_12C = 0; }
 }
 
@@ -91,16 +90,16 @@ static inline void SetPitch(AvatarModeUpdraft* mode, float angle, float timeCons
 void AvatarUpdraftChicken::Begin()
 {
     effect = CreateEmitter("Suit_Displacement", &avatar->CActor::pos, &avatar->vel, 0, 0, 0, 0, 0, -1);
-    SetAnimVar(avatar, "chickenFlap", 0, 0);
+    SetScriptVarInt(avatar, "chickenFlap", 0, 0);
     unk_128 = 0.0f;
     unk_12C = ControllerMap__IsHeld(CAvatar__GetControllerMap((char*)(CAvatar*)avatar), 0, 0);
     F32 share;
     avatar->chickenMeter->Get(&share);
     speed = share * (ChickenUpdraftMaxSpeed - ChickenUpdraftTargetReleasedSpeed) + ChickenUpdraftTargetReleasedSpeed;
     CAvatar__SetInputMap(avatar, &inputs);
-    SetAnimVar(avatar, "underControl", 1, 0);
-    SetAnimVar(avatar, "onGround", 0, 0);
-    CAvatar__StartAnimation(avatar, kAnimFly, 1, 1, 0, 1);
+    SetScriptVarInt(avatar, "underControl", 1, 0);
+    SetScriptVarInt(avatar, "onGround", 0, 0);
+    CAvatar__StartAnimation(avatar, ANIM_CHICKEN_FLY, 1, 1, 0, 1);
     S32 control = 1;
     avatar->control->Set(&control);
     SetPitch(mode, 0.0f, 0.0f);
@@ -143,7 +142,7 @@ void AvatarUpdraftChicken::AfterSteps()
         unk_128 -= dt;
         if (unk_128 <= 0.0f) {
             unk_128 = 0.0f;
-            SetAnimVar(avatar, "chickenFlap", 0, 0);
+            SetScriptVarInt(avatar, "chickenFlap", 0, 0);
         }
     }
 }
@@ -232,7 +231,7 @@ int AvatarUpdraftChicken::Save(void* data, int save)
         if (unk_12C) {
             float time = record->flapTime;
             unk_128 = time;
-            if (time > 0.0f) SetAnimVar(avatar, "chickenFlap", 1, 0);
+            if (time > 0.0f) SetScriptVarInt(avatar, "chickenFlap", 1, 0);
         }
         speed = record->speed;
     }

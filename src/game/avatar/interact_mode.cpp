@@ -1,6 +1,5 @@
 // The interact mode of the avatar: scripted moves in which it picks things up, puts them down, works devices, changes its
 // costume or is pulled into a rift. The animation scripts of the avatar call the functions after ComputeSmoothTransition.
-#define OWNS_80145D70
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -52,15 +51,14 @@ enum HandItemFlags {
 };
 
 extern "C" {
-extern U32 kActorDeathEvents asm("lbl_80405708");     // EVENT_TO_ACTORS, set when the world starts
-extern Vec3f kCameraUp asm("lbl_803D6148");
+extern U32 lbl_80405708;                // EVENT_TO_ACTORS once the game runs: groups that hear of the removal of an ignored actor
+extern Vec3f lbl_803D6148;              // (0, 1, 0)
 
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 int GetIntArgument(CAvatar* avatar, int thread) asm("AvatarPopInt");
 float GetFloatArgument(CAvatar* avatar, int thread) asm("AvatarPopFloat");
 void SetIntArgument(CAvatar* avatar, int value, int thread) asm("AvatarPushInt");
-Vec3f GetBonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
-unsigned AnimationFrame(AnimPlayer* player) asm("AnimPlayer__GetTicks");
+unsigned AnimationTicks(AnimPlayer* player) asm("AnimPlayer__GetTicks");
 unsigned AnimationLength(Animation* animation) asm("Animation__GetLength");
 GeneralCamera* FindGeneralCamera(CameraStack* stack, int type) asm("CameraList__Find");
 void SetCameraEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
@@ -69,13 +67,8 @@ int DefaultTextureSet(void*) asm("TextureMgr__GetCurrentSet");
 TextureAnim* CreateTextureAnim(int set) asm("TextureAnim__CreateForSet");
 void RefreshUvFlag(TextureAnim* anim) asm("TextureAnim__RefreshUvFlag");
 Vec3f HandPosition(AvatarWeapons* weapons) asm("AvatarWeapons__GetWeaponPos");
-// The constructor of CPickup takes the position by value. The original gives it its own variable, without a copy.
+// The constructor of CPickup takes the position by value. Here it gets the variable of the caller, without a copy.
 CPickup* ConstructPickup(void* memory, int kind, const Vec3f& pos, int owner) asm("CPickup__ctorFromKind");
-
-int AvatarInteractState__GetSaveSize();
-int AvatarInteractState__Start(AvatarInteractState* self, int step);
-void AvatarInteractState__StartWalking(AvatarInteractState* self);
-void AvatarInteractState__StopWalking(AvatarInteractState* self);
 }
 
 extern template struct FunctorA<AvatarInteractState>;
@@ -95,7 +88,7 @@ static inline void Ignore(CAvatar* avatar, CActor* actor)
     if (actor) actor->deathEvents |= EVENT_TO_AVATARS;
 }
 
-static inline int CurrentAnimation(CAvatar* avatar) { return avatar->ts->threads[TS_THREAD_ANIM]->label; }
+static inline int AnimationLabel(CAvatar* avatar) { return avatar->ts->threads[TS_THREAD_ANIM]->label; }
 
 static inline int HasStep(AvatarInteractState* state)
 {
@@ -188,9 +181,9 @@ AvatarInteractState::AvatarInteractState(CAvatar* avatar, AvatarModeInteract* mo
 void AvatarInteractState::Init()
 {
     AvatarInputMap& map = inputs;
-    map.handlers[2][1] = &on_8;
-    map.handlers[2][0] = &on_18;
-    map.handlers[4][0] = &on_28;
+    map.handlers[AVATAR_INPUT_Y][AVATAR_INPUT_RELEASED] = &on_8;
+    map.handlers[AVATAR_INPUT_Y][AVATAR_INPUT_PRESSED] = &on_18;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_28;
     map.stick = &on_38;
 }
 
@@ -315,7 +308,7 @@ void AvatarInteractState::Begin()
         animation = 0;
         CAvatar__AdjustHealth(avatar, 0.05f - avatar->health);    // leaves almost no health
         CActor__GetBoneMatrix(Partner(mode), "nose", &bone);
-        avatar->pos = GetBonePosition(Partner(mode), bone);
+        avatar->pos = CActor__GetBoneStartPos(Partner(mode), bone);
         AlignToPartner(this);
         break;
     case INTERACT_CHANGE_COSTUME: {
@@ -333,7 +326,7 @@ void AvatarInteractState::Begin()
         GeneralCamera* camera = FindGeneralCamera(&avatar->camera->stack, kGeneralCam);
         SetCameraEye(camera, eye);
         GeneralCamera__SetDir(camera, direction);
-        SetCameraUp(camera, kCameraUp);
+        SetCameraUp(camera, lbl_803D6148);
         break;
     }
     case INTERACT_BOUNCE_OFF:
@@ -369,7 +362,7 @@ void AvatarInteractState::Begin()
 }
 
 extern "C" {
-// Button handler, released.
+// Y released: ends the moves that last as long as the button is held.
 void fn_801475E8(AvatarInteractState* self)
 {
     switch (self->step) {
@@ -388,7 +381,7 @@ void fn_801475E8(AvatarInteractState* self)
     }
 }
 
-// The same button, pressed.
+// Y pressed: ends two moves early, once PickupObject has done its work.
 void fn_80147678(AvatarInteractState* self)
 {
     switch (self->step) {
@@ -404,7 +397,7 @@ void fn_80147678(AvatarInteractState* self)
     }
 }
 
-// Button handler: breaks off the moves that wait for the player.
+// A pressed: breaks off the moves that wait for the player.
 void AvatarInteractState__Cancel(AvatarInteractState* self)
 {
     switch (self->step) {
@@ -432,13 +425,13 @@ void AvatarInteractState__Cancel(AvatarInteractState* self)
     }
 }
 
-// Stick handler: forward and not forward.
+// Stick handler: whether it is pushed forward.
 void AvatarInteractState__OnStick(AvatarInteractState* self, float x, float y)
 {
     switch (self->step) {
     case INTERACT_STEP_10: {
         CAvatar* avatar = self->avatar;
-        int current = CurrentAnimation(avatar);
+        int current = AnimationLabel(avatar);
         int next;
         if (current == 0x300) break;
         if (y > 0.25f) {
@@ -483,7 +476,7 @@ static inline int IsPlaying(StreamQueue& queue) { return queue.stream != 0; }
 // Tells the device how far the animation is, as an angle in 1/1000 radians.
 static inline void SendAnimationAngle(AvatarInteractState* self)
 {
-    unsigned frame = AnimationFrame(&self->avatar->ts->players[0]);
+    unsigned frame = AnimationTicks(&self->avatar->ts->players[0]);
     float a = WrapPi((float)frame / (float)AnimationLength(self->avatar->ts->players[0].current) * lbl_80406F6C);
     S32 angle;
     angle = (int)(a * 1000.0f);
@@ -568,7 +561,7 @@ void AvatarInteractState::AvatarState_v13()
         avatar->unk_64DC->Actor_v16();
         break;
     case INTERACT_ON_NOSE:
-        avatar->pos = GetBonePosition(Partner(mode), bone);
+        avatar->pos = CActor__GetBoneStartPos(Partner(mode), bone);
         AlignToPartner(this);
         break;
     case 1: case 2: case 3: case 4: case 5: case 6: case 8: case 9: case 10: case 11: case 12: case 13:
@@ -601,7 +594,7 @@ void ComputeSmoothTransition_80148234(AvatarInteractState* self, int thread)
 // Moves on to the time of the animation, 300 ticks per second.
 void SmoothTransition_80148510(AvatarInteractState* self, int thread)
 {
-    float t = (float)AnimationFrame(&self->avatar->ts->players[0]) * 0.0033333334f;
+    float t = (float)AnimationTicks(&self->avatar->ts->players[0]) * 0.0033333334f;
     if (!(t <= self->transitionEnd)) t = self->transitionEnd;
     float dt = t - self->transitionLast;
     self->transitionLast = t;
@@ -663,7 +656,7 @@ static inline void IgnoreActor(CPickup* pickup, ActorInterface* other)
     if (other) {
         pickup->ignoreActor = other->ActorInterface_v05();
         CActor* actor = pickup->ignoreInterface->ActorInterface_v05();
-        U32 events = kActorDeathEvents;
+        U32 events = lbl_80405708;
         pickup->ignoredActor = actor;
         if (events) actor->deathEvents |= events;
     } else {
@@ -796,7 +789,7 @@ void PickupObject_80148834(AvatarInteractState* self, int thread)
 // Only takes its argument.
 int SetCamera_80148FE8(AvatarInteractState* self, int thread) { return GetIntArgument(self->avatar, thread); }
 
-// The way from one heading to another, -pi to pi. The original wraps both first and does not use the results.
+// The way from one heading to another, -pi to pi. Both are wrapped first, but these results are not used.
 static inline float HeadingChange(float from, float to)
 {
     WrapPi(to);
@@ -917,7 +910,7 @@ void AvatarInteractState__StartWalking(AvatarInteractState* self)
     ts_Actor* model = Partner(self->mode)->ts;
     if (!model->textureAnim) model->textureAnim = CreateTextureAnim(DefaultTextureSet(self));
     CAvatar* avatar = self->avatar;
-    if (CurrentAnimation(avatar) != 0x3401) return;
+    if (AnimationLabel(avatar) != 0x3401) return;
     CAvatar__StartAnimation(avatar, 0x3402, 1, 0, 0, 1);
     TextureAnim* texture = model->textureAnim;
     if (texture) {
@@ -933,7 +926,7 @@ void AvatarInteractState__StopWalking(AvatarInteractState* self)
     ts_Actor* model = Partner(self->mode)->ts;
     if (!model->textureAnim) model->textureAnim = CreateTextureAnim(DefaultTextureSet(self));
     CAvatar* avatar = self->avatar;
-    if (CurrentAnimation(avatar) != 0x3402) return;
+    if (AnimationLabel(avatar) != 0x3402) return;
     CAvatar__StartAnimation(avatar, 0x3401, 1, 0, 0, 1);
     TextureAnim* texture = model->textureAnim;
     if (texture) {

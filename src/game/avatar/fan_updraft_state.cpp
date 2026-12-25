@@ -1,5 +1,4 @@
 // The avatar mode that does nothing (mode 1), and the state that flies in the updraft of a fan.
-#define OWNS_8011D3C0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -10,6 +9,8 @@ extern "C" {
 extern const F32 lbl_80406F70;              // pi / 2
 extern const F32 lbl_80406F74;              // pi / 4
 }
+
+enum { ANIM_FAN_FLY = 0x1D00 };
 
 extern template struct FunctorA<AvatarUpdraftFan_36C490>;
 extern template struct FunctorB<AvatarUpdraftFan_36C490>;
@@ -39,10 +40,10 @@ AvatarUpdraftFan_36C490::AvatarUpdraftFan_36C490(CAvatar* avatar, AvatarModeUpdr
 }
 
 extern "C" {
-// Input 4 pressed: forward thrust.
+// A pressed: forward thrust.
 void AvatarUpdraftFan__OnThrust(AvatarUpdraftFan_36C490* self) { self->unk_1A8 = self->FanUpdraftForwardThrust; }
 
-// Input 4 released.
+// A released.
 void AvatarUpdraftFan__OnThrustEnd(AvatarUpdraftFan_36C490* self) { self->unk_1A8 = 0.0f; }
 }
 
@@ -56,8 +57,8 @@ void AvatarUpdraftFan_36C490::Init()
     Functor* release = &on_114;
     Functor* stick = &on_F4;
     AvatarInputMap& map = inputs;
-    map.handlers[4][0] = press;
-    map.handlers[4][1] = release;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = press;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = release;
     map.stick = stick;
     SETTING(FanUpdraftMaxAscent, 5.0f, 0.0f, 20.0f, 1);
     SETTING(FanUpdraftMaxDescent, -6.0f, -20.0f, 0.0f, 1);
@@ -188,7 +189,7 @@ void AvatarUpdraftFan_36C490::Begin()
 {
     CAvatar__SetInputMap(avatar, &inputs);
     CActor__SetAnimScriptVarInt(avatar, "underControl", 1, 0);
-    CAvatar__StartAnimation(avatar, 0x1D00, 1, 1, 0, 1);
+    CAvatar__StartAnimation(avatar, ANIM_FAN_FLY, 1, 1, 0, 1);
     LazyValueBase* control = avatar->control;
     S32 on = 1;
     control->Set(&on);

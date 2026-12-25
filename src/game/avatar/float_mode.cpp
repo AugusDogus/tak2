@@ -1,5 +1,4 @@
 // The mode of an avatar that floats on a river: a kayak, a barrel or another float. Placing, the choice of the state, hits and crashes.
-#define OWNS_80165AF4
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -16,11 +15,11 @@ extern template struct LazyValue<AvatarModeFloat, RayHit>;
 extern template struct LazyValue<AvatarModeFloat, F32>;
 
 enum {
-    kNoSurface = 0xFF,          // RayHit::surface: nothing was hit
+    kNoSurface = 0xFF,          // RayHit::surface when nothing was hit
     kHitByWoody = 0x3F,         // kind of a hit: the spear of a woody on the river
-    kAnimPlaced = 0x4900,
-    kAnimCrash = 0x5000,
-    kAnimWoodyHit = 0x5300
+    ANIM_FLOAT = 0x4900,
+    ANIM_CRASH = 0x5000,
+    ANIM_WOODY_HIT = 0x5300
 };
 
 extern "C" {
@@ -43,9 +42,9 @@ AvatarModeFloat::AvatarModeFloat(CAvatar* a) : AvatarMode(a), body(a, 0), state(
 // Loads the three tuning sets and takes the one of the level. A level without rivers has none.
 void AvatarModeFloat::Init()
 {
-    AvatarFloatTuning__Register((char*)&Float, (char*)&avatar->tuning, "Float");
-    AvatarFloatTuning__Register((char*)&Kayak, (char*)&avatar->tuning, "Kayak");
-    AvatarFloatTuning__Register((char*)&RR3, (char*)&avatar->tuning, "RR3");
+    AvatarFloatTuning__Register(&Float, &avatar->tuning, "Float");
+    AvatarFloatTuning__Register(&Kayak, &avatar->tuning, "Kayak");
+    AvatarFloatTuning__Register(&RR3, &avatar->tuning, "RR3");
     switch (gWorld->setup->level) {
     case LEVEL_ST1RR1:
     case LEVEL_D_KUALIFIER:
@@ -88,7 +87,7 @@ int AvatarModeFloat::WantsControl()
 
 static inline int Cast(CQueryXZ& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
 
-// Is there a river below the point? RayHit::hasColor is only set for a hit on a mesh, the original reads it after every hit.
+// Is there a river below the point? RayHit::hasColor is only set for a hit on a mesh, but it is read after every hit.
 int AvatarModeFloat::AcceptsStart(Vec3f* pos, float heading)
 {
     if (available) {
@@ -135,7 +134,7 @@ void AvatarModeFloat::Place(Vec3f* pos, float heading)
     FloatingBody__Reset(&body);
     Next(this) = &state;
     Next(this)->Place(&avatar->CActor::pos, heading);
-    AvatarModeFloat__PlayEvent(this, 0, kAnimPlaced, 0.0f);
+    AvatarModeFloat__PlayEvent(this, 0, ANIM_FLOAT, 0.0f);
 }
 
 void AvatarModeFloat::AvatarMode_v04() { Next(this)->AvatarState_v03(); }
@@ -204,10 +203,10 @@ static inline void Push(AvatarModeFloat* mode, const Vec3f& push) { mode->body.f
 void AvatarModeFloat::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float up, float power)
 {
     if (kind != kHitByWoody) return;
-    if (ts_GetCurrentScript((ts_Actor*)avatar->ts, 0) == kAnimCrash) return;
+    if (ts_GetCurrentScript((ts_Actor*)avatar->ts, TS_THREAD_ANIM) == ANIM_CRASH) return;
     const Mtx44& surface = body.surface;
     Push(this, surface.ToLocal(dir) * 5.0f);
-    AvatarModeFloat__PlayEvent(this, "Float_WoodyHit", kAnimWoodyHit, tuning->RRWoodySpearDamage);
+    AvatarModeFloat__PlayEvent(this, "Float_WoodyHit", ANIM_WOODY_HIT, tuning->RRWoodySpearDamage);
 }
 
 static inline const Vec3f& Velocity(const AvatarModeFloat* mode) { return mode->body.velocity; }
@@ -220,13 +219,13 @@ void fn_80167060(AvatarModeFloat* self) {}
 // The float touches a surface, given by its type. Without HardSurface this is a crash: the damage depends on the type and on
 // the speed along the normal, and the last letter of the effect (A, B or C) on the damage of the type alone. The camera is
 // kicked away from the surface in both cases, but not by "Slow". Feathers and pickups do nothing.
-void AvatarModeFloat__Crash(AvatarModeFloat* self, int surface, const Vec3f* pos, const Vec3f* normal)
+void AvatarModeFloat__Crash(AvatarModeFloat* self, int surface, const Vec3f* pos, const Vec3f& normal)
 {
     if (surface == CSurfaceTable__FindType(gSurfaces, "Feather", -1) || surface == CSurfaceTable__FindType(gSurfaces, "pickup", -1)) return;
-    float strength = Min(Abs(Dot(*normal, Velocity(self))) / self->tuning->MaxCrashDamageSpeed, 1.0f);
+    float strength = Min(Abs(Dot(normal, Velocity(self))) / self->tuning->MaxCrashDamageSpeed, 1.0f);
     int kick = 1;
     if (!IsHard(self->tuning)) {
-        if (ts_GetCurrentScript((ts_Actor*)self->avatar->ts, 0) == kAnimCrash) return;
+        if (ts_GetCurrentScript((ts_Actor*)self->avatar->ts, TS_THREAD_ANIM) == ANIM_CRASH) return;
         const char* name = "Float_Crash";
         float damage = self->tuning->CrashDamage;
         if (surface == CSurfaceTable__FindType(gSurfaces, "Wood", -1) || surface == CSurfaceTable__FindType(gSurfaces, "CamNoCollide", -1)) {
@@ -254,12 +253,12 @@ void AvatarModeFloat__Crash(AvatarModeFloat* self, int surface, const Vec3f* pos
         if (damage > self->tuning->Min2CrashForEffect) size = 'A';
         char effect[100];
         sprintf(effect, "%s%c", name, size);
-        AvatarModeFloat__PlayEvent(self, effect, kAnimCrash, damage * strength);
+        AvatarModeFloat__PlayEvent(self, effect, ANIM_CRASH, damage * strength);
     }
     if (kick) {
         FlexibleCamera__RemoveBehaviors(&gWorld->flexibleCameras[self->avatar->playerIndex], kFCBEyeFinal8, 0.0f);
         FlexibleCamera* camera = &gWorld->flexibleCameras[self->avatar->playerIndex];
-        FlexibleCamera__AddBehavior_80106BA0(camera, kFCBEyeFinal8, new FCB_Behavior_36E748(0.125f, *normal * Min(strength, 5.0f) * -0.1f), 1.0f, 0.0f);
+        FlexibleCamera__AddBehavior_80106BA0(camera, kFCBEyeFinal8, new FCB_Behavior_36E748(0.125f, normal * Min(strength, 5.0f) * -0.1f), 1.0f, 0.0f);
     }
 }
 }

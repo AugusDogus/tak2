@@ -1,16 +1,12 @@
 // Rails that the snowboard grinds on. A rail is a pair of paths whose names differ in the last letter, a or b.
-#define OWNS_8016AB04
 #include "game/functions.h"
 #include "game/path.h"
 #include "math/geom.h"
 
 extern "C" {
-char* strcpy(char* to, const char* from);
-U32 strlen(const char* s);
-float cosf(float a);
-PathManager* PathMgr() asm("GetPathMgr");
-Path* FindPathInGroup(PathManager* paths, const char* name, int mask) asm("PathManager__FindPath");
-int GroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
+PathManager* GetPathManager() asm("GetPathMgr");
+Path* FindPath(PathManager* paths, const char* name, int groups) asm("PathManager__FindPath");
+int GetGroupMask(PathManager* paths, const char* group) asm("PathManager__GetGroupMask");
 }
 
 static inline Vec3f operator/(const Vec3f& v, float s) { return v * (1.0f / s); }
@@ -29,7 +25,7 @@ Path* Rail__GetOtherPath(Path* path)
     strcpy(name, path->name);
     if (name[strlen(name) - 1] == 'A' || name[strlen(name) - 1] == 'a') name[strlen(name) - 1] = 'b';
     else if (name[strlen(name) - 1] == 'B' || name[strlen(name) - 1] == 'b') name[strlen(name) - 1] = 'a';
-    return FindPathInGroup(PathMgr(), name, GroupMask(PathMgr(), "rail"));
+    return FindPath(GetPathManager(), name, GetGroupMask(GetPathManager(), "rail"));
 }
 
 // Point in the middle of the rail.
@@ -75,7 +71,7 @@ float Rail__GetRideDirection(const Vec3f* velocity, const Vec3f* direction, cons
 {
     Vec3f v;
     float limit = 0.0f;
-    Path* course = FindPathInGroup(PathMgr(), "TheRightWay", GroupMask(PathMgr(), "TheRightWay"));
+    Path* course = FindPath(GetPathManager(), "TheRightWay", GetGroupMask(GetPathManager(), "TheRightWay"));
     if (course) {
         float distance = course->GetNearestDistance(*pos);
         Vec3f forward = course->GetTangentAtDistance(distance);

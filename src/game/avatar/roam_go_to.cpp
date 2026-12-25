@@ -157,7 +157,7 @@ void AvatarRoam_36D4E0::Touch(CActor* other, Contact* contact)
                 if (control) {
                     AvatarModeRoam__StartStandard(mode);
                 } else if (target == other) {
-                    AvatarInteractState__Start((char*)&avatar->interactMode.state, kInteractBounceOff);
+                    AvatarInteractState__Start(&avatar->interactMode.state, kInteractBounceOff);
                     NormFast(avatar->vel);
                     avatar->vel *= -1.0f;
                     avatar->vel.y = 2.0f;

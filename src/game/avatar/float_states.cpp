@@ -1,5 +1,4 @@
 // Floating down a river: contacts, sounds and animations of the float, its settings, and the state of the avatar on it.
-#define OWNS_80167438
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -20,6 +19,8 @@ struct FloatEmitter {
 // AvatarFloatKayakState::sounds
 enum { EMITTER_JUJU_HOVER = 0, EMITTER_JUJU_HOVER2 = 1, EMITTER_WAKE = 2 };
 
+enum { kNoSurface = 0xFF };             // RayHit::surface when nothing was hit
+
 // Animations of the ride. Left is a stick position below 0.
 enum FloatAnimation {
     ANIM_WAKE_UP = 0x3700,
@@ -36,26 +37,16 @@ enum FloatAnimation {
     ANIM_ATTACK_B = 0x5A00
 };
 
-#define kContactIgnored lbl_80407084    // 0
-#define kContactHandled lbl_80407088    // 1
-#define kContactPush lbl_80407090       // 4: the avatar is pushed out of the contact
-
 extern template struct FunctorA<AvatarFloatKayakState>;
 extern template struct FunctorB<AvatarFloatKayakState>;
 
 extern "C" {
-extern const S32 kContactIgnored, kContactHandled, kContactPush;
-extern F32 lastIgnoredTime asm("lbl_80405148");     // game time of the last ignored contact
-extern U8 lastSurface asm("lbl_80405144");          // surface type of the last accepted contact
-
-void AvatarModeFloat__PlayEvent(AvatarModeFloat* mode, const char* name, int animation, float damage);
-void AvatarFloatKayakState__JumpReleased(AvatarFloatKayakState* self);
-void AvatarFloatKayakState__DuckReleased(AvatarFloatKayakState* self);
-void AvatarFloatKayakState__Steer(AvatarFloatKayakState* self, float x, float y);
-FloatEmitter* FloatEmitter__ctor(FloatEmitter* self);
-void FloatEmitter__Activate(FloatEmitter* self);
-void FloatEmitter__Deactivate(FloatEmitter* self);
-void FloatEmitter__Create(FloatEmitter* self, const char* name, CAvatar* avatar);
+// Results of a contact.
+extern const S32 kContactIgnored asm("lbl_80407084");   // 0
+extern const S32 kContactHandled asm("lbl_80407088");   // 1
+extern const S32 kContactPush asm("lbl_80407090");      // 4: the avatar is pushed out of the contact
+extern F32 gLastIgnoredTouch asm("lbl_80405148");   // game time of the last ignored contact
+extern U8 gLastTouchedSurface asm("lbl_80405144"); // surface type of the last accepted contact
 
 int StartAnimation(CAvatar* avatar, U16 animation, int, int, int, int) asm("CAvatar__StartAnimation");
 void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");
@@ -63,12 +54,11 @@ int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, 
 int ActivateEmitter(int emitter) asm("Emitter__Activate");
 int DeactivateEmitter(int emitter) asm("Emitter__Deactivate");
 int TestContact(CAvatar* avatar, CActor* other, Contact** contact, int test, F32* distance) asm("CAvatar__NeedsPushOut");
-void Crash(AvatarModeFloat* mode, int surface, const Vec3f* point, const Vec3f& normal) asm("AvatarModeFloat__Crash");
 }
 
 static inline int HasHardSurface(AvatarModeFloat* mode) { int r = 1; if (mode->tuning->HardSurface == 0) r = 0; return r; }
 static inline FloatEmitter* Emitter(AvatarFloatKayakState* s, int i) { return (FloatEmitter*)&s->sounds[i]; }
-static inline int CurrentAnimation(CAvatar* avatar) { return ts_GetCurrentScript(avatar->ts, 0); }
+static inline int CurrentAnimation(CAvatar* avatar) { return ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
 static inline void SetJump(AvatarFloatKayakState* s, int jumping, float time) { s->jumping = jumping; s->jumpTime = time; }
 static inline void SetDuck(AvatarFloatKayakState* s, int ducking, float time) { s->ducking = ducking; s->duckTime = time; }
 // Force for one frame that changes the speed like v would in a thirtieth of a second.
@@ -81,23 +71,23 @@ extern "C" {
 // Contact of the float with a surface. Without HardSurface, feathers and pickups are ignored, and so is everything but
 // "wetbeach" until a quarter of a second has passed since the last ignored contact. With HardSurface, a float that
 // touches a coloured triangle (the river, whose colour is the direction of the flow) counts as at least 0.01 submerged.
-// The original tests hit.hasColor also when the ray did not hit a triangle and nothing has set it.
+// hit.hasColor is also read when the ray did not hit a triangle and nothing has set it.
 int AvatarModeFloat__TouchSurface(AvatarModeFloat* mode, int surface, const Vec3f* point, const Vec3f* normal, float depth)
 {
     if (!HasHardSurface(mode)) {
         if (surface == CSurfaceTable__FindType(gSurfaces, "Feather", -1) || surface == CSurfaceTable__FindType(gSurfaces, "pickup", -1))
             return kContactIgnored;
         float now = gTime.prevTime;
-        if (surface != CSurfaceTable__FindType(gSurfaces, "wetbeach", -1) && now - lastIgnoredTime < 0.25f) {
-            lastIgnoredTime = now;
+        if (surface != CSurfaceTable__FindType(gSurfaces, "wetbeach", -1) && now - gLastIgnoredTouch < 0.25f) {
+            gLastIgnoredTouch = now;
             return kContactIgnored;
         }
-        lastSurface = surface;
+        gLastTouchedSurface = surface;
     } else {
         CQueryLine query;
         SetSegment(query.ray, *point - *normal, *point + *normal);
         query.includeMask = kLayer80000000;
-        query.GetRay().SetMode(0x10);       // kRayNearest
+        query.GetRay().SetMode(0x10);       // kRayNearest, which would be loaded here
         RayHit hit;
         gCollision->pool.Rewind();
         Cast(query, hit);
@@ -149,7 +139,7 @@ Vec3f FCB_Behavior_36B148__GetUp(FCB_Behavior_36B148* self, FlexibleCamera* came
 {
     RayHit hit;
     self->avatar->floatHit->Get(&hit);
-    if (hit.surface != 0xff) return hit.normal;
+    if (hit.surface != kNoSurface) return hit.normal;
     return Vec3f(0.0f, 1.0f, 0.0f);
 }
 }
@@ -299,16 +289,16 @@ void AvatarFloatKayakState::Init()
 {
     AvatarInputMap* map = &inputs;
     map->stick = &on_10C;
-    map->handlers[4][0] = &on_11C;
-    map->handlers[4][1] = &on_12C;
-    map->handlers[5][0] = &on_13C;
-    map->handlers[5][1] = &on_14C;
-    map->handlers[6][0] = &on_13C;
-    map->handlers[6][1] = &on_14C;
-    map->handlers[2][0] = &on_16C;
-    inputs.handlers[0][0] = &on_15C;
-    map->handlers[7][0] = &on_16C;
-    map->handlers[9][0] = &on_15C;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_11C;
+    map->handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &on_12C;
+    map->handlers[AVATAR_INPUT_X][AVATAR_INPUT_PRESSED] = &on_13C;
+    map->handlers[AVATAR_INPUT_X][AVATAR_INPUT_RELEASED] = &on_14C;
+    map->handlers[AVATAR_INPUT_L_X][AVATAR_INPUT_PRESSED] = &on_13C;
+    map->handlers[AVATAR_INPUT_L_X][AVATAR_INPUT_RELEASED] = &on_14C;
+    map->handlers[AVATAR_INPUT_Y][AVATAR_INPUT_PRESSED] = &on_16C;
+    inputs.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &on_15C;
+    map->handlers[AVATAR_INPUT_R][AVATAR_INPUT_PRESSED] = &on_16C;
+    map->handlers[AVATAR_INPUT_Z][AVATAR_INPUT_PRESSED] = &on_15C;
 }
 
 void AvatarFloatKayakState::Begin()
@@ -360,7 +350,7 @@ void AvatarFloatKayakState::AvatarState_v03()
 }
 
 extern "C" {
-// Jump button pressed, in the water. With HardSurface the float jumps at once, otherwise the jump is charged until the
+// A pressed, in the water. With HardSurface the float jumps at once, otherwise the jump is charged until the
 // button is released. FloatingBody::riding is 1 from a jump until the float is back in the water.
 void AvatarFloatKayakState__JumpPressed(AvatarFloatKayakState* self)
 {
@@ -385,7 +375,7 @@ void AvatarFloatKayakState__JumpPressed(AvatarFloatKayakState* self)
     }
 }
 
-// Jump button released: jumps with the share of the force that the button was held for.
+// A released: jumps with the share of the force that the button was held for.
 void AvatarFloatKayakState__JumpReleased(AvatarFloatKayakState* self)
 {
     if (!self->jumping) return;
@@ -399,7 +389,7 @@ void AvatarFloatKayakState__JumpReleased(AvatarFloatKayakState* self)
     self->jumping = 0;
 }
 
-// Duck button pressed, in the water.
+// X pressed, in the water: ducks.
 void AvatarFloatKayakState__DuckPressed(AvatarFloatKayakState* self)
 {
     AvatarModeFloat* mode = self->mode;
@@ -412,7 +402,7 @@ void AvatarFloatKayakState__DuckPressed(AvatarFloatKayakState* self)
     AvatarModeFloat__PlayEvent(self->mode, "Float_DuckStart", ANIM_DUCK, 0.0f);
 }
 
-// Duck button released.
+// X released: comes up again.
 void AvatarFloatKayakState__DuckReleased(AvatarFloatKayakState* self)
 {
     if (self->ducking) {
@@ -454,7 +444,7 @@ void AvatarFloatKayakState__Steer(AvatarFloatKayakState* self, float x, float y)
     int level = gWorld->setup->level;
     ts_Actor* ts = self->avatar->ts;
     if (level != LEVEL_ST1RR1 && level != LEVEL_D_KUALIFIER) {
-        int animation = (S16)ts_GetCurrentScript(ts, 0);
+        int animation = (S16)ts_GetCurrentScript(ts, TS_THREAD_ANIM);
         if (Abs(x) >= 0.1f) {
             if (x > 0.0f) {
                 if (animation == ANIM_FLOAT) {
@@ -565,7 +555,7 @@ void AvatarFloatKayakState::EndStep(F32 dt)
         RayHit hit;
         avatar->floatHit->Get(&hit);
         Vec3f vel = avatar->vel;
-        if (hit.surface != 0xff) vel -= hit.color;      // the flow of the river
+        if (hit.surface != kNoSurface) vel -= hit.color;      // the flow of the river
         float hard = mode->tuning->LandHardLimit;
         if (LenSq(vel) > hard * hard) AvatarModeFloat__PlayEvent(mode, "Float_LandedHard", ANIM_LAND, 0.0f);
         else AvatarModeFloat__PlayEvent(mode, "Float_Landed", ANIM_LAND, 0.0f);
@@ -618,8 +608,8 @@ void AvatarFloatKayakState::Touch(CActor* other, Contact* contact)
     U8 surfaceA, surfaceB;
     if (!Contact__GetPlane(contact, &point, &normal)) return;
     Contact__GetSurfaces(contact, &point, &normal, &surfaceA, &surfaceB);
-    if (other == contact->b) Crash(mode, surfaceB, &point, normal);
-    else Crash(mode, surfaceA, &point, -normal);
+    if (other == contact->b) AvatarModeFloat__Crash(mode, surfaceB, &point, normal);
+    else AvatarModeFloat__Crash(mode, surfaceA, &point, -normal);
 }
 
 // When the avatar is shut off, the float no longer looks for the river surface (noSurface), unless there is juju to hover with.

@@ -1,12 +1,12 @@
 // The state of an avatar on the snowboard: construction, settings, the race HUD, placing it on the course, appearing, and the
 // functions that its animation scripts call when it hits a wall.
-#define OWNS_8016AB04
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/effect.h"
 #include "game/engine.h"
+#include "game/snowboard.h"
 #include "game/text.h"
 #include "game/variables.h"
 #include "game/world.h"
@@ -16,14 +16,12 @@ extern "C" {
 extern U32 lbl_803A150C[3];             // colours of the two players and of a tie, RGBA
 extern F32 lbl_80406F8C;                // 180 / pi
 
-void AvatarBoardState__Reset(AvatarBoardState* self);
-
 int PlaySound(const char* name, float volume, void** sound, float pitch) asm("Sfx__Play2D");
-Vec3f BoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");            // model space
-Vec3f BoneEnd(CActor* actor, int bone) asm("CActor__GetBoneEndModelPos");              // model space
+Vec3f BoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");      // model space
+Vec3f BoneEnd(CActor* actor, int bone) asm("CActor__GetBoneEndModelPos");          // model space
 }
 
-enum { ITEM_FEATHERS = 3 };             // AvatarItem
+enum { ITEM_FEATHERS = 3 };             // index in AvatarInventory::slots
 
 extern template struct FunctorA<AvatarBoardState>;
 extern template struct FunctorB<AvatarBoardState>;
@@ -52,14 +50,14 @@ AvatarBoardState::AvatarBoardState(CAvatar* avatar, AvatarModeBoard* mode)
     new (unk_BF8) SevenPoints;
     finished = 0;
     done = 0;
-    sounds[0] = 0;
-    sounds[1] = 0;
-    sounds[3] = 0;
-    sounds[2] = 0;
-    sounds[4] = 0;
-    sounds[5] = 0;
-    sounds[6] = 0;
-    sounds[7] = 0;
+    sounds[BOARD_LOOP_POWDER] = 0;
+    sounds[BOARD_LOOP_ROCK] = 0;
+    sounds[BOARD_LOOP_3] = 0;
+    sounds[BOARD_LOOP_GLIDE] = 0;
+    sounds[BOARD_LOOP_RAIL] = 0;
+    sounds[BOARD_LOOP_WIND] = 0;
+    sounds[BOARD_LOOP_WIND2] = 0;
+    sounds[BOARD_LOOP_TURBO] = 0;
     unk_96C = 0;
     unk_940 = 1;
     AvatarRegisterScriptFunction(this->avatar, ScriptThunk_BoardJumpLaunch, "BoardJumpLaunch", this, 0);
@@ -75,14 +73,14 @@ AvatarBoardState::AvatarBoardState(CAvatar* avatar, AvatarModeBoard* mode)
 
 AvatarBoardState::~AvatarBoardState()
 {
-    SfxLoop__Stop(&sounds[5]);
-    SfxLoop__Stop(&sounds[6]);
-    SfxLoop__Stop(&sounds[0]);
-    SfxLoop__Stop(&sounds[1]);
-    SfxLoop__Stop(&sounds[3]);
-    SfxLoop__Stop(&sounds[4]);
-    SfxLoop__Stop(&sounds[2]);
-    SfxLoop__Stop(&sounds[7]);
+    SfxLoop__Stop(&sounds[BOARD_LOOP_WIND]);
+    SfxLoop__Stop(&sounds[BOARD_LOOP_WIND2]);
+    SfxLoop__Stop(&sounds[BOARD_LOOP_POWDER]);
+    SfxLoop__Stop(&sounds[BOARD_LOOP_ROCK]);
+    SfxLoop__Stop(&sounds[BOARD_LOOP_3]);
+    SfxLoop__Stop(&sounds[BOARD_LOOP_RAIL]);
+    SfxLoop__Stop(&sounds[BOARD_LOOP_GLIDE]);
+    SfxLoop__Stop(&sounds[BOARD_LOOP_TURBO]);
     AvatarTrickTracker__dtor(&tracker, 2);
 }
 
@@ -125,12 +123,12 @@ void AvatarBoardState::Init()
     AvatarBoardState__Reset(this);
     AvatarInputMap& map = inputs;
     map.stick = &on_F0;
-    map.handlers[4][0] = &on_100;
-    map.handlers[4][1] = &on_100;
-    map.handlers[0][0] = &on_110;
-    map.handlers[0][1] = &on_110;
-    map.handlers[10][0] = &on_120;
-    map.handlers[10][1] = &on_130;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_100;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_RELEASED] = &on_100;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &on_110;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_RELEASED] = &on_110;
+    map.handlers[BOARD_INPUT_10][AVATAR_INPUT_PRESSED] = &on_120;
+    map.handlers[BOARD_INPUT_10][AVATAR_INPUT_RELEASED] = &on_130;
 }
 
 // Resets the ride and lays out the texts of the HUD in the half of the screen that belongs to the player, 240 pixels high.
@@ -225,7 +223,7 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     AvatarTrickTracker__SetAngle(tricks, 0.0f, 1);
     AvatarTrickTracker__SetAngle(tricks, 0.0f, 2);
     Vec3f angles(0.0f, 0.0f, 0.0f);
-    AvatarBoardState__RotateModel(this, &angles);
+    AvatarBoardState__RotateModel(this, angles);
     tricks->enabled = 1;
     ZeroVec(velocity);
     Vec3f origin;
@@ -245,7 +243,7 @@ void AvatarBoardState::Place(Vec3f* pos, float heading)
     warningText.Hide();
     warningText.Draw();
     unk_A10 = 0.0f;
-    SfxLoop__Stop(&sounds[4]);
+    SfxLoop__Stop(&sounds[BOARD_LOOP_RAIL]);
     BoardMeter__Create(avatar->playerIndex);
     unk_93C = 0;
     airTime = 0.0f;

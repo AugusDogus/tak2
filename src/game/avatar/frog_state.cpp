@@ -1,11 +1,9 @@
 // The frog form of the avatar: jumps, and the tongue that catches hold of points of the level to swing or to be pulled there.
-#define OWNS_8015E00C
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/engine.h"
 #include "game/files.h"
-#include "game/offset.h"
 #include "game/query.h"
 #include "game/world.h"
 #include "math/geom.h"
@@ -59,10 +57,6 @@ extern const F32 kPi asm("lbl_80406F68");     // const, the compiler loads it on
 extern const F32 kHalfPi asm("lbl_80406F70");
 extern const F32 kQuarterPi asm("lbl_80406F74");
 
-Vec3f AvatarRoamFrog__GetTongueRoot(AvatarRoamFrog* self);
-void fn_8015FEE8(AvatarRoamFrog* self);
-void AvatarRoamFrog__CollectTonguePoints(AvatarRoamFrog* self);
-int AvatarRoamFrog__FindTonguePoint(AvatarRoamFrog* self);
 }
 
 extern template struct FunctorA<AvatarRoamFrog>;
@@ -92,23 +86,23 @@ AvatarRoamFrog::AvatarRoamFrog(CAvatar* avatar, AvatarModeRoam* mode)
 {
 }
 
-// Input 4 is the jump, inputs 0 and 1 throw the tongue as long as they are held.
+// A jumps, B throws the tongue as long as it is held.
 void AvatarRoamFrog::Init()
 {
     AvatarInputMap& map = inputs;
     map.stick = &on_120;
-    map.handlers[4][0] = &on_130;
-    map.handlers[0][0] = &on_140;
-    map.handlers[1][0] = &on_140;
-    map.handlers[0][1] = &on_150;
-    map.handlers[1][1] = &on_150;
+    map.handlers[AVATAR_INPUT_A][AVATAR_INPUT_PRESSED] = &on_130;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_PRESSED] = &on_140;
+    map.handlers[AVATAR_INPUT_L_B][AVATAR_INPUT_PRESSED] = &on_140;
+    map.handlers[AVATAR_INPUT_B][AVATAR_INPUT_RELEASED] = &on_150;
+    map.handlers[AVATAR_INPUT_L_B][AVATAR_INPUT_RELEASED] = &on_150;
     AvatarRoamFrog__CollectTonguePoints(this);
 }
 
 void AvatarRoamFrog::TuningChanged() {}
 
 extern "C" {
-// Jump pressed: jumps from the ground, and once more in the air while the first jump still rises.
+// A pressed: jumps from the ground, and once more in the air while the first jump still rises.
 void AvatarRoamFrog__OnJumpPressed(AvatarRoamFrog* self)
 {
     int steep = OnSteepGround(self->mode);
@@ -129,7 +123,7 @@ void AvatarRoamFrog__OnJumpPressed(AvatarRoamFrog* self)
     self->unk_1F8 = onGround;
 }
 
-// Tongue released.
+// B released: lets go with the tongue.
 void AvatarRoamFrog__OnTongueReleased(AvatarRoamFrog* self) { self->tonguePhase = TONGUE_RELEASE; }
 
 static inline int Cast(CQueryLine& query, RayHit& hit) { return hit.Fill(query.GetRay(), gCollision->Find(&query)); }
@@ -157,7 +151,7 @@ void AvatarRoamFrog__OnTonguePressed(AvatarRoamFrog* self)
         gCollision->pool.Rewind();
         CQueryLine query;
         query.GetRay().SetSegment(self->tip, self->target);
-        query.GetRay().SetMode(0x10);                // kRayNearest, here a plain number
+        query.GetRay().SetMode(0x10);                // kRayNearest, which would be loaded here
         query.Ignore(self->avatar);
         self->locked = 0;
         RayHit hit;

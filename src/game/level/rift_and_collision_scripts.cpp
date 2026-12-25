@@ -58,8 +58,8 @@ void RiftWorld_LaunchTakIntoRift(ts_Actor* ts, int thread) {
     } else if (level == LEVEL_ST1N4) {
         if (avatar->mode == AVATAR_MODE_MOUNT) {
             GP(AvatarMode)* modes = avatar->modes;
-            if (AvatarModeMount__IsCatapult((char*)(AvatarMode*)modes[AVATAR_MODE_MOUNT])) {
-                CCatapult* catapult = (CCatapult*)AvatarModeMount__GetCatapult(modes[avatar->mode]);
+            if (AvatarModeMount__IsCatapult((AvatarModeMount*)(AvatarMode*)modes[AVATAR_MODE_MOUNT])) {
+                CCatapult* catapult = (CCatapult*)AvatarModeMount__GetCatapult((AvatarModeMount*)(AvatarMode*)modes[avatar->mode]);
                 CCatapult__EjectDriver(catapult);
                 CCatapult__Break(catapult);
             }
@@ -67,7 +67,7 @@ void RiftWorld_LaunchTakIntoRift(ts_Actor* ts, int thread) {
     } else if (level == LEVEL_ST2RAA) {
         if (avatar->mode == AVATAR_MODE_MOUNT) {
             GP(AvatarMode)* modes = avatar->modes;
-            if (AvatarModeMount__IsCatapult((char*)(AvatarMode*)modes[AVATAR_MODE_MOUNT])) CCatapult__EjectDriver((CCatapult*)AvatarModeMount__GetCatapult(modes[avatar->mode]));
+            if (AvatarModeMount__IsCatapult((AvatarModeMount*)(AvatarMode*)modes[AVATAR_MODE_MOUNT])) CCatapult__EjectDriver((CCatapult*)AvatarModeMount__GetCatapult((AvatarModeMount*)(AvatarMode*)modes[avatar->mode]));
         }
     }
     CAvatar__UseGlideCamera(avatar, 0);
@@ -77,7 +77,7 @@ void RiftWorld_LaunchTakIntoRift(ts_Actor* ts, int thread) {
     dir.Normalize();
     avatar->interactMode.state.goalVelocity = dir * speed;
     avatar->interactMode.state.unk_278 = kind;
-    AvatarInteractState__Start((char*)&avatar->interactMode.state, 21);
+    AvatarInteractState__Start(&avatar->interactMode.state, 21);
     Vec3f& pos = avatar->pos;
     pos.y += 0.1f;
 }

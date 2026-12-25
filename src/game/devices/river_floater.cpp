@@ -12,7 +12,7 @@ extern U32 lbl_80405708;            // event groups for the removal of an ignore
 CRiverFloater::CRiverFloater() : body(this, &tuning)
 {
     AvatarFloatTuning* t = &tuning;
-    AvatarFloatTuning__SetDefaults((char*)t);
+    AvatarFloatTuning__SetDefaults(t);
     t->CollisionLayer = 1;
     t->HardSurface = 0;
     activeLOD = 5;

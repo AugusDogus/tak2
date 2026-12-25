@@ -653,7 +653,7 @@ extern "C" int FollowCamera__IgnoresHit(FollowCamera* self, CActor* actor, RayHi
     } else {
         CAvatar* target = self->target;
         AvatarMode* current = target->CurrentMode();
-        if (target->mode == AVATAR_MODE_MOUNT && AvatarModeMount__IsCatapult((char*)current) != 0) return 1;
+        if (target->mode == AVATAR_MODE_MOUNT && AvatarModeMount__IsCatapult((AvatarModeMount*)current) != 0) return 1;
     }
     return 0;
 }

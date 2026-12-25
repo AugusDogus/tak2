@@ -31,10 +31,31 @@ class AvatarModeBoard;
 class AvatarModeRoam;
 class AvatarBoardState;
 
+// Buttons of AvatarInputMap, with the keys of the default mapping (descriptive names). L is the shift key.
+enum AvatarInputId {
+    AVATAR_INPUT_B = 0,
+    AVATAR_INPUT_L_B = 1,
+    AVATAR_INPUT_Y = 2,
+    AVATAR_INPUT_L_Y = 3,
+    AVATAR_INPUT_A = 4,                     // the jump
+    AVATAR_INPUT_X = 5,                     // the action of the place
+    AVATAR_INPUT_L_X = 6,
+    AVATAR_INPUT_R = 7,
+    AVATAR_INPUT_L_R = 8,
+    AVATAR_INPUT_Z = 9
+};
+
+// Columns of AvatarInputMap::handlers.
+enum AvatarInputEvent {
+    AVATAR_INPUT_PRESSED = 0,
+    AVATAR_INPUT_RELEASED = 1,
+    AVATAR_INPUT_HELD = 2
+};
+
 // What an avatar state does with the pad (descriptive name). The dispatcher tests the button of each of the 19 inputs;
 // an empty entry is ignored.
 struct AvatarInputMap {
-    GP(Functor) handlers[19][3];        // pressed, released, held
+    GP(Functor) handlers[19][3];        // by AvatarInputId and AvatarInputEvent
     GP(Functor) stick;                  // 0xE4, called with the stick position (x, y)
 
     AvatarInputMap();                                   // 0x80119EA8, all null

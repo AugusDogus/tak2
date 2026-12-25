@@ -1,44 +1,11 @@
 // The score of the snowboard tricks: the text of a combo, its points, and the saved state of the tracker.
-#define OWNS_801795D8
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/level.h"
-#include "game/offset.h"
+#include "game/snowboard.h"
 #include "game/text.h"
 #include "game/world.h"
-
-// AvatarTrick::kind
-enum {
-    TRICK_BUTTONS = 0,                  // lasts while its buttons are held
-    TRICK_GRIND = 5                     // on a rail
-};
-
-struct AvatarTrick {
-    char name[0x14];
-    S32 kind;
-    char unk_18[0x50];
-    S32 points;                         // 0x68, per second
-};
-
-// A part of the running combo, an element of AvatarTrickTracker::holds: a trick, or only a rotation if trick is null.
-struct TrickHold {
-    GP(AvatarTrick) trick;
-    F32 time;                           // seconds that the trick has lasted
-    Vec3f start;                        // 0x08, rotation about the three axes in degrees, at the start and now
-    Vec3f angles;                       // 0x14
-    S32 feathers;                       // 0x20, AvatarTrickTracker::unk_4C at the start
-    GP(TrickHold) next;                 // 0x24
-};
-
-// What the tracker reports to the board.
-struct TrickResult {
-    U32 flags;
-    S32 trick;
-    S32 score;
-    F32 bounce;
-    S32 feathers;                       // extra feathers for the multiplier
-};
 
 extern "C" {
 extern char lbl_803C6F28[0x400];        // text of the combo
@@ -47,16 +14,6 @@ extern char lbl_803C7328[0x98];         // buffer for a piece of the text
 extern char* lbl_803A36D8[];            // 14 remarks on a combo that is too long
 extern char* lbl_80405198;              // "Sweet Juju!"
 extern S32 lbl_80405F88;                // random seed
-
-float TrickScore__Difference(float from, float to);
-int TrickScore__DegreesToTurns(int degrees);
-int TrickScore__DegreesToHalfTurns(int degrees);
-void TrickText__Clear();
-void TrickText__Append(const char* s);
-char* TrickText__GetRandomRemark();
-char* TrickText__Get(int final);
-float TrickScore__GetFactor(float tricks);
-int AvatarTrickTracker__GetSaveSize(AvatarTrickTracker* self);
 
 float TrickScore__Difference(float from, float to) { return to - from; }
 
@@ -132,47 +89,47 @@ extern "C" int AvatarTrickTracker__ScoreCombo(AvatarTrickTracker* self, int land
     TrickText__Clear();
     int total = 0;
     for (n = (TrickHold*)self->holds; n; n = n->next) {
-        if (n->trick && n->trick->kind == TRICK_GRIND && n->time > 0.0f) {
+        if (n->trick && n->trick->kind == TRICK_RAIL && n->time > 0.0f) {
             // The rotation after the grind, if nothing follows it yet.
             if (!n->next) {
                 TrickHold* t = new TrickHold;
                 memset(t, 0, sizeof(TrickHold));
                 t->feathers = self->unk_4C;
-                t->start.x = n->angles.x;
-                t->start.y = n->angles.y;
-                t->start.z = n->angles.z;
-                t->angles.x = n->angles.x;
-                t->angles.y = n->angles.y;
-                t->angles.z = n->angles.z;
+                t->from.x = n->to.x;
+                t->from.y = n->to.y;
+                t->from.z = n->to.z;
+                t->to.x = n->to.x;
+                t->to.y = n->to.y;
+                t->to.z = n->to.z;
                 n->next = t;
                 added = t;
             }
         } else {
-            n->start.x = n->angles.x;
-            n->start.y = n->angles.y;
-            n->start.z = n->angles.z;
+            n->from.x = n->to.x;
+            n->from.y = n->to.y;
+            n->from.z = n->to.z;
         }
         if (final) {
-            n->angles.x = 31337.0f;
-            n->angles.y = 31337.0f;
-            n->angles.z = 31337.0f;
+            n->to.x = 31337.0f;
+            n->to.y = 31337.0f;
+            n->to.z = 31337.0f;
         }
     }
     TrickHold* end;
     for (TrickHold* first = (TrickHold*)self->holds; first; first = end->next) {
         end = first;
-        while (end->next && (!end->trick || end->trick->kind != TRICK_GRIND)) end = end->next;
+        while (end->next && (!end->trick || end->trick->kind != TRICK_RAIL)) end = end->next;
         strcpy(buf, "");
         int sumZ = 0, sumY = 0, sumX = 0;
         n = first;
         while (1) {
-            int d = (int)TrickScore__Difference((float)doneX, n->start.x);
+            int d = (int)TrickScore__Difference((float)doneX, n->from.x);
             sumX += d;
             doneX += d;
-            d = (int)TrickScore__Difference((float)doneY, n->start.y);
+            d = (int)TrickScore__Difference((float)doneY, n->from.y);
             sumY += d;
             doneY += d;
-            d = (int)TrickScore__Difference((float)doneZ, n->start.z);
+            d = (int)TrickScore__Difference((float)doneZ, n->from.z);
             sumZ += d;
             doneZ += d;
             if (n == end) break;
@@ -289,7 +246,7 @@ extern "C" int AvatarTrickTracker__ScoreCombo(AvatarTrickTracker* self, int land
             int bonus = 1;
             for (n = first; n; n = n->next) {
                 if (n->trick && n->time > 0.0f) {
-                    if (n->trick->kind == TRICK_BUTTONS) {
+                    if (n->trick->kind == TRICK_GRAB) {
                         if (bonus > 0) {
                             tricks += 1.0f;
                             bonus--;
@@ -398,7 +355,7 @@ void AvatarTrickTracker__Save(AvatarTrickTracker* self, TrickTrackerRecord* reco
     if (save) {
         record->angles.x = self->angles.x; record->angles.y = self->angles.y; record->angles.z = self->angles.z;
         record->unk_14.x = self->unk_14.x; record->unk_14.y = self->unk_14.y; record->unk_14.z = self->unk_14.z;
-        record->unk_38 = OFF(TrickTrackerRecord::Words, self, 0x38);
+        record->unk_38 = *(TrickTrackerRecord::Words*)&self->unk_38;
         record->unk_4C = self->unk_4C;
         record->unk_168.x = self->unk_168; record->unk_168.y = self->unk_16C; record->unk_168.z = self->unk_170;
         record->total = self->total;
@@ -407,7 +364,7 @@ void AvatarTrickTracker__Save(AvatarTrickTracker* self, TrickTrackerRecord* reco
     } else {
         self->angles.x = record->angles.x; self->angles.y = record->angles.y; self->angles.z = record->angles.z;
         self->unk_14.x = record->unk_14.x; self->unk_14.y = record->unk_14.y; self->unk_14.z = record->unk_14.z;
-        OFF(TrickTrackerRecord::Words, self, 0x38) = record->unk_38;
+        *(TrickTrackerRecord::Words*)&self->unk_38 = record->unk_38;
         self->unk_4C = record->unk_4C;
         self->unk_168 = record->unk_168.x; self->unk_16C = record->unk_168.y; self->unk_170 = record->unk_168.z;
         self->total = record->total;

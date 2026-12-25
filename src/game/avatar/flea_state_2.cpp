@@ -1,5 +1,4 @@
 // The flea state of the roam mode: the avatar aims the Jibolba flea, throws it, steers it in the air and lets it bite its target.
-#define OWNS_80162004
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -64,11 +63,11 @@ enum {
 // Hint numbers
 enum {
     HINT_NONE = 0,
-    HINT_FLEA_AIM_A = 0x15,
-    HINT_FLEA_AIM_B = 0x16,
-    HINT_FLEA_FLY = 0x17,
+    HINT_FLEA_THROW = 0x15,
+    HINT_FLEA_PUT_AWAY = 0x16,
+    HINT_FLEA_STEER = 0x17,
     HINT_FLEA_BITE = 0x18,
-    HINT_FLEA_BITE_OR_LET_GO = 0x19
+    HINT_FLEA_BITE_OR_SLEEP = 0x19
 };
 
 const float kFleaSpeed = 5.0f;
@@ -88,13 +87,7 @@ extern Vec3f lbl_803C63F4;              // (0.2, 0.2, 0.2): scale of the flea
 extern Vec3f lbl_803D613C;              // (0, 0, 0)
 extern Vec3f lbl_803D6148;              // (0, 1, 0)
 extern F32 lbl_80405140;                // 5: seconds in which a flick of the stick fades out
-extern char lbl_803E0370[];             // the display shake
-
-void AvatarRoamFlea__Cancel(AvatarRoamFlea* self);
-void AvatarRoamFlea__ThrowOrBite(AvatarRoamFlea* self);
-void AvatarRoamFlea__UpdateIgnite(AvatarRoamFlea* self);
-void AvatarRoamFlea__Explode(AvatarRoamFlea* self);
-void AvatarRoamFlea__FilterFlick(AvatarRoamFlea* self, F32* input, F32* value, F32* rate, F32* history);
+extern char lbl_803E0370[];             // display shake
 
 const Vec3f* GeneralCamera_GetEye(GeneralCamera* camera) asm("GeneralCamera__GetEye");
 const Vec3f* GeneralCamera_GetDir(GeneralCamera* camera) asm("GeneralCamera__GetDir");
@@ -102,8 +95,7 @@ const Vec3f* GeneralCamera_GetUp(GeneralCamera* camera) asm("GeneralCamera__GetU
 void GeneralCamera_SetEye(GeneralCamera* camera, const Vec3f& eye) asm("GeneralCamera__SetEye");
 void GeneralCamera_SetUp(GeneralCamera* camera, const Vec3f& up) asm("GeneralCamera__SetUp");
 void CSimple_TurnTo(CSimple* self, const Vec3f& point, float seconds, float delay) asm("CSimple__RotateToFaceTarget");
-Vec3f CActor_GetBonePosition(CActor* self, int bone) asm("CActor__GetBoneStartPos");
-char* ParticleEmitter_CreateMoving(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
+char* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 // The same function with other argument types, which AvatarRoamFlea__ThrowOrBite needs.
 void HintTable_Show(HintTable* hints, int hint, int lock, float seconds) asm("CGameMgr__ShowHint");
 }
@@ -146,8 +138,8 @@ static inline void KillTrail(AvatarRoamFlea* self)
     }
 }
 
-// Starts to aim: the avatar turns to where the camera looks, the camera goes over its shoulder. This is AvatarRoamFlea::Begin; it is
-// no member, because the vtable would then be emitted in this file.
+// Starts to aim: the avatar turns to where the camera looks, the camera goes over its shoulder. This is AvatarRoamFlea::Begin; as a
+// member it would emit the vtable of the class in this file.
 extern "C" void AvatarRoamFlea__Begin(AvatarRoamFlea* self)
 {
     self->step = FLEA_AIM;
@@ -158,10 +150,10 @@ extern "C" void AvatarRoamFlea__Begin(AvatarRoamFlea* self)
         return;
     }
     CAvatar__SetInputMap(self->avatar, &self->inputs);
-    SetHandler(self->inputs, 5, 0, 0);
-    SetHandler(self->inputs, 5, 1, 0);
+    SetHandler(self->inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, 0);
+    SetHandler(self->inputs, AVATAR_INPUT_X, AVATAR_INPUT_RELEASED, 0);
     HintTable__Clear(&gGame->hints);
-    ShowHint(HINT_FLEA_AIM_A, 3.0f);
+    ShowHint(HINT_FLEA_THROW, 3.0f);
     self->hintTime = gTime.prevTime + 15.0f;
     self->hintShown = 0;
     self->hints = 0;
@@ -194,7 +186,7 @@ extern "C" void AvatarRoamFlea__Begin(AvatarRoamFlea* self)
     GeneralCamera_SetEye(view, eye - self->unk_1B4 * 0.625f);
     GeneralCamera__SetDir(view, self->unk_1B4);
     GeneralCamera_SetUp(view, lbl_803D6148);
-    self->reticle = ParticleEmitter_CreateMoving("Reticle", &self->aimPoint, 0, 0, 0, 0, 0, 0, -1);
+    self->reticle = CreateEmitter("Reticle", &self->aimPoint, 0, 0, 0, 0, 0, 0, -1);
     self->aimPoint = *GeneralCamera_GetEye(view) + *GeneralCamera_GetDir(view) * 4.0f;
     self->unk_1C4 = yaw;
     self->unk_1C0 = 0.0f;
@@ -244,31 +236,31 @@ void AvatarRoamFlea::Think()
             offset.Zero();
             Vec3f side = avatar->rot.Row(0);
             switch (gGame->characters[0]) {
-            case 3:
+            case 3: // Lok
                 offset = side * -0.03f;
                 SetY(offset, -0.01f);
                 break;
-            case 2:
+            case 2: // JB
                 offset = side * -0.01f;
                 SetY(offset, -0.03f);
                 break;
-            case 4:
+            case 4: // Jibolba
                 ScaleBy(offset, 0.0f);
                 SetY(offset, -0.01f);
                 break;
-            case 5:
+            case 5: // Flora
                 offset = side * 0.01f;
                 SetY(offset, -0.01f);
                 break;
-            case 6:
+            case 6: // Fauna
                 ScaleBy(offset, 0.0f);
                 SetY(offset, -0.01f);
                 break;
-            case 7:
+            case 7: // Dead Juju
                 offset = side * -0.11f;
                 SetY(offset, 0.04f);
                 break;
-            case 8:
+            case 8: // Tlaloc
                 {
                     Vec3f none;
                     none.Zero();
@@ -286,10 +278,10 @@ void AvatarRoamFlea::Think()
         // Two hints take turns. Repeating the first one does not count against its limit.
         if (gTime.prevTime > hintTime) {
             if (hintShown) {
-                ShowHint(HINT_FLEA_AIM_B, 3.0f);
+                ShowHint(HINT_FLEA_PUT_AWAY, 3.0f);
             } else {
-                Uncount(gGame->hints, HINT_FLEA_AIM_A);
-                ShowHint(HINT_FLEA_AIM_A, 3.0f);
+                Uncount(gGame->hints, HINT_FLEA_THROW);
+                ShowHint(HINT_FLEA_THROW, 3.0f);
                 const char* lines[2] = { "JIB_840", "JIB_850" };
                 if (++hints <= 4) VoiceOverDB__Play(&gVoiceOver, lines[hints & 1], 2);
             }
@@ -327,8 +319,8 @@ void AvatarRoamFlea::Think()
             if (Level() == LEVEL_D_FLEA) {
                 AvatarRoamFlea__ThrowOrBite(this);
             } else if (target->ts->scriptFlags & 0x1000000) {
-                ShowHint(HINT_FLEA_BITE_OR_LET_GO, 0.0f);
-                SetHandler(inputs, 5, 0, &on_130);
+                ShowHint(HINT_FLEA_BITE_OR_SLEEP, 0.0f);
+                SetHandler(inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, &on_130);
             } else {
                 ShowHint(HINT_FLEA_BITE, 0.0f);
             }
@@ -459,7 +451,7 @@ void AvatarRoamFlea::AfterSteps()
     }
 }
 
-// Input: puts the flea away without throwing it. Also called when the avatar cannot go on aiming.
+// Z: puts the flea away without throwing it. Also called when the avatar cannot go on aiming.
 extern "C" void AvatarRoamFlea__Cancel(AvatarRoamFlea* self)
 {
     if (self->step != FLEA_AIM) return;
@@ -474,7 +466,7 @@ extern "C" void AvatarRoamFlea__Cancel(AvatarRoamFlea* self)
     FollowCamera__Reset(&gWorld->followCameras[self->avatar->playerIndex]);
 }
 
-// Input: throws the flea, or lets it bite the target it sits on.
+// A: throws the flea, or lets it bite the target it sits on.
 extern "C" void AvatarRoamFlea__ThrowOrBite(AvatarRoamFlea* self)
 {
     if (self->step == FLEA_AIM) {
@@ -483,7 +475,7 @@ extern "C" void AvatarRoamFlea__ThrowOrBite(AvatarRoamFlea* self)
         CAvatar__StartAnimation(self->avatar, ANIM_AVATAR_FLEA_THROW, 0, 0, 0, 1);
         CActor__StartAnimation(self->flea, ANIM_FLEA_THROW, 0, 0, 0);
         HintTable_Show(&gGame->hints, HINT_NONE, 0, 0.0f);
-        HintTable_Show(&gGame->hints, HINT_FLEA_FLY, 0, 3.0f);
+        HintTable_Show(&gGame->hints, HINT_FLEA_STEER, 0, 3.0f);
     }
     if (self->step == FLEA_ON_TARGET) {
         SendEvent(FLEA_EVENT_BITE, self->flea, self->target);
@@ -494,7 +486,7 @@ extern "C" void AvatarRoamFlea__ThrowOrBite(AvatarRoamFlea* self)
     }
 }
 
-// Input: lets go of the target without a bite.
+// X: puts the target to sleep and lets go of it without a bite.
 extern "C" void AvatarRoamFlea__LetGo(AvatarRoamFlea* self)
 {
     if (self->step != FLEA_ON_TARGET) return;
@@ -521,7 +513,7 @@ extern "C" void AvatarRoamFlea__LetGo(AvatarRoamFlea* self)
         }                                                                       \
     }
 
-// Input: the stick aims, and steers the flying flea more slowly. The angles are limited to 60 degrees up and down.
+// The stick aims, and steers the flying flea more slowly. The angles are limited to 60 degrees up and down.
 extern "C" void AvatarRoamFlea__OnStick(AvatarRoamFlea* self, float x, float y)
 {
     self->rollTarget = 0.0f;
@@ -591,15 +583,15 @@ extern "C" void AvatarRoamFlea__OnStick(AvatarRoamFlea* self, float x, float y)
 extern "C" void AvatarRoamFlea__UpdateIgnite(AvatarRoamFlea* self)
 {
     if (self->avatar->powerLevel < 8) return;
-    if (self->effect) self->anchor = CActor_GetBonePosition(self->flea, self->bone);
+    if (self->effect) self->anchor = CActor__GetBoneStartPos(self->flea, self->bone);
     if (self->step > FLEA_CANCEL || self->effect) return;
     if (!fn_8010F1DC((char*)self->avatar)) return;
     float cost = 400.0f;
     if (AvatarInventory__GetAmount(self->avatar->inventory, AVATAR_ITEM_JUJU) < cost) return;
     AvatarInventory__PayJuju(self->avatar->inventory, 0, cost);
-    self->anchor = CActor_GetBonePosition(self->flea, self->bone);
+    self->anchor = CActor__GetBoneStartPos(self->flea, self->bone);
     ParticleEffect__Spawn("JujuFleaIgnite", &self->anchor, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
-    self->effect = ParticleEmitter_CreateMoving("JujuFleaTrail", &self->anchor, &self->flea->vel, 0, 0, 0, 0, 0, -1);
+    self->effect = CreateEmitter("JujuFleaTrail", &self->anchor, &self->flea->vel, 0, 0, 0, 0, 0, -1);
     Sfx__Play3D("thwark_xpld", self->flea, 0.5f, 20.0f, 0);
 }
 
@@ -722,25 +714,25 @@ void AvatarRoamFlea::AvatarState_v12()
 {
     if (Level() != LEVEL_D_FLEA) return;
     switch (gGame->characters[0]) {
-    case 3:
+    case 3: // Lok
         avatar->ts->mtx.PreScale(0.8f);
         break;
-    case 2:
+    case 2: // JB
         avatar->ts->mtx.PreScale(1.2f);
         break;
-    case 4:
+    case 4: // Jibolba
         avatar->ts->mtx.PreScale(1.1f);
         break;
-    case 5:
+    case 5: // Flora
         avatar->ts->mtx.PreScale(1.1f);
         break;
-    case 6:
+    case 6: // Fauna
         avatar->ts->mtx.PreScale(1.1f);
         break;
-    case 7:
+    case 7: // Dead Juju
         avatar->ts->mtx.PreScale(0.6f);
         break;
-    case 8:
+    case 8: // Tlaloc
         avatar->ts->mtx.PreScale(0.8f);
         break;
     }
