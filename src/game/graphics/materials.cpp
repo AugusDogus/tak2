@@ -5,15 +5,13 @@
 #include "game/texture.h"
 
 extern "C" {
-TextureSet* GetNewestTextureSet() asm("TextureMgr__GetCurrentSet");
-
 // Loader of the chunks of type 0x67, a table of materials. They use the textures of the set that was loaded last.
 int Database__LoadMaterials(DatabaseTable* table, DatabaseChunk* chunk, DatabaseTable** out, S32* size)
 {
     Database__FixupPointerArray(table);
     for (unsigned short i = 0; i < table->count; i++) MaterialDef__SetupStages((Material*)dblGetItem(table, i), 1);
     gTextureMgr.materials = table;
-    TextureSet* set = GetNewestTextureSet();
+    TextureSet* set = TextureMgr__GetCurrentSet();
     if (set) set->materials = table;
     chunk->flags &= ~kChunkDiscard;
     *out = table;
@@ -27,7 +25,7 @@ void TextureMgr__SetMaterialTable(DatabaseTable* table) { gTextureMgr.materials 
 // Remembers the current material table and texture set; called when the database of a world is loaded.
 void TextureMgr__RememberLevelSets()
 {
-    TextureSet* set = GetNewestTextureSet();
+    TextureSet* set = TextureMgr__GetCurrentSet();
     TextureMgr* mgr = &gTextureMgr;
     DatabaseTable* materials = mgr->materials;
     mgr->levelSet = set;
@@ -140,7 +138,7 @@ void MaterialDef__ResolveStageTextures(Material* material)
         if (stage->flags & kMaterialStage_DefaultTexture)
             stage->texture = gTextureMgr.defaultTexture;
         else
-            stage->texture = TextureSet__GetTexture(GetNewestTextureSet(), (S16)stage->texture);
+            stage->texture = TextureSet__GetTexture(TextureMgr__GetCurrentSet(), (S16)stage->texture);
     }
 }
 }

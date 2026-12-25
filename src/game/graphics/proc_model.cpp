@@ -5,7 +5,7 @@
 #include "game/gx.h"
 
 // Bits of VertexBuffer::mask.
-enum { kVertex_Color = 1, kVertex_Normal = 2 };
+enum { kVertex_Color = 1, kVertex_Normal = 2, kVertex_Color2 = 4 };
 // Bit of ProcModel::mode: the runs of indices are fans, not strips.
 enum { kProcModel_Fans = 1 };
 

@@ -9,27 +9,11 @@ extern S32 kGXCompareFuncs[8];              // GX compare function for each valu
 extern S32 kGXFogTypes[4];              // GX fog type for each value of FogMode
 }
 
-// Values of the graphics library.
-enum { GX_BM_NONE = 0, GX_BM_BLEND = 1 };
-enum { GX_BL_ZERO = 0, GX_BL_ONE = 1, GX_BL_DSTCLR = 2, GX_BL_INVDSTCLR = 3, GX_BL_SRCALPHA = 4, GX_BL_INVSRCALPHA = 5 };
-enum { GX_LO_NOOP = 5 };
-enum { GX_NEVER = 0, GX_ALWAYS = 7 };
-enum { GX_AOP_AND = 0 };
-enum { GX_CULL_NONE = 0, GX_CULL_FRONT = 1, GX_CULL_BACK = 2 };
-enum { GX_FOG_NONE = 0 };
-enum { GX_KCOLOR0 = 0, GX_KCOLOR1 = 1 };
-
 // Far plane in place of the one of the scene or the display.
 #define NO_FAR_CLIP 10000.0f
 
 static inline int State(int id) { return RenderState__Get(id); }
 static inline float FloatState(int id) { return RenderState__BitsToFloat(RenderState__Get(id)); }
-
-static inline int LightingEnabled()
-{
-    if (!State(kRenderState_Lighting) && RenderState__IsLocked(kRenderState_Lighting)) return 0;
-    return gRenderSettings.lighting;
-}
 
 extern "C" void RenderState__SetState21(int value) { RenderState__Store(21, value); }
 

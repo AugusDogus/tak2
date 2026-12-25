@@ -19,12 +19,7 @@ struct FrustumArrays {
 };
 OFFSET_CHECK(FrustumArrays, skyCorners, 0x160);
 
-// VertexBuffer::mask
-enum { kVertex_Color = 1, kVertex_Normal = 2, kVertex_Color2 = 4 };
-
 extern "C" {
-void DCFlushRange(void* data, int size);
-
 // Constructor of VertexBufferRef.
 VertexBufferRef* VertexBufferRef__ctor(VertexBufferRef* self)
 {

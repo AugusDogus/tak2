@@ -3,23 +3,11 @@
 #include "game/gfx.h"
 #include "game/light.h"
 
-// Values of the graphics library.
-enum { GX_COLOR0A0 = 4 };
-enum { GX_DA_MEDIUM = 2 };
-struct GXLightObj { U32 words[16]; };
-
 const int kLightSlots = 4;
 // Directional lights are put this far away.
 #define FAR_AWAY 1048576.0f
 
 extern "C" { extern Vec4f gAmbientColor; }        // ambient colour as it was asked for
-
-// Lighting is on, or may be switched on: its render state is not locked at 0.
-static inline int LightingEnabled()
-{
-    if (!RenderState__Get(kRenderState_Lighting) && RenderState__IsLocked(kRenderState_Lighting)) return 0;
-    return gRenderSettings.lighting;
-}
 
 static inline Vec3f RotateInto(Vec3f& to, const Mtx44& m, const Vec3f& v)
 {

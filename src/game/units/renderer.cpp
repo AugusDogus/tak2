@@ -1,3 +1,7 @@
+#include "game/inline/sound_driver.h"
+#include "game/inline/new.h"
+#include "game/inline/frame.h"
+
 #include "game/graphics/render_state.cpp"
 #include "game/graphics/texture_stage_state.cpp"
 #include "game/graphics/video.cpp"

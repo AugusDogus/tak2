@@ -6,10 +6,6 @@
 const int kTevListSize = 0x400;
 const int kMatrixListSize = 0xA0;
 
-extern "C" {
-extern volatile S32 gHwLightMask;        // lights in use, a bit for each; every use reads it again
-}
-
 // Macros, because the constants must not become parameters of an inline function for the code to come out right.
 #define SetOrder(s, Coord, Map, Color) { (s)->order.coord = (Coord); (s)->order.map = (Map); (s)->order.color = (Color); }
 #define SetTexGen(s, Coord, Func, Src) { (s)->gen.coord = (Coord); (s)->gen.func = (Func); (s)->gen.src = (Src); }
@@ -493,8 +489,8 @@ extern "C" void Gfx__SetMaterialChannel(CGfxContext* self, int mode, Color* colo
         GXSetChanMatColor(GX_COLOR0A0, *color);
     }
     if (mode == self->channelMode && gHwLightMask == self->channelLights) return;
-    int lights = gHwLightMask;
     self->channelMode = mode;
+    int lights = gHwLightMask;
     self->channelLights = lights;
     if (mode & kChannel_Lit) {
         if (mode & kChannel_VertexColors) {

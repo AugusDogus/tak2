@@ -9,10 +9,6 @@ void GXLoadTexMtxImm(F32 (*m)[4], int id, int type);
 extern S32 kGXTextureMatrixIds[];               // GX texture matrix of each texture stage
 }
 
-// Values of the graphics library.
-enum { GX_PERSPECTIVE = 0, GX_ORTHOGRAPHIC = 1 };
-enum { GX_PNMTX0 = 0, GX_MTX3x4 = 0 };
-
 static inline Mtx44* CurrentMatrix() { return gMatrixStacks[gCurrentMatrixStack].top; }
 
 // Copies integers, an assignment of Mtx44 copies floats.

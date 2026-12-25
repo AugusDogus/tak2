@@ -12,17 +12,7 @@ struct DrawMaterial {
     MaterialStage stages[6];
 };
 
-union GxPipe {
-    U8 u8;
-    U16 u16;
-    U32 u32;
-    F32 f32;
-};
-
 extern "C" {
-// Write-gather pipe. As a symbol, not as a constant pointer: the address is loaded in another way.
-extern volatile GxPipe GXWGFifo[];
-__asm__(".set GXWGFifo,0xCC008000");
 extern S32 kGxPrimitives[];              // GXPrimitive of each VertexPrimitive
 }
 

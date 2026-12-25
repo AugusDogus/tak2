@@ -19,11 +19,7 @@ enum {
 // Registers of the processor interface; what is written to the pipe goes to the fifo.
 struct HardwareRegisters {
     char unk_0000[0x8000];
-    union {
-        U8 u8;
-        U16 u16;
-        U32 u32;
-    } pipe;
+    GxPipe pipe;
 };
 #define GX_PIPE (((volatile HardwareRegisters*)0xCC000000)->pipe)
 
@@ -50,7 +46,6 @@ void VISetNextFrameBuffer(void*);
 void VIFlush();
 void VIWaitForRetrace();
 void DCInvalidateRange(void*, int);
-void DCFlushRange(void*, int);
 void* GXInit(void*, int);
 void GXDrawDone();
 int OSReport(const char*, ...);

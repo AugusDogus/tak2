@@ -14,9 +14,6 @@ extern Mtx44 gModelToView;                  // model to view, of the model that 
 extern Color gModelMaterialColor;                  // material colour of the models
 extern TevMaterial* gDebugLineMaterial;           // setup of the debug lines, made when they are drawn first
 extern Color gDebugLineMaterialColor;                  // material colour of the debug lines
-
-void DCFlushRange(void* data, unsigned size);
-void DCFlushRangeNoSync(void* data, unsigned size);
 }
 
 struct GXMtx { F32 m[3][4]; };
@@ -45,10 +42,10 @@ static inline Mtx44 operator*(const Mat33& a, const Mtx44& b)
     return t;
 }
 
-// Lighting is on, unless its render state is locked at 0.
-static inline int LightingOn()
+// Lighting is on, or may be switched on: its render state is not locked at 0.
+static inline int LightingEnabled()
 {
-    if (RenderState__Get(kRenderState_Lighting) == 0 && RenderState__IsLocked(kRenderState_Lighting) != 0) return 0;
+    if (!RenderState__Get(kRenderState_Lighting) && RenderState__IsLocked(kRenderState_Lighting)) return 0;
     return gRenderSettings.lighting;
 }
 
@@ -105,7 +102,7 @@ void Model__DrawBatches(Model* model, Mtx44* mtx, void* colors, Skeleton* skelet
     }
     Profiler__Start(PROFILE_RENDER_IMMEDIATE);
     if ((flags & kModelLit) && !(gDrawnInstance->flags & kInstanceUnlit)) {
-        if (LightingOn()) channel |= kChannel_Lit;
+        if (LightingEnabled()) channel |= kChannel_Lit;
     }
     if (flags & kModelColors) {
         if (!colors && model->colorSetCount == 1) colors = model->colorSets[0];
@@ -213,15 +210,11 @@ void Model__DrawShadowBatches(Model* model, Mtx44* mtx)
 
 }
 
-// The write-gather pipe of the graphics processor, by its address.
-union GXPipe {
-    U8 u8;
-    F32 f32;
-};
-extern "C" volatile GXPipe GXWGFifo[] asm("0xCC008000");
-#define GX_PIPE GXWGFifo[0]
-static inline void SendPosition(F32 x, F32 y, F32 z) { GX_PIPE.f32 = x; GX_PIPE.f32 = y; GX_PIPE.f32 = z; }
-static inline void SendColor(U8 r, U8 g, U8 b, U8 a) { GX_PIPE.u8 = r; GX_PIPE.u8 = g; GX_PIPE.u8 = b; GX_PIPE.u8 = a; }
+// The write-gather pipe as a symbol, not as a constant pointer: the address is loaded in another way.
+extern "C" volatile GxPipe GXWGFifo[];
+__asm__(".set GXWGFifo,0xCC008000");
+static inline void SendPosition(F32 x, F32 y, F32 z) { GXWGFifo[0].f32 = x; GXWGFifo[0].f32 = y; GXWGFifo[0].f32 = z; }
+static inline void SendColor(U8 r, U8 g, U8 b, U8 a) { GXWGFifo[0].u8 = r; GXWGFifo[0].u8 = g; GXWGFifo[0].u8 = b; GXWGFifo[0].u8 = a; }
 
 extern "C" {
 // Draws the queued debug lines and empties the queue.
