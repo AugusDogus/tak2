@@ -1080,7 +1080,7 @@ address	name	origin	evidence
 80054934	StickFilter__Reset	descriptive	zeroes three floats
 80054954	StickFilter__Push	descriptive	shifts a value into a history of three
 8005496C	ControllerMap__ClearShiftAtPress	descriptive	zeroes the first 19 entries of shiftAtPress
-8005498C	StickFilter__Step	descriptive	second order filter, returns the new value
+8005498C	StickFilter__Step	descriptive	third order filter ((r + v) / 2 three times), returns the new value
 800549D0	PersistentData__ctor	descriptive	constructor
 80054A0C	PersistentData__dtor	descriptive	destructor
 80054A40	PersistentData__Clear	descriptive	zeroes count and entries
@@ -4853,8 +4853,8 @@ address	name	origin	evidence
 801BADF4	MemHeap__FindFirstFit	descriptive	first free block larger than the size at the alignment
 801BAF7C	MemHeap__FindBestFit	descriptive	smallest free block larger than the size at the alignment; find callback of every new heap
 801BB134	MemHeap__FindLastFit	descriptive	last free block larger than the size at the alignment
-801BB2BC	MemHeap__FindFirstFitAlt	descriptive	entry 2 of the table of search functions, calls MemHeap__FindFirstFit
-801BB2DC	MemHeap__FindLastFitAlt	descriptive	entry 3 of the table of search functions, calls MemHeap__FindLastFit
+801BB2BC	MemHeap__FindFirstFitAlt	descriptive	entry 3 of the table of search functions, calls MemHeap__FindFirstFit
+801BB2DC	MemHeap__FindLastFitAlt	descriptive	entry 4 of the table of search functions, calls MemHeap__FindLastFit
 801BB2FC	MemHeap__TakeFromFront	descriptive	take callback: cuts the allocation out of the front of a free block
 801BB5F4	MemHeap__TakeFromBack	descriptive	take callback: cuts the allocation out of the back of a free block
 801BB860	MemHeap__PrintFreeBlocks	descriptive	calls MemHeap__PrintBlock with "FreeBlock (p:%s, n:%s)" for each free block
@@ -7245,7 +7245,7 @@ address	name	origin	evidence
 80273CE4	Database__AsyncLoadTask	descriptive, from dbzsagas-decomp (same engine)	
 80273D64	dblFind	descriptive	
 80273DC8	Database__GetFileNameForObject	descriptive, from dbzsagas-decomp (same engine)	
-80273E4C	Database__GetFirstRecordId	descriptive	id of the first record of the loaded file with this name
+80273E4C	Database__GetFirstRecordId	descriptive	id of the first record in the list of the loaded file with this name, the one registered last
 80273ED8	Database__PathSuffixMatches	descriptive, from dbzsagas-decomp (same engine)	
 80273FA0	Database__ParseFile	descriptive	walks the chunks of the file in the buffer, calls their loaders and registers the results
 80274B68	DatabaseFile__Create	descriptive	allocates a DatabaseFile
@@ -11004,7 +11004,7 @@ address	name	origin	evidence
 803A9074	gShadowColor	descriptive	set by ShadowMgr__SetColor
 803A9084	kWhiteQuadColors	descriptive	four white colours of a quad with kQuadWhite
 803A9094	kOpcodeHandlers	descriptive	handlers of the script opcodes
-803A92C4	gScriptMemory	descriptive	ts_MemoryStats, bytes allocated by the script threads
+803A92C4	gScriptMemory	descriptive	ts_MemoryStats, bytes allocated by the script threads and their number
 803A92F0	gAmbientColor	descriptive	ambient colour as asked for
 803A9300	gUnusedLightColors	descriptive	eight zero vectors that no code uses; the type is a guess
 803A9380	gDisplay	descriptive	the DisplayInfo

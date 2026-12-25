@@ -25,7 +25,7 @@ static inline bool JustPressed(InputDevice* device, int key) {
     return device->keys[key].was == 0 && device->keys[key].now == 1;
 }
 
-// Despite its name: whether a button went down in this frame. Tests A twice and leaves out key 17.
+// Whether a button went down in this frame. Tests A twice and leaves out key 17.
 extern "C" int InputDevice__IsAnyButtonPressed(InputDevice* self) {
     int any = 0;
     if (JustPressed(self, PADKEY_A)

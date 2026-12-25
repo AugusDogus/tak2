@@ -133,7 +133,7 @@ void InputDevicePad::BeginFrame() {
 
 int InputDevicePad::IsSoftResetComboHeld() { return 0; }
 
-// Drives the motor, which is only on or off: the strength sets in how many frames it is on.
+// Drives the motor, which is only on or off. The strength only sets how soon it starts; then it stays on until the rumble ends.
 void InputDevicePad::EndFrame() {
     if (rumbleEnd != 0 && rumbleEnd <= gLastTime) {
         StopRumble(1);

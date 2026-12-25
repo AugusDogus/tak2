@@ -67,7 +67,7 @@ int GameApp::Init() {
     return 1;
 }
 
-// START and SELECT end a playback.
+// START or SELECT ends a playback.
 int GameApp::Update() {
     if (state) {
         if (recording == kPlayback) {

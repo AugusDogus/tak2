@@ -133,7 +133,7 @@ int Actor__ForceAnimation(ts_Actor* ts, int thread)
     return CActor__StartAnimation(SelfActor(ts), label, 1, 0, 0);
 }
 
-// The same without the tick.
+// Like Actor__StartSecondaryAnimation, but without running the thread.
 int Actor__ForceSecondaryAnimation(ts_Actor* ts, int thread)
 {
     int target = ts_PopInt(ts, thread);

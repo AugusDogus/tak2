@@ -145,7 +145,7 @@ char* Database__GetSurfaceTypeName(DatabaseFile* database, int index) {
     return (char*)Database__GetItem(database, index, kChunkSurfaceTypes, 0);
 }
 
-// Called when no free record is left. Empty in this build.
+// Called when no free object or record is left. Empty in this build.
 void Database__OutOfRecords() {}
 
 // Sets up the registry with pools for this many objects and records.

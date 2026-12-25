@@ -129,7 +129,7 @@ void GetActionNoSubAction(ts_Actor* ts, int thread) {
     ts_PushInt(ts, thread, ts->threads[TS_THREAD_ANIM]->label & 0xFF00);
 }
 
-// Copies the text at an address into a string variable of the script. The variable's number arrives in a string slot.
+// Copies the text at an address into a string variable of the script. Arguments: name of the variable, address.
 void DeRefString(ts_Actor* ts, int thread) {
     int owned;
     char* variable = ts_PopString(ts, thread, &owned);

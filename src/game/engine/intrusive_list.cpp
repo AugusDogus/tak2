@@ -11,7 +11,7 @@ void IntrusiveList__Init(void* self, int nextOff, int prevOff) {
     list->prevOff = prevOff;
 }
 
-// Makes the list out of an array of `count` nodes of `stride` bytes.
+// Makes the list out of an array of `count` nodes of `stride` bytes. Wrong for one node: it gets a next node, the list no tail.
 void IntrusiveList__LinkArray(void* self, void* nodes, int count, int stride) {
     IntrusiveList* list = (IntrusiveList*)self;
     char* node = (char*)nodes;

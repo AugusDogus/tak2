@@ -170,7 +170,7 @@ char* Database__GetFileNameForObject(int id, U16* outType) {
     return 0;
 }
 
-// Id of the first record of a loaded file, 0 if the file is not loaded. outType: type of the record, may be 0.
+// Id of the first record of a loaded file, the one registered last; 0 if the file is not loaded. outType: type of the record, may be 0.
 int Database__GetFirstRecordId(const char* name, U16* outType) {
     S32 id;
     DatabaseFile* file = FirstFile();
@@ -571,7 +571,7 @@ void Database__FreeChunkData(void* data, U16 type) {
     if (block) MemFree(block);
 }
 
-// Data of the first chunk of a file with this type and name (0: any name).
+// Data of the chunk of a file with this type and name (0: any name), the last one if there are several.
 char* dblFindSection(int type, const char* name, DatabaseFile* file, S32* outSize) {
     return Database__FindRecord(file, type, name, 0, 0, 0, outSize, 0);
 }

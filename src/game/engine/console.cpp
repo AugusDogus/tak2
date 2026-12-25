@@ -229,7 +229,7 @@ int CmdCon__VarFileExists(CConsole* self, const char* name) {
     return File__Exists(path);
 }
 
-// Runs a .var file; an empty name stands for that of the current context. Notifications are off meanwhile.
+// Runs a .var file; an empty name stands for that of the current context. Meanwhile only errors are printed.
 int CConsole__ExecFile(CConsole* self, const char* name) {
     char path[kMaxPath];
     if (UsesPackedFiles()) return PackedVars__ReadFile(name);

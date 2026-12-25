@@ -228,7 +228,8 @@ char* Database__NextRecordFrom(DatabaseRecord* from) {
     return data;
 }
 
-// First record of an object with this type (or kRecordAny), name (or 0) and id (or 0). Returns its data and fills the
+// First record of an object with this type (or kRecordAny), name (or 0) and id (or 0). A new record is put in front of the
+// others, so this is the one that was registered last. Returns its data and fills the
 // outputs that are not null. Database__NextRecord gives the others.
 char* Database__FindRecord(void* object, int type, const char* name, int id, U16* outType, GP(char)* outName,
                                  S32* outSize, S32* outId) {

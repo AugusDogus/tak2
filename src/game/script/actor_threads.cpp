@@ -6,7 +6,7 @@
 #include "game/script.h"
 
 extern "C" {
-// Loads a compiled script into the AI thread; 0 if there is none. trace: prints each address that is processed.
+// Loads a compiled script into the AI thread; 0 if there is none. trace: sets TS_TRACE.
 int AnimScript__LoadActorThread(ts_Actor* ts, const char* name, int trace)
 {
     int loaded = AnimScript__LoadThread(ts, TS_THREAD_AI, name, 0x25, 1);

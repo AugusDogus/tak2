@@ -327,7 +327,7 @@ public:
     GP(CInputMgr) manager;            // 0x44F0
     S32 canRumble;                    // 0x44F4
     U32 rumbleEnd;                    // 0x44F8, time in milliseconds, 0 for no end
-    U32 rumblePhase;                  // 0x44FC, the motor runs in a frame in which this passes 0xFFFF
+    U32 rumblePhase;                  // 0x44FC, grows by rumbleSpeed per frame; the motor starts when it passes 0xFFFF
     S32 rumbleSpeed;                  // 0x4500, square of the strength
     S32 motorOn;                      // 0x4504
 
@@ -375,7 +375,7 @@ public:
 SIZE_CHECK(CInputMgr, 0x60);
 OFFSET_CHECK(CInputMgr, motors, 0x48);
 
-// Actions of a player, mapped to keys by a ControllerMap. The numbers from 9 on need ACTION_SHIFT held as well.
+// Actions of a player, mapped to keys by a ControllerMap. In the default mapping 9 to 15 need ACTION_SHIFT held as well.
 enum { ACTION_SHIFT = 7, ACTION_COUNT = 26 };
 
 // Input of a player: the actions and the stick of one input device (descriptive name). gControllerMapList points to four.

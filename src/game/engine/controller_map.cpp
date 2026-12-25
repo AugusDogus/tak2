@@ -221,7 +221,7 @@ void ControllerMap__ClearShiftAtPress(ControllerMap* self)
     for (int i = 0; i < PADKEY_COUNT; i++) self->shiftAtPress[i] = 0;
 }
 
-// Smooths v with a filter of second order over the last three results.
+// Smooths v with a filter of third order: three times r = (r + v) / 2, written with the last three results.
 float StickFilter__Step(F32* filter, float v)
 {
     float r = filter[0] * 1.5f - filter[1] * 0.75f + filter[2] * 0.125f + v * 0.125f;

@@ -26,7 +26,7 @@ template <class T> struct Array {
     S32 cap;
     S32 grow;           // elements added when the array is full
     S32 clearOnFree;    // unused elements are kept zero
-    S32 owns;           // 1 in the arrays whose holder owns the elements, as in List; never read
+    S32 owns;           // set by some holders, most of which own the elements; never read
 
 #ifdef TAK2_HOST
     void* operator new(size_t n) { return port_alloc(n, 0); }

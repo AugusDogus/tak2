@@ -14,7 +14,7 @@ PropertyStream::PropertyStream() {
 
 PropertyStream gAttrReader;
 
-// The same as a constant that no code uses. Its owner is a guess: it lies between those of zlib and of the matrices.
+// kNoIntSetting as a constant, which no code uses. Its owner is a guess: it lies between those of zlib and of the matrices.
 extern const S32 kMissingInt;
 const S32 kMissingInt = 0x7FFFFFFF;
 

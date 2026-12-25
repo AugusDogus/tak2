@@ -3,6 +3,7 @@
 // void Task__SwitchContext(TaskContext* to, TaskContext* from)
 // Saves f14 to f31, r14 to r31, lr and cr in a frame of 0xE8 bytes on the current stack, puts the stack pointer in
 // from->frame (0x04), then takes the stack pointer from to->frame and restores the same registers from there.
+// Bug: r14 is stored over the lower half of f31, which therefore comes back changed.
 // Task__Exit jumps to Task__SwitchContext + 0xA8, where the second half begins: it has no context to save.
 asm(".section \".text\"\n\
 \t.align 2\n\

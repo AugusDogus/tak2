@@ -220,9 +220,9 @@ public:
     GP(CActor) foundActor;        // 0x3C, result of SaveGame__FindActor
     GP(SaveFile) file;            // 0x40
     S32 numValidSlots;            // 0x44
-    S32 slot;                     // 0x48, last valid or chosen save slot
+    S32 slot;                     // 0x48, chosen save slot; SaveGame__ScanStorageSlots leaves the first valid or a later empty one
     S32 keepPlayer;               // 0x4C, do not restore the avatar, the settings and the volumes
-    S32 checkpoint;               // 0x50, working on the checkpoint record: only actors with the reset flag
+    S32 checkpoint;               // 0x50, working on the checkpoint record: only actors with SAVE_GAME_RESPAWN
     S32 saveLevel;                // 0x54, a save records the current level, otherwise the bookmark is used
     S32 unk_58;
     S32 anyValid;                 // 0x5C

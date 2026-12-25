@@ -78,7 +78,7 @@ extern "C" int IdGenerator__Allocate(IdGenerator* self)
     return id;
 }
 
-// The database object of a thread's script file.
+// The id of a database record of a thread's script file, 0 without a thread.
 extern "C" int AnimScript__GetThreadSource(ts_Actor* ts, int thread)
 {
     ts_Thread* t = ts->threads[thread];

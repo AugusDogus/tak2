@@ -610,7 +610,7 @@ struct LoadContext {
     GP(char) previousPath2;         // 0x08
     GP(char) unusedArgument;        // 0x0C, default for an argument of the load functions, which they do not use
     GP(DatabaseFile) database;      // 0x10
-    char name[0x100];               // 0x14, path of database without extension
+    char name[0x100];               // 0x14, start of the paths of the partition files: that of database, cut 5 characters after the directory
     PartitionList loaded;           // 0x114
     PartitionList wanted;           // 0x124
     PartitionList toRead;           // 0x134

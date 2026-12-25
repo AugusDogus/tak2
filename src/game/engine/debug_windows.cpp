@@ -297,7 +297,8 @@ static const DebugFrame* debugFrames[3] = {
 
 DebugWindowGroup::~DebugWindowGroup() {}
 
-// Deletes a group. If it is the one that is shown, the next one is shown first.
+// Takes a group out of the list of all groups, which does not own it: nothing deletes it. If it is the one that is shown,
+// the next one is shown first.
 void DebugWindowGroup::Release(DebugWindowGroup* group)
 {
     if (group) {

@@ -3,7 +3,7 @@
 #include "game/list.h"
 #include "newlib/stdarg.h"
 
-// Words of the frame that Task__SwitchContext restores
+// The frame that Task__SwitchContext restores: its size in bytes and the numbers of two of its words
 enum {
     kFrameSize = 0xE8,
     kFrameReturnAddress = 1,

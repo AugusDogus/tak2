@@ -36,7 +36,7 @@ enum ts_ThreadId {
 
 // ts_Thread::flags
 enum {
-    TS_TRACE = 0x01,      // print each address that is processed
+    TS_TRACE = 0x01,      // ts_Advance prints the address where it goes on
     TS_STARTED = 0x02,    // set for the animation threads and when the AI thread is run
     TS_TRACE2 = 0x04,     // traces like TS_TRACE
     TS_PAUSED = 0x08      // ts_Advance does nothing
@@ -118,7 +118,7 @@ struct ts_Thread {
     GP(S32) pc;           // 0x0C, null when the thread is not running
     S32 ticksLeft;        // 0x10
     S32 condition;        // 0x14, result of the last compare or test
-    S32 source;           // 0x18, database object of the script file
+    S32 source;           // 0x18, id of a DatabaseRecord of the script file
     GP(ts_Script) script; // 0x1C
     GP(S32) natives;      // 0x20, address of each imported function
     GP(S32) nativeArgs;   // 0x24
@@ -238,7 +238,7 @@ SIZE_CHECK(ts_NativeTable, 0x3394);
 
 // Bytes allocated by script threads, by use.
 struct ts_MemoryStats {
-    S32 threads;
+    S32 threads;          // number of threads made, not bytes
     S32 natives;
     S32 nativeArgs;
     S32 vars;
@@ -247,7 +247,7 @@ struct ts_MemoryStats {
     S32 total;
 };
 
-// Source of the save ids of actors.
+// Source of the save ids of actors and of the ids of the database records.
 struct IdGenerator {
     S32 first;
     S32 next;
