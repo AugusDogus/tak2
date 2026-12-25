@@ -58,20 +58,21 @@ For working on the runtime without the app, see `runtime/README.md` and `docs/po
 
 ## Progress
 
-Counted from `configure.py` and `config/G2FE78/splits.txt` at this commit. "Game code" is the application code
-(0x800034A0–0x80188000 and 0x801AA348–0x8030B54C); the rest of `.text` is Nintendo's prebuilt Dolphin SDK and libraries,
-which are not decompiled here.
+Every function of the game's executable has source code that compiles to the original machine code, and the rebuilt
+`main.dol` is byte-identical (SHA-1 checked by every build):
 
-| | functions | code bytes |
-|---|---:|---:|
-| Game code (total) | 9,255 | 3,038,568 |
-| **Matching** (byte-identical, DOL hash verified) | **6,352** (68.6%) | 741,804 (24.4%) |
-| **Equivalent** (functionally equivalent C++, differentially tested) | **2,781** (30.0%) | 2,286,336 (75.2%) |
-| No source yet | 122 (1.3%) | 10,428 (0.3%) |
-| zlib 1.1.4 (library, rebuilt from the real sources) | 57 | |
+| Code | Source | Files |
+|---|---|---:|
+| The game, 0x800034A0–0x80188000 and 0x801AADF0–0x8030B950 | `src/game/`, one function per file | 9,180 |
+| zlib 1.1.4 | `src/zlib/` | 12 |
+| Nintendo's Dolphin SDK | `src/dolphin/`, `src/Runtime/` | 101 |
+| C library and maths (newlib 1.8.2), GCC support library | `src/libc/`, `src/libm/`, `src/libgcc/` | 92 |
+| SN Systems' runtime | `src/libsn/` | 10 |
+| Bink video | `src/bink/` | 15 |
+| XML reader | `src/xml/` | 1 |
 
-Matching units are compiled and linked into the rebuilt DOL; Equivalent units are compiled and scored, but the build links
-the original code for them (`configure.py --non-matching` links them instead).
+Not done: most of the game's own data is still taken from your `main.dol` at build time. See `docs/libraries.md` for how the
+libraries are set up and `THIRD_PARTY.md` for where they come from.
 
 Port: 4,681 decompiled functions have been verified live in the running game against the original code
 (`docs/port/verified_list.txt`); the app enables 2,671 of them natively (`runtime/overrides_app.txt`) and runs every other
@@ -137,7 +138,8 @@ file against your disc (file hashes, DOL contents, headers) and for personal pat
 
 ## Legal
 
-This project is for interoperability and preservation. It ships no game assets, no disc files and no Nintendo SDK code;
+This project is for interoperability and preservation. It ships no game assets and no disc files. The library code in it
+(Nintendo's SDK, SN Systems' runtime, Bink) is decompiled, comes from the projects credited in `THIRD_PARTY.md` and belongs to its owners;
 you need your own copy of the game to build it. *Tak 2: The Staff of Dreams* belongs to its rights holders; this project is
 not affiliated with or endorsed by them. License: this project's own code is under the GNU General Public License v3.0 (`LICENSE`); third-party components keep their own licenses
 (`THIRD_PARTY.md`).
