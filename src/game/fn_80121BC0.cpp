@@ -42,112 +42,89 @@
 // ppcdiff-run: PPC_ARGS=f1=-1.0,f2=-1.0 PPC_POKE=0x8040572C=0x92000000,a1+0=0x92400000,0x92405bc4=0x92500000,0x921004dc=0,0x92000080=0x92010000,0x9201000c=0x92020000,0x9202002c=0x7e001000,0x92020028=0,0x9250006c=0,0x92500064=0xbf800000,0x921002a4=0x40c00000,a1+0x198=0 PPC_RET=fn_8012A244=0x92100000,fn_802ABEEC=0x1405,V@7e001000=0xa
 // ppcdiff-run: PPC_ARGS=f1=-1.0,f2=0.0 PPC_POKE=0x8040572C=0x92000000,a1+0=0x92400000,0x92405bc4=0x92500000,0x921004dc=0,0x92000080=0x92010000,0x9201000c=0x92020000,0x9202002c=0x7e001000,0x92020028=0,0x9250006c=0xbf800000,0x92500064=0xbf800000,0x921002a4=0,a1+0x198=0 PPC_RET=fn_8012A244=0x92100000,fn_802ABEEC=0x300,V@7e001000=0xa
 // ppcdiff-run: PPC_ARGS=f1=0.5,f2=0.0 PPC_POKE=0x8040572C=0x92000000,a1+0=0x92400000,0x92405bc4=0x92500000,0x921004dc=0,0x92000080=0,0x9201000c=0x92020000,0x9202002c=0x7e001000,0x92020028=0,0x9250006c=0x3f800000,0x92500064=0x3f800000,0x921002a4=0,a1+0x198=0 PPC_RET=fn_8012A244=0x92100000,fn_802ABEEC=0x300,V@7e001000=0xa
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
 #include "game/vtab.h"
+struct Clock { char p0[0x1c]; F32 dt; F32 time; F32 real; };
+struct Handle;
+struct Mount;
+struct CamMode;
 extern "C" {
-extern F32 lbl_803D5278;                 // frame time
-extern char lbl_803D525C[];              // frame clock (+0x1c frame time)
+extern Clock lbl_803D525C;               // game clock
 extern F32 lbl_80406F68, lbl_80406F6C, lbl_80406F88;   // pi, 2 pi, pi / 180
-extern char* lbl_8040572C;               // camera manager
-extern char lbl_8036089C[], lbl_803608AC[];     // animation parameter names
-void fn_800FC4C8(char* p, int b);
-char* fn_8012A244(void*);
+void fn_800FC4C8(CamMode* p, int b);
+Mount* fn_8012A244(Handle*);             // the mount
 float fn_8018C24C(float, float);         // atan2
-void fn_80205B5C(char*, float, float, float);
-char* fn_8021467C(void*, int);
-void fn_802AB988(void*, int, const char*, float);
+void fn_80205B5C(Mount*, float, float, float);
+CamMode* fn_8021467C(char*, int);        // camera mode object by id
+void fn_802AB988(char*, int, const char*, float);
 float fn_802ABB10(char* blk, int w, const char* name);
 int fn_802ABEEC(char*, int);             // current animation id of a channel
 }
-struct Cam { char pad[0xc]; VS4(a) virtual int Mode(); };
-static inline U32 Exp(float f)
+static inline float WrapPi(float a)
 {
-    union { F32 f; U32 u; } v;
-    v.f = f;
-    return (v.u >> 23) & 0xff;
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
 }
-static inline bool Tiny(float a, float b)
+static inline float Atan2(float x, float z)
 {
-    U32 e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (x > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(x, z);
 }
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float x)
-{
-    union { F32 f; U32 u; } v;
-    v.f = x;
-    v.u &= 0x7fffffff;
-    return v.f;
-}
-// Turn update of a ride/steer component (s): the mount (fn_8012A244(s+0xf0)) is yawed by -turn * 90 deg/s unless its
-// animation is of class 0x14; with the mount at rest (its +0x4dc == 0) in camera mode 10 the camera is asked to
+static inline float ToRad(float d) { return lbl_80406F88 * d; }
+static inline float Y(const Vec3f& v) { return v.y; }
+struct CamMode { char pad[0xc]; VS4(a) virtual int Id(); };
+struct Camera {
+    char p0[0x64];
+    Vec3f dir;
+    char modes[0x10];
+    GP(CamMode) mode;
+    int Mode() { int id; if (!mode) id = 0; else id = mode->Id(); return id; }
+};
+extern "C" GP(Camera) lbl_8040572C;      // camera manager
+struct Mount { char p0[0x80]; GP(char) model; char p84[0x2a0 - 0x84]; Vec3f ang; char p2ac[0x4dc - 0x2ac]; F32 speed; };
+struct Player { char p0[0x5bc4]; GP(Camera) cam; };
+struct Ride {
+    GP(Player) pl;
+    char p4[0xec];
+    GP(Handle) handle;
+    char pf4[0x80];
+    F32 speed, turn;
+    char p17c[0x1c];
+    S32 swing;
+};
+// Turn update of a ride/steer component (s): the mount is yawed by -turn * 90 deg/s unless its
+// animation is of class 0x14; with the mount at rest in camera mode 10 the camera is asked to
 // swing behind (fn_800FC4C8(.., 0x5000000)) once the mount's heading is more than 45 degrees off the direction
-// opposite to the player's velocity (or already swinging, s+0x198). A lean below -0.5 decays two animation
+// of the player's camera (or already swinging). A lean below -0.5 decays two animation
 // parameters by twice the frame time.
-extern "C" void fn_80121BC0(char* s, float turn, float lean)
+extern "C" void fn_80121BC0(Ride* s, float turn, float lean)
 {
-    char* m = fn_8012A244(F(GP(void), s, 0xf0));
-    if ((fn_802ABEEC(F(GP(char), m, 0x80), 0) & 0xff00) == 0x1400)
-        return;
-    float d = Mulf(Mulf(-turn, Mulf(lbl_80406F88, 90.0f)), lbl_803D5278);
-    F(F32, s, 0x178) = d;
-    fn_80205B5C(m, F(F32, m, 0x2a4) + d, 0.0f, 0.0f);
-    float v = F(F32, fn_8012A244(F(GP(void), s, 0xf0)), 0x4dc);
-    F(F32, s, 0x174) = v;
-    if (!(v == 0.0f) || !OGe(Fabs(turn), 1.0000000116860974e-07f))
-        F(S32, s, 0x198) = 0;
-    if (F(F32, s, 0x174) == 0.0f) {
-        Cam* cam = F(GP(Cam), lbl_8040572C, 0x80);
-        int mode = cam == 0 ? 0 : cam->Mode();
-        if (mode == 0xa) {
-            char* w = F(GP(char), F(GP(char), s, 0), 0x5bc4);
-            float x = -F(F32, w, 0x6c), y = -F(F32, w, 0x64);
-            float ang;
-            if (x == 0.0f) {
-                if (y == 0.0f)
-                    ang = 0.0f;
-                else if (!OLe(y, 0.0f))
-                    ang = lbl_80406F68 * 0.5f;
-                else
-                    ang = -lbl_80406F68 * 0.5f;
-            } else {
-                ang = fn_8018C24C(y, x);
-            }
-            float a = F(F32, m, 0x2a4) - ang;
-            if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-                a = 0.0f;
-            float pi = lbl_80406F68;
-            int swinging = F(S32, s, 0x198);
-            if (!OGe(a, -pi)) {
-                float two = lbl_80406F6C;
-                do
-                    a = a + two;
-                while (OLt(a, -pi));
-            }
-            if (!OLe(a, pi)) {
-                float two = lbl_80406F6C;
-                do
-                    a = a - two;
-                while (OGt(a, pi));
-            }
-            if (swinging != 0 || !OLe(Fabs(a), Mulf(lbl_80406F88, 45.0f))) {
-                fn_800FC4C8(fn_8021467C(lbl_8040572C + 0x70, 0xa), 0x5000000);
-                F(S32, s, 0x198) = 1;
-            }
+    Mount* m = fn_8012A244(s->handle);
+    if ((fn_802ABEEC(m->model, 0) & 0xff00) == 0x1400) return;
+    s->turn = -turn * ToRad(90.0f) * lbl_803D525C.dt;
+    fn_80205B5C(m, Y(m->ang) + s->turn, 0.0f, 0.0f);
+    s->speed = fn_8012A244(s->handle)->speed;
+    if (s->speed != 0.0f || __builtin_fabsf(turn) < 1e-7f) s->swing = 0;
+    if (s->speed == 0.0f && lbl_8040572C->Mode() == 0xa) {
+        Camera* cam = s->pl->cam;
+        float yaw = Atan2(-cam->dir.x, -cam->dir.z);
+        float a = WrapPi(Y(m->ang) - yaw);
+        if (s->swing || __builtin_fabsf(a) > ToRad(45.0f)) {
+            fn_800FC4C8(fn_8021467C(lbl_8040572C->modes, 0xa), 0x5000000);
+            s->swing = 1;
         }
     }
-    if (!OGe(lean, -0.5f)) {
-        float t = fn_802ABB10(F(GP(char), m, 0x80), 3, lbl_8036089C);
-        fn_802AB988(F(GP(char), m, 0x80), 3, lbl_8036089C, t - (F(F32, lbl_803D525C, 0x1c) + F(F32, lbl_803D525C, 0x1c)));
-        t = fn_802ABB10(F(GP(char), m, 0x80), 3, lbl_803608AC);
-        fn_802AB988(F(GP(char), m, 0x80), 3, lbl_803608AC, t - (F(F32, lbl_803D525C, 0x1c) + F(F32, lbl_803D525C, 0x1c)));
+    if (lean < -0.5) {
+        float t = fn_802ABB10(m->model, 3, "fRidingStopTime");
+        fn_802AB988(m->model, 3, "fRidingStopTime", t - lbl_803D525C.dt * 2.0f);
+        t = fn_802ABB10(m->model, 3, "fRidingSlowDownTime");
+        fn_802AB988(m->model, 3, "fRidingSlowDownTime", t - lbl_803D525C.dt * 2.0f);
     }
 }

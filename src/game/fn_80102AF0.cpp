@@ -1,52 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-extern "C" {
-extern GP(char) const lbl_80404F64;            // game globals
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Addf(float a, float b)
-{
-    volatile float r = a + b;
-    return r;
-}
-// Chase camera placement: look-at (s+0x20) = player position + 1 up; eye (s+0x2c) = player position - 3 * forward +
-// 2 * up of the player's matrix (twice as far back and look-at 2 up in level 0x21), then moved only half way from
-// its previous value.
-extern "C" void fn_80102AF0(char* s)
-{
-    float ox = F(F32, s, 0x2c), oy = F(F32, s, 0x30), oz = F(F32, s, 0x34);
-    char* pl = F(GP(char), s, 0x10);
-    F(U32, s, 0x20) = F(U32, pl, 0x34);
-    F(U32, s, 0x24) = F(U32, pl, 0x38);
-    F(U32, s, 0x28) = F(U32, pl, 0x3c);
-    pl = F(GP(char), s, 0x10);
-    float fx = F(F32, pl, 0x58), fy = F(F32, pl, 0x5c), fz = F(F32, pl, 0x60);
-    float ux = F(F32, pl, 0x4c), uy = F(F32, pl, 0x50), uz = F(F32, pl, 0x54);
-    float u2x = Addf(ux, ux), u2y = Addf(uy, uy), u2z = Addf(uz, uz);
-    float bx = Mulf(fx, -3.0f), by = Mulf(fy, -3.0f), bz = Mulf(fz, -3.0f);
-    F(F32, s, 0x2c) = Addf(F(F32, s, 0x20), bx);
-    F(F32, s, 0x30) = Addf(F(F32, s, 0x24), by);
-    F(F32, s, 0x34) = Addf(F(F32, s, 0x28), bz);
-    F(F32, s, 0x2c) = Addf(F(F32, s, 0x2c), u2x);
-    F(F32, s, 0x30) = Addf(F(F32, s, 0x30), u2y);
-    F(F32, s, 0x34) = Addf(F(F32, s, 0x34), u2z);
-    if (F(S32, F(GP(char), lbl_80404F64, 0x3a0), 4) == 0x21) {
-        F(F32, s, 0x2c) = Addf(F(F32, s, 0x2c), bx);
-        F(F32, s, 0x30) = Addf(F(F32, s, 0x30), by);
-        F(F32, s, 0x34) = Addf(F(F32, s, 0x34), bz);
-        F(F32, s, 0x24) = Addf(Addf(F(F32, s, 0x24), 1.0f), 1.0f);
-    } else {
-        F(F32, s, 0x24) = Addf(F(F32, s, 0x24), 1.0f);
-    }
-    float hx = Mulf(Addf(F(F32, s, 0x2c), -ox), 0.5f), hy = Mulf(Addf(F(F32, s, 0x30), -oy), 0.5f), hz = Mulf(Addf(F(F32, s, 0x34), -oz), 0.5f);
-    F(F32, s, 0x2c) = Addf(ox, hx);
-    F(F32, s, 0x30) = Addf(oy, hy);
-    F(F32, s, 0x34) = Addf(oz, hz);
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=0x20,0x92600040=0xbf5c8082,0x92600044=0xbf1b5ef9,0x92600048=0x3c472c8d,0x9260004c=0xbed3b221,0x92600050=0xbf2e3c0c,0x92600054=0x3ee333d3,0x92600058=0xbea0a72f,0x9260005c=0xbe84757e,0x92600060=0xbf6e822a,0x92600034=0x40b16a4a,0x92600038=0xc03b3180,0x9260003c=0xc0e19d0f,a1+0x2c=0xc0b9b73e,a1+0x30=0xc0a33358,a1+0x34=0x40c182f1
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=0x21,0x92600040=0x3f5e1e74,0x92600044=0x3f41e230,0x92600048=0x3f194b3e,0x9260004c=0x3e9dd116,0x92600050=0xbed7970a,0x92600054=0xbee154fa,0x92600058=0x3e5c7ed5,0x9260005c=0xbdd5ff65,0x92600060=0x3ee957fe,0x92600034=0x40f0a533,0x92600038=0x3e87f806,0x9260003c=0xc10494a2,a1+0x2c=0x401bad2a,a1+0x30=0x4084b036,a1+0x34=0x40b63e1f
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=0x21,0x92600040=0xbd62f2b9,0x92600044=0x3eb77575,0x92600048=0x3f215367,0x9260004c=0xbd34e5ef,0x92600050=0xbdd5f9b5,0x92600054=0x3eed21ed,0x92600058=0xbdac08da,0x9260005c=0xbef90141,0x92600060=0xbeddc90a,0x92600034=0x3f2e4aae,0x92600038=0x4045d7a7,0x9260003c=0x405bf093,a1+0x2c=0x4085df29,a1+0x30=0x40ae0c59,a1+0x34=0x3fe8cfd6
@@ -57,3 +8,44 @@ extern "C" void fn_80102AF0(char* s)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=0x21,0x92600040=0x3f3e6a4e,0x92600044=0x3e346b6f,0x92600048=0x3f6420b0,0x9260004c=0x3f155fed,0x92600050=0xbf4c31bf,0x92600054=0xbf1c5ccf,0x92600058=0x3de4d6e7,0x9260005c=0x3f76d112,0x92600060=0x3eceef95,0x92600034=0x3f23b65f,0x92600038=0x40f155a0,0x9260003c=0x40fc6d67,a1+0x2c=0xc10aca72,a1+0x30=0x41089c20,a1+0x34=0x3f938afc
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=0x21,0x92600040=0xbd1ef05a,0x92600044=0x3e0235b6,0x92600048=0xbf70b0b2,0x9260004c=0xbf22a357,0x92600050=0xbed5101f,0x92600054=0x3e6bdf8b,0x92600058=0x3f71bcd3,0x9260005c=0xbf4620d1,0x92600060=0xbefc4f12,0x92600034=0xc03341a7,0x92600038=0x41065a9a,0x9260003c=0x3fe22079,a1+0x2c=0x40691d60,a1+0x30=0xc018fd8f,a1+0x34=0x40dd2c4a
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=a1+0x10=0x92600000,0x80404F64=0x92700000,0x927003a0=0x92710000,0x92710004=0x21,0x92600040=0x3f7b3f02,0x92600044=0xbe428255,0x92600048=0xbf678cc6,0x9260004c=0xbf0c4f06,0x92600050=0x3f39ebc7,0x92600054=0x3f372a30,0x92600058=0xbef07099,0x9260005c=0xbe7945c9,0x92600060=0x3f776dbb,0x92600034=0xc0c26b30,0x92600038=0xc066f051,0x9260003c=0x410a194d,a1+0x2c=0x40bc35d7,a1+0x30=0x3f9d1ba0,a1+0x34=0x40a2fae5
+#include "port/types.h"
+#include "math/vec.h"
+struct Rot33 {
+    F32 m[9];
+    Vec3f Right() const { return Vec3f(m[0], m[1], m[2]); }
+    Vec3f Up() const { return Vec3f(m[3], m[4], m[5]); }
+    Vec3f Fwd() const { return Vec3f(m[6], m[7], m[8]); }
+};
+struct Obj { char pad[0x34]; Vec3f pos; Rot33 rot; };
+struct Ovr { char pad[0x10]; GP(Obj) player; char p14[0xc]; Vec3f look, eye; };
+struct Level { char pad[4]; S32 id; };
+struct Game { char pad[0x3a0]; GP(Level) level; };
+extern "C" GP(Game) const lbl_80404F64;            // game globals
+static inline void AddY(Vec3f& v, float k) { v.y += k; }
+// Chase camera placement: look-at (s+0x20) = player position + 1 up; eye (s+0x2c) = player position - 3 * forward +
+// 2 * up of the player's matrix (twice as far back and look-at 2 up in level 0x21), then moved only half way from
+// its previous value.
+extern "C" void fn_80102AF0(Ovr* s)
+{
+    Vec3f old = s->eye;
+    s->look = s->player->pos;
+    Vec3f right, fwd, up;
+    fwd = s->player->rot.Fwd();
+    up = s->player->rot.Up();
+    right = s->player->rot.Right();
+    up *= 2.0f;
+    fwd *= -3.0f;
+    s->eye = s->look + fwd;
+    s->eye = s->eye + up;
+    up *= 4.0f;
+    if (lbl_80404F64->level->id == 0x21) {
+        s->eye = s->eye + fwd;
+        AddY(s->look, 1.0f);
+        AddY(s->look, 1.0f);
+    } else {
+        AddY(s->look, 1.0f);
+    }
+    Vec3f d = s->eye - old;
+    d *= 0.5f;
+    s->eye = old + d;
+}

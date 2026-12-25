@@ -1,104 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F68;           // pi
-extern U32 lbl_803C5E5C[2];              // type ids {value, mask}
-extern U32 lbl_803C5D3C[2];
-extern char lbl_8035F4DC[];              // state name
-int fn_802C1648(char*, Vec3f*, Vec3f*);   // out a2=3 a3=3
-void fn_8011512C(char*, const char*, float, int);
-void fn_801187FC(char*, int, int, int, int, int);
-void fn_80137EC0(char*, char*, char*);
-float fn_8018C24C(float, float);         // atan2
-float fn_8018D25C(float);                // cos
-float fn_8018D424(float);                // sin
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline float Atan2(float x, float z)
-{
-    if (z == 0.0f) {
-        if (x == 0.0f)
-            return 0.0f;
-        if (OLe(x, 0.0f))
-            return -lbl_80406F68 * 0.5f;
-        return lbl_80406F68 * 0.5f;
-    }
-    return fn_8018C24C(x, z);
-}
-// Player state contact handler: running into a wall (contact normal within 0.9 of horizontal, closing speed above 1)
-// turns the player to face the wall, keeps the contact point fixed in body space across the turn, backs off 0.01 along
-// the normal and starts the wall action. Objects of two types and a busy state machine (+0x2824) are ignored. The
-// contact is always passed on to the state machine (s+0xf0).
-extern "C" void fn_80129620(char* s, char* other, char* c)
-{
-    PORT_TEMP0(Vec3f, p);
-    PORT_TEMP0(Vec3f, n);
-    U32 id = F(U32, other, 0);
-    if ((id & lbl_803C5E5C[1]) != lbl_803C5E5C[0] && (id & lbl_803C5D3C[1]) != lbl_803C5D3C[0] && F(S32, F(GP(char), s, 0xf0), 0x2824) == 0 &&
-        fn_802C1648(c, &p, &n) && !OLe(n.y, -0.9f) && !OGe(n.y, 0.9f)) {
-        char* pl = F(GP(char), s, 0);
-        float dot = Mulf(n.x, F(F32, pl, 0x64)) + Mulf(n.y, F(F32, pl, 0x68)) + Mulf(n.z, F(F32, pl, 0x6c));
-        if (!OGe(dot, -1.0f)) {
-            float dx = p.x - F(F32, pl, 0x34), dy = p.y - F(F32, pl, 0x38), dz = p.z - F(F32, pl, 0x3c);
-            const F32* M = &F(F32, pl, 0x40);
-            volatile float l0 = dx * M[0] + Mulf(dy, M[1]);
-            volatile float l1 = dx * M[3] + Mulf(dy, M[4]);
-            volatile float l2 = dx * M[6] + Mulf(dy, M[7]);
-            volatile float lxv = dz * M[2] + l0;
-            volatile float lyv = dz * M[5] + l1;
-            volatile float lzv = dz * M[8] + l2;
-            float lx = lxv, ly = lyv, lz = lzv;
-            F(F32, F(GP(char), s, 0), 0x36c) = Atan2(-n.x, -n.z);
-            pl = F(GP(char), s, 0);
-            float yaw = F(F32, pl, 0x36c);
-            float sn = fn_8018D424(yaw);
-            float cs = fn_8018D25C(yaw);
-            F(F32, pl, 0x40) = cs;
-            F(F32, pl, 0x48) = -sn;
-            F(F32, pl, 0x44) = 0.0f;
-            F(F32, pl, 0x4c) = 0.0f;
-            F(F32, pl, 0x60) = cs;
-            F(F32, pl, 0x50) = 1.0f;
-            F(F32, pl, 0x5c) = 0.0f;
-            F(F32, pl, 0x54) = 0.0f;
-            F(F32, pl, 0x58) = sn;
-            pl = F(GP(char), s, 0);
-            M = &F(F32, pl, 0x40);
-            volatile float w0 = lx * M[0] + Mulf(ly, M[3]);
-            volatile float w1 = lx * M[1] + Mulf(ly, M[4]);
-            volatile float w2 = lx * M[2] + Mulf(ly, M[5]);
-            volatile float wxv = lz * M[6] + w0;
-            volatile float wyv = lz * M[7] + w1;
-            volatile float wzv = lz * M[8] + w2;
-            float nx = p.x - wxv, nz = p.z - wzv, ny = p.y - wyv;
-            F(F32, pl, 0x34) = nx;
-            F(F32, pl, 0x3c) = nz;
-            F(F32, pl, 0x38) = ny;
-            float ox = n.x * 0.01f, oy = n.y * 0.01f, oz = n.z * 0.01f;
-            pl = F(GP(char), s, 0);
-            float qx = F(F32, pl, 0x34) + ox, qy = F(F32, pl, 0x38) + oy, qz = F(F32, pl, 0x3c) + oz;
-            F(F32, pl, 0x34) = qx;
-            F(F32, pl, 0x38) = qy;
-            F(F32, pl, 0x3c) = qz;
-            fn_8011512C(F(GP(char), s, 0), lbl_8035F4DC, Fabs(n.y), 0);
-            fn_801187FC(F(GP(char), s, 0), 0x1c00, 1, 0, 0, 1);
-        }
-    }
-    fn_80137EC0(F(GP(char), s, 0xf0), other, c);
-}
 // ppcdiff-run: PPC_RET=fn_802C1648=1 PPC_AFTER=fn_802C1648:a2+0=0xbfdd1f95;fn_802C1648:a2+4=0x403da95e;fn_802C1648:a2+8=0x405232a0;fn_802C1648:a3+0=0x00000000;fn_802C1648:a3+4=0x3f000000;fn_802C1648:a3+8=0x00000000 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=0x803C5E5C=7,0x803C5E60=0xff,0x803C5D3C=9,0x803C5D40=0xff,a2+0=1,a1+0=0x92600000,a1+0xf0=0x92610000,0x92612824=0,0x92600064=0x3dca245f,0x92600068=0x3ef644b3,0x9260006c=0xbf25698b,0x92600034=0x3f1e88c7,0x92600038=0xc01eb491,0x9260003c=0xbf0c82c3,0x92600040=0xbf49efa9,0x92600044=0xbd8e1edf,0x92600048=0xbecf3f54,0x9260004c=0xbe9ca3f5,0x92600050=0xbf42c91b,0x92600054=0x3f067159,0x92600058=0x3f01ef58,0x9260005c=0x3f3bcf6c,0x92600060=0x3ecb6dc0
 // ppcdiff-run: PPC_RET=fn_802C1648=1 PPC_AFTER=fn_802C1648:a2+0=0xc05925ac;fn_802C1648:a2+4=0xc0659edc;fn_802C1648:a2+8=0xbfbe2fde;fn_802C1648:a3+0=0x00000000;fn_802C1648:a3+4=0x00000000;fn_802C1648:a3+8=0xbf800000 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=0x803C5E5C=7,0x803C5E60=0xff,0x803C5D3C=9,0x803C5D40=0xff,a2+0=1,a1+0=0x92600000,a1+0xf0=0x92610000,0x92612824=0,0x92600064=0x3e345039,0x92600068=0xbaa77901,0x9260006c=0x40b67cf0,0x92600034=0xc00ab9fb,0x92600038=0x40192682,0x9260003c=0x4073a197,0x92600040=0x3e8da06b,0x92600044=0x3f6d5dfc,0x92600048=0x3f13fbfa,0x9260004c=0xbf6669ef,0x92600050=0xbf594a14,0x92600054=0xbc07e686,0x92600058=0x3f509e4b,0x9260005c=0x3e822006,0x92600060=0x3eb8f4f2
 // ppcdiff-run: PPC_RET=fn_802C1648=1 PPC_AFTER=fn_802C1648:a2+0=0x40202bab;fn_802C1648:a2+4=0xc05789be;fn_802C1648:a2+8=0xbf9be3a9;fn_802C1648:a3+0=0x3f800000;fn_802C1648:a3+4=0x00000000;fn_802C1648:a3+8=0x00000000 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=0x803C5E5C=7,0x803C5E60=0xff,0x803C5D3C=9,0x803C5D40=0xff,a2+0=1,a1+0=0x92600000,a1+0xf0=0x92610000,0x92612824=0,0x92600064=0xc0bd438c,0x92600068=0xbec91abf,0x9260006c=0x3f498a1c,0x92600034=0x3fdf50bb,0x92600038=0xbe0158a3,0x9260003c=0xbfda581f,0x92600040=0xbe7887ee,0x92600044=0x3eec266c,0x92600048=0x3f2db8d2,0x9260004c=0x3e48295e,0x92600050=0xbddbfeb5,0x92600054=0xbee263a6,0x92600058=0xbe84f241,0x9260005c=0x3edc1259,0x92600060=0x3f18be9d
@@ -131,3 +30,73 @@ extern "C" void fn_80129620(char* s, char* other, char* c)
 // ppcdiff-run: PPC_RET=fn_802C1648=1 PPC_AFTER=fn_802C1648:a2+0=0x3f6676cb;fn_802C1648:a2+4=0x40931b19;fn_802C1648:a2+8=0xc0876cdf;fn_802C1648:a3+0=0x00000000;fn_802C1648:a3+4=0x3f800000;fn_802C1648:a3+8=0x00000000 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=0x803C5E5C=7,0x803C5E60=0xff,0x803C5D3C=9,0x803C5D40=0xff,a2+0=1,a1+0=0x92600000,a1+0xf0=0x92610000,0x92612824=0,0x92600064=0x3dcccccd,0x92600068=0x00000000,0x9260006c=0x3dcccccd,0x92600034=0x4079b372,0x92600038=0x3f24524a,0x9260003c=0xbf86b21c,0x92600040=0x3e56066d,0x92600044=0x3f78f147,0x92600048=0xbf15c677,0x9260004c=0xbf1c7653,0x92600050=0xbf180b4d,0x92600054=0x3d943342,0x92600058=0xbf29e5cb,0x9260005c=0xbf3327a9,0x92600060=0x3f1c5c4b
 // ppcdiff-run: PPC_RET=fn_802C1648=1 PPC_AFTER=fn_802C1648:a2+0=0x40380035;fn_802C1648:a2+4=0xc00337a2;fn_802C1648:a2+8=0xc08de277;fn_802C1648:a3+0=0x3f19999a;fn_802C1648:a3+4=0x00000000;fn_802C1648:a3+8=0x3f4ccccd PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=0x803C5E5C=7,0x803C5E60=0xff,0x803C5D3C=9,0x803C5D40=0xff,a2+0=1,a1+0=0x92600000,a1+0xf0=0x92610000,0x92612824=0,0x92600064=0xc06bc93e,0x92600068=0xbf4177f1,0x9260006c=0xc093aa8e,0x92600034=0x403a4a18,0x92600038=0x403eaecf,0x9260003c=0x4036a768,0x92600040=0xbf4fd6ac,0x92600044=0x3d57c782,0x92600048=0xbe459aec,0x9260004c=0x3f1b4bfe,0x92600050=0xbeac3aae,0x92600054=0x3f370b9e,0x92600058=0xbf386186,0x9260005c=0xbf6dc5db,0x92600060=0x3e9fb9f3
 // ppcdiff-run: PPC_RET=fn_802C1648=0 PPC_AFTER=fn_802C1648:a2+0=0xc06d6a8c;fn_802C1648:a2+4=0x3fdcba4d;fn_802C1648:a2+8=0x3ff555c3;fn_802C1648:a3+0=0x00000000;fn_802C1648:a3+4=0x3f800000;fn_802C1648:a3+8=0x00000000 PPC_ARGS=a1=0x92500000,a2=0x92580000,a3=0x92590000 PPC_POKE=0x803C5E5C=7,0x803C5E60=0xff,0x803C5D3C=9,0x803C5D40=0xff,a2+0=1,a1+0=0x92600000,a1+0xf0=0x92610000,0x92612824=0,0x92600064=0x3eb14215,0x92600068=0x3f348912,0x9260006c=0xbe84d188,0x92600034=0xc0941899,0x92600038=0x3fe91078,0x9260003c=0x3fcebc33,0x92600040=0x3eaae474,0x92600044=0xbf08eddf,0x92600048=0x3f3c2b0b,0x9260004c=0xbf23c0ac,0x92600050=0x3cd0f5d1,0x92600054=0xbf088033,0x92600058=0xbe5b14ef,0x9260005c=0x3f509446,0x92600060=0xbf5ae309
+#include "port/types.h"
+#include "math/vec.h"
+struct TypeId { U32 value, mask; };
+struct Player;
+extern "C" {
+extern F32 lbl_80406F68;                 // pi
+extern TypeId lbl_803C5E5C[], lbl_803C5D3C[];
+int fn_802C1648(void*, Vec3f*, Vec3f*);   // out a2=3 a3=3
+void fn_8011512C(Player*, const char*, float, int);
+void fn_801187FC(Player*, int, int, int, int, int);
+float fn_8018C24C(float, float);         // atan2
+float fn_8018D25C(float);                // cos
+float fn_8018D424(float);                // sin
+}
+static inline float Atan2(float x, float z)
+{
+    if (z == 0.0f) {
+        if (x == 0.0f) return 0.0f;
+        if (x > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(x, z);
+}
+static inline void SetRotY(Mtx33& r, float a)
+{
+    float s = fn_8018D424(a), c = fn_8018D25C(a);
+    r.m[0] = c; r.m[1] = 0.0f; r.m[2] = -s;
+    r.m[3] = 0.0f; r.m[4] = 1.0f; r.m[5] = 0.0f;
+    r.m[6] = s; r.m[7] = 0.0f; r.m[8] = c;
+}
+static inline Vec3f MulCol(const Mtx33& M, const Vec3f& v)
+{
+    return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
+                 v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
+                 v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
+}
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+struct Obj { U32 type; };
+static inline bool IsType(Obj* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+struct Machine { char p0[0x2824]; S32 busy; };
+struct Player {
+    char p0[0x34];
+    Vec3f pos;
+    Mtx33 rot;
+    Vec3f vel;
+    char p70[0x36c - 0x70];
+    F32 yaw;
+};
+struct State { GP(Player) pl; char p4[0xec]; GP(Machine) sm; };
+extern "C" void fn_80137EC0(Machine*, Obj*, void*);
+// Player state contact handler: running into a wall (contact normal within 0.9 of horizontal, closing speed above 1)
+// turns the player to face the wall, keeps the contact point fixed in body space across the turn, backs off 0.01 along
+// the normal and starts the wall action. Objects of two types and a busy state machine (+0x2824) are ignored. The
+// contact is always passed on to the state machine (s+0xf0).
+extern "C" void fn_80129620(State* s, Obj* other, void* c)
+{
+    PORT_TEMP0(Vec3f, p);
+    PORT_TEMP0(Vec3f, n);
+    if (!IsType(other, lbl_803C5E5C) && !IsType(other, lbl_803C5D3C) && s->sm->busy == 0 && fn_802C1648(c, &p, &n) &&
+        n.y > -0.9f && n.y < 0.9f && Dot(n, s->pl->vel) < -1.0f) {
+        Vec3f local = MulCol(s->pl->rot, p - s->pl->pos);
+        s->pl->yaw = Atan2(-n.x, -n.z);
+        SetRotY(s->pl->rot, s->pl->yaw);
+        s->pl->pos = p - local * s->pl->rot;
+        s->pl->pos += n * 0.01f;
+        fn_8011512C(s->pl, "sinWallAngle", __builtin_fabsf(n.y), 0);
+        fn_801187FC(s->pl, 0x1c00, 1, 0, 0, 1);
+    }
+    fn_80137EC0(s->sm, other, c);
+}

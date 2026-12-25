@@ -29,88 +29,94 @@
 // ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0x10=0x92100000,0x92105bc4=0x92200000,0x92200080=0x92300000,0x9230000c=0x92310000,0x92310028=0,0x9231002c=0x7e001000,0x92200084=1,0x9240003c=0x3f800000,0x92400030=0x3f800000,0x92400044=0,0x92400038=0x40000000 PPC_RET=V@7e001000=3,fn_80214620=0,fn_8021467C=0x92400000
 // ppcdiff-run: PPC_ARGS=a2=1 PPC_POKE=a1+0x10=0x92100000,0x92105bc4=0x92200000,0x92200080=0x92300000,0x9230000c=0x92310000,0x92310028=0,0x9231002c=0x7e001000,0x92200084=1,0x9240003c=0,0x92400030=0x3f800000,0x92400044=0,0x92400038=0 PPC_RET=V@7e001000=0xd,fn_80214620=0,fn_8021467C=0x92400000
 // ppcdiff-run: PPC_ARGS=a2=7 PPC_POKE=a1+0x10=0x92100000,0x92105bc4=0x92200000,0x92200080=0x92300000,0x9230000c=0x92310000,0x92310028=0,0x9231002c=0x7e001000,0x92200084=1,0x9240003c=0,0x92400030=0xbf800000,0x92400044=0,0x92400038=0 PPC_RET=V@7e001000=0xd,fn_80214620=1,fn_8021467C=0x92400000 PPC_FEWVALS=3
-#define F(T, p, off) PORT_F(T, p, off)
 #include "port/types.h"
-#include "game/fcmp.h"
+#include "math/vec.h"
 #include "game/vtab.h"
+struct Rot {
+    F32 m[9];
+    Rot& operator=(const Rot& o) {
+        m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2];
+        m[3] = o.m[3]; m[4] = o.m[4]; m[5] = o.m[5];
+        m[6] = o.m[6]; m[7] = o.m[7]; m[8] = o.m[8];
+        return *this;
+    }
+};
+struct Mode { char pad[0xc]; VS4(a) virtual int Id(); };
+struct ModeA { char pad[0x30]; Vec3f ofs, look; };
+struct Modes {
+    char pad[0x10];
+    GP(Mode) cur;
+    int Id() { int id; if (cur == 0) id = 0; else id = cur->Id(); return id; }
+};
 extern "C" {
-extern F32 lbl_80406F68;                 // pi
-void fn_80103938(char*);
-void fn_801039E4(char* s);
-void fn_80104A14(char* p);
+extern const F32 lbl_80406F68;                 // pi
+int fn_80103938(void*);
+int fn_801039E4(void*);
+int fn_80104A14(void*);
 float fn_8018C24C(float, float);         // atan2
-float fn_8018CF54(float);                // sqrt
-int fn_80214620(void*, int);             // camera mode switch
-char* fn_8021467C(void*, int);           // camera of a mode
+int fn_80214620(Modes*, int);            // camera mode switch
+ModeA* fn_8021467C(Modes*, int);         // camera mode object by id
 }
-struct Cam { char pad[0xc]; VS4(a) virtual int Mode(); };
-static inline int ModeOf(Cam* c) { return c == 0 ? 0 : c->Mode(); }
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
+static inline float Atan2(float y, float x) {
+    if (x == 0.0f) {
+        if (y == 0.0f) return 0.0f;
+        if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(y, x);
 }
-// Starts a scripted camera (s; kind 4, 6 or 7) for the player s+0x10: unless the scripted mode 0xd is already on,
-// the mode being replaced is remembered (s+0x1c) and, when it is the chase camera (0xa), its eye and target
-// (s+0x20, s+0x2c), the heading from the target back to the eye (s+0x38) and the flat distance (s+0x5c). After the
-// kind's own setup the camera manager switches to mode 0xd, saving the current view (position, 3x3) for blending
-// when a blend is running (manager+0x84).
-extern "C" void fn_80103000(char* s, int kind)
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+static inline float LenXZ(const Vec3f& v) { return fn_8018CF54(v.x * v.x + v.z * v.z); }
+struct Cam {
+    char pad[0x40];
+    Vec3f pos; Rot rot;            // 0x40, 0x4c
+    Modes modes;                   // 0x70
+    S32 blend; F32 time, left;     // 0x84
+    char p90[4];
+    Vec3f fromPos; Rot fromRot;    // 0x94, 0xa0
+    void SetMode(int id) {
+        if (fn_80214620(&modes, id)) {
+            left = 0.0f;
+            if (blend) {
+                left = time;
+                fromPos = pos;
+                fromRot = rot;
+            }
+        }
+    }
+};
+struct Player { char pad[0x5bc4]; GP(Cam) cam; };
+struct Ovr {
+    char pad[0x10]; GP(Player) player; char p14[4]; S32 mode, back; Vec3f look, ofs; F32 yaw;
+    char p3c[0x20]; F32 dist; char p60[0x50]; S32 fb0;
+};
+struct Seg { Vec3f a, b; Seg() {} };   // line segment
+// Starts a scripted camera (kind 4, 6 or 7) for the player: unless the scripted mode 0xd is already on,
+// the mode being replaced is remembered and, when it is the chase camera (0xa), its eye and target, the
+// heading from the target back to the eye and the flat distance. After the kind's own setup the camera
+// switches to mode 0xd, saving the current view for blending when a blend is running.
+extern "C" void fn_80103000(Ovr* s, int kind)
 {
-    char* cm = F(GP(char), F(GP(char), s, 0x10), 0x5bc4);
-    if (ModeOf(F(GP(Cam), cm, 0x80)) != 0xd) {
-        int old = ModeOf(F(GP(Cam), cm + 0x70, 0x10));
-        F(S32, s, 0xb0) = 0;
-        F(S32, s, 0x1c) = old;
-        F(S32, s, 0x18) = kind;
+    Cam* cam = s->player->cam;
+    if (cam->modes.Id() != 0xd) {
+        int old = cam->modes.Id();
+        s->back = old;
+        s->mode = kind;
+        s->fb0 = 0;
         if (old == 0xa) {
-            char* c = fn_8021467C(cm + 0x70, 0xa);
-            {
-                U32 wx = F(U32, c, 0x3c), wy = F(U32, c, 0x40), wz = F(U32, c, 0x44);
-                F(U32, s, 0x20) = wx;
-                F(U32, s, 0x24) = wy;
-                F(U32, s, 0x28) = wz;
-            }
-            {
-                U32 wx = F(U32, c, 0x30), wz = F(U32, c, 0x38), wy = F(U32, c, 0x34);
-                F(U32, s, 0x2c) = wx;
-                F(U32, s, 0x30) = wy;
-                F(U32, s, 0x34) = wz;
-            }
-            float dz = F(F32, s, 0x34) - F(F32, s, 0x28), dx = F(F32, s, 0x2c) - F(F32, s, 0x20);
-            float ang;
-            if (dz == 0.0f) {
-                if (dx == 0.0f)
-                    ang = 0.0f;
-                else if (!OLe(dx, 0.0f))
-                    ang = lbl_80406F68 * 0.5f;
-                else
-                    ang = -lbl_80406F68 * 0.5f;
-            } else {
-                ang = fn_8018C24C(dx, dz);
-            }
-            F(F32, s, 0x38) = ang + lbl_80406F68;
-            F(F32, s, 0x5c) = fn_8018CF54(dx * dx + Mulf(dz, dz));
+            ModeA* m = fn_8021467C(&cam->modes, 0xa);
+            s->look = m->look;
+            s->ofs = m->ofs;
+            Seg line;
+            Vec3f d = s->ofs - s->look;
+            s->yaw = Atan2(d.x, d.z) + lbl_80406F68;
+            s->dist = fn_8018CF54(d.x * d.x + d.z * d.z);
         }
     } else {
-        F(S32, s, 0xb0) = 0;
+        s->fb0 = 0;
     }
-    if (kind == 4)
-        fn_80103938(s);
-    else if (kind == 6)
-        fn_801039E4(s);
-    else if (kind == 7)
-        fn_80104A14(s);
-    if (fn_80214620(cm + 0x70, 0xd) != 0) {
-        F(F32, cm, 0x8c) = 0.0f;
-        if (F(S32, cm, 0x84) != 0) {
-            F(F32, cm, 0x8c) = F(F32, cm, 0x88);
-            U32 wx = F(U32, cm, 0x40), wz = F(U32, cm, 0x48), wy = F(U32, cm, 0x44);
-            F(U32, cm, 0x94) = wx;
-            F(U32, cm, 0x9c) = wz;
-            F(U32, cm, 0x98) = wy;
-            for (int i = 0; i < 9; i++)
-                F(F32, cm, 0xa0 + i * 4) = F(F32, cm, 0x4c + i * 4);
-        }
-    }
+    if (kind == 4) fn_80103938(s);
+    else if (kind == 6) fn_801039E4(s);
+    else if (kind == 7) fn_80104A14(s);
+    cam->SetMode(0xd);
 }

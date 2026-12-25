@@ -29,85 +29,76 @@
 // ppcdiff-run: PPC_ARGS=a3=7,a5=0 PPC_POKE=a2+0x9c=0x92100000,0x92100000=7,0x9210001c=7,0x92100038=9,0x92100054=7,0x92100004=0x92200000,0x92100020=0x92210000,0x92100058=0x92220000,a2+0xa0=4,0x92300000=0x92310000,0x92300004=0,0x92300008=1,0x9230000c=2,0x92300010=1,0x92100008=0x3e800000,0x92100024=0x3e800000 PPC_RET=fn_801BB95C=0x92400000
 // ppcdiff-run: PPC_ARGS=a3=5,a5=0x92300000 PPC_POKE=a2+0x9c=0x92100000,0x92100000=7,0x9210001c=7,0x92100038=9,0x92100054=7,0x92100004=0x92200000,0x92100020=0x92210000,0x92100058=0x92220000,a2+0xa0=1,0x92300000=0x92310000,0x92300004=1,0x92300008=4,0x9230000c=2,0x92300010=1,0x92100008=0x3f800000,0x92100024=0x3e800000 PPC_RET=fn_801BB95C=0
 // ppcdiff: vfill=3 vstk=0
-#define F(T, p, off) PORT_F(T, p, off)
+// out a1=3 in a4=3
 #include "port/types.h"
 #include "math/vec.h"
-#include "game/fcmp.h"
+#include "game/alloc.h"
+#ifdef TAK2_HOST
+#include <string.h>
+#else
 extern "C" {
-void* fn_801BB95C(int);                  // new[]
-void fn_801BB9E0(void*);                 // delete
 void* memset(void*, int, unsigned);
-void* memcpy(void*, const void*, unsigned);
+void* memcpy(void*, const void*, ...);
 void* memmove(void*, const void*, unsigned);
 }
-struct Src { char pad[4]; virtual Vec3f Get(char* obj, float t); };
-// Blends the contributions of an object's sources (table obj+0x9c, 0x1c-byte entries {key, source, weight}, count
-// obj+0xa0) that carry `key`: out = sum(source value * weight), topped up with `base` when the weights stay under 1
-// and normalised when they reach it. When `list` is given (a growable array of Vec3f: data, count, capacity, growth,
-// clear flag) it is emptied and each source value is appended. Returns out.
-// out a1=3 in a4=3
-extern "C" Vec3f* fn_8010744C(Vec3f* out, char* obj, int key, Vec3f* base, char* list, float t)
-{
-    float sx = 0.0f, sy = 0.0f, sz = 0.0f;
-    float w = 0.0f;
-    if (list != 0) {
-        if (F(S32, list, 0x10) != 0 && F(GP(void), list, 0) != 0)
-            memset(F(GP(void), list, 0), 0, F(S32, list, 8) * 12);
-        F(S32, list, 4) = 0;
+#endif
+template <class T> struct Array {
+    GP(T) data;
+    S32 count;
+    S32 cap;
+    S32 grow;
+    S32 zero;
+    void Clear()
+    {
+        if (zero && data) memset(data, 0, cap * sizeof(T));
+        count = 0;
     }
-    for (int i = F(S32, obj, 0xa0) - 1; i >= 0; i--) {
-        char* e = F(GP(char), obj, 0x9c) + i * 0x1c;
-        if (F(S32, e, 0) != key)
-            continue;
-        Vec3f v = F(GP(Src), e, 4)->Get(obj, t);
-        float wt = F(F32, e, 8);
-        w = w + wt;
-        float mx = v.x * wt, my = v.y * wt, mz = v.z * wt;
-        sx = sx + mx;
-        sy = sy + my;
-        sz = sz + mz;
-        if (list == 0)
-            continue;
-        int idx = F(S32, list, 4);
-        if (idx == F(S32, list, 8)) {
-            int oldBytes = idx * 12;
-            int newBytes = (idx + F(S32, list, 0xc)) * 12;
-            char* nd = (char*)fn_801BB95C(newBytes);
-            if (nd == 0)
-                continue;
-            if (F(GP(void), list, 0) != 0) {
-                memcpy(nd, F(GP(void), list, 0), oldBytes);
-                if (F(GP(void), list, 0) != 0)
-                    fn_801BB9E0(F(GP(void), list, 0));
+    int Insert(int i, const T& v)
+    {
+        if (count == cap) {
+            int oldSize = count * sizeof(T);
+            int newSize = (count + grow) * sizeof(T);
+            T* nd = (T*)PORT_NEW_ARR(char, newSize);
+            if (!nd) return 0;
+            if (data) {
+                memcpy(nd, data, oldSize);
+                if (data) PORT_DELETE(data);
             }
-            int cap = F(S32, list, 8) + F(S32, list, 0xc);
-            int clear = F(S32, list, 0x10);
-            F(GP(char), list, 0) = nd;
-            F(S32, list, 8) = cap;
-            if (clear != 0)
-                memset(nd + oldBytes, 0, newBytes - oldBytes);
+            data = nd;
+            cap = cap + grow;
+            if (zero) memset((char*)nd + oldSize, 0, newSize - oldSize);
         }
-        int tail = F(S32, list, 4) - idx;
-        char* data = F(GP(char), list, 0);
-        char* at = data + idx * 12;
-        if (tail != 0)
-            memmove(at + 12, at, tail * 12);
-        F(F32, at, 0) = v.x;
-        F(F32, at, 8) = v.z;
-        F(F32, at, 4) = v.y;
-        F(S32, list, 4) = F(S32, list, 4) + 1;
+        T* d = data;
+        T* at = d + i;
+        int tail = count - i;
+        if (tail) memmove(at + 1, at, tail * sizeof(T));
+        d[i] = v;
+        count++;
+        return 1;
     }
-    if (!OGe(w, 1.0f)) {
-        float k = 1.0f - w;
-        float bz = base->z * k, by = base->y * k, bx = base->x * k;
-        out->z = sz + bz;
-        out->y = sy + by;
-        out->x = sx + bx;
-    } else {
-        float inv = 1.0f / w;
-        out->z = sz * inv;
-        out->x = sx * inv;
-        out->y = sy * inv;
+    int Add(const T& v) { return Insert(count, v); }
+};
+struct Obj;
+struct Src { S32 id; virtual Vec3f Get(Obj* obj, float t); };
+struct Entry { S32 key; GP(Src) src; F32 weight; char pad[0x10]; };
+struct Obj { char pad[0x9c]; GP(Entry) entries; S32 count; };
+// Blends the contributions of an object's sources (table obj+0x9c, 0x1c-byte entries {key, source, weight}, count
+// obj+0xa0) that carry `key`: sum(source value * weight), topped up with `base` when the weights stay under 1
+// and normalised when they reach it. When `list` is given it is emptied and each source value is appended.
+extern "C" Vec3f fn_8010744C(Obj* obj, int key, Vec3f base, Array<Vec3f>* list, float t)
+{
+    float w = 0.0f;
+    Vec3f sum(0.0f, 0.0f, 0.0f);
+    if (list) list->Clear();
+    for (int i = obj->count - 1; i >= 0; i--) {
+        Entry* e = &obj->entries[i];
+        if (e->key == key) {
+            Vec3f v = e->src->Get(obj, t);
+            w += e->weight;
+            sum += v * e->weight;
+            if (list) list->Add(v);
+        }
     }
-    return out;
+    if (!(w >= 1.0f)) return sum + base * (1.0f - w);
+    return sum * (1.0f / w);
 }

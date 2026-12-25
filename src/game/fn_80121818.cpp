@@ -1,97 +1,3 @@
-#include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#include "game/fcmp.h"
-#include "game/vtab.h"
-extern "C" {
-extern const F32 lbl_80406F68;           // pi
-extern const F32 lbl_80406F6C;           // 2 pi
-char* fn_8012A244(void*);                // current mount
-void fn_80121BC0(char*, float, float);
-int fn_802ABEEC(char*, int);             // current animation id
-int fn_80119DC0(float, float);           // stick centred
-float fn_80119DF0(float, float);         // stick angle
-float fn_80119E68(float, float);         // stick magnitude
-float fn_800FA5F0(void*);                // camera mode's own heading
-void fn_801E8AE8(char*, float);          // mount speed
-void fn_80121EBC(char*);
-void fn_802062BC(void*, float, float, float);
-void fn_802B01AC(void* p, float f);
-}
-struct Mode0C { char pad[0xc]; VS4(a) virtual int Kind(); };
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
-    }
-    return a;
-}
-static inline bool IsKind1A(char* mnt) { return mnt != 0 && F(S32, mnt, 0x1fc) == 0x1a; }
-// Player state: steering a mount with the stick (sx, sy). Mount kind 0x1a has its own handler; animation group 0x2a
-// maps sx to s+0x18c. For mount kinds 0x26 / 0xf (and s+0x190 clear), in camera mode kind 10 during animation group
-// 0x29: heading error s+0x178 = stick heading (mode heading + stick angle) - mount yaw (+0x2a4), drive s+0x174 from
-// the stick magnitude past 0.3, fn_80121EBC, turn request to the mount and its speed. A drive above 0.01 also sets the
-// model's animation rate (0.6 * drive).
-extern "C" void fn_80121818(char* s, float sx, float sy)
-{
-    char* mnt = fn_8012A244(F(GP(void), s, 0xf0));
-    if (IsKind1A(mnt))
-        fn_80121BC0(s, sx, sy);
-    if ((fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 0) & 0xff00) == 0x2a00) {
-        float v = sx * 0.5f + 0.5f;
-        F(F32, s, 0x18c) = v;
-        if (v == 0.5f)
-            F(F32, s, 0x18c) = 0.3f;
-    }
-    if (mnt == 0)
-        return;
-    if (F(S32, mnt, 0x1fc) != 0x26 && F(S32, mnt, 0x1fc) != 0xf)
-        return;
-    if (F(S32, s, 0x190) != 0)
-        return;
-    char* cam = F(GP(char), F(GP(char), F(GP(char), s, 0xf0), 0), 0x5bc4);
-    S32 kind = 0;
-    if (!fn_80119DC0(sx, sy) && cam != 0) {
-        Mode0C* m = F(GP(Mode0C), cam, 0x80);
-        kind = m == 0 ? 0 : m->Kind();
-    } else if (IsKind1A(mnt)) {
-        F(F32, s, 0x174) = 0.0f;
-        fn_801E8AE8(mnt, 0.0f);
-    }
-    float mag = fn_80119E68(sx, sy);
-    if (kind == 10 && (fn_802ABEEC(F(GP(char), F(GP(char), s, 0), 0x80), 0) & 0xff00) == 0x2900) {
-        float h = fn_800FA5F0(F(GP(void), cam, 0x80));
-        h = W(h + fn_80119DF0(sx, sy));
-        float over = mag - 0.3f;
-        h = W(h - F(F32, mnt, 0x2a4));
-        F(F32, s, 0x178) = h;
-        if (IsKind1A(mnt)) {
-            float d = over * 5.0f / (1.0f - 0.3f);
-            F(F32, s, 0x174) = d;
-            if (d == 0.0f)
-                fn_801E8AE8(mnt, 0.0f);
-        } else {
-            F(F32, s, 0x174) = (over + over) / (1.0f - 0.3f);
-        }
-        fn_80121EBC(s);
-        fn_802062BC(mnt, F(F32, s, 0x178), 1.0f, 0.0f);
-        if (!OLt(F(F32, s, 0x174), 0.0f))
-            fn_801E8AE8(mnt, F(F32, s, 0x174));
-        else
-            F(F32, s, 0x174) = 0.0f;
-    }
-    if (!OLe(F(F32, s, 0x174), 0.01f))
-        fn_802B01AC(F(GP(char), F(GP(char), F(GP(char), s, 0xf0), 0), 0x80) + 0x108, F(F32, s, 0x174) * 0.6f);
-}
 // ppcdiff-run: PPC_RET=fn_8012A244=0x92611000,fn_802ABEEC=0x2900,fn_80119DC0=0 PPC_VRET=10 PPC_RETF=fn_80119E68=0.9,fn_800FA5F0=7.0,fn_80119DF0=2.0 PPC_ARGS=a1=0x92500000,f1=-0.4,f2=0.7 PPC_POKE=a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x92620000=0x92630000,0x92635bc4=0x92640000,0x92640080=0x92650000,0x92630080=0x92660000,0x926111fc=0x26,0x926112a4=0x4005c4f2,a1+0x190=0,a1+0x174=0x3f000000
 // ppcdiff-run: PPC_RET=fn_8012A244=0x92611000,fn_802ABEEC=0x2900,fn_80119DC0=0 PPC_VRET=1 PPC_RETF=fn_80119E68=0.9,fn_800FA5F0=-2.5,fn_80119DF0=0.5 PPC_ARGS=a1=0x92500000,f1=0.0,f2=-0.2 PPC_POKE=a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x92620000=0x92630000,0x92635bc4=0x92640000,0x92640080=0x92650000,0x92630080=0x92660000,0x926111fc=0xf,0x926112a4=0xbe3943ee,a1+0x190=0,a1+0x174=0x00000000
 // ppcdiff-run: PPC_RET=fn_8012A244=0x92611000,fn_802ABEEC=0x100,fn_80119DC0=0 PPC_VRET=10 PPC_RETF=fn_80119E68=0.1,fn_800FA5F0=7.0,fn_80119DF0=-4.0 PPC_ARGS=a1=0x92500000,f1=0.0,f2=0.7 PPC_POKE=a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x92620000=0x92630000,0x92635bc4=0x92640000,0x92640080=0x92650000,0x92630080=0x92660000,0x926111fc=0x1a,0x926112a4=0xbfb7b3de,a1+0x190=0,a1+0x174=0x3f000000
@@ -132,3 +38,96 @@ extern "C" void fn_80121818(char* s, float sx, float sy)
 // ppcdiff-run: PPC_RET=fn_8012A244=0x92611000,fn_802ABEEC=0x2a05,fn_80119DC0=0 PPC_VRET=1 PPC_RETF=fn_80119E68=0.1,fn_800FA5F0=7.0,fn_80119DF0=0.5 PPC_ARGS=a1=0x92500000,f1=0.0,f2=-0.2 PPC_POKE=a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x92620000=0x92630000,0x92635bc4=0x92640000,0x92640080=0x92650000,0x92630080=0x92660000,0x926111fc=0x26,0x926112a4=0xbfca326c,a1+0x190=0,a1+0x174=0x3f000000
 // ppcdiff-run: PPC_RET=fn_8012A244=0x92611000,fn_802ABEEC=0x2900,fn_80119DC0=0 PPC_VRET=1 PPC_RETF=fn_80119E68=0.9,fn_800FA5F0=7.0,fn_80119DF0=0.5 PPC_ARGS=a1=0x92500000,f1=-0.4,f2=-0.2 PPC_POKE=a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x92620000=0x92630000,0x92635bc4=0,0x92640080=0x92650000,0x92630080=0x92660000,0x926111fc=0xf,0x926112a4=0x403382bc,a1+0x190=0,a1+0x174=0x3f000000
 // ppcdiff-run: PPC_RET=fn_8012A244=0x92611000,fn_802ABEEC=0x2900,fn_80119DC0=0 PPC_VRET=1 PPC_RETF=fn_80119E68=0.9,fn_800FA5F0=1.0,fn_80119DF0=-4.0 PPC_AFTER=fn_802ABEEC#2:a1+0x11fc=0x1a PPC_ARGS=a1=0x92500000,f1=-0.4,f2=-0.2 PPC_POKE=a1+0=0x92600000,0x92600080=0x92610000,a1+0xf0=0x92620000,0x92620000=0x92630000,0x92635bc4=0x92640000,0x92640080=0x92650000,0x92630080=0x92660000,0x926111fc=0x26,0x926112a4=0xc0339a06,a1+0x190=0,a1+0x174=0x3f000000
+#include "port/types.h"
+#include "math/vec.h"
+#include "game/vtab.h"
+struct Player;
+struct Mount;
+struct Handle;
+struct Ride;
+struct CamMode;
+extern "C" {
+extern F32 lbl_80406F68;           // pi
+extern F32 lbl_80406F6C;           // 2 pi
+Mount* fn_8012A244(Handle*);             // current mount
+void fn_80121BC0(Ride*, float, float);
+int fn_802ABEEC(char*, int);             // current animation id
+int fn_80119DC0(float, float);           // stick centred
+float fn_80119DF0(float, float);         // stick angle
+float fn_80119E68(float, float);         // stick magnitude
+float fn_800FA5F0(CamMode*);             // camera mode's own heading
+void fn_801E8AE8(Mount*, float);         // mount speed
+void fn_80121EBC(Ride*);
+void fn_802062BC(Mount*, float, float, float);
+void fn_802B01AC(char* p, float f);
+}
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
+}
+static inline float Y(const Vec3f& v) { return v.y; }
+struct CamMode { char pad[0xc]; VS4(a) virtual int Id(); };
+struct Camera {
+    char p0[0x80];
+    GP(CamMode) mode;
+    int Mode() { int id; if (!mode) id = 0; else id = mode->Id(); return id; }
+};
+struct Mount { char p0[0x1fc]; S32 kind; char p200[0xa0]; Vec3f ang; };
+static inline bool IsKind(Mount* m, int k) { return m && m->kind == k; }
+struct Player { char p0[0x80]; GP(char) model; char p84[0x5bc4 - 0x84]; GP(Camera) cam; };
+struct Handle { GP(Player) pl; };
+struct Ride {
+    GP(Player) pl;
+    char p4[0xec];
+    GP(Handle) handle;
+    char pf4[0x80];
+    F32 speed, turn;
+    char p17c[0x10];
+    F32 blend;
+    S32 f190;
+};
+// Player state: steering a mount with the stick (sx, sy). Mount kind 0x1a has its own handler; animation group 0x2a
+// maps sx to s+0x18c. For mount kinds 0x26 / 0xf (and s+0x190 clear), in camera mode kind 10 during animation group
+// 0x29: heading error s+0x178 = stick heading (mode heading + stick angle) - mount yaw (+0x2a4), drive s+0x174 from
+// the stick magnitude past 0.3, fn_80121EBC, turn request to the mount and its speed. A drive above 0.01 also sets the
+// model's animation rate (0.6 * drive).
+extern "C" void fn_80121818(Ride* s, float sx, float sy)
+{
+    Mount* m = fn_8012A244(s->handle);
+    if (m && m->kind == 0x1a) fn_80121BC0(s, sx, sy);
+    if ((fn_802ABEEC(s->pl->model, 0) & 0xff00) == 0x2a00) {
+        s->blend = sx * 0.5f + 0.5f;
+        if (s->blend == 0.5f) s->blend = 0.3f;
+    }
+    if (m && (m->kind == 0x26 || m->kind == 0xf) && !s->f190) {
+        Camera* cam = s->handle->pl->cam;
+        int mode = 0;
+        if (!fn_80119DC0(sx, sy) && cam) {
+            mode = cam->Mode();
+        } else if (m && m->kind == 0x1a) {
+            s->speed = 0.0f;
+            fn_801E8AE8(m, 0.0f);
+        }
+        float dead = 0.3f;
+        float mag = fn_80119E68(sx, sy);
+        if (mode == 0xa && (fn_802ABEEC(s->pl->model, 0) & 0xff00) == 0x2900) {
+            float yaw = fn_800FA5F0(cam->mode);
+            yaw = WrapPi(yaw + fn_80119DF0(sx, sy));
+            s->turn = WrapPi(yaw - Y(m->ang));
+            if (m && m->kind == 0x1a) {
+                s->speed = (mag - dead) * 5.0f / (1.0f - dead);
+                if (s->speed == 0.0f) fn_801E8AE8(m, 0.0f);
+            } else {
+                s->speed = (mag - dead) * 2.0f / (1.0f - dead);
+            }
+            fn_80121EBC(s);
+            fn_802062BC(m, s->turn, 1.0f, 0.0f);
+            if (!(s->speed < 0.0f)) fn_801E8AE8(m, s->speed);
+            else s->speed = 0.0f;
+        }
+        if (s->speed > 0.01f) fn_802B01AC(s->handle->pl->model + 0x108, s->speed * 0.6f);
+    }
+}

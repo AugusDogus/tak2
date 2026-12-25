@@ -1,82 +1,160 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
-#include "game/m4.h"
 extern "C" {
-extern const F32 lbl_8035ED24[];
-extern const F32 lbl_8035ED28[];
-extern F32 lbl_80406F88;
-float fn_8018D424(float);
-float fn_8018D25C(float);
-void fn_8000FBA0(void*, void*);  // out a1=16 in a2=16
-void fn_800FAB3C(char*, Vec3f*, Vec3f*, float);
+float fn_8018D424(float);                  // sinf
+float fn_8018D25C(float);                  // cosf
+extern F32 lbl_80406F88;             // degrees to radians
 }
-
-static inline M4 Ident() {
-    M4 m;
-    m.m[0][0] = 1.0f; m.m[0][1] = 0.0f; m.m[0][2] = 0.0f; m.m[0][3] = 0.0f;
-    m.m[1][0] = 0.0f; m.m[1][1] = 1.0f; m.m[1][2] = 0.0f; m.m[1][3] = 0.0f;
-    m.m[2][0] = 0.0f; m.m[2][1] = 0.0f; m.m[2][2] = 1.0f; m.m[2][3] = 0.0f;
-    m.m[3][0] = 0.0f; m.m[3][1] = 0.0f; m.m[3][2] = 0.0f; m.m[3][3] = 1.0f;
-    return m;
+// M4 with SetRotX/Y/Z through SinCos(a, s, c), SetEuler (Y * (X * Z)), Mul, Transform, proved by fn_800FAB3C.
+// Needs port/types.h, math/vec.h, fn_8018D424 (sinf), fn_8018D25C (cosf).
+struct M4;
+extern "C" int fn_8000FBA0(M4*, M4*);     // copy (out, in)
+static inline void SinCos(float a, float& s, float& c)
+{
+    s = fn_8018D424(a);
+    c = fn_8018D25C(a);
 }
-static inline M4 RotX(float a) {
-    float s = fn_8018D424(a), c = fn_8018D25C(a);
-    M4 m = Ident();
-    m.m[1][1] = c; m.m[1][2] = s; m.m[2][1] = -s; m.m[2][2] = c;
-    return m;
-}
-static inline M4 RotY(float a) {
-    float s = fn_8018D424(a), c = fn_8018D25C(a);
-    M4 m = Ident();
-    m.m[0][0] = c; m.m[0][2] = -s; m.m[2][0] = s; m.m[2][2] = c;
-    return m;
-}
-static inline M4 RotZ(float a) {
-    float s = fn_8018D424(a), c = fn_8018D25C(a);
-    M4 m = Ident();
-    m.m[0][0] = c; m.m[0][1] = s; m.m[1][0] = -s; m.m[1][1] = c;
-    return m;
-}
-
-// Position a point of an object (+0x30 pos) offset from P: pick the pose height (f22 by
-// proximity, set flag 0x400000 when close and free), build the rotation Rx*Rz then Ry by the
-// object's yaw (+0xe0 plus f2, degrees), invert both and rotate the offset (0, f22, f1) with
-// them; the result (plus the object's own offsets +0x64) lands in `out`, adjusted by
-// fn_800FAB3C unless `flag`.
-extern "C" void fn_800F6C7C(char* a, Vec3f* P, Vec3f* out, int flag, float f1, float f2, float f3, float f21) {
-    Vec3f d = F(Vec3f, a, 0x30) - *P;
-    float r = F(float, a, 0xfc);
-    float f22;
-    if (!((d * d).Ref().Sum() >= r * r * lbl_8035ED24[0]) && !(F(unsigned, a, 0x14) & 0x1180200)) {
-        F(unsigned, a, 0x14) |= 0x400000;
-        f22 = lbl_8035ED28[0];
-    } else {
-        F(unsigned, a, 0x14) &= ~0x400000u;
-        f22 = f3;
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    void SetRotX(float a)
+    {
+        float s, c;
+        SinCos(a, s, c);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
     }
-    Vec3f v8(0.0f, f22, f1);
-    Vec3f ang(0.0f, (f2 + F(float, a, 0xe0)) * lbl_80406F88, 0.0f);
-    M4 Mx = RotX(0.0f);
-    M4 My = RotY(ang.y);
-    M4 Mz = RotZ(ang.z);
-    M4 C;
-    MulAffine(C, Mx, Mz, 0.0f, 1.0f);
-    M4 Inv1;
-    fn_8000FBA0(&Inv1, &C);
-    M4 D;
-    MulAffine(D, My, Inv1, 0.0f, 1.0f);
-    M4 Inv2;
-    fn_8000FBA0(&Inv2, &D);
-    Vec3f t(v8.x * Inv2.m[0][0] + v8.y * Inv2.m[1][0] + v8.z * Inv2.m[2][0] + Inv2.m[3][0],
-            v8.x * Inv2.m[0][1] + v8.y * Inv2.m[1][1] + v8.z * Inv2.m[2][1] + Inv2.m[3][1],
-            v8.x * Inv2.m[0][2] + v8.y * Inv2.m[1][2] + v8.z * Inv2.m[2][2] + Inv2.m[3][2]);
-    *out = t;
-    *out = *out + *P;
-    out->y = P->y + f22 + F(float, a, 0x68);
-    if (flag == 0) {
-        fn_800FAB3C(a, P, out, f21);
-        out->x = out->x + F(float, a, 0x64);
-        out->z = out->z + F(float, a, 0x6c);
+    void SetRotZ(float a)
+    {
+        float s, c;
+        SinCos(a, s, c);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetRotY(float a)
+    {
+        float s, c;
+        SinCos(a, s, c);
+        m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // rotation by Euler angles: Y * (X * Z)
+    void SetEuler(const Vec3f& a)
+    {
+        PORT_TEMP0(M4, tx);
+        M4& x = tx;
+        PORT_TEMP0(M4, y);
+        PORT_TEMP0(M4, z);
+        PORT_TEMP0(M4, t);
+        x.SetRotX(a.x);
+        y.SetRotY(a.y);
+        z.SetRotZ(a.z);
+        t.Mul(x, z);
+        Mul(y, t);
+    }
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+};
+struct Camera {
+    char p0[0x14];
+    U32 flags;
+    char p18[0x30 - 0x18];
+    Vec3f pos;
+    char p3c[0x64 - 0x3c];
+    Vec3f offset;
+    char p70[0xe0 - 0x70];
+    F32 yaw;
+    char pe4[0xfc - 0xe4];
+    F32 dist;
+};
+extern "C" void fn_800FAB3C(Camera*, Vec3f*, float, Vec3f*);
+static inline float LenSq(const Vec3f& v) { return (v * v).Ref().Sum(); }
+
+// Places the camera goal behind `target`: the offset (0, height, dist) is turned by the camera's yaw plus `yaw`
+// (degrees); close up and without a scripted mode the height is fixed (flag 0x400000). Unless `raw`, fn_800FAB3C
+// adjusts the goal and the camera's own offset is added.
+extern "C" void fn_800F6C7C(Camera* c, Vec3f* target, Vec3f* out, float dist, float yaw, float height, float k, int raw)
+{
+    Vec3f v, ang, d;
+    PORT_TEMP0(M4, m);
+    float h;
+    d = c->pos - *target;
+    if (!(LenSq(d) >= c->dist * c->dist * 0.7f) && !(c->flags & 0x1180200)) {
+        c->flags |= 0x400000;
+        h = 0.8f;
+    } else {
+        c->flags &= ~0x400000;
+        h = height;
+    }
+    Vec3f& off = c->offset;
+    v.Set(0.0f, h, dist);
+    ang.Set(0.0f, (yaw + c->yaw) * lbl_80406F88, 0.0f);
+    m.SetEuler(ang);
+    *out = m.Transform(v);
+    *out += *target;
+    float ty = target->y;
+    if (raw) ty = ty + h + off.y; else ty = ty + h + off.y;
+    out->y = ty;
+    if (!raw) {
+        fn_800FAB3C(c, target, k, out);
+        out->x += c->offset.x;
+        out->z += off.z;
     }
 }

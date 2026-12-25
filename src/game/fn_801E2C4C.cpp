@@ -1,262 +1,289 @@
 #include "port/types.h"
-#define F(T, p, off) PORT_F(T, p, off)
+#include "math/vec.h"
 #include "game/vtab.h"
-#include "game/fcmp.h"
+struct Quat;
+struct M4;
+struct M33;
 extern "C" {
-extern const F32 lbl_80406F68;       // pi
-extern const F32 lbl_8037CB28[];     // 3.39e38 "unset"
-void fn_8020FA64(F32* q, F32* m);          // in a1=4 out a2=16
-void fn_8020D0D8(void* m33, void* euler);      // in a1=9 out a2=3
-void fn_8020F814(F32* m44, F32* q);        // in a1=16 out a2=4
-void fn_801E2870(void*, int);
-char* fn_80250C08(void*);
-float fn_8018CF54(float);          // sqrtf
-float fn_8018C24C(float, float);   // atan2f
-float fn_8018D424(float);          // sinf
-float fn_8018D25C(float);          // cosf
+extern F32 lbl_80406F68;                 // pi
+float fn_8018D424(float);                // sinf
+float fn_8018D25C(float);                // cosf
+float fn_8018C24C(float, float);         // atan2f
+void fn_8020FA64(const Quat*, M4*);      // quaternion -> matrix
+int fn_8020D0D8(M33*, Vec3f*);           // matrix -> Euler angles
+void fn_8020F814(M4*, Quat*);            // matrix -> quaternion
 }
-struct Ob { char pad[0x30]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS3(g) virtual int Linked(); VS2(h) virtual int Frozen(); };
-struct Drv { char pad[0xa0]; VS3(a) virtual void Step(float); };
-static inline unsigned Exp(float f) { return (*(unsigned*)&f >> 23) & 0xff; }
-static inline bool Tiny(float a, float b)
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4(const M33& a);
+};
+struct M33 : Mtx33 {
+    M33() {}
+    M33(const M33& b) { *(Mtx33*)this = b; }
+    void Set(const M4& a)
+    {
+        m[0] = a.m[0][0]; m[1] = a.m[0][1]; m[2] = a.m[0][2];
+        m[3] = a.m[1][0]; m[4] = a.m[1][1]; m[5] = a.m[1][2];
+        m[6] = a.m[2][0]; m[7] = a.m[2][1]; m[8] = a.m[2][2];
+    }
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = s; m[2] = 0.0f;
+        m[3] = -s; m[4] = c; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    // *this = *this * r
+    void Mul(const M33& r)
+    {
+        M33 t;
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+    M33& Ref() { return *this; }   // writes the rotation through a pointer, as the original does
+    void RotateY(float a)
+    {
+        M33 t;
+        t.Ref().SetRotY(a);
+        Mul(t);
+    }
+    void RotateZ(float a)
+    {
+        M33 t;
+        t.Ref().SetRotZ(a);
+        Mul(t);
+    }
+    void SetEuler(const Vec3f& a)
+    {
+        SetRotX(a.x);
+        RotateZ(a.z);
+        RotateY(a.y);
+    }
+    // *this times the transpose of b
+    M33 MulT(const M33& b) const
+    {
+        M33 t;
+        t.m[0] = m[0] * b.m[0] + m[1] * b.m[1] + m[2] * b.m[2];
+        t.m[1] = m[0] * b.m[3] + m[1] * b.m[4] + m[2] * b.m[5];
+        t.m[2] = m[0] * b.m[6] + m[1] * b.m[7] + m[2] * b.m[8];
+        t.m[3] = m[3] * b.m[0] + m[4] * b.m[1] + m[5] * b.m[2];
+        t.m[4] = m[3] * b.m[3] + m[4] * b.m[4] + m[5] * b.m[5];
+        t.m[5] = m[3] * b.m[6] + m[4] * b.m[7] + m[5] * b.m[8];
+        t.m[6] = m[6] * b.m[0] + m[7] * b.m[1] + m[8] * b.m[2];
+        t.m[7] = m[6] * b.m[3] + m[7] * b.m[4] + m[8] * b.m[5];
+        t.m[8] = m[6] * b.m[6] + m[7] * b.m[7] + m[8] * b.m[8];
+        return t;
+    }
+};
+inline M4::M4(const M33& a)
 {
-    unsigned e = Exp(a);
-    if (e == 0)
-        return true;
-    return Exp(b) >= e + 0x7f;
+    m[0][0] = a.m[0]; m[0][1] = a.m[1]; m[0][2] = a.m[2]; m[0][3] = 0.0f;
+    m[1][0] = a.m[3]; m[1][1] = a.m[4]; m[1][2] = a.m[5]; m[1][3] = 0.0f;
+    m[2][0] = a.m[6]; m[2][1] = a.m[7]; m[2][2] = a.m[8]; m[2][3] = 0.0f;
+    m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
 }
-struct M3 { F32 m[9]; };
-// m = m * t (3x3)
-static inline void MulTo(char* m, const M3& t)
+static inline float Atan2(float y, float x)
 {
-    M3 p;
-    for (int i = 0; i < 3; i++)
-        for (int j = 0; j < 3; j++)
-            p.m[i * 3 + j] = F(F32, m, (i * 3 + 1) * 4) * t.m[3 + j] + F(F32, m, (i * 3) * 4) * t.m[j] + F(F32, m, (i * 3 + 2) * 4) * t.m[6 + j];
-    for (int k = 0; k < 9; k++)
-        F(F32, m, k * 4) = p.m[k];
+    if (x == 0.0f) {
+        if (y == 0.0f) return 0.0f;
+        if (y > 0.0f) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(y, x);
 }
-// Mover update: driven (path driver at +0x40c: position, Euler or quaternion orientation, angular velocity relative to the
-// rest frame +0x314, linear velocity), timed move to a target (+0x4d8: linear or Hermite per axis), or free (velocity
-// overrides +0x4e0.., integrate, follow the parent at +0x3a4).
-struct TmpF4 { F32 f[4]; };   // named: an unnamed struct cannot be a PORT_TEMP0 type on the host
-struct TmpF16 { F32 f[16]; };   // named: an unnamed struct cannot be a PORT_TEMP0 type on the host
-extern "C" void fn_801E2C4C(char* o, float dt)
+struct Quat {
+    Vec3f v;
+    F32 w;
+    Quat() {}
+    Quat(const Quat& q) { v.x = q.v.x; v.y = q.v.y; v.z = q.v.z; w = q.w; }
+    M33 Matrix() const
+    {
+        M33 r;
+        PORT_TEMP0(M4, m);
+        fn_8020FA64(this, &m);
+        r.Set(m);
+        return r;
+    }
+    void Set(const M33& r)
+    {
+        PORT_TEMP(M4, m)(r);
+        fn_8020F814(&m, this);
+    }
+    Vec3f Axis() const { return v; }
+};
+// Follows a path; embedded in the platform.
+struct FollowBase {
+    GP(void) owner; GP(void) path;
+    char p8[0x44 - 8];
+    Vec3f pos;          // +0x44
+    Quat rot;           // +0x50
+    F32 yaw;            // +0x60
+    char p64[0x98 - 0x64];
+    S32 euler;          // +0x98
+    S32 f9c;
+};
+struct Follow : FollowBase {
+    VS3(a) virtual void Step(float);
+    int Euler() const { return euler; }
+};
+struct Move {
+    Vec3f from, to, velFrom, velTo; S32 mask; S32 kind; F32 t; F32 t0; F32 dur;
+};
+struct ObjBase { char p0[0x30]; VS8(a) VS8(b) VS8(c) VS8(d) VS8(e) VS8(f) VS3(g) virtual int Linked(); VS2(h) virtual int Frozen(); };
+struct Obj : ObjBase {
+    Vec3f pos;          // 0x34
+    M33 rot;            // 0x40
+    Vec3f vel;          // 0x64
+    Vec3f spin;         // 0x70
+    char p7c[0x2a0 - 0x7c];
+    Vec3f ang;          // 0x2a0
+    char p2ac[0x314 - 0x2ac];
+    M33 rest;           // 0x314
+    char p338[0x3a4 - 0x338];
+    GP(Obj) parent;     // 0x3a4
+    Vec3f local;        // 0x3a8
+    char p3b4[4];
+    S32 f3b8;
+    char p3bc[0x40c - 0x3bc];
+    Follow follow;      // 0x40c
+    S32 following;      // 0x4b0
+    char p4b4[8];
+    S32 moving;         // 0x4bc
+    Vec3f prev;         // 0x4c0
+    Vec3f prevVel;      // 0x4cc
+    GP(Move) move;      // 0x4d8
+    F32 speed;          // 0x4dc
+    Vec3f push;         // 0x4e0
+    // y and z of these are reached through a pointer in the original
+    Vec3f& Ang() { return ang; }
+    Vec3f& Vel() { return vel; }
+    Vec3f& Prev() { return prev; }
+    int Active() { int r = 0; if (!Frozen()) r = f3b8 == 0; return r; }
+};
+extern "C" {
+int fn_801E2870(Obj*, int);
+Obj* fn_80250C08(Obj*);
+}
+static inline float Clamp(float v, float lo, float hi)
 {
-    int run = 0;
-    if (((Ob*)o)->Frozen() == 0)
-        run = F(S32, o, 0x3b8) == 0;
-    if (!run)
-        return;
-    if (F(S32, o, 0x4b0) != 0) {
-        F(F32, o, 0x450) = F(F32, o, 0x4c0);
-        F(F32, o, 0x454) = F(F32, o, 0x4c4);
-        F(F32, o, 0x458) = F(F32, o, 0x4c8);
-        ((Drv*)(o + 0x40c))->Step(dt);
-        F(F32, o, 0x34) = F(F32, o, 0x450);
-        F(F32, o, 0x38) = F(F32, o, 0x454);
-        F(F32, o, 0x3c) = F(F32, o, 0x458);
-        if (((Ob*)o)->Linked() != 0) {
-            char* M = o + 0x40;
-            if (F(S32, o, 0x4a4) != 0) {
-                F(F32, o, 0x2a4) = F(F32, o, 0x46c);
-                float a = F(F32, o, 0x2a0);
-                float s = fn_8018D424(a), c = fn_8018D25C(a);
-                F(F32, M, 0x00) = 1.0f;
-                F(F32, M, 0x1c) = -s;
-                F(F32, M, 0x20) = c;
-                F(F32, M, 0x10) = c;
-                F(F32, M, 0x14) = s;
-                F(F32, M, 0x04) = 0.0f;
-                F(F32, M, 0x08) = 0.0f;
-                F(F32, M, 0x0c) = 0.0f;
-                F(F32, M, 0x18) = 0.0f;
-                a = F(F32, o, 0x2a8);
-                s = fn_8018D424(a);
-                c = fn_8018D25C(a);
-                M3 t;
-                t.m[0] = c; t.m[1] = s; t.m[2] = 0.0f;
-                t.m[3] = -s; t.m[4] = c; t.m[5] = 0.0f;
-                t.m[6] = 0.0f; t.m[7] = 0.0f; t.m[8] = 1.0f;
-                MulTo(M, t);
-                a = F(F32, o, 0x2a4);
-                s = fn_8018D424(a);
-                c = fn_8018D25C(a);
-                t.m[0] = c; t.m[1] = 0.0f; t.m[2] = -s;
-                t.m[3] = 0.0f; t.m[4] = 1.0f; t.m[5] = 0.0f;
-                t.m[6] = s; t.m[7] = 0.0f; t.m[8] = c;
-                MulTo(M, t);
+    if (v < lo) return lo;
+    if (v > hi) return hi;
+    return v;
+}
+// Cubic from p0 to p1 with end velocities v0 and v1.
+static inline float Hermite(float p0, float p1, float v0, float v1, float t)
+{
+    float d = p1 - p0;
+    float a = d * -2.0f + (v0 + v1);
+    float b = d * 3.0f + (v0 * -2.0f - v1);
+    return ((a * t + b) * t + v0) * t + p0;
+}
+// Platform update. Following a path (+0x40c): takes position and orientation (Euler or quaternion) from it, the spin
+// from the rotation relative to the rest frame (+0x314), and the velocity from the step. Timed move (+0x4d8): linear
+// or Hermite on the axes in the mask, free motion on the others. Otherwise: velocity overrides (+0x4e0), then free
+// motion that keeps the platform at its place on the object it is attached to.
+extern "C" void fn_801E2C4C(Obj* o, float dt)
+{
+    if (!o->Active()) return;
+    if (o->following) {
+        o->follow.pos = o->prev;
+        (&o->follow)->Step(dt);
+        o->pos = o->follow.pos;
+        if (o->Linked()) {
+            if (o->follow.Euler()) {
+                o->Ang().y = o->follow.yaw;
+                o->rot.SetEuler(o->ang);
             } else {
-                PORT_TEMP0(TmpF4, q);
-                PORT_TEMP0(TmpF16, R);
-                for (int i = 0; i < 4; i++)
-                    q.f[i] = F(F32, o, 0x45c + i * 4);
-                fn_8020FA64((F32*)q.f, (F32*)R.f);
-                for (int i = 0; i < 3; i++)
-                    for (int j = 0; j < 3; j++)
-                        F(F32, M, (i * 3 + j) * 4) = R.f[i * 4 + j];
-                fn_8020D0D8(M, o + 0x2a0);
+                PORT_TEMP(Quat, q)(o->follow.rot);
+                o->rot = q.Matrix();
+                fn_8020D0D8(&o->rot, &o->ang);
             }
-            char* N = o + 0x314;
-            PORT_TEMP0(TmpF16, m4);
-            PORT_TEMP0(TmpF4, qr);
-            for (int i = 0; i < 3; i++) {
-                for (int j = 0; j < 3; j++)
-                    m4.f[i * 4 + j] = F(F32, M, (i * 3 + 1) * 4) * F(F32, N, (j * 3 + 1) * 4) + F(F32, M, (i * 3) * 4) * F(F32, N, (j * 3) * 4)
-                                      + F(F32, M, (i * 3 + 2) * 4) * F(F32, N, (j * 3 + 2) * 4);
-                m4.f[i * 4 + 3] = 0.0f;
-            }
-            m4.f[12] = 0.0f;
-            m4.f[13] = 0.0f;
-            m4.f[14] = 0.0f;
-            m4.f[15] = 1.0f;
-            fn_8020F814((F32*)m4.f, (F32*)qr.f);
-            float x = qr.f[0], y = qr.f[1], z = qr.f[2];
-            F(F32, o, 0x70) = x;
-            F(F32, o, 0x74) = y;
-            F(F32, o, 0x78) = z;
-            float len = fn_8018CF54(x * x + y * y + z * z);
-            if (Tiny(len, 1.0f)) {
-                F(F32, o, 0x70) = 0.0f;
-                F(F32, o, 0x74) = 1.0f;
-                F(F32, o, 0x78) = 0.0f;
-            } else {
-                float inv = 1.0f / len;
-                F(F32, o, 0x70) = x * inv;
-                F(F32, o, 0x74) = y * inv;
-                F(F32, o, 0x78) = z * inv;
-            }
-            float w = qr.f[3];
-            float half;
-            if (w == 0.0f) {
-                if (len == 0.0f)
-                    half = 0.0f;
-                else if (OLe(len, 0.0f))
-                    half = -lbl_80406F68 * 0.5f;
-                else
-                    half = lbl_80406F68 * 0.5f;
-            } else
-                half = fn_8018C24C(len, w);
-            float ang = half + half;
-            if (Tiny(dt, ang)) {
-                F(F32, o, 0x70) = 0.0f;
-                F(F32, o, 0x78) = 0.0f;
-                F(F32, o, 0x74) = 0.0f;
-            } else {
-                float k = ang / dt;
-                float ax = F(F32, o, 0x70) * k, ay = F(F32, o, 0x74) * k, az = F(F32, o, 0x78) * k;
-                F(F32, o, 0x70) = ax;
-                F(F32, o, 0x74) = ay;
-                F(F32, o, 0x78) = az;
-            }
+            M33 d = o->rot.MulT(o->rest);
+            PORT_TEMP0(Quat, q);
+            q.Set(d);
+            o->spin = q.Axis();
+            float l = o->spin.Length();
+            if (IsZero(l, 1.0f)) o->spin.Set(0.0f, 1.0f, 0.0f);
+            else o->spin *= 1.0f / l;
+            float a = 2.0f * Atan2(l, q.w);
+            if (IsZero(dt, a)) o->spin.Set(0.0f, 0.0f, 0.0f);
+            else o->spin *= a / dt;
         }
-        float dx = F(F32, o, 0x34) - F(F32, o, 0x4c0), dy = F(F32, o, 0x38) - F(F32, o, 0x4c4), dz = F(F32, o, 0x3c) - F(F32, o, 0x4c8);
-        F(F32, o, 0x64) = dx;
-        F(F32, o, 0x68) = dy;
-        F(F32, o, 0x6c) = dz;
-        if (dt == 0.0f)
-            return;
-        float inv = 1.0f / dt;
-        float vx = F(F32, o, 0x64) * inv, vy = F(F32, o, 0x68) * inv, vz = F(F32, o, 0x6c) * inv;
-        F(F32, o, 0x64) = vx;
-        F(F32, o, 0x68) = vy;
-        F(F32, o, 0x6c) = vz;
-        return;
-    }
-    if (F(S32, o, 0x4bc) != 0) {
-        char* t = F(char*, o, 0x4d8);
-        F(F32, t, 0x38) = F(F32, t, 0x3c) + dt;
-        t = F(char*, o, 0x4d8);
-        float r = F(F32, t, 0x38) / F(F32, t, 0x40);
-        float u;
-        if (!OGe(r, 0.0f))
-            u = 0.0f;
-        else {
-            u = r;
-            if (!OLe(r, 1.0f))
-                u = 1.0f;
-        }
-        t = F(char*, o, 0x4d8);
-        int mode = F(S32, t, 0x34);
-        if (mode == 0) {
-            for (int i = 0; i < 3; i++) {
-                t = F(char*, o, 0x4d8);
-                if (F(S32, t, 0x30) & (1 << i)) {
-                    float p0 = F(F32, t, i * 4);
-                    F(F32, o, 0x34 + i * 4) = (F(F32, t, 0xc + i * 4) - p0) * u + p0;
-                }
+        o->vel = o->pos - o->prev;
+        if (dt != 0.0f) o->vel *= 1.0f / dt;
+    } else if (o->moving) {
+        o->move->t = o->move->t0 + dt;
+        float s = Clamp(o->move->t / o->move->dur, 0.0f, 1.0f);
+        if (o->move->kind == 0) {
+            if (o->move->mask & 1) o->pos.x = o->move->from.x + (o->move->to.x - o->move->from.x) * s;
+            if (o->move->mask & 2) o->pos.y = o->move->from.y + (o->move->to.y - o->move->from.y) * s;
+            if (o->move->mask & 4) o->pos.z = o->move->from.z + (o->move->to.z - o->move->from.z) * s;
+        } else if (o->move->kind == 1) {
+#define CURVE(bit, c) \
+            if (o->move->mask & bit) { \
+                o->pos.c = Hermite(o->move->from.c, o->move->to.c, o->move->velFrom.c, o->move->velTo.c, s); \
+                if (!(__builtin_fabsf(dt) < 1e-7f)) o->Vel().c = (o->pos.c - o->Prev().c) / dt; \
             }
-        } else if (mode == 1) {
-            for (int i = 0; i < 3; i++) {
-                t = F(char*, o, 0x4d8);
-                if (F(S32, t, 0x30) & (1 << i)) {
-                    float v0 = F(F32, t, 0x18 + i * 4), v1 = F(F32, t, 0x24 + i * 4), p0 = F(F32, t, i * 4);
-                    float d = F(F32, t, 0xc + i * 4) - p0;
-                    float c2 = d * 3.0f + (v0 * -2.0f - v1);
-                    float c3 = d * -2.0f + (v0 + v1);
-                    float p = ((c3 * u + c2) * u + v0) * u + p0;
-                    F(F32, o, 0x34 + i * 4) = p;
-                    float adt = dt;
-                    if (adt < 0.0f)
-                        adt = -adt;
-                    if (!OLt(adt, 1e-7f))
-                        F(F32, o, 0x64 + i * 4) = (p - F(F32, o, 0x4c0 + i * 4)) / dt;
-                }
-            }
+            CURVE(1, x)
+            CURVE(2, y)
+            CURVE(4, z)
         }
-        float nx = F(F32, o, 0x4c0) + F(F32, o, 0x64) * dt;
-        float ny = F(F32, o, 0x4c4) + F(F32, o, 0x68) * dt;
-        float nz = F(F32, o, 0x4c8) + F(F32, o, 0x6c) * dt;
-        if (!(F(S32, F(char*, o, 0x4d8), 0x30) & 1))
-            F(F32, o, 0x34) = nx;
-        if (!(F(S32, F(char*, o, 0x4d8), 0x30) & 2))
-            F(F32, o, 0x38) = ny;
-        if (!(F(S32, F(char*, o, 0x4d8), 0x30) & 4))
-            F(F32, o, 0x3c) = nz;
-        t = F(char*, o, 0x4d8);
-        if (OLt(F(F32, t, 0x38), F(F32, t, 0x40)))
-            return;
-        fn_801E2870(o, 0);
-        for (int i = 0; i < 3; i++) {
-            t = F(char*, o, 0x4d8);
-            if (F(S32, t, 0x30) & (1 << i)) {
-                F(F32, o, 0x64 + i * 4) = F(F32, t, 0x24 + i * 4);
-                t = F(char*, o, 0x4d8);
-                F(F32, o, 0x34 + i * 4) = F(F32, t, 0xc + i * 4);
-            }
+        Vec3f p = o->Prev() + o->Vel() * dt;
+        if (!(o->move->mask & 1)) o->pos.x = p.x;
+        if (!(o->move->mask & 2)) o->pos.y = p.y;
+        if (!(o->move->mask & 4)) o->pos.z = p.z;
+        if (o->move->t >= o->move->dur) {
+            fn_801E2870(o, 0);
+            if (o->move->mask & 1) { o->Vel().x = o->move->velTo.x; o->pos.x = o->move->to.x; }
+            if (o->move->mask & 2) { o->Vel().y = o->move->velTo.y; o->pos.y = o->move->to.y; }
+            if (o->move->mask & 4) { o->Vel().z = o->move->velTo.z; o->pos.z = o->move->to.z; }
         }
-        return;
-    }
-    float big = lbl_8037CB28[0];
-    for (int i = 0; i < 3; i++) {
-        float ov = F(F32, o, 0x4e0 + i * 4);
-        if (!(ov == big)) {
-            F(F32, o, 0x64 + i * 4) = ov;
-            F(F32, o, 0x4e0 + i * 4) = big;
+    } else {
+        if (o->push.x != 3.39e38f) { o->Vel().x = o->push.x; o->push.x = 3.39e38f; }
+        if (o->push.y != 3.39e38f) { o->Vel().y = o->push.y; o->push.y = 3.39e38f; }
+        if (o->push.z != 3.39e38f) { o->Vel().z = o->push.z; o->push.z = 3.39e38f; }
+        o->pos = o->prev + o->vel * dt;
+        if (o->parent) {
+            Obj* r = fn_80250C08(o);
+            if (r == o->parent) {
+                Vec3f w = o->local * r->rot + r->pos;
+                o->pos += w - o->prev;
+            }
         }
     }
-    float sx = F(F32, o, 0x64) * dt, sy = F(F32, o, 0x68) * dt, sz = F(F32, o, 0x6c) * dt;
-    float px = F(F32, o, 0x4c0) + sx, py = F(F32, o, 0x4c4) + sy, pz = F(F32, o, 0x4c8) + sz;
-    F(F32, o, 0x34) = px;
-    F(F32, o, 0x38) = py;
-    F(F32, o, 0x3c) = pz;
-    if (F(S32, o, 0x3a4) == 0)
-        return;
-    char* par = fn_80250C08(o);
-    if (par != F(char*, o, 0x3a4))
-        return;
-    char* pm = par + 0x40;
-    float lx = F(F32, o, 0x3a8), ly = F(F32, o, 0x3ac), lz = F(F32, o, 0x3b0);
-    float wx = lx * F(F32, pm, 0x00) + ly * F(F32, pm, 0x0c) + lz * F(F32, pm, 0x18);
-    float wy = lx * F(F32, pm, 0x04) + ly * F(F32, pm, 0x10) + lz * F(F32, pm, 0x1c);
-    float wz = lx * F(F32, pm, 0x08) + ly * F(F32, pm, 0x14) + lz * F(F32, pm, 0x20);
-    float ex = wx + F(F32, par, 0x34) - F(F32, o, 0x4c0);
-    float ey = wy + F(F32, par, 0x38) - F(F32, o, 0x4c4);
-    float ez = wz + F(F32, par, 0x3c) - F(F32, o, 0x4c8);
-    float fx = F(F32, o, 0x34) + ex, fy = F(F32, o, 0x38) + ey, fz = F(F32, o, 0x3c) + ez;
-    F(F32, o, 0x34) = fx;
-    F(F32, o, 0x38) = fy;
-    F(F32, o, 0x3c) = fz;
 }
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=V@00001111=1,V@00002222=0 PPC_POKE=a1+0x30=0x92700000,0x927001b8=0,0x927001bc=0x1111,0x927001a0=0,0x927001a4=0x2222,a1+0x3b8=0
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_RET=V@00001111=0,V@00002222=0 PPC_POKE=a1+0x30=0x92700000,0x927001b8=0,0x927001bc=0x1111,0x927001a0=0,0x927001a4=0x2222,a1+0x3b8=1

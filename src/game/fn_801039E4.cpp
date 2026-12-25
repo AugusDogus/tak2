@@ -1,89 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F68;           // pi
-extern const F32 lbl_80406F6C;           // 2 pi
-extern const F32 lbl_80406F88;           // degrees to radians
-extern GP(char) lbl_8040572C;
-float fn_8018C24C(float, float);         // atan2
-float fn_8018CF54(float);                // sqrt
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
-    }
-    return a;
-}
-static inline float Atan2(float x, float z)
-{
-    if (z == 0.0f) {
-        if (x == 0.0f)
-            return 0.0f;
-        if (OLe(x, 0.0f))
-            return -lbl_80406F68 * 0.5f;
-        return lbl_80406F68 * 0.5f;
-    }
-    return fn_8018C24C(x, z);
-}
-// Camera mode start: swing from the current eye (s+0x2c) around the player (s+0x10, aim point 0.5 above the origin).
-// s+0xbc / +0xc0 = signed angle to sweep between the player's facing and the eye direction: taken the long way round
-// (+-360 degrees) when the eye is within 90 degrees of straight ahead, otherwise the short way at half the duration
-// (s+0xb8 = 4 -> 2). Marks the player's model (flag 0x20000) and remembers the start eye at s+0xc8.
-extern "C" void fn_801039E4(char* s)
-{
-    F(S32, lbl_8040572C, 0x84) = 0;
-    F(S32, s, 0xb4) = 1;
-    F(F32, s, 0xb8) = 4.0f;
-    char* pl = F(GP(char), s, 0x10);
-    float ax = F(F32, pl, 0x34), ay = F(F32, pl, 0x38) + 0.5f, az = F(F32, pl, 0x3c);
-    float dx = ax - F(F32, s, 0x2c), dz = az - F(F32, s, 0x34), dy = ay - F(F32, s, 0x30);
-    float inv = 1.0f / fn_8018CF54(Mulf(dx, dx) + Mulf(dy, dy) + Mulf(dz, dz));
-    float ang = W(Atan2(Mulf(dx, inv), Mulf(dz, inv)));
-    float yaw = W(F(F32, F(GP(char), s, 0x10), 0x36c));
-    float diff = yaw - ang;
-    F(F32, s, 0xbc) = diff;
-    diff = W(diff);
-    F(F32, s, 0xbc) = diff;
-    float deg = lbl_80406F88;
-    if (!OGe(Fabs(diff), deg * 90.0f)) {
-        if (!OGe(diff, 0.0f))
-            F(F32, s, 0xbc) = diff - Mulf(deg, 360.0f);
-        else
-            F(F32, s, 0xbc) = deg * 360.0f + diff;
-    } else {
-        F(F32, s, 0xb8) = F(F32, s, 0xb8) * 0.5f;
-    }
-    F(F32, s, 0xc0) = F(F32, s, 0xbc);
-    char* model = F(GP(char), F(GP(char), s, 0x10), 0x80);
-    F(U32, model, 0x104) = F(U32, model, 0x104) | 0x20000;
-    F(U32, s, 0xc8) = F(U32, s, 0x2c);
-    F(U32, s, 0xd0) = F(U32, s, 0x34);
-    F(U32, s, 0xcc) = F(U32, s, 0x30);
-}
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x8040572C=0x92700000,a1+0x10=0x92600000,0x92600080=0x92610000,0x92600034=0x3f800000,0x92600038=0x40000000,0x9260003c=0x40400000,0x9260036c=0x40e00000,a1+0x2c=0xbf800000,a1+0x30=0x40800000,a1+0x34=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x8040572C=0x92700000,a1+0x10=0x92600000,0x92600080=0x92610000,0x92600034=0x3f800000,0x92600038=0x40000000,0x9260003c=0x40400000,0x9260036c=0x44fa0000,a1+0x2c=0x40400000,a1+0x30=0x40200000,a1+0x34=0x40000000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x8040572C=0x92700000,a1+0x10=0x92600000,0x92600080=0x92610000,0x92600034=0x3f800000,0x92600038=0x40000000,0x9260003c=0x40400000,0x9260036c=0xbe5ecc02,a1+0x2c=0xc0000000,a1+0x30=0x40800000,a1+0x34=0x40400000
@@ -116,3 +30,65 @@ extern "C" void fn_801039E4(char* s)
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x8040572C=0x92700000,a1+0x10=0x92600000,0x92600080=0x92610000,0x92600034=0x3f800000,0x92600038=0x40000000,0x9260003c=0x40400000,0x9260036c=0xc1100000,a1+0x2c=0x3f800000,a1+0x30=0x40800000,a1+0x34=0x40c00000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x8040572C=0x92700000,a1+0x10=0x92600000,0x92600080=0x92610000,0x92600034=0x3f800000,0x92600038=0x40000000,0x9260003c=0x40400000,0x9260036c=0x40e00000,a1+0x2c=0xbf800000,a1+0x30=0x40200000,a1+0x34=0x3f800000
 // ppcdiff-run: PPC_ARGS=a1=0x92500000 PPC_POKE=0x8040572C=0x92700000,a1+0x10=0x92600000,0x92600080=0x92610000,0x92600034=0x3f800000,0x92600038=0x40000000,0x9260003c=0x40400000,0x9260036c=0x3f20a730,a1+0x2c=0xbf800000,a1+0x30=0x40800000,a1+0x34=0x3f800000
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern const F32 lbl_80406F68;           // pi
+extern const F32 lbl_80406F6C;           // 2 pi
+extern const F32 lbl_80406F88;           // degrees to radians
+float fn_8018C24C(float, float);         // atan2
+}
+struct Hud { char pad[0x84]; S32 on; };
+extern "C" GP(Hud) lbl_8040572C;
+struct Model { char pad[0x104]; U32 flags; };
+struct Obj { char pad[0x34]; Vec3f pos; char p40[0x40]; GP(Model) model; char p84[0x2e8]; F32 yaw; };
+struct Ovr {
+    char pad[0x10]; GP(Obj) player; char p14[0xc]; Vec3f look, eye; char p38[0x7c];
+    S32 on; F32 time, sweep, left; char pc4[4]; Vec3f from;
+};
+static inline float WrapPi(float a) {
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
+}
+static inline float Fabs(float x) { return x < 0.0f ? -x : x; }
+static inline float Atan2(float y, float x) {
+    if (x == 0.0f) {
+        if (y == 0.0f) return 0.0f;
+        if (!(y <= 0.0f)) return lbl_80406F68 * 0.5f;
+        return -lbl_80406F68 * 0.5f;
+    }
+    return fn_8018C24C(y, x);
+}
+static inline float Yaw(const Vec3f& v) { return Atan2(v.x, v.z); }
+static inline void AddY(Vec3f& v, float k) { v.y += k; }
+static inline void NormFast(Vec3f& v) { float l = v.Length(); v *= 1.0f / l; }
+// Camera mode start: swing from the current eye (s+0x2c) around the player (s+0x10, aim point 0.5 above the origin).
+// s+0xbc / +0xc0 = signed angle to sweep between the player's facing and the eye direction: taken the long way round
+// (+-360 degrees) when the eye is within 90 degrees of straight ahead, otherwise the short way at half the duration
+// (s+0xb8 = 4 -> 2). Marks the player's model (flag 0x20000) and remembers the start eye at s+0xc8.
+extern "C" void fn_801039E4(Ovr* s)
+{
+    lbl_8040572C->on = 0;
+    s->on = 1;
+    s->time = 4.0f;
+    Vec3f aim = s->player->pos;
+    AddY(aim, 0.5f);
+    Vec3f d;
+    d = aim - s->eye;
+    NormFast(d);
+    float ang = WrapPi(Yaw(d));
+    float yaw = WrapPi(s->player->yaw);
+    s->sweep = yaw - ang;
+    s->sweep = WrapPi(s->sweep);
+    if (!(Fabs(s->sweep) >= 90.0f * lbl_80406F88)) {
+        if (!(s->sweep >= 0.0f)) s->sweep -= 360.0f * lbl_80406F88;
+        else s->sweep += 360.0f * lbl_80406F88;
+    } else {
+        s->time *= 0.5f;
+    }
+    s->left = s->sweep;
+    s->player->model->flags |= 0x20000;
+    s->from = s->eye;
+}

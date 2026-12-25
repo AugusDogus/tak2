@@ -1,83 +1,3 @@
-#define F(T, p, off) PORT_F(T, p, off)
-#include "port/types.h"
-#include "math/vec.h"
-#include "game/fcmp.h"
-extern "C" {
-extern const F32 lbl_80406F68;           // pi
-extern const F32 lbl_80406F6C;           // 2 pi
-extern const F32 lbl_80406F88;           // degrees to radians
-extern const F32 lbl_80406F8C;           // radians to degrees
-extern GP(char) lbl_80404EDC;            // HUD
-extern U32 lbl_803C5D4C[2];              // type id {value, mask}
-void fn_8005559C(char*, int, int, float);
-void fn_800F647C(void*, float*, float, float);   // in a1=3 out a2=1   (heading in degrees from a point to (x, z))
-}
-static inline float Mulf(float a, float b)
-{
-    volatile float r = a * b;
-    return r;
-}
-static inline float Fabs(float f)
-{
-    union { float f; unsigned u; } b;   // a host local: plain type (U32 is the big-endian guest type)
-    b.f = f;
-    b.u &= 0x7fffffffu;
-    return b.f;
-}
-static inline float W(float a)
-{
-    if (OGt(a, 1000.0f) || !OGe(a, -1000.0f))
-        a = 0.0f;
-    float pi = lbl_80406F68;
-    if (!OGe(a, -pi)) {
-        do {
-            a += lbl_80406F6C;
-        } while (OLt(a, -pi));
-    }
-    if (!OLe(a, pi)) {
-        do {
-            a -= lbl_80406F6C;
-        } while (OGt(a, pi));
-    }
-    return a;
-}
-// Looks through the player's nearby objects (pl+0x6378, count pl+0x637c) for a mountable one (type lbl_803C5D4C,
-// kinds 0x26, 0xf, 0x1a, 0x24) at the player's height (within 0.25), within 1.15 horizontally and within 45
-// degrees of the facing; kind 0x26 also pokes the HUD. Returns 1 with its position in `out`.
-extern "C" S32 fn_801234D0(char* pl, Vec3f* out)
-{
-    S32 n = F(S32, pl, 0x637c);
-    for (S32 i = 0; i < n; i++) {
-        char* o = F(GP(GP(char)), pl, 0x6378)[i];
-        if (o == 0)
-            continue;
-        if ((F(U32, o, 0) & lbl_803C5D4C[1]) != lbl_803C5D4C[0])
-            continue;
-        S32 kind = F(S32, o, 0x1fc);
-        if (kind != 0x26 && kind != 0xf && kind != 0x1a && kind != 0x24)
-            continue;
-        PORT_TEMP(Vec3f, P)(F(F32, pl, 0x34), F(F32, pl, 0x38), F(F32, pl, 0x3c));
-        float qx = F(F32, o, 0x34), qy = F(F32, o, 0x38), qz = F(F32, o, 0x3c);
-        float yaw = W(F(F32, pl, 0x36c));
-        float dx = P.x - qx, dz = P.z - qz, dy = P.y - qy;
-        if (!OLt(Fabs(dy), 0.25f))
-            continue;
-        if (!OLt(dx * dx + Mulf(dz, dz), 1.3224999904632568f))
-            continue;
-        PORT_TEMP0(F32, ang);
-        fn_800F647C(&P, &ang, qx, qz);
-        float deg = W(ang * lbl_80406F88 - yaw) * lbl_80406F8C;
-        if (!OLt(Fabs(deg), 45.0f))
-            continue;
-        if (F(S32, o, 0x1fc) == 0x26)
-            fn_8005559C(lbl_80404EDC + 0x516c, 1, 0, 0.0f);
-        out->x = F(F32, o, 0x34);
-        out->z = F(F32, o, 0x3c);
-        out->y = F(F32, o, 0x38);
-        return 1;
-    }
-    return 0;
-}
 // ppcdiff-run: PPC_AFTER=fn_800F647C:a2+0=0x42c80000 PPC_ARGS=a1=0x92500000,a2=0x92580000 PPC_POKE=a1+0x637c=3,a1+0x6378=0x92600000,0x803C5D4C=7,0x803C5D50=0xff,0x80404EDC=0x92800000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000,a1+0x36c=0x41000000,0x92600000=0x92700000,0x92700000=9,0x927001fc=0x26,0x92700034=0x3fa66666,0x92700038=0x40066666,0x9270003c=0x40533333,0x92600004=0x92701000,0x92701000=7,0x927011fc=0x26,0x92701034=0x3fa66666,0x92701038=0x40066666,0x9270103c=0x40533333,0x92600008=0x92702000,0x92702000=7,0x927021fc=0x24,0x92702034=0x3fa66666,0x92702038=0x40066666,0x9270203c=0x40533333
 // ppcdiff-run: PPC_AFTER=fn_800F647C:a2+0=0x442f0000 PPC_ARGS=a1=0x92500000,a2=0x92580000 PPC_POKE=a1+0x637c=2,a1+0x6378=0x92600000,0x803C5D4C=7,0x803C5D50=0xff,0x80404EDC=0x92800000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000,a1+0x36c=0x41000000,0x92600000=0x92700000,0x92700000=7,0x927001fc=0x5,0x92700034=0x40800000,0x92700038=0x40066666,0x9270003c=0x402ccccd,0x92600004=0x92701000,0x92701000=7,0x927011fc=0x26,0x92701034=0x3fa66666,0x92701038=0x40400000,0x9270103c=0x40c00000,0x92600008=0x92702000,0x92702000=7,0x927021fc=0x24,0x92702034=0x40800000,0x92702038=0x40066666,0x9270203c=0x40533333
 // ppcdiff-run: PPC_AFTER=fn_800F647C:a2+0=0x442f0000 PPC_ARGS=a1=0x92500000,a2=0x92580000 PPC_POKE=a1+0x637c=1,a1+0x6378=0x92600000,0x803C5D4C=7,0x803C5D50=0xff,0x80404EDC=0x92800000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000,a1+0x36c=0x44fa0000,0x92600000=0x92700000,0x92700000=7,0x927001fc=0x1a,0x92700034=0x40800000,0x92700038=0x40400000,0x9270003c=0x40533333,0x92600004=0x92701000,0x92701000=7,0x927011fc=0x1a,0x92701034=0x3fa66666,0x92701038=0x40066666,0x9270103c=0x40c00000,0x92600008=0x92702000,0x92702000=9,0x927021fc=0x1a,0x92702034=0x40800000,0x92702038=0x40400000,0x9270203c=0x402ccccd
@@ -110,3 +30,79 @@ extern "C" S32 fn_801234D0(char* pl, Vec3f* out)
 // ppcdiff-run: PPC_AFTER=fn_800F647C:a2+0=0x41a00000 PPC_ARGS=a1=0x92500000,a2=0x92580000 PPC_POKE=a1+0x637c=2,a1+0x6378=0x92600000,0x803C5D4C=7,0x803C5D50=0xff,0x80404EDC=0x92800000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000,a1+0x36c=0xc1100000,0x92600000=0x92700000,0x92700000=7,0x927001fc=0x26,0x92700034=0x3fa66666,0x92700038=0x40400000,0x9270003c=0x40c00000,0x92600004=0x92701000,0x92701000=9,0x927011fc=0xf,0x92701034=0x3fa66666,0x92701038=0x40066666,0x9270103c=0x40533333,0x92600008=0x92702000,0x92702000=9,0x927021fc=0xf,0x92702034=0x3fa66666,0x92702038=0x40066666,0x9270203c=0x40c00000
 // ppcdiff-run: PPC_AFTER=fn_800F647C:a2+0=0x00000000 PPC_ARGS=a1=0x92500000,a2=0x92580000 PPC_POKE=a1+0x637c=1,a1+0x6378=0x92600000,0x803C5D4C=7,0x803C5D50=0xff,0x80404EDC=0x92800000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000,a1+0x36c=0x41000000,0x92600000=0x92700000,0x92700000=7,0x927001fc=0xf,0x92700034=0x3fa66666,0x92700038=0x40400000,0x9270003c=0x402ccccd,0x92600004=0x92701000,0x92701000=7,0x927011fc=0x26,0x92701034=0x3fa66666,0x92701038=0x40066666,0x9270103c=0x40533333,0x92600008=0x92702000,0x92702000=7,0x927021fc=0xf,0x92702034=0x3fa66666,0x92702038=0x40066666,0x9270203c=0x402ccccd
 // ppcdiff-run: PPC_AFTER=fn_800F647C:a2+0=0xc32a0000 PPC_ARGS=a1=0x92500000,a2=0x92580000 PPC_POKE=a1+0x637c=0,a1+0x6378=0x92600000,0x803C5D4C=7,0x803C5D50=0xff,0x80404EDC=0x92800000,a1+0x34=0x3f800000,a1+0x38=0x40000000,a1+0x3c=0x40400000,a1+0x36c=0x44fa0000,0x92600000=0x92700000,0x92700000=7,0x927001fc=0x24,0x92700034=0x3fa66666,0x92700038=0x40400000,0x9270003c=0x40c00000,0x92600004=0x92701000,0x92701000=7,0x927011fc=0x26,0x92701034=0x3fa66666,0x92701038=0x40400000,0x9270103c=0x40533333,0x92600008=0x92702000,0x92702000=7,0x927021fc=0x26,0x92702034=0x3fa66666,0x92702038=0x40066666,0x9270203c=0x40533333
+#include "port/types.h"
+#include "math/vec.h"
+extern "C" {
+extern F32 lbl_80406F68;           // pi
+extern F32 lbl_80406F6C;           // 2 pi
+extern F32 lbl_80406F88;           // degrees to radians
+extern F32 lbl_80406F8C;           // radians to degrees
+extern GP(char) lbl_80404EDC;            // HUD
+void fn_8005559C(char*, int, float, int);
+void fn_800F647C(Vec3f*, F32*, float, float);   // in a1=3 out a2=1   (heading in degrees from a point to (x, z))
+}
+static inline float WrapPi(float a)
+{
+    if (a > 1000.0f || a < -1000.0f) a = 0.0f;
+    while (a < -lbl_80406F68) a += lbl_80406F6C;
+    while (a > lbl_80406F68) a -= lbl_80406F6C;
+    return a;
+}
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline float LenSqXZ(const Vec3f& d) { return d.x * d.x + d.z * d.z; }
+struct TypeId { U32 value, mask; };
+extern "C" TypeId lbl_803C5D4C[];        // class id of the mounts
+struct Obj {
+    U32 type;
+    char p4[0x30];
+    Vec3f pos;
+    char p40[0x1fc - 0x40];
+    S32 kind;
+    char p200[0xa0];
+    Vec3f ang;
+};
+static inline bool IsType(Obj* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+struct ObjList {
+    GP(GP(Obj)) data;
+    S32 count;
+    GP(Obj)& operator[](int i) { return data[i]; }
+    int Count() const { return count; }
+};
+struct Player {
+    char p0[0x34];
+    Vec3f pos;
+    const Vec3f& Pos() const { return pos; }
+    char p40[0x36c - 0x40];
+    F32 yaw;
+    char p370[0x6378 - 0x370];
+    ObjList nearby;
+};
+// Looks through the player's nearby objects for a mountable one (type lbl_803C5D4C,
+// kinds 0x26, 0xf, 0x1a, 0x24) at the player's height (within 0.25), within 1.15 horizontally and within 45
+// degrees of the facing; kind 0x26 also pokes the HUD. Returns 1 with its position in `out`.
+extern "C" S32 fn_801234D0(Player* pl, Vec3f* out)
+{
+    int n = pl->nearby.Count();
+    for (int i = 0; i < n; i++) {
+        Obj* o = pl->nearby[i];
+        if (o && IsType(o, lbl_803C5D4C) && (o->kind == 0x26 || o->kind == 0xf || o->kind == 0x1a || o->kind == 0x24)) {
+            Vec3f d;
+            PORT_TEMP(Vec3f, p)(pl->Pos());
+            Vec3f q = o->pos;
+            float yaw = WrapPi(pl->yaw);
+            float oyaw = WrapPi(Y(o->ang));
+            d = p - q;
+            if (__builtin_fabsf(Y(d)) < 0.25f && LenSqXZ(d) < 1.15f * 1.15f) {
+                PORT_TEMP0(F32, ang);
+                fn_800F647C(&p, &ang, q.x, q.z);
+                ang = WrapPi(ang * lbl_80406F88 - yaw) * lbl_80406F8C;
+                if (__builtin_fabsf(ang) < 45.0f) {
+                    if (o->kind == 0x26) fn_8005559C(lbl_80404EDC + 0x516c, 1, 0.0f, 0);
+                    *out = o->pos;
+                    return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
