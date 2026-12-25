@@ -42,7 +42,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/avatar.h`, `avatar_modes.h` | `CAvatar`; its modes and states, in the order of their vtables: keep that order, also of the headers included in the middle |
 | `game/inventory.h`, `avatar_tuning.h`, `avatar_weapons.h` | parts of the avatar: `AvatarInventory` and the items; `AvatarTuning`; `AvatarWeapons` |
 | `game/snowboard.h` | tricks, rail states, animations and sounds of the snowboard ride |
-| `game/camera.h` | cameras, `CCameraMgr`, `View`, `Frustum`, `Scene` |
+| `game/camera_base.h`, `camera.h` | `Camera`; all the cameras, `CCameraMgr`, `View`, `Frustum`, `Scene` |
 | `game/camera_lod.h`, `buffer_owner.h` | `CameraLOD`; an unused class of the event system. The unit `resources` includes them first: the order of its vtables is that of the class definitions |
 | `game/model.h`, `lodbounds.h`, `animation.h` | `Instance`, `Model`, `Skeleton`, `RenderEffect`; `Instance::UpdateBounds`; animation players |
 | `game/gfx.h`, `texture.h`, `light.h`, `water.h` | render state and settings, frame hooks, motion blur; textures and materials; lights, shadows, lens flares; water and leaves |
@@ -65,6 +65,8 @@ emits code or data. The layout of a class is checked where it is defined with `S
 
 `game/inline/script_args.h` pops and pushes the arguments of script functions; `mover.h`, `simple.h` and `texture_anim.h` beside it are the small helpers of `CMover`, `CSimple`
 and `TextureAnim`. Members that a unit calls although they are inline (`CMover::GetIgnoreGroundCol`, `CSimple::HasTarget`) are called by their C names from `functions.h`.
+
+`game/data/*.h` are the files that are part of the program: the font of the first messages and the pictures of the save file.
 
 `game/inline/*.h` hold the inline functions with strings, and those that only some units have: the compiler writes the strings of an inline function into
 every file that sees it. Include them in the units and where a file needs one, never in the headers above.

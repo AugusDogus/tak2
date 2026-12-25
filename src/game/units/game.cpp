@@ -1,5 +1,6 @@
 // The classes of the first headers, in the order in which the original defines them: that of the vtables, backwards
 #include "game/engine.h"
+#include "game/camera_base.h"
 #include "game/text.h"
 #include "game/water.h"
 #include "game/query.h"
