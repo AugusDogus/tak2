@@ -252,4 +252,6 @@ FORCEFILES
     auto_08_80407418_sdata2.o
     /* The end of .rodata, after Bink's dct.c: tables and strings whose users retail dropped */
     auto_03_80390700_rodata.o
+    auto_08_80406AC0_sdata2.o
+    auto_08_80407160_sdata2.o
 }
