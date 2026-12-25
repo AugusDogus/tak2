@@ -75,8 +75,8 @@ void Camera__StickCamSetFocusAboveActor(ts_Actor* ts, int thread) {
 }
 
 // Arguments: avatar, actor with the settings of the camera in its AI script, offset, speed, angle, x model offset,
-// height, whether transitions are enabled. kCameraUnset keeps a value, but switches the angle of the camera off. Height and transitions only
-// go to the script of the actor.
+// height, whether transitions are enabled. kCameraUnset keeps a value, but switches the angle of the camera off. Speed, height and transitions
+// only go to the script of the actor.
 void Camera__StickChangePropertiesPlayer(ts_Actor* ts, int thread) {
     CAvatar* player = (CAvatar*)ts_PopActor(ts, thread, 1);
     CActor* actor = ts_PopActor(ts, thread, 0);

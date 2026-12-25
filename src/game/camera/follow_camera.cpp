@@ -22,7 +22,7 @@ static inline U32 ClassOf(CStageEntity* e) { return e->type.value; }
 static inline bool IsKind(CStageEntity* e, TypeId* id) { return (ClassOf(e) & id->mask) == id->value; }
 static inline bool IsOf(CStageEntity* e, TypeId* id) { return id->Is(e->type.value); }
 
-// RayHit with its own Fill: the loops of FollowCamera__FindDetourCrumb need the small differences to RayHit::Fill.
+// RayHit with its own Fill: FollowCamera__FindDetourCrumb needs IsKind and Opposite in it, where RayHit::Fill has TypeId::Is and a minus sign.
 struct SightHit : RayHit {
     int Fill(RayShape& ray, PooledListChunk* list)
     {
@@ -46,7 +46,7 @@ struct SightHit : RayHit {
         CollisionPair* p = pair;
         switch (p->kind) {
         case kPairRayMesh: {
-            TriangleHit* h = BestHit((RayMeshPair*)p);
+            TriangleHit* h = ((RayMeshPair*)p)->Best();
             actor = 0;
             pos = h->pos;
             normal = h->triangle->Normal();
@@ -73,13 +73,13 @@ struct SightHit : RayHit {
                 surface = s->surface;
             } else if (IsOf(entity, kClass_Protagonist)) {
                 actor = (CActor*)(CStageEntity*)entity;
-                material = -1;
-                ActorInterface* a = actor->collision;
+                material = 0xffff;
+                ActorInterface* a = (ActorInterface*)(CollisionInterface*)actor->collision;
                 if (!a) surface = 0xff;
                 else surface = a->GetSurfaceType(pos, Opposite(Normal()), -1);
             } else {
                 actor = 0;
-                material = -1;
+                material = 0xffff;
                 surface = 0xff;
             }
             break;
@@ -87,7 +87,7 @@ struct SightHit : RayHit {
             pos = ((RayAabbPair*)p)->pos;
             normal = ((RayAabbPair*)p)->normal;
             actor = 0;
-            material = -1;
+            material = 0xffff;
             surface = 0xff;
             break;
         }
@@ -96,7 +96,7 @@ struct SightHit : RayHit {
 };
 
 // Result of a cast. PooledListChunk without its base class: the constructor of the base stores another vtable first, which
-// changes the loops of FollowCamera__FindDetourCrumb.
+// changes two instructions of FollowCamera__FindDetourCrumb.
 struct CastResult {
     MarkPool* pool;
     S32 prev, next, end;

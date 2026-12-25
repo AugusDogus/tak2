@@ -8430,18 +8430,18 @@ address	name	origin	evidence
 802C5024	ZoneGrid__GetMaxZones	descriptive	returns the largest number of zones a search visits, used to size result buffers
 802C502C	ZoneGrid__FindZones	descriptive	writes the zones that contain a point to an array, optionally sorted by id
 802C51EC	Zone__CompareIds	descriptive	qsort callback, difference of the ids
-802C5204	ZoneGrid__GetCell	descriptive, from dbzsagas-decomp (same engine)	
-802C528C	ZoneGrid__GetClampedCell	descriptive, from dbzsagas-decomp (same engine)	
+802C5204	ZoneGrid__GetCell	descriptive	the class is ZoneGrid by its message; dbzsagas-decomp calls it SpatialGrid__GetCell
+802C528C	ZoneGrid__GetClampedCell	descriptive	the class is ZoneGrid by its message; dbzsagas-decomp calls it SpatialGrid__GetClampedCell
 802C5320	ZoneGrid__GetCellBounds	descriptive	returns the rectangle of cell x, z
-802C539C	ZoneGrid__GetCellRange	descriptive, from dbzsagas-decomp (same engine)	
+802C539C	ZoneGrid__GetCellRange	descriptive	the class is ZoneGrid by its message; dbzsagas-decomp calls it SpatialGrid__GetCellRange
 802C53FC	ZoneGrid__IsBoundsEverywhere	descriptive	1 for a rectangle of at least half the area of the grid or outside of it; such zones go into the list that every search visits
-802C5490	ZoneGrid__InitCellList	descriptive, from dbzsagas-decomp (same engine)	
+802C5490	ZoneGrid__InitCellList	descriptive	the class is ZoneGrid by its message; dbzsagas-decomp calls it SpatialGrid__InitCellList
 802C54CC	ZoneSphere__dtor	descriptive	slot 0 of the ZoneSphere vtable
 802C5500	ZoneBox__dtor	descriptive	slot 0 of the ZoneBox vtable
 802C5534	CollisionVolume__GetShape	descriptive	slot 0 of the CollisionVolume vtable: returns its box
 802C553C	ZoneSphere__IntersectsSegmentXZ	descriptive	circle against segment on the ground plane, called for the four sides by IntersectsRect
 802C55E4	ZoneGrid__GetCellIndex	descriptive	z * countX + x
-802C55F4	ZoneGrid__AddToCellList	descriptive, from dbzsagas-decomp (same engine)	
+802C55F4	ZoneGrid__AddToCellList	descriptive	the class is ZoneGrid by its message; dbzsagas-decomp calls it SpatialGrid__AddToCellList
 802C5638	DebugClock__ctor	descriptive	Constructs the global lbl_803DAFC0 with 400000, 400 and 2.5e-9: ticks per ms, ticks per us and seconds per tick of a 400 MHz timer. The class name is descriptive; nothing in the range reads the object
 802C5660	DebugSession__ctor	descriptive	Clears the log file and window group of the global session lbl_803DAFCC
 802C5674	DebugSession__dtor	descriptive	Calls DebugSession__Close, then deletes the object if flag 1 is set

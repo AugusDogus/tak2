@@ -233,7 +233,7 @@ void TakBanjoCamera::ComputeMatrix(Mtx44* out)
     lastPos = pos;
 }
 
-// Starts at the distance PlatCam gives from the target, on the side of the current view: the direction of the view stays.
+// Starts at the distance PlatCam gives from the target, on the side of the current view.
 void TakBanjoCamera::OnActivate()
 {
     CActor* actor = target;
