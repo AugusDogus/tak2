@@ -458,8 +458,7 @@ int AvatarModeBoard::AcceptsStart(Vec3f* pos, float heading)
     return 0;
 }
 
-// AvatarModeBoard::Init. As a member it would emit the vtable of the class.
-extern "C" void AvatarModeBoard__Init(AvatarModeBoard* self) { self->board.Init(); }
+void AvatarModeBoard::Init() { board.Init(); }
 
 // The size of the ride, rounded up to 16 bytes.
 int AvatarModeBoard::GetSaveSize()
