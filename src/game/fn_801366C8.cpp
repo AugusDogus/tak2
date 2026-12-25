@@ -37,235 +37,234 @@
 // ppcdiff-run: PPC_SEEDSTUB=1 PPC_ARGS=a1=0x92000000,a2=0x92001000,a3=0x92002000 PPC_RET=fn_80114794=1,fn_802C1648=1 PPC_POKE=a1+0=0x92100000,a1+0x2824=0 PPC_AFTER=fn_80114794:a5+0=0
 // ppcdiff: vfill=3
 #include "math/vec.h"
-#include "game/fcmp.h"
-#define F(T, p, off) PORT_F(T, p, off)
-#define VTHIS(o, vo, d) ((char*)(o) + F(S16, F(char*, o, vo), d))
-#define VFN(R, args, o, vo, d) PORT_FNAT(R, args, F(char*, o, vo), (d) + 4)
-// Ground probe record filled by fn_80139A78.
+#include "game/vtab.h"
+struct Box {
+    char p0[4];
+    Vec3f lo, hi;
+    char p1c[4];
+    GP(Mtx33) rot;
+    GP(Vec3f) pos;
+};
+struct Volume {
+    VS8(a) virtual Vec3f VelocityAt(Vec3f* p); VS5(b) virtual Box* GetBox();
+};
+struct TypeId { U32 value, mask; };
+struct Head { char p0[0x40]; Vec3f pos40; };
+// The vptr sits at +0x30, behind the data of the class that introduces the virtuals.
+struct ObjectBase { U32 type; char p4[0x2c]; VS8(a) VS8(b) VS1(c) virtual void Moved(); };
+struct Object : ObjectBase {
+    Vec3f pos; Mtx33 rot; Vec3f vel; Vec3f spin; char p7c[0x1c]; GP(Volume) solid; char p9c[0xa0];
+    Vec3f lo, hi;           // +0x13c bounds relative to center
+    char p154[0x3c];
+    Volume shape;           // +0x190
+    char p194[0x1a0];
+    Vec3f center;           // +0x334
+    char p340[0x5884];
+    GP(Head) head;          // +0x5bc4
+    void GetBounds(Vec3f& a, Vec3f& b) const { a = center + lo; b = center + hi; }
+};
+struct Contact { char p0[0x18]; GP(Object) first; };
 struct Hit {
-    S32 w0;
-    S32 obj;        // +4 ground object
-    S32 w8;
-    F32 h;          // +0xc ground height
-    S32 w10;
-    Vec3f n;        // +0x14 ground normal
-    U8 b20, b21, surf, b23;   // +0x22 surface kind
-    S32 rest[6];
+    S32 f0; GP(Object) obj; Vec3f pos; Vec3f n; U16 mat; U8 surf; U8 p23; F32 t; S32 prim; S32 f2c; S32 hasCol; F32 shade; F32 col[3];
+    Hit() { obj = 0; }
+};
+struct Config { char p0[0x1c]; F32 step; };
+struct Mover {
+    GP(Object) body; char p4[0x124]; GP(Config) cfg; char p12c[0x26f8];
+    S32 grounded; GP(Object) carrier; S32 material; F32 height; Vec3f n; F32 up; Vec3f pos; S32 steep; char p2854[0x20];
+    F32 lift; char p2878[0x38]; Vec3f push; char p28bc[0x1c]; F32 offset;
 };
 extern "C" {
-extern S32 lbl_803C5C8C[], lbl_803C5CFC[];
+extern TypeId lbl_803C5C8C[], lbl_803C5CFC[];
 extern S32 lbl_80407084, lbl_80407094;
-int fn_80114794(char* body, char* o, GP(char)* c, int a4, F32* t);   // in a3=1 out a5=1
-int fn_802C1648(char* c, Vec3f* p, Vec3f* n);                       // out a2=3 a3=3
-void fn_802C217C(char* c, Vec3f* p, Vec3f* n, F32* a, F32* b);  // in a2=3 a3=3 out a4=1 a5=1
-float fn_8010FC70(char* body, float x);
-float fn_8010FEBC(char* body, float x);
-float fn_8011034C(char* body, float z);
-float fn_80110594(char* body, float z);
-int fn_80139A78(char* self, F32* pos, Hit* out, float up, float reach);   // out a3=15
-void fn_8013C2A4(char* self, int obj);
-void fn_8013C37C(char* self, Hit* h);                               // in a2=15
-void fn_8013C474(char* self, char* carrier, Vec3f* pos, Vec3f* out);   // in a3=3 out a4=3
-float fn_80140F10(GP(char)* cfg, int surf);
+int fn_80114794(Object* body, Object* o, GP(Contact)* c, int a4, F32* t);
+int fn_802C1648(Contact* c, Vec3f* p, Vec3f* n);
+void fn_802C217C(Contact* c, Vec3f* p, Vec3f* n, F32* a, F32* b);
+float fn_8010FC70(Object* body, float x);
+float fn_8010FEBC(Object* body, float x);
+float fn_8011034C(Object* body, float z);
+float fn_80110594(Object* body, float z);
+int fn_80139A78(Mover* self, Vec3f* pos, Hit* out, float up, float reach);
+void fn_8013C2A4(Mover* self, Object* obj);
+void fn_8013C37C(Mover* self, Hit* h);
+void fn_8013C474(Mover* self, Object* carrier, Vec3f* pos, Vec3f* out);
+float fn_80140F10(GP(Config)* cfg, int surf);
 }
-static inline Vec3f Rows(const Mtx33& M, const Vec3f& v) {
+// World to box space.
+static inline Vec3f Rows(const Vec3f& v, const Mtx33& M) {
     return Vec3f(v.x * M.m[0] + v.y * M.m[1] + v.z * M.m[2],
                  v.x * M.m[3] + v.y * M.m[4] + v.z * M.m[5],
                  v.x * M.m[6] + v.y * M.m[7] + v.z * M.m[8]);
 }
 static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
 static inline Vec3f Abs(const Vec3f& v) { return Vec3f(__builtin_fabsf(v.x), __builtin_fabsf(v.y), __builtin_fabsf(v.z)); }
-static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
-static inline Vec3f Row(const Mtx33* M, int r) { return Vec3f(M->m[r * 3], M->m[r * 3 + 1], M->m[r * 3 + 2]); }
-// Snap the local point L to the box face of axis `c` on the side the node is on; T = outward face normal (world).
+static inline Vec3f operator-(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+static inline Vec3f operator-=(Vec3f& v, const Vec3f& o) { Vec3f t = v - o; v = t; return t; }
+static inline Vec3f& Self(Vec3f& v) { return v; }
+static inline float Y(const Vec3f& v) { return v.y; }
+static inline void SetY(Vec3f& v, float y) { v.y = y; }
+// In place, as in the original: `N = -N` takes another stack slot.
+static inline void Flip(Vec3f& v) { v = Vec3f(-v.x, -v.y, -v.z); }
+static inline Vec3f Row(const Mtx33& M, int r) { return Vec3f(M.m[r * 3], M.m[r * 3 + 1], M.m[r * 3 + 2]); }
+static inline int Is(Object* o, TypeId* t) { return (o->type & t->mask) == t->value; }
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+// Lowest support point of the box with half extents `hi` against a plane: p a point of the plane, n its normal, both in box space.
+static inline float Depth2(const Vec3f& hi, const Vec3f& p, const Vec3f& n) { return -Dot(hi, Abs(n).Ref()) - Dot(n, p); }
+static inline float Depth(Box* b, const Vec3f& P, const Vec3f& N) {
+    return Depth2(b->hi, Rows(P - *b->pos, *b->rot), Rows(N, *b->rot));
+}
+// Snap the local point L to the box face of axis `c` on the side the head is on; N = outward face normal (world).
 #define FACE(c, r) \
-    if (!(H.c < 0.0f)) { L.c = F(Vec3f, B, 0x10).c; T = Row(F(Mtx33*, B, 0x20), r); } \
-    else { L.c = F(Vec3f, B, 4).c; T = Neg(Row(F(Mtx33*, B, 0x20), r)); }
+    if (!(H.c < 0.0f)) { L.c = bhi.c; N = Row(*b->rot, r); } \
+    else { L.c = blo.c; N = -Row(*b->rot, r); }
 
-// s: controller (+0 body, +0x128 config, +0x2824 grounded, +0x2828 carrier, +0x2834 up axis, +0x2844 position, +0x2874 lift, +0x28b0 second velocity,
-// +0x28d8 height offset). o: the object hit, c0: contact record, a4: forwarded to the contact filter. Pushes the body out of the contact, cancels the
-// velocity into it and re-probes the ground. Returns lbl_80407094 when the push was noticeable, lbl_80407084 otherwise.
-extern "C" int fn_801366C8(char* s, char* o, char* c0, int a4) {
-    char* c = c0;
-    float t;
-    Vec3f P;
-    Vec3f N;
-    if (!fn_80114794(F(char*, s, 0), o, &c, a4, &t) || !fn_802C1648(c, &P, &N)) return lbl_80407084;
-    if (F(char*, s, 0) == F(char*, c, 0x18)) N = Neg(N);
+// Pushes the body out of its contact with o, cancels the velocity into it and probes the ground again.
+// Returns lbl_80407094 when the push was noticeable, lbl_80407084 otherwise.
+extern "C" int fn_801366C8(Mover* s, Object* o, GP(Contact) c, int a4)
+{
+    F32 t;
+    Vec3f P, N;
+    if (!fn_80114794(s->body, o, &c, a4, &t) || !fn_802C1648(c, &P, &N)) return lbl_80407084;
+    if (s->body == c->first) Flip(N);
     int flag = 0;
     float d;
-    Vec3f V;
-    if (F(S32, s, 0x2824) != 0 && F(S32, s, 0x2850) == 0) {
-        Vec3f* g = &F(Vec3f, s, 0x2834);
-        d = Dot(*g, N);
+    if (s->grounded && !s->steep) {
+        d = Dot(s->n, N);
         if (d < 0.95f) {
             flag = 1;
-            if (d < -0.95f && (F(S32, o, 0) & lbl_803C5C8C[1]) == lbl_803C5C8C[0]) {
-                char* w = F(char*, o, 0x98);
-                if (w) {
-                    char* B = VFN(char*, (char*), w, 0, 0x78)(VTHIS(w, 0, 0x78));
-                    Vec3f aA = Abs(Rows(*F(Mtx33*, B, 0x20), N));
-                    Vec3f L = Rows(*F(Mtx33*, B, 0x20), P - *F(Vec3f*, B, 0x24));
-                    Vec3f E = F(Vec3f, B, 0x10) - Abs(L);
-                    char* node = F(char*, F(char*, s, 0), 0x5bc4);
-                    Vec3f H = Rows(*F(Mtx33*, B, 0x20), F(Vec3f, node, 0x40) - *F(Vec3f*, B, 0x24));
-                    Vec3f T;
-                    if (aA.x > aA.y) {
-                        if (aA.x > aA.z) {
+            if (d < -0.95f && Is(o, lbl_803C5C8C)) {
+                if (o->solid) {
+                    Box* b = o->solid->GetBox();
+                    const Vec3f& bhi = b->hi;
+                    const Vec3f& blo = b->lo;
+                    Vec3f A = Abs(Rows(N, *b->rot));
+                    Vec3f L = Rows(P - *b->pos, *b->rot);
+                    Vec3f E = b->hi - Abs(L);
+                    Vec3f H = Rows(s->body->head->pos40 - *b->pos, *b->rot);
+                    if (A.x > A.y) {
+                        if (A.x > A.z) {
                             if (E.y < E.z) { FACE(y, 1) } else { FACE(z, 2) }
                         } else {
                             if (E.y < E.x) { FACE(y, 1) } else { FACE(x, 0) }
                         }
                     } else {
-                        if (aA.y > aA.z) {
+                        if (A.y > A.z) {
                             if (E.x < E.z) { FACE(x, 0) } else { FACE(z, 2) }
                         } else {
                             if (E.y < E.x) { FACE(y, 1) } else { FACE(x, 0) }
                         }
                     }
-                    N = T;
-                    P = L * *F(Mtx33*, B, 0x20) + *F(Vec3f*, B, 0x24);
-                    d = Dot(*g, N);
+                    P = L * *b->rot + *b->pos;
+                    d = Dot(s->n, N);
                 }
             }
         }
     }
-    float fa;
-    float fb;
-    if (F(char*, s, 0) == F(char*, c, 0x18)) fn_802C217C(c, &P, &N, &fa, &fb);
+    F32 fa, fb;
+    if (s->body == c->first) fn_802C217C(c, &P, &N, &fa, &fb);
     else fn_802C217C(c, &P, &N, &fb, &fa);
+    Vec3f V;
     if (flag) {
-        float k;
-        if (!(t < 0.0f)) k = fb; else k = fa;
-        float e = 0.001f - t * k;
-        P = P + N * e;
-        char* sub = F(char*, s, 0) + 0x190;
-        char* B = VFN(char*, (char*), sub, 0, 0x78)(VTHIS(sub, 0, 0x78));
-        Vec3f Ll = Rows(*F(Mtx33*, B, 0x20), P - *F(Vec3f*, B, 0x24));
-        Vec3f Nl = Rows(*F(Mtx33*, B, 0x20), N);
-        float ext = Dot(F(Vec3f, B, 0x10), Abs(Nl));
-        float depth = -ext - Dot(Nl, Ll);
-        if (!(depth < 0.0f)) V = Vec3f(0.0f, 0.0f, 0.0f);
-        else {
-            Vec3f* g = &F(Vec3f, s, 0x2834);
-            float q = depth / (d * d - 1.0f);
-            V = (N - *g * d) * q;
-        }
+        float e = 0.001f;
+        if (!(t < 0.0f)) e -= t * fb;
+        else e -= t * fa;
+        P += N * e;
+        float depth = Depth((&s->body->shape)->GetBox(), P, N);
+        if (!(depth < 0.0f)) Zero(V);
+        else { float q = depth / (d * d - 1.0f); V = (N - s->n * d) * q; }
     } else {
-        float e;
-        if (!(t < 0.0f)) e = (1.0f - t) * fb + 0.001f;
-        else e = (fb - t * fa) + 0.001f;
+        float e = 0.001f;
+        if (!(t < 0.0f)) e = (1.0f - t) * fb + e;
+        else e = (fb - t * fa) + e;
         V = N * e;
     }
-    char* body = F(char*, s, 0);
-    V = Rows(F(Mtx33, body, 0x40), V);
-    Vec3f hi = F(Vec3f, body, 0x334) + F(Vec3f, body, 0x13c);
-    Vec3f lo = F(Vec3f, body, 0x334) + F(Vec3f, body, 0x148);
-    if (V.x > 0.0f) { float x = hi.x + V.x; V.x = x - fn_8010FC70(body, x); }
-    else { float x = lo.x + V.x; V.x = x - fn_8010FEBC(body, x); }
-    if (V.z > 0.0f) { float z = hi.z + V.z; V.z = z - fn_8011034C(F(char*, s, 0), z); }
-    else { float z = lo.z + V.z; V.z = z - fn_80110594(F(char*, s, 0), z); }
-    V = V * F(Mtx33, F(char*, s, 0), 0x40);
-    if (F(S32, s, 0x2824) != 0) {
-        Vec3f* g = &F(Vec3f, s, 0x2834);
-        F(F32, s, 0x2874) = F(F32, s, 0x2874) + Dot(V, *g) / g->y;
-    }
-    Vec3f* acc = &F(Vec3f, s, 0x2844);
-    Vec3f T = *acc + V;
-    *acc = T;
-    F(Vec3f, F(char*, s, 0), 0x34) = *acc;
-    F(Vec3f, F(char*, s, 0), 0x34).y -= F(F32, s, 0x28d8);
-    body = F(char*, s, 0);
-    VFN(void, (char*), body, 0x30, 0x90)(VTHIS(body, 0x30, 0x90));
+    V = Rows(V, s->body->rot);
+    Vec3f lo, hi;
+    s->body->GetBounds(lo, hi);
+    if (V.x > 0.0f) { float x = lo.x + V.x; V.x = x - fn_8010FC70(s->body, x); }
+    else { float x = hi.x + V.x; V.x = x - fn_8010FEBC(s->body, x); }
+    if (V.z > 0.0f) { float z = lo.z + V.z; V.z = z - fn_8011034C(s->body, z); }
+    else { float z = hi.z + V.z; V.z = z - fn_80110594(s->body, z); }
+    V = V * s->body->rot;
+    if (s->grounded) s->lift += Dot(V, s->n) / Y(s->n);
+    s->pos += V;
+    s->body->pos = s->pos;
+    Self(s->body->pos).y -= s->offset;
+    s->body->Moved();
     Vec3f cv;
-    if ((F(S32, o, 0) & lbl_803C5CFC[1]) == lbl_803C5CFC[0]) {
-        char* w = F(char*, o, 0x98);
-        VFN(void, (Vec3f*, char*, Vec3f*), w, 0, 0x48)(&T, VTHIS(w, 0, 0x48), &P);
-        cv = T;
+    if (Is(o, lbl_803C5CFC)) {
+        cv = o->solid->VelocityAt(&P);
         Vec3f a = Abs(cv);
-        if (a.x > 10000.0f || a.y > 10000.0f || a.z > 10000.0f) cv = Vec3f(0.0f, 0.0f, 0.0f);
-    } else cv = Vec3f(0.0f, 0.0f, 0.0f);
-    body = F(char*, s, 0);
-    Vec3f* vel = &F(Vec3f, body, 0x64);
-    Vec3f rel = *vel - cv;
-    float dv = Dot(N, rel);
-    if (dv < 0.0f) {
-        float k = dv * 0.6f;
-        rel = *vel = *vel - N * k;
+        if (a.x > 10000.0f || a.y > 10000.0f || a.z > 10000.0f) Zero(cv);
+    } else Zero(cv);
+    {
+        float k = Dot(N, s->body->vel - cv);
+        if (k < 0.0f) s->body->vel -= N * (k * 0.6f);
     }
-    if (F(char*, s, 0x2828)) {
-        fn_8013C474(s, F(char*, s, 0x2828), &P, &rel);
-        cv = cv - rel;
+    if (s->carrier) {
+        Vec3f v;
+        fn_8013C474(s, s->carrier, &P, &v);
+        cv -= v;
     }
-    Vec3f* h = &F(Vec3f, s, 0x28b0);
-    float dv2 = Dot(N, *h - cv);
-    if (dv2 < 0.0f) *h = *h - N * dv2;
-    if (F(F32, s, 0x2874) < 0.0f) F(F32, s, 0x2874) = 0.0f;
-    Hit R;
-    R.obj = 0;
-    char* cfg = F(char*, s, 0x128);
-    float up = F(F32, s, 0x2840) + F(F32, cfg, 0x1c);
-    float reach = F(F32, s, 0x28d8) - F(F32, s, 0x2830) - F(F32, s, 0x2874) - F(F32, cfg, 0x1c);
-    if (fn_80139A78(s, (F32*)(F(char*, s, 0) + 0x34), &R, up, reach) && !(R.n.y < 1e-6f)) {
-        float oldy = acc->y;
-        acc->y = R.h;
-        fn_8013C2A4(s, R.obj);
+    {
+        float k = Dot(N, s->push - cv);
+        if (k < 0.0f) s->push -= N * k;
+    }
+    Hit h;
+    Vec3f& pos = s->pos;
+    if (s->lift < 0.0f) s->lift = 0.0f;
+    if (fn_80139A78(s, &s->body->pos, &h, s->up + s->cfg->step, s->offset - s->height - s->lift - s->cfg->step) && !(h.n.y < 1e-6f)) {
+        float y = pos.y;
+        pos.y = h.pos.y;
+        fn_8013C2A4(s, h.obj);
         Vec3f Z;
-        if (F(char*, s, 0x2828)) fn_8013C474(s, F(char*, s, 0x2828), acc, &Z);
-        else Z = Vec3f(0.0f, 0.0f, 0.0f);
-        Vec3f Q = F(Vec3f, F(char*, s, 0), 0x64) - Z;
-        float vn = Dot(R.n, Q);
+        if (s->carrier) fn_8013C474(s, s->carrier, &s->pos, &Z);
+        else Zero(Z);
+        Vec3f Q = s->body->vel - Z;
+        float vn = Dot(h.n, Q);
         float vr;
-        if (F(S32, s, 0x2824) != 0) vr = vn - fn_80140F10((GP(char)*)(s + 0x128), R.surf);
+        if (s->grounded) vr = vn - fn_80140F10(&s->cfg, h.surf);
         else vr = Q.y;
-        if (vr > 0.0f && F(S32, s, 0x2824) == 0) {
-            acc->y = oldy;
-            fn_8013C2A4(s, 0);
-            F(S32, s, 0x2824) = 0;
-            F(F32, s, 0x2830) = 0.0f;
-        } else {
-            fn_8013C37C(s, &R);
-            Vec3f* g = &F(Vec3f, s, 0x2834);
-            float up2 = Q.y - vn / g->y;
-            if (!(up2 > 1e-5f)) F(F32, F(char*, s, 0), 0x68) = up2 + Z.y;
+        if (!(vr > 0.0f) || s->grounded) {
+            fn_8013C37C(s, &h);
+            float up = Q.y - vn / Y(s->n);
+            if (!(up > 1e-5f)) s->body->vel.y = up + Z.y;
             else {
-                Vec3f u(-Q.x * up2, Q.x * Q.x + Q.z * Q.z, -Q.z * up2);
-                float den = Dot(u, *g);
-                if (IsZero(den, vn)) goto stop;
-                Q = Q - u * (vn / den);
-                if (Q.y < -1e-5f) {
-                stop:
-                    Q = Vec3f(0.0f, 0.0f, 0.0f);
+                Vec3f u(-Q.x * up, Q.x * Q.x + Q.z * Q.z, -Q.z * up);
+                float den = Dot(u, s->n);
+                if (IsZero(den, vn)) Zero(Q);
+                else {
+                    Q -= u * (vn / den);
+                    if (Q.y < -1e-5f) Zero(Q);
                 }
-                F(Vec3f, F(char*, s, 0), 0x64) = Q + Z;
+                s->body->vel = Q + Z;
             }
-            F(S32, s, 0x2824) = 1;
-            F(Vec3f, F(char*, s, 0), 0x34) = *acc;
-            F(Vec3f, F(char*, s, 0), 0x34).y -= F(F32, s, 0x28d8);
+            s->grounded = 1;
+            s->body->pos = s->pos;
+            Self(s->body->pos).y -= s->offset;
+        } else {
+            pos.y = y;
+            fn_8013C2A4(s, 0);
+            s->height = 0.0f;
+            s->grounded = 0;
         }
     } else {
         if (N.y > 0.8f) {
-            body = F(char*, s, 0);
-            Vec3f* v = &F(Vec3f, body, 0x64);
-            Vec3f Q = F(Vec3f, body, 0x34) - P;
             Vec3f Z;
-            // direction of the kick: the horizontal velocity, else the offset from the contact, else +x (NaN components count as "not small")
-            if (__builtin_fabsf(v->x) < 1e-7f) {
-                if (!OLt(__builtin_fabsf(v->z), 1e-7f)) Z = *v;
-                else if (__builtin_fabsf(Q.x) < 1e-7f) {
-                    if (!(__builtin_fabsf(Q.z) < 1e-7f)) Z = Q;
-                    else Z = Vec3f(1.0f, 0.0f, 0.0f);
-                } else Z = Q;
-            } else Z = *v;
-            Z.y = 0.0f;
-            float len = fn_8018CF54((Z * Z).Ref().Sum());
-            Z = Z * (1.0f / len);
-            *v = *v + (Z + Z);
-            F(Vec3f, F(char*, s, 0), 0x64).y -= 2.0f;
+            Vec3f Q = s->body->pos - P;
+            const Vec3f& vel = s->body->vel;
+            if (!(__builtin_fabsf(vel.x) < 1e-7f) || !(__builtin_fabsf(vel.z) < 1e-7f)) Z = vel;
+            else if (!(__builtin_fabsf(Q.x) < 1e-7f) || !(__builtin_fabsf(Q.z) < 1e-7f)) Z = Q;
+            else Z.Set(1.0f, 0.0f, 0.0f);
+            SetY(Z, 0.0f);
+            float l = Z.Length();
+            Z *= 1.0f / l;
+            s->body->vel += Z * 2.0f;
+            Self(s->body->vel).y -= 2.0f;
         }
         fn_8013C2A4(s, 0);
-        F(S32, s, 0x2824) = 0;
-        F(F32, s, 0x2830) = 0.0f;
+        s->grounded = 0;
+        s->height = 0.0f;
     }
     int r = lbl_80407094;
     if (!(Dot(V, V) > 1e-4f)) r = lbl_80407084;
