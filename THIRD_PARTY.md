@@ -12,7 +12,7 @@ licenses; the GPL-3.0 is compatible with each of them.
 | CodeWarrior runtime helpers | `src/Runtime/` | from [projectPiki/pikmin2](https://github.com/projectPiki/pikmin2) (CC0 1.0) |
 | newlib 1.8.2 | `src/libc/`, `src/libm/`, `include/newlib/` | BSD-style licences, see `include/newlib/COPYING.NEWLIB`. SN Systems' changes to it follow [emoose/re4](https://github.com/emoose/re4) (CC0 1.0) |
 | GCC support library and headers | `src/libgcc/`, `va-ppc.h` parts of `include/newlib/` and `src/libc/` | GNU GPL 2.0 or later (GCC 2.95.3, EGCS 1.1.2), `libgcc2.c` with its linking exception |
-| SN Systems' runtime (libsn), decompiled | `src/libsn/` | from [emoose/re4](https://github.com/emoose/re4) and [dbalatoni13/nfsmw](https://github.com/dbalatoni13/nfsmw) (CC0 1.0); `malloc.c` and `_exit.s` written for this project |
+| SN Systems' runtime (libsn), decompiled | `src/libsn/` | from [emoose/re4](https://github.com/emoose/re4) and [dbalatoni13/nfsmw](https://github.com/dbalatoni13/nfsmw) (CC0 1.0); `malloc.c`, `builtin-delete.c` and `tors.c` written for this project |
 | Bink video, decompiled | `src/bink/`, `include/bink/` | from [mitsevox/n100f](https://github.com/mitsevox/n100f) (CC0 1.0). Contains Takuya Ooura's FFT package and parts of the Independent JPEG Group's software (`src/bink/src/sdk/IJG-README`) |
 | XML reader | `src/xml/` | written for this project, partly after [thebabyhippo303/dbzsagas-decomp](https://github.com/thebabyhippo303/dbzsagas-decomp) (CC0 1.0) |
 | stb_image | `runtime/third_party/stb_image.h` | public domain / MIT (Sean Barrett) |

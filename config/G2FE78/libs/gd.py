@@ -16,6 +16,7 @@ LIBS = [
             Object(Matching, "dolphin/OdemuExi2/DebuggerDriver.c", extra_cflags=["-inline deferred"]),
             Object(Matching, "dolphin/mtx/mtx.c", extra_cflags=["-char signed"]),
             Object(Matching, "dolphin/mtx/mtx44.c", extra_cflags=["-char signed"]),
+            Object(Matching, "dolphin/mtx/vec.c"),
             Object(Matching, "dolphin/gd/GDBase.c"),
             Object(Matching, "dolphin/gd/GDGeometry.c"),
             Object(Matching, "dolphin/gd/GDTev.c"),

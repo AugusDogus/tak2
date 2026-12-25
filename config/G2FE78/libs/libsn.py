@@ -17,9 +17,10 @@ LIBS = [
             Object(Matching, "libsn/tealeaf.s"),
             Object(Matching, "libsn/FSasync.c"),
             Object(Matching, "libsn/sndvd.c"),
-            Object(Matching, "libsn/_exit.s"),
             Object(Matching, "libsn/dummy.c"),
-            Object(Matching, "libsn/malloc.c"),
+            Object(Matching, "libsn/malloc.c", cflags=["-O2", "-fno-common"]),  # its hooks are small data
+            Object(Matching, "libsn/builtin-delete.c"),
+            Object(Matching, "libsn/tors.c"),
         ],
     },
     {

@@ -60,6 +60,18 @@ extern const char _ctype_[];
 #define XML_BLOCK_SIZE 5000
 #define XML_MAX_STRING 512
 
+/* Constants of functions that are not in retail. By the strings, one looked at the ending of a file name and another
+ * read a vector from the attributes of a node. They were literals, which are never small data. */
+#define RODATA __attribute__((section(".rodata")))
+RODATA const char kXmlExtension[] = ".XML";
+RODATA const char kDatabaseExtension[] = ".dbx";
+RODATA const char kXmlThousand[] = "1000";
+RODATA const double kXmlZero = 0.0;
+RODATA const char kAttributeX[] = "x";
+RODATA const char kAttributeY[] = "y";
+RODATA const char kAttributeZ[] = "z";
+RODATA const char kAttributeW[] = "w";
+
 static XmlString sStrings = {0, &sStrings, &sStrings};
 static char* sBuffer = 0;
 static int sPoolStrings = 1;

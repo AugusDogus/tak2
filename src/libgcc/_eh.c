@@ -36,6 +36,34 @@ __terminate ()
   (*__terminate_func)();
 }
 
+/* The message of new_eh_context. Retail kept it when it dropped the function.  */
+const char eh_malloc_error[] =
+  "\n*** Library error ***\nException handling requires access to heap memory\nHook _register_malloc to your malloc rountine - see ProDG manual.\n";
+
+#if 0 // not in retail
+/* Allocate and return a new EH context structure. */
+
+static void *
+new_eh_context ()
+{
+  struct eh_full_context {
+    struct eh_context c;
+    void *top_elt[2];
+  } *ehfc = (struct eh_full_context *) malloc (sizeof *ehfc);
+
+  if (! ehfc)
+    {
+      write (1, eh_malloc_error, sizeof eh_malloc_error - 1);
+      __terminate ();
+    }
+
+  memset (ehfc, 0, sizeof *ehfc);
+
+  ehfc->c.dynamic_handler_chain = (void **) ehfc->top_elt;
+  return &ehfc->c;
+}
+#endif
+
 /* Pointer to function to return EH context. */
 
 static struct eh_context *eh_context_initialize ();

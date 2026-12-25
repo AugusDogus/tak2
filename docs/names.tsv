@@ -9865,6 +9865,12 @@ address	name	origin	evidence
 80377EB8	kItemWheelB	descriptive	row B of the item wheel
 803780A4	_ctype_	library source	
 803781A8	lconv	library source	
+80378354	bad_alloc_what	library source	message of bad_alloc::what() in SN's operators new and delete
+80378360	new_warning	library source	
+803783B4	vec_new_warning	library source	
+8037840C	delete_warning	library source	
+80378464	vec_delete_warning	library source	
+803784BC	eh_malloc_error	library source	message of new_eh_context (libgcc)
 80378E18	CEngine__vtable	descriptive	vtable
 80379048	ConsoleLink__vtable	descriptive	vtable
 803791E8	EngineBase__vtable	descriptive	vtable
@@ -9955,6 +9961,18 @@ address	name	origin	evidence
 8038B748	ImpactListener__vtable	descriptive	vtable of ImpactListener
 8038B8D0	WorldSpaceDistortion__vtable	descriptive	
 80390300	patterns	library source	
+80390700	VarBitsLensalign	library source	n100f, bink/src/sdk/varbits.c
+80390740	VarBitsLens	library source	n100f, bink/src/sdk/varbits.c
+803907C8	_bitlevelsalign	library source	n100f, bink/src/sdk/varbits.c
+80390800	_bitlevels	library source	n100f, bink/src/sdk/varbits.c
+803908C0	kXmlExtension	descriptive	unused string
+803908C8	kDatabaseExtension	descriptive	unused string
+803908D0	kXmlThousand	descriptive	unused string
+803908D8	kXmlZero	descriptive	unused constant
+803908E0	kAttributeX	descriptive	unused string
+803908E4	kAttributeY	descriptive	unused string
+803908E8	kAttributeZ	descriptive	unused string
+803908EC	kAttributeW	descriptive	unused string
 80390900	kTowerGunkBones	descriptive	bones of the gunk on the Planetarium tower
 803909A8	gBeeTargetTypes	descriptive	actor types for the target list beetargets
 803909F8	gAcornStormTargetTypes	descriptive	actor types for the target list acornstorm
@@ -10073,6 +10091,8 @@ address	name	origin	evidence
 803A3A40	g_hDVD	library source	
 803A3A48	JIS_state_table	library source	
 803A3BF8	JIS_action_table	library source	
+803A40F8	sn_buf	descriptive, from emoose/re4	unused buffer of SN's libc
+803A4148	_exit_dummy_decl	library source	gcc 2.95.3 libgcc2.c, L_exit
 803A4150	__terminate_func	library source	
 803A68D4	gMainTimings	descriptive	five bars; the title of the display is "Main Timings"
 803A6924	gHeapInfo	descriptive	
@@ -10132,6 +10152,9 @@ address	name	origin	evidence
 803A96D8	gDrawQueueHistory	descriptive	16 numbers that MenuItem__DrawQueued moves on by one each frame; only zeros are stored
 803A9718	kStandardFlare	descriptive	elements of the standard lens flare
 803A9820	kBlurLooks	descriptive	alpha and size per BlurKind
+803A9858	_ctors_data	descriptive, from emoose/re4	the empty list that __init_cpp walks
+803A9860	_dtors_data	descriptive, from emoose/re4	
+803A986C	_exit_dummy_ref	library source	gcc 2.95.3 libgcc2.c, L__main
 803AA540	__AXCompressorTable	library source	
 803ABF80	axDspSlave	library source	
 803AF2F0	GXNtsc240Ds	library source	
@@ -10598,6 +10621,8 @@ address	name	origin	evidence
 804051A4	gAvatarSurfaceDirectory	descriptive	pointer to "var/" for AvatarSurfaceGrid
 80405444	__mb_cur_max	library source	
 80405458	_impure_ptr	library source	
+8040545C	sn_buf_used	descriptive	unused
+80405460	sn_buf_ptr	descriptive	points to sn_buf
 80405480	__OSFpscrEnableBits	library source	
 80405520	__VIVersion	library source	
 80405580	__PADVersion	library source	
@@ -10777,6 +10802,8 @@ address	name	origin	evidence
 80405980	gWaterUpdateParity	descriptive	changes between 0 and 1 with every pool update
 80405984	kWaterScreenScale	descriptive	0.5, scale argument of TextureMgr__CaptureScreenTexture, not used there
 80405994	gCollPartDirectory	descriptive	pointer to "var/" for CollPartGrid
+80405A10	_register_malloc	library source	SN's <malloc.h>
+80405A14	_register_free	library source	SN's <malloc.h>
 80405A30	__ARVersion	library source	
 80405A38	__ARQVersion	library source	
 80405A48	axDspSlaveLength	library source	
@@ -11006,6 +11033,7 @@ address	name	origin	evidence
 80406444	gSplitScreenBorderTextures	descriptive	texture database that DinkySplitScreenBorder selects
 80406448	errno	library source	
 80406467	kWheelInAirMask	descriptive	constant 8 tested against Wheel::state (enum value kWheelInAir)
+80406B40	__infinity	library source	newlib s_infconst.c
 80406F50	kVirtualHeapBase	descriptive	address of the virtual memory
 80406F54	kVirtualHeapSize	descriptive	its size
 80406F58	kVirtualHeapCache	descriptive	the size of the cache that the engine passes to VMInit; nothing reads it here

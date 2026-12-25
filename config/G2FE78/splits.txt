@@ -1,10 +1,10 @@
 Sections:
-	.init       type:code align:4
-	.text       type:code align:4
-	.ctordtor   type:rodata align:4
+	.init       type:code align:32
+	.text       type:code align:32
+	.ctordtor   type:rodata align:32
 	.rodata     type:rodata align:64
-	.data       type:data align:4
-	.bss        type:bss align:4
+	.data       type:data align:32
+	.bss        type:bss align:32
 	.sdata      type:data align:32
 	.sbss       type:bss align:4
 	.sdata2     type:rodata align:32
@@ -1062,6 +1062,9 @@ libc/vfiprintf.c:
 	.bss        start:0x803D0E04 end:0x803D0E84
 	.sdata      start:0x8040543C end:0x80405444
 
+libc/ctype_.c:
+	.rodata     start:0x803780A4 end:0x803781A8
+
 libc/strtol.c:
 	.text       start:0x8019413C end:0x80194324
 
@@ -1084,10 +1087,17 @@ libc/math_support.c:
 	.rodata     start:0x80378200 end:0x803782E0
 	.sdata2     start:0x80406AC0 end:0x80406B40
 
+libm/s_infconst.c:
+	.sdata2     start:0x80406B40 end:0x80406B48
+
 libc/impure.c:
 	.rodata     start:0x803782E0 end:0x803782E4
 	.data       start:0x803A3DF4 end:0x803A40F8
-	.sdata      start:0x80405458 end:0x80405460
+	.sdata      start:0x80405458 end:0x8040545C
+
+libc/sn_buf.c:
+	.data       start:0x803A40F8 end:0x803A4148
+	.sdata      start:0x8040545C end:0x80405468
 
 libc/fread.c:
 	.text       start:0x80194C98 end:0x80194DA4
@@ -1109,6 +1119,9 @@ libc/findfp.c:
 	.text       start:0x80195270 end:0x801953A4
 	.rodata     start:0x80378328 end:0x80378354
 	.bss        start:0x803D0E84 end:0x803D1250
+
+libsn/builtin-delete.c:
+	.rodata     start:0x80378354 end:0x803784BC
 
 libc/fwalk.c:
 	.text       start:0x801953A4 end:0x80195424
@@ -1144,8 +1157,9 @@ libgcc/_divdi3.c:
 	.text       start:0x8019588C end:0x80195E08
 	.sdata2     start:0x80406B48 end:0x80406C48
 
-libsn/_exit.s:
+libgcc/_exit.c:
 	.text       start:0x80195E08 end:0x80195E10
+	.data       start:0x803A4148 end:0x803A4150
 
 libgcc/_lshrdi3.c:
 	.text       start:0x80195E10 end:0x80195E50
@@ -1167,6 +1181,7 @@ libgcc/_umoddi3.c:
 
 libgcc/_eh.c:
 	.text       start:0x80196D20 end:0x80196DFC
+	.rodata     start:0x803784BC end:0x80378548
 	.data       start:0x803A4150 end:0x803A4158
 	.bss        start:0x803D1250 end:0x803D126C
 
@@ -1176,7 +1191,7 @@ dolphin/base/PPCArch.c:
 dolphin/os/OS.c:
 	.text       start:0x80196F10 end:0x801979DC
 	.data       start:0x803A4158 end:0x803A4350
-	.bss        start:0x803D1280 end:0x803D12F0
+	.bss        start:0x803D1280 end:0x803D12F0 align:32
 	.sdata      start:0x80405468 end:0x80405478
 	.sbss       start:0x80405C60 end:0x80405C98
 
@@ -1262,7 +1277,7 @@ dolphin/os/OSTime.c:
 	.data       start:0x803A55F0 end:0x803A5650
 
 dolphin/os/__ppc_eabi_init.c:
-	.init       start:0x80003468 end:0x8000348C
+	.init       start:0x80003468 end:0x800034A0
 	.text       start:0x8019DC74 end:0x8019DD28
 
 dolphin/os/OSMutex.c:
@@ -1284,7 +1299,7 @@ dolphin/dvd/dvdfs.c:
 dolphin/dvd/dvd.c:
 	.text       start:0x8019E988 end:0x801A120C
 	.data       start:0x803A5A58 end:0x803A5BD8
-	.bss        start:0x803D2DA0 end:0x803D2E38
+	.bss        start:0x803D2DA0 end:0x803D2E38 align:32
 	.sdata      start:0x804054A8 end:0x804054C8
 	.sbss       start:0x80405D38 end:0x80405D90
 
@@ -2198,6 +2213,9 @@ libsn/dummy.c:
 	.text       start:0x8030B950 end:0x8030BA8C
 	.data       start:0x803A9850 end:0x803A9858
 
+libsn/tors.c:
+	.data       start:0x803A9858 end:0x803A9868
+
 libm/ef_log.c:
 	.text       start:0x8030BA8C end:0x8030BD0C
 	.sdata      start:0x80405998 end:0x804059E0
@@ -2243,6 +2261,7 @@ libc/rand.c:
 libsn/malloc.c:
 	.text       start:0x8030C5B8 end:0x8030C630
 	.rodata     start:0x8038B9B0 end:0x8038BBB0
+	.sdata      start:0x80405A10 end:0x80405A18
 
 libc/strchr.c:
 	.text       start:0x8030C630 end:0x8030C6CC
@@ -2283,6 +2302,9 @@ dolphin/mtx/mtx44.c:
 	.text       start:0x8030E18C end:0x8030E2F4
 	.data       start:0x803AA380 end:0x803AA390
 	.sdata2     start:0x804071E8 end:0x80407228
+
+dolphin/mtx/vec.c:
+	.sdata2     start:0x80407228 end:0x80407270
 
 dolphin/ar/ar.c:
 	.text       start:0x8030E2F4 end:0x8030FDD4
@@ -2380,6 +2402,9 @@ dolphin/card/CARDBios.c:
 	.bss        start:0x804027C0 end:0x80402A00
 	.sdata      start:0x80405A60 end:0x80405A68
 	.sbss       start:0x80406298 end:0x804062A0
+
+dolphin/card/CARDNet.c:
+	.sdata      start:0x80405A68 end:0x80405A70
 
 dolphin/card/CARDBlock.c:
 	.text       start:0x80317A30 end:0x80317E34
@@ -2507,7 +2532,7 @@ dolphin/gd/GDTexture.c:
 	.text       start:0x803267BC end:0x803275DC
 	.data       start:0x803B0098 end:0x803B00A0
 	.sdata      start:0x80405AE0 end:0x80405B18
-	.sdata2     start:0x804074C8 end:0x804074D0
+	.sdata2     start:0x804074C8 end:0x804074E0
 
 dolphin/gd/GDTransform.c:
 	.text       start:0x803275DC end:0x803279A8
@@ -2564,7 +2589,7 @@ bink/shared/time/radcb.c:
 
 bink/src/sdk/decode/expand.c:
 	.text       start:0x80336004 end:0x80339694
-	.rodata     start:0x8038BCE0 end:0x8038C1A0
+	.rodata     start:0x8038BCE0 end:0x8038C1A0 align:32
 	.data       start:0x803BE580 end:0x803BE5C0
 
 bink/src/sdk/popmal.c:
@@ -2584,7 +2609,10 @@ bink/src/sdk/fft.c:
 
 bink/src/sdk/dct.c:
 	.text       start:0x80341370 end:0x80341FB8
-	.rodata     start:0x8038C200 end:0x80390700
+	.rodata     start:0x8038C200 end:0x80390700 align:32
+
+bink/src/sdk/varbits.c:
+	.rodata     start:0x80390700 end:0x803908C0
 
 bink/src/sdk/bitplane.c:
 	.text       start:0x80341FB8 end:0x8034394C
@@ -2595,6 +2623,7 @@ bink/src/sdk/decode/ngc/binkngc.c:
 
 xml/xml.c:
 	.text       start:0x80343B08 end:0x80344790
+	.rodata     start:0x803908C0 end:0x80390900
 	.data       start:0x803BE5E0 end:0x803BE5F0
 	.sdata      start:0x80405B28 end:0x80405B38
 	.sbss       start:0x80406364 end:0x80406370
@@ -2603,8 +2632,8 @@ Runtime/runtime.c:
 	.text       start:0x80344790 end:0x80344828
 
 dolphin/os/OSAlloc.c:
-	.text       start:0x80344828 end:0x80344A4C
-	.data       start:0x803BE5F0 end:0x803BE988
+	.text       start:0x80344828 end:0x80344A60
+	.data       start:0x803BE5F0 end:0x803BE9A0
 	.sdata      start:0x80405B38 end:0x80405B40
 	.sbss       start:0x80406370 end:0x80406380
 

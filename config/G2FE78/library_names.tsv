@@ -6,4 +6,4 @@ __builtin_vec_new	Heap_NewArray
 __builtin_delete	Heap_Delete
 __builtin_vec_delete	Heap_DeleteArray
 basefix.3	lbl_80377F08
-_ctors	lbl_803A9858
+_ctors	_ctors_data

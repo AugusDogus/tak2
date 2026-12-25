@@ -8,6 +8,7 @@ LIBS = [
         "progress_category": "game",
         "objects": [
             Object(Matching, "bink/src/sdk/decode/expand.c"),
+            Object(Matching, "bink/src/sdk/varbits.c"),
             Object(Matching, "bink/src/sdk/bitplane.c"),
         ],
     },

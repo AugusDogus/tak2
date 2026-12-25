@@ -13,5 +13,11 @@ original multi-function source files.
   Bink and libsn are ProDG (GCC). The exact flags differ from the game's and by file.
 - **Unused functions:** SN's linker removed unreferenced functions one by one but kept each object's data whole. Leave
   removed functions out with `#if 0 // not in retail`, and keep the data they used (strings, tables) so that offsets agree.
+- **Data:** a library file owns all of its data; nothing of it is taken from main.dol except Bink's logo movie (`extract` in
+  `config.yml`). A file of which only data is left is still declared, with its functions unused or in `#if 0`
+  (`dolphin/mtx/vec.c`, `dolphin/card/CARDNet.c`, `libc/ctype_.c`). mwld drops such a file if nothing refers to it: name one of its
+  variables under `FORCEACTIVE` in `ldscript.lcf` (not needed for CodeWarrior objects, `tools/sn_sda.py` marks their data).
+- **Alignment:** comes from the types. A range in `splits.txt` that starts at a multiple of 32 after a gap says `align:32`, or dtk cuts
+  the gap out of main.dol. SN's linker filled each section to a multiple of 32 bytes: the last file of a section has the zeros in its range.
 - **Origin:** start each file with a comment naming the project and licence it was adapted from. `include/sdk` comes from
   doldecomp/dolsdk2004, which has no licence file: check before publishing.

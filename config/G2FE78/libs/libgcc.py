@@ -22,6 +22,7 @@ LIBS = [
         "cflags": ["-O2", "-G0"],
         "progress_category": "sdk",
         "objects": [
+            Object(Matching, "libgcc/_exit.c"),
             Object(Matching, "libgcc/_pure.c"),
             Object(Matching, "libgcc/_eh.c"),
             Object(Matching, "libgcc/__main.c"),

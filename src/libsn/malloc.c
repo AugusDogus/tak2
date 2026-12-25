@@ -3,6 +3,10 @@
 
 extern void OSPanic(const char *file, int line, const char *msg, ...);
 
+// The hooks for a memory manager, from SN's <malloc.h>. No code of the game uses them.
+void *(*_register_malloc)(unsigned int size) = 0;
+void (*_register_free)(void *block) = 0;
+
 #define LIBRARY_ERROR(name) \
 	"\n*** Library error ***\nAn external call has been made to '" name "'\n" \
 	"Calling function address: 0x%X\nPlease See the ProDG manual\n"

@@ -29,6 +29,13 @@ __do_global_dtors ()
 }
 #endif
 
+/* Make sure the exit routine is pulled in to define the globals as
+   bss symbols, just in case the linker does not automatically pull
+   bss definitions from the library.  */
+
+extern int _exit_dummy_decl;
+int *_exit_dummy_ref = &_exit_dummy_decl;
+
 /* Run all the global constructors on entry to the program.  */
 
 void
@@ -57,7 +64,3 @@ __main ()
       __do_global_ctors ();
     }
 }
-
-/* Not from libgcc: the word that follows in retail's .data. Its own file is unknown. */
-extern void *lbl_803A4148[];
-void **lbl_803A986C = lbl_803A4148;
