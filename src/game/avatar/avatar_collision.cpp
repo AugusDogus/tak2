@@ -74,13 +74,13 @@ void CAvatar::UpdateModel()
     if (GetActiveVolumes()) CProtagonist__UpdateVolumes(this);
 }
 
-// CAvatar::GetCollisionInterface. The state chooses the shapes, the box of the avatar if it has no choice.
-extern "C" CollisionInterface* CAvatar__GetCollisionInterface(CAvatar* self, CStageEntity* other)
+// The state chooses the shapes, the box of the avatar if it has no choice.
+CollisionInterface* CAvatar::GetCollisionInterface(CStageEntity* other)
 {
-    if (other == self->ignoreActor) return 0;
-    CollisionInterface* shapes = self->state->GetCollision(other);
+    if (other == ignoreActor) return 0;
+    CollisionInterface* shapes = state->GetCollision(other);
     if (!shapes) {
-        CollisionInterface& own = *self;
+        CollisionInterface& own = *this;
         shapes = &own;
     }
     return shapes;
@@ -196,21 +196,19 @@ int CAvatar__NeedsPushOut(CAvatar* self, CActor* other, Contact** contact, int t
 }
 }
 
-extern "C" {
-// CAvatar::Damage, a hit: ends the charge, tells the attacker unless it is about to be removed, and the level. The mode reacts if
+// Ends the charge, tells the attacker unless it is about to be removed, and the level. The mode reacts if
 // the avatar is not invulnerable.
-int CAvatar__Damage(CAvatar* self, CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf, S32* result,
+int CAvatar::Damage(CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf, S32* result,
     int surface)
 {
-    self->charge = 0.0f;
+    charge = 0.0f;
     bool removed = false;
     if (by->dying && by->holdCount <= 0) removed = true;
-    if (!removed) CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x37, 0, self, by);
-    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x37, 0, self, 0);
-    if (self->invulnerableTime == 0.0f && self->mode != AVATAR_MODE_NONE)
-        ((HitMode*)(AvatarMode*)self->modes[self->mode])->Hit(*point, *normal, force, damage, kind, -1, (int)result);
+    if (!removed) CEventDispatcher__SendTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x37, 0, this, by);
+    CEventDispatcher__Send(&gEvents, EVENT_TO_LEVEL | 0x37, 0, this, 0);
+    if (invulnerableTime == 0.0f && mode != AVATAR_MODE_NONE)
+        ((HitMode*)(AvatarMode*)modes[mode])->Hit(*point, *normal, force, damage, kind, -1, (int)result);
     return 1;
-}
 }
 
 // Hit by a weapon. While bit 0x10000 of the script flags is set, acorns and the fire of the shaman from anywhere but the

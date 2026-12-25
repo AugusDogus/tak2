@@ -9,10 +9,11 @@
 struct WaterPoolFloater {
     F32 minRadius, maxRadius;    // rings of finer cells around it
     U8 rings;                    // 0x08
-    S32 unk_0C;                  // set to 0 when the avatar is made
+    S32 unk_0C;
     F32 weight;                  // 0x10
     F32 topSpeed;                // 0x14
     // the vtable pointer is here, at 0x18
+    WaterPoolFloater() { unk_0C = 0; }
     virtual const Vec3f& GetPos() = 0;   // slot 0
     virtual void* GetShape() = 0;        // slot 1, oriented box
     virtual const Vec3f& GetVel() = 0;   // slot 2

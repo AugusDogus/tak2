@@ -3526,7 +3526,6 @@ void fn_801133B8(CAvatar* self);
 #endif
 #ifndef OWNS_801133F0
 void CAvatar__UpdateModel(CAvatar* self);
-CollisionInterface* CAvatar__GetCollisionInterface(CAvatar* self, CStageEntity* other);
 void* CAvatar__GetCollisionShape(CAvatar* self);
 int CAvatar__GetPushHint(CAvatar* self, CActor* other);
 int CAvatar__ResolveContactForBoth(CAvatar* self, CActor* other, Contact* contact, U32* mine, U32* theirs);
@@ -3534,7 +3533,6 @@ int CAvatar__ResolveContact(CAvatar* self, CActor* other, Contact* contact, int 
 int CAvatar__TryGrab(CAvatar* self, CActor* other, Contact* contact);
 void CAvatar__Touch(CAvatar* self, CActor* other, Contact* contact);
 int CAvatar__NeedsPushOut(CAvatar* self, CActor* other, Contact** contact, int test, F32* share);
-int CAvatar__Damage(CAvatar* self, CActor* by, int kind, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf, S32* result, int surface);
 int CAvatar__HitByWeapon(CAvatar* self, CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* xf, S32* result, int surface);
 void fn_80114C48(CAvatar* self, int arg);
 Vec3f CAvatar__WorldToLocalPoint(CAvatar* self, const Vec3f& point);
