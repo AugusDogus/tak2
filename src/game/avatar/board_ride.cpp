@@ -189,7 +189,7 @@ void AvatarBoardState::Begin()
     tricks->speed = 1.0f;
     AvatarTrickTracker__AddTricks(tricks, lbl_803A367C);
     tracker.trickSet = lbl_803A367C;
-    CActor__ShowBone((char*)avatar, avatar->thwarkBone, 0);
+    CActor__ShowBone(avatar, avatar->thwarkBone, 0);
 }
 
 void AvatarBoardState::End()

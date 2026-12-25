@@ -102,7 +102,7 @@ void AvatarRoamBoomDust::End()
     CActor* barrel = carried;
     if (barrel) {
         carried = 0;
-        CExploder__Break(barrel, &lbl_803D613C);
+        CExploder__Break((CExploder*)barrel, lbl_803D613C);
     }
     CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0xFC, 0, 0, 0);
     CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
@@ -240,7 +240,7 @@ void AvatarRoamBoomDust__UpdatePuffs(AvatarRoamBoomDust* self, float dt)
                 if (self->fuseSound == 0) PlayLoop("barrel_fuse_loop", &self->fuseSoundPos, 0, &self->fuseSound, 0.5f, 0.0f);
                 if (self->puffs[i].barrel) {
                     Vec3f d = p - self->puffs[i].barrel->pos;
-                    if (LenSqXZ(d) < 0.4f * 0.4f) CExploder__Break(self->puffs[i].barrel, &lbl_803D613C);
+                    if (LenSqXZ(d) < 0.4f * 0.4f) CExploder__Break((CExploder*)self->puffs[i].barrel, lbl_803D613C);
                 }
                 if (self->breaksPiles) {
                     S32 type = ACTOR_BOOMDUSTPILE;
@@ -251,7 +251,7 @@ void AvatarRoamBoomDust__UpdatePuffs(AvatarRoamBoomDust* self, float dt)
                     }
                     if (pile && (pile->ts->flags & kInstanceHidden) == 0) {
                         Vec3f d = p - pile->pos;
-                        if (LenSq(d) < 1.0f) CExploder__Break(pile, &lbl_803D613C);
+                        if (LenSq(d) < 1.0f) CExploder__Break((CExploder*)pile, lbl_803D613C);
                     }
                 }
             }
@@ -313,7 +313,7 @@ void AvatarRoamBoomDust__BreakBarrel(AvatarRoamBoomDust* self)
     CActor* barrel = self->carried;
     if (barrel) {
         self->carried = 0;
-        CExploder__Break(barrel, &lbl_803D613C);
+        CExploder__Break((CExploder*)barrel, lbl_803D613C);
     }
     AvatarModeRoam__StartStandard(self->mode);
 }

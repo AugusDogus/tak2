@@ -330,7 +330,7 @@ ActorInterface* AvatarZiplineState::AvatarState_v19()
 {
     CZipline* zipline = mode->zipline;
     if (!zipline) return 0;
-    return (ActorInterface*)(CollisionInterface*)zipline->collision;
+    return zipline->collision;
 }
 
 // Slides into a wall of the level: the avatar lets go and sticks flat to the wall, facing it.

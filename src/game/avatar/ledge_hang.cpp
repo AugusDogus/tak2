@@ -11,10 +11,6 @@
 extern template struct FunctorA<AvatarLedgeState>;
 extern template struct FunctorB<AvatarLedgeState>;
 
-extern "C" {
-extern const S32 kContactIgnored asm("lbl_80407084");   // 0
-}
-
 // AvatarLedgeState::flags
 enum LedgeFlags {
     LEDGE_ATTACHED = 0x1,
@@ -115,7 +111,7 @@ int AvatarLedgeState::AvatarState_v16(CActor* other, Contact* contact, int arg) 
 ActorInterface* AvatarLedgeState::AvatarState_v19()
 {
     CActor* actor = CAvatar__GetNoCollideActor(avatar);
-    if (actor) return (ActorInterface*)(CollisionInterface*)actor->collision;
+    if (actor) return actor->collision;
     return 0;
 }
 

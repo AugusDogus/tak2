@@ -1,5 +1,4 @@
 // Script natives that move a CFloater: its velocity, the path it follows, moves to a point.
-#define OWNS_801DAC70
 #include "game/functions.h"
 #include "math/mtx.h"
 #include "game/floater.h"
@@ -9,7 +8,6 @@
 extern "C" {
 PathManager* GetPathManager() asm("GetPathMgr");
 Path* FindPath(PathManager* paths, const char* name, int groupMask) asm("PathManager__FindPath");
-// Moves on the axes of the mask (1 x, 2 y, 4 z); seconds 0: takes the time that CFloater::moveSpeed needs.
 }
 
 // The actor that the script runs on.
@@ -121,7 +119,7 @@ void Floater__HasPath(ts_Actor* ts, int thread) {
     else ts_PushInt(ts, thread, 0);
 }
 
-// x and z of the point are not set, the move uses y only.
+// Moves to a height with the speed of Floater__SetSpeed. x and z of the point are not set, the move uses y only.
 void Floater__MoveToYPos(ts_Actor* ts, int thread) {
     Vec3f to;
     CFloater* self = Self(ts);

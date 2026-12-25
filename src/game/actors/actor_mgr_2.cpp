@@ -1,5 +1,4 @@
 // CActorMgr: which lists an actor is in, and the update of all actors in a frame.
-#define OWNS_80253DD4
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/collision.h"
@@ -9,28 +8,7 @@
 #include "game/query.h"
 #include "game/ring.h"
 
-// Sections of the profiler, registered as "Stage profile: ADVANCE" and so on.
-enum StageProfile {
-    PROFILE_STAGE_ADVANCE = 0x12,
-    PROFILE_STAGE_BEGIN_FRAME = 0x13,
-    PROFILE_STAGE_BUILD_CLUSTER = 0x14,
-    PROFILE_STAGE_PROTAGONIST = 0x15,
-    PROFILE_STAGE_FIRST_SCATTER = 0x16,
-    PROFILE_STAGE_CLUSTER = 0x17,
-    PROFILE_STAGE_LAST_SCATTER = 0x18,
-    PROFILE_STAGE_NON_PROTAGONIST = 0x19,
-    PROFILE_STAGE_ANIMATE = 0x1A,
-    PROFILE_STAGE_GARBAGE = 0x1F,
-    PROFILE_STAGE_END_FRAME = 0x21
-};
-
 inline void* operator new(unsigned, void* p) { return p; }
-
-extern "C" {
-int SpatialTree__InsertEntry(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry);
-void SpatialTree__SinkEntry(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialEntry* entry);
-void SpatialTree__Rebalance(SpatialNode* node, NodePool<SpatialNode>* pool, float minArea, SpatialNode* parent);
-}
 
 // ---- Entries of the actors in the quadtree ----
 
@@ -50,7 +28,8 @@ static inline void InitEntry(SpatialEntry* entry, CActor* actor)
     entry->entity = actor;
 }
 static inline int IsNull(void* p) { return p == 0; }
-// Gives an actor its entry. CActorMgr__Advance puts it into the tree. Without IsNull and the last line the registers differ.
+// Gives an actor its entry. CActorMgr__Advance puts it into the tree. Without IsNull and the last line the
+// code comes out different.
 static inline void AddEntry(SpatialTree* tree, CActor* actor)
 {
     void* node = tree->entryPool.Alloc();
@@ -256,51 +235,37 @@ static inline void Rebalance(SpatialNode* node, NodePool<SpatialNode>* pool, flo
     }
 }
 
-// StageVolume with its rectangle as a RectXZ.
-struct EntityBounds {
-    S32 kind;
-    RectXZ rect;
-    Vec3f start;
-    Vec3f delta;
-    Vec3f lo, hi;
-
-    // Computes the rectangle from the segment or the box.
-    void Flatten()
-    {
-        float* box = &lo.x;
-        switch (kind) {
-        case 1: {
-            RectXZ& r = rect;
-            const Vec3f& from = start;
-            const Vec3f& way = delta;
-            if (way.x >= 0.0f) {
-                r.minX = from.x;
-                r.maxX = from.x + way.x;
-            } else {
-                r.minX = from.x + way.x;
-                r.maxX = from.x;
-            }
-            if (way.z >= 0.0f) {
-                r.minZ = from.z;
-                r.maxZ = from.z + way.z;
-            } else {
-                r.minZ = from.z + way.z;
-                r.maxZ = from.z;
-            }
-            break;
+// The rectangle of the bounds, computed from the segment or the box.
+static inline const RectXZ& Flatten(StageVolume* bounds)
+{
+    float* box = &bounds->lo.x;
+    switch (bounds->kind) {
+    case 1: {
+        RectXZ& r = bounds->rect;
+        const Vec3f& start = bounds->start;
+        const Vec3f& delta = bounds->delta;
+        if (delta.x >= 0.0f) {
+            r.minX = start.x;
+            r.maxX = start.x + delta.x;
+        } else {
+            r.minX = start.x + delta.x;
+            r.maxX = start.x;
         }
-        case 2:
-            Rect__SetFromAabbXZ(&rect.minX, box);
-            break;
+        if (delta.z >= 0.0f) {
+            r.minZ = start.z;
+            r.maxZ = start.z + delta.z;
+        } else {
+            r.minZ = start.z + delta.z;
+            r.maxZ = start.z;
         }
+        break;
     }
-    const RectXZ& Rect()
-    {
-        Flatten();
-        return rect;
+    case 2:
+        Rect__SetFromAabbXZ(&bounds->rect.minX, box);
+        break;
     }
-};
-SIZE_CHECK(EntityBounds, 0x44);
+    return bounds->rect;
+}
 static inline void SetRect(SpatialEntry* entry, const RectXZ& r) { SetRect(entry->rect, r.minX, r.minZ, r.maxX, r.maxZ); }
 static inline int HasLayer(U32 layers, U32 layer)
 {
@@ -331,10 +296,10 @@ static inline void UpdateTree(GP(SpatialTree)* tree)
     int count = entries.Count();
     for (int i = 0; i < count; i++) {
         SpatialEntry* entry = entries.Get(i);
-        EntityBounds volume;
-        EntityBounds* bounds = &volume;
-        int hasBounds = entry->entity->StageEntity_v00((StageVolume*)bounds);
-        SetRect(entry, bounds->Rect());
+        StageVolume volume;
+        StageVolume* bounds = &volume;
+        int hasBounds = entry->entity->StageEntity_v00(bounds);
+        SetRect(entry, Flatten(bounds));
         int inTree = 0;
         if (hasBounds && IsVisibleToQueries(entry->entity)) inTree = 1;
         SetInTree(*tree, entry, inTree);

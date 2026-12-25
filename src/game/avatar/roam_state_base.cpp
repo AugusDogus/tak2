@@ -44,7 +44,7 @@ void AvatarRoamState::Touch(CActor* other, Contact* contact) { TouchActor(mode, 
 ActorInterface* AvatarRoamState::AvatarState_v19()
 {
     CActor* ground = GetGroundActor(avatar);
-    if (ground) return (ActorInterface*)(CollisionInterface*)ground->collision;
+    if (ground) return ground->collision;
     return 0;
 }
 

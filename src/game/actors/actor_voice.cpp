@@ -1,10 +1,8 @@
 // The voice line of an actor: CActorSoundEmitter plays one at a time, at the head bone.
-#define OWNS_8023DC40
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/sound.h"
 
-extern "C" Vec3f GetBoneModelPos(CActor* actor, U8 bone) asm("CActor__GetBoneStartModelPos");
 
 // Does nothing but print a message while the last line still plays.
 void CActorSoundEmitter::PlayVoice(const char* name)
@@ -21,7 +19,7 @@ void CActorSoundEmitter::PlayVoice(const char* name)
     Vec3f pos;
     pos.Zero();
     U8 bone;
-    if (CActor__GetBoneMatrix(owner, "head", &bone)) pos = GetBoneModelPos(owner, bone);
+    if (CActor__GetBoneMatrix(owner, "head", &bone)) pos = CActor__GetBoneStartModelPos(owner, bone);
     else DebugPrintf("CActorSoundEmitter::PlayVoice() : missing head bone.\n");
     Sfx3DPlayer__SetVoicePosition((Sfx3DPlayer*)player, started, &pos);
     if (!SfxPlayer__StartVoice(player, started))

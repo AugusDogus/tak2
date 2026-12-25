@@ -1,5 +1,4 @@
 // Script natives that change the model instance of an actor: point lights, bone chains and flags.
-#define OWNS_801DF968
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/chain.h"
@@ -9,10 +8,9 @@ extern "C" {
 // Turning it on also turns on the other lights and sets their scale.
 void Actor__EnablePointLighting(ts_Actor* ts, int thread) {
     int on = ts_PopInt(ts, thread);
-    CActor__EnablePointLighting((char*)ts_PopActor(ts, thread, 0), on);
+    CActor__EnablePointLighting(ts_PopActor(ts, thread, 0), on);
 }
 
-// The names of the two functions of BoneChainSet are the wrong way round: ActivateAll disables the chains.
 void Actor__DisableChains(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
     BoneChainSet__DeactivateAll(actor->chains);

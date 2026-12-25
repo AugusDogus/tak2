@@ -11,8 +11,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern const S32 lbl_80407084;
-#define kContactIgnored lbl_80407084    // 0
 extern char lbl_80373600[];                         // vtable of ActorInterface
 
 // Each entry has a default and a range; the last argument is the event sent on a change, -1 for none.
@@ -85,7 +83,7 @@ void CProtagonist::Protagonist_v42(F32 dt)
     else x1 += v->x * dt;
     if (v->z < 0.0f) z0 += v->z * dt;
     else z1 += v->z * dt;
-    SetReach(unk_174, x0, z0, x1, z1);
+    SetReach(&reach.minX, x0, z0, x1, z1);
 }
 
 // ---- ProtagonistGroup ----

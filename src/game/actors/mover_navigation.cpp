@@ -1,5 +1,4 @@
 // How a CMover finds its way: probes for walls, pits and water, fleeing between two paths, the way back to its path, and buoyancy.
-#define OWNS_801F3434
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/collision.h"
@@ -13,7 +12,8 @@
 
 extern "C" {
 extern F32 lbl_80406F70;            // pi / 2
-extern const F32 lbl_8037CCC8[8];   // 0, 10, 30, 60, 90, 120, 150, 180: degrees to both sides that CMover__AdjustHeadingToAvoidObstacles tries
+// 0, 10, 30, 60, 90, 120, 150, 180: degrees to both sides that CMover__AdjustHeadingToAvoidObstacles tries.
+extern const F32 lbl_8037CCC8[8];
 extern char lbl_80344EA0[];         // vtable of PooledObject
 extern char lbl_80344E50[];         // vtable of PooledListChunk
 }
@@ -87,7 +87,7 @@ struct ProbeHit : RayHit {
             } else if (IsKind(entity, kClass_Protagonist)) {
                 actor = (CActor*)(CStageEntity*)entity;
                 material = -1;
-                ActorInterface* a = (ActorInterface*)(CollisionInterface*)actor->collision;
+                ActorInterface* a = actor->collision;
                 if (!a) surface = 0xff;
                 else surface = a->ActorInterface_v11(pos, -Self(Normal()), -1);
             } else {
@@ -319,7 +319,7 @@ static inline int Between(const Vec3f& p, const Vec3f& a, const Vec3f& b, float 
 
 // Runs away from `from` without leaving the corridor between its path and the mate of that path (boundPaths, set by
 // PathFollower__SetupBoundingMatePaths). Several results are not used.
-extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CMover* from, float speed)
+extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CActor* from, float speed)
 {
     Vec3f pos = self->CActor::pos;
     Vec3f sideDir, sidePt, otherDir, otherPt, next, a, b;
@@ -352,7 +352,7 @@ extern "C" void CMover__FleeActor_InsidePaths(CMover* self, CMover* from, float 
     int outside;
     if (LenSq(pos - sidePt) > widthSq || LenSq(pos - otherPt) > widthSq) outside = 1;
     else outside = 0;
-    yaw = Atan2(pos.x - from->CActor::pos.x, pos.Ref().z - from->CActor::pos.z);
+    yaw = Atan2(pos.x - from->pos.x, pos.Ref().z - from->pos.z);
     self->followingPath = 0;
     next = self->rot.Fwd();
     next.Normalize();

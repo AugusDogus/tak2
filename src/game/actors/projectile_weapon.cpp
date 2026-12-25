@@ -18,7 +18,6 @@ enum {
 };
 
 extern "C" {
-extern S32 lbl_8040706C;            // CProtagonist::pushHint: 1
 extern GP(GroundShadowMgr) gShadows;
 
 int CreateShadow(GroundShadowMgr* shadows, int texture, Vec3f* pos, Mtx33* rot, float width, float length, void*, int, int, float, float,
@@ -181,7 +180,7 @@ extern "C" CMissile* ProjectileWeaponDef__FireMissile(ProjectileWeaponDef* def, 
             Skeleton__FindBoneIdByName(Instance__GetSkeleton(missile->ts), &missile->spinBone, def->missile.record->spinBone);
         else
             missile->spinBone = 0xff;
-        missile->pushHint = lbl_8040706C;
+        missile->pushHint = kHintImpotent;
         Vec3f from;
         if (target) {
             from = *start;

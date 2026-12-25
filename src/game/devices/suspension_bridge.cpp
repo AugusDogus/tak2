@@ -42,7 +42,6 @@ extern S32 lbl_80405B90;
 
 // Point and direction of the curve at t from 0 to 1. Not an inline function with a cast: that gives other code.
 void EvaluateCurve(const HangingCurve* curve, Vec3f* point, Vec3f* direction, float t) asm("BezierCurve__Evaluate");
-Vec3f GetBonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
 }
 
 static inline void LowerY(Vec3f& v, float d) { v.y -= d; }
@@ -92,7 +91,7 @@ int CSuspensionBridge::Simple_v45()
         for (i = 0; i < boardCount; i++) {
             modelInfo->boardBones[i] = bones[i];
             Bone__GetParentSpaceMatrix((Bone*)CActor__GetBoneById(this, modelInfo->boardBones[i]), &modelInfo->boardMatrices[i]);
-            modelInfo->boardPositions[i] = GetBonePosition(this, modelInfo->boardBones[i]);
+            modelInfo->boardPositions[i] = CActor__GetBoneStartModelPos(this, modelInfo->boardBones[i]);
         }
     }
     if (!envActiveLocked) {

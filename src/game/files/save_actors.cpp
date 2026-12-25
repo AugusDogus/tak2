@@ -363,7 +363,7 @@ extern "C" void SaveGame__CreateMissingActors(SaveGame* self, U32 stateMask)
                     SetPos(simple, saved->pos);
                     Mtx33 rot;
                     rot.SetRotY(0.0f);
-                    CActor__Place((char*)simple, &saved->pos, &rot);
+                    CActor__Place(simple, &saved->pos, &rot);
                     if (saved->name[0]) {
                         strcpy(name, simple->name);
                         CSimple__SetName(simple, saved->name);

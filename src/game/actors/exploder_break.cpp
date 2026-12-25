@@ -1,5 +1,4 @@
 // CExploder, the breakable object: what breaks it, how its pieces fly, what it leaves behind, and how it comes back.
-#define OWNS_8008BC8C
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -23,15 +22,21 @@ struct BreakSound {
     F32 volume;
 };
 
-// CExploder::specialAttackType, the ones that do not depend on the animation of the avatar.
+// WeaponDef::type of the missiles that are treated in a special way.
 enum {
+    kWeaponEgg = 0x36,
+    kWeaponCannonSmall = 0x3B           // of a power cannon; kWeaponCatapultStone is in game/devices.h
+};
+
+// CExploder::specialAttackType, what breaks it. The types without a name go by the animation of the avatar.
+enum {
+    kSpecial3 = 3,              // an animation, or an area attack of kind 0x2D
     kSpecialAreaAttack = 5,     // an area attack of kind 0x2E
     kSpecialCatapultStone = 8
 };
 
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
-extern S32 lbl_8040706C;                // CProtagonist::pushHint: 1
 extern GP(GroundShadowMgr) gShadows;
 extern Vec3f lbl_803D613C;              // zero
 extern BreakSound lbl_803A0280[7];
@@ -43,21 +48,6 @@ void ShakeCamera(float, float, float, float near, float far, CCameraMgr* camera,
 CSimple* CreateActor(const char* type, const char* model, const char*, const char*, const Vec3f& pos, int visibilitySet, float yaw)
     asm("Simple__CreateFromType");
 
-void CExploder__BreakInPlace(CExploder* self);
-void CExploder__Break(CExploder* self, const Vec3f& push);
-void CExploder__BreakPinata(CExploder* self, const Vec3f& push);
-void CExploder__BreakGunk(CExploder* self);
-void CExploder__BreakToward(CExploder* self, const Vec3f& target, const Vec3f& impact);
-void CExploder__SpawnContents(CExploder* self);
-void CExploder__DropFeathers(CExploder* self, int count, const Vec3f& vel);
-void CExploder__ScatterFeathers(CExploder* self, int count);
-void CExploder__SpawnFloatersRR1(CExploder* self);
-void CExploder__SpawnFloatersRR2(CExploder* self);
-void CExploder__SpawnFloatersRR3(CExploder* self);
-void CExploder__RemoveBroken(CExploder* self, float delay);
-void CExploder__UpdateRespawn(CExploder* self);
-int CExploder__IsRespawnBlocked(CExploder* self);
-int CExploder__GetOwnSaveSize(CExploder* self);
 }
 
 #define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
@@ -93,11 +83,11 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
         switch (weapon) {
         case -1:
             return;
-        case 0x36:      // egg
+        case kWeaponEgg:
             if (!exploderBreaks) return;
             CExploder__Break(this, lbl_803D613C);
             return;
-        case 0x3B:      // catapult stone
+        case kWeaponCannonSmall:
             if (!specialAttacks) return;
             if (specialAttackType != kSpecialCatapultStone) return;
             CExploder__Break(this, lbl_803D613C);
@@ -105,7 +95,7 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
         default: {
             if (!projectileBreaks) {
                 if (!catapultStoneBreaks) return;
-                if (weapon != 0x3D) return;     // the other catapult stone
+                if (weapon != kWeaponCatapultStone) return;
             }
             Vec3f down;
             ZeroVec(down);
@@ -120,7 +110,7 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
             } else {
                 if (pinata) CExploder__DropFeathers(this, 2, down);
                 if (alchemyBush) CExploder__SpawnContents(this);
-                if (strcasecmp(name, "spawn generator exp") == 0) CMover::HandleEvent(0x200A3, 0, this);
+                if (strcasecmp(name, "spawn generator exp") == 0) CMover::HandleEvent(EVENT_TO_ACTORS | 0xA3, 0, this);
             }
             return;
         }
@@ -143,7 +133,7 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
         if (IsType(other, kClass_Catapult)) {
             if (!catapultBreaks) return;
             CCatapult* catapult = (CCatapult*)other;
-            SendEvent(0x20036, 0, this, catapult);
+            SendEvent(EVENT_TO_ACTORS | 0x36, 0, this, catapult);
             Vec3f push(0.0f, 0.0f, catapult->CRigidBody::state.vel.Length() * 1.5f);
             push = push * catapult->Rot();
             CExploder__Break(this, push);
@@ -151,7 +141,7 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
             CMover* mount = (CMover*)other;
             if (mount->actorType != ACTOR_RHINO && mount->actorType != ACTOR_BOAR) return;
             if (!rhinoBreaks && !boarBreaks) return;
-            SendEvent(0x20036, 0, this, mount);
+            SendEvent(EVENT_TO_ACTORS | 0x36, 0, this, mount);
             float speed = mount->moveSpeed;
             if (!(speed >= 3.0f)) {
                 if (!boarBreaks) return;
@@ -167,7 +157,7 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
             CExploder__BreakToward(this, mover->CActor::pos, Unit(mover->rot.Fwd()));
         } else {
             if (mover->actorType != ACTOR_EXPLODINGDUMMY) return;
-            SendEvent(0x20036, 0, this, mover);
+            SendEvent(EVENT_TO_ACTORS | 0x36, 0, this, mover);
         }
     }
 }
@@ -175,7 +165,8 @@ void CExploder::Protagonist_v33(CActor* other, Contact* contact)
 static inline Vec3f From(const CActor* actor, const Vec3f& point) { return actor->pos - point; }
 
 // Hit by a weapon. Only a melee weapon counts, or the special attack that the settings ask for.
-int CExploder::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result, int surface)
+int CExploder::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel,
+    S32* result, int contact)
 {
     Vec3f away;
     if (weapon->def && !weapon->def->GetKind()) {
@@ -198,7 +189,7 @@ int CExploder::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* 
             specialAttacks = 0;
             meleeBreaks = 1;
             SetScriptHits(this);
-            CMover::Protagonist_v35(by, weapon, point, normal, a, b, xf, result, surface);
+            CMover::Protagonist_v35(by, weapon, point, normal, damage, force, vel, result, contact);
             return 1;
         }
         if (meleeBreaks || special) {
@@ -232,13 +223,13 @@ int CExploder::Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* 
                     if (HasType(this, ACTOR_CIRCUITGUNK) || HasType(this, ACTOR_CIRCUITFUSEGUNK)) CExploder__BreakGunk(this);
                     else CExploder__Break(this, away);
                 } else {
-                    CMover::HandleEvent(0x200A3, 0, this);
+                    CMover::HandleEvent(EVENT_TO_ACTORS | 0xA3, 0, this);
                 }
             }
         }
     }
     if (actorType != ACTOR_TARGET_DUMMY || !specialAttacks)
-        CMover::Protagonist_v35(by, weapon, point, normal, a, b, xf, result, surface);
+        CMover::Protagonist_v35(by, weapon, point, normal, damage, force, vel, result, contact);
     return 1;
 }
 
@@ -275,7 +266,7 @@ int CExploder::Simple_v55()
     if (!envActive) return 0;
     if (!intact) return 0;
     if (IsCarried(this)) return 0;
-    return 5;
+    return kUseCollisionLayers | kUseLayer20000000;
 }
 
 // A target dummy is not broken by an area attack. From now on any melee hit counts, and its script is told.
@@ -285,7 +276,7 @@ static inline void HitDummy(CExploder* self)
     self->meleeBreaks = 1;
     SetScriptHits(self);
     EventHandler& handler = *self;
-    SendEvent(0x2000F, self, self, &handler);
+    SendEvent(EVENT_TO_ACTORS | 0xF, self, self, &handler);
 }
 
 static inline Vec3f Size(const Aabb* box) { return box->hi - box->lo; }
@@ -293,12 +284,12 @@ static inline float ShortestSide(const Vec3f& size) { return MinN(size.x, MinN(s
 
 void CExploder::HandleEvent(int id, void* data, CActor* sender)
 {
-    if (id == 0xA014E) {
+    if (id == (EVENT_TO_LEVEL | EVENT_TO_ACTORS | 0x14E)) {
         respawn = 1;
         respawnLeft = 0.001f;
     }
     if (id == (EVENT_TO_ACTORS | EVENT_AREA_ATTACK)) {
-        if (ts->flags & 1) return;
+        if (ts->flags & kInstanceHidden) return;
         if (specialAttacks) {
             AreaAttackEvent* attack = (AreaAttackEvent*)data;
             Vec3f away;
@@ -318,7 +309,7 @@ void CExploder::HandleEvent(int id, void* data, CActor* sender)
                         CExploder__Break(this, away);
                     }
                 }
-            } else if (specialAttackType == 3) {
+            } else if (specialAttackType == kSpecial3) {
                 if (attack->kind == 0x2D && !(LenXZ(away) >= attack->range * 2.0f)) {
                     if (actorType == ACTOR_TARGET_DUMMY) HitDummy(this);
                     else {
@@ -330,9 +321,9 @@ void CExploder::HandleEvent(int id, void* data, CActor* sender)
             }
         }
     }
-    if (id == 0x20031) {
+    if (id == (EVENT_TO_ACTORS | 0x31)) {
         if (actorType == ACTOR_TRIGGERED_FADER) {
-            CMover::HandleEvent(0x20031, data, sender);
+            CMover::HandleEvent(EVENT_TO_ACTORS | 0x31, data, sender);
             return;
         }
         breakPending = 1;
@@ -348,13 +339,13 @@ void CExploder::HandleEvent(int id, void* data, CActor* sender)
         breakDelay = 0.0f;
         return;
     }
-    if (id == 0x20142) {
+    if (id == (EVENT_TO_ACTORS | 0x142)) {
         CActor* target = (CActor*)data;
         CExploder__BreakToward(this, target->pos, Unit(target->rot.Fwd()));
         return;
     }
     if (id == (EVENT_TO_ACTORS | EVENT_FIND_TARGET)) {
-        if (ts->flags & 1) return;
+        if (ts->flags & kInstanceHidden) return;
         FindTargetEvent* find = (FindTargetEvent*)data;
         if (FindTargetEvent__TestActor(find, this)) find->found = this;
         return;
@@ -438,7 +429,7 @@ void CExploder__BreakInPlace(CExploder* self)
         Database__GetReferenceStorage((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, zero, zero, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
-        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
+        Cast__AddNonProtagonist(gActorMgr, piece->debris);
     }
     if (self->baseEmitter[0]) {
         Vec3f up;
@@ -492,7 +483,7 @@ void CExploder__Break(CExploder* self, const Vec3f& push)
         Database__GetReferenceStorage((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
-        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
+        Cast__AddNonProtagonist(gActorMgr, piece->debris);
         if (self->pieceEmitter[0]) CShatterPieces__AttachEmitter(piece->debris, self->pieceEmitter);
         if (self->baseEmitter[0] && self->useAsPieceEffect) {
             Vec3f up;
@@ -545,7 +536,7 @@ void CExploder__BreakPinata(CExploder* self, const Vec3f& push)
         Database__GetReferenceStorage((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 0.5f);
-        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
+        Cast__AddNonProtagonist(gActorMgr, piece->debris);
         if (self->pieceEmitter[0]) CShatterPieces__AttachEmitter(piece->debris, self->pieceEmitter);
     }
     if (self->baseEmitter[0]) {
@@ -591,7 +582,7 @@ void CExploder__BreakGunk(CExploder* self)
         Database__GetReferenceStorage((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, self->CActor::pos + piece->offset, self->rot, vel, spin, self->pieceLifeTime,
                                            self->piecesCollide, self->piecesApplyLighting, 2.0f);
-        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
+        Cast__AddNonProtagonist(gActorMgr, piece->debris);
         if (self->pieceEmitter[0]) CShatterPieces__AttachEmitter(piece->debris, self->pieceEmitter);
     }
     if (self->baseEmitter[0]) {
@@ -633,8 +624,8 @@ void CExploder__BreakToward(CExploder* self, const Vec3f& target, const Vec3f& i
         vel.Normalize();
         Physics__SetGravity(gravity);
         SetMass(piece->debris, 0.001f, 1.0f / 0.001f);
-        piece->debris->pushHint = lbl_8040706C;
-        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
+        piece->debris->pushHint = kHintImpotent;
+        Cast__AddNonProtagonist(gActorMgr, piece->debris);
         if (self->pieceEmitter[0]) CShatterPieces__AttachEmitter(piece->debris, self->pieceEmitter);
     }
     if (self->baseEmitter[0]) {
@@ -656,20 +647,19 @@ void CExploder__BreakToward(CExploder* self, const Vec3f& target, const Vec3f& i
 #define JITTER(to, from, lo, hi) { float v = from; v += Random__FloatRange(lo, hi); to = v; }
 
 extern "C" {
-// Spawns what the setting spawn_type names: 0x55 "feather", 0x57 "bluefeather" and "maxfeather", 0x5E "ALCMY_Animal",
-// 0x5F "ALCMY_Mineral", 0x65 "ALCMY_Vegetable", 0x67 "dreammana".
+// Spawns what the setting spawn_type names.
 void CExploder__SpawnContents(CExploder* self)
 {
     CPickup* pickup;
     switch (self->spawnType) {
-    case 0x55: {
+    case ACTOR_FEATHER: {
         Vec3f vel;
         ZeroVec(vel);
         SetY(vel, 4.0f);
         Pickup__SpawnFeather(self->CActor::pos, vel, self->visibilitySet, -1, 10.0f);
         break;
     }
-    case 0x57: {
+    case ACTOR_BLUEFEATHER: {
         Vec3f vel;
         ZeroVec(vel);
         SetY(vel, 8.0f);
@@ -677,7 +667,7 @@ void CExploder__SpawnContents(CExploder* self)
         pickup->vel = vel;
         break;
     }
-    case 0x67: {
+    case ACTOR_DREAM_MANA: {
         Vec3f vel;
         ZeroVec(vel);
         SetY(vel, 8.0f);
@@ -685,7 +675,7 @@ void CExploder__SpawnContents(CExploder* self)
         pickup->vel = vel;
         break;
     }
-    case 0x5E: {
+    case ACTOR_ALCMY_ANIMAL: {
         Vec3f vel;
         const Vec3f& pos = self->CActor::pos;
         Vec3f at = pos;
@@ -708,7 +698,7 @@ void CExploder__SpawnContents(CExploder* self)
         }
         break;
     }
-    case 0x5F: {
+    case ACTOR_ALCMY_MINERAL: {
         Vec3f vel;
         Vec3f at = self->CActor::pos;
         ZeroVec(vel);
@@ -744,7 +734,7 @@ void CExploder__SpawnContents(CExploder* self)
         }
         break;
     }
-    case 0x65: {
+    case ACTOR_ALCMY_VEGETABLE: {
         Vec3f vel;
         ZeroVec(vel);
         SetY(vel, 3.0f);

@@ -5,10 +5,6 @@
 #include "game/floating_body.h"
 #include "math/geom.h"
 
-extern "C" {
-extern U32 lbl_80405708;            // event groups for the removal of an ignored actor
-}
-
 CRiverFloater::CRiverFloater() : body(this, &tuning)
 {
     AvatarFloatTuning* t = &tuning;

@@ -62,9 +62,7 @@ SIZE_CHECK(PickupRecord, 0x40);
 
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
-extern S32 lbl_8040706C;                // CProtagonist::pushHint: 1
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
-extern U32 lbl_80405708;                // event groups that are told about the removal of a thrower
 extern Vec3f lbl_803D613C[];            // zero
 extern char gAttrReader[];              // reader of the level settings
 extern GP(const char) lbl_80405060[2];  // surface names: "pickup", "fish"
@@ -164,7 +162,7 @@ void CPickup__InitMembers(CPickup* self)
     self->respawnLeft = 0.0f;
     self->takes = 0;
     self->category |= kLayer00000004;
-    self->pushHint = lbl_8040706C;
+    self->pushHint = kHintImpotent;
     self->excludeMask = self->excludeMask.Plus(kLayer00200000);
 }
 }
@@ -542,7 +540,7 @@ void CPickup__UpdateBob(CPickup* self)
 {
     if (self->movingToPos) return;
     int i = (int)floorf(fmodf(self->bobTime * 0.25f, 1.0f) * 200.0f);
-    CFloater__SetHeight((char*)self, self->home.y + (lbl_803A0A94[i] * 0.25f + 0.5f));
+    CFloater__SetHeight(self, self->home.y + (lbl_803A0A94[i] * 0.25f + 0.5f));
 }
 }
 
@@ -586,7 +584,7 @@ void CPickup__Release(CPickup* self, CActor* thrower)
         SendToHandler(&gEvents, kEventPickupThrown, self, self, &handler);
     }
     self->thrower = thrower;
-    ActorInterface* collision = (ActorInterface*)thrower->collision;
+    ActorInterface* collision = thrower->collision;
     self->ignoreInterface = collision;
     if (collision) {
         self->ignoreActor = collision->ActorInterface_v05();

@@ -492,7 +492,7 @@ void Shaman__UpdateTeleport(CEnemy* self)
         self->moveOn = 0;
         CMover__MoveForward(self, 0.0f);
         if (self->eagle) CEventDispatcher__SendTo(&gEvents, EVENT_TO_ACTORS | 0x148, 0, self, self->eagle);
-        CActor__PlaceEuler((char*)self, &self->aim, &self->angles);
+        CActor__PlaceEuler(self, &self->aim, &self->angles);
         CActor__StartAnimation(self, 0xB00, 1, 0, 0);
         CEnemy__SetPhase(self, kPhaseEnd);
         WaitForAnimation(self);

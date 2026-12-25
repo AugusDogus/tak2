@@ -326,7 +326,7 @@ void CEnemy__SpawnBodyPart(CEnemy* self, const char* model, const Vec3f* pos, co
     ModelRef* ref = (ModelRef*)LoadModelDBL(&gDataPath, (char*)model, 0, 0);
     CShatterPieces* body = new CShatterPieces(ref, *pos, self->rot, *vel, v, 3.39e38f, 1, 1, 0.0f);
     part->body = body;
-    Cast__AddNonProtagonist((char*)gActorMgr, body);
+    Cast__AddNonProtagonist(gActorMgr, body);
     part->next = self->pieces;
     self->pieces = part;
     part->body->saveKey = 0x40000000;

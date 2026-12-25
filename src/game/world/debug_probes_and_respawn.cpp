@@ -190,7 +190,7 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
             int surface;
             DebugOverlay__SetLine(3, CMenuItem__Printf("ColXYZ: %.1f %.1f %.1f", h.pos.x, h.pos.y, h.pos.z));
             if (h.actor) {
-                surface = ((ActorInterface*)(CollisionInterface*)h.actor->collision)->ActorInterface_v11(h.pos, -h.normal, -1);
+                surface = h.actor->collision->ActorInterface_v11(h.pos, -h.normal, -1);
                 DebugOverlay__SetLine(5, CMenuItem__Printf("Actor: %s", h.actor->ts->info->name));
                 Vec3f rot;
                 Matrix__ToEulerAngles(&h.actor->ts->mtx, &rot);
@@ -260,7 +260,7 @@ extern "C" void CWorld__DebugProbes(CWorld* self) {
 
 extern "C" {
 // Registers the weapons that belong to the level.
-int CWorld__LoadWeapons(CWorld* self) { return WeaponRegistry__AddLevelWeapons((char*)&self->weapons); }
+int CWorld__LoadWeapons(CWorld* self) { return WeaponRegistry__AddLevelWeapons(&self->weapons); }
 
 // Frame hook before each scene is drawn: switches to the light of its view.
 int CWorld__SelectViewLighting(CWorld* self) {

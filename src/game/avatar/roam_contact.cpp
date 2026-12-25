@@ -15,8 +15,6 @@
 __asm__(".set __20AvatarRoamTrampolineRC20AvatarRoamTrampoline,AvatarRoamTrampoline__CopyConstruct");
 
 extern "C" {
-extern S32 lbl_80407084;                    // 0, results of AvatarModeRoam__ResolveContact: nothing changed
-extern S32 lbl_80407094;                    // 3, the avatar was moved
 extern F32 lbl_80406F70;                    // pi / 2
 
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
@@ -26,7 +24,7 @@ void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, Event
 int NeedsPushOut(CAvatar* avatar, CActor* other, Contact** contact, int test, F32* share) asm("CAvatar__NeedsPushOut");
 int StopEffect(U32 handle) asm("Attacher__FreeById");
 int AnimationFrame(AnimPlayer* player) asm("AnimPlayer__GetFrame");
-int AttachEmitter(const char* emitter, CAvatar* avatar, char* bone, float a, float b) asm("Attacher__AttachEmitterToBone");
+int AttachEmitter(const char* emitter, CAvatar* avatar, Bone* bone, float a, float b) asm("Attacher__AttachEmitterToBone");
 int SayLine(CAvatar* avatar, const char* line, float volume) asm("CAvatar__Say");
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 }
@@ -208,7 +206,7 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
             if (d < -0.95f && IsType(other, kClass_Actor)) {
                 // Pressed against the ground from above: leave the box of the actor by a side instead.
                 if (other->collision) {
-                    ObbShape* b = (ObbShape*)((ActorInterface*)(CollisionInterface*)other->collision)->ActorInterface_v14();
+                    ObbShape* b = (ObbShape*)other->collision->ActorInterface_v14();
                     const Vec3f& boxHi = b->box.hi;
                     const Vec3f& boxLo = b->box.lo;
                     Vec3f facing = Abs(ObbShape::Rows(normal, *b->rot));
@@ -273,7 +271,7 @@ int AvatarModeRoam__ResolveContact(AvatarModeRoam* self, CActor* other, Contact*
     self->avatar->Actor_v17();
     Vec3f otherVel;
     if (IsType(other, kClass_Protagonist)) {
-        otherVel = ((ActorInterface*)(CollisionInterface*)other->collision)->ActorInterface_v08(point);
+        otherVel = other->collision->ActorInterface_v08(point);
         Vec3f a = Abs(otherVel);
         if (a.x > 10000.0f || a.y > 10000.0f || a.z > 10000.0f) ZeroVec(otherVel);
     } else {
@@ -565,7 +563,7 @@ out:
 // Sets both feet on fire.
 void AvatarModeRoam__StartFootFire(AvatarModeRoam* self)
 {
-    char* bone = CActor__GetBoneByName(self->avatar, "bigf!1");
+    Bone* bone = CActor__GetBoneByName(self->avatar, "bigf!1");
     if (bone && !self->footFireEffects[0])
         self->footFireEffects[0] = AttachEmitter("BM_Mummy_Fire_Small", self->avatar, bone, 0.0f, 0.0f);
     bone = CActor__GetBoneByName(self->avatar, "bigf!3");

@@ -114,9 +114,9 @@ void CutsceneCommand__Release(CutsceneCommand* self)
         if (IsType(actor, kClass_Avatar)) {
             CAvatar* avatar = (CAvatar*)actor;
             ((AvatarMode_36B3A0*)(AvatarMode*)avatar->modes[AVATAR_MODE_1])->active = 0;
-            if (self->flags & kCommandFlag_ShowThwark) CActor__ShowBone((char*)avatar, avatar->thwarkBone, 0);
-            if (self->flags & kCommandFlag_ShowBolas) CActor__ShowBone((char*)avatar, avatar->bolasBone, 0);
-            if (self->flags & kCommandFlag_ShowDreamshaker) CActor__ShowBone((char*)avatar, avatar->dreamshakerBone, 0);
+            if (self->flags & kCommandFlag_ShowThwark) CActor__ShowBone(avatar, avatar->thwarkBone, 0);
+            if (self->flags & kCommandFlag_ShowBolas) CActor__ShowBone(avatar, avatar->bolasBone, 0);
+            if (self->flags & kCommandFlag_ShowDreamshaker) CActor__ShowBone(avatar, avatar->dreamshakerBone, 0);
         }
         U32 flags = self->flags;
         if (flags & kCommandFlag_NewActor) {
@@ -164,7 +164,7 @@ void CutsceneCommand__Release(CutsceneCommand* self)
         if (IsType(simple, kClass_Simple)) {
             simple->envActiveLocked = 0;
             SetEnvActive((CSimple*)(CActor*)self->actor, (self->flags >> 7) & 1);
-            if (IsType(self->actor, kClass_Floater)) CFloater__SetStationary(self->actor, (self->flags >> 5) & 1);
+            if (IsType(self->actor, kClass_Floater)) CFloater__SetStationary((CFloater*)self->actor, (self->flags >> 5) & 1);
             CMover* mover = (CMover*)(CActor*)self->actor;
             if (IsType(mover, kClass_Mover)) {
                 mover->onGround = 0;

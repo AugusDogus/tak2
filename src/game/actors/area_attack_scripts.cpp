@@ -1,5 +1,4 @@
 // Script natives for attacks that reach everything around a point: blasts, area attacks, the search for targets, and lightning.
-#define OWNS_800134DC
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"

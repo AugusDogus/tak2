@@ -26,7 +26,6 @@ extern char lbl_8036E0E8[];         // vtable of AvatarRoamState
 extern char lbl_8036D630[];         // vtable of AvatarRoamTrampoline
 extern char lbl_80345CF0[];         // vtable of FunctorB<AvatarRoamState>
 
-Vec3f GetBonePos(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 int SpawnParticles(const char* name, const Vec3f* pos, int, int, int, int, int, int, int) asm("ParticleEmitter__Create");
 int KillParticles(int emitter) asm("ParticleEmitter__Kill");
 float SinOf(float) asm("sinf");
@@ -64,14 +63,14 @@ void WoodyBridge__AdjustRopes(ts_Actor* ts, int thread)
     CRope* rope = (CRope*)CActorMgr__FindSimpleByName(rightName);
     if (rope) {
         CActor__GetBoneMatrix(self, "roperight", &bone);
-        right = GetBonePos(self, bone);
+        right = CActor__GetBoneStartPos(self, bone);
         Hang(rope, right);
     }
     Vec3f left(0.0f, 0.0f, 0.0f);
     rope = (CRope*)CActorMgr__FindSimpleByName(leftName);
     if (rope) {
         CActor__GetBoneMatrix(self, "ropeleft", &bone);
-        left = GetBonePos(self, bone);
+        left = CActor__GetBoneStartPos(self, bone);
         Hang(rope, left);
     }
     if (ownsLeft && leftName) delete[] leftName;

@@ -155,22 +155,17 @@ struct ScaleMatrix : Mtx33 {
     ScaleMatrix(const Vec3f& s) { SetDiag(s.x, s.y, s.z); }
 };
 
-// The members x0 to z1 of a StageVolume.
-struct GroundRect {
-    F32 x0, z0, x1, z1;
-};
-
 // The rectangle around a box; it reaches as far along an axis as the lengths of its three half axes along it.
 static inline int SetRect(StageVolume* out, const ObbShape& box)
 {
     out->kind = 0;
-    GroundRect& rect = *(GroundRect*)&out->x0;
+    RectXZ& rect = out->rect;
     float reach = (Abs(box.rot->Col(0)) * ScaleMatrix(Vec3f(box.Half()))).Ref().Sum();
-    rect.x0 = box.pos->x - reach;
-    rect.x1 = box.pos->x + reach;
+    rect.minX = box.pos->x - reach;
+    rect.maxX = box.pos->x + reach;
     reach = (Abs(box.rot->Col(2)) * ScaleMatrix(Vec3f(box.Half()))).Ref().Sum();
-    rect.z0 = box.pos->z - reach;
-    rect.z1 = box.pos->z + reach;
+    rect.minZ = box.pos->z - reach;
+    rect.maxZ = box.pos->z + reach;
     return 1;
 }
 

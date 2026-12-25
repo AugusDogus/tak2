@@ -32,7 +32,7 @@ extern "C" {
 void Exploder__Explode(ts_Actor* ts, int thread) {
     CActor* exploder = ts_PopActor(ts, thread, 0);
     Vec3f push(0.0f, 1.0f, 0.0f);
-    CExploder__Break(exploder, &push);
+    CExploder__Break((CExploder*)exploder, push);
 }
 
 // Arguments: exploder, name of the instances that are its pieces.
@@ -40,7 +40,7 @@ void Exploder__SetupPieces(ts_Actor* ts, int thread) {
     int owned = 0;
     CActor* exploder = ts_PopActor(ts, thread, 0);
     char* basePiece = ts_PopString(ts, thread, &owned);
-    CExploder__SetupPieces((char*)exploder, basePiece);
+    CExploder__SetupPieces((CExploder*)exploder, basePiece);
     if (owned && basePiece) delete[] basePiece;
 }
 
@@ -51,7 +51,7 @@ void Exploder__SetupParticles(ts_Actor* ts, int thread) {
     CActor* exploder = ts_PopActor(ts, thread, 0);
     char* baseEmitter = ts_PopString(ts, thread, &baseOwned);
     char* pieceEmitter = ts_PopString(ts, thread, &pieceOwned);
-    CExploder__SetupParticles((char*)exploder, baseEmitter, pieceEmitter);
+    CExploder__SetupParticles((CExploder*)exploder, baseEmitter, pieceEmitter);
     if (baseOwned && baseEmitter) delete[] baseEmitter;
     if (pieceOwned && pieceEmitter) delete[] pieceEmitter;
 }
@@ -60,14 +60,14 @@ void Exploder__SetupSound(ts_Actor* ts, int thread) {
     int owned = 0;
     CActor* exploder = ts_PopActor(ts, thread, 0);
     char* sound = ts_PopString(ts, thread, &owned);
-    CExploder__SetupSound((char*)exploder, sound);
+    CExploder__SetupSound((CExploder*)exploder, sound);
     if (owned && sound) delete[] sound;
 }
 
 // Arguments: exploder, type of the special attack that breaks it, -1 for none.
 void Exploder__SetSpecialAttack(ts_Actor* ts, int thread) {
     CActor* exploder = ts_PopActor(ts, thread, 0);
-    CExploder__SetSpecialAttack((char*)exploder, ts_PopInt(ts, thread));
+    CExploder__SetSpecialAttack((CExploder*)exploder, ts_PopInt(ts, thread));
 }
 
 // The object breaks at the next hit. If it is breakable it also leaves the layer 0x400.

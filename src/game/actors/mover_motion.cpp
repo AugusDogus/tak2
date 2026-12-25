@@ -1,5 +1,4 @@
 // CMover: one step of its motion, keeping it on the ground, contact with other actors, and its seat for a rider.
-#define OWNS_801E5030
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/floater.h"
@@ -7,22 +6,10 @@
 #include "game/query.h"
 #include "game/script.h"
 
-// Values of CProtagonist::pushHint.
-#define kHintImpotent lbl_8040706C      // 1: does not push others
-#define kHintJuggernaut lbl_80407070    // 2: is not pushed by others
-// Result flags of Protagonist_v31.
-#define kContactIgnored lbl_80407084    // 0
-#define kContactMoved lbl_80407088      // 1: the position changed
-#define kContactTurned lbl_8040708C     // 2: the rotation changed
-#define kContactSlowed lbl_80407098     // 2: the velocity changed
-
 // ts_Actor::scriptFlags, tells the scripts that the mover stands on the ground.
 enum { kScriptOnGround = 0x10000000 };
 
 extern "C" {
-extern const S32 lbl_8040706C, lbl_80407070, lbl_80407084, lbl_80407088, lbl_8040708C, lbl_80407098;
-extern S32 lbl_80405708;                // EVENT_TO_ACTORS
-extern S32 lbl_804056E8;                // event 0x2002D: ran straight into a wall
 extern Vec3f lbl_803D6148;              // up
 extern char CStageEntity__vtable[], CQuery__vtable[];
 extern char lbl_80384B70[];             // vtable of CQueryLine
@@ -30,10 +17,7 @@ extern char lbl_80344E50[];             // vtable of PooledListChunk
 extern char lbl_80344EA0[];             // vtable of PooledObject
 extern char lbl_803736A8[];             // vtable of ObbObbPair
 
-Vec3f GetBonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 
-Vec3f CMover__AvoidWalls(CMover* self, float dt);
-int CMover__RespondToSurface(CMover* self, Vec3f* point, Vec3f* normal);
 }
 
 // ObbObbPair with an inline destructor, for a test on the stack.
@@ -359,7 +343,7 @@ extern "C" void CMover__Mount(CMover* self, CMover* mount)
     self->mount = mount;
     mount->rider = self;
     CProtagonist__AttachTo(self, self->mount);
-    ActorInterface* body = (ActorInterface*)(CollisionInterface*)self->mount->collision;
+    ActorInterface* body = self->mount->collision;
     self->ignoreInterface = body;
     if (body) {
         self->ignoreActor = body->ActorInterface_v05();
@@ -513,7 +497,7 @@ extern "C" int CMover__RespondToSurface(CMover* self, Vec3f* point, Vec3f* norma
         Vec3f back;
         back = *normal * -Dot(self->vel, *normal);
         self->vel += back;
-        result |= kContactSlowed;
+        result |= kContactEndStep2;
         Vec3f dir = *point - self->CActor::pos;
         dir.Normalize();
         gCollision->pool.Rewind();
@@ -535,7 +519,7 @@ extern "C" int CMover__RespondToSurface(CMover* self, Vec3f* point, Vec3f* norma
                 else speed = Rad(180.0f);
                 Self(self->angles).y = self->oldAngles.y + speed * gTime.dt;
                 self->rot.SetEulerSteps(self->angles);
-                result |= kContactTurned;
+                result |= kContactEndStep;
             }
         }
     }
@@ -558,7 +542,7 @@ int CMover::Protagonist_v29(CActor* other)
 }
 
 // Resolves the contact for this side: moves out of the other actor if it has to give way, and slides along the surface.
-int CMover::Protagonist_v31(CActor* other, Contact* contact, int arg)
+int CMover::Protagonist_v31(CActor* other, Contact* contact, int otherMoved)
 {
     int yields = 1;
     int hit = 0;
@@ -624,19 +608,19 @@ void CMover::Protagonist_v33(CActor* other, Contact* contact)
     }
 }
 
-// What it collides with now, bits as for CSimple::Simple_v55: 2 in a ballistic flight, 5 when stationary, else all three;
-// nothing while it is carried or not active.
+// What it collides with now: only the static world in a ballistic flight, everything but that when it is stationary, nothing
+// while it is carried or not active.
 int CMover::Simple_v55()
 {
     int bits = collisionParticipating;
     if (bits == -1) {
         if (envActive) {
-            if (ballistic.active) return 2;
+            if (ballistic.active) return kUseLayerC0000000;
             int carried = 1;
             if (carrier == 0) carried = 0;
             if (!carried) {
-                if (Simple_v54()) return 5;
-                return 7;
+                if (Simple_v54()) return kUseCollisionLayers | kUseLayer20000000;
+                return kUseCollisionLayers | kUseLayerC0000000 | kUseLayer20000000;
             }
         }
         return 0;
@@ -647,7 +631,7 @@ int CMover::Simple_v55()
 // Position of the seat: the rider bone and seatOffset, which turns with the seat.
 void CMover::Mover_v59(Vec3f* out)
 {
-    Vec3f seat = GetBonePosition(this, riderBone->bone->b.id);
+    Vec3f seat = CActor__GetBoneStartPos(this, riderBone->bone->b.id);
     Mtx33 m;
     Mover_v60(&m);
     seat = seat + seatOffset * m;

@@ -21,7 +21,6 @@ enum TongueState {
 
 extern "C" {
 extern F32 lbl_80406F70;        // pi / 2
-Vec3f GetBonePos(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 extern char CStageEntity__vtable[];
 extern char CQuery__vtable[];
 extern char lbl_80384B20[];         // vtable of CQueryXZ
@@ -221,7 +220,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
     U8 tongue = 0xFF;
     if (target) {
         CActor__GetBoneMatrix(self, "tongue", &tongue);
-        Vec3f d = target->Pos() - GetBonePos(self, tongue);
+        Vec3f d = target->Pos() - CActor__GetBoneStartPos(self, tongue);
         distance = d.Length();
     }
     Vec3f end;
@@ -235,7 +234,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
         end.y = ScriptGetVariableFloat(ts, thread, "fTargetY");
         end.z = ScriptGetVariableFloat(ts, thread, "fTargetZ");
         if (tongue == 0xFF) CActor__GetBoneMatrix(self, "tongue", &tongue);
-        start = GetBonePos(self, tongue);
+        start = CActor__GetBoneStartPos(self, tongue);
     }
     switch (state) {
     case kTongueStart:
@@ -249,7 +248,7 @@ void Frog__WatchFlea(ts_Actor* ts, int thread)
                 self->sounds->PlaySoundNoOffset("tongue_whip");
                 state = kTongueOut;
                 if (target->actorType == ACTOR_FLEA) CEventDispatcher__Send((char*)&gEvents, EVENT_TO_LEVEL | 0x155, 0, self, 0);
-                start = GetBonePos(self, tongue);
+                start = CActor__GetBoneStartPos(self, tongue);
                 Vec3f d = target->Pos() - end;    // end is not set yet, the direction is arbitrary
                 d.Normalize();
                 d *= 0.1f;
@@ -329,7 +328,7 @@ void Frog__Grindline(ts_Actor* ts, int thread)
         tip->y = ScriptGetVariableFloat(ts, thread, "fTargetY");
         tip->z = ScriptGetVariableFloat(ts, thread, "fTargetZ");
         CActor__GetBoneMatrix(self, "tongue", &tongue);
-        start = GetBonePos(self, tongue);
+        start = CActor__GetBoneStartPos(self, tongue);
         Vec3f d = end - start;
         d.Length();         // not used
     }

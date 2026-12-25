@@ -20,7 +20,7 @@ void Mover__PlaceOnGround(ts_Actor* ts, int thread) {
 void Mover__AlignWithGround(ts_Actor* ts, int thread) {
     float second = ts_PopFloat(ts, thread);
     float first = ts_PopFloat(ts, thread);
-    CSimple__AlignWithGround((char*)ts->actorInfo.actor, first, second);
+    CSimple__AlignWithGround((CSimple*)ts->actorInfo.actor, first, second);
 }
 
 // The heading of a free direction out of `directions` around the mover: nothing in the way for `distance`, and ground at
@@ -29,7 +29,7 @@ void Mover__FindBestEscapeAngle(ts_Actor* ts, int thread) {
     float drop = ts_PopFloat(ts, thread);
     float distance = ts_PopFloat(ts, thread);
     int directions = ts_PopInt(ts, thread);
-    ts_PushFloat(ts, thread, CMover__FindBestEscapeAngle((char*)ts->actorInfo.actor, directions, distance, drop));
+    ts_PushFloat(ts, thread, CMover__FindBestEscapeAngle((CMover*)ts->actorInfo.actor, directions, distance, drop));
 }
 
 void Mover__SetIgnoreGroundCol(ts_Actor* ts, int thread) {

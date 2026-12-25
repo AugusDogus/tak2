@@ -39,7 +39,6 @@ struct PowerCannonRecord {
 SIZE_CHECK(PowerCannonRecord, 0x20);
 
 extern "C" {
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 int PlayLoop(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");  // without volume and pitch
 void* CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, Vec3f* dir, int, int, int, int, int) asm("ParticleEmitter__Create");
 CSimple* CreateActor(const char* type, const char* model, const char*, const char* script, const Vec3f* pos, int visibilitySet,
@@ -189,7 +188,7 @@ void CPowerCannon::Actor_v14()
             cooldown = 0.125f;
             U8 bone;
             CActor__GetBoneMatrix(this, "cannon", &bone);
-            Vec3f base = BoneWorldPosition(this, bone);
+            Vec3f base = CActor__GetBoneStartPos(this, bone);
             Vec3f tip = CActor__GetBonePos(this, bone);
             CSimple* chicken =
                 CreateActor("chicken", "chicken", "", "environ\\chicken\\chickenProjectile.adb", &base, -1, Y(aimAngles));

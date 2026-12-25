@@ -84,7 +84,6 @@ int CreateEmitter(const char* name, Vec3f* pos, int, Vec3f* vel, int, int, int, 
 int PlaySfx(const char* name, CActor* actor, S32* handle) asm("Sfx__Play3DDefault");       // volume and pitch are not passed
 int SayStream(AvatarVoice* voice, const char* line, int priority, float volume) asm("AvatarVoice__SayStream");
 int NextRandom(S32* recent, int count, int min, int max) asm("Game__GetNewRandomIntListImpl");
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 
 bool DrawNearby(CAvatar* self, const TypeId* type, int kind, float range) asm("CAvatar__AttractNearby");
 
@@ -313,7 +312,7 @@ struct LineHit : RayHit {
             } else if (Is(entity, kClass_Protagonist)) {
                 actor = (CActor*)(CStageEntity*)entity;
                 material = -1;
-                ActorInterface* body = (ActorInterface*)(CollisionInterface*)actor->collision;
+                ActorInterface* body = actor->collision;
                 if (!body) surface = 0xff;
                 else surface = body->ActorInterface_v11(pos, -Self(Normal()), -1);
             } else {
@@ -386,7 +385,7 @@ int CAvatar__AttractNearby(CAvatar* self, const TypeId* type, int kind, float ra
                     query.GetRay().SetSegment(eye, at);
                     blocked = Cast(query, hit);
                     if (!blocked) {
-                        CFloater__SetStationary(actor, 0);
+                        CFloater__SetStationary((CFloater*)actor, 0);
                         float distance = d.Length();
                         if (distance == 0.0f) distance = 1e-5f;
                         ((CFloater*)actor)->Floater_v56(&eye, distance * secondsPerUnit);
@@ -741,7 +740,7 @@ void CAvatar__UpdateTether(CAvatar* self)
     Vec3f hand, end;
     U8 bone;
     CActor__GetBoneMatrix(self, "handright", &bone);
-    hand = BoneWorldPosition(self, bone);
+    hand = CActor__GetBoneStartPos(self, bone);
     end = target->pos;
     if (IsType(target, kClass_Fighter)) end.y += 0.8f;
     Vec3f along = hand - end;

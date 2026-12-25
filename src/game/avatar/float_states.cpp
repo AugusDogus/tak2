@@ -35,10 +35,6 @@ extern template struct FunctorA<AvatarFloatKayakState>;
 extern template struct FunctorB<AvatarFloatKayakState>;
 
 extern "C" {
-// Results of a contact.
-extern const S32 kContactIgnored asm("lbl_80407084");   // 0
-extern const S32 kContactHandled asm("lbl_80407088");   // 1
-extern const S32 kContactPush asm("lbl_80407090");      // 4: the avatar is pushed out of the contact
 extern F32 gLastIgnoredTouch asm("lbl_80405148");   // game time of the last ignored contact
 extern U8 gLastTouchedSurface asm("lbl_80405144"); // surface type of the last accepted contact
 
@@ -89,7 +85,7 @@ int AvatarModeFloat__TouchSurface(AvatarModeFloat* mode, int surface, const Vec3
         if (hit.hasColor && body->submersion <= 0.0f) body->submersion = 0.01f;
     }
     FloatingBody__Bounce(&mode->body, (Vec3f*)point, (Vec3f*)normal, depth);
-    return kContactHandled;
+    return kContactMoved;
 }
 
 // Something happens on the float. The name, if there is one, is that of a sound, of an effect, and with a 2 at the end of
@@ -587,7 +583,7 @@ int AvatarFloatKayakState::AvatarState_v16(CActor* other, Contact* contact, int 
     Vec3f point, normal;
     U8 surfaceA, surfaceB;
     F32 back, front;
-    if (!Contact__GetPlane(c, &point, &normal)) return kContactPush;
+    if (!Contact__GetPlane(c, &point, &normal)) return kContactTooLate;
     Contact__GetSurfaces(c, &point, &normal, &surfaceA, &surfaceB);
     Contact__GetDepths(c, &point, &normal, &back, &front);
     return AvatarModeFloat__TouchSurface(mode, surfaceB, &point, &normal, back + front);

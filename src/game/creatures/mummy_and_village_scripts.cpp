@@ -16,7 +16,6 @@ extern const char* lbl_80390D14[15];        // bones of the mummy that a weapon 
 // Both attach something to the bone box that the ray from start along dir hits; life is in seconds, 0 for ever.
 int AttachEmitterAtHit(const char* name, CActor* actor, const Vec3f* start, const Vec3f* dir, float life) asm("Attacher__AttachEmitterAtHit");
 int AttachModelAtHit(Model* model, CActor* actor, const Vec3f* start, const Vec3f* dir, float life) asm("Attacher__AttachModelAtHit");
-Vec3f GetBonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 
 // Pushes 1 for a hit by a melee weapon of type 0 or 2, nothing for other melee weapons and 0 for the rest. A projectile
 // sets fire to the mummy and sticks in it.
@@ -57,7 +56,7 @@ void Mummy__HeadFallOff(ts_Actor* ts, int thread) {
     CActor* self = ts->actorInfo.actor;
     U8 bone;
     CActor__GetBoneMatrix(self, "head", &bone);
-    Vec3f pos = GetBonePosition(self, bone);
+    Vec3f pos = CActor__GetBoneStartPos(self, bone);
     CPickup* head = new CPickup("mumhead", pos);
     head->category |= kLayer01000000;
     head->allowDisplace = 1;

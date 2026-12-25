@@ -20,7 +20,6 @@ extern S32 lbl_80405074;                // frame of the last Plant__RefreshParam
 extern F32 lbl_8040506C;                // seconds until a plant may drop feathers again
 extern S32 lbl_80405F88;                // random seed
 extern S32 lbl_803D6A94[];              // number of the frame
-extern const S32 lbl_8040706C;          // CProtagonist::pushHint: 1
 
 int BindBool(CConsole* console, const char* section, const char* name, S32* value, int, int, int) asm("VarBool__Create");
 int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("VarString__Create");

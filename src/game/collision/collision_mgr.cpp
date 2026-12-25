@@ -216,20 +216,6 @@ public:
     virtual const char* GetTypeName();
 };
 
-// The shape node that gives out the static boxes found for an entity.
-class FoundBoxes : public CollisionInterface {
-public:
-    GP(MarkPool) pool;                          // 0x04
-    GP(PooledArray<GP(StaticBox)>) boxes;       // 0x08
-    S32 current;                                // 0x0C: -1 before the first box
-
-    FoundBoxes() { boxes = 0; }
-    void SetPool(MarkPool* p) { pool = p; }
-    virtual void* CollisionInterface_v00();
-    virtual CollisionInterface* CollisionInterface_v03();
-};
-SIZE_CHECK(FoundBoxes, 0x10);
-
 // CStageStatic with its members.
 class StaticEntity : public StageEntityBase, public CollisionInterface {
 public:

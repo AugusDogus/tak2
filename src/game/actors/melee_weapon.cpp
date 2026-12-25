@@ -1,5 +1,4 @@
 // Melee weapons: their definitions, the blade and box that move with the hand, and what they hit.
-#define OWNS_80073EAC
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/actor.h"

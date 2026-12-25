@@ -32,7 +32,6 @@ extern "C" {
 extern char gAttrReader[];          // reader of the level settings
 extern SceneMgr lbl_803D6A08;
 extern char lbl_803A8040[0x64];     // directory of the models, set by CSimple__SetModelPath, may be empty
-extern S32 lbl_804056EC;            // id of the event that an object gets when it is destroyed, 0 for none
 extern const S32 lbl_80407060;      // kChainWind
 
 // Places for the point names "dummy" to "dummy3", static in CSimple__ReadAIParameters, and their guards.

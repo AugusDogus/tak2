@@ -1,5 +1,4 @@
 // Movement of a CMover along its heading, its height and pitch on the ground, and the rays that look for pits and obstacles.
-#define OWNS_801E8AE8
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/floater.h"
@@ -133,7 +132,7 @@ void CSimple__AlignWithGround(CSimple* self, float front, float back)
     float old = self->angles.x;
     float pitch = WrapPi(slope - old) * 0.2f + old;
     if (Abs(AngleDiff(0.0f, pitch)) > Rad(20.0f)) return;
-    // Both branches are the same in the original.
+    // Both branches are the same.
     if (Abs(AngleDiff(0.0f, pitch)) < Rad(5.0f))
         CSimple__SetAngleX(self, pitch);
     else
@@ -149,7 +148,7 @@ void CSimple__AlignWithGround(CSimple* self, float front, float back)
     seg.a = start; \
     seg.b = end; \
     SetSegment(query.GetRay(), seg); \
-    query.excludeMask = *ignoredLayers; \
+    query.excludeMask = ignoredLayers;  \
     found = hit.Fill(query.GetRay(), FindInList(gCollision, &query, &nearActors)); \
     if (!found) { \
         seg.a = end; \
@@ -176,7 +175,7 @@ void CSimple__AlignWithGround(CSimple* self, float front, float back)
 // Mover__AvoidPit: looks for obstacles and pits around the front of the mover. Bits 0 to 4 are the directions from -60 to 60 degrees
 // in steps of 30 (positive to +x), bits 5 and 6 say that there is no ground within `drop` under the lower front corners of the
 // box at +x and -x. The rays forward do not see the layers in ignoredLayers.
-int CMover__AvoidPit(CMover* self, const Flags* ignoredLayers, float radius, float drop)
+int CMover__AvoidPit(CMover* self, const Flags& ignoredLayers, float radius, float drop)
 {
     Mat33 dir, turn;
     Vec3f start, left, right, end;
@@ -204,7 +203,7 @@ int CMover__AvoidPit(CMover* self, const Flags* ignoredLayers, float radius, flo
     around.includeMask = kLayer10000000;
     PooledListChunk* list = gCollision->Find(&around);
     if (list)
-        for (Contact* c = Contact::First(list); c; c = c->next) ActorList__Add(&nearActors, c->b);
+        for (Contact* c = Contact::First(list); c; c = c->next) ActorList__Add(&nearActors, (CActor*)c->b);
     gCollision->pool.Rewind();
 
     turn.SetIdentity();

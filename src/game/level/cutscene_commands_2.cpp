@@ -134,9 +134,9 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
         if (IsType(actor, kClass_Avatar)) {
             CAvatar* avatar = (CAvatar*)actor;
             Instance__SelectAnimationSlot(avatar->ts, 0);
-            if (self->flags & kCommandFlag_ShowThwark) CActor__ShowBone((char*)avatar, avatar->thwarkBone, 1);
-            if (self->flags & kCommandFlag_ShowBolas) CActor__ShowBone((char*)avatar, avatar->bolasBone, 1);
-            if (self->flags & kCommandFlag_ShowDreamshaker) CActor__ShowBone((char*)avatar, avatar->dreamshakerBone, 1);
+            if (self->flags & kCommandFlag_ShowThwark) CActor__ShowBone(avatar, avatar->thwarkBone, 1);
+            if (self->flags & kCommandFlag_ShowBolas) CActor__ShowBone(avatar, avatar->bolasBone, 1);
+            if (self->flags & kCommandFlag_ShowDreamshaker) CActor__ShowBone(avatar, avatar->dreamshakerBone, 1);
         }
     }
     Vec3f oldPos = self->actor->pos;
@@ -166,7 +166,7 @@ int CutsceneCommand__UpdateActor(CutsceneCommand* self, float t)
                 int flags = 0x20;
                 if (self->intValue) flags = 0x20 | kAnimKeepFrame;
                 if (IsType(self->actor, kClass_Simple)) flags |= 0x400;
-                CActor__StartAnimationById((char*)self->actor, i, flags, 0, 0, 0);
+                CActor__StartAnimationById(self->actor, i, flags, 0, 0, 0);
                 self->flags |= kCommandFlag_Animated;
                 if (flags & kAnimKeepFrame) self->flags |= kCommandFlag_AnimationLoops;
                 self->lastFrame = Animation__GetFrameCount(self->actor->ts->players[0].next) - 1;
@@ -940,7 +940,7 @@ CActor* CutsceneCommand__AcquireActor(CutsceneCommand* self)
                 if (actor->ts->skeleton != 0 && strcasecmp(type, "simple")) {
                     char motion[200];
                     sprintf(motion, "Environ\\%s\\%s.mdb", type, type);
-                    CActor__LoadMotion((char*)actor, motion, "", 0xFFFF, 0, 0xFFFF);
+                    CActor__LoadMotion(actor, motion, "", 0xFFFF, 0, 0xFFFF);
                 }
                 ts_Actor* ts = actor->ts;
                 if (ts->model->flags & 0x100) ts->lightMask |= 7;
@@ -994,7 +994,7 @@ CActor* CutsceneCommand__AcquireActor(CutsceneCommand* self)
         CSimple__UpdateCollisionMask(simple);
         if (IsType(simple, kClass_Floater)) {
             if (simple->Simple_v54()) self->flags |= kCommandFlag_WasStationary;
-            CFloater__SetStationary(simple, 1);
+            CFloater__SetStationary((CFloater*)simple, 1);
         }
     }
     self->oldLightSource = actor->light.source;

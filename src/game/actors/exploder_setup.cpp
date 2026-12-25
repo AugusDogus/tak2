@@ -1,5 +1,4 @@
 // CExploder, the breakable object: how it is set up from its "exploder_info" settings or from the defaults of its type.
-#define OWNS_800898EC
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/events.h"
@@ -24,14 +23,11 @@ enum {
 
 extern "C" {
 extern char gAttrReader[];              // reader of the level settings
-extern const S32 lbl_80407070;          // CProtagonist::pushHint: 2
 extern SpawnTypeName lbl_803A0558[];
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
 Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
 
-void BreakPiece__FindAll(const char* name, BreakPiece** pieces);
-void BreakPiece__HideAll(const char* name, BreakPiece** pieces);
 }
 
 // Names in the defaults of the types, in writable arrays. The size of the short ones puts them in small data.
@@ -146,7 +142,7 @@ int CExploder::Simple_v45()
     EventHandler& handler = *this;
     CEventDispatcher__Register((char*)&gEvents, (char*)&handler, EVENT_TO_ACTORS);
     if (!CMover::Simple_v45()) return 0;
-    pushHint = lbl_80407070;
+    pushHint = kHintJuggernaut;
     category &= Not(kLayer01000000);
     CFloater__SetStationary(this, 1);
     breakPending = 0;

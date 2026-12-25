@@ -63,7 +63,7 @@ ActorInterface* AvatarMountState_36BC58::AvatarState_v19()
     CActor* mount = mode->mount;
     if (mount) {
         if (IsType(mount, kClass_Simple)) return &(ActorInterface&)*(CSimple*)mount;
-        if (IsType(mount, kClass_Catapult)) return (ActorInterface*)(CollisionInterface*)mount->collision;
+        if (IsType(mount, kClass_Catapult)) return mount->collision;
     }
     return 0;
 }

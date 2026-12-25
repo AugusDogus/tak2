@@ -1,5 +1,4 @@
 // CMissile, a thrown or fired weapon in flight: how it is made, what it hits, water, and the launch and impact hooks of the weapon table.
-#define OWNS_8007811C
 #include "game/functions.h"
 #include "game/camera.h"
 #include "game/devices.h"
@@ -48,12 +47,6 @@ enum {
     kPhasingInvisible = 4
 };
 
-// Result bits of CProtagonist::Protagonist_v35.
-enum {
-    kHitRemoveMissile = 1,              // it is removed without an impact
-    kHitIgnored = 2                     // it flies on
-};
-
 // Where a segment meets a water surface.
 struct WaterHit {
     Vec3f pos;
@@ -65,8 +58,6 @@ SIZE_CHECK(WaterHit, 0x20);
 
 extern "C" {
 extern S32 lbl_80405F88;                // random seed
-extern U32 lbl_80407070;                // result bit of CProtagonist::Protagonist_v29: 2, cannot be pushed
-extern S32 lbl_80407084;                // CProtagonist::Protagonist_v31: 0, no reaction
 extern GP(GroundShadowMgr) gShadows;
 extern Vec3f lbl_803D6148;              // up
 
@@ -74,23 +65,13 @@ int PlayFollowingSound(const char* name, CActor* actor, S32* handle) asm("Sfx__P
 int SpawnEffect(const char* name, const Vec3f* pos, const Vec3f* up, int, int, float, float, int, float, float, int, int, int, int)
     asm("ParticleEffect__Spawn");
 
-void CMissile__Init(CMissile* self, ModelRef* model, const MissileBodyDef* body, MissileDef* def, Weapon* weapon, CActor* owner,
-                 Vec3f* position);
-void CMissile__HitTarget(CMissile* self, ActorInterface* target, Vec3f* point, Vec3f* normal, Contact* contact);
-void Missile__ImpactRestorePartner(CMissile* self);
-void Missile__ImpactDreamBob(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
-void Missile__ImpactExplode(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
-void Missile__LaunchSendEvent(CMissile* self);
-void Missile__LaunchPest(CMissile* self);
-void Missile__LaunchPiranha(CMissile* self);
-void Missile__LaunchWithLight(CMissile* self);
 }
 
 inline CRigidBody::~CRigidBody() {}
 inline CWeapon::~CWeapon() {}
 
 static inline Flags operator~(const Flags& f) { Flags r; r.v = ~f.v; return r; }
-static inline ActorInterface* Interface(const CActor* actor) { return (ActorInterface*)actor->collision; }
+static inline ActorInterface* Interface(const CActor* actor) { return actor->collision; }
 static inline int WeaponType(const CMissile* missile) { return missile->weapon->def->type; }
 static inline bool HasType(const CActor* actor, int type) { return WeaponType((const CMissile*)actor) == type; }
 static inline int IsDead(const CActor* actor)
@@ -143,7 +124,7 @@ CMissile::~CMissile()
         if (trailLight) delete trailLight;
         trailLight = 0;
     }
-    CMissile__StopFlySound((char*)this);
+    CMissile__StopFlySound(this);
 }
 
 // Setup of a new missile. Its passLayers are the layers that it passes through. If lbl_80404F7C is set, that is the owner of this one
@@ -252,7 +233,7 @@ void CMissile__HitTarget(CMissile* self, ActorInterface* target, Vec3f* point, V
             self->impactPending = 0;
             CPickup* pickup = self->carried;
             if (pickup && pickup->holder) CEventDispatcher__SendTo(&gEvents, 0x4F, 0, pickup, pickup->holder);
-            CMissile__Remove((char*)self);
+            CMissile__Remove(self);
             return;
         }
         SetImpact(self, point, normal, actor);
@@ -276,7 +257,7 @@ void CMissile__HitTarget(CMissile* self, ActorInterface* target, Vec3f* point, V
     }
 }
 
-// Copies s to d and returns the copy by value, as the original does.
+// Copies s to d and returns the copy by value.
 static inline Vec3f SetVec(Vec3f& d, const Vec3f& s) { d.Set(s.x, s.y, s.z); return d; }
 
 // Start of a step: the think function of the weapon, then the spin of the model. Angles are in degrees.
@@ -325,7 +306,7 @@ void CMissile::Protagonist_v27(F32 dt)
         }
     }
     if (impactPending) {
-        CMissile__Impact((char*)this, &impactPoint, &impactNormal, (int)impactActor);
+        CMissile__Impact(this, &impactPoint, &impactNormal, impactActor);
         impactPending = 0;
     }
 }
@@ -337,14 +318,14 @@ void CMissile::Actor_v14()
     if (dead) return;
     if (carried) {
         if (IsDead(carried) || carried->deathDelay > 0.0f) {
-            CMissile__Remove((char*)this);
+            CMissile__Remove(this);
             return;
         }
         carried->CActor::pos = pos;
     }
     float now = gTime.time;
     if (now > endTime) {
-        CMissile__Impact((char*)this, &pos, &lbl_803D6148, 0);
+        CMissile__Impact(this, &pos, &lbl_803D6148, 0);
         return;
     }
     if (now > nextPuffTime && *def->puffEffect) {
@@ -376,12 +357,12 @@ void CMissile::Actor_v14()
 }
 
 // A missile that does not bounce gets no reaction from the level or from actors that cannot be pushed.
-int CMissile::Protagonist_v31(CActor* other, Contact* contact, int arg)
+int CMissile::Protagonist_v31(CActor* other, Contact* contact, int otherMoved)
 {
     if (def->breakSpeed == 0.0f) {
-        if (!IsType(other, kClass_Protagonist) || (((CProtagonist*)other)->Protagonist_v29(this) & lbl_80407070)) return lbl_80407084;
+        if (!IsType(other, kClass_Protagonist) || (((CProtagonist*)other)->Protagonist_v29(this) & kHintJuggernaut)) return kContactIgnored;
     }
-    return CRigidBody::Protagonist_v31(other, contact, arg);
+    return CRigidBody::Protagonist_v31(other, contact, otherMoved);
 }
 
 ActorInterface* CMissile::ActorInterface_v18()
@@ -443,7 +424,7 @@ void Missile__ImpactExplode(CMissile* self, Vec3f* point, Vec3f* normal, CActor*
         if (level == LEVEL_ST1N1 || level == LEVEL_ST1N2 || level == LEVEL_ST1N3)
             SpawnEffect("NMOctoDie", point, normal, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, 0, 0);
     }
-    CEventDispatcher__SendToAll(&gEvents, 0xB0000 | EVENT_BLAST, &blast, self);
+    CEventDispatcher__SendToAll(&gEvents, EVENT_TO_LEVEL | EVENT_TO_ACTORS | EVENT_TO_AVATARS | EVENT_BLAST, &blast, self);
     CCameraMgr__ShakeFrom(0.6f, 0.25f, 20.0f, 3.0f, 15.0f, gCameraMgr, self->pos);
 }
 

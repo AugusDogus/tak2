@@ -6,7 +6,6 @@
 
 extern "C" {
 extern GP(GroundShadowMgr) gShadows;
-extern U32 lbl_80405708;    // EVENT_TO_ACTORS once the game runs, added to CActor::deathEvents
 }
 
 static inline CSimple* Self(ts_Actor* ts) { return (CSimple*)ts->actorInfo.actor; }
@@ -26,7 +25,7 @@ void Simple__IgnoreActorForCollision(ts_Actor* ts, int thread) {
     CActor* ignored = ts_PopActor(ts, thread, 1);
     CSimple* actor = PopSimple(ts, thread);
     if (ignored) {
-        ActorInterface* shape = (ActorInterface*)ignored->collision;
+        ActorInterface* shape = ignored->collision;
         actor->ignoreInterface = shape;
         if (shape) {
             actor->ignoreActor = shape->ActorInterface_v05();

@@ -21,7 +21,7 @@ static inline int HasAny(U32 bits, U32 mask)
     return any;
 }
 // Area that the actor can reach in this frame, set by Protagonist_v42.
-static inline const RectXZ& Reach(ProtagonistNode* node) { return *(const RectXZ*)ActorOf(node)->unk_174; }
+static inline const RectXZ& Reach(ProtagonistNode* node) { return ActorOf(node)->reach; }
 // Compares the centres of two areas along x (axis 0) or z (axis 1).
 static inline int CompareCenters(const RectXZ& a, const RectXZ& b, int axis)
 {

@@ -65,7 +65,6 @@ template <int N> struct ColliderBuffer : Colliders {
 };
 
 extern "C" {
-Vec3f GetBoneStart(void* actor, int bone) asm("CActor__GetBoneStartPos");
 void SortPointers(void*, int, int, int (*)(const void*, const void*)) asm("qsort");
 }
 
@@ -366,7 +365,7 @@ extern "C" Vec3f Weapon__GetBonePos(Weapon* self, CActor* owner, int part, U8* b
     U8 bone = Weapon__GetBone(self, owner, part);
     if (boneOut) *boneOut = bone;
     Vec3f pos;
-    if (self->def->flags & kWeaponAtBoneStart) pos = GetBoneStart(owner, bone);
+    if (self->def->flags & kWeaponAtBoneStart) pos = CActor__GetBoneStartPos(owner, bone);
     else pos = CActor__GetBonePos(owner, bone);
     return pos;
 }

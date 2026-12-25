@@ -137,7 +137,7 @@ void Avatar__ShowWeaponBone(CAvatar* self, int weapon, int show)
         break;
     }
     if (bone != kNoBone) {
-        CActor__ShowBone((char*)self, bone, show);
+        CActor__ShowBone(self, bone, show);
         if (Avatar__CanUseThwark(self)) Bone__GetWorldMatrix((Bone*)CActor__GetBoneById(self, bone));
     }
 }
@@ -168,7 +168,7 @@ int Avatar__GetThwarkBone(CAvatar* self)
 void ShowSnowboard(CAvatar* self, int thread)
 {
     int bone = self->snowboardBone;
-    CActor__ShowBone((char*)self, bone, ts_PopInt(self->ts, thread) != 0);
+    CActor__ShowBone(self, bone, ts_PopInt(self->ts, thread) != 0);
 }
 
 // Script (x, y, z): moves the avatar by a vector in its own space. The follow camera moves with it at once.

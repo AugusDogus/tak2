@@ -29,7 +29,6 @@ SIZE_CHECK(RoamStandardSave, 48);
 extern "C" {
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 void StartDragonBreath(CAvatar* avatar, Vec3f* pos, Vec3f* velocity) asm("CAvatar__StartDragonAttack");
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 }
 
 static inline int Animation(CAvatar* avatar) { return (S16)ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
@@ -246,7 +245,7 @@ void AvatarRoamStandard__PressDragon(AvatarRoamStandard* self)
     Vec3f offset(0.0f, -0.4f, 0.25f);
     offset = offset * self->avatar->rot;
     int head = CActor__GetBoneMatrixAlt(self->avatar, "head");
-    self->shotPos = CActor__GetBonePosOffset(self->avatar, head, &offset);
+    self->shotPos = CActor__GetBonePosOffset(self->avatar, head, offset);
     StartDragonBreath(self->avatar, &self->shotPos, &self->shotDirection);
 }
 
@@ -292,7 +291,7 @@ void AvatarRoamStandard__HoldDragon(AvatarRoamStandard* self)
         Vec3f offset(0.0f, 0.025f, 0.3f);
         offset = offset * self->avatar->rot;
         int head = CActor__GetBoneMatrixAlt(self->avatar, "head");
-        self->shotPos = BoneWorldPosition(self->avatar, head);
+        self->shotPos = CActor__GetBoneStartPos(self->avatar, head);
         self->shotPos += offset;
         if (IsPast(gTime.prevTime, self->nextShotTime)) {
             if (self->mode->onGround && AvatarInventory__WantsPower(self->avatar->inventory) &&

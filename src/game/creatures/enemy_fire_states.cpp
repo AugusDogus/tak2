@@ -65,7 +65,7 @@ void CEnemy__OnFireGrunt(CEnemy* self)
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "head"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "head"), d);
         if (gTime.prevTime > self->busyUntil) {
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
@@ -177,7 +177,7 @@ void CEnemy__OnFireShaman(CEnemy* self)
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "head"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "head"), d);
         if (gTime.prevTime > self->busyUntil) {
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
@@ -226,7 +226,7 @@ void CEnemy__OnFireStalker(CEnemy* self)
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), d);
         if (gTime.prevTime > self->busyUntil) {
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
@@ -281,7 +281,7 @@ void CEnemy__OnFireAngler(CEnemy* self)
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), d);
         if (gTime.prevTime > self->busyUntil) {
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
@@ -336,7 +336,7 @@ void CEnemy__OnFireImp(CEnemy* self)
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), d);
         if (gTime.prevTime > self->busyUntil) {
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
@@ -400,7 +400,7 @@ void CEnemy__OnFirePuffer(CEnemy* self)
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), d);
         if (self->health <= 0.0f) {
             CEnemy__SetPhase(self, kPhaseEnd);
         } else if (gTime.prevTime > self->stateValue) {
@@ -442,7 +442,7 @@ void CEnemy__OnFireSpider(CEnemy* self)
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), d);
         if (gTime.prevTime > self->busyUntil) {
             CEnemy__SetPhase(self, kPhaseEnd);
             break;
@@ -498,7 +498,7 @@ void CEnemy__OnFireSpiderAngler(CEnemy* self)
     case kPhaseRun:
         SetYZ(d, 0.0f, 0.1f);
         d = d * self->Rot();
-        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), &d);
+        self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "pelvis"), d);
         if (gTime.prevTime > self->busyUntil) {
             CEnemy__SetPhase(self, kPhaseEnd);
             break;

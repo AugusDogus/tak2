@@ -46,8 +46,6 @@ extern S32 lbl_803909F8[10];            // that an acorn storm hits
 extern S32 lbl_80390A20[7];             // that follow a stink
 extern S32 lbl_80390A3C[6];             // that a boar rams, the last one is ACTOR_EXPLODER
 extern S32 lbl_80405F88;                // random seed
-extern U32 lbl_80405708;                // event groups that hear of the removal of an ignored actor
-extern U32 lbl_80407070;                // CProtagonist::pushHint: 2, cannot be pushed
 extern Vec3f lbl_803D613C;              // zero
 
 // Bones and script variables of the head control, by type. The bone numbers are 0xFF until they are looked up.
@@ -77,7 +75,6 @@ extern S32 waterProbeIsSet asm("lbl_80405B50");
 
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
 void SendEvent(CEventDispatcher* events, int id, void* data, CActor* sender, EventHandler* to) asm("CEventDispatcher__Send");
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 int SplashMgr_CastSegment(CSplashMgr* pools, const Segment* segment, void* hit, Vec3f* flow) asm("Water__CastSegmentPools");
 }
 
@@ -411,7 +408,7 @@ void Animal__UpdateHeadControl(CSimple* self)
         break;
     }
 
-    Vec3f headPos = BoneWorldPosition(self, head);
+    Vec3f headPos = CActor__GetBoneStartPos(self, head);
     CActor* target = (CActor*)ts_GetVarIntByIndex(self->ts, TS_THREAD_AI, targetVar);
     if (!target) return;
     Vec3f d = target->Pos() - headPos;
@@ -586,8 +583,8 @@ void Bear__GrabTak(ts_Actor* ts, int thread)
     CActor* avatar = nearest.found;
     U8 neck;
     CActor__GetBoneMatrix(avatar, "neck", &neck);
-    Vec3f neckPos = BoneWorldPosition(avatar, neck);
-    Vec3f handPos = BoneWorldPosition(self, hand);
+    Vec3f neckPos = CActor__GetBoneStartPos(avatar, neck);
+    Vec3f handPos = CActor__GetBoneStartPos(self, hand);
     Vec3f d = neckPos - handPos;
     if (d.Length() > reach) avatar = 0;
     ts_PushInt(ts, thread, (int)avatar);
@@ -646,7 +643,7 @@ static inline void IgnoreActor(CSimple* self, ActorInterface* other)
         self->ignoredActor = 0;
     }
 }
-static inline ActorInterface* Interface(CActor* actor) { return (ActorInterface*)(CollisionInterface*)actor->collision; }
+static inline ActorInterface* Interface(CActor* actor) { return actor->collision; }
 
 extern "C" {
 // Throws the actor that the boar ran into 5 units away, to a random side of its heading unless the second argument is set.
@@ -657,7 +654,7 @@ void Boar__RammedActor(ts_Actor* ts, int thread)
     int straight = ts_PopInt(ts, thread) != 0;
     CSimple* self = Self(ts);
     if (IsType(other, kClass_Exploder)) {
-        CExploder__Break(other, &self->vel);
+        CExploder__Break((CExploder*)other, self->vel);
         return;
     }
     if (!IsType(other, kClass_Mover) && !IsType(other, kClass_Avatar)) return;

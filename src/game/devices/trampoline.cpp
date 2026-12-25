@@ -15,7 +15,6 @@ static const int kMaxTrampolineRiders = 3;
 
 extern "C" {
 extern char gAttrReader[];              // reader of the level settings
-extern const Flags lbl_80407070, lbl_80407074;    // CProtagonist::pushHint: 2 and 4
 
 Instance* FindInstance(LoadContext* files, const char* name, const char* kind, int searchActors) asm("LoadContext__FindInstanceByName");
 }
@@ -98,7 +97,7 @@ int CTrampoline::Simple_v45()
     ZeroVec(vel);
     ZeroVec(angVel);
     surfaceType = CSurfaceTable__FindType(gSurfaces, "trampoline", -1);
-    pushHint = lbl_80407070.v | lbl_80407074.v;
+    pushHint = kHintJuggernaut | kHint4;
     includeMask = kLayer01000000.Plus(kLayer20000000);
     ZeroVec(anchor);
     frame.SetIdentity();
@@ -221,7 +220,7 @@ void CTrampoline::ProtagonistOn(CActor* who) { Simple_v48(who, tuning->DefaultRi
 static inline const Vec3f& Velocity(const CActor* actor) { return actor->vel; }
 
 // Somebody lands: the platform and the lander get a common speed along the axis. While the group of actors looks for the
-// time of a contact (unk_188), the new mass has to wait for the end of the step.
+// time of a contact (stepping), the new mass has to wait for the end of the step.
 void CTrampoline::Simple_v48(CActor* who, F32 riderMass)
 {
     if (!who) return;
@@ -242,7 +241,7 @@ void CTrampoline::Simple_v48(CActor* who, F32 riderMass)
         riders.rider[slot].actor = who;
         riders.rider[slot].mass = riderMass;
     }
-    if (unk_188) ridersChanged = 1;
+    if (stepping) ridersChanged = 1;
     else CTrampoline__CommitRiders(this);
 }
 
@@ -252,7 +251,7 @@ void CTrampoline::ProtagonistOff(CActor* who)
     for (int i = 0; i < kMaxTrampolineRiders; i++)
         if (who == riders.rider[i].actor) {
             riders.rider[i].actor = 0;
-            if (unk_188) ridersChanged = 1;
+            if (stepping) ridersChanged = 1;
             else CTrampoline__CommitRiders(this);
             return;
         }

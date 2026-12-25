@@ -115,7 +115,7 @@ extern "C" CSimple* Simple__CreateFromType(const char* type, const char* model, 
     if (!actor) return 0;
     Mtx33 rot;
     rot.SetRotY(yaw);
-    CActor__Place((char*)actor, (void*)&pos, &rot);
+    CActor__Place(actor, &pos, &rot);
     CSimple__SetName(actor, model);
     CSimple__SetModelName(actor, model);
     if (modelPath) CSimple__SetModelPath(actor, modelPath);

@@ -18,8 +18,6 @@ extern "C" {
 extern const F32 lbl_80406F70;                          // pi / 2
 extern F32 lbl_80406F8C;                                // 180 / pi
 extern const S32 lbl_80407060;                          // kChainWind
-extern const S32 lbl_80407084;                          // 0: the contact is not resolved
-extern const S32 lbl_80407094;                          // 3: the avatar was moved out of the contact
 extern char lbl_8036E1F8[], lbl_8036E278[];             // vtables of AvatarModeRope and AvatarRopeState
 
 void RegisterFloat(AvatarTuning* tuning, F32* value, const char* name, float def, float min, float max, int notify)

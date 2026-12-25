@@ -23,9 +23,6 @@ extern GP(const char) lbl_803A3084[21];     // landing effects
 extern GP(const char) lbl_803A30D8[21];     // slide effects
 extern F32 lbl_80406F8C;                    // 180 / pi
 
-Vec3f BoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");            // model space
-Vec3f BoneEnd(CActor* actor, int bone) asm("CActor__GetBoneEndModelPos");              // model space
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 }
 
 // Feet in the arguments of the scripts.
@@ -98,9 +95,9 @@ void Footprint(AvatarModeRoam* self)
     if (!self->onGround && self->doubleJumping) return;
     int surface = SurfaceType(self);
     AvatarModeRoam__PlayStepSound(self, surface);
-    Vec3f left = BoneWorldPosition(self->avatar, self->avatar->leftFootBone);
+    Vec3f left = CActor__GetBoneStartPos(self->avatar, self->avatar->leftFootBone);
     SetY(left, self->avatar->CActor::pos.y + 0.05f);
-    Vec3f right = BoneWorldPosition(self->avatar, self->avatar->rightFootBone);
+    Vec3f right = CActor__GetBoneStartPos(self->avatar, self->avatar->rightFootBone);
     right.y = self->avatar->CActor::pos.y + 0.05f;
     if (lbl_803A2D90[surface]) {
         int allowed = 1;
@@ -243,9 +240,9 @@ void GetProneOrientation(AvatarModeRoam* self, int thread)
         return;
     }
     {
-        Vec3f end = BoneEnd(self->avatar, self->avatar->spineBone);
+        Vec3f end = CActor__GetBoneEndModelPos(self->avatar, self->avatar->spineBone);
         float z = end.z;
-        Vec3f start = BoneStart(self->avatar, self->avatar->spineBone);
+        Vec3f start = CActor__GetBoneStartModelPos(self->avatar, self->avatar->spineBone);
         if (z <= start.z) goto backward;
     }
 forward:
@@ -258,9 +255,9 @@ backward:
 // Pushes 1 if the spine of the avatar points up, else 0.
 void GetWallOrientation(AvatarModeRoam* self, int thread)
 {
-    Vec3f end = BoneEnd(self->avatar, self->avatar->spineBone);
+    Vec3f end = CActor__GetBoneEndModelPos(self->avatar, self->avatar->spineBone);
     float y = end.y;
-    Vec3f start = BoneStart(self->avatar, self->avatar->spineBone);
+    Vec3f start = CActor__GetBoneStartModelPos(self->avatar, self->avatar->spineBone);
     if (y > start.y) PushResult(self->avatar, 1, thread);
     else PushResult(self->avatar, 0, thread);
 }

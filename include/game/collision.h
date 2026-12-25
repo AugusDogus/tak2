@@ -466,14 +466,6 @@ struct MeshShape : CollisionShape {
 SIZE_CHECK(MeshShape, 0x101C);
 OFFSET_CHECK(MeshShape, drawnCount, 0x1018);
 
-// Rectangle on the ground plane.
-struct RectXZ {
-    F32 minX, minZ, maxX, maxZ;
-
-    bool Overlaps(const RectXZ* r) const { return maxX >= r->minX && minX <= r->maxX && minZ <= r->maxZ && maxZ >= r->minZ; }
-};
-SIZE_CHECK(RectXZ, 0x10);
-
 // Oriented box of the static scenery, 0x5C bytes in the file.
 struct StaticBox : OwnedObbShape {
     U16 material;               // 0x58

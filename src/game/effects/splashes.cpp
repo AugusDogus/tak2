@@ -64,7 +64,7 @@ int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
         if (actor == 0) return 0;
         Mtx33 rot;
         rot.SetIdentity();
-        CActor__Place((char*)actor, pos, &rot);
+        CActor__Place(actor, pos, &rot);
         CSimple__SetName(actor, model);
         actor->Simple_v45();
         actor->actorType = FindActorType("Splash");
@@ -84,7 +84,7 @@ int SplashSpawner__Spawn(SplashSpawner*, int kind, Vec3f* pos)
         char motion[100];
         sprintf(motion, "%s.mdb", (const char*)lbl_803A0218[kind]);
         CActor__LoadMotionFrom(actor, "Environ\\WaterEffects", motion, 0, 0, 0, 0xFFFF);
-        CActor__StartAnimationById((char*)actor, 0, 0x20, 1, 0, 0);
+        CActor__StartAnimationById(actor, 0, 0x20, 1, 0, 0);
         CSimple__SetAlpha(actor, 0.0f);
         CSimple__AlphaToTarget(actor, 1.0f, 0.1f, 0);
         actor->fadeOutTime = 0.1f;

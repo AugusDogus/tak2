@@ -49,12 +49,7 @@ struct HitMode {
 extern "C" {
 extern F32 lbl_80406F8C;                // 180 / pi
 // Bits of the result of CProtagonist::Protagonist_v29.
-extern U32 lbl_8040706C;                // 1: no collision
-extern U32 lbl_80407070;                // 2: cannot be pushed
 // Results of CProtagonist::Protagonist_v31.
-extern S32 lbl_80407084;                // 0: ignored
-extern S32 lbl_80407090;                // 4: the avatar has to be pushed out of the contact
-extern S32 lbl_80407094;                // 3: it was pushed out
 }
 
 static inline EventHandler* Handler(CActor* actor) { return (CSimple*)actor; }

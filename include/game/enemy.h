@@ -189,7 +189,6 @@ extern "C" {
 extern Array<GP(EnemyGroup)> gEnemyGroups;  // all groups
 extern F32 gEnemyFallLimit;             // an enemy that is this far below its home has fallen off: 250, in the arena 50
 extern S32 lbl_80405F88;                // random seed
-extern U32 lbl_80405708;                // event groups that hear of the removal of an ignored actor
 extern U8 lbl_804050C4;                 // bone "brow" of the grunts, between the glowing eyes
 extern Color lbl_804050CC;              // colour of an eye glow that is off
 extern Color lbl_804050D0;              // and of one that is on

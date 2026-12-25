@@ -133,7 +133,7 @@ int Wheel__ProbeGround(Wheel* self)
                 return 0;
             }
             self->hitActor = actor;
-            self->hitGround = (ActorInterface*)(CollisionInterface*)actor->collision;
+            self->hitGround = actor->collision;
             actor->deathEvents |= EVENT_TO_ACTORS;
         } else {
             self->hitActor = 0;

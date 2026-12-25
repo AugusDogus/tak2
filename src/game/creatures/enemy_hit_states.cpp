@@ -533,7 +533,7 @@ extern "C" void CEnemy__StateMerv(CEnemy* self)
         if (gTime.prevTime > self->busyUntil) {
             if (self->event) KillEmitter(self->event);
             SpawnEffect("MERVExp", &self->CActor::pos);
-            if (IsType(self->partner, kClass_Avatar)) Merv__FireTripleShot(self->partner, &self->CActor::pos, self);
+            if (IsType(self->partner, kClass_Avatar)) Merv__FireTripleShot((CAvatar*)self->partner, &self->CActor::pos, self);
             CEnemy__SetPhase(self, kPhaseEnd);
         }
         break;

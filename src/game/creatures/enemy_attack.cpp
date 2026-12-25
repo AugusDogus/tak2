@@ -8,7 +8,6 @@ const float kFollowDistSq = 150.0f;     // beyond it an enemy becomes idle after
 const float kLostDistSq = 1000000.0f;   // beyond it a puffer gives up
 
 extern "C" {
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 }
 
 // Turns to the target within this time, at once for 0.
@@ -180,7 +179,7 @@ void CEnemy__AttackPuffer(CEnemy* self)
         return;
     }
     int head = CActor__GetBoneMatrixAlt(self->target, "head");
-    self->aim = BoneWorldPosition(self->target, head);
+    self->aim = CActor__GetBoneStartPos(self->target, head);
     Vec3f d = self->aim - self->Pos();
     Vec3f v = d;
     float dy = Y(d);

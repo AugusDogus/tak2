@@ -36,7 +36,7 @@ ActorInterface* AvatarRopeState::AvatarState_v19()
 {
     CRope* rope = mode->rope;
     if (!rope) return 0;
-    return (ActorInterface*)(CollisionInterface*)rope->collision;
+    return rope->collision;
 }
 
 extern "C" {

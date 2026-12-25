@@ -637,7 +637,7 @@ void CAvatar::Actor_v16()
 {
     if (!inWorld) return;
     UpdateHeadScale(this);
-    char* head = CActor__GetBoneByName(this, "head");
+    Bone* head = CActor__GetBoneByName(this, "head");
     if (head) Bone__SetScale((Bone*)head, headScale);
     CAvatar__UpdateTether(this);
     TextureAnim* feathers = ts->textureAnim;
@@ -654,7 +654,7 @@ void CAvatar::Actor_v16()
         if (!other->collision) {
             CAvatar__SetNoCollideActor(this, 0);
         } else {
-            ObbShape* shape = (ObbShape*)((ActorInterface*)(CollisionInterface*)other->collision)->ActorInterface_v14();
+            ObbShape* shape = (ObbShape*)other->collision->ActorInterface_v14();
             if (shape) {
                 LocalObbPair pair(shape, &box);
                 if (!pair.SpheresTouch()) CAvatar__SetNoCollideActor(this, 0);
@@ -669,7 +669,7 @@ void CAvatar::Actor_v16()
         query.Above(pos, 1.0f);
         RayHit hit;
         if (!Cast(query, hit)) CActor__SetFloorLightColor(this, 0xFFFF);
-        else if (hit.actor) CActor__SetLightColor((char*)this, &hit.actor->light.color);
+        else if (hit.actor) CActor__SetLightColor(this, &hit.actor->light.color);
         else CActor__SetFloorLightColor(this, hit.material);
     }
     if (lookOn) {

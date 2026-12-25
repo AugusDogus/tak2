@@ -1,11 +1,9 @@
 // Script natives of the floaters: points and headings on paths, facing, velocities, starting a path; directions of actors.
-#define OWNS_801DC5B0
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/floater.h"
 #include "game/path.h"
 #include "game/script.h"
-
 
 static inline CFloater* Floater(ts_Actor* ts) { return (CFloater*)ts->actorInfo.actor; }
 static inline CFloater* PopFloater(ts_Actor* ts, int thread) { return (CFloater*)ts_PopActor(ts, thread, 0); }

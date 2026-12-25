@@ -10,17 +10,6 @@
 #include "game/vtab.h"
 
 extern "C" {
-// Bits of CProtagonist::pushHint.
-extern const S32 lbl_8040706C, lbl_80407070;
-#define kHintImpotent lbl_8040706C      // 1: is resolved last and gives way to the others
-#define kHintJuggernaut lbl_80407070    // 2: is resolved first, the others give way
-// Result bits of Protagonist_v30 and Protagonist_v31.
-extern const S32 lbl_80407084, lbl_80407088, lbl_8040708C, lbl_80407090;
-#define kContactIgnored lbl_80407084    // 0
-#define kContactMoved lbl_80407088      // 1: the actor was pushed out of the contact
-#define kContactEndStep lbl_8040708C    // 2: the time step ends here
-#define kContactTooLate lbl_80407090    // 4: the step must be repeated with a shorter time
-
 extern char lbl_80344EA0[], lbl_8037FE78[];     // vtables of PooledObject and Contact
 }
 
@@ -68,7 +57,7 @@ void ProtagonistSubgroup::ActorList_v02()
         for (n = head; n; n = n->next) {
             CProtagonist* actor = ActorOf(n);
             ((SteppedActor*)actor)->Begin();
-            actor->unk_188 = 1;
+            actor->stepping = 1;
         }
         float lo = start;
         float hi = t;
@@ -80,13 +69,13 @@ void ProtagonistSubgroup::ActorList_v02()
             int result = kStepGoesOn;
             if (dt > 0.0f) result = ProtagonistSubgroup__ResolveContacts(this, &contacts);
             if ((result == kStepGoesOn && t >= hi) || result == kStepEndsHere) {
-                for (n = head; n; n = n->next) ActorOf(n)->unk_188 = 0;
+                for (n = head; n; n = n->next) ActorOf(n)->stepping = 0;
                 if (contacts) ProtagonistSubgroup__NotifyContacts(this, contacts);
                 break;
             }
             if (hi - lo <= 0.01f) {
                 float rest = end - t;
-                for (n = head; n; n = n->next) ActorOf(n)->unk_188 = 0;
+                for (n = head; n; n = n->next) ActorOf(n)->stepping = 0;
                 for (n = head; n; n = n->next) ActorOf(n)->Protagonist_v27(dt);
                 for (n = head; n; n = n->next) ((SteppedActor*)ActorOf(n))->SkipRest(rest);
                 return;

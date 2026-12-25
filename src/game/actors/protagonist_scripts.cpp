@@ -7,9 +7,6 @@
 #include "game/simple.h"
 
 extern "C" {
-// Bits of CProtagonist::pushHint.
-extern S32 lbl_8040706C;        // 1, impotent
-extern S32 lbl_80407070;        // 2, juggernaut: cannot be pushed
 
 // A child OBB is a box that follows a bone; together they replace the single box around the actor. The list is made with
 // its capacity, then filled, then finished and enabled.
@@ -114,20 +111,20 @@ void Protagonist__EnableAttachers(ts_Actor* ts, int thread)
 void Protagonist__SetInteractionHintImpotent(ts_Actor* ts)
 {
     CProtagonist* actor = (CProtagonist*)ts->actorInfo.actor;
-    actor->pushHint = (actor->pushHint & ~lbl_80407070) | lbl_8040706C;
+    actor->pushHint = (actor->pushHint & ~kHintJuggernaut) | kHintImpotent;
 }
 
 void Protagonist__SetInteractionHintJuggernaut(ts_Actor* ts)
 {
     CProtagonist* actor = (CProtagonist*)ts->actorInfo.actor;
-    actor->pushHint = (actor->pushHint & ~lbl_8040706C) | lbl_80407070;
+    actor->pushHint = (actor->pushHint & ~kHintImpotent) | kHintJuggernaut;
 }
 
 void Protagonist__SetInteractionHintNormal(ts_Actor* ts)
 {
     CProtagonist* actor = (CProtagonist*)ts->actorInfo.actor;
-    int hint = ~lbl_8040706C & actor->pushHint;
-    hint &= ~lbl_80407070;
+    int hint = ~kHintImpotent & actor->pushHint;
+    hint &= ~kHintJuggernaut;
     actor->pushHint = hint;
 }
 

@@ -18,7 +18,6 @@ extern Vec2f lbl_8040604C;
 extern S32 lbl_80406054;
 extern Mtx44 lbl_803D5F38;          // identity matrix
 
-Vec3f GetBoneStart(void* actor, int bone) asm("CActor__GetBoneStartPos");
 void* memset_varargs(void*, int, ...) asm("memset");    // this call sets the varargs flag
 }
 
@@ -743,9 +742,9 @@ extern "C" void SwooshStreak__AddFramePoint(SwooshStreak* self, float dt)
     case kSwooshBone:
         if (self->flags & kSwooshReversed) {
             ends[0] = CActor__GetBonePos(self->actor, (U8)self->bone);
-            ends[1] = GetBoneStart(self->actor, (U8)self->bone);
+            ends[1] = CActor__GetBoneStartPos(self->actor, (U8)self->bone);
         } else {
-            ends[0] = GetBoneStart(self->actor, (U8)self->bone);
+            ends[0] = CActor__GetBoneStartPos(self->actor, (U8)self->bone);
             ends[1] = CActor__GetBonePos(self->actor, (U8)self->bone);
         }
         if (self->flags & kSwooshInset) {

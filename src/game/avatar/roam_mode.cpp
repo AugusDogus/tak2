@@ -17,7 +17,6 @@ extern const F32 kTwoPi asm("lbl_80406F6C");    // const, the compiler loads it 
 
 int StartInteraction(AvatarInteractState* state, int step) asm("AvatarInteractState__Start");
 int PutAwayHandItem(AvatarInventory* inventory, int) asm("AvatarInventory__EmptyHand");
-void UseDevice(CDevice* device, CAvatar* avatar) asm("CDevice__Use");
 void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");
 int PlaySound(const char* name, float volume, void** handle, float) asm("Sfx__Play2D");
 }
@@ -176,7 +175,7 @@ extern "C" {
 void AvatarModeRoam__UseDevice(AvatarModeRoam* self)
 {
     CAvatar* avatar = self->avatar;
-    UseDevice(UsedDevice(avatar), avatar);
+    CDevice__Use(UsedDevice(avatar), avatar);
 }
 
 void AvatarModeRoam__StartStandard(AvatarModeRoam* self) { SetNextState(self, &self->standard); }
@@ -275,7 +274,7 @@ void AvatarModeRoam__UseAnimalTotem(AvatarModeRoam* self)
     avatar->formButtonUsed = 0;
     if (wasUsed) return;
     CAvatar* user = self->avatar;
-    UseDevice(UsedDevice(user), user);
+    CDevice__Use(UsedDevice(user), user);
     CAvatar* owner = self->avatar;
     AvatarInventory__AddItem(owner->inventory, UsedDevice(owner)->id, 0, 1.0f);
     self->avatar->formButtonUsed = 1;
@@ -287,7 +286,7 @@ void fn_80130BBC(AvatarModeRoam* self) { CWorld__ShowAlchemyCards(gWorld, 1); }
 void AvatarModeRoam__UseChooseAnimal(AvatarModeRoam* self)
 {
     CAvatar* avatar = self->avatar;
-    UseDevice(UsedDevice(avatar), avatar);
+    CDevice__Use(UsedDevice(avatar), avatar);
     CGameMgr__ShowHint(&gGame->hints, 0, 0.0f, 0);
     AvatarModeRoam__StartCostumeChange(self);
 }

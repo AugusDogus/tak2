@@ -7,7 +7,6 @@
 extern "C" {
 void RunAiThread(ts_Actor* ts) asm("AnimScript__RunActorThread");
 float GetVarFloat(ts_Actor* ts, int thread, const char* name) asm("ScriptGetVariableFloat");
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 }
 
 // The actor that the script runs on.
@@ -202,7 +201,7 @@ void Actor__GetBonePosition(ts_Actor* ts, int thread) {
     CActor* actor = ts_PopActor(ts, thread, 0);
     U8 bone;
     CActor__GetBoneMatrix(actor, name, &bone);
-    Vec3f pos = BoneWorldPosition(actor, bone);
+    Vec3f pos = CActor__GetBoneStartPos(actor, bone);
     ts_PushFloat(ts, thread, pos.x);
     ts_PushFloat(ts, thread, pos.y);
     ts_PushFloat(ts, thread, pos.z);

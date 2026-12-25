@@ -17,8 +17,6 @@ extern U32 lbl_803A150C[3];             // colours of the two players and of a t
 extern F32 lbl_80406F8C;                // 180 / pi
 
 int PlaySound(const char* name, float volume, void** sound, float pitch) asm("Sfx__Play2D");
-Vec3f BoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");      // model space
-Vec3f BoneEnd(CActor* actor, int bone) asm("CActor__GetBoneEndModelPos");          // model space
 }
 
 enum { ITEM_FEATHERS = 3 };             // index in AvatarInventory::slots
@@ -295,9 +293,9 @@ void BoardWallSplatRepel(AvatarBoardState* self)
 // Pushes 1 if the spine of the avatar points forward in model space, else 0.
 void GetBoardProneOrientation(AvatarBoardState* self, int thread)
 {
-    Vec3f end = BoneEnd(self->avatar, self->avatar->spineBone);
+    Vec3f end = CActor__GetBoneEndModelPos(self->avatar, self->avatar->spineBone);
     float z = end.z;
-    Vec3f start = BoneStart(self->avatar, self->avatar->spineBone);
+    Vec3f start = CActor__GetBoneStartModelPos(self->avatar, self->avatar->spineBone);
     if (z > start.z) AvatarPushInt((CAvatar*)self->avatar, 1, thread);
     else AvatarPushInt((CAvatar*)self->avatar, 0, thread);
 }

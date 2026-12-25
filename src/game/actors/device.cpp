@@ -1,5 +1,4 @@
 // CDevice: the shrines, totems and other fixed devices that the player uses.
-#define OWNS_80086B0C
 #include "game/functions.h"
 #include "game/devices.h"
 #include "game/engine.h"
@@ -20,10 +19,6 @@ extern char gAttrReader[];              // reader of the level settings
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern S32 lbl_80405F88;                // random seed
 
-void CDevice__Use(CDevice* self, CAvatar* user);
-int CDevice__IsActive(CDevice* self);
-void CDevice__StartTotemEffect(CDevice* self);
-int CDevice__GetOwnSaveSize(CDevice* self);
 }
 
 CDevice::CDevice() : CFloater(*kClass_Device)
@@ -175,9 +170,9 @@ void CDevice::Actor_v14()
         spinTimeLeft = spinTimeLeft - dt;
         if (ts->info->drawnFrame == lbl_803D6A94[0]) {
             float slow = sinf(time + time);
-            float three = 3.0f;         // for the time, the longest turn and the speed: one register in the original
+            float three = 3.0f;         // for the time, the longest turn and the speed
             float fast = sinf(hoverTime * three);
-            CFloater__SetHeight((char*)this, (slow + fast) * 0.15f + home.y);
+            CFloater__SetHeight(this, (slow + fast) * 0.15f + home.y);
             if (!(spinTimeLeft > 0.0f)) {
                 spinTimeLeft = RandRange(&lbl_80405F88, 1.0f, three);
                 if (Rand__RangeInt(&lbl_80405F88, 0, 10) <= 4) spinSpeed = three;

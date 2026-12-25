@@ -27,8 +27,6 @@ enum {
 
 extern "C" {
 extern F32 lbl_80406F8C;                // 180 / pi
-extern S32 lbl_80407070;                // CProtagonist::pushHint: 2, cannot be pushed
-extern S32 lbl_80407084;                // result of Protagonist_v31: 0, no reaction
 
 void SetScriptVar(CAvatar* avatar, const char* name, int value, int thread) asm("CActor__SetAnimScriptVarInt");
 int FindNearby(CAvatar* avatar, const TypeId* type, int kind, GP(CActor)* found, float range, float angle, int attach, float height)

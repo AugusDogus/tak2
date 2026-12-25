@@ -87,7 +87,7 @@ void AvatarWeapons__UpdateHits(AvatarWeapons* self)
                         mark.Take(&gCollision->pool);
                         self->hitActors.Add(hit.actor);
                         if (!weapon->def->GetKind()) {
-                            MeleeWeapon__PlayHitEffects(weapon, &hit.pos);
+                            MeleeWeapon__PlayHitEffects((MeleeWeapon*)weapon, &hit.pos);
                             CActor__SetAnimScriptVarInt(self->avatar, "meleeWeaponHit", 1, TS_THREAD_ANIM);
                             if (HasSecondAnimation(self->avatar->ts))
                                 CActor__SetAnimScriptVarInt(self->avatar, "meleeWeaponHit", 1, TS_THREAD_ANIM2);

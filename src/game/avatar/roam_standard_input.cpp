@@ -118,7 +118,7 @@ void AvatarRoamStandard__BindInputs(AvatarRoamStandard* self)
     } else if (self->avatar->useEvent) {
         Bind(self->inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, &self->mode->onSendUseEvent);
     } else if (FindNearby(self->avatar, kClass_Device, DEVICE_ANIMAL_TOTEM, &self->avatar->usedDevice, 5.0f, Rad(360.0f), 0, 5.0f)
-               && CDevice__IsActive((char*)self->avatar->usedDevice) && CAvatar__CanChangeForm(self->avatar) &&
+               && CDevice__IsActive((CDevice*)self->avatar->usedDevice) && CAvatar__CanChangeForm(self->avatar) &&
                    !TakeFormButtonUsed(self->avatar)) {
         hint = HINT_BECOME_ANIMAL;
         Bind(self->inputs, AVATAR_INPUT_X, AVATAR_INPUT_PRESSED, &self->mode->onUseAnimalTotem);

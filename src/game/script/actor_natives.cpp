@@ -102,7 +102,7 @@ void Actor__LoadMotion(ts_Actor* ts, int thread)
     strcpy(oldPath, gDataPath.path);
     LoadContext__SetBasePath(&gDataPath, "");
     if (directory && strlen(directory)) CActor__LoadMotionFrom(actor, directory, motion, script, label & 0xFFFF, 0, 0xFFFF);
-    else CActor__LoadMotion((char*)actor, motion, script, label & 0xFFFF, 0, 0xFFFF);
+    else CActor__LoadMotion(actor, motion, script, label & 0xFFFF, 0, 0xFFFF);
     LoadContext__SetBasePath(&gDataPath, oldPath);
     if (scriptOwned) free(script);
     if (motionOwned) free(motion);
@@ -217,7 +217,7 @@ void Actor__SetLightColor(ts_Actor* ts, int thread)
     color.z = ts_PopFloat(ts, thread);
     color.y = ts_PopFloat(ts, thread);
     color.x = ts_PopFloat(ts, thread);
-    CActor__SetLightColor((char*)Self(ts), &color);
+    CActor__SetLightColor(Self(ts), &color);
 }
 
 void Actor__Hide(ts_Actor* ts, int thread)
@@ -445,7 +445,7 @@ void Actor__ShowBone(ts_Actor* ts, int thread)
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = Self(ts);
     CActor__GetBoneMatrix(actor, name, &bone);
-    CActor__ShowBone((char*)actor, bone, show == 1);
+    CActor__ShowBone(actor, bone, show == 1);
     FreeString(name, owned);
 }
 
@@ -457,7 +457,7 @@ void Actor__ShowBoneForActor(ts_Actor* ts, int thread)
     char* name = ts_PopString(ts, thread, &owned);
     CActor* actor = ts_PopActor(ts, thread, 0);
     CActor__GetBoneMatrix(actor, name, &bone);
-    CActor__ShowBone((char*)actor, bone, show == 1);
+    CActor__ShowBone(actor, bone, show == 1);
     FreeString(name, owned);
 }
 
@@ -584,7 +584,7 @@ void Actor__IsOnSurfaceType(ts_Actor* ts, int thread)
     int owned;
     int result = 0;
     char* name = ts_PopString(ts, thread, &owned);
-    char* surface = CMover__GetGroundSurfaceName(Self(ts));
+    const char* surface = CMover__GetGroundSurfaceName((CMover*)Self(ts));
     if (surface) result = strcmp(surface, name) == 0;
     ts_PushInt(ts, thread, result);
     if (owned) Heap_Delete(name);

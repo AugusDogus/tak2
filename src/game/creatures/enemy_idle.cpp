@@ -8,7 +8,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern S32 lbl_80407070;                // CProtagonist::pushHint
 }
 
 static inline int HasPath(const PathFollower& follower) { int r = 0; if (follower.path != 0) r = 1; return r; }

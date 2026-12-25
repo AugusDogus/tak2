@@ -30,7 +30,6 @@ SIZE_CHECK(RopeCatenaryFunction, 0x10);
 
 extern "C" {
 extern char gAttrReader[];              // reader of the level settings
-extern const S32 lbl_8040706C;          // CProtagonist::pushHint: 1
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
 extern Vec3f lbl_803D613C;              // zero
 

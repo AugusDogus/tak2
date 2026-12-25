@@ -1,5 +1,4 @@
 // CActor: creation and removal, the model instance, placing it on the stage, and the motion files.
-#define OWNS_80239820
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/animation.h"
@@ -12,15 +11,8 @@
 enum { kMixerEntries = 7 };
 
 extern "C" {
-extern U32 lbl_8040576C;            // EVENT_ACTOR_REMOVED
 void* memset(void*, int, unsigned);
 
-void BoneChainSet__Destroy(BoneChainSet* self, int flags);
-BoneChainSet* BoneChainSet__CreateFromModel(ts_Actor* ts);
-void CActor__ctor_8023A9C0(CActor* self);
-int CActor__CreateInstance(CActor* self, ModelRef* model);
-void CActor__ReleaseModel(CActor* self);
-void CActor__ResetPlacement(CActor* self);
 }
 
 CActor::CActor(const TypeId& id) : CStageEntity(id, 0) { CActor__ctor_8023A9C0(this); }
@@ -33,7 +25,7 @@ CActor::~CActor()
         if (ts->threads[i]) AnimScript__DestroyThread((ts_Actor*)ts, i);
     }
     CActor__ReleaseModel(this);
-    CActor__RemoveFromLists((char*)this);
+    CActor__RemoveFromLists(this);
     if (deathEvents && lbl_8040576C) CEventDispatcher__SendToAll(&gEvents, deathEvents | lbl_8040576C, 0, this);
     delete (CActorSoundEmitter*)sounds;
     MemFree(ts);
@@ -75,11 +67,11 @@ int CActor::Actor_v07(ModelRef* model)
     Skeleton* skeleton = ts->skeleton;
     if (skeleton) ts->mixer = (AnimMixer*)AnimMixer__Create(kMixerEntries, skeleton);
     else ts->mixer = 0;
-    chains = BoneChainSet__CreateFromModel(ts);
+    chains = (BoneChainSet*)BoneChainSet__CreateFromModel(ts);
     Actor_v18();
     for (int i = 0; i < 4; i++) AnimPlayer__SetRate(&ts->players[i], 1.0f);
     for (int i = 0; i < TS_THREAD_COUNT; i++) ts->threads[i] = 0;
-    light.source = 0;
+    light.source = kLightNone;
     light.floor = 0.0f;
     CActor__ResetLight(this);
     deathDelay = 0.0f;
@@ -115,7 +107,7 @@ int CActor__CreateInstance(CActor* self, ModelRef* model)
     }
     if (!found) {
         if (!secondary) {
-        failed:     // one shared exit, as in the original
+        failed:     // one shared exit
             return 0;
         }
         Instance__InitDummy(self->ts, &self->ts->actorInfo);
@@ -240,7 +232,8 @@ void CActor__LoadMotion(CActor* self, const char* animations, const char* script
 }
 
 // The same from another directory, if one is given. Returns 0 if nothing was loaded.
-int CActor__LoadMotionFrom(CActor* self, const char* path, const char* animations, const char* script, int entry, const char* script2, int entry2)
+int CActor__LoadMotionFrom(CActor* self, const char* path, const char* animations, const char* script, int entry,
+                           const char* script2, int entry2)
 {
     if (path) LoadContext__PushPath(&gDataPath, path);
     int loaded = LoadContext__LoadActorMotion(&gDataPath, (int)(ts_Actor*)self->ts, (int)animations, (int)script, entry,

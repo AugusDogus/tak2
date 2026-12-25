@@ -244,7 +244,7 @@ struct LineHit {
             } else if (IsType(entity, kClass_Protagonist)) {
                 actor = (CActor*)(CStageEntity*)entity;
                 material = 0xffff;
-                ActorInterface* a = (ActorInterface*)(CollisionInterface*)actor->collision;
+                ActorInterface* a = actor->collision;
                 if (!a) surface = 0xff;
                 else surface = a->ActorInterface_v11(pos, -Normal(), -1);
             } else {

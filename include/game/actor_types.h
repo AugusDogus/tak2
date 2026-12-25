@@ -8,7 +8,8 @@
 class CSimple;
 
 // CSimple::actorType. The constants are the original type names in capitals, with the ids of table 0x80374730.
-// Several names can share an id. -1 is a name without a type ("none", "ignore").
+// Several names can share an id. -1 is a name without a type ("none", "ignore"). No name has the ids 12, 15, 172 and 173;
+// AvatarModeMount::WantsControl can mount an actor of type 15.
 enum ActorType {
     ACTOR_NONE = -1,
     ACTOR_SIMPLE = 0,

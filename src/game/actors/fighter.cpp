@@ -1,5 +1,4 @@
 // CFighter, the mover with weapons: selecting, swinging and firing them, the actors a swing has hit, and saving.
-#define OWNS_80092A8C
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/events.h"
@@ -32,7 +31,7 @@ enum {
     kWeaponGremlinSwim = 0x08,
     kWeaponMagicSphere = 0x35,
     kWeaponSideways = 0x37,     // its hits have a normal 225 degrees from the fighter's heading
-    kWeaponCatapultStone = 0x3B
+    kWeaponCannonSmall = 0x3B
 };
 
 // What a fighter saves in front of the data of CMover.
@@ -54,12 +53,6 @@ SIZE_CHECK(FighterRecord, 0x20);
 
 extern "C" {
 
-void CFighter__AddWeapon(CFighter* self, int type);
-int CFighter__SelectWeapon(CFighter* self, int type);
-int CFighter__IsWeaponEnabled(CFighter* self);
-void CFighter__EnableWeapon(CFighter* self, int enable);
-Vec3f CFighter__GetWeaponPos(CFighter* self);
-int CFighter__OwnSaveSize(CFighter* self);
 }
 
 static inline Weapon* SelectedWeapon(CFighter* self) { return (Weapon*)WeaponInventory__GetCurrent(&self->weapons, 1); }
@@ -145,8 +138,8 @@ int CFighter::Simple_v45()
         disableOnHit = 1;
     } else if (strcasecmp(name, "powercannon") == 0) {
         weaponPart = kPartCannon;
-        CFighter__AddWeapon(this, kWeaponCatapultStone);
-        CFighter__SelectWeapon(this, kWeaponCatapultStone);
+        CFighter__AddWeapon(this, kWeaponCannonSmall);
+        CFighter__SelectWeapon(this, kWeaponCannonSmall);
         disableOnHit = 0;
     } else if (strncasecmp(name, "gremlin", 7) == 0) {
         disableOnHit = 0;
@@ -201,7 +194,7 @@ void CFighter::Actor_v14()
     if (weapon) {
         RayHit hit;
         if (weapon->TestHit(this, &hit, &hitActors) && hit.actor) {
-            // The registers come out right only with this block as a loop that runs once.
+            // A loop that runs once: with an if around the rest the code comes out different.
             do {
                 if (weapon->def->GetKind() == kWeaponMelee && FindActor(hitActors, hit.actor) != -1) break;
                 if (weapon->def->type == kWeaponSideways) {
@@ -212,11 +205,10 @@ void CFighter::Actor_v14()
                 hitActors.Add(hit.actor);
                 S32 result;
                 result = 0;
-                // The last argument should be hit.surface, the original passes the pointer to the contact.
                 ((CProtagonist*)(CActor*)hit.actor)->Protagonist_v35(this, weapon, &hit.pos, &hit.normal, weapon->GetDamage(),
                     weapon->GetForce(), (char*)&hit.actor->vel, &result, (int)hit.contact);
                 if (disableOnHit) CFighter__EnableWeapon(this, 0);
-                if (weapon->def->GetKind() == kWeaponMelee) MeleeWeapon__PlayHitEffects(weapon, &hit.pos);
+                if (weapon->def->GetKind() == kWeaponMelee) MeleeWeapon__PlayHitEffects((MeleeWeapon*)weapon, &hit.pos);
             } while (0);
         }
         if (weapon->def->type == kWeaponMagicSphere) {
@@ -245,8 +237,8 @@ extern "C" {
 // Adds a weapon of this type, or one more shot of it.
 void CFighter__AddWeapon(CFighter* self, int type) { WeaponInventory__Add(&self->weapons, type); }
 
-// Selects the weapon of this type; returns the Weapon, 0 if the fighter does not have it.
-int CFighter__SelectWeapon(CFighter* self, int type) { return (int)WeaponInventory__Select(&self->weapons, type); }
+// Selects the weapon of this type and returns it, 0 if the fighter does not have it.
+Weapon* CFighter__SelectWeapon(CFighter* self, int type) { return WeaponInventory__Select(&self->weapons, type); }
 
 int CFighter__IsWeaponEnabled(CFighter* self) { return self->weaponEnabled; }
 

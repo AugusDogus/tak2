@@ -10,14 +10,6 @@ extern "C" {
 extern char lbl_803798E0[];         // vtable of RigidBodyInterface
 extern char lbl_80379690[];         // vtables of CRigidBody
 extern char CRigidBody__vtable[];
-// Bits of CProtagonist::pushHint, which Protagonist_v29 returns.
-extern const S32 lbl_8040706C, lbl_80407070;
-#define kHintImpotent lbl_8040706C      // 1: does not push others
-#define kHintJuggernaut lbl_80407070    // 2: is not pushed by others
-// Results of Protagonist_v30 and Protagonist_v31.
-extern const S32 lbl_80407084, lbl_80407088;
-#define kContactIgnored lbl_80407084    // 0
-#define kContactMoved lbl_80407088      // 1: the body was moved out of the contact
 }
 
 static inline void InitInterface(RigidBodyInterface& base)
@@ -271,7 +263,7 @@ int CRigidBody::Protagonist_v31(CActor* other, Contact* contact, int arg)
         int hint = ((CProtagonist*)other)->Protagonist_v29(this);
         if (hint & kHintImpotent) return kContactIgnored;
         if (!(hint & kHintJuggernaut)) return kContactIgnored;
-        surface = (ActorInterface*)(CollisionInterface*)other->collision;
+        surface = other->collision;
     } else {
         surface = gWorldObj410;
         CollisionPair* pair = contact->touches->pair;

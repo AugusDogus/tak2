@@ -50,7 +50,6 @@ enum HandItemFlags {
 };
 
 extern "C" {
-extern U32 lbl_80405708;                // EVENT_TO_ACTORS once the game runs: groups that hear of the removal of an ignored actor
 extern Vec3f lbl_803D6148;              // (0, 1, 0)
 
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
@@ -100,7 +99,7 @@ static inline void ResetScale(GP(CAvatar)& avatar)
     GP(Bone) bone;
     Skeleton__FindBoneByName(avatar->ts->skeleton, &bone, "main");
     Bone__SetScale(bone, 1.0f);
-    if (avatar->chains) BoneChainSet__ActivateAll((BoneChainSet*)avatar->chains);
+    if (avatar->chains) BoneChainSet__ActivateAll(avatar->chains);
 }
 
 AvatarModeInteract::AvatarModeInteract(CAvatar* avatar) : AvatarMode(avatar), state(avatar, this) {}
@@ -636,7 +635,7 @@ void ShowPlaceObject_80148760(AvatarInteractState* self, int thread)
     } else {
         AvatarInventory__ClearHand(self->avatar->inventory, 0);
         CAvatar* avatar = self->avatar;
-        CDevice__Use((CActor*)avatar->usedDevice, (char*)avatar);
+        CDevice__Use((CDevice*)avatar->usedDevice, avatar);
         GP(CActor) device = self->avatar->usedDevice;
         SendEvent(&gEvents, EVENT_TO_ACTORS | 0x7, &device, self->avatar, (CSimple*)(CActor*)device);
     }
@@ -664,7 +663,7 @@ static inline void IgnoreActor(CPickup* pickup, ActorInterface* other)
     }
 }
 
-static inline ActorInterface* CollisionOf(CAvatar* avatar) { return (ActorInterface*)(CollisionInterface*)avatar->collision; }
+static inline ActorInterface* CollisionOf(CAvatar* avatar) { return avatar->collision; }
 
 // Argument of PickupObject.
 enum HandStep {

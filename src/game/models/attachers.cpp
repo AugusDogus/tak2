@@ -22,7 +22,6 @@ extern U32 rayModeMask asm("lbl_80406FD8");
 
 U32 CreateEmitter(const char* effect, const Vec3f* pos, const Vec3f* vel, int, int, int, int, int, int)
     asm("ParticleEmitter__Create");
-Vec3f GetBoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");   // without the third argument of the shared declaration
 }
 
 // Mtx44::SetEulerZXY; that one stands before Mul in its class, so its products would not be inlined.
@@ -246,7 +245,7 @@ void Attacher__UpdateAll()
             } else {
                 a->actor->rot.Assign(rot);
             }
-            a->actor->pos = GetBoneStart(a->owner, a->bone->b.id);
+            a->actor->pos = CActor__GetBoneStartPos(a->owner, a->bone->b.id);
             if (a->flags & kAttacherNotify) {
                 a->actor->Actor_v20();
                 a->actor->Actor_v17();
@@ -325,7 +324,7 @@ U32 Attacher__AttachEmitterToBone(const char* effect, CActor* actor, Bone* bone,
 {
     Attacher* self = Attacher__Alloc();
     if (self) {
-        Vec3f start = GetBoneStart(actor, bone->b.id);
+        Vec3f start = CActor__GetBoneStartPos(actor, bone->b.id);
         Vec3f end = CActor__GetBonePos(actor, bone->b.id);
         self->pos = start + (end - start) * t;
         self->bone = bone;
@@ -351,7 +350,7 @@ U32 Attacher__AttachActorToBone(CActor* attached, CActor* actor, Bone* bone, int
 {
     Attacher* self;
     if (!attached || !(self = Attacher__Alloc())) return 0;
-    Vec3f start = GetBoneStart(actor, bone->b.id);
+    Vec3f start = CActor__GetBoneStartPos(actor, bone->b.id);
     Vec3f end = CActor__GetBonePos(actor, bone->b.id);
     self->pos = start + (end - start) * t;
     self->bone = bone;

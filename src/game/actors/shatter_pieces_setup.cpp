@@ -11,7 +11,7 @@ CShatterPieces::CShatterPieces(ModelRef* model, const Vec3f& position, const Mtx
     selectShape = 0;
     category |= kLayer01000000;
     includeMask = kLayerC0000000;
-    CActor__Place((char*)this, (void*)&position, (void*)&rotation);
+    CActor__Place(this, &position, &rotation);
     vel = velocity;
     angVel = spin;
     lifeTime = life;

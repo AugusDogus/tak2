@@ -1,5 +1,4 @@
 // CFloater, the actor that ignores gravity: it follows a path, moves to a point in a given time, or drifts with its velocity.
-#define OWNS_801E16EC
 #include "game/functions.h"
 #include "game/floater.h"
 #include "game/path.h"
@@ -10,7 +9,8 @@ enum { kAxisX = 1, kAxisY = 2, kAxisZ = 4, kAxesAll = kAxisX | kAxisY | kAxisZ }
 // CFloater::requestedVel of an axis without a request.
 #define NO_REQUEST 3.39e38f
 
-// Head of the save record. The record of CSimple, the move and the record of the path follower come after it.
+// Head of the save record. The record of CSimple, the move (a SavedFloaterMove) and the record of the path follower come after
+// it, the last two only if there are any.
 struct FloaterRecord {
     S32 magic;
     F32 moveSpeed;
@@ -30,25 +30,19 @@ struct SavedFloaterMove {
 SIZE_CHECK(SavedFloaterMove, 0x50);
 
 extern "C" {
-extern const S32 lbl_80407070;      // CProtagonist::pushHint: 2
 
 PathManager* PathMgr() asm("GetPathMgr");
 
-int CFloater__MoveToPosOnAxes(CFloater* self, Vec3f* to, float seconds, int axes);
-void CFloater__SetMovingToPos(CFloater* self, int moving);
-void CFloater__UpdateMovement(CFloater* self, float dt);
-void CFloater__SetStationary(CFloater* self, int stationary);
-int CFloater__SaveHeaderSize(CFloater* self);
 }
 
 CFloater::CFloater() : CSimple(kClass_Floater[0]) {
-    pushHint = lbl_80407070;
+    pushHint = kHintJuggernaut;
     stationary = 0;
     move = 0;
 }
 
 CFloater::CFloater(const TypeId& id) : CSimple(id) {
-    pushHint = lbl_80407070;
+    pushHint = kHintJuggernaut;
     stationary = 0;
     move = 0;
 }
@@ -354,7 +348,7 @@ int CFloater::Simple_v55() {
     int carried = 1;
     if (carrier == 0) carried = 0;
     if (carried) return 0;
-    return 5;
+    return kUseCollisionLayers | kUseLayer20000000;
 }
 
 extern "C" int CFloater__SaveHeaderSize(CFloater* self) { return sizeof(FloaterRecord); }

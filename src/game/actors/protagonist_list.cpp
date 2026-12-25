@@ -36,8 +36,8 @@ public:
     virtual void GiveUp(F32 rest);          // slot 28
 };
 static inline SteppedActor* Stepped(CProtagonist* actor) { return (SteppedActor*)(CActor*)actor; }
-// CProtagonist::unk_188 is set while the steps of an actor are tried.
-static inline void SetTrying(CProtagonist* actor, int trying) { actor->unk_188 = trying; }
+// An inline: written out, the code comes out different.
+static inline void SetStepping(CProtagonist* actor, int stepping) { actor->stepping = stepping; }
 
 // Moves every actor through the frame in steps of its own length. A step that goes too far is halved until the time of the
 // contact is known to 0.01 s. An actor that still does not fit gives up the rest of the frame, and the actors after it in the
@@ -61,7 +61,7 @@ void ProtagonistList::ActorList_v02()
             float lo = start;
             float hi = t;
             Stepped(actor)->BeginStep();
-            SetTrying(actor, 1);
+            SetStepping(actor, 1);
             float dt;
             for (;;) {
                 dt = t - start;
@@ -70,12 +70,12 @@ void ProtagonistList::ActorList_v02()
                 unsigned result = 0;
                 if (dt > 0.0f) result = ProtagonistList__ResolveStaticContacts(this, actor, &contacts);
                 if (!(result & kResolvedTooFar) && (t >= hi || (result & kResolvedAccept))) {
-                    SetTrying(actor, 0);
+                    SetStepping(actor, 0);
                     if (contacts) ProtagonistList__ReportContacts(this, actor, contacts);
                     goto fits;
                 }
                 if (hi - lo <= 0.01f) {
-                    SetTrying(actor, 0);
+                    SetStepping(actor, 0);
                     actor->Protagonist_v27(dt);
                     Stepped(actor)->GiveUp(end - t);
                     return;

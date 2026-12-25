@@ -35,8 +35,6 @@ SIZE_CHECK(GatherTargets, 0x28);
 
 extern "C" {
 extern char gAttrReader[];              // reader of the level settings
-extern S32 lbl_80407084;                // result of a contact: ignored
-extern S32 lbl_80407094;                // result of a contact: resolved
 extern Vec3f lbl_803D6148;              // up
 extern Vec3f lbl_803D613C;              // zero
 
@@ -253,7 +251,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         if (state == ENEMY_STATE_RESPAWN) break;
         if (kind == ENEMY_GRUNT && (state == 0x11 || State(this) == 0x10)) break;
         if (numPiranhas >= maxPiranhas) break;
-        TargetSearch__Consider(data, this);
+        TargetSearch__Consider((TargetSearch*)data, this);
         break;
     case 0xE2:          // bolas look for a target
         switch (state) {
@@ -261,7 +259,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
         case ENEMY_STATE_CARRIED_OFF: case 0x1E:
             break;
         default:
-            if (phasingState == ENEMY_OPAQUE) TargetSearch__Consider(data, this);
+            if (phasingState == ENEMY_OPAQUE) TargetSearch__Consider((TargetSearch*)data, this);
             break;
         }
         break;
@@ -299,7 +297,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
     case EVENT_FIND_TARGET:
         if (state == ENEMY_STATE_DEAD) break;
         if ((ts->flags & 1) && kind == ENEMY_SHAMAN) break;
-        if (FindTargetEvent__TestActor(data, this)) ((FindTargetEvent*)data)->found = this;
+        if (FindTargetEvent__TestActor((FindTargetEvent*)data, this)) ((FindTargetEvent*)data)->found = this;
         break;
     case 0x59:          // from its animations
         switch (ts->scriptFlags & 0xFFFFFF) {
@@ -383,7 +381,7 @@ void CEnemy::HandleEvent(int id, void* data, CActor* from)
             }
             break;
         }
-        TargetSearch__Consider(data, this);
+        TargetSearch__Consider((TargetSearch*)data, this);
         break;
     case 0x140:         // the eagle has it: everything it does ends
         CActor__StopAnimationById(this, -1, 0);
@@ -799,7 +797,7 @@ void CEnemy__GiveShield(CEnemy* self)
     if (shield) return;
     int bone = CActor__GetBoneMatrixAlt(self, "shield");
     ParticleEffect__Spawn("TakAppear", &self->CActor::pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, (ParticlePlanes*)shield, (Path*)shield);
-    CActor__ShowBone((char*)self, bone, 1);
+    CActor__ShowBone(self, bone, 1);
     self->shield = 1;
 }
 

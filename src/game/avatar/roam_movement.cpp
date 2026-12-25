@@ -22,7 +22,7 @@ static inline void IgnoreActor(CAvatar* a, CActor* other)
     if (other) other->deathEvents |= EVENT_TO_AVATARS;
 }
 static inline CActor* NoCollide(CAvatar* a) { return CAvatar__GetNoCollideActor(a); }
-static inline ActorInterface* Body(CActor* a) { return (ActorInterface*)(CollisionInterface*)a->collision; }
+static inline ActorInterface* Body(CActor* a) { return a->collision; }
 static inline bool IsActive(const AvatarRoamTrampoline& t) { return t.step != 0; }
 static inline void SetYaw(CAvatar* a, float yaw) { a->yaw = yaw; }
 
@@ -181,7 +181,7 @@ AvatarState* AvatarModeRoam::Continue()
 }
 
 extern "C" {
-static inline float BoneHeight(CAvatar* a, int bone) { return CActor__GetBoneEndModelPos((char*)a, bone).Ref().y; }
+static inline float BoneHeight(CAvatar* a, int bone) { return CActor__GetBoneEndModelPos(a, bone).Ref().y; }
 
 // Every frame: what the animation script allows, and how far the animation lifts the feet off the bottom of the body. The lift
 // is only measured while trackFeet is set.

@@ -20,7 +20,6 @@ extern template struct LazyValue<AvatarMountState_36BA40, S32>;
 extern template struct FunctorA<AvatarMountState_36BA40>;
 
 extern "C" {
-extern U32 lbl_80405708;                // EVENT_TO_ACTORS once the game runs: groups that hear of the removal of an ignored actor
 }
 
 static inline CPowerCannon* GetCannon(AvatarModeMount* mode) { return (CPowerCannon*)CAvatar__GetMount(mode); }
@@ -89,7 +88,7 @@ void AvatarMountState_36BA40::Begin()
     camera->player = avatar;
     UserCamera__Start(camera, USER_CAM_CANNON);
     SetMount(avatar, GetCannon(mode));
-    IgnoreInterface(GetCannon(mode), (ActorInterface*)(CollisionInterface*)avatar->collision);
+    IgnoreInterface(GetCannon(mode), avatar->collision);
     if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME)) CGameMgr__ShowHint(&gGame->hints, HINT_CANNON, 5.0f, 1);
 }
 

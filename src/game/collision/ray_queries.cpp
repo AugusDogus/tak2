@@ -198,7 +198,7 @@ void CQueryXZ::End()
 extern "C" int CQueryXZ__GetBounds(CQueryXZ* self, StageVolume* out)
 {
     out->kind = 0;
-    RectXZ& r = *(RectXZ*)&out->x0;
+    RectXZ& r = out->rect;
     float x = self->ray.start.x;
     float z = self->ray.start.z;
     r.minX = x;

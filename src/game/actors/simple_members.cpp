@@ -186,7 +186,7 @@ int CSimple::Actor_v23(void* record, int save)
         ignoredActor = 0;
         if (rec->ignoredActorKey) {
             ignoredActor = (CActor*)CActorMgr__FindBySaveKey(rec->ignoredActorKey);
-            if (ignoredActor) ignoreInterface = (ActorInterface*)ignoredActor->collision;
+            if (ignoredActor) ignoreInterface = ignoredActor->collision;
         }
         CSimple__UpdateCollisionMask(this);
     }

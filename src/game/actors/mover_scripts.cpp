@@ -5,12 +5,6 @@
 #include "game/floater.h"
 #include "game/script.h"
 
-extern "C" {
-void FleeInsidePaths(CMover* mover, CActor* from, float speed) asm("CMover__FleeActor_InsidePaths");
-int FindPits(CMover* mover, const Flags& ignoredLayers, float radius, float drop) asm("CMover__AvoidPit");
-float FindFreeHeading(CMover* mover, float heading, float length, float drop) asm("CMover__AdjustHeadingToAvoidObstacles");
-}
-
 static inline CMover* Mover(ts_Actor* ts) { return (CMover*)ts->actorInfo.actor; }
 static inline CMover* PopMover(ts_Actor* ts, int thread) { return (CMover*)ts_PopActor(ts, thread, 0); }
 static inline void PopVec(ts_Actor* ts, int thread, Vec3f& v) {
@@ -29,7 +23,7 @@ extern "C" {
 void Mover__FleeActor_InsidePaths(ts_Actor* ts, int thread) {
     CActor* from = ts_PopActor(ts, thread, 0);
     float speed = ts_PopFloat(ts, thread);
-    FleeInsidePaths(Mover(ts), from, speed);
+    CMover__FleeActor_InsidePaths(Mover(ts), from, speed);
 }
 
 // One step back to its path. The direction is 1 for forwards along the path, 2 for backwards, any other for the one that it
@@ -64,7 +58,7 @@ void Mover__AvoidPit(ts_Actor* ts, int thread) {
     int ignoredLayers = ts_PopInt(ts, thread);
     float drop = ts_PopFloat(ts, thread);
     float radius = ts_PopFloat(ts, thread);
-    ts_PushInt(ts, thread, FindPits(Mover(ts), Flags(ignoredLayers), radius, drop));
+    ts_PushInt(ts, thread, CMover__AvoidPit(Mover(ts), Flags(ignoredLayers), radius, drop));
 }
 
 // Pushes a mask: bits 16 to 20 for probes from -60 to 60 degrees that are blocked. The height is above the feet.
@@ -148,7 +142,7 @@ void Mover__AdjustHeadingToAvoidObstacles(ts_Actor* ts, int thread) {
     float heading = ts_PopFloat(ts, thread);
     float length = ts_PopFloat(ts, thread);
     float drop = ts_PopFloat(ts, thread);
-    ts_PushFloat(ts, thread, FindFreeHeading(mover, heading, length, drop));
+    ts_PushFloat(ts, thread, CMover__AdjustHeadingToAvoidObstacles(mover, heading, length, drop));
 }
 
 void Mover__NoCliffFalls(ts_Actor* ts, int thread) {

@@ -29,7 +29,6 @@ extern GP(GroundShadowMgr) gShadows;
 extern Vec3f lbl_803BF794;              // place of the rider's origin in the catapult's frame, set on first use
 extern const F32 kPi asm("lbl_80406F68");    // the code needs it const, math/geom.h has it as a variable
 extern S32 lbl_80405BA8;                // 1 once lbl_803BF794 is set
-extern S32 lbl_80407084;                // result of Protagonist_v31 for a contact that is ignored: 0
 }
 
 static inline int Released(const CCatapult* self, int action) { return ControllerMap__IsReleased(self->pad, action, 0); }
@@ -472,7 +471,7 @@ void CCatapult::Actor_v12()
         frame = 1.0f - frame;
     } else
         frame = 0.5f;
-    CActor__SetFrameFraction1((char*)this, frame);
+    CActor__SetFrameFraction1(this, frame);
 }
 
 static inline int IsDead(const CActor* actor)
@@ -762,7 +761,7 @@ void CCatapult__SpawnPieces(CCatapult* self, float minFade, float maxFade, float
         ModelRef model;
         Database__GetReferenceStorage((Instance*)piece->model, &model);
         piece->debris = new CShatterPieces(&model, pos + offset, pieceRot.Times(rot), vel + away, spin, 1.0f, 1, 1, fade);
-        Cast__AddNonProtagonist((char*)gActorMgr, piece->debris);
+        Cast__AddNonProtagonist(gActorMgr, piece->debris);
     }
 }
 }

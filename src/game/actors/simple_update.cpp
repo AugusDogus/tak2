@@ -9,37 +9,13 @@
 #include "game/weapons.h"
 #include "game/world.h"
 
-// Bits of CSimple::Simple_v55.
-enum {
-    kUseCollisionLayers = 1,
-    kUseLayerC0000000 = 2,
-    kUseLayer20000000 = 4
-};
-
 enum { kNoMaterial = 0xFFFF };
-
-// ActorLight::source
-enum {
-    kLightFloor = 1,
-    kLightFloorOnce = 3,
-    kLightFloorRead = 4
-};
-
 extern "C" {
-extern S32 lbl_804056F0;                // 0x2000F: hit by a weapon, sent to itself
-extern S32 lbl_804056F4;                // 0x30037: hit by a weapon, sent to the attacker
-extern S32 lbl_804056F8;                // 0x20027: collision, sent to itself
-extern S32 lbl_804056FC;                // 0x20061: collision, sent to the other actor
-extern S32 lbl_80405700;                // 0x200BE: an actor got onto the sender
-extern S32 lbl_80405704;                // 0x200BF: and left it
-extern S32 lbl_8040570C;                // 0xFFFF: the number in an event id
-extern S32 lbl_8040576C;                // EVENT_ACTOR_REMOVED
 extern char lbl_803D55A8[0x40];         // name of the last surface type that was set
 extern GP(GroundShadowMgr) gShadows;      // manager of the projected ground shadows
 
 // Whether now is at or past the target when it started at from.
 int Reached(CSimple* self, float target, float from, float now) asm("HasReachedValue");
-Vec3f BoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 int ResolveSurface(CSurfaceTable* table, char* name, int fallback, int size) asm("EnumTable__ResolveName");
 int ResolveKineticSurface(CSurfaceTable* table, char* name, int fallback, int size) asm("SurfaceType__ResolveKineticName");
 
@@ -483,10 +459,10 @@ void CSimple::Actor_v14()
     if (!envActive && !envActiveLocked) Simple_v50();
     if (!alwaysOnStage && onActiveList != envActive) {
         if (envActive) {
-            Cast__QueueWake((int)(CActorMgr*)gActorMgr, this);
+            Cast__QueueWake(gActorMgr, this);
             onActiveList = 1;
         } else {
-            Cast__QueueSleep((int)(CActorMgr*)gActorMgr, this);
+            Cast__QueueSleep(gActorMgr, this);
             onActiveList = 0;
         }
     }
@@ -646,9 +622,9 @@ void CSimple::Actor_v12()
         r.RotateY(carrierYaw);
         Vec3f delta = carrierDelta * rot;
         Vec3f at;
-        if (carrierBoneBlend == 0.0f) at = BoneStart(carrier, carrierBone);
+        if (carrierBoneBlend == 0.0f) at = CActor__GetBoneStartPos(carrier, carrierBone);
         else if (carrierBoneBlend == 1.0f) at = CActor__GetBonePos(carrier, carrierBone);
-        else at = BoneStart(carrier, carrierBone) + carrierBoneBlend * (CActor__GetBonePos(carrier, carrierBone) - BoneStart(carrier, carrierBone));
+        else at = CActor__GetBoneStartPos(carrier, carrierBone) + carrierBoneBlend * (CActor__GetBonePos(carrier, carrierBone) - CActor__GetBoneStartPos(carrier, carrierBone));
         pos = at + delta;
         if (carrierOrientToBone) {
             PORT_TEMP0(Mtx44, bone);

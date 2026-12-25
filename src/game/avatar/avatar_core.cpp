@@ -35,8 +35,6 @@ int CreateEmitter(const char* name, Vec3f* pos, Vec3f* vel, int, int, int, int, 
 int ScaleVolume(CAvatar* self, const char* bone, const Vec3f& scale) asm("CProtagonist__ScaleBoneVolume");
 int MoveVolume(CAvatar* self, const char* bone, const Vec3f& offset) asm("CProtagonist__MoveBoneVolume");
 void AddWaterFloater(CSplashMgr* splashes, AvatarInterface* floater) asm("Water__AddWakeActor");
-Vec3f BonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
 }
 
@@ -205,7 +203,7 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     CAvatar__SetNoCollideActor(self, 0);
     self->mode = AVATAR_MODE_NONE;
     AvatarTuning__Register(&self->tuning, name, directory, self);
-    CActor__LoadMotion((char*)self, name, name, 0xFFFF, (int)alternative, 0xFFFF);
+    CActor__LoadMotion(self, name, name, 0xFFFF, alternative, 0xFFFF);
     for (int i = 0; i < 12; i++) self->modes[i]->Init();
     AvatarTuning__Load(&self->tuning);
     CAvatar__TuningChanged(self);
@@ -238,19 +236,19 @@ int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRe
     self->weight = -0.75f;
     AvatarInterface& floater = *self;
     AddWaterFloater(gSplashes, &floater);
-    if (CActor__GetBoneMatrix(self, "thwark", &self->thwarkBone)) CActor__ShowBone((char*)self, self->thwarkBone, 1);
-    if (CActor__GetBoneMatrix(self, "snowboard", &self->snowboardBone)) CActor__ShowBone((char*)self, self->snowboardBone, 0);
-    if (CActor__GetBoneMatrix(self, "barrel", &self->barrelBone)) CActor__ShowBone((char*)self, self->barrelBone, 0);
-    if (CActor__GetBoneMatrix(self, "kayak", &self->kayakBone)) CActor__ShowBone((char*)self, self->kayakBone, 0);
-    if (CActor__GetBoneMatrix(self, "dreamshaker", &self->dreamshakerBone)) CActor__ShowBone((char*)self, self->dreamshakerBone, 0);
-    if (CActor__GetBoneMatrix(self, "thwark", &self->thwarkBone)) CActor__ShowBone((char*)self, self->thwarkBone, 0);
-    if (CActor__GetBoneMatrix(self, "bolas", &self->bolasBone)) CActor__ShowBone((char*)self, self->bolasBone, 0);
-    if (CActor__GetBoneMatrix(self, "claws", &self->clawsBone)) CActor__ShowBone((char*)self, self->clawsBone, 0);
+    if (CActor__GetBoneMatrix(self, "thwark", &self->thwarkBone)) CActor__ShowBone(self, self->thwarkBone, 1);
+    if (CActor__GetBoneMatrix(self, "snowboard", &self->snowboardBone)) CActor__ShowBone(self, self->snowboardBone, 0);
+    if (CActor__GetBoneMatrix(self, "barrel", &self->barrelBone)) CActor__ShowBone(self, self->barrelBone, 0);
+    if (CActor__GetBoneMatrix(self, "kayak", &self->kayakBone)) CActor__ShowBone(self, self->kayakBone, 0);
+    if (CActor__GetBoneMatrix(self, "dreamshaker", &self->dreamshakerBone)) CActor__ShowBone(self, self->dreamshakerBone, 0);
+    if (CActor__GetBoneMatrix(self, "thwark", &self->thwarkBone)) CActor__ShowBone(self, self->thwarkBone, 0);
+    if (CActor__GetBoneMatrix(self, "bolas", &self->bolasBone)) CActor__ShowBone(self, self->bolasBone, 0);
+    if (CActor__GetBoneMatrix(self, "claws", &self->clawsBone)) CActor__ShowBone(self, self->clawsBone, 0);
     CActor__GetBoneMatrix(self, "bigf!2", &self->featherBone);
     self->unk_6334 = 1.0f;
     self->unk_6338 = 1.0f;
     if (CActor__GetBoneMatrix(self, "spine1", &self->spineBone)) {
-        self->feetOffset = BonePosition(self, self->spineBone);
+        self->feetOffset = CActor__GetBoneStartModelPos(self, self->spineBone);
         // A default if the bone is not where it should be.
         const Vec3f& offset = self->feetOffset;
         if (__builtin_fabsf(offset.x) >= 0.1f || __builtin_fabsf(offset.z) >= 0.1f || offset.y > 0.8f || offset.y < 0.2f)
@@ -344,7 +342,7 @@ Vec3f CAvatar__GetSpinePosition(CAvatar* self)
 {
     int bone = self->spineBone;
     if (bone == 0xFF) return self->pos;
-    return BoneWorldPosition(self, bone);
+    return CActor__GetBoneStartPos(self, bone);
 }
 }
 
@@ -646,7 +644,7 @@ void CAvatar::HandleEvent(int id, void* data, CActor* sender)
         DIRECTION_TO(sender);
         if (mode == AVATAR_MODE_ROAM && AvatarModeRoam__GetStateId((AvatarModeRoam*)modes[AVATAR_MODE_ROAM]) == AVATAR_ROAM_SHEEP) {
             state->HandleEvent(EVENT_TO_AVATARS | 0x2B, held, this);
-            CFloater__SetStationary(held, 0);
+            CFloater__SetStationary((CFloater*)held, 0);
             U8 bone;
             CActor__GetBoneMatrix(sender, "nose", &bone);
             CSimple__SetCarrier((CSimple*)held, sender, bone, 0.5f);

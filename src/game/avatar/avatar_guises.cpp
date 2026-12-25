@@ -45,7 +45,7 @@ AvatarGuises::AvatarGuises(CAvatar* a)
 AvatarGuises::~AvatarGuises()
 {
     if (current && models[0].model) {
-        CActor__ReplaceInstance((char*)avatar, models[0].model);
+        CActor__ReplaceInstance(avatar, models[0].model);
         avatar->chains = models[0].chains;
     }
     if (directory) delete[] directory;
@@ -91,7 +91,7 @@ int AvatarGuises__Change(AvatarGuises* self, int guise)
         }
         if (self->current == GUISE_NONE && self->avatar->mode == AVATAR_MODE_LEDGE) self->avatar->ts->scriptFlags &= ~0x200;
         self->recent[0] = guise;
-        CActor__ReplaceInstance((char*)self->avatar, self->models[guise].model);
+        CActor__ReplaceInstance(self->avatar, self->models[guise].model);
         self->avatar->remapAnimation = lbl_80376308[guise].remapAnimation;
         self->avatar->chains = self->models[guise].chains;
         self->current = guise;

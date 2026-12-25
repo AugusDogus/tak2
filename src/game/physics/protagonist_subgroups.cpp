@@ -66,9 +66,9 @@ extern "C" ProtagonistSubgroup* ProtagonistGroup__FindSmallestSubgroup(Protagoni
     ProtagonistSubgroup* best = self->subgroups.head;
     ProtagonistSubgroup* result = 0;
     if (best) {
-        unsigned least = ActorList__GetCount((char*)best);
+        unsigned least = ActorList__GetCount(best);
         for (ProtagonistSubgroup* subgroup = best->next; subgroup; subgroup = subgroup->next) {
-            unsigned count = ActorList__GetCount((char*)subgroup);
+            unsigned count = ActorList__GetCount(subgroup);
             if (count < least) {
                 least = count;
                 best = subgroup;

@@ -32,17 +32,6 @@ extern EventNameEntry lbl_8039AA98[];       // SpawnGremlin, Go, Stop, NewState,
 extern S32 lbl_80405684;                    // 1 while a level is loaded or removed, never read
 extern S32 lbl_804058C8;                    // 0 while a level loads: new texture animations are off
 // Ids of events that the actors send, 0 for none.
-extern S32 lbl_804056E8;                    // a mover ran straight into a wall, sent to itself
-extern S32 lbl_804056EC;                    // a CSimple is destroyed, sent to itself
-extern S32 lbl_804056F0;                    // a CSimple was hit by a weapon, sent to itself
-extern S32 lbl_804056F4;                    // and to the attacker
-extern S32 lbl_804056F8;                    // a CSimple touched something, sent to itself
-extern S32 lbl_804056FC;                    // and to the other actor
-extern S32 lbl_80405700;                    // a protagonist stepped onto a CSimple
-extern S32 lbl_80405704;                    // and left it
-extern S32 lbl_80405708;                    // groups that hear of the removal of an ignored actor, for CActor::deathEvents
-extern S32 lbl_8040570C;                    // mask for the comparison with the next one
-extern S32 lbl_8040576C;                    // an actor is removed: CSimple::ignoredActor is cleared
 
 // Bind a value to a console variable. These calls do not set the limits, which are the last arguments.
 int RegisterVec3(CConsole* console, char* context, char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
@@ -236,8 +225,8 @@ void CWorld__dtor(CWorld* self, const int flags) {
     gTracks = 0;
     if (self->script) delete self->script;
     CmdCon__RemoveAllContexts(gConsole);
-    Cast__Clear((char*)gActorMgr);
-    if (gActorMgr) Cast__Destroy((char*)gActorMgr, 3);
+    Cast__Clear(gActorMgr);
+    if (gActorMgr) Cast__Destroy(gActorMgr, 3);
     gActorMgr = 0;
     if (self->environment) {
         if (self->environment) Environment__DestroyEntityList(self->environment, 3);
@@ -398,7 +387,7 @@ int CWorld__Load(CWorld* self) {
     self->hud->Setup();
     LoadIdleCallback();
     gActorMgr = new CActorMgr;
-    Profiler__InitStageTimingBars((char*)gActorMgr);
+    Profiler__InitStageTimingBars(gActorMgr);
     LoadIdleCallback();
     self->environment = Environment__ctor((Environment*)::operator new(sizeof(Environment)));
     self->splashes = new SplashSpawner;

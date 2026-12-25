@@ -64,8 +64,7 @@ extern "C" Vec3f TakFirstPersonCamera__GetEyePos(TakFirstPersonCamera* self)
     U8 neck;
     CActor__GetBoneMatrix(self->player, "neck", &neck);
     Vec3f offset(0.0f, 0.5f, 0.0f);
-    Vec3f r;
-    CActor__GetBoneStartPosOffset(&r, (char*)(CAvatar*)self->player, neck, &offset);
+    Vec3f r = CActor__GetBoneStartPosOffset(self->player, neck, offset);
     return r;
 }
 

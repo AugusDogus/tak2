@@ -274,7 +274,7 @@ void Contact__GetSurfaces(Contact* contact, const Vec3f* point, const Vec3f* nor
     *surfaceB = 0xff;
     if (!contact) return;
     if (IsType(contact->a, kClass_Protagonist)) {
-        ActorInterface* shape = (ActorInterface*)(CollisionInterface*)((CActor*)(CStageEntity*)contact->a)->collision;
+        ActorInterface* shape = ((CActor*)(CStageEntity*)contact->a)->collision;
         if (shape) *surfaceA = shape->ActorInterface_v11(*point, *normal, -1);
     }
     CStageEntity* b = contact->b;
@@ -307,7 +307,7 @@ void Contact__GetSurfaces(Contact* contact, const Vec3f* point, const Vec3f* nor
         }
         *surfaceB = (*faces->faces)[nearest].triangle->surface;
     } else if (IsType(b, kClass_Protagonist)) {
-        ActorInterface* shape = (ActorInterface*)(CollisionInterface*)((CActor*)b)->collision;
+        ActorInterface* shape = ((CActor*)b)->collision;
         if (shape) *surfaceB = shape->ActorInterface_v11(*point, *normal, -1);
     }
 }

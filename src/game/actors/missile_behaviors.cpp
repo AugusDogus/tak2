@@ -1,6 +1,5 @@
 // What missiles do besides flying straight: the onImpact and onThink callbacks of the weapon table (homing missiles, bolas,
 // piranhas, dream mana balls, spawners), how a missile bounces off an enemy that blocks it, and how it ends.
-#define OWNS_8007B054
 #include "game/functions.h"
 #include "game/actor_mgr.h"
 #include "game/actor_types.h"
@@ -29,7 +28,7 @@ enum MissileType {
     kMissileDreamManaGift = 0x43
 };
 
-// Data of event 0x200D1: up to five enemies closer than range to position put themselves into found.
+// Data of event 0xD1: up to five enemies closer than range to position put themselves into found.
 struct GatherTargets {
     Vec3f position;
     F32 range;
@@ -49,16 +48,6 @@ CMissile* Weapon_Launch(WeaponDef* def, Mtx33* rot, Vec3f* start, Vec3f* vel, Ve
 CEnemy* CreateActor(const char* type, const char* model, const char*, const char*, Vec3f* pos, int visibilitySet, float yaw)
     asm("Simple__CreateFromType");
 
-void CMissile__ThrowBackAcorn(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
-void CMissile__TestBlocked(CMissile* self, Vec3f* point, CActor* hit);
-void CMissile__BounceOff(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit);
-void TargetSearch__Consider(TargetSearch* search, CActor* actor);
-int CMissile__IsTargetAlive(CMissile* self);
-void CMissile__StopFlySound(CMissile* self);
-void CMissile__Remove(CMissile* self);
-int CMissile__Deflect(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit, int type);
-void CMissile__FindPrey(CMissile* self);
-void CMissile__AlertEnemiesAhead(CMissile* self);
 }
 
 static inline int IsDead(CActor* actor)
@@ -112,7 +101,7 @@ static inline void SendToTlaloc(CMissile* self, CEnemy* enemy)
     if (enemy) {
         enemy->health = 1.0f;
         enemy->deathEvents |= EVENT_TO_ACTORS;
-        SendEventTo(&gEvents, 0x20119, enemy, self, (CActor*)CActorMgr__FindSimpleByName("tlaloc"));
+        SendEventTo(&gEvents, EVENT_TO_ACTORS | 0x119, enemy, self, (CActor*)CActorMgr__FindSimpleByName("tlaloc"));
     }
 }
 
@@ -135,7 +124,7 @@ extern "C" void Merv__FireTripleShot(CAvatar* owner, Vec3f* pos, CActor* bomb)
     gather.range = 15.0f;
     gather.ignore = bomb;
     for (i = 0; i < 5; i++) gather.found[i] = 0;
-    CEventDispatcher__SendToAll(&gEvents, 0x200D1, &gather, 0);
+    CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | 0xD1, &gather, 0);
     WeaponInventory* inventory = &owner->weapons.inventory;
     if (bomb) {
         for (i = 0; i < 5; i++) {
@@ -240,11 +229,11 @@ extern "C" void CMissile__ImpactRemoveLight(CMissile* self)
     RemoveLight(self);
 }
 
-// onImpact of the fireballs whose owner hears of a miss: removes the light, and sends event 0x3013C if no actor was hit.
+// onImpact of the fireballs whose owner hears of a miss: removes the light, and sends event 0x13C if no actor was hit.
 extern "C" void CMissile__ImpactReportMiss(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     RemoveLight(self);
-    if (hit == 0) SendEventTo(&gEvents, 0x3013C, 0, self, self->owner);
+    if (hit == 0) SendEventTo(&gEvents, EVENT_TO_AVATARS | EVENT_TO_ACTORS | 0x13C, 0, self, self->owner);
 }
 
 // onImpact of dream mana: one type gives 100 juju to an avatar that it hits, the other becomes a dream mana pickup, the
@@ -371,7 +360,7 @@ extern "C" void CMissile__ImpactTether(CMissile* self, Vec3f* point, Vec3f* norm
     CAvatar__HideTether(avatar);
     if (hit && AvatarWeapons__CanTether(&avatar->weapons, hit)) {
         avatar->tetherTarget = hit;
-        SendEvent(&gEvents, 0x100CC, hit, self, 0);
+        SendEvent(&gEvents, EVENT_TO_AVATARS | 0xCC, hit, self, 0);
         Vec3f ahead = avatar->pos;
         MathUtil__OffsetPointXZByAngle(avatar->yaw * lbl_80406F8C, 2.0f, &avatar->pos, &ahead);
     }
@@ -402,7 +391,7 @@ extern "C" void CMissile__ThinkHoming(CMissile* self)
     if (self->startTime + 0.3f > gTime.time) return;
     if (!self->target) {
         if ((CActor*)ts_GetVarInt(self->owner->ts, TS_THREAD_AI, "controlActor") == gWorld->GetPlayer(0)) {
-            CActor* found[2];   // the original does not check the number either
+            CActor* found[2];   // not checked: a third one would be written behind it
             int n = 0;
             for (ActorListNode* node = gActorMgr->nonProtagonists.head; node; node = gActorMgr->nonProtagonists.Next(node)) {
                 CActor* actor = node->actor;
@@ -438,7 +427,7 @@ extern "C" void CMissile__ThinkHoming(CMissile* self)
 }
 
 // onThink of bolas: looks for the nearest target within 20 units, 15 degrees to each side and 10 degrees up and down, and
-// flies to it from 0.15 seconds after the launch. Enemies answer event 0x200E2 if they can be caught.
+// flies to it from 0.15 seconds after the launch. Enemies answer event 0xE2 if they can be caught.
 extern "C" void CMissile__ThinkBolas(CMissile* self)
 {
     TargetSearch search;
@@ -458,7 +447,7 @@ extern "C" void CMissile__ThinkBolas(CMissile* self)
         for (ActorListNode* node = gActorMgr->protagonists.head; node; node = gActorMgr->protagonists.Next(node)) {
             CActor* actor = node->actor;
             if (IsType(actor, kClass_Enemy)) {
-                SendEventTo(&gEvents, 0x200E2, &search, self, actor);
+                SendEventTo(&gEvents, EVENT_TO_ACTORS | 0xE2, &search, self, actor);
             } else if (IsType(actor, kClass_Fighter) || IsType(actor, kClass_Exploder)) {
                 TargetSearch__Consider(&search, actor);
             } else if (IsType(actor, kClass_Simple)) {
@@ -536,7 +525,7 @@ extern "C" void TargetSearch__Consider(TargetSearch* search, CActor* actor)
     search->bestDistanceSq = distanceSq;
 }
 
-// onThink of missile type 0x56: stays 4 units in front of its owner and sends event 0x2012F to the enemies.
+// onThink of missile type 0x56: stays 4 units in front of its owner and sends event 0x12F to the enemies.
 extern "C" void CMissile__ThinkHoverBeforeOwner(CMissile* self)
 {
     float push = 50.0f, damp = -40.0f;
@@ -662,7 +651,7 @@ extern "C" void CMissile__Impact(CMissile* self, Vec3f* point, Vec3f* normal, CA
             ParticleEffect__Spawn(def->hitEffect, &self->pos, 0, 0, 0, 0.0f, 1.0f, 0, 1.0f, 1.0f, 0, -1, (ParticlePlanes*)deflected, (Path*)deflected);
     }
     if (self->weapon->deflected == 1 && CMissile__Deflect(self, point, normal, hit, type)) return;
-    CActor__Place((char*)self, &self->pos, &self->rot);
+    CActor__Place(self, &self->pos, &self->rot);
     Actor__PlaySound3D(self, PORT_ADDR(self->def->hitSound), 1.0f);
     if (self->carried) {
         SendEvent(&gEvents, 0x50, 0, self, self->carried);
@@ -707,7 +696,7 @@ extern "C" int CMissile__Deflect(CMissile* self, Vec3f* point, Vec3f* normal, CA
         return 1;
     }
     Vec3f dir;
-    Mtx33 unused;       // the original has a matrix and a heading here that it does not use
+    Mtx33 unused;       // not used, and neither is the heading that Yaw computes
     dir = self->owner->pos - hit->pos;
     Yaw(dir);
     dir.Normalize();
@@ -724,7 +713,7 @@ extern "C" int CMissile__Deflect(CMissile* self, Vec3f* point, Vec3f* normal, CA
     return 1;
 }
 
-// A piranha of an avatar looks for prey: event 0x2012E asks the enemies within 20 units, 135 degrees to each side.
+// A piranha of an avatar looks for prey: event 0x12E asks the enemies within 20 units, 135 degrees to each side.
 extern "C" void CMissile__FindPrey(CMissile* self)
 {
     if (!IsType(self->owner, kClass_Avatar)) return;
@@ -740,17 +729,17 @@ extern "C" void CMissile__FindPrey(CMissile* self)
     search.keepTarget = 0;
     search.heading = FlightYaw(self);
     search.pitch = FlightPitch(self);
-    SendEvent(&gEvents, 0x2012E, &search, self, 0);
+    SendEvent(&gEvents, EVENT_TO_ACTORS | 0x12E, &search, self, 0);
     self->target = search.target;
 }
 
 // onImpact of a piranha: it lets go of its prey.
 extern "C" void CMissile__ImpactPiranha(CMissile* self)
 {
-    if (self->target) CFighter__RemoveChaser(self->target);
+    if (self->target) CFighter__RemoveChaser((CFighter*)self->target);
 }
 
-// Sends event 0x2012F to the enemies: those closer to the missile than half its distance to the avatar react to it.
+// Sends event 0x12F to the enemies: those closer to the missile than half its distance to the avatar react to it.
 extern "C" void CMissile__AlertEnemiesAhead(CMissile* self)
 {
     CActor* owner = self->owner;
@@ -768,5 +757,5 @@ extern "C" void CMissile__AlertEnemiesAhead(CMissile* self)
     search.pitch = FlightPitch(self);
     search.headingCone = HalfAngle(90.0f);
     search.pitchCone = HalfAngle(20.0f);
-    SendEvent(&gEvents, 0x2012F, &search, self, 0);
+    SendEvent(&gEvents, EVENT_TO_ACTORS | 0x12F, &search, self, 0);
 }

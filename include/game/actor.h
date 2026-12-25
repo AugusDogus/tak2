@@ -7,6 +7,8 @@
 #include "game/collision.h"
 #include "game/entity.h"
 
+class ActorInterface;
+class ActorSfxPlayer;
 class CActor;
 class CActorMgr;
 class ActorList;
@@ -14,20 +16,20 @@ struct ActorListNode;
 struct BoneChainSet;
 struct ModelRef;
 struct SecondaryModelSet;
-struct SfxPlayer;
 struct VoiceHandle;
 struct ts_Actor;
 class Weapon;
 
-// Sounds of one actor. The name and the method names without a prefix are from strings and matched functions.
+// Sounds of one actor. The class name is original, from the messages it prints.
 class CActorSoundEmitter {
 public:
     GP(CActor) owner;
-    GP(SfxPlayer) player;   // 0x04
+    GP(ActorSfxPlayer) player;   // 0x04
     GP(VoiceHandle) voice;  // 0x08, the voice line that plays, or 0
     // vtable pointer at 0x0C
 
-    CActorSoundEmitter(CActor* owner, int arg);                                     // 0x8023D93C
+    // group is the address of the name of a sound group.
+    CActorSoundEmitter(CActor* owner, int group);                                   // 0x8023D93C
     virtual ~CActorSoundEmitter();                                                  // slot 0, 0x8023D9B8
     virtual void PlaySoundNoOffset(const char* sound);                              // slot 1, 0x8023DA28
     virtual void PlayAtBone(const char* sound, const char* bone);                   // slot 2, 0x8023DAEC
@@ -42,17 +44,26 @@ public:
 };
 SIZE_CHECK(CActorSoundEmitter, 0x10);
 
+// ActorLight::source, where the light colour comes from.
+enum ActorLightSource {
+    kLightNone = 0,
+    kLightFloor = 1,
+    kLightScript = 2,       // colour given by the script
+    kLightFloorOnce = 3,    // the floor colour is read once, then the source becomes kLightFloorRead
+    kLightFloorRead = 4
+};
+
 // Light on an actor (Actor__SetLightColorSource and the other natives with LightColor in their name).
 struct ActorLight {
-    S32 source;             // 0xB0 of the actor: 0 none, 1 floor, 2 colour given by the script, 3 floor once
+    S32 source;             // 0xB0 of the actor, ActorLightSource
     F32 floor;              // 0xB4, lower limit of the brightness
-    S16 floorColor;         // 0xB8, RGB 565 colour of the ground, -1 when not read yet
+    U16 floorColor;         // 0xB8, colour of the ground with 5, 6 and 5 bits, red in the low ones; 0xFFFF when not read yet
     Vec3f color;            // 0xBC
     F32 intensity;          // 0xC8, brightness in use
     F32 targetIntensity;    // 0xCC
     S32 intensityReached;   // 0xD0
     F32 intensityRate;      // 0xD4
-    GP(Vec3f) baseAmbient;  // 0xD8, Actor__SetBaseAmbientLight
+    GP(const Vec3f) baseAmbient; // 0xD8, Actor__SetBaseAmbientLight
     char unk_DC[0xC];
     Vec3f current;          // 0xE8, colour in use
     Vec3f target;           // 0xF4
@@ -77,19 +88,19 @@ public:
     S32 dying;                      // 0x8C, deleted by the manager when holdCount is not positive
     S32 holdCount;                  // 0x90
     S32 active;                     // 0x94, updated by the lists
-    GP(CollisionInterface) collision; // 0x98, shape tree, CSimple and CAvatar are their own
+    GP(ActorInterface) collision;   // 0x98, shape tree, CSimple and CAvatar are their own
     S32 forceUpdate;                // 0x9C, the next animation step also runs when nothing moves
     GP(BoneChainSet) chains;        // 0xA0
     GP(SecondaryModelSet) secondaryModels; // 0xA4
     GP(CActorSoundEmitter) sounds;  // 0xA8
-    S32 unk_AC;
+    S32 unk_AC;                     // set to 0, never read
     ActorLight light;               // 0xB0
     U32 saveKey;                    // 0x108, number of the actor, how it is saved in the top byte
     U32 deathEvents;                // 0x10C, event groups that are told about the removal
     S32 serial;                     // 0x110
     F32 deathDelay;                 // 0x114, seconds until CActor__MarkForDeath takes effect, 0 for none
-    S32 unk_118;
-    S32 unk_11C;
+    S32 unk_118;                    // address of the LightSet that the instance had at first, never read
+    S32 unk_11C;                    // set to 0, never read
     char unk_120[4];
     S32 restoreArg;                 // 0x124, argument of the restore entry points of the script
 
@@ -118,6 +129,7 @@ public:
 
     const Vec3f& Pos() const { return pos; }
     const Mtx33& Rot() const { return rot; }
+    const Vec3f& Vel() const { return vel; }
 };
 SIZE_CHECK(CActor, 0x128);
 OFFSET_CHECK(CActor, pos, 0x34);
@@ -141,21 +153,43 @@ enum {
 
 struct ProtagonistNode;
 
+extern "C" {
+// Bits of CProtagonist::pushHint.
+extern const S32 lbl_8040706C, lbl_80407070, lbl_80407074;
+#define kHintImpotent lbl_8040706C      // 1: does not push others, is resolved last
+#define kHintJuggernaut lbl_80407070    // 2: is not pushed by others, is resolved first
+#define kHint4 lbl_80407074             // 4: only trampolines have it, nothing tests it
+// Result bits of Protagonist_v30 and Protagonist_v31.
+extern const S32 lbl_80407084, lbl_80407088, lbl_8040708C, lbl_80407090, lbl_80407094, lbl_80407098;
+#define kContactIgnored lbl_80407084    // 0
+#define kContactMoved lbl_80407088      // 1: the actor was moved out of the contact
+#define kContactEndStep lbl_8040708C    // 2: the time step ends with this contact
+#define kContactTooLate lbl_80407090    // 4: the step went too far, it is repeated with a shorter time
+#define kContactMovedEndStep lbl_80407094 // 3
+#define kContactEndStep2 lbl_80407098   // 2 once more
+}
+
+// What an actor can set in *result of Protagonist_v35, for the missile that hit it.
+enum WeaponHitResult {
+    kHitRemoveMissile = 1,          // it is removed without an impact
+    kHitIgnored = 2                 // it flies on
+};
+
 // Actor that collides with others (original name, printed with its size).
 class CProtagonist : public CActor {
 public:
-    S32 pushHint;                   // 0x128, how it reacts to being pushed (Protagonist__SetInteractionHintNormal)
+    S32 pushHint;                   // 0x128, kHintImpotent, kHintJuggernaut or 0 (Protagonist__SetInteractionHintNormal)
     char unk_12C[8];
-    Flags chainLayers;              // 0x134, layers that the bone chains collide with
+    Flags chainLayers;              // 0x134, layers that the bone chains do not collide with
     ObbShape box;                   // 0x138, around the actor
     GP(CollisionVolumeSet) volumes; // 0x160, shapes that follow bones
     GP(GP(void)) volumeBones;       // 0x164, a bone for each volume
     GP(Vec3f) volumeCenters;        // 0x168
     S32 useVolumes;                 // 0x16C
     U32 numVolumes;                 // 0x170
-    F32 unk_174[4];
+    RectXZ reach;                   // 0x174, area that the box can reach in the frame
     GP(ProtagonistNode) groupNode;  // 0x184, place in a group of actors that stand on each other
-    S32 unk_188;
+    S32 stepping;                   // 0x188, set while the steps of a frame are tried
     S32 nonProtagonist;             // 0x18C, moves without collision (Actor__ToNonProtagonistCast)
 
     CProtagonist(const TypeId& id);                                         // 0x802500A0
@@ -168,26 +202,29 @@ public:
     virtual int Actor_v22();                                                // slot 22, 0x80252468
     virtual int Actor_v23(void* record, int save);                          // slot 23, 0x802524A4
     virtual void Protagonist_v24(int force);                                // slot 24, animation, chains and volumes
-    virtual void Protagonist_v25(F32 dt);                                   // slot 25, start of a step
+    virtual void Protagonist_v25(F32 dt);                                   // slot 25, start of a step; the callers do not set dt
     virtual void Protagonist_v26(F32 dt);                                   // slot 26, moves
     virtual void Protagonist_v27(F32 dt);                                   // slot 27, end of a step
-    virtual void Protagonist_v28();                                         // slot 28
+    virtual void Protagonist_v28();                                         // slot 28, gives up the rest of the frame, which is in f1
     virtual int Protagonist_v29(CActor* other);                             // slot 29, pushHint against other
-    virtual int Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32* theirs); // slot 30, resolves for both
-    virtual int Protagonist_v31(CActor* other, Contact* contact, int arg);  // slot 31, resolves its side, result flags
+    // Slot 30 resolves a contact for both sides, with result bits in mine and theirs, slot 31 for this side only.
+    virtual int Protagonist_v30(CActor* other, Contact* contact, U32* mine, U32* theirs); // slot 30
+    virtual int Protagonist_v31(CActor* other, Contact* contact, int otherMoved); // slot 31, result bits
     virtual int Protagonist_v32(CActor* other, Contact* contact);           // slot 32
     virtual void Protagonist_v33(CActor* other, Contact* contact);          // slot 33, touched
     virtual int Protagonist_v34();                                          // slot 34
-    virtual int Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result,
-        int surface);                                                       // slot 35, hit by a weapon
+    // Hit by a weapon. vel is a Vec3f*, contact a Contact*, *result takes WeaponHitResult.
+    virtual int Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel, S32* result,
+        int contact);                                                       // slot 35
     virtual CollisionVolumeSet* Protagonist_v36();                          // slot 36, the volumes when they are used
     virtual void Protagonist_v37(int use);                                  // slot 37, sets useVolumes
-    virtual void Protagonist_v38();                                         // slot 38
-    virtual void Protagonist_v39();                                         // slot 39
-    virtual void Protagonist_v40(void* node);                               // slot 40, joined the group of node
+    virtual void Protagonist_v38();                                         // slot 38, what it stands on has changed
+    virtual void Protagonist_v39();                                         // slot 39, a pending change of that was dropped
+    virtual void Protagonist_v40(void* parent);                             // slot 40, will stand on parent from the next step on
     virtual Vec3f* Protagonist_v41();                                       // slot 41, velocity
-    virtual void Protagonist_v42(F32 dt);                                   // slot 42, area it can reach in dt
-    virtual void Protagonist_v43(int arg);                                  // slot 43
+    virtual void Protagonist_v42(F32 dt);                                   // slot 42, sets reach for the time dt
+    // What it stands on goes away. parent is the CProtagonist* that this one stood on.
+    virtual void Protagonist_v43(int parent);                               // slot 43
     virtual void Protagonist_v44();                                         // slot 44, called for it and those that stand on it
 
     ObbShape* Shape() { return &box; }
@@ -198,7 +235,9 @@ OFFSET_CHECK(CProtagonist, chainLayers, 0x134);
 OFFSET_CHECK(CProtagonist, box, 0x138);
 OFFSET_CHECK(CProtagonist, volumes, 0x160);
 OFFSET_CHECK(CProtagonist, numVolumes, 0x170);
+OFFSET_CHECK(CProtagonist, reach, 0x174);
 OFFSET_CHECK(CProtagonist, groupNode, 0x184);
+OFFSET_CHECK(CProtagonist, stepping, 0x188);
 OFFSET_CHECK(CProtagonist, nonProtagonist, 0x18C);
 
 // Second base of CSimple, CAvatar and CRigidBody at 0x190 (descriptive name): the shape and the motion of an actor as the
@@ -249,7 +288,7 @@ public:
 };
 SIZE_CHECK(ActorListOwner, 0x4);
 
-// List of actors (the name is from a matched function, the methods are descriptive).
+// List of actors (the methods are descriptive).
 class ActorList {
 public:
     GP(ActorListNode) head;
@@ -275,6 +314,7 @@ SIZE_CHECK(ActorList, 0xC);
 extern "C" {
 extern GP(CActorMgr) gActorMgr;
 extern S32 gActorSerial;            // CActor::serial of the next actor
+extern S32 lbl_8040576C;            // EVENT_ACTOR_REMOVED once the world has started, sent to the groups in CActor::deathEvents
 }
 
 #endif

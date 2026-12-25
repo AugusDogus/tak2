@@ -405,7 +405,7 @@ void Avatar__HealingFeathers(ts_Actor* ts, int thread) {
     char name[16] = "bigf!x";
     for (i = 1; i <= 6; i++) {
         name[5] = '0' + i;
-        char* bone = CActor__GetBoneByName(avatar, name);
+        Bone* bone = CActor__GetBoneByName(avatar, name);
         if (bone) Attacher__AttachEmitterToBone("Healed", avatar, (Bone*)bone, 1.5f, 0.0f);
     }
 }

@@ -79,7 +79,7 @@ CEnemy::~CEnemy()
         GetPlayer(world, 0)->headScaleRest = 1.0f;
         CAvatar* avatar = GetPlayer(world, 0);
         StepHeadScale(avatar);
-        char* head = CActor__GetBoneByName(avatar, "head");
+        Bone* head = CActor__GetBoneByName(avatar, "head");
         if (head != 0) Bone__SetScale((Bone*)head, avatar->headScale);
     }
     if (group != 0) CEnemy__LeaveGroup(this);

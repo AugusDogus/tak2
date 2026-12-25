@@ -7,7 +7,6 @@
 #include "math/geom.h"
 
 extern "C" {
-Vec3f BonePoint(CActor* actor, int bone, const Vec3f& offset) asm("CActor__GetBonePosOffset");
 int AttachEffect(const char* name, CActor* actor, void* bone, float t, float unk) asm("Attacher__AttachEmitterToBone");
 }
 
@@ -129,7 +128,7 @@ void CEnemy__DyingHappy(CEnemy* self)
             ZeroVec(w);
             SetZ(w, 0.1f);
             w = w * self->Rot();
-            self->effectPos = BonePoint(self, CActor__GetBoneMatrixAlt(self, "head"), w);
+            self->effectPos = CActor__GetBonePosOffset(self, CActor__GetBoneMatrixAlt(self, "head"), w);
         }
         if (gTime.prevTime > self->busyUntil) {
             self->partner = 0;

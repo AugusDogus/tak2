@@ -8,22 +8,11 @@
 
 typedef PooledArray<GP(StaticBox)> StaticBoxArray;
 
-// CStageStatic from 0x4C on: the shape node that gives out the boxes found, vtable 0x8037FCE8.
-class FoundBoxes : public CollisionInterface {
-public:
-    GP(MarkPool) pool;          // 0x04
-    GP(StaticBoxArray) boxes;   // 0x08
-    S32 current;                // 0x0C: -1 before the first box
-};
-SIZE_CHECK(FoundBoxes, 0x10);
-
 extern "C" {
 void TerrainQuadtree__QueryLine(TerrainQuadtree* self, StaticBoxArray* out, const Vec3f* start, const Vec3f* dir);
 void TerrainQuadtree__QueryRect(TerrainQuadtree* self, StaticBoxArray* out, const RectXZ* rect);
 void CollisionShape__DebugDraw(CollisionShape* shape, int color);
 }
-
-static inline FoundBoxes* Found(CStageStatic* stage) { return (FoundBoxes*)&stage->unk_4C; }
 
 static inline StaticBoxArray* NewArray(MarkPool* pool)
 {
@@ -53,10 +42,10 @@ static inline void Flatten(StageVolume* volume)
     if (!volume->kind) return;
     switch (volume->kind) {
     case 1:
-        SetSegment(*(RectXZ*)&volume->x0, volume->start, volume->delta);
+        SetSegment(volume->rect, volume->start, volume->delta);
         break;
     case 2:
-        Rect__SetFromAabbXZ(&volume->x0, &volume->lo.x);
+        Rect__SetFromAabbXZ(&volume->rect.minX, &volume->lo.x);
         break;
     }
 }
@@ -69,7 +58,7 @@ static inline bool Collect(FoundBoxes* found, TerrainQuadtree* tree, StageVolume
         for (; tree; tree = tree->next) TerrainQuadtree__QueryLine(tree, found->boxes, &volume->start, &volume->delta);
     } else {
         Flatten(volume);
-        for (; tree; tree = tree->next) TerrainQuadtree__QueryRect(tree, found->boxes, (RectXZ*)&volume->x0);
+        for (; tree; tree = tree->next) TerrainQuadtree__QueryRect(tree, found->boxes, &volume->rect);
     }
     found->current = -1;
     return true;
@@ -80,7 +69,7 @@ extern "C" {
 CollisionInterface* CStageStatic__GetCollisionInterface(CStageStatic* self, CStageEntity* other)
 {
     StageVolume volume;
-    if (!other || !other->StageEntity_v00(&volume) || !Collect(Found(self), self->parts, &volume)) return 0;
+    if (!other || !other->StageEntity_v00(&volume) || !Collect(&self->found, self->parts.head, &volume)) return 0;
     CollisionInterface& node = *self;
     return &node;
 }
@@ -88,7 +77,7 @@ CollisionInterface* CStageStatic__GetCollisionInterface(CStageStatic* self, CSta
 // StageEntity_v02: frees the list of boxes.
 int CStageStatic__EndCollision(CStageStatic* self, Contact* contact)
 {
-    FoundBoxes* found = Found(self);
+    FoundBoxes* found = &self->found;
     if (found->boxes) PoolDelete(found->boxes);
     found->boxes = 0;
     return 1;
@@ -97,7 +86,7 @@ int CStageStatic__EndCollision(CStageStatic* self, Contact* contact)
 // CollisionInterface_v03: moves on to the next box; 0 behind the last one.
 CollisionInterface* CStageStatic__NextBox(CStageStatic* self)
 {
-    FoundBoxes* found = Found(self);
+    FoundBoxes* found = &self->found;
     FoundBoxes* next = 0;
     if (++found->current < found->boxes->Count()) next = found;
     return next;

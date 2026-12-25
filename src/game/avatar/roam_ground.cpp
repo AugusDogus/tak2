@@ -154,7 +154,7 @@ template <class Test> static inline int Fill(RayHit& hit, RayShape& ray, PooledL
         } else if (Test::Is(hit.entity, kClass_Protagonist)) {
             hit.actor = (CActor*)(CStageEntity*)hit.entity;
             hit.material = -1;
-            ActorInterface* body = (ActorInterface*)(CollisionInterface*)hit.actor->collision;
+            ActorInterface* body = hit.actor->collision;
             if (!body) hit.surface = 0xff;
             else hit.surface = body->ActorInterface_v11(hit.pos, Opposite(hit.Normal()), -1);
         } else {
@@ -312,7 +312,7 @@ void AvatarModeRoam__SetGroundPlane(AvatarModeRoam* self, RayHit* hit)
 void AvatarModeRoam__GetActorVelocityAt(AvatarModeRoam* self, CActor* actor, Vec3f* point, Vec3f* out)
 {
     if (actor->collision) {
-        *out = ((ActorInterface*)(CollisionInterface*)actor->collision)->ActorInterface_v08(*point);
+        *out = actor->collision->ActorInterface_v08(*point);
     } else {
         const Vec3f& pos = actor->pos;
         float x = pos.x - point->x, y = pos.y - point->y, z = pos.z - point->z;

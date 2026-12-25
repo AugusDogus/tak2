@@ -339,7 +339,7 @@ int CMover::Actor_v23(void* data, int save)
         int hasNavigator = record->hasNavigator;
         if (hasNavigator) {
             MoverNavigator* saved = (MoverNavigator*)((char*)record + sizeof(MoverRecord));
-            if (!navigator) CMover__EnsureNavigator((char*)this);
+            if (!navigator) CMover__EnsureNavigator(this);
             MoverNavigator__Serialize(navigator, saved, 0);
             size = sizeof(MoverRecord) + sizeof(MoverNavigator);
         } else {

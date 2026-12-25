@@ -10,6 +10,13 @@
 
 struct Instance;
 
+// Result bits of CSimple::Simple_v55, what the actor collides with.
+enum {
+    kUseCollisionLayers = 1,        // CSimple::collisionLayers
+    kUseLayerC0000000 = 2,          // the static world
+    kUseLayer20000000 = 4           // collision queries
+};
+
 // Actor with settings from the level, scale, alpha, rotation to an angle, and a carrier (original name, printed with its
 // size). Members are named after the script natives and the level settings that access them.
 class CSimple : public CProtagonist, public ActorInterface, public EventHandler {
@@ -47,7 +54,7 @@ public:
     S32 skipScatterUpdate;          // 0x268
     S32 fadeOutBeforeRemoval;       // 0x26C, Actor_v08 starts a fade of fadeOutTime
     S32 obbInWorldLocked;           // 0x270, obbCenter is not updated
-    S32 unk_274;
+    S32 unk_274;                    // set to 0 by the setup, never read, as the next one
     S32 unk_278;
     Vec3f obbCenter;                // 0x27C, box.center
     Vec3f obbCenterLocal;           // 0x288
@@ -117,8 +124,8 @@ public:
     virtual void Protagonist_v26(F32 dt);                                   // slot 26, 0x80209A9C
     virtual void Protagonist_v27(F32 dt);                                   // slot 27, 0x80209B8C
     virtual void Protagonist_v33(CActor* other, Contact* contact);          // slot 33, 0x8020B0E4
-    virtual int Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 a, F32 b, char* xf, S32* result,
-        int surface);                                                       // slot 35, 0x80207C04
+    virtual int Protagonist_v35(CActor* by, Weapon* weapon, Vec3f* point, Vec3f* normal, F32 damage, F32 force, char* vel, S32* result,
+        int contact);                                                       // slot 35, 0x80207C04
     virtual void Protagonist_v37(int use);                                  // slot 37, 0x8020BFE0
     virtual int Simple_v45();                                               // slot 45, 0x80202138: setup, 0 if it fails
     virtual void Simple_v46();                                              // slot 46, 0x80204874: second part, after all others exist
@@ -131,7 +138,7 @@ public:
     virtual void Simple_v52();                                              // slot 52, 0x8020C008
     virtual void Simple_v53();                                              // slot 53, 0x8020C00C
     virtual int Simple_v54();                                               // slot 54, 0x8020C010: does not move by itself
-    virtual int Simple_v55();                                               // slot 55, 0x8020B414: 1 collisionLayers, 2 kLayerC0000000, 4 kLayer20000000
+    virtual int Simple_v55();                                               // slot 55, 0x8020B414: kUseCollisionLayers and so on
     virtual CActor* ActorInterface_v05();                                   // 0x8020BFA0
     virtual Vec3f ActorInterface_v06(const Vec3f& point);                   // 0x8020C028
     virtual Vec3f ActorInterface_v07(const Vec3f& point);                   // 0x8020C0D0
@@ -169,5 +176,19 @@ OFFSET_CHECK(CSimple, carrierDelta, 0x3C4);
 OFFSET_CHECK(CSimple, alignToCarrier, 0x3D4);
 OFFSET_CHECK(CSimple, currentLOD, 0x3EC);
 OFFSET_CHECK(CSimple, sourceInstance, 0x404);
+
+// Events of the actors, ids with their groups. The start of the world sets them, until then they are 0 and nothing is sent.
+extern "C" {
+extern S32 lbl_804056E8;        // 0x2002D: a mover ran straight into a wall, sent to itself
+extern S32 lbl_804056EC;        // 0xFFFF0054: a CSimple is destroyed, sent to itself
+extern S32 lbl_804056F0;        // 0x2000F: hit by a weapon, sent to itself
+extern S32 lbl_804056F4;        // 0x30037: hit by a weapon, sent to the attacker
+extern S32 lbl_804056F8;        // 0x20027: touched another actor, sent to itself
+extern S32 lbl_804056FC;        // 0x20061: the same, sent to the other actor
+extern S32 lbl_80405700;        // 0x200BE: an actor got onto the sender
+extern S32 lbl_80405704;        // 0x200BF: and left it
+extern S32 lbl_80405708;        // EVENT_TO_ACTORS: added to CActor::deathEvents of an actor that another one points to
+extern S32 lbl_8040570C;        // 0xFFFF: mask of the number in an id
+}
 
 #endif

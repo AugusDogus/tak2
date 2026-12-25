@@ -571,7 +571,7 @@ void AvatarRoamStandard__ToggleBolas(AvatarRoamStandard* self)
         AvatarInventory__AddItem(self->avatar->inventory, ITEM_THWARK, 0, 1.0f);
         AvatarInventory__TakeInHand(self->avatar->inventory, ITEM_THWARK, 0);
         avatar = self->avatar;
-        if (avatar->thwarkBone != 0xFF) CActor__ShowBone((char*)avatar, avatar->thwarkBone, 0);
+        if (avatar->thwarkBone != 0xFF) CActor__ShowBone(avatar, avatar->thwarkBone, 0);
         S32 level = gWorld->setup->level;
         if (level == LEVEL_HOLOJON || level == LEVEL_ST2MJINT || level == LEVEL_ANMLTMPL || level == LEVEL_ST2RWA ||
             level == LEVEL_ST2RAA || level == LEVEL_ST2RWB || level == LEVEL_ST2RAB || level == LEVEL_ST2RWC ||

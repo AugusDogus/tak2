@@ -23,7 +23,6 @@ struct AttribReader {
 
 extern "C" {
 extern AttribReader gAttrReader;
-extern S32 lbl_8040706C;                // CProtagonist::pushHint: 1
 extern char lbl_803BF66C[16];           // "ENV:" and the type of the actor that was created last
 
 // Without the varargs flag of memcpy in game/array.h.

@@ -40,7 +40,6 @@ static inline void SetClockMode(Clock& clock, int mode, int steps = 0) {
 
 extern "C" {
 extern S32 lbl_80405F88;            // seed of the random numbers
-extern U32 lbl_80405708;            // event groups that are told when an ignored actor is removed
 
 // 1 to 4: a sixteenth, an eighth, a quarter, half of the normal speed; anything else is the normal speed. Does nothing
 // while the clock is paused.
@@ -97,7 +96,7 @@ static inline Vec3f* Angles(CSimple* actor) { return &actor->angles; }
 
 // No collision of actor with other until something else is ignored.
 static inline void IgnoreActor(CSimple* actor, CActor* other) {
-    ActorInterface* shape = (ActorInterface*)(CollisionInterface*)other->collision;
+    ActorInterface* shape = other->collision;
     actor->ignoreInterface = shape;
     if (shape) {
         actor->ignoreActor = shape->ActorInterface_v05();
@@ -122,7 +121,7 @@ void SwingingBlock__RammedActor(ts_Actor* ts, int thread) {
     float z = ts_PopFloat(ts, thread);
     CSimple* self = (CSimple*)(CActor*)ts->actorInfo.actor;
     if (IsType(actor, kClass_Exploder)) {
-        CExploder__Break(actor, &self->vel);
+        CExploder__Break((CExploder*)actor, self->vel);
         return;
     }
     if (!IsType(actor, kClass_Mover) && !IsType(actor, kClass_Avatar)) return;

@@ -1,5 +1,4 @@
 // Script natives of all actors: distances, replacement models, attaching to a bone, moving textures.
-#define OWNS_801D8480
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/files.h"
@@ -83,7 +82,7 @@ void Actor__LoadModelGeometry(ts_Actor* ts, int thread)
     CActor* actor = ts->actorInfo.actor;
     int slot = ts_PopInt(ts, thread);
     char* model = ts_PopString(ts, thread, &owned);
-    CActor__LoadModelSlot((char*)actor, (int)actor->ts, slot, model);
+    CActor__LoadModelSlot(actor, actor->ts, slot, model);
     if (owned && model) delete[] model;
 }
 
@@ -91,7 +90,7 @@ void Actor__SwitchModelGeometry(ts_Actor* ts, int thread)
 {
     CActor* actor = ts->actorInfo.actor;
     int slot = ts_PopInt(ts, thread);
-    CActor__SelectModelSlot((char*)actor, actor->ts, slot);
+    CActor__SelectModelSlot(actor, actor->ts, slot);
 }
 
 // Attaches another actor to the end of a bone of this one, at an offset. An unknown name gives bone 0xFF, none.

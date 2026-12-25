@@ -7,7 +7,6 @@
 extern "C" {
 extern Vec3f lbl_803D56A0;                // (0, 1, 0), not used
 
-Vec3f GetBoneStart(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 }
 
 // Inline here, for the destructors below.
@@ -312,7 +311,7 @@ extern "C" void ModelCamera__ComputeMatrix(ModelCamera* self, Mtx44* out)
         return;
     }
     Vec3f at = CActor__GetBonePos(self->model, 1);     // the end of the bone
-    Vec3f from = GetBoneStart(self->model, 1);
+    Vec3f from = CActor__GetBoneStartPos(self->model, 1);
     float length = (at - from).Length();
     float halfWidth = atanf(17.5f / (length * 100.0f));
     float fov = Degrees((halfWidth + halfWidth) * 0.75f);

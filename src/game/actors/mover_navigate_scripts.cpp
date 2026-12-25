@@ -1,12 +1,10 @@
 // Script natives that steer a mover around obstacles to a target, throw it in an arc, and set the height of the steps it climbs.
-#define OWNS_801DC5B0
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/floater.h"
 #include "game/script.h"
 
 extern "C" {
-int CreateNavigator(CMover* mover) asm("CMover__EnsureNavigator");      // unless it has one
 }
 
 static inline CMover* Mover(ts_Actor* ts) { return (CMover*)ts->actorInfo.actor; }
@@ -45,7 +43,7 @@ void Mover__InitNavigate(ts_Actor* ts, int thread) {
     float x = ts_PopFloat(ts, thread);
     CActor* target = ts_PopActor(ts, thread, 1);
     CMover* mover = Mover(ts);
-    CreateNavigator(mover);
+    CMover__EnsureNavigator(mover);
     if (target)
         MoverNavigator__InitToActor(mover->navigator, target, speed, turnSpeed, moveAnim, turnRightAnim, turnLeftAnim, moveWhileTurning,
             radius, stopAtTarget, keepDistance, avoidObstacles, leadTarget);
@@ -97,7 +95,7 @@ void Mover__IsPathClear(ts_Actor* ts, int thread) {
     p->y = 0.0f;
     if (target) to = target->pos;
     CMover* mover = Mover(ts);
-    CreateNavigator(mover);
+    CMover__EnsureNavigator(mover);
     Vec3f* pos = &mover->CActor::pos;
     float length = MoverNavigator__ProbeDistance(mover, LenXZ(*pos - to), radius);
     SetTarget(mover->navigator, target);
@@ -115,7 +113,7 @@ void Mover__IsPathClear(ts_Actor* ts, int thread) {
 // Always 0 while the check is off (Mover__SetNavigateCliffCheck).
 void Mover__CheckForCliff(ts_Actor* ts, int thread) {
     CMover* mover = Mover(ts);
-    CreateNavigator(mover);
+    CMover__EnsureNavigator(mover);
     ts_PushInt(ts, thread, MoverNavigator__IsCliffAhead(mover->navigator));
 }
 

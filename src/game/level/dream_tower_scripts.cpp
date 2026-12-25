@@ -258,24 +258,24 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
             if (IN_RANGE(lbl_80390D50[i][0], piece) || IN_RANGE(lbl_80390D50[i][1], piece)) {
                 sprintf(name, "Wall_piece%d", i);
                 actor = CActorMgr__FindSimpleByName(name);
-                if (actor) CExploder__Break(actor, &push);
+                if (actor) CExploder__Break((CExploder*)actor, push);
             }
             if (IN_RANGE(lbl_80390D50[i][0], piece)) {
                 for (j = lbl_80390D50[i][0].last; j > 0 && j >= lbl_80390D50[i][0].first; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
-                    if (actor) CExploder__Break(actor, &push);
+                    if (actor) CExploder__Break((CExploder*)actor, push);
                 }
                 for (j = piece - 20; j > 0 && j > piece - 27; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
-                    if (actor) CExploder__Break(actor, &push);
+                    if (actor) CExploder__Break((CExploder*)actor, push);
                 }
                 for (j = lbl_80390D50[i][0].last - 1; j > 0; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor && !IsRemoved(actor)) {
-                        CExploder__RemoveBroken(actor, 0.0f);
+                        CExploder__RemoveBroken((CExploder*)actor, 0.0f);
                         CActor__MarkForDeath(actor, 0.0f);
                     }
                 }
@@ -284,18 +284,18 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
                 for (j = lbl_80390D50[i][1].last; j > 0 && j >= lbl_80390D50[i][1].first; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
-                    if (actor) CExploder__Break(actor, &push);
+                    if (actor) CExploder__Break((CExploder*)actor, push);
                 }
                 for (j = piece - 20; j > 0 && j > piece - 27; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
-                    if (actor) CExploder__Break(actor, &push);
+                    if (actor) CExploder__Break((CExploder*)actor, push);
                 }
                 for (j = lbl_80390D50[i][1].last - 1; j > 0; j--) {
                     sprintf(name, "FLR_break%d", j);
                     actor = CActorMgr__FindSimpleByName(name);
                     if (actor && !IsRemoved(actor)) {
-                        CExploder__RemoveBroken(actor, 0.0f);
+                        CExploder__RemoveBroken((CExploder*)actor, 0.0f);
                         CActor__MarkForDeath(actor, 0.0f);
                     }
                 }
@@ -306,7 +306,7 @@ void DreamTower__BigDestruction(ts_Actor* ts, int thread) {
         for (; piece > end; piece--) {
             sprintf(name, "FLR_break%d", piece);
             actor = CActorMgr__FindSimpleByName(name);
-            if (actor) CExploder__Break(actor, &push);
+            if (actor) CExploder__Break((CExploder*)actor, push);
         }
     }
 }

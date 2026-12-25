@@ -56,7 +56,6 @@ extern Vec3f lbl_803D613C;              // zero
 void SetNoCollide(CAvatar* avatar, CActor* other) asm("CAvatar__SetNoCollideActor");
 FollowCamera* FindCamera(CameraStack* stack, int type) asm("CameraList__Find");
 void SendEvent(CEventDispatcher* events, int id, void* data, void* sender, EventHandler* to) asm("CEventDispatcher__Send");
-int ProbeSurroundings(CMover* mover, const Flags& layers, float distance, float drop) asm("CMover__AvoidPit");
 }
 
 static inline int AnimClass(CActor* actor) { return ts_GetCurrentScript(actor->ts, TS_THREAD_ANIM) & ANIM_CLASS_MASK; }
@@ -413,7 +412,7 @@ void AvatarRideState__AvoidObstacles(RideState* self)
     query.GetRay().SetMode(kRayNearest);
     query.Ignore(self->mode->mount);
     query.excludeMask = kLayer02000000;
-    int found = ProbeSurroundings(CAvatar__GetMount(self->mode), kLayer02000000.Plus(kLayer00000008), 0.7f, 1.3f);
+    int found = CMover__AvoidPit(CAvatar__GetMount(self->mode), kLayer02000000.Plus(kLayer00000008), 0.7f, 1.3f);
     if ((found & PROBE_FRONT) == PROBE_FRONT) {
         self->speed = 0.0f;
         blocked = 1;

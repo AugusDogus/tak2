@@ -11,7 +11,6 @@
 #include "game/water.h"
 
 extern "C" {
-extern const S32 kContactPush asm("lbl_80407090");  // 4: the avatar is pushed out of the contact
 extern char lbl_80344E50[], lbl_80344EA0[];         // vtables of PooledListChunk and PooledObject
 extern Vec3f gSinkVelocity asm("lbl_803BE9A0");
 extern S32 gSinkVelocityIsSet asm("lbl_80405B40");
@@ -178,7 +177,7 @@ void AvatarState::AvatarState_v12() {}
 void AvatarState::AvatarState_v13() {}
 CollisionInterface* AvatarState::AvatarState_v14(CStageEntity* other) { return 0; }
 int AvatarState::AvatarState_v15(CActor* other, Contact* contact, U32* mine, U32* theirs) { return 0; }
-int AvatarState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return kContactPush; }
+int AvatarState::AvatarState_v16(CActor* other, Contact* contact, int arg) { return kContactTooLate; }
 int AvatarState::AvatarState_v17(CActor* other, Contact* contact) { return 0; }
 void AvatarState::Touch(CActor* other, Contact* contact) {}
 ActorInterface* AvatarState::AvatarState_v19() { return 0; }

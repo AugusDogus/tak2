@@ -1,24 +1,14 @@
 // CActor and its model instance: animations, bones, the light on it, the frame update, saving, model slots, its collision shape.
-#define OWNS_8023B8C8
 #include "game/functions.h"
 #include "game/actor.h"
+#include "game/actor_mgr.h"
 #include "game/animation.h"
 #include "game/chain.h"
 #include "game/engine.h"
 #include "game/files.h"
 #include "game/lodbounds.h"
 #include "game/model.h"
-#include "game/offset.h"
 #include "game/script.h"
-
-// ActorLight::source
-enum {
-    kLightNone = 0,
-    kLightFloor = 1,
-    kLightScript = 2,           // colour given by the script
-    kLightFloorOnce = 3,        // the floor colour is read once, then the source becomes kLightFloorDone
-    kLightFloorDone = 4
-};
 
 // What Actor_v23 saves. The state of the scripts follows at kActorRecordSize.
 struct ActorRecord {
@@ -46,25 +36,14 @@ enum { kActorRecordSize = 0x100 };
 
 extern "C" {
 extern S32 lbl_803D6A94[];              // number of the frame that is drawn, compare InstanceInfo::drawnFrame
-extern S32 lbl_80405770;                // debug switch: draw the axes and the box of every actor
+extern S32 lbl_80405770;                // debug switch: draws the axes and the box of every actor
 extern Mtx44 lbl_803D5F38;              // identity
 
 void DrawLine(const Vec3f& from, const Vec3f& to, int color) asm("DebugDraw__Line_801BDA74");
 void DrawBox(const Vec3f& lo, const Vec3f& hi, const Mtx44& mtx, int color) asm("DebugDraw__BoxTransformed");
-void SetChainUpdateMode(BoneChainSet* chains, int mode) asm("BoneChainSet__SetUpdateMode");
 void AdvanceScript(ts_Actor* ts, int thread, U16 ticks) asm("ts_Advance");
 void RegisterModel(ModelRef* model, const char* name) asm("ModelRef__Register");
 
-Bone* CActor__GetBoneById(CActor* self, int bone);
-Vec3f CActor__GetBoneEndModelPos(CActor* self, int bone);
-Vec3f CActor__GetBoneStartModelPos(CActor* self, int bone);
-Vec3f CActor__ModelToWorld(CActor* self, const Vec3f& point);
-void CActor__StartLightChange(CActor* self);
-void CActor__FinishLightIntensity(CActor* self);
-void CActor__FinishLightColor(CActor* self);
-void CActor__UpdateSecondaryModels(CActor* self, float dt);
-int CActor__GetRecordSize(CActor* self);
-void CActor__SelectModelSlot(CActor* self, ts_Actor* ts, int slot);
 
 // Starts a script label on a thread, again if it runs already when restart is set. With runNow its first tick runs at once.
 int CActor__StartAnimation(CActor* self, int label, int restart, int runNow, int thread)
@@ -79,7 +58,10 @@ int CActor__StartAnimation(CActor* self, int label, int restart, int runNow, int
 }
 
 // Gives the number of the bone with this name, 0xFF if there is none. Returns whether it exists.
-int CActor__GetBoneMatrix(CActor* self, const char* name, U8* bone) { return Skeleton__FindBoneIdByName(self->ts->skeleton, bone, name) != 0; }
+int CActor__GetBoneMatrix(CActor* self, const char* name, U8* bone)
+{
+    return Skeleton__FindBoneIdByName(self->ts->skeleton, bone, name) != 0;
+}
 
 // The number of the bone with this name, 0xFF if there is none.
 U8 CActor__GetBoneMatrixAlt(CActor* self, const char* name)
@@ -160,13 +142,19 @@ int CActor__IsBoneRenderable(CActor* self, int bone)
 }
 
 // Sets the place in an animation that is controlled by the game, 0 to 1.
-void CActor__SetFrameFraction(CActor* self, int player, float fraction) { Animation__SetFrameFraction(&self->ts->players[player], fraction); }
+void CActor__SetFrameFraction(CActor* self, int player, float fraction)
+{
+    Animation__SetFrameFraction(&self->ts->players[player], fraction);
+}
 
 // The same for player 1.
 void CActor__SetFrameFraction1(CActor* self, float fraction) { Animation__SetFrameFraction(&self->ts->players[1], fraction); }
 
 // The end of a bone in the world, moved by an offset in model space.
-Vec3f CActor__GetBonePosOffset(CActor* self, int bone, const Vec3f& offset) { return CActor__ModelToWorld(self, CActor__GetBoneEndModelPos(self, bone) + offset); }
+Vec3f CActor__GetBonePosOffset(CActor* self, int bone, const Vec3f& offset)
+{
+    return CActor__ModelToWorld(self, CActor__GetBoneEndModelPos(self, bone) + offset);
+}
 
 // The end of a bone in the world.
 Vec3f CActor__GetBonePos(CActor* self, int bone)
@@ -176,7 +164,10 @@ Vec3f CActor__GetBonePos(CActor* self, int bone)
 }
 
 // The start of a bone in the world, moved by an offset in model space.
-Vec3f CActor__GetBoneStartPosOffset(CActor* self, int bone, const Vec3f& offset) { return CActor__ModelToWorld(self, CActor__GetBoneStartModelPos(self, bone) + offset); }
+Vec3f CActor__GetBoneStartPosOffset(CActor* self, int bone, const Vec3f& offset)
+{
+    return CActor__ModelToWorld(self, CActor__GetBoneStartModelPos(self, bone) + offset);
+}
 
 // The start of a bone in the world.
 Vec3f CActor__GetBoneStartPos(CActor* self, int bone)
@@ -237,7 +228,7 @@ void CActor__ResetLight(CActor* self)
     self->light.intensityRate = 0.05f;
     self->light.targetReached = 1;
     self->light.rate = 0.02f;
-    self->light.floorColor = -1;
+    self->light.floorColor = 0xFFFF;
     self->light.color.z = 1.0f;
 }
 
@@ -247,7 +238,7 @@ void CActor__SetLightSource(CActor* self, int source)
     switch (source) {
     case kLightNone:
         break;
-    case kLightFloorDone:
+    case kLightFloorRead:
         break;
     case kLightFloor:
     case kLightFloorOnce:
@@ -271,10 +262,10 @@ void CActor__SetLightSource(CActor* self, int source)
             break;
         case kLightFloor:
         case kLightFloorOnce:
-        case kLightFloorDone:
-            self->light.color.x = (float)((U16)self->light.floorColor & 31) * (1.0f / 31.0f);
-            self->light.color.y = (float)(((U16)self->light.floorColor >> 5) & 63) * (1.0f / 63.0f);
-            self->light.color.z = (float)((U16)self->light.floorColor >> 11) * (1.0f / 31.0f);
+        case kLightFloorRead:
+            self->light.color.x = (float)(self->light.floorColor & 31) * (1.0f / 31.0f);
+            self->light.color.y = (float)((self->light.floorColor >> 5) & 63) * (1.0f / 63.0f);
+            self->light.color.z = (float)(self->light.floorColor >> 11) * (1.0f / 31.0f);
             break;
         }
         break;
@@ -285,7 +276,7 @@ void CActor__SetLightSource(CActor* self, int source)
 // Sets the light from the colour of the ground, made brighter by a quarter. The colour has 5, 6 and 5 bits, red in the low ones.
 void CActor__SetFloorLightColor(CActor* self, U16 packed)
 {
-    if (packed != (U16)self->light.floorColor) {
+    if (packed != self->light.floorColor) {
         Vec3f color;
         color.x = (float)(packed & 31) * (1.0f / 31.0f);
         color.y = (float)((packed >> 5) & 63) * (1.0f / 63.0f);
@@ -318,7 +309,7 @@ void CActor__SetLightColor(CActor* self, const Vec3f* color)
 // The ambient light on the actor.
 Vec3f CActor__GetAmbientLight(CActor* self)
 {
-    const Vec3f& base = *(const Vec3f*)self->light.baseAmbient;
+    const Vec3f& base = *self->light.baseAmbient;
     Vec3f r;
     r.x = base.x * self->light.current.x;
     r.y = base.y * self->light.current.y;
@@ -404,19 +395,21 @@ static inline int IsSet(int v)
     if (v == 0) r = 0;
     return r;
 }
-static inline void Animate(AnimMixer* mixer, int ticks, int force, int seen) { AnimMixer__Update(mixer, ticks, IsSet(force) | IsSet(seen)); }
+static inline void Animate(AnimMixer* mixer, int ticks, int force, int seen)
+{
+    AnimMixer__Update(mixer, ticks, IsSet(force) | IsSet(seen));
+}
 
 void CActor::Actor_v12() { CActor::Actor_v13(0, 0); }
 
-// Runs the animation scripts and the animation for one frame, in 1/300 s, and updates the bounds. With fixedStep the frame has its
-// real length, whatever the speed of the game.
-// The first return leaves the profiler section open.
+// Runs the animation scripts and the animation for one frame, in 1/300 s, and updates the bounds. With fixedStep the frame has
+// its real length, whatever the speed of the game. The first return leaves the profiler section open.
 void CActor::Actor_v13(int force, int fixedStep)
 {
     short ticks;
     if (fixedStep) ticks = (int)(RealFrameTime() * 300.0f + 0.5f);
     else ticks = (int)(gTime.dt * 300.0f + 0.5f);
-    Profiler__Start(0x1C);       // CHAIN_PREP
+    Profiler__Start(PROFILE_STAGE_CHAIN_PREP);
     if (forceUpdate) {
         forceUpdate = 0;
         force = 1;
@@ -426,8 +419,8 @@ void CActor::Actor_v13(int force, int fixedStep)
     if (chains || secondaryModels) {
         if (WindMgr__CollectActive(0, 0x10)) WindMgr__TransformForces(0, 0);
     }
-    Profiler__Stop(0x1C);
-    Profiler__Start(0x1D);       // ANIM_PROCESS
+    Profiler__Stop(PROFILE_STAGE_CHAIN_PREP);
+    Profiler__Start(PROFILE_STAGE_ANIM_PROCESS);
     for (int i = 0; i <= TS_THREAD_ANIM3; i++) {
         if (ts->threads[i] && ts->threads[i]->pc) AdvanceScript(ts, i, ticks);
     }
@@ -436,7 +429,7 @@ void CActor::Actor_v13(int force, int fixedStep)
     }
     CActor__UpdateSecondaryModels(this, (float)ticks * (1.0f / 300.0f));
     ts->UpdateBounds();
-    Profiler__Stop(0x1D);
+    Profiler__Stop(PROFILE_STAGE_ANIM_PROCESS);
 }
 
 extern "C" {
@@ -469,10 +462,11 @@ int CActor__GetChainBounds(CActor* self, Vec3f* lo, Vec3f* hi)
     return 1;
 }
 
-void CActor__SetChainUpdateMode(CActor* self, int mode)
+// Gives the shapes near the actor to its chains and secondary models.
+void CActor__SetChainUpdateMode(CActor* self, Colliders* colliders)
 {
-    if (self->chains) SetChainUpdateMode(self->chains, mode);
-    if (self->secondaryModels) SecondaryModelSet__SetUpdateMode(self->secondaryModels, (Colliders*)mode);
+    if (self->chains) BoneChainSet__SetUpdateMode(self->chains, colliders);
+    if (self->secondaryModels) SecondaryModelSet__SetUpdateMode(self->secondaryModels, (Colliders*)colliders);
 }
 
 // Resets the bone chains and the secondary models. Returns nothing.
@@ -493,7 +487,11 @@ int CActor::Actor_v22()
     return CActor__GetRecordSize(this) + size;
 }
 
-// The script can handle the restoring itself: only if its label before it returns -2, scripts and animations are restored.
+// Type, state and flags of an instance as one word.
+static inline S32& InstanceHead(Instance* instance) { return *(S32*)&instance->type; }
+
+// Saves or restores the actor. The script can restore itself: its scripts and animations are only restored here if its entry
+// point before the restoring returns -2 or does not exist.
 int CActor::Actor_v23(void* data, int save)
 {
     ActorRecord* record = (ActorRecord*)data;
@@ -509,7 +507,7 @@ int CActor::Actor_v23(void* data, int save)
         record->deleteWhenUnlisted = deleteWhenUnlisted;
         record->dying = dying;
         record->active = active;
-        record->instanceHead = OFF(S32, ts, 0);
+        record->instanceHead = InstanceHead(ts);
         record->scriptSize = 0;
         record->ignoreActor = 0;
         CActor* ignored = ignoreActor;
@@ -537,7 +535,7 @@ int CActor::Actor_v23(void* data, int save)
         deleteWhenUnlisted = record->deleteWhenUnlisted;
         dying = record->dying;
         active = record->active;
-        OFF(S32, ts, 0) = record->instanceHead;
+        InstanceHead(ts) = record->instanceHead;
         ignoreActor = 0;
         if (record->ignoreActor) ignoreActor = (CActor*)CActorMgr__FindBySaveKey(record->ignoreActor);
         Actor_v20();
@@ -612,14 +610,14 @@ int CActor__ClearModelSlots(CActor* self, ts_Actor* ts)
 // else its box; 0 for the actor that it does not collide with.
 CollisionInterface* CActor__GetShape(CActor* self, CStageEntity* other)
 {
-    ActorInterface* shapes = (ActorInterface*)(CollisionInterface*)self->collision;
+    ActorInterface* shapes = self->collision;
     if (shapes) {
         ActorInterface* partner = shapes->ActorInterface_v18();
         if (partner) {
             if (other == partner->ActorInterface_v05()) return 0;
         }
     } else return 0;
-    ActorInterface* box = (ActorInterface*)(CollisionInterface*)self->collision;
+    ActorInterface* box = self->collision;
     CollisionInterface* volumes = box->ActorInterface_v16();
     CollisionInterface* result = box;
     if (volumes) result = volumes;
@@ -629,7 +627,7 @@ CollisionInterface* CActor__GetShape(CActor* self, CStageEntity* other)
 
 void CActor::StageEntity_v03(Contact* contact)
 {
-    ActorInterface* shapes = (ActorInterface*)(CollisionInterface*)collision;
+    ActorInterface* shapes = collision;
     if (shapes) {
         if (shapes->ActorInterface_v16()) CollisionVolumeSet__DebugDraw(shapes->ActorInterface_v16(), 1);
         else if (shapes->ActorInterface_v14()) OrientedBox__DebugDraw(shapes->ActorInterface_v14(), 0);
@@ -639,7 +637,7 @@ void CActor::StageEntity_v03(Contact* contact)
 const char* CActor::GetTypeName() { return "Actor"; }
 
 extern "C" {
-// Switches the point lights on the actor on or off; on also switches on every other light.
+// Switches the point lights on the actor on or off; on also switches on all other lights and sets their scale to 1.
 void CActor__EnablePointLighting(CActor* self, int on)
 {
     if (on) {

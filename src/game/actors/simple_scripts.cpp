@@ -17,8 +17,6 @@ extern GP(GroundShadowMgr) gShadows;
 extern char gAttrReader[];              // reader of the level settings
 extern char lbl_80404DF8[4];            // ""
 
-void ShowBone(CActor* actor, int bone, int show) asm("CActor__ShowBone");
-Vec3f BoneWorldPosition(CActor* actor, int bone) asm("CActor__GetBoneStartPos");
 void PushString(ts_Actor* ts, int thread, const char* text, int temporary, int heap) asm("ScriptPushPointer");
 int FindActorType(const char* name) asm("ActorTypeIdFromName");
 }
@@ -47,7 +45,7 @@ void Actor__HideBone(ts_Actor* ts, int thread) {
     int hide = ts_PopInt(ts, thread) == 1;
     U8 bone;
     CActor__GetBoneMatrix(actor, name, &bone);
-    ShowBone(actor, bone, !hide);
+    CActor__ShowBone(actor, bone, !hide);
     if (owned && name) delete[] name;
 }
 
@@ -357,7 +355,7 @@ void Simple__GetBonePosition(ts_Actor* ts, int thread) {
     char* name = ts_PopString(ts, thread, &owned);
     U8 bone;
     CActor__GetBoneMatrix(self, name, &bone);
-    Vec3f pos = BoneWorldPosition(self, bone);
+    Vec3f pos = CActor__GetBoneStartPos(self, bone);
     ts_PushFloat(ts, thread, pos.x);
     ts_PushFloat(ts, thread, pos.y);
     ts_PushFloat(ts, thread, pos.z);

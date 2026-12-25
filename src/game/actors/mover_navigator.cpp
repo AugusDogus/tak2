@@ -349,14 +349,14 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
                 nav->owner->CActor::pos.z = lbl_803D5604.z - c * nav->radius;
             }
             if (nav->stopAtRadius) {
-                CFloater__SetMovingToPos(nav->owner, 0);
+                CFloater__SetMovingToPos((CFloater*)nav->owner, 0);
                 CSimple__ClearRotateToAngle(nav->owner);
             }
             return NAVIGATE_IN_RADIUS;
         }
     }
     if (LenSqXZ(nav->owner->vel) != 0.0f && MoverNavigator__IsCliffAhead(nav)) {
-        CFloater__SetMovingToPos(nav->owner, 0);
+        CFloater__SetMovingToPos((CFloater*)nav->owner, 0);
         CSimple__ClearRotateToAngle(nav->owner);
         return NAVIGATE_CLIFF;
     }
@@ -376,7 +376,7 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
             if (anim != -1) CActor__StartAnimation(nav->owner, (U16)anim, 1, 0, 0);
             if (nav->moveWhileTurning) {
                 nav->state = NAVIGATE_START;
-                CMover__MoveForward(nav->owner, OWNER(nav)->moveSpeed);
+                CMover__MoveForward((CMover*)nav->owner, OWNER(nav)->moveSpeed);
                 nav->speed = OWNER(nav)->moveSpeed;
             } else {
                 nav->state = NAVIGATE_TURNING;
@@ -389,7 +389,7 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
         break;
     case NAVIGATE_START:
         if (IsTurning(OWNER(nav))) {
-            CMover__MoveForward(nav->owner, OWNER(nav)->moveSpeed);
+            CMover__MoveForward((CMover*)nav->owner, OWNER(nav)->moveSpeed);
             nav->speed = OWNER(nav)->moveSpeed;
             nav->state = NAVIGATE_CURVE;
         } else {
@@ -427,7 +427,7 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
             CSimple__RotateToYAngleRotVel(nav->owner, yaw, nav->turnSpeed, 0.0f, 0.0f);
         }
         if (IsTurning(OWNER(nav))) {
-            CMover__MoveForward(nav->owner, OWNER(nav)->moveSpeed);
+            CMover__MoveForward((CMover*)nav->owner, OWNER(nav)->moveSpeed);
             nav->speed = OWNER(nav)->moveSpeed;
         } else {
             OWNER(nav)->Floater_v56(&nav->waypoint, 0.0f);
@@ -451,7 +451,7 @@ extern "C" int MoverNavigator__Update(MoverNavigator* nav)
         return NAVIGATE_AT_TARGET;
     }
     if (LenSqXZ(nav->owner->vel) != 0.0f && MoverNavigator__IsCliffAhead(nav)) {
-        CFloater__SetMovingToPos(nav->owner, 0);
+        CFloater__SetMovingToPos((CFloater*)nav->owner, 0);
         CSimple__ClearRotateToAngle(nav->owner);
         return NAVIGATE_CLIFF;
     }

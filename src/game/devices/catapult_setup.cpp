@@ -42,12 +42,10 @@ static const int kNumWheelHistory = 100;
 extern "C" {
 extern char lbl_80367808[], lbl_803677E8[], lbl_80367718[], lbl_803678C8[];     // CCatapult and its three other bases
 extern char lbl_80379690[], CRigidBody__vtable[];   // CRigidBody and its RigidBodyInterface
-extern const U32 lbl_80405708;              // event groups that are told about the removal of an ignored actor
 
 void* CreateShadow(void* shadows, void* texture, Vec3f* pos, Mtx33* rot, int, int, int, float radius, float, float, float, float, float)
     asm("Render__CreateFixedShadow");
 int StopVoice(SfxPlayer* player, S32* voice) asm("SfxPlayer__StopVoice");
-Vec3f BonePosition(CActor* actor, int bone) asm("CActor__GetBoneStartModelPos");
 Mtx44* BoneMatrix(Bone* bone) asm("Bone__GetDef");
 ControlSurface* ConstructCannon(void* cannon, const char* bone, Skeleton* skeleton) asm("ControlSurface__ctor");
 void SetEnemyState(CEnemy* enemy, const char* state, int, int, float) asm("Enemy_SetStateByName");
@@ -296,7 +294,7 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
         self->CActor::pos = *position;
         self->rot.SetRotY(heading);
     } else if (self->HasDriver()) {
-        self->CActor::pos = BonePosition(Driver(self), 0);
+        self->CActor::pos = CActor__GetBoneStartModelPos(Driver(self), 0);
         self->rot.SetRotY(Driver(self)->yaw);
     } else {
         self->CActor::pos.Set(0.0f, 0.0f, 0.0f);
@@ -398,8 +396,8 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     if (HasNoPieces(self)) FindPieces(self, "catbreak");
     if (HasAvatar(self, 1)) {
         // The second catapult of a match: the camera looks at the middle between the players.
-        Vec3f first = BonePosition(Player(gWorld, 0), 0);
-        Vec3f second = BonePosition(Player(gWorld, 1), 0);
+        Vec3f first = CActor__GetBoneStartModelPos(Player(gWorld, 0), 0);
+        Vec3f second = CActor__GetBoneStartModelPos(Player(gWorld, 1), 0);
         Vec3f middle = first - second;
         middle *= 0.5f;
         middle += second;

@@ -53,7 +53,7 @@ void AvatarMountState_36B560::AvatarState_v13()
 {
     if (mode->mount) {
         CActor__SetFrameFraction(avatar, 0, Throne(this)->steering);
-        CActor__SetFrameFraction1((char*)avatar, Throne(this)->lean);
+        CActor__SetFrameFraction1(avatar, Throne(this)->lean);
         GetMountedMover(mode)->Mover_v59(&avatar->pos);
         GetMountedMover(mode)->Mover_v60(&avatar->rot);
         avatar->vel = Throne(this)->unk_63C;

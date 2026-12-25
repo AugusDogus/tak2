@@ -1,5 +1,4 @@
 // Searches for actors: the nearest one of a list of types, and the test whether an actor is inside the cone of a FindTargetEvent.
-#define OWNS_8002F040
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/actor_mgr.h"
@@ -11,7 +10,6 @@
 extern "C" {
 extern F32 lbl_80406F8C;    // 180 / pi
 
-void fn_8002F9B4(int initialize, unsigned priority);
 }
 
 static inline U32 ScriptFlag(CSimple* actor, U32 flag) { return actor->ts->scriptFlags & flag; }
@@ -147,7 +145,7 @@ extern "C" int FindTargetEvent__TestActor(FindTargetEvent* find, CActor* actor)
     return 1;
 }
 
-// The static initialiser of the original file, empty.
+// Static initialisation of this file: nothing to do.
 extern "C" void fn_8002F9B4(int initialize, unsigned priority) {}
 
 extern "C" void fn_8002F9B8() { fn_8002F9B4(1, 0xFFFF); }

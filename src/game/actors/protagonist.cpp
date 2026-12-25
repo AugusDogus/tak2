@@ -11,8 +11,6 @@
 
 extern "C" {
 float fabsf(float);
-void EnterProtagonists(CActorMgr* mgr, CProtagonist* actor) asm("Cast__ToProtagonist");
-void LeaveProtagonists(CActorMgr* mgr, CProtagonist* actor) asm("Cast__ToNonProtagonist");
 }
 
 inline void* operator new(unsigned, void* at) { return at; }
@@ -218,7 +216,7 @@ template <int N> struct ColliderBuffer : Colliders {
 void CProtagonist::Protagonist_v24(int force)
 {
     Vec3f lo, hi;
-    Profiler__Start(0x1B);
+    Profiler__Start(PROFILE_STAGE_CHAIN_OBB);
     ColliderBuffer<50> colliders;
     if (CActor__GetChainBounds(this, &lo, &hi)) {
         gCollision->pool.Rewind();
@@ -229,7 +227,7 @@ void CProtagonist::Protagonist_v24(int force)
         colliders.Collect(gCollision->Find(&query));
     }
     CActor__SetChainUpdateMode(this, &colliders);
-    Profiler__Stop(0x1B);
+    Profiler__Stop(PROFILE_STAGE_CHAIN_OBB);
     CActor::Actor_v13(force, 0);
     if (Protagonist_v36()) CProtagonist__UpdateVolumes(this);
 }
@@ -370,7 +368,7 @@ extern "C" Vec3f* CProtagonist__GetVolumeCenter(CProtagonist* self, int i) { ret
 extern "C" void CProtagonist__EnableCollision(CProtagonist* self)
 {
     if (self->nonProtagonist) {
-        EnterProtagonists(gActorMgr, self);
+        Cast__ToProtagonist(gActorMgr, self);
         self->nonProtagonist = 0;
     }
 }
@@ -379,7 +377,7 @@ extern "C" void CProtagonist__EnableCollision(CProtagonist* self)
 extern "C" void CProtagonist__DisableCollision(CProtagonist* self)
 {
     if (self->nonProtagonist != 1) {
-        LeaveProtagonists(gActorMgr, self);
+        Cast__ToNonProtagonist(gActorMgr, self);
         self->nonProtagonist = 1;
     }
 }

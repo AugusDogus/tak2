@@ -116,7 +116,7 @@ void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale)
     int oldGuise = self->avatar->inventory->guise;
     if (!wasUsed && self->atTotem && AvatarInput__IsPressed(self->avatar->input, kInputUse)) {
         used = 1;
-        CDevice__Use(self->avatar->usedDevice, (char*)(CAvatar*)self->avatar);
+        CDevice__Use((CDevice*)self->avatar->usedDevice, self->avatar);
         AvatarInventory__AddItem(self->avatar->inventory, ((CDevice*)(CActor*)self->avatar->usedDevice)->id, 0, 1.0f);
     }
     int guise = self->avatar->inventory->guise;
@@ -155,7 +155,7 @@ void AvatarItemUse__FindTotem(AvatarItemUse* self)
     int hint = 0;
     self->atTotem = 0;
     if (CAvatar__FindTarget(self->avatar, kClass_Device, DEVICE_ANIMAL_TOTEM, &self->avatar->usedDevice, 5.0f, Rad(360.0f), 0, 5.0f)
-        && CDevice__IsActive((char*)(CActor*)self->avatar->usedDevice)
+        && CDevice__IsActive((CDevice*)self->avatar->usedDevice)
         && ((CDevice*)(CActor*)self->avatar->usedDevice)->id != self->avatar->inventory->guise && CAvatar__CanChangeForm(self->avatar)) {
         self->atTotem = 1;
         hint = kHintTotem;

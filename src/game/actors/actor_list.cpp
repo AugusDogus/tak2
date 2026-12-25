@@ -1,13 +1,7 @@
 // Lists of actors: ActorList with the updates it runs on its actors, and ActorListNode, the place of an actor in a list.
-#define OWNS_8023DC40
 #include "game/functions.h"
 #include "game/actor.h"
 #include "game/engine.h"
-
-extern "C" {
-ActorListNode* ActorList__Add(ActorList* self, CActor* actor);
-void ActorNode__MoveToList(ActorListNode* self, ActorList* list, ActorListNode* after);
-}
 
 static inline void DeleteIfUnlisted(CActor* actor)
 {

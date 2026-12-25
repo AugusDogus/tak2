@@ -18,8 +18,6 @@ enum {
 
 // Results of FloatingBody::Touch, the flags of CProtagonist::Protagonist_v31.
 extern "C" {
-extern const S32 lbl_80407090;  // 4: not handled here, push the actor out as usual
-extern const S32 lbl_80407098;  // 2: handled
 }
 
 FloatingBody::FloatingBody(CActor* a, AvatarFloatTuning* t) : tuning(t), actor(a) { FloatingBody__Reset(this); }

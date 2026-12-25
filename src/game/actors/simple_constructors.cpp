@@ -4,7 +4,6 @@
 
 extern "C" {
 extern char lbl_803A8040[0x64];         // path the next model is loaded from instead of the usual one, empty for none
-extern const S32 lbl_80407070;          // CProtagonist::pushHint: 2
 }
 
 CSimple::CSimple() : CProtagonist(*kClass_Simple)
@@ -25,7 +24,7 @@ CSimple::CSimple() : CProtagonist(*kClass_Simple)
     sourceScale.Set(1.0f, 1.0f, 1.0f);
     modelOffset.Set(0.0f, 0.0f, 0.0f);
     obbCenterLocal.Set(0.0f, 0.0f, 0.0f);
-    pushHint = lbl_80407070;
+    pushHint = kHintJuggernaut;
     selectShape = 0;
     ignoreActor = 0;
     envActive = 1;
@@ -58,7 +57,7 @@ CSimple::CSimple(const TypeId& id) : CProtagonist(id)
     sourceScale.Set(1.0f, 1.0f, 1.0f);
     modelOffset.Set(0.0f, 0.0f, 0.0f);
     obbCenterLocal.Set(0.0f, 0.0f, 0.0f);
-    pushHint = lbl_80407070;
+    pushHint = kHintJuggernaut;
     selectShape = 0;
     ignoreActor = 0;
     envActive = 1;
