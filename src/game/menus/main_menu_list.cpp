@@ -1,14 +1,13 @@
 // The list of entries of a main menu screen: building and emptying it, and the default reaction to the buttons.
-#define OWNS_8003CD38
 #include "game/functions.h"
 #include "game/menu.h"
 
 MainMenuItem::MainMenuItem(int id) : id(id) {
-    unk_6C0.AddChild(&unk_85C);
-    unk_85C.AddChild(&icon);
+    place.AddChild(&body);
+    body.AddChild(&icon);
     icon.AddChild(&label);
     AddChild(&glow);
-    AddChild(&unk_6C0);
+    AddChild(&place);
 }
 
 // MainMenuItem::GetNextItem

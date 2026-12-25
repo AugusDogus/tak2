@@ -1,24 +1,7 @@
 // The health bar of an enemy: the corners of its three quads, their creation and the bar that follows the value.
-#define OWNS_80064218
 #include "game/functions.h"
 #include "game/effect.h"
 #include "game/menu.h"
-
-// The part of a HudMeter that places its quads, from HudMeter::x to HudMeter::shown.
-struct MeterLayout {
-    F32 x, y;
-    F32 width, height;
-    F32 u0, u1;
-    F32 scaleX, scaleY;
-    S32 flip;
-    F32 shown;
-};
-
-struct MeterUv {
-    F32 u, v;
-    MeterUv() {}
-    void Set(float a, float b) { u = a; v = b; }
-};
 
 // Images in meters.dbl.
 enum { kMeterFrameImage = 0x1A, kMeterFillImage = 0x1B };
@@ -29,13 +12,9 @@ enum { kMeterQuadFlags = kQuadWhite | kQuadTintAlpha };
 #define PIXEL_WIDTH (1.0f / 512.0f)
 #define PIXEL_HEIGHT (1.0f / 448.0f)
 
-static inline MeterLayout* Layout(HudMeter* m) { return (MeterLayout*)&m->x; }
-
 extern "C" {
-// Corners of the fill. It ends at the texture coordinate that belongs to the shown value.
-void HudMeter__GetFillQuad(void* self, void* meterLayout, Vec3f* corners, void* texCoords) {
-    MeterLayout* m = (MeterLayout*)meterLayout;
-    MeterUv* uv = (MeterUv*)texCoords;
+// Corners and texture coordinates of the fill. It ends at the texture coordinate that belongs to the shown value.
+void HudMeter__GetFillQuad(HudMeter* self, HudMeterLayout* m, Vec3f* corners, Vec2f* uv) {
     float first = m->u0;
     float last = m->u1;
     float end = m->shown * (last - first) + first;
@@ -61,10 +40,8 @@ void HudMeter__GetFillQuad(void* self, void* meterLayout, Vec3f* corners, void* 
     uv[3].Set(0.0f, 1.0f);
 }
 
-// Corners of the frame.
-void HudMeter__GetFrameQuad(void* self, void* meterLayout, Vec3f* corners, void* texCoords) {
-    MeterLayout* m = (MeterLayout*)meterLayout;
-    MeterUv* uv = (MeterUv*)texCoords;
+// The same for the frame.
+void HudMeter__GetFrameQuad(HudMeter* self, HudMeterLayout* m, Vec3f* corners, Vec2f* uv) {
     float width = m->width;
     float left = m->x;
     float right = (m->flip ? -width : width) * m->scaleX + left;
@@ -84,10 +61,8 @@ void HudMeter__GetFrameQuad(void* self, void* meterLayout, Vec3f* corners, void*
     uv[3].Set(0.0f, 1.0f);
 }
 
-// Corners of the marker, 32 pixels wide, at the start of the bar.
-void HudMeter__GetMarkerQuad(void* self, void* meterLayout, Vec3f* corners, void* texCoords) {
-    MeterLayout* m = (MeterLayout*)meterLayout;
-    MeterUv* uv = (MeterUv*)texCoords;
+// The same for the marker, 32 pixels wide, at the start of the bar.
+void HudMeter__GetMarkerQuad(HudMeter* self, HudMeterLayout* m, Vec3f* corners, Vec2f* uv) {
     float width = 32.0f;
     float left = m->x - 10.0f;
     float right;
@@ -114,16 +89,16 @@ void HudMeter__GetMarkerQuad(void* self, void* meterLayout, Vec3f* corners, void
 void HudMeter::Setup(int markerImage, float x, float y, float scaleX, float scaleY) {
     EffectHandle__SelectTextureSet((int)textures);
     Vec3f corners[4];
-    MeterUv uv[4];
-    this->x = x;
-    this->y = y;
-    this->scaleX = scaleX;
-    this->scaleY = scaleY;
-    HudMeter__GetFillQuad(this, Layout(this), corners, uv);
+    Vec2f uv[4];
+    layout.x = x;
+    layout.y = y;
+    layout.scaleX = scaleX;
+    layout.scaleY = scaleY;
+    HudMeter__GetFillQuad(this, &layout, corners, uv);
     fill = (EffectHandle*)EffectHandle__Create(kMeterFillImage, 0x8000, 0x2000, kMeterQuadFlags, corners, uv, 0, -1);
-    HudMeter__GetFrameQuad(this, Layout(this), corners, uv);
+    HudMeter__GetFrameQuad(this, &layout, corners, uv);
     frame = (EffectHandle*)EffectHandle__Create(kMeterFrameImage, 0x8000, 0x2001, kMeterQuadFlags, corners, uv, 0, -1);
-    HudMeter__GetMarkerQuad(this, Layout(this), corners, uv);
+    HudMeter__GetMarkerQuad(this, &layout, corners, uv);
     marker = (EffectHandle*)EffectHandle__Create(markerImage, 0x8000, 0x2002, kMeterQuadFlags, corners, uv, 0, -1);
     EffectHandle__SetAlpha(fill, 0);
     EffectHandle__SetAlpha(frame, 0x7F);
@@ -133,18 +108,18 @@ void HudMeter::Setup(int markerImage, float x, float y, float scaleX, float scal
 // Moves the fill towards the value, by at most 0.1 per call. The bar is opaque while the value is above 0.
 void HudMeter::Update() {
     EffectHandle__SelectTextureSet((int)textures);
-    float rest = value - shown;
+    float rest = value - layout.shown;
     float distance = __builtin_fabsf(rest);
     if (distance < 1e-07f) return;
     float limit = 0.1f;
     float step;
     if (limit < distance) step = limit;
     else step = distance;
-    if (rest >= 0.0f) shown += step;
-    else shown -= step;
+    if (rest >= 0.0f) layout.shown += step;
+    else layout.shown -= step;
     Vec3f corners[4];
-    MeterUv uv[4];
-    HudMeter__GetFillQuad(this, Layout(this), corners, uv);
+    Vec2f uv[4];
+    HudMeter__GetFillQuad(this, &layout, corners, uv);
     EffectHandle__Update((int)fill, 0x8000, 0x2000, kMeterQuadFlags, corners, uv, 0);
     if (value > 0.0f) {
         EffectHandle__SetAlpha(fill, 0xFF);

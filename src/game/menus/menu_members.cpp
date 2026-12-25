@@ -12,8 +12,8 @@ static inline void Destroy(TextItem& item) { item.TextItem::~TextItem(); }
 // Destructor of MainMenuItem.
 extern "C" void MainMenuItem__dtor(MainMenuItem* self, int flags)
 {
-    Destroy(self->unk_85C);
-    Destroy(self->unk_6C0);
+    Destroy(self->body);
+    Destroy(self->place);
     Destroy(self->glow);
     Destroy(self->icon);
     Destroy(self->label);
@@ -41,11 +41,11 @@ extern "C" void MainMenuBase__dtor(MainMenuBase* self, int flags)
 extern "C" void MainMenu__dtor(MainMenu* self, int flags)
 {
     Destroy(self->cursor);
-    Destroy(self->unk_34B54);
-    Destroy(self->unk_349B8);
+    Destroy(self->extrasTopBar);
+    Destroy(self->extrasTop);
     Destroy(self->panel);
-    Destroy(self->unk_34680);
-    Destroy(self->unk_344E4);
+    Destroy(self->backgroundRight);
+    Destroy(self->backgroundLeft);
     DestroyMembers(self);
     DebugTextPager__dtor(self, flags);
 }

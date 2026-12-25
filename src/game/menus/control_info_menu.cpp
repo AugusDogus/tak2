@@ -1,5 +1,4 @@
 // Construction and destruction of the screen that shows what the pad buttons do.
-#define OWNS_8004A4E4
 #include "game/functions.h"
 #include "game/menu.h"
 

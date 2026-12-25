@@ -31,7 +31,7 @@ extern "C" PauseMenu* fn_80058290(PauseMenu* self) {
     new (&self->healthFrame) MenuItem;
     new (&self->healthFill) MenuItem;
     new (&self->healthIcon) MenuItem;
-    new (&self->recordBanner) MenuItem;
+    new (&self->helpIcon) MenuItem;
     new (&self->alchemy) AlchemyCardMenu;
     new (&self->unk_2B8F8) MessagePanel;
     new (&self->audioOptions) AudioOptionsMenu;
@@ -39,10 +39,10 @@ extern "C" PauseMenu* fn_80058290(PauseMenu* self) {
     new (&self->messageBox) MenuList;
     new (&self->unk_6CA34) MenuItem;
     new (&self->unk_6CBD0) MenuItem;
-    new (&self->unk_6CD6C) MenuItem;
+    new (&self->errorBackdrop) MenuItem;
     new (&self->unk_6CF38) TextItem;
-    new (&self->unk_6D124) TextItem;
-    new (&self->unk_6D310) TextItem;
+    new (&self->objectiveText) TextItem;
+    new (&self->bonusText) TextItem;
     new (&self->unk_6D4FC) TextItem;
     new (&self->warpDialog) TextPanel;
     new (&self->hintBox) MenuList;
@@ -54,7 +54,7 @@ extern "C" PauseMenu* fn_80058290(PauseMenu* self) {
     self->repeatDown = 0.0f;
     self->repeatRight = 0.0f;
     self->repeatLeft = 0.0f;
-    self->unk_8AE00 = -1;
+    self->inputLock = -1;
     return self;
 }
 

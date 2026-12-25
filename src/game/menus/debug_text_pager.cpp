@@ -1,5 +1,4 @@
 // DebugTextPager: base of the full-screen menus that are not menu items. Texture database, update and visibility.
-#define OWNS_802D8A88
 #include "game/functions.h"
 #include "game/menu.h"
 

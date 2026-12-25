@@ -1,24 +1,10 @@
 // The "Control Information" screen of the pause menu: what the buttons do in the current level.
-#define OWNS_8004C9D4
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/engine.h"
 #include "game/level.h"
 #include "game/menu.h"
 #include "game/world.h"
-
-// Images in shell\gadgets.dbl. The buttons were worked out from their use.
-enum GadgetImage {
-    kGadgetPanel = 9,
-    kGadgetY = 0x16,
-    kGadgetA = 0x17,
-    kGadgetB = 0x18,
-    kGadgetX = 0x19,
-    kGadgetL = 0x1A,
-    kGadgetR = 0x1B,
-    kGadgetZ = 0x1C,
-    kGadgetStick = 0x1D
-};
 
 // Ids of the list entries, each gets the picture of one control.
 enum ControlId {
@@ -322,7 +308,7 @@ void ControlInfoMenu::Setup() {
     list.SetItemIcons(kControlL, GetTextures(), kGadgetL, -1);
     list.SetItemIcons(kControlR, GetTextures(), kGadgetR, -1);
     list.SetItemIcons(kControlL2, GetTextures(), kGadgetL, -1);
-    list.SetItemIcons(kControlStick, GetTextures(), kGadgetStick, -1);
+    list.SetItemIcons(kControlStick, GetTextures(), kGadgetControlStick, -1);
     list.SetItemIcons(kControlZ, GetTextures(), kGadgetZ, -1);
     list.SetItemIconScale(kControlZ, 1.4f, 0.8f);
     list.SetItemIconOffset(kControlZ, -10.0f, 0.0f);

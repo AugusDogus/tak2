@@ -1,5 +1,4 @@
 // DebugMenu, first part: construction, moving the cursor, and lowering the value of an entry.
-#define OWNS_802C9408
 #include "game/functions.h"
 #include "game/menu.h"
 

@@ -1,5 +1,5 @@
-// The memory card screens: input, the task that runs their actions, the actions that format the card and delete games, and the results of their dialogs.
-#define OWNS_80045630
+// The memory card screens: input, the task that runs their actions, the actions that format the card and delete games, and
+// the results of their dialogs.
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/menu.h"
@@ -7,52 +7,13 @@
 #include "game/world.h"
 
 extern "C" {
-extern S32 lbl_80404E94;            // the card was just formatted: the menus cannot be left
-extern S32 lbl_80404E84;            // the player went on without a save because the card is full
-extern void* lbl_80405F20;          // the running task
+extern Task* lbl_80405F20;          // the running task
 
-void MemoryCardMenu__OnResult(int result, void* arg);
-void MemoryCardMenu__RunTask();
-void MemoryCardMenu__OnTaskExit(int task);
-
-void* Task_Start(void (*run)(), void (*onExit)(int task), int, int, int, int, int) asm("Task__Create");
+Task* Task_Start(void (*run)(), void (*onExit)(Task* task), int id, int priority, int stackSize, int extraSize, U32 flags) asm("Task__Create");
 void SaveGame_SetSlotError(SaveGame* save, int slot, int error) asm("SaveGame__SetSlotError");
 }
 
-// Images in shell\gadgets.dbl.
-enum GadgetImage {
-    kGadgetPanel = 9,
-    kGadgetStick = 0x12,            // pad controls
-    kGadgetSelect = 0x17,
-    kGadgetBack = 0x18
-};
-
-// Results of the memory card screens.
-enum CardMenuResult {
-    kOk = 0x100,
-    kContinueWithoutSave = 0x128,
-    kContinueCardFull = 0x16A,
-    kShowGames = 0x180,
-    kRetry = 0x201,
-    kAskFormat = 0x202,
-    kConfirmFormat = 0x203,
-    kRefuseFormat = 0x204,
-    kHardReset = 0x205,
-    kConfirmDelete = 0x206,
-    kRefuseDelete = 0x207,
-    kConfirmOverwrite = 0x208,
-    kRefuseOverwrite = 0x209,
-    kGame1 = 0x210,
-    kGame2 = 0x211,
-    kGame3 = 0x212,
-    kNewGame = 0x213,
-    kAskDeleteFile = 0x214,
-    kConfirmNewSave = 0x215,
-    kResult216 = 0x216,
-    kResult217 = 0x217
-};
-
-// MemoryCardMenu with the parameter that slot 111 is called with here.
+// MemoryCardMenu with the argument of slot 111, which the implementation ignores.
 struct CardErrorMenu : MenuItem {
     virtual void v101();
     virtual void v102();
@@ -64,7 +25,7 @@ struct CardErrorMenu : MenuItem {
     virtual void v108();
     virtual void v109();
     virtual void v110();
-    virtual void ShowError(int error);      // slot 111
+    virtual void ShowFormatError(int error);      // slot 111
 };
 
 static inline InputDevice* GetPlayerPad(int player) {
@@ -157,8 +118,8 @@ void MemoryCardMenu::Update() {
             confirmList.hints.SetLabelStyles(32.0f, -4.0f, 0.0f);
         }
     }
-    int empty = gMemoryCard->IsEmpty();
-    if (empty == 1 && cardStatus == 0) {
+    int status = gMemoryCard->IsEmpty();
+    if (status == CARD_NO_CARD && cardStatus == CARD_OK) {
         if (list == &games.games || list == &errorList) {
             list->Choose(kRetry);
         } else if (list == &confirmList) {
@@ -166,7 +127,7 @@ void MemoryCardMenu::Update() {
             list->Choose(kRetry);
         }
     }
-    cardStatus = empty;
+    cardStatus = status;
     if (oldGame != games.games.GetSelectedId()) MemoryCardMenu_v140();
     if (MenuInput__SelectPressed(0)) list->OnSelect();
 }
@@ -180,7 +141,7 @@ void MemoryCardMenu::FormatCard() {
     int error = gMemoryCard->Format();
     gEngine->resetBlocked = 0;
     if (error && error != CARD_NO_FILE) {
-        ((CardErrorMenu*)this)->ShowError(error);
+        ((CardErrorMenu*)this)->ShowFormatError(error);
         return;
     }
     statusPanel.Transition(0.2f, 0);
@@ -271,12 +232,12 @@ extern "C" void MemoryCardMenu__OnResult(int result, void* arg) {
     if (!menu) return;
     menu->errorList.Transition(0.2f, 0);
     switch (result) {
-    case kContinueWithoutSave:
+    case kStartWithoutSave:
         gWorld->hud->CloseMessage();
         gGame->setup.unk_24 = 2;
         CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
         break;
-    case kContinueCardFull:
+    case kStartCardFull:
         lbl_80404E84 = 1;
         gWorld->hud->CloseMessage();
         gGame->setup.unk_24 = 2;
@@ -285,8 +246,8 @@ extern "C" void MemoryCardMenu__OnResult(int result, void* arg) {
     case kConfirmOverwrite: menu->ConfirmOverwrite(); break;
     case kRefuseOverwrite: menu->RefuseOverwrite(); break;
     case kConfirmNewSave: menu->ConfirmNewSave(); break;
-    case kResult216: menu->MemoryCardMenu_v136(); break;
-    case kResult217: menu->MemoryCardMenu_v137(); break;
+    case kBackToPauseMenu: menu->MemoryCardMenu_v136(); break;
+    case kBackToPauseMenu2: menu->MemoryCardMenu_v137(); break;
     case kAskDeleteFile: menu->MemoryCardMenu_v130(); break;
     case kConfirmDelete: menu->ConfirmDelete(); break;
     case kRefuseDelete: menu->RefuseDelete(); break;
@@ -294,12 +255,12 @@ extern "C" void MemoryCardMenu__OnResult(int result, void* arg) {
         if (menu->confirmList.IsOpen()) menu->confirmList.Transition(0.0f, 0);
         menu->Leave();
         break;
-    case kOk: menu->MemoryCardMenu_v124(); break;
+    case kContinueWithoutSave: menu->MemoryCardMenu_v124(); break;
     case kRetry: menu->Retry(); break;
     case kAskFormat: menu->MemoryCardMenu_v126(); break;
     case kConfirmFormat: menu->ConfirmFormat(); break;
     case kRefuseFormat: menu->RefuseFormat(); break;
-    case kHardReset: menu->HardReset(); break;
+    case kManageCard: menu->HardReset(); break;
     case kShowGames: menu->ShowGames(); break;
     }
     if (menu->games.IsOpen()) {
@@ -331,7 +292,7 @@ extern "C" void MemoryCardMenu__RunTask() {
 }
 
 // Called when a task ends: its screen forgets it.
-extern "C" void MemoryCardMenu__OnTaskExit(int task) {
+extern "C" void MemoryCardMenu__OnTaskExit(Task* task) {
     for (MemoryCardMenu* menu = lbl_80404E9C; menu; menu = menu->nextMenu)
-        if (menu->task == (void*)task) menu->task = 0;
+        if (menu->task == task) menu->task = 0;
 }

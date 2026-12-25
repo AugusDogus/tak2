@@ -1,6 +1,5 @@
 // The developer display (DebugOverlay): frame rate, player position, camera, renderer and heap statistics, a log,
 // and four outlines near the edge of the screen.
-#define OWNS_80058818
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/avatar.h"
@@ -31,12 +30,12 @@ struct RuntimeInfo {
 };
 
 extern "C" {
-extern F32 gSecPerTick;             // real length of the frame in seconds
+extern F32 gSecPerTick;             // average length of a frame in seconds, at most 0.1
 extern F32 lbl_803A9398[];           // field of view, set by Gfx__SetFov
 extern F32 lbl_80406F8C;            // 180 / pi
 extern RenderStats lbl_803D6B0C;
 extern RuntimeInfo gHeapInfo;
-extern S32 lbl_803D6C30[];           // count the triangles of the shadows
+extern S32 lbl_803D6C30[];           // debug display of the shadows
 extern U32 lbl_80404F54;            // polygons since the last full second
 extern U32 lbl_80404F58;            // polygons of the second before
 extern U32 lbl_80404F5C;            // time of the last full second, in milliseconds
@@ -87,7 +86,7 @@ void DebugOverlay::Setup() {
     cutsceneText.SetLineHeight(60.0f);
     cutsceneText.SetPos(80.0f, 350.0f);
     cutsceneText.HideSelf();
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < kStatLines; i++) {
         AddChild(&statLines[i]);
         statLines[i].SetLineHeight(20.0f);
         statLines[i].SetPos(8.0f, i * 24.0f + 352.0f);
@@ -166,8 +165,8 @@ void DebugOverlay::Draw() {
                                                   lbl_803D6B0C.frustumTriangles));
         }
         int first = logStart;
-        for (int i = 0; i < 8; i++) {
-            int line = (first + i) % 8;
+        for (int i = 0; i < kLogLines; i++) {
+            int line = (first + i) % kLogLines;
             AddChild(&logLines[line]);
             logLines[line].SetPivot(1.0f, 0.0f);
             logLines[line].SetPos(608.0f, i * 20.0f + 60.0f);
@@ -194,15 +193,15 @@ void DebugOverlay::DebugOverlay_v103() {
 void DebugOverlay::ShowAll(int on) {
     showAll = on;
     if (on) {
-        for (int i = 0; i < 6; i++) statLines[i].ShowSelf();
-        for (int i = 0; i < 8; i++) logLines[i].ShowSelf();
+        for (int i = 0; i < kStatLines; i++) statLines[i].ShowSelf();
+        for (int i = 0; i < kLogLines; i++) logLines[i].ShowSelf();
         fpsText.ShowSelf();
         posText.ShowSelf();
         velocityText.ShowSelf();
         cameraText.ShowSelf();
     } else {
-        for (int i = 0; i < 6; i++) statLines[i].HideSelf();
-        for (int i = 0; i < 8; i++) logLines[i].HideSelf();
+        for (int i = 0; i < kStatLines; i++) statLines[i].HideSelf();
+        for (int i = 0; i < kLogLines; i++) logLines[i].HideSelf();
         fpsText.HideSelf();
         posText.HideSelf();
         velocityText.HideSelf();

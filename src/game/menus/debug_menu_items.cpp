@@ -1,5 +1,4 @@
 // DebugMenu, second part: raising the value of an entry, and the entries that show and edit a variable.
-#define OWNS_802CBAA0
 #include "game/functions.h"
 #include "game/menu.h"
 

@@ -1,15 +1,11 @@
 // The "Audio Setting" screen, opened from the main menu and from the pause menu: stereo or mono, the two volumes, rumble.
-#define OWNS_8004A4E4
 #include "game/functions.h"
-#include "game/avatar.h"        // not used, but Setup only comes out right with its constants
+#include "game/avatar.h"        // not used, but it changes how Setup is compiled
 #include "game/engine.h"
 #include "game/level.h"
-#include "game/menu.h"
+#include "game/main_menu.h"
 #include "game/sound.h"
 #include "game/world.h"
-
-// While the screen is open, AudioOptionsMenu::oldMode and oldRumble hold the settings that the player changes;
-// mode and rumble keep those from when it was opened.
 
 // Ids of the entries.
 enum AudioOption {
@@ -22,28 +18,9 @@ enum AudioOption {
 };
 const int kDone = 0x80000001;
 
-// Images of shell\gadgets.dbl.
-enum GadgetImage {
-    kImageFrame = 9,
-    kImageMove = 0x12,
-    kImageSelect = 0x17,
-    kImageCancel = 0x18,
-    kImageRumbleLabelOn = 0x1F,
-    kImageRumbleLabelOff = 0x20,
-    kImageRumbleBoxOn = 0x21,
-    kImageRumbleBoxOff = 0x22,
-    kImageTitle = 0x23,
-    kImageBarOff = 0x24,
-    kImageBarOn = 0x25,
-    kImageStereoOn = 0x26,
-    kImageStereoOff = 0x27,
-    kImageMonoOn = 0x28,
-    kImageMonoOff = 0x29
-};
-
 enum { kFrameLayer = 20000, kGadgetLayer = 0x6000 };
 
-// Setup only comes out right with this as a function.
+// A function, because Setup is compiled differently with the plain compare.
 static inline int IsSetupState(const GameSetup* setup, int state) { return setup->state == state; }
 
 // Whether there is a rumble setting for the second player too: in the mini games for two, and in the main menu.
@@ -67,17 +44,17 @@ void AudioOptionsMenu::Setup() {
     int level = gWorld->setup->level;
     int output = Audio__GetOutputMode(gSound);
     switch (output) {
-    case 0: oldMode = 0; break;
-    case 1: oldMode = 1; break;
+    case 0: isStereo = 0; break;
+    case 1: isStereo = 1; break;
     }
-    for (int i = 0; i < 2; i++) oldRumble[i] = gGame->setup.rumble[i];
+    for (int i = 0; i < 2; i++) rumble[i] = gGame->setup.rumble[i];
 
     LoadTextures("shell\\gadgets.dbl");
     float width = GetScreenWidthF() * 0.7f;
     float height;
     if (SHOWS_TWO_PLAYERS()) height = GetScreenHeightF() * 0.82f;
     else height = GetScreenHeightF() * 0.62f;
-    Init(GetTextures(), kImageFrame, 0, 1, 1);
+    Init(GetTextures(), kGadgetPanel, 0, 1, 1);
     SetScreenPos(0.5f, 0.5f);
     SetSize(width, height);
     SetColor(1.0f, 1.0f, 1.0f, 0.0f);
@@ -105,9 +82,9 @@ void AudioOptionsMenu::Setup() {
     float listX = list.GetWidth() * 0.73f;
     list.SetPos(listX, list.GetHeight() * 0.5f + frame.title.lineHeight);
 
-    hints.SetHint(0, "Move", GetTextures(), kImageMove);
-    hints.SetHint(1, "Select", GetTextures(), kImageSelect);
-    hints.SetHint(2, "Cancel", GetTextures(), kImageCancel);
+    hints.SetHint(0, "Move", GetTextures(), kGadgetStick);
+    hints.SetHint(1, "Select", GetTextures(), kGadgetSelect);
+    hints.SetHint(2, "Cancel", GetTextures(), kGadgetBack);
     hints.SetLabelStyles(32.0f, -4.0f, 0.0f);
     hints.SetScale(1.0f, 1.0f);
     hints.SetStacked(1);
@@ -122,19 +99,19 @@ void AudioOptionsMenu::Setup() {
     GetWidth();                     // the three sizes are not used
     list.GetWidth();
     list.GetHeight();
-    title.Init(GetTextures(), kImageTitle, 0, 1, 1);
+    title.Init(GetTextures(), kGadgetAudioTitle, 0, 1, 1);
     title.SetScale(0.8f, 0.8f);
     title.SetPos(title.GetWidth() * 0.5f - 10.0f, 0.0f);
     title.SetColor(one, one, one, one);
     title.SetLayer(kGadgetLayer);
 
-    mode = Audio__GetOutputMode(gSound);
-    if (mode == 1) {
-        stereo.Init(GetTextures(), kImageStereoOn, 0, 1, 1);
-        mono.Init(GetTextures(), kImageMonoOff, 0, 1, 1);
+    oldStereo = Audio__GetOutputMode(gSound);
+    if (oldStereo == 1) {
+        stereo.Init(GetTextures(), kGadgetStereoOn, 0, 1, 1);
+        mono.Init(GetTextures(), kGadgetMonoOff, 0, 1, 1);
     } else {
-        stereo.Init(GetTextures(), kImageStereoOff, 0, 1, 1);
-        mono.Init(GetTextures(), kImageMonoOn, 0, 1, 1);
+        stereo.Init(GetTextures(), kGadgetStereoOff, 0, 1, 1);
+        mono.Init(GetTextures(), kGadgetMonoOn, 0, 1, 1);
     }
     stereo.SetOffset(240.0f, top + 57.0f);
     stereo.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -148,22 +125,22 @@ void AudioOptionsMenu::Setup() {
     soundVolume = oldSoundVolume = setup->sfxVolume;
     musicVolume = oldMusicVolume = setup->musicVolume;
     for (int i = 0; i < kBars; i++) {
-        soundOn[i].Init(GetTextures(), kImageBarOn, 0, 1, 1);
-        soundOff[i].Init(GetTextures(), kImageBarOff, 0, 1, 1);
-        musicOn[i].Init(GetTextures(), kImageBarOn, 0, 1, 1);
-        musicOff[i].Init(GetTextures(), kImageBarOff, 0, 1, 1);
+        soundOn[i].Init(GetTextures(), kGadgetBarOn, 0, 1, 1);
+        soundOff[i].Init(GetTextures(), kGadgetBarOff, 0, 1, 1);
+        musicOn[i].Init(GetTextures(), kGadgetBarOn, 0, 1, 1);
+        musicOff[i].Init(GetTextures(), kGadgetBarOff, 0, 1, 1);
     }
     LayoutBars();
 
     int players = SHOWS_TWO_PLAYERS() ? 2 : 1;
     for (int j = 0; j < players; j++) {
-        rumble[j] = gGame->setup.rumble[j];
-        if (rumble[j]) {
-            rumbleBoxes[j].Init(GetTextures(), kImageRumbleBoxOn, 0, 1, 1);
-            rumbleLabels[j].Init(GetTextures(), kImageRumbleLabelOn, 0, 1, 1);
+        oldRumble[j] = gGame->setup.rumble[j];
+        if (oldRumble[j]) {
+            rumbleBoxes[j].Init(GetTextures(), kGadgetRumbleBoxOn, 0, 1, 1);
+            rumbleLabels[j].Init(GetTextures(), kGadgetRumbleLabelOn, 0, 1, 1);
         } else {
-            rumbleBoxes[j].Init(GetTextures(), kImageRumbleBoxOff, 0, 1, 1);
-            rumbleLabels[j].Init(GetTextures(), kImageRumbleLabelOff, 0, 1, 1);
+            rumbleBoxes[j].Init(GetTextures(), kGadgetRumbleBoxOff, 0, 1, 1);
+            rumbleLabels[j].Init(GetTextures(), kGadgetRumbleLabelOff, 0, 1, 1);
         }
         float y = (float)j * 40.0f + 158.0f + top - (float)j * 5.0f;
         rumbleBoxes[j].SetOffset(240.0f, y);
@@ -191,7 +168,7 @@ void AudioOptionsMenu::LayoutBars() {
     if (SHOWS_TWO_PLAYERS()) top = 36.0f;
     else top = 0.0f;
     for (int i = 0; i < kBars; i++) {
-        soundOn[i].SetImage(kImageBarOn, 0, 1, 1);
+        soundOn[i].SetImage(kGadgetBarOn, 0, 1, 1);
         soundOn[i].UseImageSize();
         soundOn[i].SetOffset(soundOn[i].GetWidth() * (float)i + 240.0f, top + 100.0f);
         soundOff[i].SetOffset(soundOff[i].GetWidth() * (float)i + 240.0f, top + 100.0f);
@@ -201,7 +178,7 @@ void AudioOptionsMenu::LayoutBars() {
         soundOn[i].SetColor(1.0f, 1.0f, 1.0f, 1.0f);
         soundOn[i].SetLayer(kGadgetLayer);
         soundOn[i].HideSelf();
-        soundOff[i].SetImage(kImageBarOff, 0, 1, 1);
+        soundOff[i].SetImage(kGadgetBarOff, 0, 1, 1);
         soundOff[i].UseImageSize();
         soundOff[i].SetColor(1.0f, 1.0f, 1.0f, 1.0f);
         soundOff[i].SetLayer(kGadgetLayer);
@@ -209,12 +186,12 @@ void AudioOptionsMenu::LayoutBars() {
         if (i < VolumeSteps(soundVolume) && soundVolume > 0.0f) soundOn[i].ShowSelf();
         else soundOff[i].ShowSelf();
 
-        musicOn[i].SetImage(kImageBarOn, 0, 1, 1);
+        musicOn[i].SetImage(kGadgetBarOn, 0, 1, 1);
         musicOn[i].UseImageSize();
         musicOn[i].SetColor(1.0f, 1.0f, 1.0f, 1.0f);
         musicOn[i].SetLayer(kGadgetLayer);
         musicOn[i].HideSelf();
-        musicOff[i].SetImage(kImageBarOff, 0, 1, 1);
+        musicOff[i].SetImage(kGadgetBarOff, 0, 1, 1);
         musicOff[i].UseImageSize();
         musicOff[i].SetColor(1.0f, 1.0f, 1.0f, 1.0f);
         musicOff[i].SetLayer(kGadgetLayer);
@@ -252,36 +229,36 @@ void AudioOptionsMenu::PollInput() {
 }
 
 void AudioOptionsMenu::ToggleStereo() {
-    if ((oldMode ^= 1) != 0) {
+    if ((isStereo ^= 1) != 0) {
         Audio__SetOutputMode(gSound, 1);
-        stereo.SetImage(kImageStereoOn, 0, 1, 1);
-        mono.SetImage(kImageMonoOff, 0, 1, 1);
+        stereo.SetImage(kGadgetStereoOn, 0, 1, 1);
+        mono.SetImage(kGadgetMonoOff, 0, 1, 1);
     } else {
         Audio__SetOutputMode(gSound, 0);
-        stereo.SetImage(kImageStereoOff, 0, 1, 1);
-        mono.SetImage(kImageMonoOn, 0, 1, 1);
+        stereo.SetImage(kGadgetStereoOff, 0, 1, 1);
+        mono.SetImage(kGadgetMonoOn, 0, 1, 1);
     }
 }
 
 // Switching it on lets the controller rumble for half a second.
 void AudioOptionsMenu::ToggleRumble(int player) {
-    int on = oldRumble[player] ^= 1;
+    int on = rumble[player] ^= 1;
     if (on) {
         if (gInput->HasDevice(player)) {
             gInput->GetPlayerDevice(player)->rumbleOn = 1;
             gInput->GetPlayerDevice(player)->StartRumbleFor(500, 200, 0);
         }
-        rumbleBoxes[player].SetImage(kImageRumbleBoxOn, 0, 1, 1);
-        rumbleLabels[player].SetImage(kImageRumbleLabelOn, 0, 1, 1);
+        rumbleBoxes[player].SetImage(kGadgetRumbleBoxOn, 0, 1, 1);
+        rumbleLabels[player].SetImage(kGadgetRumbleLabelOn, 0, 1, 1);
     } else {
         if (gInput->HasDevice(player)) {
             gInput->GetPlayerDevice(player)->StopRumble(1);
             gInput->GetPlayerDevice(player)->rumbleOn = on;
         }
-        rumbleBoxes[player].SetImage(kImageRumbleBoxOff, 0, 1, 1);
-        rumbleLabels[player].SetImage(kImageRumbleLabelOff, 0, 1, 1);
+        rumbleBoxes[player].SetImage(kGadgetRumbleBoxOff, 0, 1, 1);
+        rumbleLabels[player].SetImage(kGadgetRumbleLabelOff, 0, 1, 1);
     }
-    gGame->setup.rumble[player] = oldRumble[player];
+    gGame->setup.rumble[player] = rumble[player];
 }
 
 // The dialog follows the volume of the sounds.
@@ -303,7 +280,7 @@ void AudioOptionsMenu::OnDown() { list.OnDown(); }
 void AudioOptionsMenu::OnLeft() {
     switch (list.GetSelectedId()) {
     case kOutputMode:
-        if (!oldMode) {
+        if (!isStereo) {
             ToggleStereo();
             Sfx__Play2D("menu_left", 1.0f, 0, 2.0f);
         }
@@ -324,13 +301,13 @@ void AudioOptionsMenu::OnLeft() {
         }
         break;
     case kRumble1:
-        if (!oldRumble[0]) {
+        if (!rumble[0]) {
             ToggleRumble(0);
             Sfx__Play2D("menu_left", 1.0f, 0, 2.0f);
         }
         break;
     case kRumble2:
-        if (!oldRumble[1]) {
+        if (!rumble[1]) {
             ToggleRumble(1);
             Sfx__Play2D("menu_left", 1.0f, 0, 2.0f);
         }
@@ -342,7 +319,7 @@ void AudioOptionsMenu::OnLeft() {
 void AudioOptionsMenu::OnRight() {
     switch (list.GetSelectedId()) {
     case kOutputMode:
-        if (oldMode) {
+        if (isStereo) {
             ToggleStereo();
             Sfx__Play2D("menu_right", 1.0f, 0, 2.0f);
         }
@@ -367,13 +344,13 @@ void AudioOptionsMenu::OnRight() {
         }
         break;
     case kRumble1:
-        if (oldRumble[0]) {
+        if (rumble[0]) {
             ToggleRumble(0);
             Sfx__Play2D("menu_right", 1.0f, 0, 2.0f);
         }
         break;
     case kRumble2:
-        if (oldRumble[1]) {
+        if (rumble[1]) {
             ToggleRumble(1);
             Sfx__Play2D("menu_right", 1.0f, 0, 2.0f);
         }
@@ -389,22 +366,22 @@ void AudioOptionsMenu::OnCancel() {
     Audio__SetMasterMusicVolume(gSound, oldMusicVolume);
     CSoundMgr* sound = gSound;
     Audio__SetMasterDialogVolume(sound, Audio__GetMasterSfxVolume(sound));
-    Audio__SetOutputMode(gSound, mode);
+    Audio__SetOutputMode(gSound, oldStereo);
     GameSetup* setup = &gGame->setup;
-    setup->stereo = oldMode;
+    setup->stereo = isStereo;
     setup->sfxVolume = Audio__GetMasterSfxVolume(gSound);
     GameSetup* setup2 = &gGame->setup;
     setup2->musicVolume = Audio__GetMasterMusicVolume(gSound);
     int players = CountPlayers();
     for (int i = 0; i < players; i++) {
         if (gInput->HasDevice(i)) {
-            gGame->setup.rumble[i] = rumble[i];
-            gInput->GetPlayerDevice(i)->rumbleOn = rumble[i];
+            gGame->setup.rumble[i] = oldRumble[i];
+            gInput->GetPlayerDevice(i)->rumbleOn = oldRumble[i];
         }
     }
     if (gGame->unk_00EC) {              // opened from the main menu
         Audio__Resume(gSound, 1);
-        gGame->menuScreen = 0;
+        gGame->menuScreen = kScreenMain;
         gWorld->mainMenu->Setup();
     } else {
         gWorld->hud->OpenPauseList();
@@ -421,15 +398,15 @@ void AudioOptionsMenu::OnSelect() {
         break;
     case kDefaults: {
         musicVolume = soundVolume = 0.7f;
-        oldMode = 1;
+        isStereo = 1;
         Audio__SetOutputMode(gSound, 1);
-        stereo.SetImage(kImageStereoOn, 0, 1, 1);
-        mono.SetImage(kImageMonoOff, 0, 1, 1);
+        stereo.SetImage(kGadgetStereoOn, 0, 1, 1);
+        mono.SetImage(kGadgetMonoOff, 0, 1, 1);
         CountPlayers();                 // not used: both players are reset
         for (int i = 0; i < 2; i++) {
-            oldRumble[i] = 1;
-            rumbleBoxes[i].SetImage(kImageRumbleBoxOn, 0, 1, 1);
-            rumbleLabels[i].SetImage(kImageRumbleLabelOn, 0, 1, 1);
+            rumble[i] = 1;
+            rumbleBoxes[i].SetImage(kGadgetRumbleBoxOn, 0, 1, 1);
+            rumbleLabels[i].SetImage(kGadgetRumbleLabelOn, 0, 1, 1);
         }
         LayoutBars();
         break;
@@ -437,18 +414,18 @@ void AudioOptionsMenu::OnSelect() {
     case kDone: {
         Transition(0.2f, 0);
         GameSetup* setup = &gGame->setup;
-        setup->stereo = oldMode;
+        setup->stereo = isStereo;
         setup->sfxVolume = Audio__GetMasterSfxVolume(gSound);
         GameSetup* setup2 = &gGame->setup;
         setup2->musicVolume = Audio__GetMasterMusicVolume(gSound);
         for (int i = 0; i < 2; i++) {
             if (gInput->HasDevice(i)) {
-                gInput->GetPlayerDevice(i)->rumbleOn = oldRumble[i];
-                gGame->setup.rumble[i] = oldRumble[i];
+                gInput->GetPlayerDevice(i)->rumbleOn = rumble[i];
+                gGame->setup.rumble[i] = rumble[i];
             }
         }
         if (gGame->unk_00EC) {          // opened from the main menu
-            gGame->menuScreen = 0;
+            gGame->menuScreen = kScreenMain;
             Audio__Resume(gSound, 1);
             gWorld->mainMenu->Setup();
         } else {

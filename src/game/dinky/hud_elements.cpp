@@ -490,7 +490,7 @@ DinkyLap::DinkyLap(int x, int y, int color, U32 numLaps, float scale)
     text->SetText("");
     text->Draw();
     DinkyHud__Add(this);
-    unk_14 = numLaps;
+    this->numLaps = numLaps;
 }
 
 extern "C" void DinkyLap__dtor(DinkyLap* self, int flags)
@@ -506,7 +506,7 @@ extern "C" void DinkyLap__SetLap(DinkyLap* self, int lap)
     char buf[0x20];
     lap++;
     if (lap <= 0) lap = 1;
-    int numLaps = self->unk_14;
+    int numLaps = self->numLaps;
     if (lap > numLaps) lap = numLaps;
     sprintf(buf, "Lap: %d / %d", lap, numLaps);
     self->text->SetText(buf);
@@ -529,7 +529,7 @@ DinkyGoingWrongWay::DinkyGoingWrongWay(int x, int y, int color, float scale)
     text->Hide();
     text->Draw();
     DinkyHud__Add(this);
-    unk_14 = 0.0f;
+    wrongTime = 0.0f;
 }
 
 extern "C" void DinkyGoingWrongWay__dtor(DinkyGoingWrongWay* self, int flags)
@@ -543,13 +543,13 @@ extern "C" void DinkyGoingWrongWay__dtor(DinkyGoingWrongWay* self, int flags)
 extern "C" void DinkyGoingWrongWay__SetWrongWay(DinkyGoingWrongWay* self, int wrongWay, float dt)
 {
     if (wrongWay) {
-        self->unk_14 = self->unk_14 + dt;
-        if (!self->text->IsDrawable() && self->unk_14 > 1.0f) {
+        self->wrongTime = self->wrongTime + dt;
+        if (!self->text->IsDrawable() && self->wrongTime > 1.0f) {
             self->text->Show();
             self->text->Draw();
         }
     } else {
-        self->unk_14 = 0.0f;
+        self->wrongTime = 0.0f;
         if (self->text->IsDrawable()) {
             self->text->Hide();
             self->text->Draw();

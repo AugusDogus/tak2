@@ -184,9 +184,9 @@ void DinkMeters__CreateFight(DinkMeters* self) {
 
 // Shows count cells of the given kind, at most four, below the meter of a player.
 void DinkMeters__SetCells(DinkMeters* self, int count, int kind, int player) {
-    if (count == self->unk_A50[player] && kind == self->unk_A58[player]) return;
-    self->unk_A50[player] = count;
-    self->unk_A58[player] = kind;
+    if (count == self->cellCounts[player] && kind == self->cellKinds[player]) return;
+    self->cellCounts[player] = count;
+    self->cellKinds[player] = kind;
     int i;
     for (i = 0; i < 4; i++) {
         if (self->digits[player][i]) EffectHandle__Release((int)self->digits[player][i]);

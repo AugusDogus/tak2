@@ -1,10 +1,10 @@
 // Font: bitmap fonts made of a glyph table (NAME.fnt) and a texture database (NAME.dbl), and the default font.
-#define OWNS_802C76AC
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/text.h"
 
 extern "C" {
+// With the types of functions.h the compiler converts the texture number and Load changes.
 int File_OpenNamed(File* file, const char* name, int mode, int) asm("File__Open_801BF63C");
 char* TextureSet_GetTexture(char* set, int i) asm("TextureSet__GetTexture");
 unsigned Texture_GetWidth(char* texture) asm("TexBind__GetWidth");

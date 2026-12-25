@@ -50,8 +50,8 @@ DinkMeters::DinkMeters()
     if (gWorld->setup->level == LEVEL_D_PHNX) {
         for (int i = 0; i < 2; i++) {
             for (int k = 0; k < 4; k++) digits[i][k] = 0;
-            unk_A50[i] = 0;
-            unk_A58[i] = 0;
+            cellCounts[i] = 0;
+            cellKinds[i] = 0;
         }
     }
     title.Reset();

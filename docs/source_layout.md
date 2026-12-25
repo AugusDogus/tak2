@@ -27,15 +27,14 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/model.h`, `lodbounds.h`, `animation.h` | `Instance`, `Model`, `Skeleton`, `RenderEffect`; `Instance::UpdateBounds`; animation players |
 | `game/gfx.h`, `texture.h`, `light.h`, `water.h` | render state; textures and materials; lights, shadows, lens flares; water and leaves |
 | `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, napalm |
-| `game/text.h`, `menu.h` | `MenuItem`, `TextItem`, fonts; menus and the on-screen display |
+| `game/text.h`, `menu.h`, `main_menu.h` | `MenuItem`, `TextItem`, fonts; menus and the on-screen display; the entries of the main menu |
 | `game/sound.h` | `CSoundMgr`, streams, voices, environment sounds, `AvatarVoice` |
 | `game/path.h`, `files.h` | splines and paths; archives, level databases, partitions |
 | `game/world.h`, `engine.h`, `level.h`, `save.h` | `CWorld`, `CGameMgr`; `Clock`, input, `CEngine`; `LevelInfo`, hints, cutscenes; the memory card |
 
 Older small headers remain for the files in `src/game` that include them. `alloc.h`, `curnode.h`, `ilist.h`, `slist.h` and
-`nodepool.h` only include the header that owns the class. `vtab.h` (dummy virtual slots), `widget.h`, `extras_menu.h`,
+`nodepool.h` only include the header that owns the class. `vtab.h` (dummy virtual slots),
 `obja0.h`, `sysglob.h`, `box.h` and `m9.h` describe a class in private terms: do not use them in new code.
-`widget.h` and `extras_menu.h` are views of `MenuItem`.
 
 Some headers are split because one class holds another by value: `CFighter` (`floater.h`) holds a `WeaponInventory`, `CMissile` holds a
 `BallisticPath` (`floater.h`). To avoid cycles, `weapons.h` must not include `floater.h`, `actor.h` must not include `rigid_body.h`,

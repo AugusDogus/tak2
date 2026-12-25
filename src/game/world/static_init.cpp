@@ -30,26 +30,6 @@ extern U32 lbl_8040516C, lbl_80405170, lbl_80405174, lbl_80405178, lbl_8040517C,
 
 inline void* operator new(unsigned, void* p) { return p; }
 
-// The two display types with the constructors that the header does not declare.
-struct ClearedSpriteSet : HudSpriteSet {
-    ClearedSpriteSet()
-    {
-        sprites[0] = 0;
-        sprites[1] = 0;
-        sprites[2] = 0;
-        sprites[3] = 0;
-        sprites[4] = 0;
-        sprites[5] = 0;
-    }
-};
-struct ClearedBar : HudBar {
-    ClearedBar()
-    {
-        frame = 0;
-        fill = 0;
-    }
-};
-
 // The next two return the set, and the caller stores it once more: the code needs this form.
 static inline Flags& SetUnion(Flags& set, const Flags& a, const Flags& b)
 {
@@ -106,7 +86,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
             HudSpriteSet* p = lbl_803BF7B8;
             int i = 1;
             do {
-                new (p) ClearedSpriteSet;
+                new (p) HudSpriteSet;
                 p++;
             } while (i-- != 0);
         }
@@ -114,7 +94,7 @@ extern "C" void StaticInit__GameMgrAndLayers(int init, int priority)
             HudBar* p = lbl_803BF7E8;
             int i = 1;
             do {
-                new (p) ClearedBar;
+                new (p) HudBar;
                 p++;
             } while (i-- != 0);
         }

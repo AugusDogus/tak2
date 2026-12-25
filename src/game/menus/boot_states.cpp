@@ -1,5 +1,4 @@
 // What runs before the main menu: the copyright text and the check of the memory card.
-#define OWNS_8003A0A0
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/level.h"
@@ -24,19 +23,8 @@ extern "C" {
 extern char lbl_80373740[];             // vtable of AppState
 extern char lbl_80370760[];             // vtable of TitleState
 extern char lbl_80370730[];             // vtable of CardCheckState
-extern S32 lbl_803C64DC[];
-extern S32 lbl_80404E80, lbl_80404E98;
+extern S32 lbl_80404E80;                // set to 0 by the pause menu, nothing reads it
 extern S32 lbl_80404EE4, lbl_80404EE8;  // if one of them is set, the title and the card check are skipped
-
-void TitleState__StartBlack(TitleState* self);
-int TitleState__UpdateBlack(TitleState* self, float dt);
-void TitleState__StartCopyright(TitleState* self);
-int TitleState__UpdateCopyright(TitleState* self, float dt);
-int TitleState__UpdateDone(TitleState* self, float dt);
-void TitleState__StartDone(TitleState* self);
-int TitleState__UpdateStep4(TitleState* self, float dt);
-int TitleState__UpdateStep5(TitleState* self, float dt);
-void fn_8003CD2C();
 }
 
 // Same layout as TitleState, to destroy its items.
@@ -65,7 +53,7 @@ static inline void DrawScreen(float dt)
 
 TitleState::TitleState(CGameMgr* game, GameSetup* setup) : game(game), setup(setup)
 {
-    lbl_803C64DC[0] = 0;
+    lbl_803C64B4.restore = 0;
 }
 
 // The destructor of TitleState. It is written out because ~AppState is inlined here.

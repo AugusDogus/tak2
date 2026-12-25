@@ -1,25 +1,28 @@
 // The item display of a level: the icon and the picture of an item, their counters and messages. Also the messages about
 // disc errors.
-#define OWNS_8004C9D4
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/level.h"
-#include "game/text.h"
+#include "game/menu.h"
 #include "game/world.h"
 
 // Places for a counter and a message. Place 1 is not used here.
 enum DisplayPlace {
     kPlaceItem = 0,                 // lower right, beside the icon
     kPlacePicture = 2,              // upper right, beside the picture
-    kPlaceSpecialItem = 3,          // lower left, beside the icon of the items 7 to 9
+    kPlaceIngredient = 3,           // lower left, beside the icon of an alchemy ingredient
     kNumPlaces = 4
 };
 
-const int kItemWithGoal = 0x14;     // its counter shows how many of 20 were found
+// Icons in fluff\inventoryicons_gcn.dbl.
+enum {
+    kIconIngredient0 = 7,           // 7 to 9: the ingredients of the alchemy screen
+    kIconRiftPiece = 0x14
+};
+
+const int kNumRiftPieces = 20;      // in a level
 
 extern "C" {
-extern void* lbl_80404EA0;          // texture database fluff\inventoryicons_gcn.dbl
-extern void* lbl_80404EA4;          // texture database of the catapult levels
 extern S32 lbl_80404EAC[2];         // icon of each player, id of an EffectHandle
 extern MenuItem* lbl_80404EB4;      // the picture
 extern S32 lbl_80404E08;            // set by a script in LEVEL_FINAL
@@ -38,6 +41,8 @@ extern F32 lbl_803916FC[kNumPlaces];
 }
 
 #define DELETE_ITEM(item) if (item) { delete (item); (item) = 0; }
+
+static inline int IsIngredient(int icon) { return (unsigned)(icon - kIconIngredient0) < 3; }
 
 static inline bool IsMessageShown(int place) { return lbl_803916DC[place] > 0.0f; }
 
@@ -147,57 +152,57 @@ void ItemDisplay__Destroy() {
     }
 }
 
-// Shows the icon of an item with its counter in place of the last one, a negative item only removes that. Nothing is
-// shown in the first call after the results were closed.
-void ItemDisplay__ShowIcon(void* avatar, int player, int item, int count, int showZero) {
-    int special = 0;
-    int normal = 0;
+// Shows the icon of an item with its counter in place of the last one, a negative icon only removes that. Nothing is
+// shown in the first call after the health display of the pause menu has expired.
+void ItemDisplay__ShowIcon(CAvatar* avatar, int player, int icon, int count, int showZero) {
+    int ingredient = 0;
+    int other = 0;
     if (lbl_80404EAC[player]) {
-        if ((unsigned)(EffectHandle__GetSprite(lbl_80404EAC[player]) - 7) <= 2) ItemDisplay__SetCounter(player, 0, kPlaceSpecialItem, 0, 0);
+        if (IsIngredient(EffectHandle__GetSprite(lbl_80404EAC[player]))) ItemDisplay__SetCounter(player, 0, kPlaceIngredient, 0, 0);
         else ItemDisplay__SetCounter(player, 0, kPlaceItem, 0, 0);
         EffectHandle__Release(lbl_80404EAC[player]);
         lbl_80404EAC[player] = 0;
     }
-    if (item >= 0 && !gWorld->hud->resultsClosed) {
-        if ((unsigned)(item - 7) <= 2) {
-            special = 1;
+    if (icon >= 0 && !gWorld->hud->statusExpired) {
+        if (IsIngredient(icon)) {
+            ingredient = 1;
             void* textures = lbl_80404EA0;
-            float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceSpecialItem] - 0.02f);
-            lbl_80404EAC[player] = Sprite__CreateQuads(textures, item, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceSpecialItem] - 0.06f),
+            float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceIngredient] - 0.02f);
+            lbl_80404EAC[player] = Sprite__CreateQuads(textures, icon, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceIngredient] - 0.06f),
                                                0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
         } else {
-            normal = 1;
-            if (item == kItemWithGoal) {
+            other = 1;
+            if (icon == kIconRiftPiece) {
                 void* textures = lbl_80404EA0;
                 float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceItem] - 0.21f);
-                lbl_80404EAC[player] = Sprite__CreateQuads(textures, kItemWithGoal, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
+                lbl_80404EAC[player] = Sprite__CreateQuads(textures, kIconRiftPiece, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
                                                    0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
             } else {
                 void* textures = lbl_80404EA0;
                 float x = ItemDisplay__ScreenX(player, lbl_8039166C[kPlaceItem] - 0.15f);
-                lbl_80404EAC[player] = Sprite__CreateQuads(textures, item, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
+                lbl_80404EAC[player] = Sprite__CreateQuads(textures, icon, x, ItemDisplay__ScreenY(player, lbl_8039167C[kPlaceItem] - 0.1f),
                                                    0.75f, 0.75f, 0x4200, 0x2000, 0xFFFFFF, 0xAA);
             }
         }
     }
-    // volatile: the original reads the flag again here
-    if (!*(volatile S32*)&gWorld->hud->resultsClosed) {
-        if (special) ItemDisplay__SetCounter(player, (U16)count, kPlaceSpecialItem, showZero, 0);
-        if (normal) {
-            if (item == kItemWithGoal) ItemDisplay__SetCounter(player, (U16)count, kPlaceItem, showZero, 20);
+    // volatile: the flag is read again here
+    if (!*(volatile S32*)&gWorld->hud->statusExpired) {
+        if (ingredient) ItemDisplay__SetCounter(player, (U16)count, kPlaceIngredient, showZero, 0);
+        if (other) {
+            if (icon == kIconRiftPiece) ItemDisplay__SetCounter(player, (U16)count, kPlaceItem, showZero, kNumRiftPieces);
             else ItemDisplay__SetCounter(player, (U16)count, kPlaceItem, showZero, 0);
         }
     }
-    S32* closed = &gWorld->hud->resultsClosed;
-    if (*closed) *closed = 0;
+    S32* expired = &gWorld->hud->statusExpired;
+    if (*expired) *expired = 0;
 }
 
-void fn_8004FD80(void* avatar, int player) {}
+void fn_8004FD80(CAvatar* avatar, int player) {}
 
-void fn_8004FD84(void* avatar, int player) {}
+void fn_8004FD84(CAvatar* avatar, int player) {}
 
 // Shows the picture of an item with a counter and a message for three seconds.
-void ItemDisplay__ShowPicture(void* avatar, int player, int image, int count, const char* message, int rotated) {
+void ItemDisplay__ShowPicture(CAvatar* avatar, int player, int image, int count, const char* message, int rotated) {
     if (image < 0) return;
     if (lbl_80404EB4) {
         delete lbl_80404EB4;

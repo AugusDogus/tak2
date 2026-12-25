@@ -18,7 +18,7 @@ MenuList::MenuList() {
     selected = 0;
     previous = 0;
     callback = 0;
-    unk_AAFC = 0;
+    callbackArg = 0;
     choice = kNoMenuId;
     isOpen = 0;
     entriesOffset = 0.0f;
@@ -122,13 +122,12 @@ void MenuList::OnSelect() {
     if (selected) Choose(selected->GetId());
 }
 
-// The callback gets the second argument of SetCallback, not callbackArg.
 void MenuList::OnCancel() {
-    if (callback) callback(cancelId, (void*)unk_AAFC);
+    if (callback) callback(cancelId, callbackArg);
 }
 
 void MenuList::MenuList_v123() {
-    if (callback) callback(cancelId, (void*)unk_AAFC);
+    if (callback) callback(cancelId, callbackArg);
 }
 
 // Colour of the entries that are not selected; UpdateSprites applies it.

@@ -30,12 +30,9 @@ enum PauseMenuCommand {
     kAskRestartBossFight = 0x115,
     kControlInfo = 0x116,
     kCloseMessageBox = 0x127,       // "Continue" of the message box
-    kContinueWithoutSave = 0x128,   // of the memory card screens
-    kShowLoadMenu = 0x129,
     kRestartBossFight = 0x12A,
     kEndGameNow = 0x152,
     kJujuPotions = 0x169,
-    kContinueFromCard = 0x16A,      // like kContinueWithoutSave, also sets lbl_80404E84
     kRestartDinkyGame = 0x16B,
     kEndDinkyGame = 0x16C,
     kLeaveTemple = 0x16D,
@@ -51,17 +48,6 @@ enum MessageBoxId {
     kDeviceErrorBox = -1234,        // the disc cannot be read
     kAutosaveBox = -5677,           // the memory card was removed
     kInputOffBox = -5678            // turns off the pad functions MenuInput__UpPressed to MenuInput__Key14Pressed
-};
-
-// Images in shell\gadgets.dbl.
-enum GadgetImage {
-    kGadgetPanel = 9,
-    kGadgetStick = 0x12,
-    kGadgetY = 0x16,
-    kGadgetSelect = 0x17,           // A
-    kGadgetBack = 0x18,             // B
-    kGadgetX = 0x19,
-    kGadgetPaused = 0x2A            // the title "Paused"
 };
 
 // Bit in the value of a "warp" record: the destination can be chosen.
@@ -80,14 +66,12 @@ extern S32 lbl_80405C50;            // mode of gTime when the device error box w
 extern S32 lbl_8039A58C[8];         // the last buttons pressed in the pause menu, a ring
 extern S32 lbl_8039A56C[8];         // the cheat: B X Y Y B X Y Y
 extern S32 lbl_80404F50;            // number of entries written to lbl_8039A58C
-extern S32 lbl_80404E84;
-extern S32 lbl_80404E94;            // the card was just formatted: the menus cannot be left
 void GoToWarp(PersistentData* data, int level, const char* key, int value) asm("PersistentData__WarpTo");
 }
 
 // The word behind MenuList::SetCallbackArg tells what the message box is open for; the callback does not get it.
-static inline int GetBoxId(MenuList& box) { return (int)box.callbackArg; }
-static inline void SetBoxId(MenuList& box, int id) { box.callbackArg = (void*)id; }
+static inline int GetBoxId(MenuList& box) { return (int)box.userData; }
+static inline void SetBoxId(MenuList& box, int id) { box.userData = (void*)id; }
 
 static inline int IsMixing(AlchemyCardMenu* menu) { return menu->mixing; }
 
@@ -110,7 +94,7 @@ static inline void RecordCheat(int buttons) {
         alchemy.Action();                                         \
         timer = 1.0f;                                             \
     } else if (timer > 0.0f) {                                    \
-        if ((condition) && held((void*)i)) {                      \
+        if ((condition) && held(i)) {                             \
             timer -= gTime.delta * 0.001f;                        \
             if (timer <= 0.0f) {                                  \
                 alchemy.Action();                                 \
@@ -161,16 +145,16 @@ void PauseMenu::PollInput() {
 
     // A black picture behind the error box.
     if (messageBox.IsOpen() && GetBoxId(messageBox) == kDeviceErrorBox) {
-        if (!unk_6CD6C.props.textures) {
-            unk_6CD6C.Init(textures, kNoImage, 0, 1, 1);
+        if (!errorBackdrop.props.textures) {
+            errorBackdrop.Init(textures, kNoImage, 0, 1, 1);
             float w = GetScreenWidthF();
-            unk_6CD6C.SetSize(w, GetScreenHeightF());
-            unk_6CD6C.SetColor(0.0f, 0.0f, 0.0f, 1.0f);
-            unk_6CD6C.SetLayer(messageBox.props.layer - 1);
-            unk_6CD6C.Draw();
+            errorBackdrop.SetSize(w, GetScreenHeightF());
+            errorBackdrop.SetColor(0.0f, 0.0f, 0.0f, 1.0f);
+            errorBackdrop.SetLayer(messageBox.props.layer - 1);
+            errorBackdrop.Draw();
         }
-    } else if (unk_6CD6C.props.textures) {
-        unk_6CD6C.Clear();
+    } else if (errorBackdrop.props.textures) {
+        errorBackdrop.Clear();
     }
 
     GetScreenHeightF();
@@ -183,14 +167,14 @@ void PauseMenu::PollInput() {
     if ((gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME) && gWorld->setup->level != LEVEL_D_TMPL && gGame->twoPlayers) numPolled = 2;
     int numPlayers = 1;
     if ((gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME) && gGame->twoPlayers) numPlayers = 2;
-    if (unk_8AE00 != -1) numPolled = 0;
+    if (inputLock != -1) numPolled = 0;
     for (int i = 0; i < numPolled; i++) {
         InputDevice* pad = GetConnectedDevice(i);
         if (!pad) continue;
         int start = MenuInput__StartPressed(i);
         MenuInput__Key14Pressed(i);
         if (!(gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME) && pad->IsPressed(15) && gWorld->setup->state == SETUP_LEVEL && !messageOpen) {
-            if (!resultsDone) holdTime = 3.0f;
+            if (!statusShown) holdTime = 3.0f;
             PauseMenu_v120();
         }
         // With two players only the one who opened the menu can use it.
@@ -284,16 +268,16 @@ void PauseMenu::PollInput() {
             if (MenuInput__SelectPressed(i)) list->OnSelect();
         } else if (warpDialog.isOpen) {
             if (MenuInput__SelectPressed(i)) {
-                if (warps) GoToWarp(&gGame->persistentData, ((PersistentEntry**)warps)[warpIndex]->level, ((PersistentEntry**)warps)[warpIndex]->key, kWarpUnlocked);
+                if (warps) GoToWarp(&gGame->persistentData, warps[warpIndex]->level, warps[warpIndex]->key, kWarpUnlocked);
                 CloseWarpDialog();
             } else if (MenuInput__UpPressed(i) || MenuInput__LeftPressed(i)) {
                 warpIndex--;
                 if (warpIndex < 0) warpIndex = warpCount - 1;
-                PauseMenu__SetupWarpDialog(this, (PersistentEntry*)warpHere);
+                PauseMenu__SetupWarpDialog(this, warpHere);
             } else if (MenuInput__DownPressed(i) || MenuInput__RightPressed(i)) {
                 warpIndex++;
                 if (warpIndex >= warpCount) warpIndex = 0;
-                PauseMenu__SetupWarpDialog(this, (PersistentEntry*)warpHere);
+                PauseMenu__SetupWarpDialog(this, warpHere);
             } else if (MenuInput__CancelPressed(i)) {
                 warpHeld = 1;
             } else if (warpHeld && !MenuInput__CancelHeld(i)) {
@@ -376,12 +360,12 @@ void PauseMenu::OnResult(int id) {
     CAvatar* player;
     unsigned i;
     switch (id) {
-    case kContinueWithoutSave:
+    case kStartWithoutSave:
         optionsList.Transition(0.2f, 0);
         gGame->setup.unk_24 = 2;
         CWorld__LeaveLevel_800680E4(gWorld, -1, 0);
         break;
-    case kContinueFromCard:
+    case kStartCardFull:
         lbl_80404E84 = 1;
         optionsList.Transition(0.2f, 0);
         gGame->setup.unk_24 = 2;
@@ -737,7 +721,7 @@ extern "C" void PauseMenu__SetupWarpDialog(PauseMenu* menu, PersistentEntry* her
     menu->warpDialog.SetTitleShadow(1, 0xFF, 2, 2);
     menu->warpDialog.SetTitle("Warp?");
     PersistentEntry* destination = 0;
-    if (menu->warpCount) destination = ((PersistentEntry**)menu->warps)[menu->warpIndex];
+    if (menu->warpCount) destination = menu->warps[menu->warpIndex];
     char text[200];                 // written, but not shown
     const char* hereName = PersistentData__GetWarpTitle(&gGame->persistentData, here, 1);
     sprintf(text, "You are here:\n%s\nWarp destination:\n%s\n ", hereName, PersistentData__GetWarpTitle(&gGame->persistentData, destination, 0));
@@ -780,25 +764,25 @@ extern "C" void PauseMenu__SetupWarpDialog(PauseMenu* menu, PersistentEntry* her
 // and stops the game.
 extern "C" void PauseMenu__OpenWarpDialog(PauseMenu* menu, CActor* shrine) {
     menu->warpHere = 0;
-    if (shrine) menu->warpHere = (S32)PersistentData__FindFirst(&gGame->persistentData, "warp", shrine->ts->info->name, gWorld->setup->level, 0, MATCH_NAME | MATCH_KEY | MATCH_LEVEL);
+    if (shrine) menu->warpHere = PersistentData__FindFirst(&gGame->persistentData, "warp", shrine->ts->info->name, gWorld->setup->level, 0, MATCH_NAME | MATCH_KEY | MATCH_LEVEL);
     menu->warpCount = 0;
     PersistentEntry* e;
     for (e = PersistentData__FindFirst(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME); e; e = PersistentData__FindNext(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME, e)) {
-        if (e != (PersistentEntry*)menu->warpHere && (e->value & kWarpUnlocked)) menu->warpCount++;
+        if (e != menu->warpHere && (e->value & kWarpUnlocked)) menu->warpCount++;
     }
     if (menu->warpCount) {
-        menu->warps = (void**)MemAlloc(menu->warpCount * 4, 8);
+        menu->warps = (PersistentEntry**)MemAlloc(menu->warpCount * 4, 8);
         if (!menu->warps) return;
         menu->warpCount = 0;
         menu->warpIndex = 0;
         for (e = PersistentData__FindFirst(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME); e; e = PersistentData__FindNext(&gGame->persistentData, "warp", "", 0, 0, MATCH_NAME, e)) {
-            if (e != (PersistentEntry*)menu->warpHere && (e->value & kWarpUnlocked)) {
+            if (e != menu->warpHere && (e->value & kWarpUnlocked)) {
                 if (e == (PersistentEntry*)gGame->persistentData.unk_0004) menu->warpIndex = menu->warpCount;
                 menu->warps[menu->warpCount++] = e;
             }
         }
     }
-    PauseMenu__SetupWarpDialog(menu, (PersistentEntry*)menu->warpHere);
+    PauseMenu__SetupWarpDialog(menu, menu->warpHere);
     menu->warpDialog.SetIdleAnimation(1);
     menu->warpDialog.Open(0.0f, 0);
     menu->messageOpen = 1;

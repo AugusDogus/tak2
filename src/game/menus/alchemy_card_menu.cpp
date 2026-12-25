@@ -1,5 +1,4 @@
 // The alchemy screen of the pause menu: recipe cards that are mixed from three ingredients, and mixing by hand.
-#define OWNS_80060A38
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/events.h"
@@ -13,11 +12,12 @@ enum {
     kIngredients = 3
 };
 
-// Items of the avatar that belong to alchemy.
+// Items of the avatar that belong to alchemy. The first three are the ingredients 0 to 2; their amounts are what the
+// player has.
 enum AlchemyItem {
-    kItemIngredient0 = 15,          // the amounts are what the player has
-    kItemIngredient1 = 16,
-    kItemIngredient2 = 17,
+    kItemAnimal = 15,               // bugs
+    kItemMineral = 16,              // crystals
+    kItemVegetable = 17,            // fruits
     kItemCards0 = 18,               // the flags are the collected cards 0 to 31
     kItemCards32 = 19               // cards from 32 on
 };
@@ -49,23 +49,6 @@ struct AlchemyCard {
 };
 SIZE_CHECK(AlchemyCard, 0x28);
 
-// Images of the display's texture database.
-enum HudImage {
-    kImageFrameCorner = 4,          // top left quarter of the frame, mirrored for the others
-    kImageArrow = 5,                // points up
-    kImageIngredient0 = 7,
-    kImageIngredient1 = 8,
-    kImageIngredient2 = 9,
-    kImageCard = 10
-};
-
-// Images of the menu's texture database.
-enum MenuImage {
-    kImageBackButton = 22,
-    kImageSelectButton = 23,
-    kImageHelpButton = 25
-};
-
 const float kArrowDistance = 70.0f;         // pixels from the chosen ingredient
 
 // TextItem::SetTextStyle with the fifth argument that the callers pass and the function does not use.
@@ -76,9 +59,6 @@ struct StyledText : MenuItem {
 
 extern "C" {
 extern AlchemyCard lbl_8039A5CC[kAlchemyCards];
-
-
-void AlchemyCardMenu__FindCollectedCards(AlchemyCardMenu* self);
 }
 
 static inline AvatarInventory* Items(CAvatar* player) { return player->inventory; }
@@ -90,14 +70,14 @@ static inline int HasItem(AvatarInventory* inventory, int item, U32 flags)
     return has;
 }
 
-// Setup matches only with this many inline functions around the texture databases, and one around SetText.
+// Setup needs this many inline functions around the texture databases, and one around SetText, to be compiled as it was.
 static inline CWorld* World() { return gWorld; }
 static inline PauseMenu* Hud() { return World()->hud; }
 static inline void* MenuTextures() { return Hud()->textures; }
 static inline void* HudTextures() { return Hud()->hudTextures; }
 static inline void SetText(TextItem* text, const char* s) { text->TextItem::SetText(s); }
 
-// A virtual call, as in the original.
+// Unlike SetText above a virtual call.
 static inline void SetWrapWidth(TextItem* text, float width) { text->SetWrapWidth(width); }
 
 // Marks a card as found and puts it into the inventory if it is not there.
@@ -142,7 +122,7 @@ AlchemyCardMenu::AlchemyCardMenu()
     AddChild(&helpIcon);
     AddChild(&helpLabel);
     for (int i = 0; i < 4; i++) AddChild(&background[i]);
-    AddChild(&unk_2FB0);
+    AddChild(&cardPicture);
     AddChild(&prevArrow);
     AddChild(&nextArrow);
     AddChild(&unk_3484);
@@ -186,7 +166,7 @@ void AlchemyCardMenu::RemoveChildren()
     helpIcon.RemoveFromParent();
     helpLabel.RemoveFromParent();
     for (int i = 0; i < 4; i++) background[i].RemoveFromParent();
-    unk_2FB0.RemoveFromParent();
+    cardPicture.RemoveFromParent();
     prevArrow.RemoveFromParent();
     nextArrow.RemoveFromParent();
     unk_3484.RemoveFromParent();
@@ -279,7 +259,7 @@ void AlchemyCardMenu::FindSelectedCard()
     card = -1;
 }
 
-// Marks the cards in the inventory of the player as found. With 30 cards the second loop does nothing.
+// Marks the cards in the inventory of the player as found. self is not used. With 30 cards the second loop does nothing.
 extern "C" void AlchemyCardMenu__FindCollectedCards(AlchemyCardMenu* self)
 {
     CAvatar* player = gWorld->GetPlayer(0);
@@ -387,12 +367,12 @@ void AlchemyCardMenu::Setup()
         corner->SetLayer(0x7001);
     }
 
-    unk_2FB0.Init(HudTextures(), kImageCard, 0, 1, 1);
-    unk_2FB0.SetPivot(0.5f, 0.0f);
-    unk_2FB0.SetScreenPos(0.5f, 0.325f);
-    unk_2FB0.SetWidth(GetScreenWidthF() * 0.6f);
-    unk_2FB0.SetHeight(GetScreenHeightF() * 0.5f);
-    unk_2FB0.SetLayer(0x7001);
+    cardPicture.Init(HudTextures(), kImageCard, 0, 1, 1);
+    cardPicture.SetPivot(0.5f, 0.0f);
+    cardPicture.SetScreenPos(0.5f, 0.325f);
+    cardPicture.SetWidth(GetScreenWidthF() * 0.6f);
+    cardPicture.SetHeight(GetScreenHeightF() * 0.5f);
+    cardPicture.SetLayer(0x7001);
 
     // what the player has
     float columnWidth = 0.45454545f, ownedY = 0.22f, ownedSize = 1.2f, ownedHeight = 50.0f, ownedSpacing = -4.0f, labelX = 0.0f;
@@ -455,7 +435,7 @@ void AlchemyCardMenu::Setup()
     SetText(&nextLabel, "Next Card");
 
     float one = 1.0f, edge = 0.1f, gap = 0.04f, buttonY = 0.9f, helpX = 0.43f;
-    selectIcon.Init(MenuTextures(), kImageSelectButton, 0, 1, 1);
+    selectIcon.Init(MenuTextures(), kGadgetA, 0, 1, 1);
     selectIcon.UseImageSize();
     selectIcon.SetPivot(0.5f, 0.5f);
     selectIcon.SetScreenPos(edge, buttonY);
@@ -466,7 +446,7 @@ void AlchemyCardMenu::Setup()
     selectLabel.EnableShadow();
     selectLabel.SetLayer(0x700B);
     SetText(&selectLabel, "Mix");
-    backIcon.Init(MenuTextures(), kImageBackButton, 0, 1, 1);
+    backIcon.Init(MenuTextures(), kGadgetY, 0, 1, 1);
     backIcon.UseImageSize();
     backIcon.SetPivot(0.5f, 0.5f);
     backIcon.SetScreenPos(one - edge, buttonY);
@@ -477,7 +457,7 @@ void AlchemyCardMenu::Setup()
     backLabel.EnableShadow();
     backLabel.SetLayer(0x700B);
     SetText(&backLabel, "Back");
-    helpIcon.Init(MenuTextures(), kImageHelpButton, 0, 1, 1);
+    helpIcon.Init(MenuTextures(), kGadgetX, 0, 1, 1);
     helpIcon.UseImageSize();
     helpIcon.SetPivot(0.5f, 0.5f);
     helpIcon.SetScreenPos(helpX, buttonY);
@@ -578,9 +558,9 @@ void AlchemyCardMenu::Refresh()
 {
     if (!messageShown) CloseMessage(0);
     CAvatar* player = gWorld->GetPlayer(0);
-    ownedCount0.SetText(CMenuItem__Printf("%d", (unsigned)player->inventory->slots[kItemIngredient2].amount));
-    ownedCount1.SetText(CMenuItem__Printf("%d", (unsigned)player->inventory->slots[kItemIngredient1].amount));
-    ownedCount2.SetText(CMenuItem__Printf("%d", (unsigned)player->inventory->slots[kItemIngredient0].amount));
+    ownedCount0.SetText(CMenuItem__Printf("%d", (unsigned)player->inventory->slots[kItemVegetable].amount));
+    ownedCount1.SetText(CMenuItem__Printf("%d", (unsigned)player->inventory->slots[kItemMineral].amount));
+    ownedCount2.SetText(CMenuItem__Printf("%d", (unsigned)player->inventory->slots[kItemAnimal].amount));
     if (mixing) {
         mixedText.HideSelf();
         backLabel.SetText("Exit Card");
@@ -605,7 +585,7 @@ void AlchemyCardMenu::Refresh()
         downArrow.ShowSelf();
         leftArrow.ShowSelf();
         rightArrow.ShowSelf();
-        backIcon.SetImage(kImageBackButton, 0, 1, 1);
+        backIcon.SetImage(kGadgetY, 0, 1, 1);
         return;
     }
     backLabel.SetText("Back");
@@ -617,7 +597,7 @@ void AlchemyCardMenu::Refresh()
     downArrow.HideSelf();
     leftArrow.HideSelf();
     rightArrow.HideSelf();
-    backIcon.SetImage(kImageBackButton, 0, 1, 1);
+    backIcon.SetImage(kGadgetY, 0, 1, 1);
     if (!selection) {
         prevLabel.HideSelf();
         prevArrow.HideSelf();
@@ -727,9 +707,9 @@ void AlchemyCardMenu::AlchemyCardMenu_v122() {}
 int AlchemyCardMenu::GetOwnedCount(int ingredient)
 {
     CAvatar* player = gWorld->GetPlayer(0);
-    if (ingredient == 0) return (int)player->inventory->slots[kItemIngredient0].amount;
-    if (ingredient == 1) return (int)player->inventory->slots[kItemIngredient1].amount;
-    if (ingredient == 2) return (int)player->inventory->slots[kItemIngredient2].amount;
+    if (ingredient == 0) return (int)player->inventory->slots[kItemAnimal].amount;
+    if (ingredient == 1) return (int)player->inventory->slots[kItemMineral].amount;
+    if (ingredient == 2) return (int)player->inventory->slots[kItemVegetable].amount;
     return 0;
 }
 
@@ -869,9 +849,9 @@ int AlchemyCardMenu::CanMix(int card)
 {
     CAvatar* player = gWorld->GetPlayer(0);
     int enough = 0;
-    if (lbl_8039A5CC[card].cost[0] <= (unsigned)player->inventory->slots[kItemIngredient2].amount)
-        if (lbl_8039A5CC[card].cost[1] <= (unsigned)player->inventory->slots[kItemIngredient1].amount)
-            if (lbl_8039A5CC[card].cost[2] <= (unsigned)player->inventory->slots[kItemIngredient0].amount)
+    if (lbl_8039A5CC[card].cost[0] <= (unsigned)player->inventory->slots[kItemVegetable].amount)
+        if (lbl_8039A5CC[card].cost[1] <= (unsigned)player->inventory->slots[kItemMineral].amount)
+            if (lbl_8039A5CC[card].cost[2] <= (unsigned)player->inventory->slots[kItemAnimal].amount)
                 enough = 1;
     return enough;
 }
@@ -881,9 +861,9 @@ void AlchemyCardMenu::Mix(int card, int sound)
 {
     if (sound) Sfx__Play2D("menu_select", 1.0f, 0, 0.0f);
     CAvatar* player = gWorld->GetPlayer(0);
-    AvatarInventory__UseItem(player->inventory, kItemIngredient2, 0, (float)lbl_8039A5CC[card].cost[0]);
-    AvatarInventory__UseItem(player->inventory, kItemIngredient1, 0, (float)lbl_8039A5CC[card].cost[1]);
-    AvatarInventory__UseItem(player->inventory, kItemIngredient0, 0, (float)lbl_8039A5CC[card].cost[2]);
+    AvatarInventory__UseItem(player->inventory, kItemVegetable, 0, (float)lbl_8039A5CC[card].cost[0]);
+    AvatarInventory__UseItem(player->inventory, kItemMineral, 0, (float)lbl_8039A5CC[card].cost[1]);
+    AvatarInventory__UseItem(player->inventory, kItemAnimal, 0, (float)lbl_8039A5CC[card].cost[2]);
     lbl_8039A5CC[card].mixed = 1;
     AlchemyCard__MarkFound(card);
     int reward = lbl_8039A5CC[card].reward;

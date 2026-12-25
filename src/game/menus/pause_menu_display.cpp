@@ -8,20 +8,9 @@
 #include "game/save.h"
 #include "game/world.h"
 
-// Images of hudTextures.
-enum HudImage {
-    kImageHealthIcon = 0xD,
-    kImageHealthFill = 0xE,
-    kImageHealthFrame = 0xF,
-    kImageBarrelIcon = 0x10,
-    kImageKayakIcon = 0x11,
-    kImageHelpIcon = 0x12
-};
-
 const int kRiftPieceIcon = 0x14;            // item of ItemDisplay__ShowIcon
-const int kAutosaveMessage = -5677;         // MenuList::callbackArg marks which message is open
+const int kAutosaveMessage = -5677;         // MenuList::userData tells which message is open
 const int kContinue = 0x127;                // entry of the message box
-const int kNoCard = 1;                      // result of MemoryCard::MountSlot
 
 extern "C" {
 extern S32 lbl_80404E08;                    // set by Tlaloc__FinalFightParams
@@ -43,13 +32,13 @@ void PauseMenu::UpdateResults() {
     float left = holdTime - gTime.dt;
     holdTime = left;
     if (left < 0.0f) {
-        resultsDone = 0;
-        resultsClosed = 1;
+        statusShown = 0;
+        statusExpired = 1;
         int level = world->setup->level;
         if (level == LEVEL_ST2RAA || level == LEVEL_ST2RAB || level == LEVEL_ANMLPZZL) ShowRiftPieces(avatar);
         return;
     }
-    if (resultsDone) return;
+    if (statusShown) return;
     ShowHealth(0);
     if (avatar->unk_6374 == 1) {
         ItemDisplay__ShowPicture(avatar, avatar->playerIndex, 3, 0, 0, 0);
@@ -66,7 +55,7 @@ void PauseMenu::UpdateResults() {
     }
     int level = Level();
     if (level == LEVEL_ST2RAA || level == LEVEL_ST2RAB || level == LEVEL_ANMLPZZL) ShowRiftPieces(avatar);
-    resultsDone = 1;
+    statusShown = 1;
 }
 
 // Fades an item in from the given alpha within a second, and out again after the fourth. An inline function would keep
@@ -146,25 +135,25 @@ void PauseMenu::ShowHealth(int force) {
 
 // Shows the help icon in the top right corner. Rumble and sound come at most once in ten seconds.
 void PauseMenu::ShowRecord() {
-    if (recordShown) return;
-    recordShown = 1;
-    recordBanner.Reset();
-    recordBanner.Init(hudTextures, kImageHelpIcon, 0, 1, 1);
+    if (helpIconShown) return;
+    helpIconShown = 1;
+    helpIcon.Reset();
+    helpIcon.Init(hudTextures, kImageHelpIcon, 0, 1, 1);
     float x = GetScreenWidthF() * 0.8f - 25.0f;
-    recordBanner.SetPos(x, GetScreenHeightF() * 0.05f);
-    recordBanner.SetScale(0.75f, 0.75f);
-    recordBanner.SetLayer(300);
-    recordBanner.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-    recordBanner.EnsureAnimSet(0);
-    recordBanner.anims->ClearAllKeys();
-    recordBanner.anims->treeColor.a.SetSmooth(1);
-    recordBanner.anims->treeColor.a.SetKey(0.0f, 0.0f);
-    recordBanner.anims->treeColor.a.SetKey(0.15f, 0.5f);
-    recordBanner.anims->treeColor.a.SetKey(0.3f, 1.0f);
-    recordBanner.anims->treeColor.a.Restart(0);
+    helpIcon.SetPos(x, GetScreenHeightF() * 0.05f);
+    helpIcon.SetScale(0.75f, 0.75f);
+    helpIcon.SetLayer(300);
+    helpIcon.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+    helpIcon.EnsureAnimSet(0);
+    helpIcon.anims->ClearAllKeys();
+    helpIcon.anims->treeColor.a.SetSmooth(1);
+    helpIcon.anims->treeColor.a.SetKey(0.0f, 0.0f);
+    helpIcon.anims->treeColor.a.SetKey(0.15f, 0.5f);
+    helpIcon.anims->treeColor.a.SetKey(0.3f, 1.0f);
+    helpIcon.anims->treeColor.a.Restart(0);
     float now = gTime.prevTime;
-    if (now > recordTime) {
-        recordTime = now + 10.0f;
+    if (now > helpIconTime) {
+        helpIconTime = now + 10.0f;
         gInput->GetPlayerDevice(0)->StartRumbleFor(500, 0x150, 0);
         Sfx__Play2D("Help_icon1", 1.0f, 0, 0.0f);
         Sfx__Play2D("Help_icon2", 1.0f, 0, 0.0f);
@@ -172,8 +161,8 @@ void PauseMenu::ShowRecord() {
 }
 
 void PauseMenu::HideRecord() {
-    recordShown = 0;
-    recordBanner.Hide();
+    helpIconShown = 0;
+    helpIcon.Hide();
 }
 
 // Not during a cutscene.
@@ -182,7 +171,7 @@ void PauseMenu::PauseMenu_v120() {
 }
 
 void PauseMenu::ResetResults() {
-    resultsDone = 0;
+    statusShown = 0;
     healthFrame.Hide();
     healthIcon.Hide();
     healthFill.Hide();
@@ -191,44 +180,44 @@ void PauseMenu::ResetResults() {
 // Shows the text for two seconds, then fades it out.
 void PauseMenu::ShowObjectiveCompleted() {
     if (gWorld->setup->state != SETUP_LEVEL) return;
-    unk_6D124.Reset();
-    unk_6D124.SetText("Objective Completed");
+    objectiveText.Reset();
+    objectiveText.SetText("Objective Completed");
     float x = GetScreenWidthF() * 0.5f;
-    unk_6D124.SetPos(x, GetScreenHeightF() * 0.8f);
-    unk_6D124.SetTextStyle(40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
-    unk_6D124.SetPivot(0.5f, 0.5f);
-    unk_6D124.EnableShadow();
-    unk_6D124.EnsureAnimSet(0);
-    unk_6D124.anims->treeColor.a.SetSmooth(1);
-    unk_6D124.anims->treeColor.a.SetKey(0.0f, 1.0f);
-    unk_6D124.anims->treeColor.a.SetKey(2.0f, 1.0f);
-    unk_6D124.anims->treeColor.a.SetKey(5.0f, 0.0f);
-    unk_6D124.anims->treeColor.a.Restart(0);
+    objectiveText.SetPos(x, GetScreenHeightF() * 0.8f);
+    objectiveText.SetTextStyle(40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    objectiveText.SetPivot(0.5f, 0.5f);
+    objectiveText.EnableShadow();
+    objectiveText.EnsureAnimSet(0);
+    objectiveText.anims->treeColor.a.SetSmooth(1);
+    objectiveText.anims->treeColor.a.SetKey(0.0f, 1.0f);
+    objectiveText.anims->treeColor.a.SetKey(2.0f, 1.0f);
+    objectiveText.anims->treeColor.a.SetKey(5.0f, 0.0f);
+    objectiveText.anims->treeColor.a.Restart(0);
 }
 
 void PauseMenu::ShowBonusUnlocked() {
     if (gWorld->setup->state != SETUP_LEVEL) return;
-    unk_6D310.Reset();
-    unk_6D310.SetText("Bonus Feature Unlocked");
+    bonusText.Reset();
+    bonusText.SetText("Bonus Feature Unlocked");
     float x = GetScreenWidthF() * 0.5f;
-    unk_6D310.SetPos(x, GetScreenHeightF() * 0.9f);
-    unk_6D310.SetTextStyle(20.0f, -2.0f, 0.5f, 0.0f, 0.0f);
-    unk_6D310.SetPivot(0.5f, 0.5f);
-    unk_6D310.EnableShadow();
-    unk_6D310.EnsureAnimSet(0);
-    unk_6D310.anims->treeColor.a.SetSmooth(1);
-    unk_6D310.anims->treeColor.a.SetKey(0.0f, 1.0f);
-    unk_6D310.anims->treeColor.a.SetKey(2.0f, 1.0f);
-    unk_6D310.anims->treeColor.a.SetKey(5.0f, 0.0f);
-    unk_6D310.anims->treeColor.a.Restart(0);
+    bonusText.SetPos(x, GetScreenHeightF() * 0.9f);
+    bonusText.SetTextStyle(20.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+    bonusText.SetPivot(0.5f, 0.5f);
+    bonusText.EnableShadow();
+    bonusText.EnsureAnimSet(0);
+    bonusText.anims->treeColor.a.SetSmooth(1);
+    bonusText.anims->treeColor.a.SetKey(0.0f, 1.0f);
+    bonusText.anims->treeColor.a.SetKey(2.0f, 1.0f);
+    bonusText.anims->treeColor.a.SetKey(5.0f, 0.0f);
+    bonusText.anims->treeColor.a.Restart(0);
 }
 
-static inline void MarkMessage(MenuList* box, int id) { box->callbackArg = (void*)id; }
+static inline void MarkMessage(MenuList* box, int id) { box->userData = (void*)id; }
 
 // Tells that the memory card was removed and pauses the game.
 void PauseMenu::ShowAutosaveDisabled() {
     int result = gMemoryCard->MountSlot(0);
-    if (result != kNoCard) return;
+    if (result != CARD_NO_CARD) return;
     CGameMgr* game = gGame;
     messageOpen = result;
     game->unk_00E0 = 0;

@@ -16,8 +16,6 @@ struct DinkyCharacter {
 extern "C" {
 extern DinkyCharacter lbl_80390F2C[DinkyTemple::kNumCharacters];
 extern const char* lbl_8039A314[];  // names of the player models: "dave", "dave2", "jb", "lok", ...
-extern F32 lbl_80405C34;
-extern S32 lbl_80405C38;
 }
 
 // Bits of the persistent value "dinky_1" to "dinky_18", one for each mini game.
@@ -128,7 +126,7 @@ int DinkyTemple::GetNumLevels() { return kNumLevels; }
 extern "C" {
 // Whether a player pressed Y. A player without a controller first gets a free one on which something is pressed.
 int DinkyTemple__CheckButtonY() {
-    if (gWorld->hud->unk_8AE00 != -1) return 0;
+    if (gWorld->hud->inputLock != -1) return 0;
     for (int i = 0; i < gGame->twoPlayers + 1; i++) {
         if (!gInput->HasDevice(i)) {
             int found = 0;
@@ -159,17 +157,17 @@ int fn_8004E918() { return 0; }
 // Event 0x145 is sent after 30 seconds without input.
 void DinkyTemple::Update() {
     int selection = ts_GetVarInt(&gWorld->script->script, TS_THREAD_AI, "currentSelection");
-    if (gWorld->hud->unk_6CF30) {
+    if (gWorld->hud->templeMessageOpen) {
         if (fn_8004E918()) {
             BaseMenu__Transition(&gWorld->hud->messageBox, 0.2f, 0);
             CWorld__SetPaused(gWorld, 0, 0, 1);
-            gWorld->hud->unk_6CF30 = 0;
+            gWorld->hud->templeMessageOpen = 0;
             OnButtonA(0);
         }
         if (DinkyTemple__CheckButtonY()) {
             BaseMenu__Transition(&gWorld->hud->messageBox, 0.2f, 0);
             CWorld__SetPaused(gWorld, 0, 0, 1);
-            gWorld->hud->unk_6CF30 = 0;
+            gWorld->hud->templeMessageOpen = 0;
             gGame->twoPlayers = 0;
             SendToLevel(0x157, 0);
         }
@@ -180,7 +178,7 @@ void DinkyTemple::Update() {
         return;
     }
     if (controlsLocked) return;
-    if (gWorld->hud->unk_8AE00 != -1) return;
+    if (gWorld->hud->inputLock != -1) return;
     for (int i = 0; i < gGame->twoPlayers + 1; i++) {
         if (!gInput->HasDevice(i)) {
             if (selection != kSelectCharacters) continue;

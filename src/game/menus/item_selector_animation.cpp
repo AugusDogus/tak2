@@ -1,5 +1,4 @@
 // ItemSelector, a window with a row or column of entries: its animations and the moves of the selection.
-#define OWNS_802CCE28
 #include "game/functions.h"
 #include "game/menu.h"
 

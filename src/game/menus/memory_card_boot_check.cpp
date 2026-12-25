@@ -1,49 +1,25 @@
 // The memory card check when the game starts, and the text and entries of the message about the state of the card.
-#define OWNS_800476C8
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/menu.h"
 #include "game/save.h"
 #include "game/world.h"
 
-extern "C" {
-extern S32 lbl_80404E94;            // the card was just formatted: the menus cannot be left
-}
-
-// States of the card that CardResult lacks, from MemoryCard__TranslateCardResult.
-enum CardStatus {
-    kNoCard = 1,
-    kBrokenCard = 3,
-    kDamagedCard = 6,               // input or output error
-    kWrongEncoding = 9,
-    kWrongDevice = 10
-};
-
-// Results of the memory card screens.
-enum CardMenuResult {
-    kContinueWithoutSave = 0x100,
-    kResumeGame = 0x128,
-    kRetry = 0x201,
-    kFormat = 0x202,
-    kManageCard = 0x205,
-    kDeleteFile = 0x214
-};
-
 typedef MemoryCardMenu::Action CardAction;
 
-// MemoryCardMenu with the argument of slot 111, which the implementation in MemoryCardMenu ignores.
-struct FormatErrorView : MenuItem {
-    virtual void View_v101();
-    virtual void View_v102();
-    virtual void View_v103();
-    virtual void View_v104();
-    virtual void View_v105();
-    virtual void View_v106();
-    virtual void View_v107();
-    virtual void View_v108();
-    virtual void View_v109();
-    virtual void View_v110();
-    virtual void ShowFormatError(int status);
+// MemoryCardMenu with the argument of slot 111, which the implementation ignores.
+struct CardErrorMenu : MenuItem {
+    virtual void v101();
+    virtual void v102();
+    virtual void v103();
+    virtual void v104();
+    virtual void v105();
+    virtual void v106();
+    virtual void v107();
+    virtual void v108();
+    virtual void v109();
+    virtual void v110();
+    virtual void ShowFormatError(int error);    // slot 111
 };
 
 // Blocks on the card that a save into the slot needs.
@@ -139,7 +115,7 @@ void MemoryCardBootCheck::FormatCard() {
     int status = gMemoryCard->Format();
     gEngine->resetBlocked = 0;
     if (status != CARD_OK && status != CARD_NO_FILE) {
-        ((FormatErrorView*)(MenuItem*)this)->ShowFormatError(status);
+        ((CardErrorMenu*)this)->ShowFormatError(status);
         return;
     }
     statusPanel.Transition(0.2f, 0);
@@ -172,7 +148,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
     errorList.SetSize(GetScreenWidthF() * 0.83f, GetScreenHeightF() * 0.63f);
     errorList.message.SetWrapWidth(GetScreenWidthF() * 0.78f);
     switch (status) {
-    case kNoCard:
+    case CARD_NO_CARD:
         errorList.ClearItems();
         errorList.SetSize(GetScreenWidthF() * 0.46f, GetScreenHeightF() * 0.575f);
         errorList.message.SetWrapWidth(GetScreenWidthF() * 0.34f);
@@ -185,7 +161,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
         errorList.frame.HideTitleBar();
         gGame->unk_00E0 = missing;
         break;
-    case kWrongDevice:
+    case CARD_WRONG_DEVICE:
         errorList.ClearItems();
         errorList.ShowHighlight(1);
         errorList.SetTitle("Attention");
@@ -194,14 +170,14 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
         errorList.AddItem("Retry", kRetry);
         errorList.SelectItem(kRetry);
         break;
-    case kBrokenCard:
+    case CARD_BROKEN:
         errorList.ClearItems();
         errorList.ShowHighlight(1);
         errorList.SetTitle("Format Now?");
         errorList.SetMessage("The Memory Card in Slot A is corrupted and needs to be formatted. Do you want to format?");
         cardFormatted = missing;
         errorList.AddItem("Retry", kRetry);
-        errorList.AddItem("Format Memory Card", kFormat);
+        errorList.AddItem("Format Memory Card", kAskFormat);
         errorList.AddItem("Continue Without Save", kContinueWithoutSave);
         errorList.SelectItem(kContinueWithoutSave);
         break;
@@ -239,11 +215,11 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
         errorList.ShowHighlight(1);
         errorList.SelectItem(kRetry);
         break;
-    case kWrongEncoding:
+    case CARD_WRONG_ENCODING:
         errorList.ClearItems();
         errorList.SetMessage("The Memory Card in Slot A is corrupted and needs to be formatted. Do you want to format?");
         cardFormatted = missing;
-        errorList.AddItem("Format Memory Card", kFormat);
+        errorList.AddItem("Format Memory Card", kAskFormat);
         errorList.ShowHighlight(1);
         errorList.AddItem("Retry", kRetry);
         errorList.AddItem("Continue Without Save", kCancelMenuId);
@@ -256,7 +232,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
         errorList.frame.HideTitleBar();
         errorList.SetMessage(CMenuItem__Printf("No Memory Card found in Slot A.", blocks, allBlocks));
         break;
-    case kDamagedCard:
+    case CARD_IO_ERROR:
         errorList.ClearItems();
         errorList.SetTitle("Attention");
         errorList.SetMessage("The Memory Card in Slot A is damaged and cannot be used.");
@@ -271,7 +247,7 @@ void MemoryCardBootCheck::SetupCardStatus(int status) {
         errorList.SetTitle("Attention");
         errorList.SetMessage("A Tak 2: The Staff of Dreams file on the Memory Card in Slot A is corrupt. "
                              "This file needs to be deleted.");
-        errorList.AddItem("Delete File", kDeleteFile);
+        errorList.AddItem("Delete File", kAskDeleteFile);
         errorList.AddItem("Continue Without Save", kCancelMenuId);
         errorList.AddItem("Retry", kRetry);
         errorList.SelectItem(kRetry);
@@ -290,7 +266,7 @@ void MemoryCardMenu::SetupCardStatus(int status) {
     int allBlocks = blocks0 + blocks1 + BlocksOfSlot(2);
     lbl_80404E94 = formatted;
     switch (status) {
-    case kWrongDevice:
+    case CARD_WRONG_DEVICE:
         errorList.ClearItems();
         errorList.ShowHighlight(1);
         errorList.SetTitle("Attention");
@@ -299,7 +275,7 @@ void MemoryCardMenu::SetupCardStatus(int status) {
         errorList.AddItem("Retry", kRetry);
         errorList.SelectItem(kRetry);
         break;
-    case kNoCard:
+    case CARD_NO_CARD:
     case CARD_WRONG_SECTOR_SIZE:
         blocks = BlocksOfSlot(0);
         errorList.ClearItems();
@@ -315,23 +291,23 @@ void MemoryCardMenu::SetupCardStatus(int status) {
         errorList.SetTitle("File Not Found");
         errorList.SetMessage("The Memory Card in Slot A does not have a Tak 2: The Staff of Dreams save game file.");
         break;
-    case kBrokenCard:
+    case CARD_BROKEN:
         errorList.ClearItems();
         errorList.ShowHighlight(1);
         errorList.SetTitle("Format Now?");
         errorList.SetMessage("The Memory Card in Slot A is corrupted and needs to be formatted. Do you want to format?");
         cardFormatted = formatted;
-        errorList.AddItem("Format Memory Card", kFormat);
+        errorList.AddItem("Format Memory Card", kAskFormat);
         errorList.AddItem("Retry", kRetry);
         errorList.AddItem("Continue Without Save", kCancelMenuId);
         errorList.SelectItem(kCancelMenuId);
         break;
-    case kWrongEncoding:
+    case CARD_WRONG_ENCODING:
         errorList.ClearItems();
         cardFormatted = formatted;
         errorList.SetTitle("Attention");
         errorList.SetMessage("The Memory Card in Slot A is corrupted and needs to be formatted. Do you want to format?");
-        errorList.AddItem("Format Memory Card", kFormat);
+        errorList.AddItem("Format Memory Card", kAskFormat);
         errorList.ShowHighlight(1);
         errorList.AddItem("Retry", kRetry);
         errorList.AddItem("Continue Without Save", kCancelMenuId);
@@ -363,13 +339,13 @@ void MemoryCardMenu::SetupCardStatus(int status) {
         errorList.SelectItem(kRetry);
         break;
     }
-    case kDamagedCard:
+    case CARD_IO_ERROR:
         errorList.ClearItems();
         errorList.SetTitle("Attention");
         errorList.SetMessage("The Memory Card in Slot A is damaged and cannot be used.");
         errorList.AddItem("Retry", kRetry);
         if (cardFormatted) {
-            if (gWorld->inGame) errorList.AddItem("Continue Without Save", kResumeGame);
+            if (gWorld->inGame) errorList.AddItem("Continue Without Save", kStartWithoutSave);
             else errorList.AddItem("Continue Without Save", kCancelMenuId);
         } else {
             errorList.AddItem("Continue Without Save", kCancelMenuId);
@@ -383,7 +359,7 @@ void MemoryCardMenu::SetupCardStatus(int status) {
         errorList.SetTitle("Attention");
         errorList.SetMessage("A Tak 2: The Staff of Dreams file on the Memory Card in Slot A is corrupt. "
                              "This file needs to be deleted.");
-        errorList.AddItem("Delete File", kDeleteFile);
+        errorList.AddItem("Delete File", kAskDeleteFile);
         errorList.AddItem("Continue Without Save", kCancelMenuId);
         errorList.AddItem("Retry", kRetry);
         errorList.SelectItem(kRetry);

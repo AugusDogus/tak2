@@ -1,6 +1,5 @@
 // Destructors and small members of the menu and text classes that the game's source had inline or left to the compiler, and
 // the static constructor of the default font.
-#define OWNS_802DBFA4
 #include "game/functions.h"
 #include "game/heap.h"
 #include "game/menu.h"
@@ -31,8 +30,8 @@ template <class T, int kOffset, int kCount> struct ArrayMember {
 extern "C" void fn_802DBFA4(int construct, int priority)
 {
     if (priority == 0xffff) {
-        if (construct) Font__Construct((char*)&lbl_803DC248);
-        else Font__Destroy((char*)&lbl_803DC248, 2);
+        if (construct) Font__Construct(&lbl_803DC248);
+        else Font__Destroy(&lbl_803DC248, 2);
     }
 }
 
@@ -154,9 +153,9 @@ extern "C" void MenuListEntry__dtor(MenuListEntry* self, int flags)
     EzNode__dtor(self, flags);
 }
 
-void MenuList::SetCallbackArg(void* arg) { callbackArg = arg; }
+void MenuList::SetCallbackArg(void* arg) { userData = arg; }
 
-void* MenuList::GetCallbackArg() { return callbackArg; }
+void* MenuList::GetCallbackArg() { return userData; }
 
 // Destructor of MessagePanel.
 extern "C" void MessagePanel__dtor(MessagePanel* self, int flags)

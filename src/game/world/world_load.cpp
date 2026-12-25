@@ -148,7 +148,7 @@ CWorld* CWorld__ctor(CWorld* self, CGameMgr* game, GameSetup* setup) {
     self->playerControl = 1;
     self->controlWasOff = 0;
     self->hud->messageOpen = 0;
-    self->hud->unk_6CF34 = 0;
+    self->hud->ignoreSelect = 0;
     gWorld = self;
     self->unk_38B8 = 2;
     self->unk_38CC = 0.7f;

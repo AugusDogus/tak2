@@ -1,19 +1,9 @@
 // Buttons of the menus: what a player pressed or holds, and START for joining and pausing.
-#define OWNS_8003CD38
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/level.h"
 #include "game/menu.h"
 #include "game/world.h"
-
-// A button that no GameCube controller has, so its key is never set.
-enum { kKeySelect = 14 };
-
-extern "C" {
-extern S32 lbl_80404E98;                // the menus take input
-
-int MenuInput__StartPressed(int player);
-}
 
 static inline int MenuKeyPressed(int player, int key) {
     InputDevice* device = gInput->GetPlayerDevice(player);
@@ -130,14 +120,14 @@ extern "C" int MenuInput__StartPressed(int player) {
     return 0;
 }
 
-// The select button was pressed. PauseMenu::unk_6CF34 makes it ignore one press.
+// The select button was pressed. PauseMenu::ignoreSelect makes it ignore one press.
 extern "C" int MenuInput__Key14Pressed(int player) {
     if (MenuInput__IsEnabled()) {
         InputDevice* device = gInput->GetPlayerDevice(player);
-        if (device->IsPressed(kKeySelect)) {
+        if (device->IsPressed(kPadKeySelect)) {
             PauseMenu* menu = gWorld->hud;
-            if (!menu->unk_6CF34) return 1;
-            menu->unk_6CF34 = 0;
+            if (!menu->ignoreSelect) return 1;
+            menu->ignoreSelect = 0;
         }
     }
     return 0;

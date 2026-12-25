@@ -196,8 +196,8 @@ int DinkyMenu__ShowNextPage(int number) {
             lbl_804050EC->text1->SetPivot(0.0f, 0.5f);
             lbl_804050EC->text1->SetPos(125.0f, 360.0f);
             lbl_804050EC->text1->SetLayer(0x3000);
-            ((TextItem*)lbl_804050EC->text1)->SetJustify(0.0f);
-            ((TextItem*)lbl_804050EC->text1)->SetText(lbl_804050EC->line1);
+            lbl_804050EC->text1->SetJustify(0.0f);
+            lbl_804050EC->text1->SetText(lbl_804050EC->line1);
             lbl_804050EC->text1->Draw();
         }
         if (lbl_804050EC->line2) {
@@ -214,8 +214,8 @@ int DinkyMenu__ShowNextPage(int number) {
             lbl_804050EC->text2->SetPivot(0.0f, 0.5f);
             lbl_804050EC->text2->SetPos(125.0f, 400.0f);
             lbl_804050EC->text2->SetLayer(0x3000);
-            ((TextItem*)lbl_804050EC->text2)->SetJustify(0.0f);
-            ((TextItem*)lbl_804050EC->text2)->SetText(lbl_804050EC->line2);
+            lbl_804050EC->text2->SetJustify(0.0f);
+            lbl_804050EC->text2->SetText(lbl_804050EC->line2);
             lbl_804050EC->text2->Draw();
         }
         // hint is the goal for one player, hint2 the one against an opponent.
@@ -226,8 +226,8 @@ int DinkyMenu__ShowNextPage(int number) {
             lbl_804050EC->hintText->SetPivot(0.5f, 0.5f);
             lbl_804050EC->hintText->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.41666666f);
             lbl_804050EC->hintText->SetLayer(0x3000);
-            ((TextItem*)lbl_804050EC->hintText)->SetJustify(0.5f);
-            ((TextItem*)lbl_804050EC->hintText)->SetText(lbl_804050EC->hint);
+            lbl_804050EC->hintText->SetJustify(0.5f);
+            lbl_804050EC->hintText->SetText(lbl_804050EC->hint);
             lbl_804050EC->hintText->Draw();
             return 1;
         }
@@ -238,8 +238,8 @@ int DinkyMenu__ShowNextPage(int number) {
             lbl_804050EC->hintText->SetPivot(0.5f, 0.5f);
             lbl_804050EC->hintText->SetPos(GetScreenWidthF() * 0.5f, GetScreenHeightF() * 0.41666666f);
             lbl_804050EC->hintText->SetLayer(0x3000);
-            ((TextItem*)lbl_804050EC->hintText)->SetJustify(0.5f);
-            ((TextItem*)lbl_804050EC->hintText)->SetText(lbl_804050EC->hint2);
+            lbl_804050EC->hintText->SetJustify(0.5f);
+            lbl_804050EC->hintText->SetText(lbl_804050EC->hint2);
             lbl_804050EC->hintText->Draw();
             return 1;
         }
@@ -274,8 +274,8 @@ int DinkyMenu__ShowNextPage(int number) {
             lbl_804050EC->entries[i].item->SetPivot(lbl_803A1518[i].pivotX, lbl_803A1518[i].pivotY);
             lbl_804050EC->entries[i].item->SetPos(GetScreenWidthF() * 0.5f + lbl_803A1518[i].x, GetScreenHeightF() * 0.5f + lbl_803A1518[i].y);
             lbl_804050EC->entries[i].item->SetLayer(0x3000);
-            ((TextItem*)lbl_804050EC->entries[i].item)->SetJustify(1.0f);
-            ((TextItem*)lbl_804050EC->entries[i].item)->SetText(lbl_804050EC->entries[i].text);
+            lbl_804050EC->entries[i].item->SetJustify(1.0f);
+            lbl_804050EC->entries[i].item->SetText(lbl_804050EC->entries[i].text);
             lbl_804050EC->entries[i].item->Draw();
             if (lbl_804050EC->entries[i].text && strcmp(lbl_804050EC->entries[i].text, "Juju hover") == 0) {
                 lbl_804050EC->entries[i].item->SetPivot(0.0f, lbl_803A1518[i].pivotY);

@@ -1,16 +1,15 @@
 // MenuItem, the base of every widget: the tree of items, the size of the menu screen, the list of items to draw,
 // texture and position.
-#define OWNS_802D04E0
 #include "game/functions.h"
 #include "game/files.h"
 #include "game/gfx.h"
 #include "game/text.h"
 #include "game/texture.h"
 
-extern "C" {
-extern S32 lbl_803A96D8[16];            // one number per frame, the newest first; nothing but zeros is stored
+const int kQueueHistory = 16;
 
-TextureSet* FindTextures(int type, const char* name, void* textures, int) asm("dblFindSection");
+extern "C" {
+extern S32 lbl_803A96D8[kQueueHistory]; // one number per frame, the newest first; nothing but zeros is stored
 }
 
 const int kTextureRotated = 8;          // flag of a texture that is stored turned by 90 degrees
@@ -161,7 +160,7 @@ extern "C" float GetScreenHeightF()
 extern "C" void MenuItem__DrawQueued()
 {
     MenuItem* item = lbl_80406380;
-    for (int i = 15; i > 0; i--) lbl_803A96D8[i] = lbl_803A96D8[i - 1];
+    for (int i = kQueueHistory - 1; i > 0; i--) lbl_803A96D8[i] = lbl_803A96D8[i - 1];
     for (; item; item = item->nextQueued) {
         item->queued = 0;
         item->DrawSelf();
@@ -331,8 +330,8 @@ void MenuItem::SetTexture(void* textures, U32 image, int, int, int)
 {
     if (textures) {
         if (props.textures != textures) {
-            props.textureSet = FindTextures(kChunkTextures, "1000", textures, 0);
-            if (!props.textureSet) props.textureSet = FindTextures(kChunkTextures86, "1000", textures, 0);
+            props.textureSet = (TextureSet*)dblFindSection(kChunkTextures, "1000", textures, 0);
+            if (!props.textureSet) props.textureSet = (TextureSet*)dblFindSection(kChunkTextures86, "1000", textures, 0);
         }
     }
     if (!textures) {
@@ -366,7 +365,7 @@ void MenuItem::SetTexture(void* textures, U32 image, int, int, int)
         }
         return;
     }
-    // The sum of integers keeps the operands of the add in this order.
+    // A sum of integers, because the order of its operands matters.
     ImagePart* parts = (ImagePart*)(image * sizeof(ImagePart) + (int)set->palettes);
     for (int i = 0; i <= parts->last; i++) {
         S16 right = parts[i].width + parts[i].x;

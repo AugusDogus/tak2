@@ -99,7 +99,7 @@ void MenuList::SelectLast()
 void MenuList::SetCallback(void (*f)(int id, void* arg), int arg)
 {
     callback = f;
-    unk_AAFC = arg;
+    callbackArg = (void*)arg;
 }
 
 // Selects nothing if no entry has the id.
@@ -131,7 +131,7 @@ int MenuList::TakeChoice()
 void MenuList::Choose(int id)
 {
     choice = id;
-    if (callback) callback(id, (void*)unk_AAFC);
+    if (callback) callback(id, callbackArg);
 }
 
 // ---- Entries ----

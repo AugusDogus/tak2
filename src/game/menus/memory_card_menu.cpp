@@ -1,32 +1,8 @@
 // The list of saved games, and the construction, card messages and format dialog of the memory card screens.
-#define OWNS_8004159C
 #include "game/functions.h"
 #include "game/menu.h"
 #include "game/save.h"
 #include "game/world.h"
-
-extern "C" {
-extern S32 lbl_80404E94;            // the card was just formatted: the menus cannot be left
-}
-
-// Images in shell\gadgets.dbl.
-enum GadgetImage {
-    kGadgetPanel = 9,
-    kGadgetStick = 0x12,            // pad controls
-    kGadgetDelete = 0x16,
-    kGadgetSelect = 0x17,
-    kGadgetBack = 0x18
-};
-
-// Results of the memory card screens.
-enum CardMenuResult {
-    kConfirmFormat = 0x203,
-    kRefuseFormat = 0x204,
-    kGame1 = 0x210,
-    kGame2 = 0x211,
-    kGame3 = 0x212,
-    kNewGame = 0x213
-};
 
 PickGameMenu::PickGameMenu() {
     frame.AddChild(&title);
@@ -35,58 +11,58 @@ PickGameMenu::PickGameMenu() {
     description.frame.AddChild(&descriptionHints);
 }
 
-// PickGameMenu::Setup. As a member it would put the vtable and a copy of the destructor into this file.
-extern "C" void PickGameMenu__Setup(PickGameMenu* menu, int withNewGame) {
-    menu->LoadTextures("shell\\gadgets.dbl");
-    menu->Init(menu->GetTextures(), kGadgetPanel, 0, 1, 1);
-    menu->SetTitleStyle(56.0f, -4.0f, 0.5f);
-    menu->SetTitleShadow(1, 0xFF, 2, 2);
-    menu->SetSize(GetScreenWidthF() * 0.7f, GetScreenHeightF() * 0.62f);
-    menu->Open(0.75f, 0);
-    menu->SetIdleAnimation(1);
-    menu->SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
-    menu->SetColor(0.0f, 0.0f, 0.0f, 0.0f);
-    menu->backFrame.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
-    menu->SetMargins(0.0f, 0.0f, 0.0f, 40.0f);
-    menu->SetLayer(0x6000);
-    menu->hints.SetHint(0, "Move", menu->GetTextures(), kGadgetStick);
-    menu->hints.SetHint(1, "Select", menu->GetTextures(), kGadgetSelect);
-    if (lbl_80404E94 == 0) menu->hints.SetHint(2, "Back", menu->GetTextures(), kGadgetBack);
-    menu->hints.SetHint(3, "Delete", menu->GetTextures(), kGadgetDelete);
-    menu->hints.SetScale(1.0f, 1.25f);
-    menu->hints.SetLabelStyles(28.0f, -4.0f, 0.0f);
+// PickGameMenu::Setup. The last argument is not used. As a member it would put the vtable and a copy of the destructor into this file.
+extern "C" void PickGameMenu__Setup(PickGameMenu* self, int withNewGame, int) {
+    self->LoadTextures("shell\\gadgets.dbl");
+    self->Init(self->GetTextures(), kGadgetPanel, 0, 1, 1);
+    self->SetTitleStyle(56.0f, -4.0f, 0.5f);
+    self->SetTitleShadow(1, 0xFF, 2, 2);
+    self->SetSize(GetScreenWidthF() * 0.7f, GetScreenHeightF() * 0.62f);
+    self->Open(0.75f, 0);
+    self->SetIdleAnimation(1);
+    self->SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
+    self->SetColor(0.0f, 0.0f, 0.0f, 0.0f);
+    self->backFrame.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
+    self->SetMargins(0.0f, 0.0f, 0.0f, 40.0f);
+    self->SetLayer(0x6000);
+    self->hints.SetHint(0, "Move", self->GetTextures(), kGadgetStick);
+    self->hints.SetHint(1, "Select", self->GetTextures(), kGadgetSelect);
+    if (lbl_80404E94 == 0) self->hints.SetHint(2, "Back", self->GetTextures(), kGadgetBack);
+    self->hints.SetHint(3, "Delete", self->GetTextures(), kGadgetY);
+    self->hints.SetScale(1.0f, 1.25f);
+    self->hints.SetLabelStyles(28.0f, -4.0f, 0.0f);
 
-    menu->games.Reset();
-    menu->games.SetMargins(16.0f, 16.0f, 16.0f, 16.0f);
-    menu->games.SetPos(menu->props.width * 0.2f, menu->props.height * 0.58f);
-    menu->games.SetSize(menu->props.width * 0.3f, menu->props.height * 0.7f);
-    menu->games.SetEntryStyle(32.0f, -4.0f, 0.0f);
-    menu->games.SetEntryShadow(0, 0xFF, 2, 2);
-    menu->games.SetSelectedScale(1.0f, 1.0f);
-    menu->games.SetEntryColor(0.87f, 0.66f, 0.24f, 1.0f);
-    menu->games.SetSelectedColor(0.91f, 0.79f, 0.55f, 1.0f);
-    menu->games.SetTitle("Pick a Game");
-    menu->games.SetTitleStyle(40.0f, -4.0f, 0.5f);
-    menu->games.SetTitleShadow(1, 0xFF, 2, 2);
-    menu->games.SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
-    if (withNewGame) menu->games.AddItem("New Game", kNewGame);
-    menu->games.AddItem("Game 1", kGame1);
-    menu->games.AddItem("Game 2", kGame2);
-    menu->games.AddItem("Game 3", kGame3);
-    menu->games.SelectItem(kGame1);
-    menu->games.Open(0.0f, 0);
+    self->games.Reset();
+    self->games.SetMargins(16.0f, 16.0f, 16.0f, 16.0f);
+    self->games.SetPos(self->props.width * 0.2f, self->props.height * 0.58f);
+    self->games.SetSize(self->props.width * 0.3f, self->props.height * 0.7f);
+    self->games.SetEntryStyle(32.0f, -4.0f, 0.0f);
+    self->games.SetEntryShadow(0, 0xFF, 2, 2);
+    self->games.SetSelectedScale(1.0f, 1.0f);
+    self->games.SetEntryColor(0.87f, 0.66f, 0.24f, 1.0f);
+    self->games.SetSelectedColor(0.91f, 0.79f, 0.55f, 1.0f);
+    self->games.SetTitle("Pick a Game");
+    self->games.SetTitleStyle(40.0f, -4.0f, 0.5f);
+    self->games.SetTitleShadow(1, 0xFF, 2, 2);
+    self->games.SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
+    if (withNewGame) self->games.AddItem("New Game", kNewGame);
+    self->games.AddItem("Game 1", kGame1);
+    self->games.AddItem("Game 2", kGame2);
+    self->games.AddItem("Game 3", kGame3);
+    self->games.SelectItem(kGame1);
+    self->games.Open(0.0f, 0);
 
-    menu->description.Reset();
-    menu->description.SetMargins(16.0f, 16.0f, 16.0f, 16.0f);
-    menu->description.SetPos(menu->props.width * 0.65f, menu->props.height * 0.58f);
-    menu->description.SetSize(menu->props.width * 0.6f, menu->props.height * 0.7f);
-    menu->description.SetTitleStyle(40.0f, -4.0f, 0.5f);
-    menu->description.SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
-    menu->description.SetMessageColor(1.0f, 0.75f, 0.3f, 1.0f);
-    menu->description.SetMessageStyle(32.0f, -4.0f, 0.5f);
-    menu->description.SetMessageShadow(1, 0xFF, 2, 2);
-    menu->description.Open(0.0f, 0);
-    menu->description.message.SetWrapWidth(menu->props.width * 0.6f);
+    self->description.Reset();
+    self->description.SetMargins(16.0f, 16.0f, 16.0f, 16.0f);
+    self->description.SetPos(self->props.width * 0.65f, self->props.height * 0.58f);
+    self->description.SetSize(self->props.width * 0.6f, self->props.height * 0.7f);
+    self->description.SetTitleStyle(40.0f, -4.0f, 0.5f);
+    self->description.SetTitleColor(0.82f, 0.48f, 0.14f, 1.0f);
+    self->description.SetMessageColor(1.0f, 0.75f, 0.3f, 1.0f);
+    self->description.SetMessageStyle(32.0f, -4.0f, 0.5f);
+    self->description.SetMessageShadow(1, 0xFF, 2, 2);
+    self->description.Open(0.0f, 0);
+    self->description.message.SetWrapWidth(self->props.width * 0.6f);
     Sfx__Play2D("menu_fade2", 1.0f, 0, 0.0f);
 }
 
@@ -212,4 +188,4 @@ void MemoryCardMenu::ShowCardStatus(int status) {
     errorList.SetIdleAnimation(1);
 }
 
-void MemoryCardMenu::MemoryCardMenu_v111() { ShowCardStatus(6); }
+void MemoryCardMenu::MemoryCardMenu_v111() { ShowCardStatus(CARD_IO_ERROR); }

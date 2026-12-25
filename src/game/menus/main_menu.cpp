@@ -1,60 +1,11 @@
 // The main menu: moving through the entries, what each entry does, their layout and highlight.
-#define OWNS_8004159C
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/gfx.h"
 #include "game/level.h"
-#include "game/menu.h"
+#include "game/main_menu.h"
 #include "game/sound.h"
 #include "game/world.h"
-
-// Values of CGameMgr::menuScreen.
-enum MainMenuScreen {
-    kScreenMain = 0,
-    kScreenExtras = 1,
-    kScreenPreviews = 2,
-    kScreenStory = 3,               // first of the pages with the cutscenes of Tak 2
-    kScreenOtherCutscenes = 0xB,
-    kScreenArtAndMusic = 0xD
-};
-
-// Ids of the entries.
-enum MainMenuCommand {
-    kNewAdventure = 0x100,
-    kLoadGame = 0x101,
-    kOptions = 0x10D,
-    kStartNextLevel = 0x110,
-    kPreviewHomeVideo = 0x122,
-    kPreviewAvatar = 0x123,
-    kPreviewFairlyOddParents = 0x124,
-    kPreviewJimmyNeutron = 0x125,
-    kPreviewSpongeBobMovie = 0x126,
-    kExtras = 0x12D,
-    kConceptArt = 0x12E,
-    kIntroMovie = 0x130,
-    kCredits = 0x135,
-    kMagazineDemo = 0x151,
-    kQuit = 0x152,
-    kOnePlayerGame = 0x15B,
-    kTwoPlayerGame = 0x15C,
-    kDinkyGames = 0x15D,
-    kPreviews = 0x170,
-    kStory = 0x171,
-    kOtherCutscenes = 0x172,
-    kArtAndMusic = 0x173,
-    kMoreGoodies = 0x174,           // next page of the story
-    kStoryMovie = 0x175,
-    kOtherMovie = 0x176,
-    kPlayMusic = 0x177,
-    kPlaySounds1 = 0x178,
-    kPlaySounds2 = 0x179,
-    kLockedFeature = 0x17A,
-    kSuitPictures = 0x17B,
-    kStartLevel1 = 0x223,
-    kStartLevel2 = 0x224,
-    kSpotMovie = 0x225,
-    kStartLevel0 = 0x226
-};
 
 // Images of the entries of the first screen.
 enum MainMenuImage {
@@ -64,32 +15,22 @@ enum MainMenuImage {
     kImageSideSelected = 6,
     kImageTop = 7,
     kImageTopSelected = 8,
-    kImageGlow = 0x26               // up to 0x39: frames of the glow beside a selected entry
-};
-
-// A piece of music or a sound of the "Art and Music" screen.
-struct SoundTest {
-    const char* title;
-    const char* sound;
+    kImageGlow = 0x26,              // frames of the glow beside a selected entry
+    kImageGlowLast = 0x39
 };
 
 extern "C" {
-extern SoundTest lbl_80390F8C[33];              // "Tak 2 Music"
-extern SoundTest lbl_80391094[7];               // "Tak 2 Sound Effects 1"
-extern SoundTest lbl_803910CC[6];               // "Tak 2 Sound Effects 2"
 extern const char* lbl_8039117C[8][4];          // movies of the story pages
 extern const char* lbl_803911FC[2][4];          // movies of the pages with the other cutscenes
 extern float lbl_8039121C[8];                   // x offset of the glow, per entry
 extern float lbl_8039123C[8];                   // y offset of the icon and the glow
 extern float lbl_8039125C[8];                   // x offset of the icon
-extern S32 lbl_80405C38;                        // an entry was chosen and waits for the delay
-extern F32 lbl_80405C34;                        // seconds until the chosen entry acts
 }
 
 // Entry 0 is at the top left, the others follow clockwise: down goes 0 -> 4, 1 -> 2 -> 3, 4 -> 3.
 void MainMenu::OnDown() {
     MainMenuItem* item = list.GetSelected();
-    if (!gGame->menuScreen) {
+    if (gGame->menuScreen == kScreenMain) {
         int moved = 0;
         switch (list.GetItemIndex(item)) {
         case 0:
@@ -123,7 +64,7 @@ void MainMenu::OnDown() {
 
 void MainMenu::OnUp() {
     MainMenuItem* item = list.GetSelected();
-    if (!gGame->menuScreen) {
+    if (gGame->menuScreen == kScreenMain) {
         int moved = 0;
         switch (list.GetItemIndex(item)) {
         case 0:
@@ -158,7 +99,7 @@ static inline int IsSet(const char* name) {
     return CPersistentData__GetInt((char*)&gGame->persistentData, name);
 }
 
-// Whether one of the first group of these values is in the persistent data.
+// Whether one of the first group of story values is in the persistent data.
 int MainMenu::MainMenu_v39() {
     if (IsSet("srbf_beg")) return 1;
     if (IsSet("hubdink")) return 1;
@@ -232,7 +173,7 @@ void MainMenu::Choose(int id) {
         } else if (IsDinkyGame(lbl_803C64B4.next)) {
             Hide();
             lbl_803C64B4.level = lbl_803C64B4.next;
-            gGame->menuScreen = 7;
+            gGame->menuScreen = kScreenStory + 4;
             gWorld->mainMenu->Setup();
         } else {
             gGame->menuScreen = kScreenMain;
@@ -253,7 +194,7 @@ void MainMenu::Choose(int id) {
             CWorld__LeaveLevel_800680E4(gWorld, lbl_803C64B4.level, 0);
         } else {
             gGame->unk_00C8 = 1;
-            int askPlayers = (gLevels[lbl_803C64B4.unk_1C].flags >> 6) & 1;     // LEVEL_ONE_OR_TWO_PLAYERS
+            int askPlayers = (gLevels[lbl_803C64B4.unk_1C].flags >> 6) & 1;     // bit LEVEL_ONE_OR_TWO_PLAYERS
             if (askPlayers) {
                 gGame->menuScreen = kScreenExtras;
                 gWorld->mainMenu->Setup();
@@ -430,11 +371,11 @@ void MainMenu::OnItemSelected() {
     MainMenuBase::OnItemSelected();
     MainMenuItem* item = list.GetSelected();
     if (!item) return;
-    if (gGame->menuScreen > 0) {
+    if (gGame->menuScreen > kScreenMain) {
         if (!item->glow.anims) item->glow.EnsureAnimSet(0);
         item->glow.anims->image.ClearKeys();
-        item->glow.anims->image.SetKey(0.0f, 38.0f);
-        item->glow.anims->image.SetKey(2.0f, 57.0f);
+        item->glow.anims->image.SetKey(0.0f, (float)kImageGlow);
+        item->glow.anims->image.SetKey(2.0f, (float)kImageGlowLast);
         item->glow.anims->image.Restart(1);
         item->glow.SetColor(1.0f, 1.0f, 1.0f, 1.0f);
         item->icon.SetImage(kNoImage, 0, 1, 1);
@@ -504,7 +445,7 @@ void MainMenu::OnItemDeselected() {
     MainMenuBase::OnItemDeselected();
     MainMenuItem* item = list.GetPrevious();
     if (!item) return;
-    if (gGame->menuScreen > 0) {
+    if (gGame->menuScreen > kScreenMain) {
         item->icon.SetImage(kNoImage, 0, 1, 1);
         item->glow.anims->StopAll();
         item->icon.SetColor(0.0f, 0.0f, 0.0f, 0.0f);
@@ -548,7 +489,7 @@ void MainMenu::LayoutItems() {
     MainMenuItem* item = list.GetItem(0);
     for (; i < count; i++) {
         if (item) {
-            if (gGame->menuScreen > 0) {
+            if (gGame->menuScreen > kScreenMain) {
                 item->icon.Init(GetResource(), kNoImage, 0, 1, 1);
                 item->icon.SetColor(0.0f, 0.0f, 0.0f, 0.0f);
                 item->icon.SetWidth(GetScreenWidthF() * 0.9f);
@@ -556,8 +497,8 @@ void MainMenu::LayoutItems() {
                 item->icon.SetOffset(lbl_8039125C[i] + -116.0f, lbl_8039123C[i]);
                 float x = 40.0f;
                 float y = i * 53.0f + 8.0f;
-                item->unk_6C0.SetPos(x, y);
-                CTextItem__SetTextStyle(&item->label, 30.0f, -4.0f, 0.0f, 0.0f, 0.0f);      // SetTextStyle
+                item->place.SetPos(x, y);
+                CTextItem__SetTextStyle(&item->label, 30.0f, -4.0f, 0.0f, 0.0f, 0.0f);
                 item->label.SetPos(item->label.GetTextWidth() * -0.5f, item->icon.GetHeight() * 0.34f);
                 item->label.SetOffset(276.0f - lbl_8039125C[i], 5.0f);
                 item->label.SetColor(0.643f, 0.651f, 0.929f, 1.0f);
@@ -577,29 +518,29 @@ void MainMenu::LayoutItems() {
                 case 0:
                 default:
                     item->icon.Init(GetResource(), kImageTop, 0, 1, 1);
-                    item->unk_6C0.SetPos(-185.0f, -82.0f);
+                    item->place.SetPos(-185.0f, -82.0f);
                     item->label.SetOffset(55.0f, 31.0f);
                     break;
                 case 1:
                     item->icon.Init(GetResource(), kImageTop, 0, 1, 1);
                     item->icon.SetUVRect(1.0f, 0.0f, 0.0f, 1.0f);
-                    item->unk_6C0.SetPos(211.0f, -82.0f);
+                    item->place.SetPos(211.0f, -82.0f);
                     item->label.SetOffset(70.0f, 31.0f);
                     break;
                 case 2:
                     item->icon.Init(GetResource(), kImageSide, 0, 1, 1);
                     item->icon.SetUVRect(1.0f, 0.0f, 0.0f, 1.0f);
-                    item->unk_6C0.SetPos(236.0f, 180.0f);
+                    item->place.SetPos(236.0f, 180.0f);
                     item->label.SetOffset(85.0f, 31.0f);
                     break;
                 case 3:
                     item->icon.Init(GetResource(), kImageBottom, 0, 1, 1);
-                    item->unk_6C0.SetPos(24.0f, 260.0f);
+                    item->place.SetPos(24.0f, 260.0f);
                     item->label.SetOffset(68.0f, 26.0f);
                     break;
                 case 4:
                     item->icon.Init(GetResource(), kImageSide, 0, 1, 1);
-                    item->unk_6C0.SetPos(-210.0f, 180.0f);
+                    item->place.SetPos(-210.0f, 180.0f);
                     item->label.SetOffset(110.0f, 31.0f);
                     break;
                 }

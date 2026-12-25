@@ -204,7 +204,7 @@ int CWorld::Update() {
         Render__DrawFrame();
         Profiler__Stop(PROFILE_RENDER_MANAGER);
         Profiler__Stop(PROFILE_GAME_LOGIC);
-        if (hud->resultsDone) hud->PauseMenu_v120();
+        if (hud->statusShown) hud->PauseMenu_v120();
     }
     if (done) return 0;
     LightMgr__Update(&lbl_803D617C);

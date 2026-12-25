@@ -1,5 +1,4 @@
 // The "Audio Setting" screen: construction and destruction.
-#define OWNS_800476C8
 #include "game/functions.h"
 #include "game/menu.h"
 

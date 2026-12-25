@@ -1,5 +1,4 @@
 // EzNode, the tree node that the text menus and lists are built on.
-#define OWNS_802CBAA0
 #include "game/functions.h"
 #include "game/menu.h"
 

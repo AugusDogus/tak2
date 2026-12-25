@@ -11,8 +11,59 @@
 // compiler generates.
 #ifndef TAK2_HOST
 
+class CActor;
+struct Task;                // game/list.h
+struct PersistentEntry;     // game/save.h
+
 const int kNoMenuId = 0x80000000;           // no item was chosen
 const int kCancelMenuId = 0x80000002;       // the menu was left with the cancel button
+
+// A button that no GameCube controller has, so its key is never set.
+const int kPadKeySelect = 14;
+
+// Images of shell\gadgets.dbl, the texture database of the menus. The buttons were worked out from their use.
+enum GadgetImage {
+    kGadgetPanel = 9,                       // frame of a window; its back frame has the images from 0
+    kGadgetStick = 0x12,                    // moves the selection
+    kGadgetY = 0x16,
+    kGadgetA = 0x17,
+    kGadgetB = 0x18,
+    kGadgetX = 0x19,
+    kGadgetL = 0x1A,
+    kGadgetR = 0x1B,
+    kGadgetZ = 0x1C,
+    kGadgetControlStick = 0x1D,             // in the list of the controls
+    kGadgetRumbleLabelOn = 0x1F,            // 0x1F to 0x29: the audio settings
+    kGadgetRumbleLabelOff = 0x20,
+    kGadgetRumbleBoxOn = 0x21,
+    kGadgetRumbleBoxOff = 0x22,
+    kGadgetAudioTitle = 0x23,
+    kGadgetBarOff = 0x24,
+    kGadgetBarOn = 0x25,
+    kGadgetStereoOn = 0x26,
+    kGadgetStereoOff = 0x27,
+    kGadgetMonoOn = 0x28,
+    kGadgetMonoOff = 0x29,
+    kGadgetPaused = 0x2A,                   // the title "Paused"
+    kGadgetSelect = kGadgetA,
+    kGadgetBack = kGadgetB
+};
+
+// Images of PauseMenu::hudTextures.
+enum HudImage {
+    kImageFrameCorner = 4,                  // top left quarter of the alchemy screen, mirrored for the others
+    kImageArrow = 5,                        // points up
+    kImageIngredient0 = 7,
+    kImageIngredient1 = 8,
+    kImageIngredient2 = 9,
+    kImageCard = 0xA,
+    kImageHealthIcon = 0xD,
+    kImageHealthFill = 0xE,
+    kImageHealthFrame = 0xF,
+    kImageBarrelIcon = 0x10,
+    kImageKayakIcon = 0x11,
+    kImageHelpIcon = 0x12
+};
 
 // ---- Tree nodes and the text menus built on them ----
 
@@ -264,13 +315,20 @@ OFFSET_CHECK(TextRowTree, lastRow, 0x15E8);
 
 // Picture with a text beside it, e.g. a pad button and what it does (descriptive name).
 struct ButtonHint : MenuItem {
+    enum LabelSide {
+        kLabelRight = 0,
+        kLabelLeft = 1,
+        kLabelRightBottom = 2,              // aligned with the bottom of the icon
+        kLabelLeftBottom = 3
+    };
+
     S32 on;                                 // 0x19C, selects one of the two images
     S32 unk_1A0;
     S32 imageOn, imageOff;                  // 0x1A4
     MenuItem icon;                          // 0x1AC
     TextItem label;                         // 0x348
     Vec2f hintScale;                        // 0x534, used by ButtonHintBar, 0: 1
-    S32 labelSide;                          // 0x53C, 0 right, 1 left, 2 right at the bottom, 3 left at the bottom
+    S32 labelSide;                          // 0x53C, LabelSide
     // vtable 0x80388288
 
     ButtonHint();                                       // 0x802C8158
@@ -506,9 +564,9 @@ struct MenuList : MenuPanel {
     F32 marginLeft, marginRight;            // 0xAAE8, 0: width of the border
     F32 marginTop, marginBottom;            // 0xAAF0
     void (*callback)(int id, void* arg);    // 0xAAF8
-    S32 unk_AAFC;
+    void* callbackArg;                      // 0xAAFC, second argument of the callback
     void* textures;                         // 0xAB00, texture database
-    void* callbackArg;                      // 0xAB04
+    void* userData;                         // 0xAB04, not used by the list; PauseMenu keeps the id of the open message here
     S32 wrapped;                            // 0xAB08, the last move went over the end
     // vtable 0x80386240
 
@@ -542,13 +600,13 @@ struct MenuList : MenuPanel {
     virtual void SetMessageStyle(float height, float spacing, float justify);   // slot 133, 0x802CEDB0
     virtual void SetMessageShadow(int on, int alpha, int x, int y);     // slot 134, 0x802CEE10
     virtual void SetMargins(float left, float right, float top, float bottom);  // slot 135, 0x802CEE34
-    virtual void SetCallbackArg(void* arg);             // slot 136, 0x802DC45C
-    virtual void* GetCallbackArg();                     // slot 137, 0x802DC468
+    virtual void SetCallbackArg(void* arg);             // slot 136, 0x802DC45C, stores userData
+    virtual void* GetCallbackArg();                     // slot 137, 0x802DC468, returns userData
     virtual void SelectFirst();                         // slot 138, 0x802CEE4C
     virtual void SelectNext();                          // slot 139, 0x802CEEB8
     virtual void SelectPrev();                          // slot 140, 0x802CEF4C
     virtual void SelectLast();                          // slot 141, 0x802CF02C
-    virtual void SetCallback(void (*f)(int id, void* arg), int);        // slot 142, 0x802CF0D8
+    virtual void SetCallback(void (*f)(int id, void* arg), int arg);    // slot 142, 0x802CF0D8, arg is passed on to f
     virtual void SelectItem(int id);                    // slot 143, 0x802CF0E8
     virtual int GetSelectedId();                        // slot 144, 0x802CF198, 0: none
     virtual void MenuList_v145(int v);                  // slot 145, 0x802CF1B4, sets unk_AA60
@@ -763,10 +821,10 @@ struct AlchemyCardMenu : MenuItem {
     MenuItem helpIcon;                      // 0x25B8
     TextItem helpLabel;                     // 0x2754
     MenuItem background[4];                 // 0x2940
-    MenuItem unk_2FB0;
+    MenuItem cardPicture;                   // 0x2FB0, behind the name, needed ingredients and description
     MenuItem prevArrow;                     // 0x314C
     MenuItem nextArrow;                     // 0x32E8
-    MenuItem unk_3484;
+    MenuItem unk_3484;                      // shown with a card, but it never gets an image
     MenuItem upArrow, downArrow;            // 0x3620, at the chosen ingredient
     MenuItem leftArrow, rightArrow;         // 0x3958
     TextItem mixedText;                     // 0x3C90, shown for a card that has been mixed
@@ -840,12 +898,12 @@ struct AudioOptionsMenu : MenuList {
     MenuItem soundOn[kBars];                // 0x17174
     MenuItem musicOn[kBars];                // 0x1818C
     MenuItem musicOff[kBars];               // 0x191A4
-    S32 oldMode;                            // 0x1A1BC, values when the screen was opened
-    S32 oldRumble[2];                       // 0x1A1C0
-    S32 rumble[2];                          // 0x1A1C8
+    S32 isStereo;                           // 0x1A1BC
+    S32 rumble[2];                          // 0x1A1C0
+    S32 oldRumble[2];                     // 0x1A1C8, the old values are those from when the screen was opened
     F32 oldSoundVolume, oldMusicVolume;     // 0x1A1D0
     F32 soundVolume, musicVolume;           // 0x1A1D8
-    S32 mode;                               // 0x1A1E0, 1: stereo
+    S32 oldStereo;                          // 0x1A1E0
     S32 unk_1A1E4;
     // vtable 0x803727C0
 
@@ -866,7 +924,8 @@ struct AudioOptionsMenu : MenuList {
 };
 SIZE_CHECK(AudioOptionsMenu, 0x1A1E8);
 OFFSET_CHECK(AudioOptionsMenu, title, 0x15618);
-OFFSET_CHECK(AudioOptionsMenu, oldMode, 0x1A1BC);
+OFFSET_CHECK(AudioOptionsMenu, isStereo, 0x1A1BC);
+OFFSET_CHECK(AudioOptionsMenu, oldStereo, 0x1A1E0);
 
 // Screen that shows what the pad buttons do (descriptive name).
 struct ControlInfoMenu : MenuList {
@@ -898,9 +957,36 @@ struct PickGameMenu : MenuList {
     // vtable 0x80371AA8
 
     PickGameMenu();                                     // 0x80043508
-    virtual void Setup(int withNewGame);                // slot 164, 0x800435B0
+    virtual void Setup(int withNewGame, int unused);    // slot 164, 0x800435B0
 };
 SIZE_CHECK(PickGameMenu, 0x243B0);
+
+// Ids of the entries in the lists of the memory card screens, for MemoryCardMenu__OnResult. The two that start a new
+// game without a save and kShowLoadMenu also go to PauseMenu::OnResult.
+enum CardMenuResult {
+    kContinueWithoutSave = 0x100,           // back to the pause menu, or from the main menu into a new game
+    kStartWithoutSave = 0x128,              // no save slot was chosen for the new adventure
+    kShowLoadMenu = 0x129,                  // choose the save slot again
+    kStartCardFull = 0x16A,                 // like kStartWithoutSave, also sets lbl_80404E84
+    kShowGames = 0x180,
+    kRetry = 0x201,
+    kAskFormat = 0x202,
+    kConfirmFormat = 0x203,
+    kRefuseFormat = 0x204,
+    kManageCard = 0x205,                    // resets into the memory card screen of the console
+    kConfirmDelete = 0x206,
+    kRefuseDelete = 0x207,
+    kConfirmOverwrite = 0x208,
+    kRefuseOverwrite = 0x209,
+    kGame1 = 0x210,
+    kGame2 = 0x211,
+    kGame3 = 0x212,
+    kNewGame = 0x213,
+    kAskDeleteFile = 0x214,
+    kConfirmNewSave = 0x215,
+    kBackToPauseMenu = 0x216,               // no list has these two
+    kBackToPauseMenu2 = 0x217
+};
 
 // Base of the screens that use the memory card (descriptive name). A task runs the pending action.
 struct MemoryCardMenu : MenuItem {
@@ -919,7 +1005,7 @@ struct MemoryCardMenu : MenuItem {
     S32 unk_46650;
     MemoryCardMenu* nextMenu;               // 0x46654, list lbl_80404E9C
     void* textures;                         // 0x46658, texture database
-    void* task;                             // 0x4665C
+    Task* task;                             // 0x4665C, null while no action runs
     Action action;                          // 0x46660, what the task runs
     // vtable 0x803715E8
 
@@ -936,7 +1022,7 @@ struct MemoryCardMenu : MenuItem {
     virtual void* GetTextures();                        // slot 108, 0x800443D8
     virtual void MemoryCardMenu_v109();                 // slot 109, 0x800443E4, empty
     virtual void ShowCardStatus(int status);            // slot 110, 0x800443E8
-    virtual void MemoryCardMenu_v111();                 // slot 111, 0x80044738, ShowCardStatus(6)
+    virtual void MemoryCardMenu_v111();                 // slot 111, 0x80044738, shows CARD_IO_ERROR; its callers pass the error of MemoryCard::Format
     virtual void MemoryCardMenu_v112(int status);       // slot 112, 0x80044770, calls ShowCardStatus
     virtual void SetupCardStatus(int status);           // slot 113, 0x80049B68, text and entries of errorList
     virtual void ShowAccessing();                       // slot 114, 0x800447A4
@@ -944,27 +1030,27 @@ struct MemoryCardMenu : MenuItem {
     virtual void SetSaveSlot(int i);                    // slot 116, 0x80044BAC
     virtual int GetSaveSlot();                          // slot 117, 0x80044BBC
     virtual void MemoryCardMenu_v118();                 // slot 118, 0x80044BCC, calls slot 140
-    virtual void MemoryCardMenu_v119();                 // slot 119, 0x80044B84
-    virtual void ClearSaveSlot();                       // slot 120, 0x80044C00
+    virtual void MemoryCardMenu_v119();                 // slot 119, 0x80044B84, reads the save file
+    virtual void ClearSaveSlot();                       // slot 120, 0x80044C00, makes the current slot valid and writes the save file
     virtual void StartAction(Action a);                 // slot 121, 0x80045688, null: slot 142
     virtual void StopTask();                            // slot 122, 0x8004573C
     virtual void Leave();                               // slot 123, 0x80044C60, also for the cancel button
-    virtual void MemoryCardMenu_v124();                 // slot 124, 0x80044D14, result 0x100
-    virtual void Retry();                               // slot 125, 0x80044D88, result 0x201
-    virtual void MemoryCardMenu_v126();                 // slot 126, 0x80044DF4, result 0x202, calls AskFormat
-    virtual void ConfirmFormat();                       // slot 127, 0x80044E28, result 0x203
-    virtual void RefuseFormat();                        // slot 128, 0x80044E80, result 0x204
-    virtual void HardReset();                           // slot 129, 0x800451E4, result 0x205
-    virtual void MemoryCardMenu_v130();                 // slot 130, 0x800451B0, result 0x214, calls AskDelete
-    virtual void ConfirmDelete();                       // slot 131, 0x80045514, result 0x206
-    virtual void RefuseDelete();                        // slot 132, 0x80045588, result 0x207
-    virtual void ConfirmOverwrite();                    // slot 133, 0x80045214, result 0x208
-    virtual void RefuseOverwrite();                     // slot 134, 0x800452AC, result 0x209
-    virtual void ConfirmNewSave();                      // slot 135, 0x80045304, result 0x215
-    virtual void MemoryCardMenu_v136();                 // slot 136, 0x8004542C, result 0x216
-    virtual void MemoryCardMenu_v137();                 // slot 137, 0x800454A0, result 0x217
+    virtual void MemoryCardMenu_v124();                 // slot 124, 0x80044D14, kContinueWithoutSave
+    virtual void Retry();                               // slot 125, 0x80044D88, kRetry
+    virtual void MemoryCardMenu_v126();                 // slot 126, 0x80044DF4, kAskFormat, calls AskFormat
+    virtual void ConfirmFormat();                       // slot 127, 0x80044E28, kConfirmFormat
+    virtual void RefuseFormat();                        // slot 128, 0x80044E80, kRefuseFormat
+    virtual void HardReset();                           // slot 129, 0x800451E4, kManageCard
+    virtual void MemoryCardMenu_v130();                 // slot 130, 0x800451B0, kAskDeleteFile, calls AskDelete
+    virtual void ConfirmDelete();                       // slot 131, 0x80045514, kConfirmDelete
+    virtual void RefuseDelete();                        // slot 132, 0x80045588, kRefuseDelete
+    virtual void ConfirmOverwrite();                    // slot 133, 0x80045214, kConfirmOverwrite
+    virtual void RefuseOverwrite();                     // slot 134, 0x800452AC, kRefuseOverwrite
+    virtual void ConfirmNewSave();                      // slot 135, 0x80045304, kConfirmNewSave
+    virtual void MemoryCardMenu_v136();                 // slot 136, 0x8004542C, kBackToPauseMenu
+    virtual void MemoryCardMenu_v137();                 // slot 137, 0x800454A0, kBackToPauseMenu2
     virtual void StartGameAction();                     // slot 138, 0x800455E0, a game was picked, slot 144
-    virtual void PickNewGame();                         // slot 139, 0x80045630, result 0x213
+    virtual void PickNewGame();                         // slot 139, 0x80045630, kNewGame
     virtual void MemoryCardMenu_v140();                 // slot 140, 0x80045680, empty, another game has the focus
     virtual void MemoryCardMenu_v141();                 // slot 141, 0x80045684, empty
     virtual void MemoryCardMenu_v142();                 // slot 142, 0x80045DC4, empty, first action of the task
@@ -974,7 +1060,7 @@ struct MemoryCardMenu : MenuItem {
     virtual void DeleteGameFile();                      // slot 146, 0x800461A0, task action
     virtual void MemoryCardMenu_v147();                 // slot 147, 0x80045F90, empty
     virtual void MemoryCardMenu_v148();                 // slot 148, 0x80045F94, empty
-    virtual void ShowGames();                           // slot 149, 0x80045394, result 0x180
+    virtual void ShowGames();                           // slot 149, 0x80045394, kShowGames
 };
 SIZE_CHECK(MemoryCardMenu, 0x46668);
 OFFSET_CHECK(MemoryCardMenu, errorList, 0xC8F4);
@@ -1014,7 +1100,7 @@ struct SaveGameMenu : MemoryCardMenu {
 };
 SIZE_CHECK(SaveGameMenu, 0x466F0);
 
-// Screen for loading a game (descriptive name).
+// Screen for loading a game, and for choosing the save slot of a new one (descriptive name).
 struct LoadGameMenu : MemoryCardMenu {
     MenuList unk_46668;
     MenuList unk_51174;
@@ -1052,9 +1138,9 @@ struct PauseMenu : MenuScreen {
     MenuItem healthFrame;                   // 0x27068
     MenuItem healthFill;                    // 0x27204
     MenuItem healthIcon;                    // 0x273A0
-    S32 recordShown;                        // 0x2753C
-    MenuItem recordBanner;                  // 0x27540
-    F32 recordTime;                         // 0x276DC
+    S32 helpIconShown;                      // 0x2753C
+    MenuItem helpIcon;                      // 0x27540
+    F32 helpIconTime;                       // 0x276DC, from which the icon rumbles again
     AlchemyCardMenu alchemy;                // 0x276E0
     MessagePanel unk_2B8F8;
     AudioOptionsMenu audioOptions;          // 0x31CA4
@@ -1062,38 +1148,39 @@ struct PauseMenu : MenuScreen {
     MenuList messageBox;                    // 0x61F28
     MenuItem unk_6CA34;
     MenuItem unk_6CBD0;
-    MenuItem unk_6CD6C;
-    TitleScreen* titleScreen;               // 0x6CF08, only in level 0x34
+    MenuItem errorBackdrop;                 // 0x6CD6C, black screen behind the message about a disc error
+    TitleScreen* titleScreen;               // 0x6CF08, only in LEVEL_INTRO
     S32 unk_6CF0C;
     S32 unk_6CF10;
-    S32 resultsDone;                        // 0x6CF14
-    S32 resultsClosed;                      // 0x6CF18
+    S32 statusShown;                        // 0x6CF14, health and item are shown until holdTime is over
+    S32 statusExpired;                      // 0x6CF18, holdTime is over: the next item icon is not shown
     S32 levelEnded;                         // 0x6CF1C, the pause menu is the menu at the end of the level
     S32 unk_6CF20;
     S32 warpHeld;                           // 0x6CF24
     S32 messageOpen;                        // 0x6CF28, the game does not take input
     S32 messageAnswered;                    // 0x6CF2C
-    S32 unk_6CF30;
-    S32 unk_6CF34;
+    S32 templeMessageOpen;                  // 0x6CF30, messageBox shows a message of the Dinky Temple, which Y closes
+    S32 ignoreSelect;                       // 0x6CF34, the next press of the select button is ignored
     TextItem unk_6CF38;
-    TextItem unk_6D124;
-    TextItem unk_6D310;
+    TextItem objectiveText;                 // 0x6D124, "Objective Completed"
+    TextItem bonusText;                     // 0x6D310, "Bonus Feature Unlocked"
     TextItem unk_6D4FC;
     TextPanel warpDialog;                   // 0x6D6E8
-    void** warps;                           // 0x757C8, unlocked destinations, owned
+    PersistentEntry** warps;                // 0x757C8, "warp" records of the unlocked destinations, owned
     S32 warpCount;                          // 0x757CC
     S32 warpIndex;                          // 0x757D0, the chosen one
-    S32 warpHere;                           // 0x757D4, the current level
+    PersistentEntry* warpHere;              // 0x757D4, record of the shrine at which the dialog was opened, or null
     MenuList hintBox;                       // 0x757D8
     MenuList unk_802E4;
     F32 repeatUp, repeatDown, repeatRight, repeatLeft;  // 0x8ADF0, timers of the held stick
-    S32 unk_8AE00;
+    S32 inputLock;                          // 0x8AE00, always -1; with another value the menus take no input
     // vtable 0x8036F350
 
     PauseMenu();                                        // 0x80058290
-    void SetupWarpDialog();                             // 0x8005E49C
-    void OpenWarpDialog();                              // 0x8005EA18
+    void SetupWarpDialog(PersistentEntry* here);        // 0x8005E49C
+    void OpenWarpDialog(CActor* shrine);                // 0x8005EA18, null: not at a shrine
     void CloseWarpDialog();                             // 0x8005ED7C
+    void OpenHintBox(const char* text);                 // 0x8005EF08
     void CloseHintBox();                                // 0x8005F40C
     virtual ~PauseMenu();                               // slot 0, 0x80058400
     virtual void Draw();                                // slot 6, 0x80058C14
@@ -1138,6 +1225,8 @@ OFFSET_CHECK(PauseMenu, repeatUp, 0x8ADF0);
 
 // Developer display: frame rate, player position, camera, heap, a log and a debug menu (descriptive name).
 struct DebugOverlay : MenuScreen {
+    enum { kStatLines = 6, kLogLines = 8 };
+
     Font font;                              // 0x019C
     TextItem fpsText;                       // 0x41D8
     TextItem posText;                       // 0x43C4
@@ -1145,9 +1234,9 @@ struct DebugOverlay : MenuScreen {
     DebugMenu menu;                         // 0x479C
     TextItem cutsceneText;                  // 0x4C40
     TextItem cameraText;                    // 0x4E2C
-    TextItem statLines[6];                  // 0x5018
-    TextItem logLines[8];                   // 0x5BA0
-    S32 logStart;                           // 0x6B00
+    TextItem statLines[kStatLines];         // 0x5018
+    TextItem logLines[kLogLines];           // 0x5BA0
+    S32 logStart;                           // 0x6B00, index of the oldest line, which is at the top
     S32 showAll, showFps, showPos, showCamera;          // 0x6B04
     TextRowTree rows;                       // 0x6B14
     S32 ready;                              // 0x810C
@@ -1207,8 +1296,8 @@ struct MainMenuItem : MenuItem {
     TextItem label;                         // 0x19C
     MenuItem icon;                          // 0x388
     MenuItem glow;                          // 0x524
-    MenuItem unk_6C0;
-    MenuItem unk_85C;
+    MenuItem place;                         // 0x6C0, position of the entry, parent of body
+    MenuItem body;                          // 0x85C, parent of the icon, grows and fades when the menu is hidden
     S32 id;                                 // 0x9F8
     // vtable 0x803730F8
 
@@ -1265,7 +1354,7 @@ struct DebugTextPager {
     virtual int LoadResource(const char* name);         // slot 2
     virtual void ReleaseResource();                     // slot 3, 0x802D9788
     virtual void* GetResource();                        // slot 4, 0x802D9794
-    virtual void RefreshTexture();                      // slot 5, calls slot 6 while visible
+    virtual void RefreshTexture();                      // slot 5, runs every frame, calls PollInput while visible
     virtual void PollInput();                           // slot 6, 0x802D97FC, empty
     virtual void Show();                                // slot 7, 0x802D9814
     virtual void Hide();                                // slot 8, 0x802D9850
@@ -1275,12 +1364,12 @@ struct DebugTextPager {
     virtual void OnStickDown();                         // slot 12, 0x802D98C0, calls OnDown
     virtual void OnStickLeft();                         // slot 13, 0x802D98F4, calls OnLeft
     virtual void OnStickRight();                        // slot 14, 0x802D9928, calls OnRight
-    virtual void DebugTextPager_v15();                  // slot 15, 0x802D995C, pad button at +0x40, calls OnCancel
-    virtual void DebugTextPager_v16();                  // slot 16, 0x802D9990, pad button at +0x38, empty
-    virtual void DebugTextPager_v17();                  // slot 17, 0x802D9994, pad button at +0x28, calls OnCancel
-    virtual void DebugTextPager_v18();                  // slot 18, 0x802D99C8, pad button at +0x30, calls OnSelect
-    virtual void DebugTextPager_v19();                  // slot 19, 0x802D99FC, pad button at +0x68, calls slot 27
-    virtual void DebugTextPager_v20();                  // slot 20, 0x802D9A30, pad button at +0x70, calls slot 28
+    virtual void DebugTextPager_v15();                  // slot 15, 0x802D995C, Y, calls OnCancel
+    virtual void DebugTextPager_v16();                  // slot 16, 0x802D9990, X, empty
+    virtual void DebugTextPager_v17();                  // slot 17, 0x802D9994, B, calls OnCancel
+    virtual void DebugTextPager_v18();                  // slot 18, 0x802D99C8, A, calls OnSelect
+    virtual void DebugTextPager_v19();                  // slot 19, 0x802D99FC, START, calls slot 27
+    virtual void DebugTextPager_v20();                  // slot 20, 0x802D9A30, kPadKeySelect, calls slot 28
     virtual void OnUp();                                // slot 21, 0x802D9A64, empty
     virtual void OnDown();                              // slot 22, 0x802D9A68, empty
     virtual void OnLeft();                              // slot 23, 0x802D9A6C, empty
@@ -1330,11 +1419,11 @@ OFFSET_CHECK(MainMenuBase, player, 0x344DC);
 
 // The main menu (descriptive name).
 struct MainMenu : MainMenuBase {
-    MenuItem unk_344E4;
-    MenuItem unk_34680;
+    MenuItem backgroundLeft;                // 0x344E4, halves of the screen
+    MenuItem backgroundRight;               // 0x34680
     MenuItem panel;                         // 0x3481C, turns to the selected entry
-    MenuItem unk_349B8;
-    MenuItem unk_34B54;
+    MenuItem extrasTop;                     // 0x349B8, title picture, not on the first screen
+    MenuItem extrasTopBar;                  // 0x34B54, translucent bar behind it
     MenuItem cursor;                        // 0x34CF0
     // vtable 0x80371FE0
 
@@ -1361,15 +1450,21 @@ OFFSET_CHECK(MainMenu, cursor, 0x34CF0);
 
 // ---- On-screen display ----
 
+// What places the quads of a HudMeter.
+struct HudMeterLayout {
+    F32 x, y;                               // 0x00, on a screen of 512 x 448
+    F32 width, height;                      // 0x08
+    F32 u0, u1;                             // 0x10, part of the texture that the fill uses
+    F32 scaleX, scaleY;                     // 0x18
+    S32 flip;                               // 0x20
+    F32 shown;                              // 0x24, moves towards HudMeter::value
+};
+SIZE_CHECK(HudMeterLayout, 0x28);
+
 // Health bar of an enemy, made by the script function Hud__InitializeEnemyHealthBar (descriptive name).
 struct HudMeter {
     void* textures;                         // 0x00, texture database worlds\d_phnx\meters.dbl
-    F32 x, y;                               // 0x04
-    F32 width, height;                      // 0x0C
-    F32 u0, u1;                             // 0x14, part of the texture that the fill uses
-    F32 scaleX, scaleY;                     // 0x1C
-    S32 flip;                               // 0x24
-    F32 shown;                              // 0x28, moves towards value
+    HudMeterLayout layout;                  // 0x04
     F32 value;                              // 0x2C, 0 to 1
     EffectHandle* fill;                     // 0x30
     EffectHandle* frame;                    // 0x34
@@ -1382,38 +1477,54 @@ struct HudMeter {
 };
 SIZE_CHECK(HudMeter, 0x3C);
 
-// Level-intro sprites of a player (descriptive name).
+// Adrenaline meter of a player on the board (descriptive name).
 struct HudSpriteSet {
     MenuItem* sprites[6];
+
+    HudSpriteSet()
+    {
+        sprites[0] = 0;
+        sprites[1] = 0;
+        sprites[2] = 0;
+        sprites[3] = 0;
+        sprites[4] = 0;
+        sprites[5] = 0;
+    }
 };
 
 // Bar of a player: frame and fill (descriptive name).
 struct HudBar {
     MenuItem* frame;
     MenuItem* fill;
+
+    HudBar()
+    {
+        frame = 0;
+        fill = 0;
+    }
 };
 
 // Gauge of a player that blinks while it is low (descriptive name).
 struct HudGauge {
     MenuItem* sprites[2];                   // 0x00
-    F32 width;                              // 0x08
+    F32 height;                             // 0x08
     S32 unk_0C;
     S32 on;                                 // 0x10
     S32 used;                               // 0x14, the sprites exist
-    S32 active;                             // 0x18
-    S32 hidden;                             // 0x1C
+    S32 hiddenForLoading;                   // 0x18, made while the loading screen was up, shown after it
+    S32 visible;                            // 0x1C
     F32 blinkTime;                          // 0x20
 };
 SIZE_CHECK(HudGauge, 0x24);
 
-// Gauge with one sprite, shown while its value is at the maximum (descriptive name).
+// Icon of the animal guise, shown while there is enough juju for its attack (descriptive name).
 struct HudExtraGauge {
     MenuItem* sprite;                       // 0x00
-    F32 width;                              // 0x04
-    S32 shown;                              // 0x08
+    F32 height;                             // 0x04
+    S32 used;                               // 0x08, the sprite exists
     S32 unk_0C;
-    S32 hidden;                             // 0x10
-    F32 maxValue;                           // 0x14
+    S32 visible;                            // 0x10
+    F32 cost;                               // 0x14, juju that the attack of the guise needs
 };
 SIZE_CHECK(HudExtraGauge, 0x18);
 
@@ -1436,11 +1547,11 @@ SIZE_CHECK(DinkMeter, 0x21C);
 struct DinkMeters {
     void* textures;                         // 0x000, texture database
     DinkMeter meters[3];                    // 0x004
-    EffectHandle* digits[2][4];             // 0x658
+    EffectHandle* digits[2][4];             // 0x658, cells below the meters of the players
     TextItem title;                         // 0x678
     TextItem subtitle;                      // 0x864
-    S32 unk_A50[2];                         // values the digits were made for
-    S32 unk_A58[2];
+    S32 cellCounts[2];                      // 0xA50
+    S32 cellKinds[2];                       // 0xA58, image of the cells
 
     DinkMeters();                                       // 0x800F04F4
     ~DinkMeters();                                      // 0x800F09C4
@@ -1569,9 +1680,9 @@ SIZE_CHECK(DinkyScore, 0x2C);
 // Lap counter, the script sets the text.
 struct DinkyLap : DinkyHudElement {         // vtable 0x8036A1D8
     TextItem* text;                         // 0x10
-    U32 unk_14;
+    S32 numLaps;                            // 0x14
 
-    DinkyLap(int x, int y, int color, U32 v, float scale);      // 0x800EFE64
+    DinkyLap(int x, int y, int color, U32 numLaps, float scale);     // 0x800EFE64
     virtual ~DinkyLap();                                // slot 0, 0x800F0014
     virtual void Update();                              // slot 1, 0x800F0120
 };
@@ -1580,7 +1691,7 @@ SIZE_CHECK(DinkyLap, 0x18);
 // "Wrong Way"
 struct DinkyGoingWrongWay : DinkyHudElement {   // vtable 0x8036A1B8
     TextItem* text;                         // 0x10
-    F32 unk_14;
+    F32 wrongTime;                          // 0x14, the text is shown after a second
 
     DinkyGoingWrongWay(int x, int y, int color, float scale);   // 0x800F0158
     virtual ~DinkyGoingWrongWay();                      // slot 0, 0x800F0324
@@ -1621,27 +1732,27 @@ struct DinkySplitScreenBorder {
 };
 SIZE_CHECK(DinkySplitScreenBorder, 0x18);
 
-// Line of a DinkyMenu.
+// Label of a button on the picture of the controller in a DinkyMenu.
 struct DinkyMenuEntry {
     S32 used;
     const char* text;
-    MenuItem* item;
+    TextItem* item;
 };
 
 // Texts and sprites of the menu before a Dinky game, one per menu number (descriptive name).
 struct DinkyMenu {
     DinkyMenuEntry entries[13];             // 0x00
-    const char* hint;                       // 0x9C
-    const char* hint2;                      // 0xA0
-    const char* line1;                      // 0xA4
+    const char* hint;                       // 0x9C, the goal with one player
+    const char* hint2;                      // 0xA0, the goal against an opponent
+    const char* line1;                      // 0xA4, what the good and the bad power up do
     const char* line2;                      // 0xA8
     MenuItem* icon1;                        // 0xAC
     MenuItem* icon2;                        // 0xB0
-    MenuItem* hintText;                     // 0xB4
-    MenuItem* listBack;                     // 0xB8
+    TextItem* hintText;                     // 0xB4
+    MenuItem* listBack;                     // 0xB8, picture of the controller
     MenuItem* back;                         // 0xBC
-    MenuItem* text1;                        // 0xC0
-    MenuItem* text2;                        // 0xC4
+    TextItem* text1;                        // 0xC0
+    TextItem* text2;                        // 0xC4
 };
 SIZE_CHECK(DinkyMenu, 0xC8);
 
@@ -1651,6 +1762,13 @@ extern S32 lbl_8040592C;                    // bytes used by GameMenu objects
 extern DebugMenu* lbl_80405930;             // the first DebugMenu
 extern MenuPage* lbl_80404F60;              // list of the pages
 extern MemoryCardMenu* lbl_80404E9C;        // list of the memory card menus
+extern S32 lbl_80404E94;                    // the card was just formatted: the menus cannot be left
+extern S32 lbl_80404E84;                    // the player went on without a save because the card is full
+extern S32 lbl_80404E98;                    // the menus take input
+extern S32 lbl_80405C38;                    // an entry of the main menu was chosen and waits for the delay
+extern F32 lbl_80405C34;                    // seconds until the chosen entry acts
+extern void* lbl_80404EA0;                  // texture database fluff\inventoryicons_gcn.dbl
+extern void* lbl_80404EA4;                  // that of the board or the catapult: snowsprites_GCN.dbl, catapultsprites.dbl
 extern HudMeter* lbl_80390DDC[];            // enemy health bars of the scripts
 extern HudSpriteSet lbl_803BF7B8[2];        // per player
 extern HudBar lbl_803BF7E8[2];

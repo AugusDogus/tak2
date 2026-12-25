@@ -7,31 +7,6 @@
 #include "game/sound.h"
 #include "game/world.h"
 
-extern "C" {
-extern S32 lbl_80404E94;            // the card was just formatted: the menus cannot be left
-}
-
-// Images in shell\gadgets.dbl.
-enum GadgetImage {
-    kGadgetPanel = 9,
-    kGadgetStick = 0x12,            // pad controls
-    kGadgetSelect = 0x17,
-    kGadgetBack = 0x18
-};
-
-// Results of the memory card screens.
-enum CardMenuResult {
-    kContinueWithoutSave = 0x100,
-    kRetry = 0x201,
-    kConfirmOverwrite = 0x208,
-    kRefuseOverwrite = 0x209,
-    kGame1 = 0x210,
-    kGame2 = 0x211,
-    kGame3 = 0x212,
-    kNewGame = 0x213,
-    kConfirmNewSave = 0x215
-};
-
 enum { kSaveFailed = 14 };          // status after which the screen says that the data may be corrupted
 
 // Values of DateTime::valid, which is the order of the date here. DateTime::unk_18 is set for a 12 hour clock.

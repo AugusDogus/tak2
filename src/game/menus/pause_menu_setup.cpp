@@ -42,31 +42,31 @@ void PauseMenu::Setup() {
     shopList.hints.SetHint(0, "Continue", textures, 0x17);
     AddChild(&shopList);
 
-    recordTime = gTime.prevTime;
-    AddChild(&recordBanner);
+    helpIconTime = gTime.prevTime;
+    AddChild(&helpIcon);
     AddChild(&healthFrame);
     healthFrame.SetAlpha(0.0f);
     AddChild(&healthFill);
     AddChild(&healthIcon);
     AddChild(&unk_6CF38);
-    AddChild(&unk_6D124);
-    AddChild(&unk_6D310);
+    AddChild(&objectiveText);
+    AddChild(&bonusText);
     AddChild(&unk_6D4FC);
-    resultsDone = 0;
-    resultsClosed = 0;
+    statusShown = 0;
+    statusExpired = 0;
     shopList.Open(0.0f, 0);
     shopList.Transition(0.0f, 0);
     unk_6CA34.EnsureAnimSet(0);
     unk_6CBD0.EnsureAnimSet(0);
-    recordShown = 0;
+    helpIconShown = 0;
     fn_8003CD24(0);
-    resultsDone = 0;
+    statusShown = 0;
     levelEnded = 0;
     unk_6CF20 = 0;
     warpHeld = 0;
     messageOpen = 0;
-    unk_6CF34 = 0;
-    unk_6CF30 = 0;
+    ignoreSelect = 0;
+    templeMessageOpen = 0;
 }
 
 void PauseMenu::Draw() {

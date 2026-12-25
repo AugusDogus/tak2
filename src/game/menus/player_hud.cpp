@@ -7,8 +7,6 @@
 #include "game/world.h"
 
 extern "C" {
-extern GP(void) lbl_80404EA0;           // texture database fluff\inventoryicons_gcn.dbl
-extern GP(void) lbl_80404EA4;           // that of the board or the catapult: snowsprites_GCN.dbl, catapultsprites.dbl
 extern GP(MenuItem) lbl_80404EB8;       // never made
 extern GP(MenuItem) lbl_803C66E8[7];    // never made
 extern S32 lbl_80404EBC;                // id of a screen quad, never made
@@ -367,14 +365,14 @@ extern "C" void JujuGauge__Create(int player, int enable) {
             if (gLevels[gWorld->setup->level].flags & LEVEL_DINKY_GAME) y += 30.0f;
             lbl_803C6B10[player].sprites[i]->SetPos(x, y);
             lbl_803C6B10[player].sprites[i]->Draw();
-            lbl_803C6B10[player].width = lbl_803C6B10[player].sprites[i]->GetHeight();
+            lbl_803C6B10[player].height = lbl_803C6B10[player].sprites[i]->GetHeight();
         }
         lbl_803C6B10[player].used = 1;
         lbl_803C6B10[player].on = 1;
         lbl_803C6B10[player].blinkTime = 0.0f;
-        lbl_803C6B10[player].hidden = 1;
+        lbl_803C6B10[player].visible = 1;
         if (lbl_80404F00) {
-            lbl_803C6B10[player].active = 1;
+            lbl_803C6B10[player].hiddenForLoading = 1;
             JujuGauge__SetHidden(player, 1);
         }
     } else {
@@ -405,11 +403,11 @@ extern "C" void JujuGauge__SetEnabled(int player, int on) {
 // the less is left.
 extern "C" void JujuGauge__Update(int player, int warn, float amount) {
     if (!lbl_803C6B10[player].on) return;
-    if (lbl_803C6B10[player].active) {
+    if (lbl_803C6B10[player].hiddenForLoading) {
         int loading = lbl_80404F00;
         if (!loading) {
             JujuGauge__SetHidden(player, 0);
-            lbl_803C6B10[player].active = loading;
+            lbl_803C6B10[player].hiddenForLoading = loading;
         }
     }
     if (gGame->cutscenePlayer->bits.running) {
@@ -424,13 +422,13 @@ extern "C" void JujuGauge__Update(int player, int warn, float amount) {
         lbl_803C6B10[player].sprites[1]->SetClipRect(0.0f, 1.0f - amount, 1.0f, 1.0f);
         lbl_803C6B10[player].sprites[1]->Draw();
     }
-    if (lbl_803C6B10[player].active) return;
+    if (lbl_803C6B10[player].hiddenForLoading) return;
     lbl_803C6B10[player].blinkTime += gTime.dt;
     if (amount < 0.25f && warn) {
         if (lbl_803C6B10[player].blinkTime > Max(amount * 5.0f, 0.1f)) {
-            JujuGauge__SetHidden(player, lbl_803C6B10[player].hidden);
+            JujuGauge__SetHidden(player, lbl_803C6B10[player].visible);
             lbl_803C6B10[player].blinkTime = 0.0f;
-            if (lbl_803C6B10[player].hidden) Sfx__Play2D("low_mana_warning_on", 1.0f, 0, 0.0f);
+            if (lbl_803C6B10[player].visible) Sfx__Play2D("low_mana_warning_on", 1.0f, 0, 0.0f);
             else Sfx__Play2D("low_mana_warning_off", 1.0f, 0, 0.0f);
         }
     } else {
@@ -441,18 +439,18 @@ extern "C" void JujuGauge__Update(int player, int warn, float amount) {
 // Does nothing. The debug overlay calls it when it is switched on (0, 1) and off (0, 0).
 extern "C" void fn_80052418(int, int) {}
 
-// Hides or shows the juju gauge of a player. HudGauge::hidden is the other way round: 1 while it can be seen.
+// Hides or shows the juju gauge of a player.
 extern "C" void JujuGauge__SetHidden(int player, int hide) {
     if (!lbl_803C6B10[player].on) return;
     for (int i = 0; i < 2; i++) {
         if (hide) {
             lbl_803C6B10[player].sprites[i]->HideSelf();
             lbl_803C6B10[player].sprites[i]->SetScale(0.0f, 0.0f);
-            lbl_803C6B10[player].hidden = 0;
+            lbl_803C6B10[player].visible = 0;
         } else {
             lbl_803C6B10[player].sprites[i]->ShowSelf();
             lbl_803C6B10[player].sprites[i]->SetScale(1.0f, 1.0f);
-            lbl_803C6B10[player].hidden = 1;
+            lbl_803C6B10[player].visible = 1;
         }
         lbl_803C6B10[player].sprites[i]->Draw();
     }
@@ -466,19 +464,19 @@ extern "C" void GuiseIcon__Create(int create, CAvatar* avatar) {
         switch (gGame->guise) {
         default:
             lbl_803C6B58.sprite->Init(lbl_80404EA0, kImageEagle, 0, 1, 1);
-            lbl_803C6B58.maxValue = avatar->tuning.SpiritEagleAttackCost;
+            lbl_803C6B58.cost = avatar->tuning.SpiritEagleAttackCost;
             break;
         case kGuiseCat:
             lbl_803C6B58.sprite->Init(lbl_80404EA0, kImageCat, 0, 1, 1);
-            gauge->maxValue = avatar->tuning.SpiritJaguarAttackCost;
+            gauge->cost = avatar->tuning.SpiritJaguarAttackCost;
             break;
         case kGuiseDragon:
             lbl_803C6B58.sprite->Init(lbl_80404EA0, kImageDragon, 0, 1, 1);
-            gauge->maxValue = 600.0f;
+            gauge->cost = 600.0f;
             break;
         case kGuisePiranha:
             lbl_803C6B58.sprite->Init(lbl_80404EA0, kImagePiranha, 0, 1, 1);
-            gauge->maxValue = 600.0f;
+            gauge->cost = 600.0f;
             break;
         }
         lbl_803C6B58.sprite->SetPivot(0.5f, 0.5f);
@@ -489,28 +487,28 @@ extern "C" void GuiseIcon__Create(int create, CAvatar* avatar) {
         lbl_803C6B58.sprite->SetPos(GetScreenWidthF() * 0.156f, GetScreenHeightF() * 0.12f);
         lbl_803C6B58.sprite->Draw();
         float height = lbl_803C6B58.sprite->GetHeight();
-        lbl_803C6B58.shown = 1;
-        lbl_803C6B58.width = height;
-        lbl_803C6B58.hidden = 1;
+        lbl_803C6B58.used = 1;
+        lbl_803C6B58.height = height;
+        lbl_803C6B58.visible = 1;
         if (lbl_80404F00 && gGame->guise) GuiseIcon__SetHidden(1);
     } else {
-        lbl_803C6B58.shown = create;
+        lbl_803C6B58.used = create;
     }
 }
 
 // Deletes the icon of the guise.
 extern "C" void GuiseIcon__Destroy() {
-    if (lbl_803C6B58.shown && lbl_803C6B58.sprite) {
+    if (lbl_803C6B58.used && lbl_803C6B58.sprite) {
         delete lbl_803C6B58.sprite;
         lbl_803C6B58.sprite = 0;
     }
-    lbl_803C6B58.shown = 0;
+    lbl_803C6B58.used = 0;
 }
 
 // Updates the icon of the guise for an amount of juju.
 extern "C" void GuiseIcon__Update(float juju) {
     HudExtraGauge* gauge = &lbl_803C6B58;
-    if (!gauge->shown) return;
+    if (!gauge->used) return;
     if (gGame->guise) GuiseIcon__SetHidden(0);
     if ((gGame->cutscenePlayer->bits.running) || lbl_80404F00) {
         if (gGame->guise) {
@@ -519,7 +517,7 @@ extern "C" void GuiseIcon__Update(float juju) {
         }
         return;
     }
-    if (!(gauge->maxValue > juju)) {
+    if (!(gauge->cost > juju)) {
         switch (gGame->guise) {
         default: lbl_803C6B58.sprite->SetImage(kImageEagle, 0, 1, 1); break;
         case kGuiseCat: lbl_803C6B58.sprite->SetImage(kImageCat, 0, 1, 1); break;
@@ -533,18 +531,18 @@ extern "C" void GuiseIcon__Update(float juju) {
     lbl_803C6B58.sprite->Draw();
 }
 
-// Hides or shows the icon of the guise. HudExtraGauge::hidden is 1 while it can be seen.
+// Hides or shows the icon of the guise.
 extern "C" void GuiseIcon__SetHidden(int hide) {
     HudExtraGauge* gauge = &lbl_803C6B58;
-    if (!gauge->shown) return;
+    if (!gauge->used) return;
     if (hide) {
         lbl_803C6B58.sprite->HideSelf();
         lbl_803C6B58.sprite->SetScale(0.0f, 0.0f);
-        gauge->hidden = 0;
+        gauge->visible = 0;
     } else {
         lbl_803C6B58.sprite->ShowSelf();
         lbl_803C6B58.sprite->SetScale(1.0f, 1.0f);
-        gauge->hidden = 1;
+        gauge->visible = 1;
     }
     lbl_803C6B58.sprite->Draw();
 }

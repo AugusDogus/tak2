@@ -1,5 +1,4 @@
 // DebugTextPager: showing and hiding, and the default input handlers that hand the pad on to the menu actions.
-#define OWNS_802D9814
 #include "game/functions.h"
 #include "game/menu.h"
 
@@ -26,7 +25,7 @@ void DebugTextPager::DebugTextPager_v16() {}                            // X
 void DebugTextPager::DebugTextPager_v17() { OnCancel(); }               // B
 void DebugTextPager::DebugTextPager_v18() { OnSelect(); }               // A
 void DebugTextPager::DebugTextPager_v19() { DebugTextPager_v27(); }     // START
-void DebugTextPager::DebugTextPager_v20() { DebugTextPager_v28(); }     // pad key 14
+void DebugTextPager::DebugTextPager_v20() { DebugTextPager_v28(); }     // kPadKeySelect
 
 // Actions, for the menus to override.
 void DebugTextPager::OnUp() {}

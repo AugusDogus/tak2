@@ -1,30 +1,10 @@
 // Message boxes of the memory card screens, the "Delete File" dialog and what the entries of their lists do.
-#define OWNS_80044770
 #include "game/functions.h"
 #include "game/engine.h"
 #include "game/menu.h"
 #include "game/save.h"
 #include "game/sound.h"
 #include "game/world.h"
-
-extern "C" {
-extern S32 lbl_80404E94;            // the card was just formatted: the menus cannot be left
-}
-
-// Images in shell\gadgets.dbl.
-enum GadgetImage {
-    kGadgetPanel = 9,
-    kGadgetStick = 0x12,            // pad controls
-    kGadgetSelect = 0x17,
-    kGadgetBack = 0x18
-};
-
-// Results of the memory card screens.
-enum CardMenuResult {
-    kRefuseFormat = 0x204,
-    kConfirmDelete = 0x206,
-    kGame1 = 0x210
-};
 
 void MemoryCardMenu::MemoryCardMenu_v112(int status) { ShowCardStatus(status); }
 

@@ -1,6 +1,5 @@
 // Building blocks of the graphical menus: ButtonHint (a picture with a text beside it), ScrollBar, and ButtonHintBar
 // (a row of up to 12 button hints).
-#define OWNS_802C76AC
 #include "game/functions.h"
 #include "game/menu.h"
 
@@ -25,7 +24,7 @@ ButtonHint::ButtonHint() {
     imageOff = 0;
     hintScale.x = 0.0f;
     hintScale.y = 0.0f;
-    labelSide = 0;
+    labelSide = kLabelRight;
 }
 
 void ButtonHint::SetHint(const char* text, void* textures, int imageOn, int imageOff) {
@@ -82,10 +81,10 @@ void ButtonHint::UpdateSprites() {
     float left = props.width * 0.5f - totalWidth * 0.5f;
     float middle = props.height * 0.5f;
     switch (labelSide) {
-    case 0: x = left + iconWidth; y = middle - textHeight * 0.5f; break;
-    case 1: x = left - textWidth; y = middle - textHeight * 0.5f; break;
-    case 2: x = left + iconWidth; y = middle + iconHeight * 0.5f - textHeight; break;
-    case 3: x = left - textWidth; y = middle + iconHeight * 0.5f - textHeight; break;
+    case kLabelRight: x = left + iconWidth; y = middle - textHeight * 0.5f; break;
+    case kLabelLeft: x = left - textWidth; y = middle - textHeight * 0.5f; break;
+    case kLabelRightBottom: x = left + iconWidth; y = middle + iconHeight * 0.5f - textHeight; break;
+    case kLabelLeftBottom: x = left - textWidth; y = middle + iconHeight * 0.5f - textHeight; break;
     }
     icon.SetPos(left, middle - iconHeight * 0.5f);
     label.SetPos(x, y);

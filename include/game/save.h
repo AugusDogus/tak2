@@ -60,11 +60,16 @@ SIZE_CHECK(DateTime, 0x20);
 // Results of the memory card functions.
 enum CardResult {
     CARD_OK = 0,
+    CARD_NO_CARD = 1,
     CARD_NO_FILE = 2,         // the save file does not exist
+    CARD_BROKEN = 3,          // needs to be formatted
     CARD_NO_SPACE = 4,
     CARD_NO_ENTRY = 5,        // no free directory entry
+    CARD_IO_ERROR = 6,
     CARD_DAMAGED_FILE = 7,
     CARD_WRONG_SECTOR_SIZE = 8,
+    CARD_WRONG_ENCODING = 9,  // needs to be formatted
+    CARD_WRONG_DEVICE = 10,
     CARD_BAD_ARGUMENT = 11,
     CARD_NOT_INITIALISED = 12,
     CARD_READY = 13           // state of a slot after a complete read or write
