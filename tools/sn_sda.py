@@ -23,6 +23,10 @@
 # says which symbol a compiler-made name (Update__6CActorf, _vt.6CActor) stands for. A vtable that the object
 # emits is compared with retail's, slot by slot, and then dropped in favour of it.
 #
+# With --unit and --names, the object is a whole source file of the game (src/game/units) and owns all its sections. It is
+# compiled with -fno-weak, which puts the vtables and the inline functions where the original has them, but makes them
+# private copies. SN's linker kept only the first copy of a function and dropped functions that nothing refers to; own_data does that.
+#
 # With --names, library objects may use the real names of functions (strcmp) that symbols.txt
 # still lists by address (fn_80190D44). The table is config/G2FE78/library_names.tsv.
 # Such objects may own .sdata2: --splits gives its address. SN's linker dropped unused functions
@@ -211,17 +215,22 @@ def fix_object(
     return elf.write(), count
 
 
-def split_starts(path: str, unit: str) -> Dict[str, int]:
-    """Start address of each section that splits.txt gives to a source file (named without suffix)."""
-    starts: Dict[str, int] = {}
+def split_ranges(path: str, unit: str) -> Dict[str, Tuple[int, int]]:
+    """Range of each section that splits.txt gives to a source file (named without suffix)."""
+    ranges: Dict[str, Tuple[int, int]] = {}
     current = None
     with open(path, encoding="utf-8") as f:
         for line in f:
             if line[0] not in "\t \n":
                 current = os.path.splitext(line.rstrip("\n:"))[0]
             elif current == unit and "start:" in line:
-                starts[line.split()[0]] = int(line.split("start:")[1].split()[0], 16)
-    return starts
+                start, end = (int(line.split(f"{key}:")[1].split()[0], 16) for key in ("start", "end"))
+                ranges[line.split()[0]] = (start, end)
+    return ranges
+
+
+def split_starts(path: str, unit: str) -> Dict[str, int]:
+    return {section: start for section, (start, _) in split_ranges(path, unit).items()}
 
 
 COMMENT_HEADER = 0x2C  # CodeWarrior's .comment: a header, then 8 bytes for each symbol
@@ -262,10 +271,14 @@ def keep_data(data: bytes) -> bytes:
     return elf.write()
 
 
+def load_names(path: str) -> Dict[str, str]:
+    with open(path, encoding="utf-8") as f:
+        return dict(line.rstrip("\n").split("\t") for line in f if line.strip())
+
+
 def translate_names(data: bytes, path: str) -> bytes:
     """Give global symbols the names symbols.txt has for them."""
-    with open(path, encoding="utf-8") as f:
-        names = dict(line.rstrip("\n").split("\t") for line in f if line.strip())
+    names = load_names(path)
     elf = Elf(data)
     index = next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)
     strings = elf.sections[index][6]
@@ -284,14 +297,12 @@ VTABLE = ".gnu.linkonce.d._vt."
 
 
 def adopt_vtables(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: "Dol", obj_name: str) -> bytes:
-    """Check the vtables this object emits against retail and use retail's instead."""
+    """Check the vtables this object emits against retail and use retail's instead. Copies of inline functions are dropped."""
     elf = Elf(data)
     names = [elf.name(i) if i else "" for i in range(elf.shnum)]
-    stray = [n for n, h in zip(names, elf.sections) if n.startswith(".gnu.linkonce.") and not n.startswith(VTABLE) and h[5]]
-    if stray:
-        sys.exit(f"sn_sda: {obj_name}: emits {', '.join(stray)}; define such inline functions outside the class, in place")
     tables = {i for i, n in enumerate(names) if n.startswith(VTABLE)}
-    if not tables:
+    copies = {i for i, n in enumerate(names) if n.startswith(".gnu.linkonce.") and i not in tables}
+    if not tables and not copies:
         return data
     symtab_index = next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)
     symtab, strtab = bytearray(elf.contents[symtab_index]), elf.contents[elf.sections[symtab_index][6]]
@@ -303,6 +314,10 @@ def adopt_vtables(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: "Dol
     where: Dict[int, int] = {}
     for off in range(0, len(symtab), 16):
         value, _, info, shndx = struct.unpack_from(">4xIIBxH", symtab, off)
+        if shndx in copies and info >> 4 != 0:
+            if name_of(off) not in symbols:
+                sys.exit(f"sn_sda: {obj_name}: emits the inline function {name_of(off)}, which is not in symbols.txt or cxx_names.tsv")
+            struct.pack_into(">IIBBH", symtab, off + 4, 0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0)
         if shndx in tables and info >> 4 != 0:
             name = name_of(off)
             if name not in symbols:
@@ -310,6 +325,9 @@ def adopt_vtables(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: "Dol
             where[shndx] = symbols[name][1] - value
             struct.pack_into(">IIIBBH", symtab, off, struct.unpack_from(">I", symtab, off)[0], 0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0)
     for index, hdr in enumerate(elf.sections):
+        if index in copies or hdr[1] == SHT_RELA and hdr[7] in copies:
+            elf.contents[index] = b""
+            hdr[5], hdr[8] = 0, 1
         if hdr[1] != SHT_RELA or hdr[7] not in tables:
             continue
         ours = bytearray(elf.contents[hdr[7]])
@@ -328,6 +346,131 @@ def adopt_vtables(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: "Dol
         elf.contents[table] = b""
         elf.sections[table][5], elf.sections[table][8] = 0, 1
     elf.contents[symtab_index] = bytes(symtab)
+    return elf.write()
+
+
+STT_FUNC, STT_SECTION = 2, 3
+CONSTRUCTORS = ("_GLOBAL_.I.", "_GLOBAL_.D.")
+
+
+def own_data(
+    data: bytes,
+    symbols: Dict[str, Tuple[str, int]],
+    names: Dict[str, str],
+    ranges: Dict[str, Tuple[int, int]],
+    obj_name: str,
+) -> bytes:
+    """Do for a whole source file what SN's linker did: keep one copy of each function, and none that nothing uses."""
+    elf = Elf(data)
+    sections = [elf.name(i) if i else "" for i in range(elf.shnum)]
+    stray = [n for n, h in zip(sections, elf.sections) if n.startswith(".gnu.linkonce.") and h[5]]
+    if stray:
+        sys.exit(f"sn_sda: {obj_name}: has the section {stray[0]}; compile it with -fno-weak")
+    text = sections.index(".text")
+    symtab_index = next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)
+    strtab_index = elf.sections[symtab_index][6]
+    strtab = bytearray(elf.contents[strtab_index])
+    table = [list(entry) for entry in struct.iter_unpack(">IIIBBH", elf.contents[symtab_index])]
+    relocations = {i: [list(r) for r in struct.iter_unpack(">IIi", elf.contents[i])] for i, h in enumerate(elf.sections) if h[1] == SHT_RELA}
+
+    def in_unit(section: int, name: str) -> bool:
+        home, address = symbols.get(name, ("", 0))
+        start, end = ranges.get(home, (0, 0))
+        return home == sections[section] and start <= address < end
+
+    # The compiler ends .text with the functions that construct and destroy the globals. Their names (_GLOBAL_.I.first_global)
+    # depend on the source; symbols.txt has names of its own for the functions in that place.
+    count = sum(sections[i] in (".ctors", ".dtors") and h[5] > 0 for i, h in enumerate(elf.sections))
+    last = sorted((symbols[name][1], name) for name in symbols if in_unit(text, name))[-count:] if count else []
+    constructors = dict(zip(CONSTRUCTORS, (name for _, name in last)))
+
+    dropped: Dict[int, Tuple[int, int]] = {}  # symbol -> its range in .text
+    unnamed: Dict[int, Tuple[int, int]] = {}
+    for index, symbol in enumerate(table):
+        st_name, value, size, info, _, shndx = symbol
+        name = strtab[st_name : strtab.index(b"\0", st_name)].decode()
+        if not name:
+            continue
+        known = next((new for prefix, new in constructors.items() if name.startswith(prefix)), names.get(name, name))
+        if known != name:
+            symbol[0] = len(strtab)
+            strtab += known.encode() + b"\0"
+        if not 0 < shndx < len(sections):
+            continue
+        if shndx == text and info & 15 == STT_FUNC:
+            if known not in symbols:
+                unnamed[index] = (value, value + size)
+            elif not in_unit(text, known):  # retail kept the copy of another file
+                dropped[index] = (value, value + size)
+                continue
+        if in_unit(shndx, known):
+            symbol[3] = (STB_GLOBAL << 4) | (info & 15)
+        elif info >> 4 == 0 and known in symbols:
+            symbol[0] = 0  # mwld would take it for the global of that name
+
+    def inside(at: int, span: Tuple[int, int]) -> bool:
+        return span[0] <= at < span[1]
+
+    def target(info: int, addend: int) -> int:
+        """Offset in .text that a relocation refers to, or -1."""
+        _, value, _, _, _, shndx = table[info >> 8]
+        return value + addend if shndx == text else -1
+
+    while True:
+        gone = list(dropped.values())
+        uses = [
+            (offset if elf.sections[i][7] == text else -1, target(info, addend))
+            for i, entries in relocations.items()
+            for offset, info, addend in entries
+            if elf.sections[i][7] != text or not any(inside(offset, span) for span in gone)
+        ]
+        unused = {
+            index: span
+            for index, span in unnamed.items()
+            if index not in dropped and not any(inside(to, span) and not inside(at, span) for at, to in uses)
+        }
+        if not unused:
+            break
+        dropped.update(unused)
+
+    # Cut the dropped functions out. SN's assembler keeps a relocation for every branch, so that nothing else has to change.
+    starts = {start: index for index, (start, _) in dropped.items()}
+    cuts = sorted(dropped.values())
+
+    def moved(at: int) -> int:
+        return at - sum(end - start for start, end in cuts if end <= at)
+
+    for i, entries in relocations.items():
+        kept = []
+        for offset, info, addend in entries:
+            if elf.sections[i][7] == text:
+                if any(inside(offset, span) for span in cuts):
+                    continue
+                offset = moved(offset)
+            to = target(info, addend)
+            if to in starts:
+                info, addend = starts[to] << 8 | info & 0xFF, 0
+            elif to >= 0 and table[info >> 8][3] & 15 == STT_SECTION:
+                addend = moved(to)
+            kept.append((offset, info, addend))
+        elf.contents[i] = b"".join(struct.pack(">IIi", *entry) for entry in kept)
+    for index, symbol in enumerate(table):
+        if index in dropped:
+            symbol[1:] = [0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0]
+        elif symbol[5] == text:
+            symbol[1] = moved(symbol[1])
+    code = elf.contents[text]
+    for start, end in reversed(cuts):
+        code = code[:start] + code[end:]
+    elf.contents[text] = code
+
+    # The lists of these functions are written out in src/libgcc/ctor_lists.c
+    for i, hdr in enumerate(elf.sections):
+        if sections[i] in (".ctors", ".dtors") or i in relocations and sections[hdr[7]] in (".ctors", ".dtors"):
+            elf.contents[i] = b""
+            hdr[5], hdr[8] = 0, 1
+    elf.contents[symtab_index] = b"".join(struct.pack(">IIIBBH", *symbol) for symbol in table)
+    elf.contents[strtab_index] = bytes(strtab)
     return elf.write()
 
 
@@ -501,6 +644,7 @@ def main() -> None:
     parser.add_argument("--sda-base", required=True, type=lambda s: int(s, 0))
     parser.add_argument("--retail", help="retail DOL: use its copies of the unit's data")
     parser.add_argument("--names", help="table of real and symbols.txt names, for library objects")
+    parser.add_argument("--unit", action="store_true", help="the object is a whole source file of the game")
     parser.add_argument("--splits", help="splits.txt, for library objects that own small data")
     parser.add_argument("input")
     parser.add_argument("output")
@@ -509,10 +653,14 @@ def main() -> None:
     symbols = load_symbols(args.symbols)
     with open(args.input, "rb") as f:
         data = original = f.read()
-    if args.names:
+    if args.names and not args.unit:
         data = translate_names(data, args.names)
     owned = {}
-    if args.splits:
+    if args.unit:
+        ranges = split_ranges(args.splits, os.path.splitext(args.input)[0].split("/src/", 1)[-1])
+        owned = {section: start for section, (start, _) in ranges.items()}
+        data = own_data(data, symbols, load_names(args.names), ranges, args.input)
+    elif args.splits:
         unit = os.path.splitext(args.input)[0].split("/src/", 1)[-1]
         owned = split_starts(args.splits, unit)
         data = keep_data(data)

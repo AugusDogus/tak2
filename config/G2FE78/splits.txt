@@ -9,8 +9,14 @@ Sections:
 	.sbss       type:bss align:4
 	.sdata2     type:rodata align:32
 
-game/avatar/dead_mode.cpp:
+libgcc/ctor_lists.c:
+	.ctordtor   start:0x80344A60 end:0x80344B20
+
+game/units/dead_mode.cpp:
 	.text       start:0x800034A0 end:0x8000435C
+	.rodata     start:0x80344B40 end:0x80344EB8
+	.bss        start:0x803BE9A0 end:0x803BE9AC
+	.sbss       start:0x80405B40 end:0x80405B44
 
 game/avatar/telescope_state.cpp:
 	.text       start:0x8000435C end:0x8000512C

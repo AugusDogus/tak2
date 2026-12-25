@@ -54,45 +54,4 @@ FORCEACTIVE
     GDSetVtxAttrFmtv
 }
 
-FORCEFILES
-{
-    /* Data that no source file owns yet. Retail kept all data, but mwld drops an object that nothing refers to
-       (references into .sdata2 are redirected, see config.yml). One line for each auto_* object of the split. */
-    auto_00_8000348C_init.o
-    auto_01_80344A4C_text.o
-    auto_03_80344B40_rodata.o
-    auto_03_803780A4_rodata.o
-    auto_03_80378354_rodata.o
-    auto_03_80378560_rodata.o
-    auto_03_8037B34C_rodata.o
-    auto_03_8037B3C8_rodata.o
-    auto_03_8037B7E0_rodata.o
-    auto_03_8038BCD8_rodata.o
-    auto_03_8038C1F8_rodata.o
-    auto_03_80390700_rodata.o
-    auto_04_80390900_data.o
-    auto_04_803A40F8_data.o
-    auto_04_803A68D4_data.o
-    auto_04_803A8018_data.o
-    auto_04_803A9858_data.o
-    auto_04_803BE988_data.o
-    auto_05_803BE9A0_bss.o
-    auto_05_803D126C_bss.o
-    auto_05_803D2D90_bss.o
-    auto_05_803D3420_bss.o
-    auto_05_80404830_bss.o
-    auto_06_80404CE0_sdata.o
-    auto_06_80405460_sdata.o
-    auto_06_804055B0_sdata.o
-    auto_06_804056E4_sdata.o
-    auto_06_80405A10_sdata.o
-    auto_06_80405A68_sdata.o
-    auto_07_80405B40_sbss.o
-    auto_07_80405F18_sbss.o
-    auto_07_80406380_sbss.o
-    auto_08_80406460_sdata2.o
-    auto_08_80406B40_sdata2.o
-    auto_08_80406F50_sdata2.o
-    auto_08_80407228_sdata2.o
-    auto_08_804074D0_sdata2.o
-}
+/* tools/project.py adds the list of files to keep: the objects with data that no source file owns yet. */

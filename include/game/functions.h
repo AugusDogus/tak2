@@ -897,8 +897,8 @@ void AlchemyAnimal__GiveAlchemyAmount(ts_Actor* ts, int thread);
 void BridgeAndCageScripts__StaticInit(int construct, unsigned priority);
 // Mtx44__Copy: see math/mtx.h
 AvatarRoamTrampoline* AvatarRoamTrampoline__CopyConstruct(AvatarRoamTrampoline* self, const AvatarRoamTrampoline* other);
-void AvatarState__Begin();
-void AvatarState__Step();
+void AvatarState__Begin(AvatarState* self);
+void AvatarState__Step(AvatarState* self, F32 dt);
 void FunctorB_AvatarRoamState__Call(char*);
 void BridgeAndCageScripts__GlobalCtor();
 #endif

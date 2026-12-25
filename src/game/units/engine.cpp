@@ -1,0 +1,8 @@
+#include "game/engine/input_device.cpp"
+#include "game/engine/game_app.cpp"
+#include "game/engine/engine.cpp"
+#include "game/engine/keyboard_device.cpp"
+#include "game/engine/main.cpp"
+#include "game/files/memory_card.cpp"
+#include "game/engine/controller.cpp"
+#include "game/engine/engine_defaults.cpp"

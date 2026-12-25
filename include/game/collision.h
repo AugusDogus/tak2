@@ -327,7 +327,7 @@ public:
 
     SingleShapeInterface() { shape = 0; }
     void SetShape(void* s) { shape = (CollisionShape*)s; }
-    virtual void* GetCollisionShape();                             // slot 0, 0x80003EC0
+    virtual void* GetCollisionShape() { return shape; }            // slot 0, 0x80003EC0
 };
 SIZE_CHECK(SingleShapeInterface, 8);
 
@@ -1189,6 +1189,20 @@ inline void PooledListChunk::Add(Contact* n, int own)
     n->next = head;
     n->owned = own;
     items = n;
+}
+
+// Deletes the contacts that belong to the list.
+inline PooledListChunk::~PooledListChunk()
+{
+    while (items) {
+        Contact* c = items;
+        if (c->owned) {
+            items = c->next;
+            if (c) PoolDelete(c);
+        } else {
+            items = c->next;
+        }
+    }
 }
 
 // ---- Quadtree of the moving entities ----

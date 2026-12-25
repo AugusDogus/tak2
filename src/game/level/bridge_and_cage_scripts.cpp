@@ -344,8 +344,8 @@ extern "C" AvatarRoamTrampoline* AvatarRoamTrampoline__CopyConstruct(AvatarRoamT
     return (AvatarRoamTrampoline*)new (self) TrampolineCopy(*(const TrampolineCopy*)other);
 }
 
-void AvatarState::Begin() {}
-void AvatarState::Step(F32 dt) {}
+extern "C" void AvatarState__Begin(AvatarState* self) {}
+extern "C" void AvatarState__Step(AvatarState* self, F32 dt) {}
 
 template <> void FunctorB<AvatarRoamState>::Call() { (owner->*fn)(); }
 

@@ -1,0 +1,5 @@
+#include "game/camera/banjo_camera.cpp"
+#include "game/camera/camera_mgr.cpp"
+#include "game/camera/camera_shake.cpp"
+#include "game/camera/cinematic_camera.cpp"
+#include "game/camera/engine_cameras.cpp"

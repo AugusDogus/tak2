@@ -3,6 +3,7 @@
 #include "game/actor_mgr.h"
 #include "game/avatar.h"
 #include "game/camera.h"
+#include "game/inline/camera.h"
 #include "game/floater.h"
 #include "game/script.h"
 #include "game/world.h"

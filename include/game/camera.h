@@ -24,7 +24,6 @@ struct ProcModel;
 struct SceneNode;
 struct VertexBufferRef;
 
-extern "C" int FindCameraSurface(CSurfaceTable* types, const char* name, int none) asm("CSurfaceTable__FindType");
 
 // Type ids of the cameras. The names are the strings of the table at 0x8035F108.
 enum CameraType {
@@ -599,11 +598,7 @@ public:
     Vec3f pos;                            // 0x3C
     S32 noCollide;                        // 0x48, surface type "CamNoCollide"
 
-    FCB_CollisionSphere(float r)
-    {
-        radius = r;
-        noCollide = FindCameraSurface(gSurfaces, "CamNoCollide", -1);
-    }
+    FCB_CollisionSphere(float r);         // game/inline/camera.h
     virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80108824
 };
 SIZE_CHECK(FCB_CollisionSphere, 0x4C);
@@ -615,11 +610,7 @@ public:
     F32 outerRadius;                      // 0x4C
     F32 outerPush;                        // 0x50
 
-    FCB_DoubleCollisionSphere(float r, float outer, float push) : FCB_CollisionSphere(r)
-    {
-        outerRadius = outer;
-        outerPush = push;
-    }
+    FCB_DoubleCollisionSphere(float r, float outer, float push);    // game/inline/camera.h
     virtual Vec3f Evaluate(FlexibleCamera* camera, float dt);  // 0x80109190
 };
 SIZE_CHECK(FCB_DoubleCollisionSphere, 0x54);

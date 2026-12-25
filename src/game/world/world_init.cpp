@@ -2,6 +2,7 @@
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/camera.h"
+#include "game/inline/camera.h"
 #include "game/collision.h"
 #include "game/effect.h"
 #include "game/engine.h"

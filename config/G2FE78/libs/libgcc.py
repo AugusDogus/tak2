@@ -25,6 +25,7 @@ LIBS = [
             Object(Matching, "libgcc/_pure.c"),
             Object(Matching, "libgcc/_eh.c"),
             Object(Matching, "libgcc/__main.c"),
+            Object(Matching, "libgcc/ctor_lists.c"),
         ],
     },
 ]

@@ -213,7 +213,6 @@ public:
         SetTop(kQueryXZHeight);
         SetXZ(0.0f, 0.0f);
     }
-    ~CQueryXZ();                                                        // CQueryXZ__dtor
     RayShape& GetRay() { return ray; }
     virtual int GetStageVolume(StageVolume* out);                      // 0x802C3D6C
     virtual const char* GetTypeName();                                  // 0x802C3D9C

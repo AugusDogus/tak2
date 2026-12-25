@@ -86,21 +86,21 @@ public:
     // vtable pointer at 0x04
 
     AvatarMode(CAvatar* a) { avatar = a; }
-    virtual void Init();                                                    // slot 0
-    virtual void TuningChanged();                                           // slot 1, after the tunables were read again
-    virtual int AcceptsStart(Vec3f* pos, float heading);                    // slot 2, may it start here in this mode
-    virtual void Place(Vec3f* pos, float heading);                          // slot 3
-    virtual void Appear();                                          // slot 4, to slot 3 of the state
-    virtual void UpdateAppear();                                          // slot 5, every frame, to slot 4 of the state
-    virtual int WantsControl();                                             // slot 6, the first mode that says 1 becomes current
-    virtual AvatarState* Begin();                                           // slot 7, returns the state that runs
-    virtual void End();                                                     // slot 8
-    virtual AvatarState* Continue();                                        // slot 9, Begin when the mode does not change
-    virtual void Update(F32 dt);                                            // slot 10, every frame, for all modes
+    virtual void Init() {}                                                  // slot 0
+    virtual void TuningChanged() {}                                         // slot 1, after the tunables were read again
+    virtual int AcceptsStart(Vec3f* pos, float heading) { return 0; }       // slot 2, may it start here in this mode
+    virtual void Place(Vec3f* pos, float heading) = 0;                          // slot 3
+    virtual void Appear() = 0;                                          // slot 4, to slot 3 of the state
+    virtual void UpdateAppear() = 0;                                          // slot 5, every frame, to slot 4 of the state
+    virtual int WantsControl() = 0;                                             // slot 6, the first mode that says 1 becomes current
+    virtual AvatarState* Begin() = 0;                                           // slot 7, returns the state that runs
+    virtual void End() = 0;                                                     // slot 8
+    virtual AvatarState* Continue() = 0;                                        // slot 9, Begin when the mode does not change
+    virtual void Update(F32 dt) {}                                          // slot 10, every frame, for all modes
     // Slot 11. CAvatar::Damage passes speed and damage before kind.
-    virtual void Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float speed, float damage); // slot 11
-    virtual int GetSaveSize();                                              // slot 12
-    virtual int Save(void* data, int save);                                 // slot 13, save 0: reads data
+    virtual void Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float speed, float damage) {} // slot 11
+    virtual int GetSaveSize() { return 0; }                                 // slot 12
+    virtual int Save(void* data, int save) { return 0; }                    // slot 13, save 0: reads data
 };
 SIZE_CHECK(AvatarMode, 0x8);
 
@@ -111,35 +111,35 @@ public:
     // vtable pointer at 0x04
 
     AvatarState(CAvatar* a) { avatar = a; }
-    virtual void Init();                                                    // slot 0
-    virtual void TuningChanged();                                           // slot 1
-    virtual void Place(Vec3f* pos, float heading);                          // slot 2
-    virtual void Appear();                                         // slot 3
-    virtual void UpdateAppear();                                         // slot 4
-    virtual void Begin();                                                   // slot 5, installs the input map
-    virtual void End();                                                     // slot 6
-    virtual void Think();                                                   // slot 7, every frame, after the mode was chosen
-    virtual void BeginStep(F32 dt);                                         // slot 8, from slot 25 of the avatar, which passes no dt
-    virtual void Step(F32 dt);                                              // slot 9, from slot 26 of the avatar
-    virtual void EndStep(F32 dt);                                           // slot 10, from slot 27 of the avatar
-    virtual void AfterSteps();                                              // slot 11, from slot 16 of the avatar
-    virtual void AdjustModelMatrix();                                         // slot 12, from slot 21 of the avatar
-    virtual void FollowSupport();                                         // slot 13, every frame, from slot 12 of the avatar
-    virtual CollisionInterface* GetCollision(CStageEntity* other);       // slot 14, from slot 1 of the avatar
-    virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs);// slot 15, from slot 30 of the avatar
-    virtual int ResolveContact(CActor* other, Contact* contact, int arg);  // slot 16, from slot 31 of the avatar
-    virtual int TryGrab(CActor* other, Contact* contact);           // slot 17, from slot 32 of the avatar
-    virtual void Touch(CActor* other, Contact* contact);                    // slot 18, from slot 33 of the avatar
-    virtual ActorInterface* GetIgnoredInterface();                              // slot 19, from slot 18 of the ActorInterface
-    virtual void ForceOnGround(int arg);                                  // slot 20, from slot 43 of the avatar
-    virtual void HandleEvent(int id, void* data, CActor* sender);           // slot 21
-    virtual int AvatarState_v22();                                          // slot 22
-    virtual int AllowsCameraPitch();                                          // slot 23
+    virtual void Init() {}                                                  // slot 0
+    virtual void TuningChanged() {}                                         // slot 1
+    virtual void Place(Vec3f* pos, float heading) {}                        // slot 2
+    virtual void Appear() {}                                       // slot 3
+    virtual void UpdateAppear() {}                                       // slot 4
+    virtual void Begin() {}                                                 // slot 5, installs the input map
+    virtual void End() {}                                                   // slot 6
+    virtual void Think() {}                                                 // slot 7, every frame, after the mode was chosen
+    virtual void BeginStep(F32 dt) {}                                       // slot 8, from slot 25 of the avatar, which passes no dt
+    virtual void Step(F32 dt) {}                                            // slot 9, from slot 26 of the avatar
+    virtual void EndStep(F32 dt) {}                                         // slot 10, from slot 27 of the avatar
+    virtual void AfterSteps() {}                                            // slot 11, from slot 16 of the avatar
+    virtual void AdjustModelMatrix() {}                                       // slot 12, from slot 21 of the avatar
+    virtual void FollowSupport() {}                                       // slot 13, every frame, from slot 12 of the avatar
+    virtual CollisionInterface* GetCollision(CStageEntity* other) { return 0; } // slot 14, from slot 1 of the avatar
+    virtual int ResolveContactForBoth(CActor* other, Contact* contact, U32* mine, U32* theirs) { return 0; } // slot 15, from slot 30 of the avatar
+    virtual int ResolveContact(CActor* other, Contact* contact, int arg) { return kContactTooLate; } // slot 16, from slot 31 of the avatar
+    virtual int TryGrab(CActor* other, Contact* contact) { return 0; } // slot 17, from slot 32 of the avatar
+    virtual void Touch(CActor* other, Contact* contact) {}                  // slot 18, from slot 33 of the avatar
+    virtual ActorInterface* GetIgnoredInterface() { return 0; }                 // slot 19, from slot 18 of the ActorInterface
+    virtual void ForceOnGround(int arg) {}                                // slot 20, from slot 43 of the avatar
+    virtual void HandleEvent(int id, void* data, CActor* sender) {}         // slot 21
+    virtual int AvatarState_v22() { return 0; }                             // slot 22
+    virtual int AllowsCameraPitch() { return 0; }                             // slot 23
     // Slot 24, from Hit of the mode: may take a hit itself. pos and dir are Vec3f*.
-    virtual int OnHit(int pos, int dir, int kind, int a, float speed, float damage, U32* flags); // slot 24
-    virtual int GetSaveSize();                                              // slot 25
-    virtual int Save(void* data, int save);                                 // slot 26
-    virtual void DebugDraw();                                         // slot 27
+    virtual int OnHit(int pos, int dir, int kind, int a, float speed, float damage, U32* flags) { return 0; } // slot 24
+    virtual int GetSaveSize() { return 0; }                                 // slot 25
+    virtual int Save(void* data, int save) { return 0; }                    // slot 26
+    virtual void DebugDraw() {}                                       // slot 27
 };
 SIZE_CHECK(AvatarState, 0x8);
 

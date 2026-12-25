@@ -220,7 +220,7 @@ struct PooledObject {
     void* operator new(unsigned n, void* at) { return at; }
     PooledObject() {}
     PooledObject(MarkPool* p);   // 0x80181434; derived constructors set `pool` themselves
-    virtual ~PooledObject();                  // slot 0, 0x80004328
+    virtual ~PooledObject() {}                // slot 0, 0x80004328
 };
 SIZE_CHECK(PooledObject, 0x14);
 

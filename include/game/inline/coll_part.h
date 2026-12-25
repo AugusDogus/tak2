@@ -1,0 +1,7 @@
+#ifndef GAME_INLINE_COLL_PART_H
+#define GAME_INLINE_COLL_PART_H
+#include "game/collision.h"
+
+inline const char* CollPartRecord::GetTypeName() { return "CollPart"; }
+
+#endif

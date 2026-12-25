@@ -11,3 +11,4 @@
 
 # decomp-toolkit writes files with LF
 config/**/*.txt  text eol=lf
+config/G2FE78/cxx_names.tsv merge=union
