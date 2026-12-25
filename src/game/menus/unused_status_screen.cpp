@@ -2,13 +2,11 @@
 #include "game/functions.h"
 #include "game/menu.h"
 
-// UnusedStatusScreen::Reset: the size of the two images of the bar next to each other. As a member it would put the vtable
-// into this file.
-extern "C" void UnusedStatusScreen__Reset(UnusedStatusScreen* self)
+// The size of the two images of the bar next to each other
+void UnusedStatusScreen::Reset()
 {
-    self->MenuItem::Reset();
-    self->SetSize((float)self->sprites[0].props.imageWidth + (float)self->sprites[1].props.imageWidth,
-                  (float)self->sprites[0].props.imageHeight);
+    MenuItem::Reset();
+    SetSize((float)sprites[0].props.imageWidth + (float)sprites[1].props.imageWidth, (float)sprites[0].props.imageHeight);
 }
 
 // Fits the two parts of the bar into the size of the screen: the widths in proportion to their images, the height by the

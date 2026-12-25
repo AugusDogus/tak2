@@ -1,5 +1,6 @@
 // The flea state of the roam mode: the avatar aims the Jibolba flea, throws it, steers it in the air and lets it bite its target.
 #include "game/functions.h"
+#include "game/dinky_hud.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/camera.h"

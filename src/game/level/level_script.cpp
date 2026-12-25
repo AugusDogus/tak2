@@ -4,6 +4,7 @@
 #include "game/engine.h"
 #include "game/events.h"
 #include "game/level.h"
+#include "game/level_script.h"
 #include "game/script.h"
 #include "game/simple.h"
 

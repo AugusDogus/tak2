@@ -4,8 +4,8 @@
 #include "port/types.h"
 #include "game/check.h"
 #include "game/engine.h"
-#include "game/level.h"
 #include "game/save.h"
+#include "game/level.h"
 
 // The loading screen; its state is in globals (descriptive name). Part of CGameMgr.
 struct LoadingScreen {
@@ -107,6 +107,7 @@ OFFSET_CHECK(CGameMgr, cutscenePlayer, 0x54A0);
 OFFSET_CHECK(CGameMgr, guise, 0x54B8);
 
 extern "C" {
+extern S32 lbl_80404EE0;                 // value of GameApp_v03, 1 at the start
 extern CGameMgr gGameMgrStatic;
 extern GP(CGameMgr) gGame;
 extern S32 gSkipTitleOnce;              // either of these two skips the title screen
@@ -114,5 +115,10 @@ extern S32 gSkipTitle;
 extern S32 gLoadingScreenOn;              // the loading screen is up
 extern const char* gPlayerModelNames[];    // names of the player models, by PlayerCharacter
 }
+
+#ifdef WHOLE_UNIT      // else in inline_members.cpp
+inline int CGameMgr::GameApp_v02() { return lbl_80404EE0; }
+inline void CGameMgr::GameApp_v03(int value) { lbl_80404EE0 = value; }
+#endif
 
 #endif

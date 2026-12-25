@@ -6,7 +6,7 @@
 #include "game/enemy.h"
 #include "game/files.h"
 #include "game/level.h"
-#include "game/menu.h"
+#include "game/dinky_hud.h"
 #include "game/world.h"
 
 // Scales a matrix along its own axes.

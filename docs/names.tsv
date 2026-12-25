@@ -9848,6 +9848,7 @@ address	name	origin	evidence
 8036EAF0	TakFreeCamera__vtable	descriptive	
 8036F350	PauseMenu__vtable	descriptive	vtable of PauseMenu, named like the other vtables
 8036FEC8	PauseMenuList__vtable	descriptive	vtable of PauseMenuList
+803703F8	UnusedStatusScreen__vtable	descriptive	vtable of UnusedStatusScreen
 80370730	CardCheckState__vtable	descriptive	vtable
 80370760	TitleState__vtable	descriptive	vtable
 80373580	CQueryObb__vtable	descriptive	vtable; also in cxx_names.tsv and the .set line in board_camera.cpp

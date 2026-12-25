@@ -1,5 +1,6 @@
 // AvatarRoamStandard, on foot: its frame, the button combinations, the attacks of the spirit animals, and saving.
 #include "game/functions.h"
+#include "game/dinky_hud.h"
 #include "game/avatar.h"
 #include "game/engine.h"
 #include "game/level.h"

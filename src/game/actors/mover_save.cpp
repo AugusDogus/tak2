@@ -3,6 +3,7 @@
 #include "game/actor_mgr.h"
 #include "game/floater.h"
 #include "game/query.h"
+#include "game/save.h"
 
 extern "C" {
 extern char ObbObbPair__vtable[], PooledObject__vtable[];     // vtables of ObbObbPair and PooledObject

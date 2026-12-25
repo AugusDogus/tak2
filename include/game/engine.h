@@ -509,7 +509,7 @@ public:
 };
 SIZE_CHECK(ConsoleLink, 0x8);
 
-#include "game/save.h"
+#include "game/memory_card.h"
 
 // Object that the engine would delete at the end; nothing creates one (descriptive name).
 struct EngineObject818 {

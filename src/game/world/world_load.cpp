@@ -8,6 +8,7 @@
 #include "game/engine.h"
 #include "game/impact.h"
 #include "game/level.h"
+#include "game/level_script.h"
 #include "game/light.h"
 #include "game/napalm.h"
 #include "game/offset.h"

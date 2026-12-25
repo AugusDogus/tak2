@@ -3,7 +3,7 @@
 #include "game/engine.h"
 #include "game/events.h"
 #include "game/level.h"
-#include "game/menu.h"
+#include "game/dinky_hud.h"
 #include "game/world.h"
 
 enum { kMaxElements = 10 };

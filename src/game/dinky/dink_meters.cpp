@@ -1,7 +1,7 @@
 // DinkMeters, the meters in the fights of the Dinky games: places of the meters, and what is deleted with them.
 #include "game/functions.h"
 #include "game/level.h"
-#include "game/menu.h"
+#include "game/dinky_hud.h"
 #include "game/world.h"
 
 // Two meters in a game for two players, one above the other or side by side; else three, the second and the third on the

@@ -1,5 +1,6 @@
 // The snowboard ride of the avatar, frame by frame: crashes into walls, the race HUD, boost, tricks and the riding animations.
 #include "game/functions.h"
+#include "game/level_script.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
 #include "game/camera.h"
@@ -7,6 +8,7 @@
 #include "game/engine.h"
 #include "game/events.h"
 #include "game/level.h"
+#include "game/dinky_hud.h"
 #include "game/menu.h"
 #include "game/model.h"
 #include "game/path.h"

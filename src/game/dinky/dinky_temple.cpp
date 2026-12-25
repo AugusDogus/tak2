@@ -1,5 +1,6 @@
 // The Dinky Temple, where the mini games are chosen: what is unlocked, the state of the choice and the input.
 #include "game/functions.h"
+#include "game/level_script.h"
 #include "game/engine.h"
 #include "game/events.h"
 #include "game/level.h"

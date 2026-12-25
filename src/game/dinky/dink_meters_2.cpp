@@ -3,7 +3,7 @@
 #include "math/geom.h"
 #include "game/effect.h"
 #include "game/level.h"
-#include "game/menu.h"
+#include "game/dinky_hud.h"
 #include "game/world.h"
 
 // Images of the texture database meters.dbl. The portraits of the characters are 4 to 11.

@@ -1,6 +1,6 @@
 // Short members of the elements on the display of the Dinky games: the base class and the three timers.
 #include "game/functions.h"
-#include "game/menu.h"
+#include "game/dinky_hud.h"
 
 #ifndef WHOLE_UNIT      // there they are the inline ones of game/menu.h and game/inline/dinky_elements.h
 extern "C" {

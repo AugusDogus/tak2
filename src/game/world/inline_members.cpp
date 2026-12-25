@@ -18,6 +18,7 @@ extern char PooledObject__vtable[];         // vtable of PooledObject
 extern S32 lbl_80404EE0;            // value of CGameMgr::GameApp_v03, 1 at the start
 }
 
+#ifndef WHOLE_UNIT
 // ---- UnusedStatusScreen ----
 
 // Destructor of UnusedStatusScreen.
@@ -54,6 +55,7 @@ extern "C" void UnusedStatusScreen__dtor(UnusedStatusScreen* self, int flags)
     self->hints.ButtonHintBar::~ButtonHintBar();
     CMenuItem__dtor(self, flags);
 }
+#endif
 
 // ---- States and texts ----
 
@@ -213,6 +215,8 @@ extern "C" void SaveGame__SetSlotError(SaveGame* self, int slot, int error) { se
 
 // ---- CGameMgr ----
 
+#ifndef WHOLE_UNIT
 int CGameMgr::GameApp_v02() { return lbl_80404EE0; }
 
 void CGameMgr::GameApp_v03(int value) { lbl_80404EE0 = value; }
+#endif

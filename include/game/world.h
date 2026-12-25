@@ -26,6 +26,7 @@
 class CAvatar;
 class CGameMgr;
 class NapalmManager;
+class LevelScript;
 class CSimple;
 class Sfx3DPlayer;
 struct SplashSpawner;

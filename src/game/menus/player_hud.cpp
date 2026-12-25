@@ -3,6 +3,7 @@
 #include "game/avatar.h"
 #include "game/engine.h"
 #include "game/level.h"
+#include "game/dinky_hud.h"
 #include "game/menu.h"
 #include "game/world.h"
 
