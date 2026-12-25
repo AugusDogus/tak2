@@ -2718,7 +2718,7 @@ address	name	origin	evidence
 80118788	FindNearestAvatar	descriptive	sends EVENT_FIND_NEAREST_AVATAR and returns the answer
 801187FC	CAvatar__StartAnimation	descriptive	
 801188B0	CAvatar__AttractPickups	descriptive	calls 8011707C for the pickup kinds, twice the range with UnlockableStrongerMagnet
-80118C20	PlayRespawnVoiceOver	descriptive	random voice-over, called by the respawn function AvatarModeRoam__Respawn
+80118C20	PlayRespawnVoiceOver	descriptive	random voice-over, called by AvatarModeRoam__Appear when the avatar comes back
 80118CD0	PlayIdleVoiceOver	original: registered for scripts	
 80118D64	PlaySplatVoiceOver	original: registered for scripts	
 80118E08	PlayHitVoiceOver	descriptive	random line, called where the avatar loses health in a hit (AvatarModeMount__Hit, AvatarModeSwim__Hit)
