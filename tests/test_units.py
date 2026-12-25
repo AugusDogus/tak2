@@ -206,6 +206,23 @@ class Tables(unittest.TestCase):
         self.assertEqual(unit.aligned_end(".sbss", 0x80405764), 0x80405764)
 
 
+class Differences(unittest.TestCase):
+    def test_long_lists_are_covered_completely(self):
+        theirs = [str(i % 7) if i % 3 else f"unique {i}" for i in range(6000)]
+        ours = [*theirs[:900], "new", *theirs[903:4000], *theirs[4001:]]
+        changed = []
+        at = (0, 0)
+        for tag, i, i2, j, j2 in unit.differences(theirs, ours):
+            self.assertEqual((i, j), at)
+            at = (i2, j2)
+            if tag == "equal":
+                self.assertEqual(theirs[i:i2], ours[j:j2])
+            else:
+                changed.append((theirs[i:i2], ours[j:j2]))
+        self.assertEqual(at, (len(theirs), len(ours)))
+        self.assertEqual(changed, [(theirs[900:903], ["new"]), (theirs[4000:4001], [])])
+
+
 class Crash(unittest.TestCase):
     def test_half_a_file_for_the_assembler_is_a_crash_and_an_error_is_not(self):
         crash = 'First pass...\nZ:\\tmp\\actC96F.TMP(29232) : error: Missing / misplaced comma, " fsubs 1"'

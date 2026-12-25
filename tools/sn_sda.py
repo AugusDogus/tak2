@@ -512,7 +512,8 @@ class Dol:
     def read(self, address: int, size: int) -> bytes:
         for start, offset, length in self.sections:
             if start <= address and address + size <= start + length:
-                return self.data[offset + address - start :][:size]
+                at = offset + address - start
+                return self.data[at : at + size]
         sys.exit(f"sn_sda: {address:#x} is not in the retail DOL")
 
 

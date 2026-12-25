@@ -22,6 +22,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Dict, List, NamedTuple, Optional, Tuple
@@ -214,6 +215,39 @@ class Unit:
         return next((h[5] for n, h in zip(self.sections, self.elf.sections) if n == section), 0)
 
 
+def differences(a: List[str], b: List[str]) -> List[Tuple[str, int, int, int, int]]:
+    """Opcodes like difflib's. Long lists are first cut at the items that both have exactly once, since difflib's time grows
+    with the square of the length."""
+    cuts: List[Tuple[int, int]] = []
+    if len(a) > 2000:
+        count_a, count_b = Counter(a), Counter(b)
+        place = {text: j for j, text in enumerate(b) if count_b[text] == 1}
+        common = [(i, place[text]) for i, text in enumerate(a) if count_a[text] == 1 and text in place]
+        # The longest rising run of places: ends[n] is the last of the best run of n + 1 items
+        ends: List[int] = []
+        last: List[int] = []
+        before = [-1] * len(common)
+        for k, (_, j) in enumerate(common):
+            n = bisect.bisect_left(ends, j)
+            before[k] = last[n - 1] if n else -1
+            ends[n:n + 1], last[n:n + 1] = [j], [k]
+        k = last[-1] if last else -1
+        while k >= 0:
+            cuts.append(common[k])
+            k = before[k]
+        cuts.reverse()
+    found: List[Tuple[str, int, int, int, int]] = []
+    i = j = 0
+    for i2, j2 in [*cuts, (len(a), len(b))]:
+        for tag, x, x2, y, y2 in difflib.SequenceMatcher(None, a[i:i2], b[j:j2], autojunk=False).get_opcodes():
+            if found and found[-1][0] == tag == "equal":
+                found[-1] = (tag, found[-1][1], i + x2, found[-1][3], j + y2)
+            else:
+                found.append((tag, i + x, i + x2, j + y, j + y2))
+        i, j = i2, j2
+    return found
+
+
 def aligned_end(section: str, end: int) -> int:
     """End of a section with the padding behind it, which belongs to its range in splits.txt."""
     return -(-end // sn_sda.SDATA_ALIGNMENT) * sn_sda.SDATA_ALIGNMENT if section == ".sdata" else end
@@ -233,7 +267,8 @@ class Report:
             if here:
                 self.uses[address] = here
                 name = retail.by_address.get(address)
-                if name and len(here) == len(users):
+                mine = any(low <= address < high for low, high in certain.values())
+                if name and len(here) == len(users) and (mine or not retail.is_owned(address)):  # not the common variables
                     self.own.setdefault(retail.symbols[name][0], []).append(address)
             owner = {retail.unit_of(a) for a in users}
             if len(owner) == 1 and address in retail.by_address:
@@ -466,7 +501,7 @@ class Report:
         while a and a[-1].text == "0" and len(a) > len(b) and a[-1].at not in users:
             a.pop()
         lines, equal, hunks = [], 0, 0
-        for tag, i, i2, j, j2 in difflib.SequenceMatcher(None, [x.text for x in a], [x.text for x in b], autojunk=False).get_opcodes():
+        for tag, i, i2, j, j2 in differences([x.text for x in a], [x.text for x in b]):
             if tag == "equal":
                 equal += i2 - i
                 continue
