@@ -39,28 +39,14 @@ void TuningTable_dtor(TuningTable* self, int flags) asm("TuningTable__Destroy");
 
 UNIT_INLINE CTeeter::~CTeeter() {}
 
-inline Wheel::Wheel() {
-    body = 0;
-    mount.Set(0.0f, 0.0f, 0.0f);
-    mountRot.SetIdentity();
-    Wheel__SetSuspension(this, 1.0f, 1.0f, 1.0f, 1.0f, -1.0f);
-    Wheel__SetDrive(this, 1.0f, 1.0f, 0, 0.0f);
-    Wheel__SetBrakeTorques(this, 0, 0.0f, 2.0f, 1.0f);
-    Wheel__SetTravel(this, -1.0f, 1.0f, -1.0f);
-    Wheel__SetBrake(this, 0.0f);
-    Wheel__SetHoldAnyTorque(this, 0);
-    Wheel__SetRollAnyForce(this, 0);
-    Wheel__SetNeverSlide(this, 0);
-    Wheel__Reset(this);
-    track = 0;
-}
-
+#ifndef WHOLE_UNIT      // there it is the compiler's
 // Constructor of a wheel with its bone.
-extern "C" UNIT_INLINE WheelSlot* WheelSlot__ctor(WheelSlot* self)
+extern "C" WheelSlot* WheelSlot__ctor(WheelSlot* self)
 {
     new (&self->wheel) Wheel;
     return self;
 }
+#endif
 
 UNIT_INLINE ActorInterface* CCatapult::GetIgnoredInterface() { return 0; }
 

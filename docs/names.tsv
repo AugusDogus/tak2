@@ -10103,6 +10103,7 @@ address	name	origin	evidence
 803A1378	kZiplineStringSounds	descriptive	guitar_6thE to guitar_1stE
 803A1390	kZiplinePitchNames	descriptive	values of the setting zipline_pitch
 803A13B0	gEnemyModels	descriptive	table of model and animation files by EnemyKind
+803A14D0	gCatapultCallbacks	descriptive	the four callbacks of the arm of the catapult and a 0; nothing uses it
 803A14E4	gDinkyHudElements	descriptive	list of the ten elements on the display of the Dinky games
 803A150C	kPlayerColors	descriptive	RGBA colours of the two players and of a tie
 803A1518	gDinkyMenuPlaces	descriptive	places of the 13 button labels on the picture of the controller
@@ -11114,7 +11115,11 @@ address	name	origin	evidence
 80406440	gProgressMeterTextures	descriptive	texture database that DinkyProgressMeters selects
 80406444	gSplitScreenBorderTextures	descriptive	texture database that DinkySplitScreenBorder selects
 80406448	errno	library source	
+80406464	kWheelSlidingMask	descriptive	bit of Wheel::state; nothing uses it
+80406465	kWheelMask_2	descriptive	bit of Wheel::state; nothing uses it
+80406466	kWheelLoadedMask	descriptive	bit of Wheel::state; nothing uses it
 80406467	kWheelInAirMask	descriptive	constant 8 tested against Wheel::state (enum value kWheelInAir)
+80406468	kWheelNoSlipMask	descriptive	bit of Wheel::state; nothing uses it
 80406B40	__infinity	library source	newlib s_infconst.c
 80406F50	kVirtualHeapBase	descriptive	address of the virtual memory
 80406F54	kVirtualHeapSize	descriptive	its size

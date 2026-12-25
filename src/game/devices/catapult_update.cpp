@@ -29,8 +29,6 @@ static const int kScriptPlaying = 1;    // ts_Actor::scriptFlags, an animation r
 
 extern "C" {
 extern GP(GroundShadowMgr) gShadows;
-extern Vec3f gCatapultRiderOffset;              // place of the rider's origin in the catapult's frame, set on first use
-extern S32 gCatapultRiderOffsetSet;                // 1 once gCatapultRiderOffset is set
 }
 
 static inline int Released(const CCatapult* self, int action) { return ControllerMap__IsReleased(self->pad, action, 0); }
@@ -52,14 +50,6 @@ static inline int TuningChanged(CatapultTuning& tuning)
         return 1;
     }
     return 0;
-}
-// amount 0 to 1
-static inline void SetBrake_CatapultUpdate(Wheel& wheel, float amount)
-{
-    if (amount < 0.0f) amount = 0.0f;
-    if (amount > 1.0f) amount = 1.0f;
-    wheel.staticBrakeTorque = amount * wheel.staticBrakeTorqueRange + wheel.minStaticBrakeTorque;
-    wheel.dynamicBrakeTorque = wheel.dynamicBrakeRatio * wheel.staticBrakeTorque;
 }
 // The parts of a wheel go through its address, not through that of the catapult.
 static inline U8 State(const Wheel& wheel) { return wheel.state; }
@@ -147,7 +137,7 @@ void CCatapult::PreUpdate()
     if (drive == 0.0f && LenSq(vel) < 1.0f) {
         if (steering == 0.0f) {
             for (int i = 0; i <= 1; i++)
-                for (int j = 0; j <= 1; j++) SetBrake_CatapultUpdate(axles[i].side[j].wheel, 1.0f);
+                for (int j = 0; j <= 1; j++) axles[i].side[j].wheel.SetBrake(1.0f);
         } else {
             // It turns on the spot.
             float k = dt * 300000.0f;
@@ -155,7 +145,7 @@ void CCatapult::PreUpdate()
         }
     } else {
         for (int i = 0; i <= 1; i++)
-            for (int j = 0; j <= 1; j++) SetBrake_CatapultUpdate(axles[i].side[j].wheel, 0.0f);
+            for (int j = 0; j <= 1; j++) axles[i].side[j].wheel.SetBrake(0.0f);
     }
     tilt += dt * tiltSpeed;
     if (tilt > 0.0f) {
@@ -548,7 +538,7 @@ void CCatapult__Relax(CCatapult* self)
     self->latched = 0;
 }
 
-// The four callbacks of the arm, in the table at 0x803A14D0; each returns 0.
+// The four callbacks of the arm; each returns 0.
 int CCatapult__OnShowWeapon(CCatapult* self)
 {
     CCatapult__ShowWeapon(self);
@@ -569,6 +559,13 @@ int CCatapult__OnRelax(CCatapult* self)
     return 0;
 }
 
+// Nothing uses the table.
+typedef int (*CatapultCallback)(CCatapult*);
+extern CatapultCallback gCatapultCallbacks[5];
+CatapultCallback gCatapultCallbacks[5] = {
+    CCatapult__OnShowWeapon, CCatapult__OnLaunchWeapon, (CatapultCallback)fn_800E70EC, CCatapult__OnRelax, 0
+};
+
 // Makes it stand still and shoot at the avatar by itself.
 void CCatapult__SetAutomatic(CCatapult* self)
 {
@@ -585,11 +582,8 @@ void CCatapult__SetAutomatic(CCatapult* self)
 void CCatapult__UpdateAutomatic(CCatapult* self)
 {
     if (self->rider) {
-        if (!gCatapultRiderOffsetSet) {
-            gCatapultRiderOffset.Set(0.0f, 0.0f, 1.11f);
-            gCatapultRiderOffsetSet = 1;
-        }
-        self->rider->pos = self->Pos() + gCatapultRiderOffset * self->Rot();
+        static Vec3f riderOffset(0.0f, 0.0f, 1.11f);    // place of the rider's origin in the catapult's frame
+        self->rider->pos = self->Pos() + riderOffset * self->Rot();
         self->rider->rot.Assign(self->rot);
     }
     if (self->fireTime == kCatapultNoShot) return;

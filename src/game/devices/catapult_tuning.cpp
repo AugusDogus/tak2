@@ -16,8 +16,14 @@ int ResolveName(NameTable* types, const char* name, int type, int size) asm("Enu
 int BindString(CConsole* console, const char* section, const char* name, char* value, int size, int, int, int) asm("VarString__Create");
 int BindVector(CConsole* console, const char* section, const char* name, Vec3f* value, int, int, int, int) asm("VarVector__Create");
 
-// Constructor. The first catapult loads the tyre tables.
-CatapultTuning* CatapultTuning__ctor(CatapultTuning* self)
+}
+
+S32 gCatapultTuningCount = 0;
+GP(WheelSurfaceRecord) gWheelFriction = 0;
+GP(WheelParticleRecord) gWheelSpray = 0;
+
+// The first catapult loads the tyre tables.
+CatapultTuning::CatapultTuning()
 {
     if (!gCatapultTuningCount) {
         gWheelTreads = new SurfaceTypeTable;
@@ -34,11 +40,10 @@ CatapultTuning* CatapultTuning__ctor(CatapultTuning* self)
         WheelParticleRecord__CopyNames(gWheelParticleRecord);
     }
     gCatapultTuningCount++;
-    return self;
 }
 
-// Destructor. The last catapult frees the tyre tables.
-void CatapultTuning__dtor(CatapultTuning* self, int flags)
+// The last catapult frees the tyre tables.
+CatapultTuning::~CatapultTuning()
 {
     if (gCatapultTuningCount == 1) {
         if (gWheelTreads) NameList__Destroy((SurfaceTypeTable*)gWheelTreads, 3);
@@ -47,9 +52,9 @@ void CatapultTuning__dtor(CatapultTuning* self, int flags)
         delete gWheelParticleRecord;
     }
     if (--gCatapultTuningCount < 0) gCatapultTuningCount = 0;
-    if (flags & 1) operator delete(self);
 }
 
+extern "C" {
 // Sets the default values.
 void CatapultTuning__SetDefaults(CatapultTuning* self)
 {

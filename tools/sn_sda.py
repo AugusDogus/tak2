@@ -45,7 +45,7 @@ import re
 import shutil
 import struct
 import sys
-from typing import Dict, List, Tuple
+from typing import Dict, Iterable, List, Set, Tuple
 
 R_PPC_ADDR32, R_PPC_ADDR16_LO, R_PPC_ADDR16_HA = 1, 4, 6
 R_PPC_EMB_SDA21 = 109
@@ -349,6 +349,20 @@ def adopt_vtables(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: "Dol
     return elf.write()
 
 
+def constants_of_copies(data: bytes) -> Set[Tuple[int, int]]:
+    """Section and offset of what the copies of inline functions use. adopt_vtables drops the copies, but not their constants."""
+    elf = Elf(data)
+    copies = {i for i in range(1, elf.shnum) if elf.name(i).startswith(".gnu.linkonce.") and not elf.name(i).startswith(VTABLE)}
+    symtab = elf.contents[next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)]
+    found = set()
+    for index, hdr in enumerate(elf.sections):
+        if hdr[1] == SHT_RELA and hdr[7] in copies:
+            for _, info, addend in struct.iter_unpack(">IIi", elf.contents[index]):
+                value, shndx = struct.unpack_from(">4xI4x2xH", symtab, (info >> 8) * 16)
+                found.add((shndx, value + addend))
+    return found
+
+
 STT_FUNC, STT_SECTION = 2, 3
 SHN_COMMON = 0xFFF2
 CONSTRUCTORS = ("_GLOBAL_.I.", "_GLOBAL_.D.")
@@ -522,7 +536,7 @@ Place = Tuple[int, int]  # section index, offset in it
 
 
 def borrow_data(
-    data: bytes, symbols: Dict[str, Tuple[str, int]], sda_base: int, retail: Dol, obj_name: str
+    data: bytes, symbols: Dict[str, Tuple[str, int]], sda_base: int, retail: Dol, obj_name: str, unused: Iterable[Place] = ()
 ) -> bytes:
     elf = Elf(data)
     names = [elf.name(i) if i else "" for i in range(elf.shnum)]
@@ -652,7 +666,9 @@ def borrow_data(
                 if not any(name == names[section] and at <= address for name, at in symbols.values()):
                     fail(f"{where(place)} is not in {names[section]} in retail ({address:#x})")
             continue
-        ours = contents[section][start : following[1] if following[0] == section else None]
+        # An object ends where the next one starts, even if only a dropped copy uses that.
+        ends = [at for i, at in [following, *unused] if i == section and at > start]
+        ours = contents[section][start : min(ends, default=None)]
         # Trailing zeros may be padding that retail does not have here.
         size = max(len(ours.rstrip(b"\0")), min(len(ours), 4 if not any(ours) else 0))
         for address in addresses[place]:
@@ -719,9 +735,10 @@ def main() -> None:
         owned = split_starts(args.splits, unit)
         data = keep_data(data)
     if args.retail:
+        unused = constants_of_copies(data)
         if args.names:
             data = adopt_vtables(data, symbols, Dol(args.retail), args.input)
-        data = borrow_data(data, symbols, args.sda_base, Dol(args.retail), args.input)
+        data = borrow_data(data, symbols, args.sda_base, Dol(args.retail), args.input, unused)
     out, _ = fix_object(data, symbols, args.sda_base, pick_anchor(symbols), args.input, owned)
     if out is original:
         shutil.copyfile(args.input, args.output)

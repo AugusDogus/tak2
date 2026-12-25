@@ -148,6 +148,23 @@ class BorrowedGlobals(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, r"differs from retail at 0x80350004"):
             borrow(b"abc\0xy\0\0")
 
+    def test_constants_of_a_dropped_copy_are_not_compared(self):
+        source = """
+            struct Part { float x; Part() { Set(); } void Set() { x = 2.5f; } };
+            float get() { return 1.5f; }
+            Part* make() { return new Part; }
+        """
+        data = compile_source(source)
+        symbols = {"get__Fv": (".text", TEXT), "Set__4Part": (".text", TEXT + 0x1000), "lbl_80350000": (".rodata", 0x80350000)}
+        lis_and_lfs = struct.pack(">2I", 0x3D208035, 0xC0290000)
+        dol = FakeDol({TEXT: lis_and_lfs * 16, 0x80350000: struct.pack(">2f", 1.5, 9.0)})
+        unused = sn_sda.constants_of_copies(data)
+        self.assertEqual(len(unused), 1)
+        part = sn_sda.adopt_vtables(data, symbols, dol, "test")
+        with self.assertRaisesRegex(SystemExit, "differs from retail at 0x80350000"):
+            sn_sda.borrow_data(part, symbols, 0x8040CCE0, dol, "test")
+        self.assertEqual(Object(sn_sda.borrow_data(part, symbols, 0x8040CCE0, dol, "test", unused)).content(".rodata"), b"")
+
 
 @unittest.skipUnless(COMPILER.is_dir() and WIBO.is_file(), "the compiler is not installed (ninja gets it)")
 class OwnData(unittest.TestCase):

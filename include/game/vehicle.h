@@ -50,6 +50,8 @@ enum {
     kTireNoSlip = 0x10          // added to kTireSpinSlide when there is no direction to slide in
 };
 
+extern "C" const U8 kWheelInAirMask;                 // kWheelInAir
+
 // Result of one of the four tyre force models, in the contact frame of the wheel (descriptive name).
 struct TireForce {
     Vec3f grip;         // new offset of the grip point
@@ -138,15 +140,52 @@ struct Wheel {
     S32 material;               // 0x880 surface id under the wheel, -1 in the air
     Mat33 boneRot;              // 0x884 inverse frame of the wheel's bone
 
-    Wheel();                    // at the origin of the body, unit stiffness and damping, brakes released
-    ~Wheel() asm("Wheel__dtor");
-    float Radius() const { return radius; }
-    float Length() const { return length; }
-    float SpinAngle() const { return spinAngle; }
-    const Vec3f& Mount() const { return mount; }
-    const Vec3f& Force() const { return force; }
-    const Vec3f& LocalPos() const { return localPos; }
-    const Vec3f& HitNormal() const { return hitNormal; }
+    // At the origin of the body, unit stiffness and damping, brakes released: 0x80184254 as part of WheelSlot. It stands before the setters,
+    // which it calls for this reason.
+    Wheel()
+    {
+        body = 0;
+        mount.Set(0.0f, 0.0f, 0.0f);
+        mountRot.SetIdentity();
+        SetSuspension(1.0f, 1.0f, 1.0f, 1.0f, -1.0f);
+        SetDrive(1.0f, 1.0f, 0.0f, 0);
+        SetBrakeTorques(0, 0.0f, 2.0f, 1.0f);
+        SetTravel(-1.0f, 1.0f, -1.0f);
+        SetBrake(0.0f);
+        SetHoldAnyTorque(0);
+        SetRollAnyForce(0);
+        SetNeverSlide(0);
+        Reset();
+        track = 0;
+    }
+    ~Wheel();                                                   // 0x800EA37C
+    // Puts the wheel in the air, at rest and without a surface.
+    void Reset()                                                // 0x80187E24
+    {
+        state = kWheelInAirMask;
+        spinSpeed = 0.0f;
+        spinAngle = 0.0f;
+        spinning = 0;
+        ground = 0;
+        groundActor = 0;
+        hitGround = 0;
+        hitActor = 0;
+        unk_23C = 0;
+        for (int i = 0; i < 100; i++) history[i].unk_0C = 0;
+        material = -1;
+    }
+    // Sets how hard the wheel brakes, from 0 (the least torque) to 1 (the most).
+    void SetBrake(float brake)                                  // 0x80187E80
+    {
+        if (brake < 0.0f) brake = 0.0f;
+        if (brake > 1.0f) brake = 1.0f;
+        staticBrakeTorque = brake * staticBrakeTorqueRange + minStaticBrakeTorque;
+        dynamicBrakeTorque = dynamicBrakeRatio * staticBrakeTorque;
+    }
+    void SetHoldAnyTorque(int on) { unk_0A4 = on; }             // 0x80187ED0
+    void SetRollAnyForce(int on) { unk_0A8 = on; }              // 0x80187ED8
+    void SetNeverSlide(int on) { unk_0AC = on; }                // 0x80187EE0
+    // The first two values are along the suspension, the next two across it. A negative clamp stands for none.
     void SetSuspension(float stiffness, float damp, float sliderStiffness, float sliderDamp, float clamp)
     {
         suspStiffnessSq = stiffness * stiffness;
@@ -159,11 +198,23 @@ struct Wheel {
     }
     void SetDrive(float r, float inertia, float damp, int treadId)
     {
+        tread = treadId;
         radius = r;
         internalDamping = damp;
-        tread = treadId;
         invInertia = 1.0f / inertia;
     }
+    // Sets the static brake torque without and with full braking, and the dynamic torque at full braking.
+    // keepBrake: the wheel goes on braking as hard as before, on the new scale.
+    void SetBrakeTorques(int keepBrake, float minStatic, float maxStatic, float maxDynamic)     // 0x80187F40
+    {
+        float brake;
+        if (keepBrake) brake = (staticBrakeTorque - minStaticBrakeTorque) / staticBrakeTorqueRange;
+        dynamicBrakeRatio = maxDynamic / maxStatic;
+        minStaticBrakeTorque = minStatic;
+        staticBrakeTorqueRange = maxStatic - minStatic;
+        if (keepBrake) SetBrake(brake);
+    }
+    // The bottom of the travel is at least the rest length.
     void SetTravel(float rest, float top, float bottom)
     {
         springRest = rest;
@@ -171,6 +222,13 @@ struct Wheel {
         if (bottom >= rest) travelBottom = bottom;
         else travelBottom = rest;
     }
+    float Radius() const { return radius; }
+    float Length() const { return length; }
+    float SpinAngle() const { return spinAngle; }
+    const Vec3f& Mount() const { return mount; }
+    const Vec3f& Force() const { return force; }
+    const Vec3f& LocalPos() const { return localPos; }
+    const Vec3f& HitNormal() const { return hitNormal; }
 };
 SIZE_CHECK(Wheel, 0x8A8);
 OFFSET_CHECK(Wheel, state, 0x44);
@@ -187,8 +245,7 @@ struct WheelSlot {
     GP(Bone) bone;
     Wheel wheel; // 0x04
 
-    WheelSlot() asm("WheelSlot__ctor");
-    ~WheelSlot() {}
+    // 0x80184254, the constructor of the compiler
 };
 SIZE_CHECK(WheelSlot, 0x8AC);
 
@@ -258,8 +315,8 @@ struct CatapultTuning {
     F32 jujuFireCost;               // 0x138
     F32 jujuFireMultiplier;         // 0x13C
 
-    CatapultTuning() asm("CatapultTuning__ctor");    // loads the tyre tables for the first one
-    ~CatapultTuning() asm("CatapultTuning__dtor");   // frees them with the last one
+    CatapultTuning();       // 0x800E860C, loads the tyre tables for the first one
+    ~CatapultTuning();      // frees them with the last one
 };
 SIZE_CHECK(CatapultTuning, 0x140);
 OFFSET_CHECK(CatapultTuning, axle, 0x8C);
@@ -273,7 +330,6 @@ extern GP(WheelSurfaceRecord) gWheelSurfaceRecord;
 extern GP(WheelParticleRecord) gWheelParticleRecord;
 extern GP(WheelSurfaceRecord) gWheelFriction;     // the same records again
 extern GP(WheelParticleRecord) gWheelSpray;
-extern const U8 kWheelInAirMask;                   // Wheel::state of a wheel in the air
 }
 
 #endif

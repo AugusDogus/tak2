@@ -16,17 +16,25 @@ int StopEmitter(U32 emitter) asm("Emitter__Deactivate");
 int KillEmitter(U32 emitter) asm("ParticleEmitter__Kill");
 }
 
-extern "C" {
-// Destructor.
-void Wheel__dtor(Wheel* self, int flags)
+#ifdef WHOLE_UNIT
+// Bits of Wheel::state (kWheelInAir). Code in front of these definitions reads the variable.
+extern "C" const U8 kWheelSlidingMask, kWheelMask_2, kWheelLoadedMask, kWheelNoSlipMask;
+const U8 kWheelSlidingMask = 1;
+const U8 kWheelMask_2 = 2;
+const U8 kWheelLoadedMask = 4;
+const U8 kWheelInAirMask = 8;
+const U8 kWheelNoSlipMask = 0x10;
+#endif
+
+Wheel::~Wheel()
 {
-    if (self->track) delete self->track;
-    if (self->groundEmitter) KillEmitter(self->groundEmitter);
-    if (self->dirtDust) KillEmitter(self->dirtDust);
-    if (self->grassSpray) KillEmitter(self->grassSpray);
-    if (flags & 1) operator delete(self);
+    if (track) delete track;
+    if (groundEmitter) KillEmitter(groundEmitter);
+    if (dirtDust) KillEmitter(dirtDust);
+    if (grassSpray) KillEmitter(grassSpray);
 }
 
+extern "C" {
 // Drops the references to an actor that goes away.
 void Wheel__ForgetActor(Wheel* self, CActor* actor)
 {

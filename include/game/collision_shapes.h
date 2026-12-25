@@ -232,6 +232,8 @@ struct ObbShape : CollisionShape {
     GP(Mtx33) rot;      // 0x20: rows are the axes
     GP(Vec3f) pos;      // 0x24
 
+    ObbShape() {}
+    ObbShape(Mtx33* rot, Vec3f* pos, const Aabb* bounds);       // 0x8022944C, see OrientedBox__Construct
     const Vec3f& Half() const { return box.hi; }
     const Vec3f& Pos() const { return *pos; }
     static Vec3f Rows(const Vec3f& v, const Mtx33& m)

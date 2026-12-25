@@ -13,8 +13,6 @@
 
 extern "C" {
 extern char PooledListChunk__vtable[];             // vtable of PooledListChunk
-extern char FollowCamera__vtable[];
-ObbShape* ObbShape_Construct(ObbShape* self, Mtx33* rotation, Vec3f* position, const Vec3f* half) asm("OrientedBox__Construct");
 }
 
 static inline float Len(const Vec3f& v) { return sqrtf((v * v).Ref().Ref().Sum()); }
@@ -157,84 +155,89 @@ static inline void FitBox(ObbShape& box, const Aabb* bounds)
     }
 }
 
-// Constructor. Not a member of the class, because that uses one more register.
-extern "C" FollowCamera* FollowCamera__ctor(FollowCamera* self)
+#ifdef WHOLE_UNIT
+FollowCrumb gFollowCrumbs[kNumCrumbs];
+#endif
+// No code uses them; their place is between the menu of the Dinky games and the camera of the snowboard.
+extern "C" {
+extern S32 lbl_804050F0, lbl_804050F4;
+extern F32 lbl_804050F8;
+S32 lbl_804050F0 = 0;
+S32 lbl_804050F4 = 0;
+F32 lbl_804050F8 = 0.75f;
+}
+
+FollowCamera::FollowCamera() : box(&boxRot, &boxCentre, 0)
 {
-    self->next = 0;
-    self->prev = 0;
-    self->id = 0;
-    OFF(void*, self, 0xC) = FollowCamera__vtable;
-    ObbShape_Construct(&self->box, &self->boxRot, &self->boxCentre, 0);
-    Aabb* bounds = &self->boxBounds;
-    self->target = 0;
-    self->unk_018.Zero();
-    self->angles.Zero();
-    self->eye.Set(0.0f, 2.0f, -2.0f);
-    self->moveState = kTargetMoves | 1;
-    self->crumbCursor = -1;
-    self->unk_0C4 = 0.0f;
-    self->turn = 0.0f;
-    self->flags = 0;
-    self->crumbSerial = 0;
-    self->focus.Zero();
-    self->offset.Zero();
-    self->heading = 0.0f;
-    self->pitch = 0.0f;
-    self->lift = 0.0f;
-    self->lastFocus.Zero();
-    self->anchor.Zero();
-    self->acceleration = 16.0f;
-    self->maxSpeed = 20.0f;
-    self->radius = 0.45f;
-    self->unk_134 = -10000.0f;
+    Aabb* bounds = &boxBounds;
+    target = 0;
+    unk_018.Zero();
+    angles.Zero();
+    eye.Set(0.0f, 2.0f, -2.0f);
+    moveState = kTargetMoves | 1;
+    crumbCursor = -1;
+    unk_0C4 = 0.0f;
+    turn = 0.0f;
+    flags = 0;
+    crumbSerial = 0;
+    focus.Zero();
+    offset.Zero();
+    heading = 0.0f;
+    pitch = 0.0f;
+    lift = 0.0f;
+    lastFocus.Zero();
+    anchor.Zero();
+    acceleration = 16.0f;
+    maxSpeed = 20.0f;
+    radius = 0.45f;
+    unk_134 = -10000.0f;
     float base = -3.25f;
     float nearer = base + 0.7f;
     float farther = base + -0.3f;
     float half = 0.5f;
-    self->distance = base;
-    self->farDistance = farther;
-    self->measuredDistance = base;
-    self->Distance = base;
-    self->lastDistance = farther;
-    self->defaultDistance = base;
-    self->nearDistance = nearer;
-    self->FocalHeight = 0.75f;
-    self->anchorYaw = 0.0f;
-    self->speed = 0.0f;
-    self->unk_190 = 0;
-    self->blockedTime = 0.0f;
-    self->targetSpeed = 0.0f;
-    self->contactState = 0;
-    self->holding = 0;
-    self->FollowHeight = half;
-    self->height = 0.5f;
-    self->distanceEasing = 0;
-    self->unk_0C8 = 0.5f;
-    self->defaultHeight = 0.5f;
-    self->defaultFocalHeight = 0.75f;
-    self->pitchStep = 0;
-    self->targetGrip.Zero();
-    self->targetCentre.Zero();
-    self->mode = kFollowChase;
-    self->freeDistance = 5.0f;
-    self->heightLocked = 0;
-    self->focalHeightLocked = 0;
-    self->distanceLocked = 0;
-    self->heightSaved = 0;
-    self->focalHeightSaved = 0;
-    self->distanceSaved = 0;
-    self->freeEye.Zero();
-    self->freeAngles.Zero();
-    self->noCollide = -1;
+    distance = base;
+    farDistance = farther;
+    measuredDistance = base;
+    Distance = base;
+    lastDistance = farther;
+    defaultDistance = base;
+    nearDistance = nearer;
+    FocalHeight = 0.75f;
+    anchorYaw = 0.0f;
+    speed = 0.0f;
+    unk_190 = 0;
+    blockedTime = 0.0f;
+    targetSpeed = 0.0f;
+    contactState = 0;
+    holding = 0;
+    FollowHeight = half;
+    height = 0.5f;
+    distanceEasing = 0;
+    unk_0C8 = 0.5f;
+    defaultHeight = 0.5f;
+    defaultFocalHeight = 0.75f;
+    pitchStep = 0;
+    targetGrip.Zero();
+    targetCentre.Zero();
+    mode = kFollowChase;
+    freeDistance = 5.0f;
+    heightLocked = 0;
+    focalHeightLocked = 0;
+    distanceLocked = 0;
+    heightSaved = 0;
+    focalHeightSaved = 0;
+    distanceSaved = 0;
+    freeEye.Zero();
+    freeAngles.Zero();
+    noCollide = -1;
     memset(gFollowCrumbs, 0, sizeof(gFollowCrumbs));
-    self->boxRot.SetIdentity();
-    self->boxHalf.Set(0.5f, 0.5f, 0.5f);
-    bounds->lo = -self->boxHalf;
-    bounds->hi = self->boxHalf;
-    FitBox(self->box, bounds);
-    self->reach = sqrtf(self->distance * self->distance + self->height * self->height);
-    if (!(self->reach >= 3.5f)) self->reach = 3.5f;
-    return self;
+    boxRot.SetIdentity();
+    boxHalf.Set(0.5f, 0.5f, 0.5f);
+    bounds->lo = -boxHalf;
+    bounds->hi = boxHalf;
+    FitBox(box, bounds);
+    reach = sqrtf(distance * distance + height * height);
+    if (!(reach >= 3.5f)) reach = 3.5f;
 }
 
 #ifdef WHOLE_UNIT

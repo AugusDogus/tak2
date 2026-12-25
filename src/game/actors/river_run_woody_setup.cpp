@@ -4,7 +4,6 @@
 #include "game/avatar_modes.h"
 #include "game/devices.h"
 #include "game/floating_body.h"
-#include "game/offset.h"
 #include "game/tuning.h"
 #include "game/tuning.h"
 #include "game/variables.h"
@@ -12,38 +11,23 @@
 #include "game/inline/river_run_woody_vars.h"
 #endif
 
-extern "C" {
-// The vtables that this file emits with the destructor.
-extern const char vtable[] asm("_vt.14CRiverRunWoody");
-extern const char vtableActorInterface[] asm("_vt.14CRiverRunWoody.14ActorInterface");
-extern const char vtableEventHandler[] asm("_vt.14CRiverRunWoody.12EventHandler");
-extern const char vtablePathFollower[] asm("_vt.14CRiverRunWoody.12PathFollower");
+#ifdef WHOLE_UNIT
+Array<GP(CRiverRunWoody)> gRiverRunWoodies(8);
+#endif
 
-FloatingBody* InitFloatingBody(FloatingBody* self, CActor* actor, AvatarFloatTuning* tuning) asm("FloatingBody__ctor");
-}
-
-// Constructor. Written out because AvatarVoice has no declared constructor.
-extern "C" CRiverRunWoody* CRiverRunWoody__ctor(CRiverRunWoody* self)
+CRiverRunWoody::CRiverRunWoody() : body(this, &floatTuning), voice(this)
 {
-    CFighter__ctor(self);
-    OFF(const void*, self, 0x190) = vtableActorInterface;
-    OFF(const void*, self, 0x1AC) = vtableEventHandler;
-    OFF(const void*, self, 0x4AC) = vtablePathFollower;
-    OFF(const void*, self, 0x30) = vtable;
-    InitFloatingBody(&self->body, self, &self->floatTuning);
-    AvatarVoice__Construct(&self->voice, self);
-    AvatarFloatTuning* t = &self->floatTuning;
+    AvatarFloatTuning* t = &floatTuning;
     AvatarFloatTuning__SetDefaults(t);
     t->CollisionLayer = 1;
     t->HardSurface = 0;
     t->InverseAvatarMass = 2.1f;
-    CRiverRunWoody* woody = self;
+    CRiverRunWoody* woody = this;
     gRiverRunWoodies.Add(woody);
-    self->tuning = &GetTuningValues<RiverRunWoodyTuning>(gTuning, "RiverRunWoodies", "var");
-    self->deathStarted = 0;
-    self->dieWanted = 0;
-    self->onRiver = 0;
-    return self;
+    tuning = &GetTuningValues<RiverRunWoodyTuning>(gTuning, "RiverRunWoodies", "var");
+    deathStarted = 0;
+    dieWanted = 0;
+    onRiver = 0;
 }
 
 CRiverRunWoody::~CRiverRunWoody()

@@ -1,10 +1,10 @@
 // The setters of Wheel, and the entry points that construct and destroy the global objects of the game manager.
 #include "game/functions.h"
-#include "game/unit.h"
 #include "game/vehicle.h"
 
+#ifndef WHOLE_UNIT      // there they are the inline ones of game/vehicle.h
 // Puts the wheel in the air, at rest and without a surface.
-extern "C" UNIT_INLINE void Wheel__Reset(Wheel* self)
+extern "C" void Wheel__Reset(Wheel* self)
 {
     self->state = kWheelInAirMask;
     self->spinSpeed = 0.0f;
@@ -20,7 +20,7 @@ extern "C" UNIT_INLINE void Wheel__Reset(Wheel* self)
 }
 
 // Sets how hard the wheel brakes, from 0 (the least torque) to 1 (the most).
-extern "C" UNIT_INLINE void Wheel__SetBrake(Wheel* self, float brake)
+extern "C" void Wheel__SetBrake(Wheel* self, float brake)
 {
     if (brake < 0.0f) brake = 0.0f;
     if (brake > 1.0f) brake = 1.0f;
@@ -29,17 +29,17 @@ extern "C" UNIT_INLINE void Wheel__SetBrake(Wheel* self, float brake)
     self->dynamicBrakeTorque = self->dynamicBrakeRatio * torque;
 }
 
-extern "C" UNIT_INLINE void Wheel__SetHoldAnyTorque(Wheel* self, int on) { self->unk_0A4 = on; }
-extern "C" UNIT_INLINE void Wheel__SetRollAnyForce(Wheel* self, int on) { self->unk_0A8 = on; }
-extern "C" UNIT_INLINE void Wheel__SetNeverSlide(Wheel* self, int on) { self->unk_0AC = on; }
+extern "C" void Wheel__SetHoldAnyTorque(Wheel* self, int on) { self->unk_0A4 = on; }
+extern "C" void Wheel__SetRollAnyForce(Wheel* self, int on) { self->unk_0A8 = on; }
+extern "C" void Wheel__SetNeverSlide(Wheel* self, int on) { self->unk_0AC = on; }
 
 // The first two values are along the suspension, the next two across it. A negative clamp stands for none.
-extern "C" UNIT_INLINE void Wheel__SetSuspension(Wheel* self, float stiffness, float damping, float sliderStiffness, float sliderDamping, float clamp)
+extern "C" void Wheel__SetSuspension(Wheel* self, float stiffness, float damping, float sliderStiffness, float sliderDamping, float clamp)
 {
     self->SetSuspension(stiffness, damping, sliderStiffness, sliderDamping, clamp);
 }
 
-extern "C" UNIT_INLINE void Wheel__SetDrive(Wheel* self, float radius, float inertia, int tread, float internalDamping)
+extern "C" void Wheel__SetDrive(Wheel* self, float radius, float inertia, int tread, float internalDamping)
 {
     self->tread = tread;
     self->radius = radius;
@@ -49,7 +49,7 @@ extern "C" UNIT_INLINE void Wheel__SetDrive(Wheel* self, float radius, float ine
 
 // Sets the static brake torque without and with full braking, and the dynamic torque at full braking.
 // keepBrake: the wheel goes on braking as hard as before, on the new scale.
-extern "C" UNIT_INLINE void Wheel__SetBrakeTorques(Wheel* self, int keepBrake, float minStatic, float maxStatic, float maxDynamic)
+extern "C" void Wheel__SetBrakeTorques(Wheel* self, int keepBrake, float minStatic, float maxStatic, float maxDynamic)
 {
     float brake;
     if (keepBrake) brake = (self->staticBrakeTorque - self->minStaticBrakeTorque) / self->staticBrakeTorqueRange;
@@ -65,7 +65,8 @@ extern "C" UNIT_INLINE void Wheel__SetBrakeTorques(Wheel* self, int keepBrake, f
 }
 
 // The bottom of the travel is at least the rest length.
-extern "C" UNIT_INLINE void Wheel__SetTravel(Wheel* self, float rest, float top, float bottom) { self->SetTravel(rest, top, bottom); }
+extern "C" void Wheel__SetTravel(Wheel* self, float rest, float top, float bottom) { self->SetTravel(rest, top, bottom); }
+#endif
 
 #ifndef WHOLE_UNIT      // there the compiler writes them
 // Constructs the global objects, called at the start of the program.
