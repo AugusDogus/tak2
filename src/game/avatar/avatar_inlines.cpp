@@ -68,8 +68,11 @@ extern "C" void AvatarRoamWeb__ButtonReleased(AvatarRoamWeb* self) { self->flags
 
 int AvatarRoamGoTo::AvatarState_v22() { return 1; }
 
-// AvatarUpdraftState::UpdateAppear. As a member it would put the vtable of the class into this file.
+#ifdef WHOLE_UNIT
+void AvatarUpdraftState::UpdateAppear() {}
+#else       // as a member it would put the vtable of the class into this file
 extern "C" void AvatarUpdraftState__AvatarState_v04(AvatarUpdraftState* self) {}
+#endif
 int AvatarUpdraftSquirrel::AllowsCameraPitch() { return 1; }
 int AvatarUpdraftChicken::AllowsCameraPitch() { return 1; }
 

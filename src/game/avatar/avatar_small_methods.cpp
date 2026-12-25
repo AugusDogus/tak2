@@ -58,8 +58,11 @@ void AvatarModeInteract::UpdateAppear() {}
 
 // ---- Mode 1 ----
 
-// Place, extern "C" because a member here would emit the vtable of the class.
+#ifdef WHOLE_UNIT
+void AvatarIdleMode::Place(Vec3f* pos, float heading) {}
+#else       // as a member it would put the vtable of the class into this file
 extern "C" void AvatarMode1__Place(AvatarIdleMode* self, Vec3f* pos, float heading) {}
+#endif
 void AvatarIdleMode::Appear() {}
 void AvatarIdleMode::UpdateAppear() {}
 int AvatarIdleMode::WantsControl() { return active; }
