@@ -12777,6 +12777,14 @@ libc/vfprintf.c:
 	.data       start:0x803A3DCC end:0x803A3DF4
 	.bss        start:0x803D0CE0 end:0x803D0E04
 	.sdata      start:0x80405434 end:0x8040543C
+libc/vfiprintf.c:
+	.text       start:0x80192D74 end:0x8019413C
+	.rodata     start:0x80378038 end:0x803780A4
+	.bss        start:0x803D0E04 end:0x803D0E84
+	.sdata      start:0x8040543C end:0x80405444
+
+libc/strtol.c:
+	.text       start:0x8019413C end:0x80194324
 
 dolphin/base/PPCArch.c:
 	.text       start:0x80196DFC end:0x80196F10
