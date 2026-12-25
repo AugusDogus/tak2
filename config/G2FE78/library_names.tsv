@@ -1014,3 +1014,4 @@ _mbtowc_r	fn_8018F7C4
 _ctype_	lbl_803780A4
 XmlParse	fn_803443CC
 XmlFree	fn_80344718
+__OSFpscrEnableBits	lbl_80405480
