@@ -6870,7 +6870,6 @@ int SurfacePairMap__GetPair(SurfacePairMap* self, int row, int column);
 int SurfacePairMap__GetPairNames(SurfacePairMap* self, int pair, const char** row, const char** column);
 const char* SurfacePairMap__GetRowName(SurfacePairMap* self, int row);
 const char* SurfacePairMap__GetColumnName(SurfacePairMap* self, int column);
-int SurfacePairMap__GetCompactPairIndex(SurfacePairMap* self, int a, int b);
 CSurfaceTable* SurfaceType__Construct(CSurfaceTable* self);
 void SurfaceType__Destroy(CSurfaceTable* self, int flags);
 void SurfaceType__Clear(CSurfaceTable* self);

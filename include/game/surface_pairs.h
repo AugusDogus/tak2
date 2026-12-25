@@ -61,7 +61,7 @@ public:
     virtual int FindColumn(const char* name);
     virtual int GetPair(int row, int column);
     virtual int GetPairNames(int pair, const char** row, const char** column);
-    int GetCompactPairIndex(int a, int b) asm("SurfacePairMap__GetCompactPairIndex");
+    int GetCompactPairIndex(int a, int b);
     // The same inline: the number of the pair of two indices, -1 if neither is a row.
     int GetCompactPair(int a, int b) const
     {

@@ -163,22 +163,21 @@ const char* SurfacePairMap__GetRowName(SurfacePairMap* self, int row) { return s
 
 // Name of a column.
 const char* SurfacePairMap__GetColumnName(SurfacePairMap* self, int column) { return self->types->GetEntryName(self->toType[column]); }
+}
 
 // The number of the pair of a row and a column, in any order; -1 if neither is kinetic.
-int SurfacePairMap__GetCompactPairIndex(SurfacePairMap* self, int a, int b)
+int SurfacePairMap::GetCompactPairIndex(int a, int b)
 {
     if (a > b) {
         int t = a;
         a = b;
         b = t;
     }
-    if (a >= self->rowCount) return -1;
-    return b + ((a * ((self->columnCount << 1) - a - 1)) >> 1);
+    if (a >= rowCount) return -1;
+    return b + ((a * ((columnCount << 1) - a - 1)) >> 1);
 }
 
 // ---- Surface types ----
-
-}
 
 CSurfaceTable::CSurfaceTable()
 {
