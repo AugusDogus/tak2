@@ -1,0 +1,704 @@
+// Forces that move particles, cloth and leaves: the pool of the force records, their update and their effect on a velocity.
+#define OWNS_80287AF8
+#include "game/functions.h"
+#include "math/geom.h"
+#include "game/engine.h"
+#include "game/particle.h"
+
+enum {
+    kFirstGroup = 0x9000,
+    kLastGroup = 0x9FFF,
+    kForceNextOffset = 0x84,        // of ForceEntry::next
+    kForceDefaultFlags = 0x31,      // masks of the things that a new force moves
+    kDebugWhite = 6                 // colour number of fn_801BDB9C
+};
+
+// Bits of the `effects` of each kind.
+enum PointForceEffect { kPoint_Radial = 1, kPoint_Moves = 2, kPoint_Accelerates = 4 };
+enum GlobalWindEffect { kWind_Swings = 1, kWind_Fades = 2, kWind_FadesAtEnd = 4 };
+enum VortexWindEffect { kVortex_Fades = 2, kVortex_FadesAtEnd = 4 };
+enum RippleEffect { kRipple_Fades = 8, kRipple_FadesAtEnd = 0x10, kRipple_Negative = 0x20 };
+enum MovingForceEffect { kForce_Moves = 1, kForce_Accelerates = 2, kGust_PerFrame = 8 };
+
+extern "C" {
+extern Vec3f lbl_803D6148;          // up
+extern S32 lbl_80405818;            // draws the spheres of the forces
+extern S32 lbl_80405F88;            // random seed
+
+void WindMgr__FreeEntry(Force* force);
+void fn_80287D5C();
+int WindMgr__IsGroupIdInUse(int group);
+void Wind__EvaluateGustStrength(WindSwing* wind);
+}
+
+#define RANDOM(lo, hi) RandRange(&lbl_80405F88, lo, hi)
+
+static inline Vec3f Copy(const Vec3f& v) { return Vec3f(v.x, v.y, v.z); }
+static inline ForceEntry* FirstUsed() { return (ForceEntry*)lbl_803D6EAC.used.head; }
+
+static inline void AtLeast(Vec3f& v, float k)
+{
+    if (!(v.x >= k)) v.x = k;
+    if (!(v.y >= k)) v.y = k;
+    if (!(v.z >= k)) v.z = k;
+}
+static inline void CopyTo(Vec3f& to, const Vec3f& v) { to.Set(v.x, v.y, v.z); }
+// Cross of math/geom.h gives other code in fn_80287EC4.
+static inline Vec3f CrossOf(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f r;
+    float x = Y(a) * Z(b) - Y(b) * Z(a);
+    Self(r).Set(x, b.x * a.z - a.x * b.z, a.x * b.y - b.x * a.y);
+    return r;
+}
+static inline bool Near(float a, float b, float e) { return Abs(a - b) < e; }
+
+// Rotation about z, then x, then y, by angles in degrees.
+static inline void SetEulerDegrees(Mtx44& m, const Vec3f& a)
+{
+    Mtx44 tx;
+    Mtx44& x = tx;
+    Mtx44 y, z, t;
+    x.SetRotX(Rad(a.x));
+    y.SetRotY(Rad(a.y));
+    z.SetRotZ(Rad(a.z));
+    t.Mul(x, y);
+    m.Mul(z, t);
+}
+
+// `to` is const only so that it can be a temporary (see fn_80289F10).
+static inline Vec3f SetRotated(const Vec3f& to, const Vec3f& v, const Mtx44& m)
+{
+    Vec3f& r = (Vec3f&)to;
+    r.x = v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0];
+    r.y = v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1];
+    r.z = v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2];
+    return r;
+}
+
+// Makes a pool for `count` forces; without any there is no pool.
+extern "C" int WindMgr__Initialize(int count)
+{
+    memset(&lbl_803D6EAC, 0, sizeof(WindMgr));
+    lbl_803D6EAC.nextGroup = kFirstGroup;
+    lbl_803D6EAC.groupsWrapped = 0;
+    if (count == 0) return 1;
+    lbl_803D6EAC.count = count;
+    lbl_803D6EAC.entries = (ForceEntry*)MemAlloc(count * sizeof(ForceEntry), 8);
+    fn_801BBAB8(&lbl_803D6EAC.free, kForceNextOffset);
+    SList__LinkArray(&lbl_803D6EAC.free, lbl_803D6EAC.entries, lbl_803D6EAC.count, sizeof(ForceEntry));
+    fn_801BBAB8(&lbl_803D6EAC.used, kForceNextOffset);
+    lbl_803D6EAC.active = (ForceEntry**)MemAlloc(lbl_803D6EAC.count * sizeof(ForceEntry*), 8);
+    ForceEntry* force = lbl_803D6EAC.entries;
+    for (int i = 0; i < lbl_803D6EAC.count; i++, force++) {
+        force->unk_00 = 2;
+        force->type = kForcePoint;
+        force->flags = 0;
+        force->id = 0;
+    }
+    return 1;
+}
+
+extern "C" void WindMgr__Reset()
+{
+    fn_80287D5C();
+    ForceEntry* force = (ForceEntry*)lbl_803D6EAC.free.head;
+    WindMgr* mgr = &lbl_803D6EAC;
+    mgr->nextGroup = kFirstGroup;
+    mgr->wind = 0;
+    mgr->groupsWrapped = 0;
+    for (; force; force = force->next) force->id = 0;
+}
+
+extern "C" void WindMgr__Shutdown()
+{
+    fn_80287D5C();
+    WindMgr* mgr = &lbl_803D6EAC;
+    if (mgr->entries) MemFree(mgr->entries);
+    if (mgr->active) MemFree(mgr->active);
+    memset(mgr, 0, sizeof(WindMgr));
+}
+
+// Takes a record from the pool and gives it an id, which is never 0. Returns 0 if all are in use.
+extern "C" ForceEntry* WindMgr__AllocEntry(U16 group)
+{
+    ForceEntry* force = (ForceEntry*)fn_801BBBB8(&lbl_803D6EAC.free);
+    if (!force) return 0;
+    force->index = force - lbl_803D6EAC.entries;
+    force->serial = lbl_803D6EAC.nextSerial++;
+    if (force->id == 0) force->serial = lbl_803D6EAC.nextSerial++;
+    SList__PushFront(&lbl_803D6EAC.used, force);
+    force->group = group;
+    force->flags = kForceEnabled;
+    return force;
+}
+
+// Frees all forces.
+extern "C" void fn_80287D5C()
+{
+    while (lbl_803D6EAC.used.head) WindMgr__FreeEntry(FirstUsed());
+}
+
+extern "C" void WindMgr__FreeGroup(int group)
+{
+    ForceEntry* next = FirstUsed();
+    while (next) {
+        ForceEntry* force = next;
+        next = next->next;
+        if (force->group == group) WindMgr__FreeEntry(force);
+    }
+}
+
+// Next group number that no force has.
+extern "C" U16 WindMgr__AllocateGroupId()
+{
+    WindMgr* mgr = &lbl_803D6EAC;
+    if (mgr->nextGroup > kLastGroup) {
+        mgr->groupsWrapped = 1;
+        mgr->nextGroup = kFirstGroup;
+    }
+    while (WindMgr__IsGroupIdInUse(lbl_803D6EAC.nextGroup)) lbl_803D6EAC.nextGroup++;
+    return lbl_803D6EAC.nextGroup++;
+}
+
+extern "C" int WindMgr__IsGroupIdInUse(int group)
+{
+    for (ForceEntry* force = FirstUsed(); force; force = force->next)
+        if (force->group == group) return 1;
+    return 0;
+}
+
+// Applies the forces of the work list that match the mask to something at `pos` with the velocity `vel`.
+// A force field changes the position instead.
+extern "C" void fn_80287EC4(Vec3f* pos, Vec3f* vel, int mask)
+{
+    Vec3f p = *pos;
+    float dt = gTime.dt;
+    for (int i = 0; i < lbl_803D6EAC.activeCount; i++) {
+        ForceEntry* entry = lbl_803D6EAC.active[i];
+        if (!(entry->flags & mask)) continue;
+        Vec3f d;
+        float r, k;
+        switch (entry->type) {
+        case kForcePoint: {
+            PointForce* force = (PointForce*)entry;
+            d = p - Copy(force->pos);
+            r = d.Length();
+            if (force->effects & kPoint_Radial) {
+                Vec3f scale = Copy(force->force) * (1.0f / r);
+                AtLeast(scale, -0.9f);
+                d = d * scale;
+            } else
+                d = Copy(force->force) * (1.0f / r);
+            *vel += d;
+            break;
+        }
+        case kForceGlobalWind: {
+            GlobalWind* force = (GlobalWind*)entry;
+            *vel += Copy(force->swing.vel) * dt;
+            break;
+        }
+        case kForceVortexWind: {
+            VortexWind* force = (VortexWind*)entry;
+            d.Set(p.x - force->pos.x, 0.0f, Z(p) - force->pos.z);
+            r = d.Length();
+            if (!(Abs(force->radius - r) >= force->range)) {
+                Vec3f along;
+                along = CrossOf(d, lbl_803D6148);
+                k = 1.0f / along.Length();
+                along *= k;
+                k = force->amplitude * (force->range - r) / force->range;
+                along *= k;
+                *vel += along * dt;
+            }
+            break;
+        }
+        case kForceWindGust: {
+            WindGust* force = (WindGust*)entry;
+            if (force->delayLeft != 0.0f) break;
+            d = p - Copy(force->pos);
+            r = LenSq(d);
+            if (!(r >= force->radiusSq)) {
+                if (force->effects & kGust_PerFrame) k = 1.0f;
+                else {
+                    k = force->radius / sqrtf(r);
+                    k = k * dt;
+                }
+                *vel += Copy(force->force) * k;
+            }
+            break;
+        }
+        case kForceLift: {
+            LiftForce* force = (LiftForce*)entry;
+            if (!(Y(p) <= Y(force->pos)) && !(Y(p) >= Y(force->pos) + force->height)) {
+                Vec3f e = p - Copy(force->pos);
+                if (!(e.x * e.x + e.z * e.z >= force->radiusSq)) vel->y += force->height * dt;
+            }
+            break;
+        }
+        case kForceField: {
+            ForceField* force = (ForceField*)entry;
+            d = p - Copy(force->pos);
+            r = LenSq(d);
+            if (!(r >= force->radiusSq)) {
+                if (Near(r, 0.0f, 1e-7f)) break;
+                k = force->radius / sqrtf(r);
+                *pos = Copy(force->pos) + d * k;
+            }
+            break;
+        }
+        case kForceRipple: {
+            RippleForce* force = (RippleForce*)entry;
+            d.x = p.x - force->pos.x;
+            d.y = Y(p) - force->pos.y;
+            r = Abs(force->radius - sqrtf(d.x * d.x + d.y * d.y));
+            if (!(r >= force->range)) vel->z += force->amplitude * (force->range - r) / force->range;
+            break;
+        }
+        case kForcePointMultiplier: {
+            PointMultiplier* force = (PointMultiplier*)entry;
+            d = p - Copy(force->pos);
+            r = LenSq(p);           // not of d: the distance is that from the origin
+            if (!(r >= force->radiusSq)) *vel *= sqrtf(r) / force->radius * force->scale + force->base;
+            break;
+        }
+        case kForcePointRotate: {
+            PointRotate* force = (PointRotate*)entry;
+            d = p - Copy(force->pos);
+            r = LenSq(d);
+            if (!(r >= force->radiusSq)) {
+                Vec3f turned;
+                turned = force->rot->mtx.Transform(*vel);
+                r = sqrtf(r) / force->radius;
+                *vel = turned + (*vel - turned) * r;
+            }
+            break;
+        }
+        }
+    }
+}
+
+// Makes a global wind, whose strength swings between `min` and `max` if sinAngleInc is not 0. Returns its id, or 0.
+extern "C" int fn_80288AD0(const Vec3f* dir, float strength, float sinAngle, float sinAngleInc, float min, float max, float damping,
+                           float lifetime, int flags, U8 effects, U16 group)
+{
+    GlobalWind* force = (GlobalWind*)WindMgr__AllocEntry(group);
+    if (force == 0) return 0;
+    force->type = kForceGlobalWind;
+    force->flags = flags | (force->flags | kForceDefaultFlags);
+    force->swing.dir = *dir;
+    force->swing.strength = strength;
+    force->swing.sinAngle = sinAngle;
+    force->swing.middle = (min + max) * 0.5f;
+    force->swing.amplitude = (max - min) * 0.5f;
+    force->swing.level = 1.0f;
+    force->swing.lifetime = lifetime;
+    force->swing.sinAngleInc = sinAngleInc;
+    force->swing.damping = damping;
+    force->swing.effects = effects;
+    if (sinAngleInc != 0.0f && !(min >= max)) force->swing.effects = effects | kWind_Swings;
+    if (damping != 0.0f && !(force->swing.effects & kWind_FadesAtEnd)) force->swing.effects |= kWind_Fades;
+    lbl_803D6EAC.wind = &force->swing;
+    Wind__EvaluateGustStrength(&force->swing);
+    return force->id;
+}
+
+// Makes a vortex wind. Returns its id, or 0.
+extern "C" int fn_80288C44(const Vec3f* pos, float radius, float range, float radiusVelocity, float radiusAcceleration,
+                           float amplitude, float damping, float lifetime, int flags, U8 effects, U16 group)
+{
+    VortexWind* force = (VortexWind*)WindMgr__AllocEntry(group);
+    if (!force) return 0;
+    force->type = kForceVortexWind;
+    force->flags = flags | (force->flags | kForceDefaultFlags);
+    force->localPos = *pos;
+    force->radius = radius;
+    force->range = range;
+    force->radiusVelocity = radiusVelocity;
+    force->radiusAcceleration = radiusAcceleration;
+    force->amplitude = amplitude;
+    force->lifetime = lifetime;
+    force->damping = damping;
+    force->effects = effects;
+    if (damping != 0.0f && !(effects & kVortex_FadesAtEnd)) force->effects = effects | kVortex_Fades;
+    return force->id;
+}
+
+// Makes a wind gust. Returns its id, or 0.
+extern "C" int fn_80288D58(const Vec3f* pos, const Vec3f* vel, const Vec3f* acc, const Vec3f* strength, float radius, float delay,
+                           float duration, float lifetime, int flags, int effects, U16 group)
+{
+    WindGust* force = (WindGust*)WindMgr__AllocEntry(group);
+    if (!force) return 0;
+    force->type = kForceWindGust;
+    force->flags = flags | (force->flags | kForceDefaultFlags);
+    force->localPos = *pos;
+    force->vel = *vel;
+    force->acc = *acc;
+    force->strength = *strength;
+    force->localForce = *strength;
+    force->radius = radius;
+    force->radiusSq = radius * radius;
+    force->delay = delay;
+    force->duration = duration;
+    force->delayLeft = 0.0f;
+    force->durationLeft = duration;
+    force->lifetime = lifetime;
+    force->effects = effects;
+    if (vel->x != 0.0f || vel->y != 0.0f || vel->z != 0.0f) force->effects |= kForce_Moves;
+    if (acc->x != 0.0f || acc->y != 0.0f || acc->z != 0.0f) force->effects |= kForce_Accelerates;
+    return force->id;
+}
+
+// Sets the velocity of the global wind for its present angle.
+extern "C" void Wind__EvaluateGustStrength(WindSwing* wind)
+{
+    float speed = 1.0f;
+    if (wind->effects & kWind_Swings) {
+        if (wind->strength == 0.0f) {
+            speed = wind->amplitude * sinf(wind->sinAngle) + wind->middle;
+        } else {
+            float wave = sinf(wind->sinAngle);
+            float strength = wind->strength;
+            wave += sinf(strength * (wind->sinAngle - strength));
+            wave *= 0.5f;
+            speed = wind->amplitude * wave + wind->middle;
+        }
+    }
+    speed *= wind->level;
+    wind->localVel = Copy(wind->dir) * speed;
+}
+
+// Advances every enabled force by the time of the frame and frees those that have ended.
+extern "C" void fn_8028901C()
+{
+    if (!lbl_803D6EAC.used.head) return;
+    float dt = gTime.dt;
+    lbl_803D6EAC.activeCount = 0;
+    ForceEntry* next = FirstUsed();
+    while (next) {
+        ForceEntry* entry = next;
+        next = next->next;
+        if (entry->flags & kForceEnabled) {
+            lbl_803D6EAC.active[lbl_803D6EAC.activeCount++] = entry;
+            entry->flags |= kForcePending;
+        }
+    }
+    for (int i = 0; i < lbl_803D6EAC.activeCount; i++) {
+        ForceEntry* entry = lbl_803D6EAC.active[i];
+        if (!(entry->flags & kForcePending)) continue;
+        int done = 0;
+        switch (entry->type) {
+        case kForcePoint: {
+            PointForce* force = (PointForce*)entry;
+            if (force->effects & kPoint_Moves) force->localPos = Copy(force->localPos) + Copy(force->vel) * dt;
+            if (force->effects & kPoint_Accelerates) force->vel = Copy(force->vel) + Copy(force->acc) * dt;
+            if (force->lifetime != 0.0f) {
+                force->lifetime -= dt;
+                if (force->lifetime <= 0.0f) {
+                    force->lifetime = 0.0f;
+                    done = 1;
+                }
+            }
+            break;
+        }
+        case kForceGlobalWind: {
+            GlobalWind* force = (GlobalWind*)entry;
+            if (force->swing.effects & kWind_Swings) force->swing.sinAngle += force->swing.sinAngleInc * dt;
+            if (force->swing.effects & kWind_Fades) {
+                force->swing.level += force->swing.damping * dt;
+                if (force->swing.level <= 0.0f) done = 1;
+            }
+            if (force->swing.lifetime != 0.0f) {
+                force->swing.lifetime -= dt;
+                if (force->swing.lifetime <= 0.0f) {
+                    force->swing.lifetime = 0.0f;
+                    if ((force->swing.effects & kWind_FadesAtEnd) && force->swing.damping != 0.0f) force->swing.effects |= kWind_Fades;
+                    else done = 1;
+                }
+            }
+            if (done && lbl_803D6EAC.wind == &force->swing) lbl_803D6EAC.wind = 0;
+            else lbl_803D6EAC.wind = &force->swing;
+            Wind__EvaluateGustStrength(&force->swing);
+            break;
+        }
+        case kForceVortexWind: {
+            VortexWind* force = (VortexWind*)entry;
+            force->radius += force->radiusVelocity * dt;
+            if (force->radius <= 0.0f) done = 1;
+            if (force->radiusAcceleration != 0.0f) {
+                force->radiusVelocity += force->radiusAcceleration * dt;
+                if (!(force->radiusVelocity >= 0.0f)) {
+                    force->radiusVelocity = 0.0f;
+                    force->radiusAcceleration = 0.0f;
+                    if (force->damping <= 0.0f) force->damping = 0.1f;
+                }
+            }
+            if (force->effects & kVortex_Fades) {
+                force->amplitude += force->damping * dt;
+                if (force->amplitude <= 0.0f) done = 1;
+            }
+            if (force->lifetime != 0.0f) {
+                force->lifetime -= dt;
+                if (force->lifetime <= 0.0f) {
+                    force->lifetime = 0.0f;
+                    if ((force->effects & kVortex_FadesAtEnd) && force->damping != 0.0f) force->effects |= kVortex_Fades;
+                    else done = 1;
+                }
+            }
+            break;
+        }
+        case kForceWindGust: {
+            WindGust* force = (WindGust*)entry;
+            if (force->effects & kForce_Moves) force->localPos = Copy(force->localPos) + Copy(force->vel) * dt;
+            if (force->effects & kForce_Accelerates) force->vel = Copy(force->vel) + Copy(force->acc) * dt;
+            if (lbl_80405818) {
+                Vec3f center;
+                CopyTo(center, force->localPos);
+                fn_801BDB9C(&center, kDebugWhite, force->radius);
+            }
+            // The gust waits for delayLeft, then blows for durationLeft. Every wait and every blow is varied by a quarter.
+            if (force->delayLeft != 0.0f) {
+                force->delayLeft -= dt;
+                if (force->delayLeft <= 0.0f) {
+                    force->delayLeft = 0.0f;
+                    float k = RANDOM(0.75f, 1.25f);
+                    force->localForce = Copy(force->strength) * k;
+                    force->durationLeft = force->duration * RANDOM(0.75f, 1.25f);
+                }
+            } else if (force->durationLeft != 0.0f) {
+                force->durationLeft -= dt;
+                if (force->durationLeft <= 0.0f) {
+                    force->durationLeft = 0.0f;
+                    force->delayLeft = force->delay * RANDOM(0.75f, 1.25f);
+                }
+            }
+            if (force->lifetime != 0.0f) {
+                force->lifetime -= dt;
+                if (force->lifetime <= 0.0f) done = 1;
+            }
+            break;
+        }
+        case kForceLift:
+            break;
+        case kForceField: {
+            ForceField* force = (ForceField*)entry;
+            if (lbl_80405818) fn_801BDB9C(force->center, kDebugWhite, force->radius);
+            if (force->lifetime != 0.0f) {
+                force->lifetime -= dt;
+                if (force->lifetime <= 0.0f) {
+                    force->lifetime = 0.0f;
+                    done = 1;
+                }
+            }
+            break;
+        }
+        case kForceRipple: {
+            RippleForce* force = (RippleForce*)entry;
+            force->radius += force->radiusVelocity * dt;
+            if (force->radiusAcceleration != 0.0f) {
+                force->radiusVelocity += force->radiusAcceleration * dt;
+                if (!(force->radiusVelocity >= 0.0f)) {
+                    force->radiusVelocity = 0.0f;
+                    force->radiusAcceleration = 0.0f;
+                    if (force->damping <= 0.0f) force->damping = 0.1f;
+                }
+            }
+            if (force->effects & kRipple_Fades) {
+                if (force->effects & kRipple_Negative) force->amplitude = -force->amplitude;
+                force->amplitude += force->damping * dt;
+                if (force->amplitude <= 0.0f) done = 1;
+                if (force->effects & kRipple_Negative) force->amplitude = -force->amplitude;
+            }
+            if (force->lifetime != 0.0f) {
+                force->lifetime -= dt;
+                if (force->lifetime <= 0.0f) {
+                    force->lifetime = 0.0f;
+                    if ((force->effects & kRipple_FadesAtEnd) && force->damping != 0.0f) force->effects |= kRipple_Fades;
+                    else done = 1;
+                }
+            }
+            break;
+        }
+        case kForcePointMultiplier: {
+            PointMultiplier* force = (PointMultiplier*)entry;
+            if (force->effects & kForce_Moves) force->localPos = Copy(force->localPos) + Copy(force->vel) * dt;
+            if (force->effects & kForce_Accelerates) force->vel = Copy(force->vel) + Copy(force->acc) * dt;
+            if (force->lifetime != 0.0f) {
+                force->lifetime -= dt;
+                if (force->lifetime <= 0.0f) {
+                    force->lifetime = 0.0f;
+                    done = 1;
+                }
+            }
+            break;
+        }
+        case kForcePointRotate: {
+            PointRotate* force = (PointRotate*)entry;
+            if (force->effects & kForce_Moves) force->localPos = Copy(force->localPos) + Copy(force->vel) * dt;
+            if (force->effects & kForce_Accelerates) force->vel = Copy(force->vel) + Copy(force->acc) * dt;
+            if (force->lifetime != 0.0f) {
+                force->lifetime -= dt;
+                if (force->lifetime <= 0.0f) {
+                    force->lifetime = 0.0f;
+                    done = 1;
+                }
+            }
+            Vec3f angles;
+            CopyTo(angles, force->angles);
+            SetEulerDegrees(force->localRot->mtx, angles);
+            break;
+        }
+        }
+        if (done) WindMgr__FreeEntry(entry);
+    }
+}
+
+// Puts the enabled forces that match the mask into the work list. Returns how many there are.
+extern "C" int WindMgr__CollectActive(int, unsigned mask)
+{
+    lbl_803D6EAC.activeCount = 0;
+    ForceEntry* next = FirstUsed();
+    while (next) {
+        ForceEntry* force = next;
+        next = next->next;
+        U16 flags = force->flags;
+        if ((flags & kForceEnabled) && (flags & mask)) lbl_803D6EAC.active[lbl_803D6EAC.activeCount++] = force;
+    }
+    return lbl_803D6EAC.activeCount;
+}
+
+// Moves the enabled forces from local to world space. Without a matrix, and for forces that are in world space, both are the same.
+// The rotated velocity of a global wind and the rotated force of the others go into a copy and are lost.
+extern "C" void fn_80289F10(const Mtx44* world, const Mtx44* rot)
+{
+    ForceEntry* next = FirstUsed();
+    while (next) {
+        ForceEntry* entry = next;
+        next = next->next;
+        unsigned flags = entry->flags;
+        if (!(flags & kForceEnabled)) continue;
+        switch (entry->type) {
+        case kForcePoint: {
+            PointForce* force = (PointForce*)entry;
+            if (!world || (flags & kForceWorldSpace)) {
+                force->pos = force->localPos;
+                force->force = force->localForce;
+            } else {
+                force->pos = world->Transform(Copy(force->localPos));
+                if (force->effects & kPoint_Radial) force->force = force->localForce;
+                else SetRotated(Copy(force->force), Copy(force->localForce), *world);
+            }
+            break;
+        }
+        case kForceGlobalWind: {
+            GlobalWind* force = (GlobalWind*)entry;
+            if (!world || (flags & kForceWorldSpace)) force->swing.vel = force->swing.localVel;
+            else SetRotated(Copy(force->swing.vel), Copy(force->swing.localVel), *world);
+            break;
+        }
+        case kForceVortexWind:
+        case kForceRipple: {
+            VortexWind* force = (VortexWind*)entry;
+            if (!world || (flags & kForceWorldSpace)) force->pos = force->localPos;
+            else force->pos = world->Transform(Copy(force->localPos));
+            break;
+        }
+        case kForceWindGust: {
+            WindGust* force = (WindGust*)entry;
+            if (!world || (flags & kForceWorldSpace)) {
+                force->pos = force->localPos;
+                force->force = force->localForce;
+            } else {
+                force->pos = world->Transform(Copy(force->localPos));
+                SetRotated(Copy(force->force), Copy(force->localForce), *world);
+            }
+            break;
+        }
+        case kForceLift:
+            break;
+        case kForceField: {
+            ForceField* force = (ForceField*)entry;
+            if (!world || (flags & kForceWorldSpace)) force->pos = *force->center;
+            else force->pos = world->Transform(*force->center);
+            break;
+        }
+        case kForcePointMultiplier: {
+            PointMultiplier* force = (PointMultiplier*)entry;
+            if (!world || (flags & kForceWorldSpace)) force->pos = force->localPos;
+            else force->pos = world->Transform(Copy(force->localPos));
+            break;
+        }
+        case kForcePointRotate: {
+            PointRotate* force = (PointRotate*)entry;
+            if (!world || (flags & kForceWorldSpace)) {
+                force->pos = force->localPos;
+                memcpy(&force->rot->mtx, &force->localRot->mtx, sizeof(Mtx44));
+            } else {
+                force->pos = world->Transform(Copy(force->localPos));
+                force->rot->mtx.Mul(force->localRot->mtx, *rot);
+            }
+            break;
+        }
+        }
+    }
+}
+
+// Velocity of the last global wind, 0 if there is none.
+extern "C" Vec3f* fn_8028A868()
+{
+    WindSwing* wind = lbl_803D6EAC.wind;
+    if (wind) return &wind->localVel;
+    return 0;
+}
+
+// Direction of the last global wind, 0 if there is none.
+extern "C" Vec3f* fn_8028A884()
+{
+    WindSwing* wind = lbl_803D6EAC.wind;
+    if (wind) return &wind->dir;
+    return 0;
+}
+
+extern "C" void WindMgr__FreeEntry(Force* force)
+{
+    if (force->type == kForcePointRotate) {
+        PointRotate* rotate = (PointRotate*)force;
+        if (rotate->localRot) {
+            fn_8028BA24(rotate->localRot);
+            rotate->localRot = 0;
+        }
+        if (rotate->rot) {
+            fn_8028BA24(rotate->rot);
+            rotate->rot = 0;
+        }
+    }
+    force->id = 0;
+    force->flags = 0;
+    SList__Remove(&lbl_803D6EAC.used, force);
+    SList__PushFront(&lbl_803D6EAC.free, force);
+}
+
+// Frees the force with this id if it still exists.
+extern "C" void fn_8028A934(unsigned id)
+{
+    ForceEntry* force = lbl_803D6EAC.Get(id);
+    if (force->id == id) WindMgr__FreeEntry(force);
+}
+
+extern "C" void WindMgr__SetEnabledByHandle(unsigned id, int on)
+{
+    ForceEntry* force = lbl_803D6EAC.Get(id);
+    if (force->id != id) return;
+    if (on) force->flags = force->flags | kForceEnabled;
+    else force->flags = force->flags & ~kForceEnabled;
+}
+
+// Makes a wind gust without acceleration, in no group.
+extern "C" int WindGust__Spawn(const Vec3f* pos, const Vec3f* vel, const Vec3f* strength, int effects, float radius, float delay,
+                               float duration, float lifetime)
+{
+    Vec3f acc;
+    ZeroVec(acc);
+    return fn_80288D58(pos, vel, &acc, strength, radius, delay, duration, lifetime, 0, effects, 0);
+}
