@@ -58,7 +58,7 @@ void CAvatar::UpdateModel()
     CActor__SetChainColliders(this, &nearby);
     if (mode != AVATAR_MODE_SWIM) AvatarSetScriptVarFloat(this, "currentTime", gTime.time, TS_THREAD_ANIM);
     if (stunTime > 0.0f) forceAnimation = 1;
-    CActor__Animate(this, forceAnimation, 0);
+    CActor__AdvanceAnimation(this, forceAnimation, 0);
     forceAnimation = 0;
     UpdateInstanceMatrix();
     ts->UpdateBounds();

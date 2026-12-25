@@ -582,7 +582,7 @@ int AvatarFloatKayakState::ResolveContact(CActor* other, Contact* contact, int a
     return AvatarModeFloat__TouchSurface(mode, surfaceB, &point, &normal, back + front);
 }
 
-CollisionInterface* AvatarFloatKayakState::GetCollision(CStageEntity* other) { return CActor__GetShape(avatar, other); }
+CollisionInterface* AvatarFloatKayakState::GetCollision(CStageEntity* other) { return CActor__GetCollisionInterface(avatar, other); }
 
 // Crashes into the other entity, with the normal turned towards the avatar.
 void AvatarFloatKayakState::Touch(CActor* other, Contact* contact)

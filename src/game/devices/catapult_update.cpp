@@ -445,7 +445,7 @@ void CCatapult__LaunchWeapon(CCatapult* self)
 // Updates the weapon, which fires a pending shot, and the animation of the steering.
 void CCatapult::UpdateModel()
 {
-    CActor__Animate(this, 1, 0);
+    CActor__AdvanceAnimation(this, 1, 0);
     Weapon* weapon = CurrentWeapon(this);
     if (weapon) {
         short ticks = (short)(int)(gTime.dt * 300.0f);

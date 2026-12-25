@@ -64,7 +64,7 @@ void CActor__Construct(CActor* self)
 
 int CActor::CreateInstance(ModelRef* model)
 {
-    if (!CActor__CreateInstance(this, model)) return 0;
+    if (!CActor__MakeInstance(this, model)) return 0;
     Skeleton* skeleton = ts->skeleton;
     if (skeleton) ts->mixer = (AnimMixer*)AnimMixer__Create(kMixerEntries, skeleton);
     else ts->mixer = 0;
@@ -84,7 +84,7 @@ int CActor::CreateInstance(ModelRef* model)
 extern "C" {
 // Creates the instance from a model, and the secondary model if it is one. Returns 0 if there is nothing to show.
 // The loops over the models run at most once: a reference holds one.
-int CActor__CreateInstance(CActor* self, ModelRef* model)
+int CActor__MakeInstance(CActor* self, ModelRef* model)
 {
     if (!model) return 0;
     int secondary = 0;

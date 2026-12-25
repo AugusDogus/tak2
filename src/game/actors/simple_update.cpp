@@ -592,7 +592,7 @@ void CSimple::PostUpdate()
             CActor__SetFloorLightColor(this, kNoMaterial);
         }
     }
-    CActor__EndStep(this);      // CActor::PostUpdate
+    CActor__PostUpdate(this);      // CActor::PostUpdate
     if (frameEvent >= 0) HandleEvent(frameEvent, 0, this);
 }
 

@@ -1420,17 +1420,17 @@ address	name	origin	evidence
 8007777C	MeleeWeapon__Update	descriptive	Slot 1: moves the blade and the box with the owner's hand
 80078084	MeleeWeapon__PlayHitEffects	descriptive	Plays hitSound and spawns hitEffect of the MeleeRecord at a position
 8007811C	CMissile__ctor	descriptive	
-800781D0	CMissile__ctor_800781D0	descriptive	name of the method in the source
+800781D0	CMissile__ctorWithModel	descriptive	the constructor that gets the model, the definitions, the weapon, the owner and the place
 80078328	CMissile__dtor	descriptive	
 80078404	CMissile__Init	descriptive	Common setup called by both constructors: weapon setup, definition, times, owner, position, cleared state, layers, onLaunch hook
 800785D0	CMissile__PlayFlySound	descriptive	Virtual slot 49: starts the named sound on the missile and keeps its handle in `sound`; the header already uses this name
-80078600	CMissile__OnContact	descriptive	Virtual slot 33: takes point and normal from the contact and calls the hit handler with the other actor's interface or the level's surface map
+80078600	CMissile__OnTouched	descriptive	name of the method in the source; Virtual slot 33: takes point and normal from the contact and calls the hit handler with the other actor's interface or the level's surface map
 80078728	CMissile__HitTarget	descriptive	Decides whether the hit counts, tells the actor about it through slot 35, or bounces off the level, and records the pending impact
 80078BC4	CMissile__BeginStep	descriptive	Virtual slot 25: base step, onThink hook, spin of the model bone
 8007911C	CMissile__EndStep	descriptive	Virtual slot 27: casts a segment from the last position to the present one and reports the pending impact
 80079DB4	CMissile__PreUpdate	descriptive	Virtual slot 14: carried pickup, end of life, puffs, water test
 8007A06C	CMissile__ResolveContact	descriptive	Virtual slot 31: a missile that does not bounce returns 0 for the level and for actors whose slot 29 has bit 2, else the CRigidBody version runs
-8007A11C	CMissile__GetOwnerInterface	descriptive	RigidBodyInterface slot 18: collision interface of the owner, 0 without an owner
+8007A11C	CMissile__GetIgnoredInterface	descriptive	name of the method in the source; RigidBodyInterface slot 18: collision interface of the owner, 0 without an owner
 8007A134	Missile__ImpactRestorePartner	descriptive	onImpact hook of weapon 0x1D: shows the hidden partner of the enemy that owns the missile, and sets `intact` of an exploder
 8007A1C0	Missile__ImpactDreamBob	descriptive	onImpact hook of weapon 0x29: spawns DreamBobBust in the levels ST1N1, ST1N2 and ST1N3 when no actor was hit
 8007A24C	Missile__ImpactExplode	descriptive	onImpact hook of the exploding weapons: sends EVENT_BLAST, makes a splash in water, shakes the camera
@@ -1495,11 +1495,11 @@ address	name	origin	evidence
 80083D00	CWeapon__ctor	descriptive	CRigidBody constructor, both vtables, Setup(0, 0, 0)
 80083D64	CWeapon__Setup	descriptive	slot 48: model, box, mass and inertia
 800842E0	CWeapon__Launch	descriptive	sets rotation, position, velocity and spin, then slots 17 and 20
-800843D8	CWeapon__BeginStep	descriptive	slot 25
+800843D8	CWeapon__BeginStep	descriptive	name of the method in the source; slot 25
 8008462C	Actor__PlaySound3D	descriptive	plays a named sound at the actor with a volume
 8008465C	CWeapon__GetRecordSize	descriptive	returns 16, the part of the save record that CWeapon adds
 80084664	CWeapon__GetSaveSize	descriptive	slot 22: own part plus the size of CRigidBody
-800846A0	CWeapon__SaveState	descriptive	slot 23: saves or restores surface type and weapon type, returns the record size
+800846A0	CWeapon__SaveRestore	descriptive	name of the method in the source; slot 23: saves or restores surface type and weapon type, returns the record size
 80084780	CWeapon__GetTypeName	descriptive	slot 4, returns "Weapon"
 8008478C	WeaponDef__ctor	descriptive	base constructor of MeleeWeaponDef and ProjectileWeaponDef
 800847B0	WeaponDef__dtor	descriptive	slot 0 of vtable 8036E710
@@ -1533,16 +1533,16 @@ address	name	origin	evidence
 80086AF4	WeaponRegistry__CompareTypes	descriptive	qsort callback, order by type
 80086B0C	CDevice__ctor	descriptive	
 80086B80	CDevice__dtor	descriptive	
-80086BD4	CDevice__Init	descriptive	slot 45, reads the settings of section device_info, returns 0 if it fails
-80086EB4	CDevice__PostInit	descriptive	slot 46, runs after all actors exist: registers a visible warp shrine in the persistent data, sets the layers of a shrine
+80086BD4	CDevice__Setup	descriptive	name of the method in the source; slot 45, reads the settings of section device_info, returns 0 if it fails
+80086EB4	CDevice__PostSetup	descriptive	name of the method in the source; slot 46, runs after all actors exist: registers a visible warp shrine in the persistent data, sets the layers of a shrine
 80086FA8	CDevice__Use	descriptive	called by the avatar modes with the device and the avatar: marks it used, opens the warp dialog, sets takanimal
 80087078	CDevice__IsActive	descriptive	shrine: used; totem: no enemies left and saved value set, then it is used at once; other kinds 1
-8008711C	PreUpdate	descriptive	slot 14
+8008711C	CDevice__PreUpdate	descriptive	name of the method in the source; slot 14
 800872A0	CDevice__StartTotemEffect	descriptive	creates the TotemIndicator emitter of the animal, once
 8008737C	CDevice__GetTypeName	descriptive	slot 4, returns "Device"
 80087388	CDevice__GetOwnSaveSize	descriptive	returns 16, the part of the save record before that of CFloater
 80087390	CDevice__GetSaveSize	descriptive	slot 22, own part plus CFloater's
-800873CC	CDevice__SaveState	descriptive	slot 23, saves or restores used, then the CFloater record
+800873CC	CDevice__SaveRestore	descriptive	name of the method in the source; slot 23, saves or restores used, then the CFloater record
 80087434	FindActorTypeInfo	original: registered for scripts	
 800875B8	ActorTypeIdFromName	original: registered for scripts	
 800875EC	ActorTypeNameFromId	original: registered for scripts	
@@ -1583,11 +1583,11 @@ address	name	origin	evidence
 8008BA90	BreakPiece__FindAll	descriptive	Finds instances name0, name1, ... of the level, hides them and adds a BreakPiece for each to the list
 8008BBC0	BreakPiece__HideAll	descriptive	Same search, but only sets kInstanceHidden and never touches the list
 8008BC84	CExploder__TryGrab	descriptive	name of the method in the source
-8008BC8C	CExploder__OnTouch	descriptive	slot 33 override: decides by the class of the touching actor whether it breaks
-8008C35C	CExploder__OnWeaponHit	descriptive	slot 35 override: melee hits and special attacks count hits, then break it
+8008BC8C	CExploder__OnTouched	descriptive	name of the method in the source; slot 33 override: decides by the class of the touching actor whether it breaks
+8008C35C	CExploder__HitByWeapon	descriptive	name of the method in the source; slot 35 override: melee hits and special attacks count hits, then break it
 8008CA94	CExploder__PreUpdate	descriptive	slot 14
 8008CB30	CExploder__BeginStep	descriptive	slot 25
-8008CB64	CExploder__GetCollisionParticipation	descriptive	slot 55
+8008CB64	CExploder__GetCollisionUse	descriptive	name of the method in the source; slot 55
 8008CBC0	CExploder__HandleEvent	descriptive	EventHandler slot 1 override: area attack, blast, go, find target
 8008D518	CExploder__BreakInPlace	descriptive	makes the pieces with zero velocity and spin, plays effect and sound, sends EVENT_BROKEN
 8008D7F0	CExploder__Break	descriptive	the general break: pieces fly by subType plus a push, spawn, splash damage, EVENT_BROKEN
@@ -1607,13 +1607,13 @@ address	name	origin	evidence
 800929EC	CExploder__GetTypeName	descriptive	slot 4, returns "Exploder"
 800929F8	CExploder__GetOwnSaveSize	descriptive	returns 16, added to the save size of CMover
 80092A00	CExploder__GetSaveSize	descriptive	slot 22: own size plus CMover's
-80092A3C	CExploder__Save	descriptive	slot 23: calls CMover's save behind its own 16 bytes, returns the size
+80092A3C	CExploder__SaveRestore	descriptive	name of the method in the source; slot 23: calls CMover's save behind its own 16 bytes, returns the size
 80092A8C	CFighter__ctor	descriptive	
 80092B50	CFighter__ctor_TypeId	descriptive	Second constructor, takes the class id and passes it to CMover; written as CFighter::CFighter(const TypeId&)
 80092C0C	CFighter__dtor	descriptive	
 80092DFC	CFighter__Setup	descriptive	Override of slot 45 (Simple_v45): resets the weapon state and chooses the weapon part, and for some actors the weapon, by actor name; returns 0 on failure
-80093134	CFighter__UpdateWeapon	descriptive	Override of Actor_v12: poses the selected weapon with the model and fires a pending shot
-800933A8	CFighter__TestWeaponHits	descriptive	Override of Actor_v14: Weapon::TestHit, then Protagonist_v35 of the actor that was hit; also runs the effect of the magic sphere
+80093134	CFighter__UpdateModel	descriptive	name of the method in the source; Override of Actor_v12: poses the selected weapon with the model and fires a pending shot
+800933A8	CFighter__PreUpdate	descriptive	name of the method in the source; Override of Actor_v14: Weapon::TestHit, then Protagonist_v35 of the actor that was hit; also runs the effect of the magic sphere
 800939A8	CFighter__AddWeapon	descriptive	Body of the script native Fighter__AddWeapon
 800939CC	CFighter__SelectWeapon	descriptive	Body of the script native Fighter__SelectWeapon
 800939F0	CFighter__IsWeaponEnabled	descriptive	Returns the flag at 0x780 that fn_800939F8 sets
@@ -1627,7 +1627,7 @@ address	name	origin	evidence
 80093B44	CFighter__SetWeaponSrlacTenticle	descriptive	Body of Fighter__SetWeaponSrlacTenticle, part 25
 80093B50	CFighter__OwnSaveSize	descriptive	Returns 32, the size of the fighter's own save record, without the data of CMover
 80093B58	CFighter__GetSaveSize	descriptive	Override of Actor_v22: own record plus CMover's
-80093B94	CFighter__SaveLoad	descriptive	Override of Actor_v23: saves or restores the record, then CMover's
+80093B94	CFighter__SaveRestore	descriptive	name of the method in the source; Override of Actor_v23: saves or restores the record, then CMover's
 80093CF0	CFighter__GetTypeName	descriptive	Slot 4, returns "Fighter"
 80093CFC	CFighter__RemoveChaser	descriptive	Decrements the count at 0x7C4 while it is positive; called by the missile code (fn_8007ED08, fn_8007FF94) when a piranha drops its target
 80093D14	CFighter__IsDead	descriptive	Slot 65, returns 0; fn_8007ED08 drops a target for which it returns true
@@ -1719,20 +1719,20 @@ address	name	origin	evidence
 80099BA8	CPickup__ctorFromName	descriptive	constructor CPickup(const char* name, Vec3f position)
 80099C5C	CPickup__InitMembers	descriptive	common part of the three constructors
 80099D30	CPickup__dtor	descriptive	
-80099DCC	CPickup__Init	descriptive	slot 45, setup from the table and the pickup_info settings, returns 0 on failure
+80099DCC	CPickup__Setup	descriptive	name of the method in the source; slot 45, setup from the table and the pickup_info settings, returns 0 on failure
 8009A760	Pickup__FindTypeByKind	descriptive	row of the pickup table for a kind, -1 for none
 8009A79C	Pickup__FindTypeByName	descriptive	row of the pickup table for a name, -1 for none
 8009A810	CPickup__SetTypeByName	descriptive	sets typeIndex and kind from a type name
 8009A874	CPickup__SetStationary	descriptive	sets CFloater::stationary and the matching gravity; called by Pickup__SetStationary
 8009A8D8	CPickup__PreUpdate	descriptive	slot 14, per-frame timers for life, respawn, fuse and blinking
-8009AEE0	UpdateModel	descriptive	slot 12
+8009AEE0	CPickup__UpdateModel	descriptive	name of the method in the source; slot 12
 8009AF00	CPickup__UpdateEnvActive	descriptive	slot 50, stays active while the fuse is lit or it has a thrower
 8009AF54	CPickup__OnTaken	descriptive	sends the event of the table, plays the effects, removes the pickup or starts its respawn
-8009B22C	CPickup__OnTouch	descriptive	slot 33, contact with another actor
+8009B22C	CPickup__OnTouched	descriptive	name of the method in the source; slot 33, contact with another actor
 8009B394	CPickup__OfferTo	descriptive	sends event 0x30074 to an actor or its rider and returns the answer
 8009B4C0	Pickup__GetHitResponseData	descriptive, from dbzsagas-decomp (same engine)	
 8009B50C	CPickup__UpdateBob	descriptive	sets the height from the bob curve
-8009B5AC	CPickup__GetCollisionParticipation	descriptive	slot 55, collision bits
+8009B5AC	CPickup__GetCollisionUse	descriptive	name of the method in the source; slot 55, collision bits
 8009B680	CPickup__NotifyTaken	descriptive	sets landed and sends event 0xA0006 to the holder
 8009B6CC	CPickup__SpawnedByJar	descriptive	empty, called only by the native Pickup__SpawnedByJar
 8009B6D0	CPickup__Release	descriptive	puts a taken pickup back into play and ignores the thrower
@@ -1752,7 +1752,7 @@ address	name	origin	evidence
 8009C264	Pickup__CreateByKind	descriptive	creates a pickup of a kind through fn_80099780
 8009C378	CPickup__GetRecordSize	descriptive	returns 0x40, the size of its own save record
 8009C380	CPickup__GetSaveSize	descriptive	slot 22, own record plus the CMover record
-8009C3BC	CPickup__SaveState	descriptive	slot 23, saves or restores the members
+8009C3BC	CPickup__SaveRestore	descriptive	name of the method in the source; slot 23, saves or restores the members
 8009C584	CPlant__ctor	descriptive	
 8009C5F0	CPlant__dtor	descriptive	
 8009C65C	CPlant__Setup	descriptive	Override of Simple_v45: finds the source instance, makes the collision box from the bone Trunk, places the chains
@@ -1781,9 +1781,9 @@ address	name	origin	evidence
 800A08A0	CShatterPieces__ctor	descriptive	Constructor: calls the CRigidBody constructor with kClass_ShatterPieces and stores the vtables
 800A09C4	CShatterPieces__AttachEmitter	descriptive	Creates a particle emitter at the address of pos and stores its id in emitter
 800A0A1C	CShatterPieces__dtor	descriptive	
-800A0AA0	CShatterPieces__SetModel	descriptive	Slot 7: calls CProtagonist's version with the model, then sets up light, rigid body and placement; returns the base result
+800A0AA0	CShatterPieces__CreateInstance	descriptive	name of the method in the source; Slot 7: calls CProtagonist's version with the model, then sets up light, rigid body and placement; returns the base result
 800A0B50	CShatterPieces__InitBody	descriptive	Sets box, centre of mass, axes, mass 10, inertia 10000 and surface type from the model's bounds
-800A102C	CShatterPieces__ScaleInstance	descriptive	Slot 21: applies scale to the instance matrix when it is not 1, 1, 1
+800A102C	CShatterPieces__AdjustInstanceMatrix	descriptive	name of the method in the source; Slot 21: applies scale to the instance matrix when it is not 1, 1, 1
 800A1250	CShatterPieces__UpdateGroundLight	descriptive	Casts a vertical ray from 0.1 above the piece and passes the material of the ground to fn_8023C578 as its RGB 565 light colour
 800A17F0	CShatterPieces__Step	descriptive	Slot 15: one step of the movement: slots 25 and 26, collision query with slot 31 for each contact, slot 27
 800A1A84	CShatterPieces__BeginStep	descriptive	Slot 25: base version, then adds gravity * mass to the body-space force
@@ -2231,17 +2231,17 @@ address	name	origin	evidence
 800DF1C8	CPowerCannon__SaveRestore	descriptive	slot 23: saves or restores, then CFighter's data
 800DF2D0	CRiverFloater__ctor	descriptive	constructor
 800DF380	CRiverFloater__dtor	descriptive	destructor
-800DF3C8	CRiverFloater__Setup	descriptive	slot 45: setup, ignores the nearest avatar for collision
+800DF3C8	CRiverFloater__Setup	descriptive	name of the method in the source; slot 45: setup, ignores the nearest avatar for collision
 800DF4AC	CRiverFloater__SetLifeTime	descriptive	stores lifeTime; the exploder passes riverFloaterLifespan
 800DF4B4	CRiverFloater__SetCollides	descriptive	stores the setting river_floaters_collide of the exploder that made it
 800DF4BC	CRiverFloater__BeginStep	descriptive	slot 25
 800DF510	CRiverFloater__Move	descriptive	slot 26
 800DF6B8	CRiverRunWoody__ctor	descriptive	constructor, adds itself to the list and loads the RiverRunWoodies tuning
 800DF8B4	CRiverRunWoody__dtor	descriptive	destructor, leaves the list
-800DF9F0	CRiverRunWoody__Init	descriptive	slot 45: setup, scales the collision box by collision_box_y_scale
+800DF9F0	CRiverRunWoody__Setup	descriptive	name of the method in the source; slot 45: setup, scales the collision box by collision_box_y_scale
 800DFA4C	CRiverRunWoody__BeginStep	descriptive	slot 25
-800DFAA8	Move	descriptive	slot 26
-800DFBE4	EndStep	descriptive	slot 27
+800DFAA8	CRiverRunWoody__Move	descriptive	name of the method in the source; slot 26
+800DFBE4	CRiverRunWoody__EndStep	descriptive	name of the method in the source; slot 27
 800E06FC	CRiverRunWoody__AttackPlusX	descriptive	starts animation 0x100, used when the avatar is on the positive x side
 800E0738	CRiverRunWoody__AttackMinusX	descriptive	starts animation 0x200, used when the avatar is on the negative x side
 800E0774	CRiverRunWoody__UpdateAttack	descriptive	tests attack_distance and picks the side of the attack animation
@@ -2255,8 +2255,8 @@ address	name	origin	evidence
 800E132C	CRiverRunWoody__HandleEvent	descriptive	EventHandler slot 1 override
 800E144C	CRiverRunWoody__Respawn	descriptive	puts it respawn_distance_from_avatar behind the nearest avatar on the river
 800E14E4	CRiverRunWoody__PlayEffect	descriptive	plays sound, voice line and particle effect of one name
-800E15B4	ResolveContact	descriptive	slot 31
-800E15D8	OnTouched	descriptive	slot 33
+800E15B4	CRiverRunWoody__ResolveContact	descriptive	name of the method in the source; slot 31
+800E15D8	CRiverRunWoody__OnTouched	descriptive	name of the method in the source; slot 33
 800E16F4	CRiverRunWoody__Die	descriptive	starts the death animation 0x300 once and sends event 0x800F8 to the level
 800E1770	CRiverRunWoody__AttackAll	descriptive	sends event 0xF to every Woody within tak_death_blossom_radius of the avatar; called by RR_TakAttak
 800E1950	CRiverRunWoody__KillAll	descriptive	called by RR2_KillAllWoodies
@@ -2632,7 +2632,7 @@ address	name	origin	evidence
 801107DC	CAvatar__RaiseBoundsMinY	descriptive	Like the low y side, but does nothing unless the new value is higher
 80110A24	CAvatar__GetCenterHeight	descriptive	Height of the center above the bottom of the box
 80110AD8	CAvatar__UpdateWorldCenter	descriptive	CAvatar slot 17: computes worldCenter and feet from pos and rot
-80110C38	CAvatar__PrepareRemoval	descriptive	CAvatar slot 8: calls CAvatar__Die and returns 0, as CSimple__PrepareRemoval
+80110C38	CAvatar__PrepareRemoval	descriptive	CAvatar slot 8: calls CAvatar__Die and returns 0, as CSimple__CanRemove
 80110C5C	CAvatar__Kill	descriptive	Body of the native Avatar__Kill: ends powers, drops the carried actor, respawns, sets mode NONE; prints 'Fall To Death - SpawnActive TRUE'
 801110C8	CAvatar__Die	descriptive	Health 0, CAvatar_Kill with notify, then loads the checkpoint record outside the mini games
 80111158	CAvatar__EndTransformations	descriptive	Ends items 9 to 12, 14 and 23 to 27, with the 'transform' effect and sound when asked
@@ -3882,10 +3882,10 @@ address	name	origin	evidence
 801814E8	ActorInterface__GetShape	descriptive	slot 0 (the shape) of ActorInterface, forwards to slot 14 (the box)
 8018151C	CSplashMgr__dtor	descriptive	deletes the owned effect settings and water pools of gSplashes; called by the CWorld destructor
 801816FC	CQueryObb__dtor	descriptive	matches as CQueryObb::~CQueryObb with the inline ~CQuery
-80181914	CQueryObb__GetBounds	descriptive	slot 0 of the CQueryObb vtable, writes the ground rectangle around the box
+80181914	CQueryObb__GetStageVolume	descriptive	name of the method in the source; slot 0 of the CQueryObb vtable, writes the ground rectangle around the box
 80181AD8	CQueryObb__GetTypeName	descriptive	returns "Obb"
 80181AE4	CQuerySphere__dtor	descriptive	matches as CQuerySphere::~CQuerySphere with the inline ~CQuery
-80181CFC	CQuerySphere__GetBounds	descriptive	slot 0 of the CQuerySphere vtable, writes a box around the sphere
+80181CFC	CQuerySphere__GetStageVolume	descriptive	name of the method in the source; slot 0 of the CQuerySphere vtable, writes a box around the sphere
 80181DA8	CQuerySphere__GetTypeName	descriptive	returns "Sphere"
 80181DB4	SaveGame__MarkSlotInvalid	descriptive	sets slotErrors[slot] to 1
 80181DD8	SaveGame__SetAnyValid	descriptive	stores SaveGame::anyValid
@@ -3935,7 +3935,7 @@ address	name	origin	evidence
 80182658	MeleeWeapon__GetForce	descriptive	slot 5, force of the definition
 8018267C	MeleeWeapon__GetDef	descriptive	returns Weapon::def, called only by GetDamage and GetForce of the melee weapon
 80182684	AvatarInventory__GetAmount	descriptive	returns slots[item].amount; callers pass item 20 (juju) and compare with a cost
-80182694	Hide	descriptive	slot 11, as CActor__Hide
+80182694	CPickup__Hide	descriptive	name of the method in the source; slot 11, as CActor__Hide
 801826C8	ScriptThunk_MoveSheepToTarget	original: registered for scripts	
 801826EC	ScriptThunk_MoveSheepFromTarget	original: registered for scripts	
 80182710	ScriptThunk_SheepIsOn	original: registered for scripts	
@@ -4061,7 +4061,7 @@ address	name	origin	evidence
 801843A4	NapalmBlobVars__dtor	descriptive	Slot 0 of the NapalmBlobVars vtable, passes on to TuningTable__Destroy
 801843C4	NapalmBlobVars__Register	descriptive	Slot 2, binds fStickiness to fShrinkTime
 80184510	CRiverRunWoody__GetSaveSize	descriptive	Actor slot 22, size of the save record (4)
-80184518	CRiverRunWoody__Save	descriptive	Actor slot 23, saves or restores onRiver and returns the size
+80184518	CRiverRunWoody__SaveRestore	descriptive	name of the method in the source; Actor slot 23, saves or restores onRiver and returns the size
 8018453C	GameTimer__GetCorners	descriptive	Corners and texture coordinates of the timer picture, turned about its pivot; called only by the timer code in fn_80097B6C
 801846B4	TrampolineVars__dtor	descriptive	Slot 0 of the TrampolineVars vtable
 801846D4	TrampolineTargetVars__dtor	descriptive	Slot 0 of the TrampolineTargetVars vtable
@@ -5742,25 +5742,25 @@ address	name	origin	evidence
 801E28D0	CFloater__MoveAwayFromXZ	descriptive	Slot 57: x and z velocity of the given speed away from the point
 801E2A88	CFloater__MoveAwayFrom	descriptive	Slot 58: velocity of the given speed away from the point
 801E2C4C	CFloater__UpdateMovement	descriptive	One step: path, timed move or drift, with velocity and angular velocity
-801E3D34	CFloater__PathGivesRotation	descriptive	Simple_v51: on a path, speed not 0 and keepOrient clear
+801E3D34	CFloater__IsRotationDriven	descriptive	name of the method in the source; Simple_v51: on a path, speed not 0 and keepOrient clear
 801E3D78	CFloater__SetStationary	descriptive	Stores stationary and updates the collision mask; the member is named after Floater__SetStationary
 801E3D9C	CFloater__BeginStep	descriptive	Protagonist_v25: saves pos, vel, movingToPos and the time of the move
 801E3E30	CFloater__Move	descriptive	Protagonist_v26: base update, UpdateMovement, then the center of the box
-801E3F38	CFloater__GetCollisionParticipation	descriptive	Simple_v55: collisionParticipating when set, 0 when inactive or carried, else 5
+801E3F38	CFloater__GetCollisionUse	descriptive	name of the method in the source; Simple_v55: collisionParticipating when set, 0 when inactive or carried, else 5
 801E3F88	CFloater__SaveHeaderSize	descriptive	Returns 16, the size of the head of the save record
-801E3F90	CFloater__SaveSize	descriptive	Actor_v22: sum of the parts of the save record
-801E3FF8	CFloater__SaveOrRestore	descriptive	Actor_v23: writes or reads the save record and returns its size
+801E3F90	CFloater__GetSaveSize	descriptive	name of the method in the source; Actor_v22: sum of the parts of the save record
+801E3FF8	CFloater__SaveRestore	descriptive	name of the method in the source; Actor_v23: writes or reads the save record and returns its size
 801E4304	CFloater__GetTypeName	descriptive	Returns "Floater"
 801E4310	CMover__ctor	descriptive	
 801E43F0	CMover__ctorWithType	descriptive	Second CMover constructor, takes the class id
 801E44C8	CMover__dtor	descriptive	
 801E4564	CMover__Setup	descriptive	Simple_v45: base setup, step-up height from mover_info, riderbone, default values
-801E4724	CMover__FindInitialGround	descriptive	Simple_v46: casts down from 0.25 above, lifts it or marks it as in the air, sets groundY
+801E4724	CMover__PostSetup	descriptive	name of the method in the source; Simple_v46: casts down from 0.25 above, lifts it or marks it as in the air, sets groundY
 801E4CF0	CMover__SetStepUpHeight	descriptive	Stores stepUpHeight and raises the bottom of the box to that height
 801E4E28	CMover__JumpTo	descriptive	Sets vel.y and starts the ballistic path to the target; returns whether it is active
-801E4E8C	CMover__WakeIfFalling	descriptive	Simple_v50: activates a mover that falls freely, otherwise calls the version of CSimple
+801E4E8C	CMover__UpdateEnvActive	descriptive	name of the method in the source; Simple_v50: activates a mover that falls freely, otherwise calls the version of CSimple
 801E4F50	CMover__MoveToPos	descriptive	Slot 56: with negative gravity moves on x and z only, else the version of CFloater
-801E4F90	CMover__BeginUpdate	descriptive	Actor_v14: base call, support, collision mask when ballistic changed
+801E4F90	CMover__PreUpdate	descriptive	name of the method in the source; Actor_v14: base call, support, collision mask when ballistic changed
 801E4FF0	CMover__BeginStep	descriptive	Protagonist_v25: version of CFloater, then clears landingEventPending
 801E5030	CMover__AvoidWalls	descriptive	three ray feelers along the step; returns the acceleration that pushes it back from the deepest hit, used when keepAwayFromWall is set
 801E580C	CMover__Move	descriptive	Protagonist_v26: sums the accelerations, then follows the ballistic path or integrates the velocity
@@ -5768,13 +5768,13 @@ address	name	origin	evidence
 801E5C38	CMover__Mount	descriptive	called by the native Mover__Mount; sets mount and rider and switches off their collision
 801E5CE4	CMover__Dismount	descriptive	called by the native Mover__Dismount; clears mount and rider
 801E5D38	CMover__SetSeatOffset	descriptive	called by the native Mover__SetSeatOffset; copies the vector to seatOffset
-801E5D58	CMover__FollowMount	descriptive	Actor_v12: takes position, rotation and velocities from the mount, then calls the CSimple version
-801E5EE8	CMover__UpdateGround	descriptive	Actor_v16: ray down, snaps the height, sets onGround and friction, tells the actor it stands on
+801E5D58	CMover__UpdateModel	descriptive	name of the method in the source; Actor_v12: takes position, rotation and velocities from the mount, then calls the CSimple version
+801E5EE8	CMover__PostUpdate	descriptive	name of the method in the source; Actor_v16: ray down, snaps the height, sets onGround and friction, tells the actor it stands on
 801E7370	CMover__RespondToSurface	descriptive	removes the velocity into the surface and turns the mover away from a steep wall
 801E7FB4	CMover__GetPushHint	descriptive	Protagonist_v29: pushHint as it counts against the other actor
 801E8038	CMover__ResolveContact	descriptive	Protagonist_v31: moves out of the other actor by the overlap and returns the result flags
 801E84A4	CMover__OnTouched	descriptive	Protagonist_v33: sends itself event 0x2002D if it ran into a wall, ends the ballistic flight
-801E8554	CMover__GetCollisionBits	descriptive	Simple_v55: bits of what it collides with now
+801E8554	CMover__GetCollisionUse	descriptive	name of the method in the source; Simple_v55: bits of what it collides with now
 801E85EC	CMover__GetSeatPosition	descriptive	Mover_v59: rider bone position plus the turned seatOffset
 801E8700	CMover__GetSeatRotation	descriptive	Mover_v60: rotation of the rider bone in the world
 801E890C	CMover__GetStickTarget	descriptive	Mover_v61: point 1 in front of the mover, moved sideways by the stick or the direction buttons
@@ -5798,7 +5798,7 @@ address	name	origin	evidence
 801F8C58	CMover__PushOutOfOthers	descriptive	moves the mover sideways out of every overlapping floater, then puts it on the ground with a ray
 801F989C	CMover__OwnSaveSize	descriptive	size of the mover's part of the save record, with the navigator if there is one, rounded up to 16
 801F98C4	CMover__GetSaveSize	descriptive	virtual slot 22: own part plus CFloater's size
-801F9900	CMover__Serialize	descriptive	virtual slot 23: saves or restores the members, the navigator and then the CFloater record
+801F9900	CMover__SaveRestore	descriptive	name of the method in the source; virtual slot 23: saves or restores the members, the navigator and then the CFloater record
 801F9C9C	CMover__GetTypeName	descriptive	virtual slot 4, returns "Mover"
 801F9CA8	CMover__CheckBallisticRange	descriptive	marks the mover for death when it is more than 30 units in the plane from ballistic.from
 801F9DC8	MoverNavigator__ctor	descriptive	called on new memory of 0xA4 bytes; stores the owner and sets the probe vector
@@ -5824,9 +5824,9 @@ address	name	origin	evidence
 801FD67C	PathFollower__DropOnGround	descriptive	Slot 6: puts pos on the ground (query or mean height of the path) and returns the ground normal
 801FDC60	PathFollower__UpdateOrientation	descriptive	Slot 7: orientation quaternion and heading from dir
 801FDF2C	PathFollower__AdvanceDistance	descriptive	Slot 8: adds a distance, handles the ends of the path, samples pos and dir
-801FE0E8	PathFollower__Advance	descriptive	Slot 9: slot 8 with speed * dt
-801FE124	PathFollower__Step	descriptive	Slot 3: speed, advance, ground, orientation
-801FE1C4	PathFollower__StepBackAndForth	descriptive	Slot 4: state machine that brakes at both ends and runs back
+801FE0E8	PathFollower__AdvanceTime	descriptive	name of the method in the source; Slot 9: slot 8 with speed * dt
+801FE124	PathFollower__FollowPath	descriptive	name of the method in the source; Slot 3: speed, advance, ground, orientation
+801FE1C4	PathFollower__FollowBackAndForth	descriptive	name of the method in the source; Slot 4: state machine that brakes at both ends and runs back
 801FE558	PathFollower__MoveAlongDirection	descriptive	Slot 5: pos += direction * speed * dt, without the path
 801FE640	PathFollower__IsSlowEnoughForTurn	descriptive	Slot 23: radius of the next bend against speed^2 / (maxGees * 9.8)
 801FE910	PathFollower__WrapDistance	descriptive	Goes on at the other end of a closed path, with a new random path between bounding paths
@@ -5854,13 +5854,13 @@ address	name	origin	evidence
 80200950	CRope__SetMovingAttach	descriptive	Called by the native Rope__SetMovingAttach: the node follows a position
 8020099C	CRope__LayOutAttached	descriptive	Computes the node positions as a catenary to the attach point and applies them
 80200E94	CRope__ResetAttach	descriptive	Ties the attach node again and moves all nodes to attachPositions
-80200F6C	CRope__PreUpdate	descriptive	Slot 14: motion state, automatic swing, reset when out of sight
+80200F6C	CRope__PreUpdate	descriptive	name of the method in the source; Slot 14: motion state, automatic swing, reset when out of sight
 80201694	CRope__BeginStep	descriptive	Slot 25: start of a chain step
-802016C4	CRope__Move	descriptive	Slot 26: chain step, attach node at heldPosition
+802016C4	CRope__Move	descriptive	name of the method in the source; Slot 26: chain step, attach node at heldPosition
 80201770	CRope__EndStep	descriptive	Slot 27: reset timer, constraints and collision of the chain
-80201804	CRope__PostUpdate	descriptive	Slot 16: CSimple's version, then the bone transforms
+80201804	CRope__PostUpdate	descriptive	name of the method in the source; Slot 16: CSimple's version, then the bone transforms
 80201848	CRope__UpdateModel	descriptive	Slot 12: CActor's version, then the bounds of the instance from the chain
-80201914	CRope__OnTouched	descriptive	Slot 33: collects the shapes that touch the rope
+80201914	CRope__OnTouched	descriptive	name of the method in the source; Slot 33: collects the shapes that touch the rope
 80201A4C	RopeCatenaryFunction__ctor	descriptive	Stores the vtable and clears the three floats
 80201A74	RopeCatenaryFunction__Setup	descriptive, from dbzsagas-decomp (same engine)	
 80201B6C	RopeCatenaryFunction__Eval	descriptive	Slot 1, called by the root finder: length of the catenary less the length of the rope
@@ -5874,7 +5874,7 @@ address	name	origin	evidence
 802020E4	CSimple__SetModelPath	descriptive	sets the global directory gModelPath that the setup passes to LoadModelDBL
 80202124	CSimple__ClearAttributes	descriptive	clears hasAttributes and both reader arguments; called for each CSimple by PropertyStream__Close
 80202138	CSimple__Setup	descriptive	virtual slot 45: sets the object up from the level settings, returns 0 on failure
-80204874	CSimple__ReadActiveLOD	descriptive	virtual slot 46: maps simple_lod_range to activeLOD
+80204874	CSimple__PostSetup	descriptive	name of the method in the source; virtual slot 46: maps simple_lod_range to activeLOD
 8020496C	CSimple__LoadAIScript	descriptive	loads the script named by ai_script_filename
 80204A04	CSimple__RunAIScript	descriptive	calls AnimScript__RunActorThread on its ts
 80204A28	CSimple__ReadAIParameters	descriptive	sets the variables of the AI thread from ai_parameter1 to ai_parameter8
@@ -5917,7 +5917,7 @@ address	name	origin	evidence
 80207A54	CSimple__GetDistanceSquaredTo	descriptive	Squared distance from pos to a point; body of Simple__GetDistanceSquaredToTarget
 80207ACC	CSimple__ProtagonistOn	descriptive	Slot 47, original name from a debug string: stores who and sends event 0x200BE
 80207B1C	CSimple__ProtagonistOff	descriptive	Slot 49: clears protagonistOn and sends event 0x200BF
-80207B68	CSimple__WakeWithSupport	descriptive	Slot 50: sets envActive when the actor it stands on is awake or is no CSimple
+80207B68	CSimple__UpdateEnvActive	descriptive	name of the method in the source; Slot 50: sets envActive when the actor it stands on is awake or is no CSimple
 80207C04	CSimple__HitByWeapon	descriptive	Slot 35: sends the weapon hit data to its own script and event 0x30037 to the attacker, returns 1
 80207CA4	Simple__GetWeaponHitInfo	descriptive, from dbzsagas-decomp (same engine)	
 80207D58	CSimple__SetSurfaceTypeByName	descriptive	Looks a name up in gSurfaces, stores surfaceType and returns the resolved name
@@ -5928,14 +5928,14 @@ address	name	origin	evidence
 802083D0	CSimple__UpdateObbFromVolumes	descriptive	Fits the box around the posed collision volumes, by their corners or their spheres
 80208F18	CSimple__SetCarrier	descriptive	Attaches the actor to a bone of a carrier or detaches it, fades the shadow; used by the attach natives and Simple__ClearCarrier
 80209328	CSimple__AdjustInstanceMatrix	descriptive	Slot 21: applies scale and modelOffset to the instance matrix
-802096DC	CSimple__PrepareRemoval	descriptive	Slot 8: starts the fade out if one is wanted and returns 0, otherwise 1
+802096DC	CSimple__CanRemove	descriptive	name of the method in the source; Slot 8: starts the fade out if one is wanted and returns 0, otherwise 1
 8020973C	CSimple__PreUpdate	descriptive	Slot 14: level of detail, waking and sleeping, and the AI script
 802098AC	CSimple__BeginStep	descriptive	Slot 25: copies the current values to the old ones and stores the place on the support
 80209A9C	CSimple__Move	descriptive	Slot 26: advances the transform by dt and updates obbCenter
 80209B8C	CSimple__EndStep	descriptive	Slot 27: clears turned
 80209BA4	CSimple__PostUpdate	descriptive	Slot 16: ends turns, scalings and fades at their target, reads the ground colour, sends frameEvent
 8020A470	CSimple__UpdateModel	descriptive	Slot 12: follows the bone of the carrier, then updates animation and box
-8020B0E4	CSimple__Touched	descriptive	Slot 33: reports a contact with its position and normal and sets touched
+8020B0E4	CSimple__OnTouched	descriptive	name of the method in the source; Slot 33: reports a contact with its position and normal and sets touched
 8020B2D8	CSimple__SendTouchEvents	descriptive	Sends event 0x20027 to itself and 0x20061 to the other actor
 8020B34C	CSimple__UpdateCollisionMask	descriptive	
 8020B414	CSimple__GetCollisionUse	descriptive	Slot 55: the bits that choose the layers of the collision mask, 0 while asleep or carried
@@ -5946,21 +5946,21 @@ address	name	origin	evidence
 8020B614	CSimple__SetShadowAlpha	descriptive	Body of Simple__SetShadowAlpha
 8020B644	CSimple__DestroyShadow	descriptive	Deletes the shadow and clears the member; used by Simple__ActorDestroyShadow
 8020B694	CSimple__GetTypeName	descriptive	Slot 4, returns "Simple"
-8020B6A0	CSimple__AppendName	descriptive	Slot 5: appends the level name in parentheses
+8020B6A0	CSimple__AppendInstanceName	descriptive	name of the method in the source; Slot 5: appends the level name in parentheses
 8020B6F8	CSimple__RecordSize	descriptive	returns 0xE0, the size of the CSimple part of the save record
 8020B700	CSimple__GetSaveSize	descriptive	slot 22: own record size plus that of CProtagonist
 8020B73C	CSimple__SaveRestore	descriptive	slot 23: saves or loads the record, returns the size
 8020BE38	CActor__ClearSaveState	descriptive	clears the top byte of saveKey (SAVE_GAME_NONE); called by Simple__DestroyUponTaksDeath
 8020BE48	StaticInit__AttrReader	descriptive	constructs gAttrReader
 8020BE88	CSimple__ProtagonistOnWithMass	descriptive	slot 48: calls ProtagonistOn(who), ignores the mass
-8020BEBC	CSimple__HasFixedRotation	descriptive	CSimple::Simple_v51
-8020BEC4	CSimple__UpdateObbCenter	descriptive	slot 17: obbCenter = obbCenterLocal * rot + pos
+8020BEBC	CSimple__IsRotationDriven	descriptive	name of the method in the source; CSimple::Simple_v51
+8020BEC4	CSimple__OnMoved	descriptive	name of the method in the source; slot 17: obbCenter = obbCenterLocal * rot + pos
 8020BF80	CSimple__UpdateInstanceMatrix	descriptive	name of the method in the source
 8020BFA0	CSimple__GetActor	descriptive	ActorInterface slot 5: returns this
 8020BFA4	CSimple__GetBox	descriptive	ActorInterface slot 14: address of the box at 0x138
 8020BFAC	CSimple__GetVolumes	descriptive	ActorInterface slot 16: forwards to Protagonist_v36
 8020BFE0	CSimple__SetUseVolumes	descriptive	slot 37: sets useVolumes and selectShape
-8020C000	CSimple__GetIgnoreInterface	descriptive	ActorInterface slot 18: returns ignoreInterface
+8020C000	CSimple__GetIgnoredInterface	descriptive	name of the method in the source; ActorInterface slot 18: returns ignoreInterface
 8020C008	CSimple__EmptyHook1	descriptive	slot 52, empty; no class overrides it and nothing calls it
 8020C00C	CSimple__EmptyHook2	descriptive	slot 53, empty; no class overrides it and nothing calls it
 8020C010	CSimple__IsStationary	descriptive	CSimple::Simple_v54
@@ -5979,12 +5979,12 @@ address	name	origin	evidence
 8020C438	CFloater__IsStationary	descriptive	slot 54: returns stationary
 8020C440	CMover__GetIgnoreGroundCol	descriptive	returns ignoreGroundCol, asked by CMover::Actor_v16
 8020C448	RopeChain__dtor	descriptive	slot 0 of the RopeChain vtable 8037E070, only calls DynamicBoneChain__Destroy
-8020C468	CRope__GetCollisionUse	descriptive	slot 55
+8020C468	CRope__GetCollisionUse	descriptive	name of the method in the source; slot 55
 8020C470	ts_GetActor	descriptive	returns ts->actorInfo.actor; ts_PopActor uses it for the actor the script runs on
 8020C478	CQueryObbChildList__GetBounds	descriptive	slot 0: world box around the oriented bounds of the volumes
 8020C5DC	CQueryObbChildList__GetShapeTree	descriptive	slot 1: the volumes, or 0 for an ignored actor
 8020C644	CQueryObbChildList__GetTypeName	descriptive	slot 4: returns "ObbChildList"
-8020C650	HasReachedValue	descriptive	tests whether a value going from one number to another reached the goal, in either direction; used for scale by fn_80206C10
+8020C650	CSimple__HasReached	descriptive	name of the method in the source; tests whether a value going from one number to another reached the goal, in either direction; used for scale by fn_80206C10
 8020C67C	AttrReader__GlobalCtor	descriptive	entry in the ctors table, calls StaticInit__AttrReader(1, 0xFFFF)
 8020C6A8	AttrReader__GlobalDtor	descriptive	entry in the dtors table, calls StaticInit__AttrReader(0, 0xFFFF)
 8020C6D4	Matrix__LookAt	descriptive	builds the view matrix from eye, target and up
@@ -6289,18 +6289,18 @@ address	name	origin	evidence
 8023A6E8	ModelBoneChain__HasName	descriptive	override of slot 5 in ModelBoneChain
 8023A764	ModelBoneChain__GetBoneGroup	descriptive	works on ModelBoneChain
 8023A778	ModelBoneChain__Update	descriptive	steps or resets a ModelBoneChain after its bone group was posed
-8023A7FC	CActor__ctor_8023A7FC	descriptive	the real constructor CActor(const TypeId&): base class, vtable, then calls CActor_ctor, which is only the body (CActor__Init would suit that one)
+8023A7FC	CActor__ctor	descriptive	the constructor CActor(const TypeId&): base class, vtable, then calls CActor__Construct, the body
 8023A8B4	CActor__dtor	descriptive	
 8023A9C0	CActor__Construct	descriptive	the part of the CActor constructor after the base class
-8023AAC0	CActor__CreateModel	descriptive	slot 7: creates the instance, the mixer and the bone chains, resets players, threads and light
-8023ABD0	CActor__CreateInstance	descriptive	creates the instance or the secondary model from a ModelRef, 0 if there is nothing to show
+8023AAC0	CActor__CreateInstance	descriptive	name of the method in the source; slot 7: creates the instance, the mixer and the bone chains, resets players, threads and light
+8023ABD0	CActor__MakeInstance	descriptive	creates the instance or the secondary model from a ModelRef, 0 if there is nothing to show; called by CActor::CreateInstance
 8023AD9C	CActor__ReleaseModel	descriptive	detaches the instance from the scene, frees its data and the secondary models
 8023AE1C	CActor__SetVisibilitySetByName	descriptive	does for the instance what SecondaryModelSet__SetVisibilitySetByName does for the secondary models
 8023AE8C	CActor__SetVisibilitySetByIndex	descriptive	the same with SecondaryModelSet__SetVisibilitySetByIndex
 8023AEF8	CActor__ReplaceInstance	descriptive	swaps CActor::ts, tells the shadow manager and returns the old instance
 8023AF58	CActor__MarkForDeath	descriptive	
 8023AFB8	CActor__ResetPlacement	descriptive	position zero, identity rotation, no velocity, then slots 17 and 20
-8023B078	CActor__PlaceXZ	descriptive	slot 9: places it at x, z with a yaw in radians, at rest
+8023B078	CActor__PlaceAt	descriptive	name of the method in the source; slot 9: places it at x, z with a yaw in radians, at rest
 8023B16C	CActor__PlaceEuler	descriptive	places it at rest at a position with Euler angles in degrees
 8023B620	CActor__Place	descriptive	places it at rest at a position with a rotation matrix
 8023B708	CActor__LoadMotion	descriptive	passes its instance to LoadContext__LoadActorMotion
@@ -6327,7 +6327,7 @@ address	name	origin	evidence
 8023BE98	CActor__GetBonePos	descriptive	
 8023BEE0	CActor__GetBoneStartPosOffset	descriptive	start of the bone plus an offset in model space, in the world
 8023BF5C	CActor__GetBoneStartPos	descriptive	start of the bone in the world
-8023BFA4	CActor__EndStep	descriptive	Actor_v16: places the model, counts deathDelay down, debug display
+8023BFA4	CActor__PostUpdate	descriptive	name of the method in the source; Actor_v16: places the model, counts deathDelay down, debug display
 8023C254	CActor__UpdateInstanceMatrix	descriptive	Actor_v20: writes rot and pos to the instance matrix, then calls slot 21
 8023C32C	CActor__ResetLight	descriptive	sets colours and intensities to 1 and the rates to their defaults
 8023C384	CActor__SetLightSource	descriptive	sets light.source and converts the colour; called by Actor__SetLightColorSource
@@ -6339,7 +6339,7 @@ address	name	origin	evidence
 8023C9E8	CActor__FinishLightIntensity	descriptive	intensity = targetIntensity, reached = 1
 8023C9FC	CActor__FinishLightColor	descriptive	current = target, reached = 1
 8023CA28	CActor__UpdateModel	descriptive	Actor_v12: calls 8023CA50 with (0, 0)
-8023CA50	CActor__Animate	descriptive	Actor_v13: scripts of the three animation threads, mixer, secondary models, bounds
+8023CA50	CActor__AdvanceAnimation	descriptive	name of the method in the source; Actor_v13: scripts of the three animation threads, mixer, secondary models, bounds
 8023CE74	CActor__UpdateSecondaryModels	descriptive	SecondaryModelSet__Update, then copies the bounds of the first instance
 8023CF24	CActor__SetupChains	descriptive	Actor_v18: BoneChainSet__SetupAll if there are chains
 8023CF50	CActor__GetChainBounds	descriptive	box around bone chains and secondary models, 0 if not active or not simulated
@@ -6351,7 +6351,7 @@ address	name	origin	evidence
 8023D5A0	CActor__SelectModelSlot	descriptive, from dbzsagas-decomp (same engine)	
 8023D5E4	CActor__LoadModelSlot	descriptive	finds or loads a model by name and puts it into a slot; called by Actor__LoadModelGeometry
 8023D6B0	CActor__ClearModelSlots	descriptive	releases the runtime data and empties the three slots
-8023D758	CActor__GetShape	descriptive	StageEntity_v01: volumes or box, 0 for the partner actor
+8023D758	CActor__GetCollisionInterface	descriptive	name of the method in the source; StageEntity_v01: volumes or box, 0 for the partner actor
 8023D804	CActor__DebugDraw	descriptive	StageEntity_v03: draws the volumes or the box
 8023D8B8	CActor__GetTypeName	descriptive	returns "Actor"
 8023D8C4	CActor__EnablePointLighting	descriptive	called by Actor__EnablePointLighting, changes lightMask
@@ -6374,9 +6374,9 @@ address	name	origin	evidence
 8023DF34	ActorList__Remove	descriptive	finds the actor, frees its node, deletes the actor if it is now unlisted and wants that; returns whether it was in the list
 8023E000	ActorList__MoveTo	descriptive	moves an actor from this list to another one, relinking the node when both have the same owner; removes it when the target is 0
 8023E12C	ActorList__Clear	descriptive	frees all nodes and deletes the actors that are then unlisted and want that
-8023E1D0	ActorList__PreUpdate	descriptive	slot 1: calls Actor_v14 (before the movement) on the active actors
-8023E234	ActorList__Update	descriptive	slot 2: calls Actor_v15 on the active actors in steps of at most maxStep until gTime.dt is used up
-8023E2E8	ActorList__PostUpdate	descriptive	slot 3: calls Actor_v16 (after the movement) on the active actors
+8023E1D0	ActorList__BeginFrame	descriptive	name of the method in the source; slot 1: calls Actor_v14 (before the movement) on the active actors
+8023E234	ActorList__Advance	descriptive	name of the method in the source; slot 2: calls Actor_v15 on the active actors in steps of at most maxStep until gTime.dt is used up
+8023E2E8	ActorList__EndFrame	descriptive	name of the method in the source; slot 3: calls Actor_v16 (after the movement) on the active actors
 8023E34C	ActorList__UpdateModels	descriptive	slot 4: calls Actor_v12 (model after all movement) on all actors, active or not
 8023E3A4	ActorList__DeleteDying	descriptive	deletes every actor with dying set and holdCount <= 0
 8023E42C	CActor__RemoveFromLists	descriptive	frees all list nodes of an actor, called by the CActor destructor
@@ -6479,11 +6479,11 @@ address	name	origin	evidence
 8024FEF0	BoneChain__BindNumberedBones	descriptive, from dbzsagas-decomp (same engine)	
 802500A0	CProtagonist__ctor	descriptive	Calls the CActor constructor, stores the CProtagonist vtable and clears its members
 8025013C	CProtagonist__dtor	descriptive	
-802503A4	CProtagonist__Init	descriptive	slot 7: creates the instance through CActor, fits the box to the model, enters the actor in the collision quadtree
+802503A4	CProtagonist__CreateInstance	descriptive	name of the method in the source; slot 7: creates the instance through CActor, fits the box to the model, enters the actor in the collision quadtree
 80250A74	CProtagonist__Step	descriptive	slot 15: calls slots 25, 26 and 27 with dt
 80250AF8	CProtagonist__NotifyAttached	descriptive	calls 80250B30 on the first actor attached to this one
 80250B30	CProtagonist__NotifyMovedTree	descriptive	calls slot 44 for the actor, then recurses into its next sibling and its first child
-80250BA0	CProtagonist__UpdateInstance	descriptive	slot 20: CActor's slot 20 (writes pos and rot to the instance), then tells the attached actors
+80250BA0	CProtagonist__UpdateInstanceMatrix	descriptive	name of the method in the source; slot 20: CActor's slot 20 (writes pos and rot to the instance), then tells the attached actors
 80250BD4	CProtagonist__AttachTo	descriptive	passes the new parent to fn_80246434 of the group node, 2 if there is no node
 80250C08	CProtagonist__GetParent	descriptive	returns groupNode->links.parent or 0
 80250C20	CProtagonist__IsUnattached	descriptive	true without a group node or when it has neither parent nor child
@@ -6502,7 +6502,7 @@ address	name	origin	evidence
 80252460	CProtagonist__OwnSaveSize	descriptive	returns 0, added to CActor's record size and to the record pointer
 80252468	CProtagonist__GetSaveSize	descriptive	slot 22: own size plus CActor's
 802524A4	CProtagonist__SaveRestore	descriptive	slot 23: passes the record behind its own part to CActor and returns the size
-802524F4	CProtagonist__GetBounds	descriptive	slot 0: world bounds of the oriented box
+802524F4	CProtagonist__GetStageVolume	descriptive	name of the method in the source; slot 0: world bounds of the oriented box
 80252650	CProtagonist__GetTypeName	descriptive	slot 4: returns "Protagonist"
 8025265C	Cast__IsProtagonist	descriptive, from dbzsagas-decomp (same engine)	
 802526A4	ProtagonistList__Move	descriptive	slot 2: moves each actor through the frame, halving steps that go too far
@@ -6521,7 +6521,7 @@ address	name	origin	evidence
 80254690	Cast__ToProtagonist	descriptive	moves an actor from the non-protagonist to the protagonist lists, adds it to the physics group and gives it a quadtree entry
 80254B64	Cast__ToNonProtagonist	descriptive	the reverse of 80254690: moves the actor to the non-protagonist lists, removes it from the physics group and the quadtree
 80254DB4	CActorMgr__Advance	descriptive	
-8025678C	CStageEntity__GetBounds	descriptive	slot 0 of CStageEntity, default: no bounds, returns 0
+8025678C	CStageEntity__GetStageVolume	descriptive	name of the method in the source; slot 0 of CStageEntity, default: no bounds, returns 0
 80256794	CStageEntity__GetCollisionInterface	descriptive	slot 1 of CStageEntity, default: no shape tree, returns 0
 8025679C	CStageEntity__EndCollision	descriptive	name of the method in the source
 802567A4	CStageEntity__DebugDraw	descriptive	name of the method in the source
@@ -6567,23 +6567,23 @@ address	name	origin	evidence
 80259768	DynamicBoneChain__ClearForces	descriptive, from dbzsagas-decomp (same engine)	
 802597D8	DynamicBoneChain__CollideAllWithBoxes	descriptive, from dbzsagas-decomp (same engine)	
 80259820	CProtagonist__BeginStep	descriptive	empty default of slot 25
-80259824	CProtagonist__MoveStep	descriptive	empty default of slot 26
+80259824	CProtagonist__Move	descriptive	name of the method in the source; empty default of slot 26
 80259828	CProtagonist__EndStep	descriptive	empty default of slot 27
-8025982C	CProtagonist__SkipRest	descriptive	empty default of slot 28
+8025982C	CProtagonist__GiveUpStep	descriptive	name of the method in the source; empty default of slot 28
 80259830	CProtagonist__GetPushHint	descriptive	slot 29, returns pushHint (0x128)
 80259838	CProtagonist__ResolveContactForBoth	descriptive	default of slot 30, returns 0
 80259840	CProtagonist__ResolveContact	descriptive	default of slot 31, returns kContactIgnored
-80259848	CProtagonist__TouchedForBoth	descriptive	default of slot 32, returns 0
-80259850	CProtagonist__Touched	descriptive	empty default of slot 33
+80259848	CProtagonist__TryGrab	descriptive	name of the method in the source; default of slot 32, returns 0
+80259850	CProtagonist__OnTouched	descriptive	name of the method in the source; empty default of slot 33
 80259854	CProtagonist__ReturnsZero	descriptive	default of slot 34, returns 0; no class overrides it and nothing calls it
 8025985C	CProtagonist__HitByWeapon	descriptive	default of slot 35, returns 0
 80259864	CProtagonist__GetActiveVolumes	descriptive	slot 36, returns volumes if useVolumes is set, else 0
 80259880	CProtagonist__SetUseVolumes	descriptive	slot 37, stores useVolumes
-80259888	CProtagonist__ParentChanged	descriptive	empty default of slot 38
-8025988C	CProtagonist__AttachmentCancelled	descriptive	empty default of slot 39
-80259890	CProtagonist__AttachmentReplaced	descriptive	empty default of slot 40
+80259888	CProtagonist__OnParentChanged	descriptive	name of the method in the source; empty default of slot 38
+8025988C	CProtagonist__OnPendingParentDropped	descriptive	name of the method in the source; empty default of slot 39
+80259890	CProtagonist__OnParentPending	descriptive	name of the method in the source; empty default of slot 40
 80259894	CProtagonist__GetVelocity	descriptive	slot 41, returns the address of vel
-8025989C	CProtagonist__ParentRemoved	descriptive	empty default of slot 43
+8025989C	CProtagonist__OnParentRemoved	descriptive	name of the method in the source; empty default of slot 43
 802598A0	CProtagonist__OnParentMoved	descriptive	name of the method in the source
 802598A4	CProtagonist__UpdateReach	descriptive	slot 42, stores the XZ rectangle that the box can reach in dt at its velocity
 80259990	ProtagonistSubgroupList__First	descriptive	returns the head of a list of subgroups; used by the loops in 80246FB4 and 802484A4
@@ -8397,7 +8397,7 @@ address	name	origin	evidence
 802C2FD8	Contact__GetSurfaces	descriptive	writes the surface types of both entities at the contact point, 0xFF for none
 802C3394	CQueryLine__Begin	descriptive	slot 6 of the CQueryLine vtable: sets missing limits and starts the cast
 802C34F0	CQueryLine__End	descriptive	slot 7 of the CQueryLine vtable: ends the cast, exchanges limit and hit
-802C3544	CQueryLine__GetBounds	descriptive	slot 0 of the CQueryLine vtable: fills a StageVolume with the segment t0 to t1
+802C3544	CQueryLine__GetStageVolume	descriptive	name of the method in the source; slot 0 of the CQueryLine vtable: fills a StageVolume with the segment t0 to t1
 802C3644	CQueryLine__GetTypeName	descriptive	returns "Line"
 802C3650	CollisionVolumeSet__ctor	descriptive	stores the vtable, the bounds and the count, allocates the volumes
 802C36F4	CollisionVolumeSet__Destroy	descriptive, from dbzsagas-decomp (same engine)	
@@ -8409,7 +8409,7 @@ address	name	origin	evidence
 802C3820	CollisionVolumeSet__CastRay	descriptive	tests a ray against the bounds and the volumes, returns the index of the hit volume or -1 and copies the pair
 802C3C54	CQueryXZ__Begin	descriptive	slot 6 of the CQueryXZ vtable: starts the cast
 802C3CA0	CQueryXZ__End	descriptive	slot 7 of the CQueryXZ vtable: ends the cast and sets the end point
-802C3D6C	CQueryXZ__GetBounds	descriptive	slot 0 of the CQueryXZ vtable: fills a StageVolume with a rectangle without extent
+802C3D6C	CQueryXZ__GetStageVolume	descriptive	name of the method in the source; slot 0 of the CQueryXZ vtable: fills a StageVolume with a rectangle without extent
 802C3D9C	CQueryXZ__GetTypeName	descriptive	returns "XZ"
 802C3DA8	ZoneSphere__ctor	descriptive	sets id, vtable, centre and radius
 802C3DE0	ZoneSphere__GetBoundsXZ	descriptive, from dbzsagas-decomp (same engine)	
@@ -12055,6 +12055,8 @@ address	name	origin	evidence
 80405FD8	gMovieTexture	descriptive	texture id it is drawn with
 80405FDC	gMovieAramNext	descriptive	next free ARAM address for Bink
 80405FE0	gMovieErrorText	descriptive	DiscErrorText callback
+80405FE4	gActorListState	descriptive	static of actor_list.cpp, constructed by ActorListState__ctor; nothing reads it
+80405FE8	gStageEntityState	descriptive	static of stage_entity.cpp, constructed by StageEntityState__ctor; nothing reads it
 80405FEC	gVoiceReclaimNone	descriptive	the VoiceReclaimNone object
 80405FF0	gVoiceReclaimFirst	descriptive	the VoiceReclaimFirst object
 80405FF4	gVoiceReclaimRandom	descriptive	the VoiceReclaimRandom object

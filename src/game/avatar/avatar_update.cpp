@@ -620,7 +620,7 @@ void CAvatar::PostUpdate()
         else TextureAnim__SetFrame(feathers, (U16)(health / maxHealth * (float)(count - 1)));
     }
     state->AfterSteps();
-    CActor__EndStep(this);
+    CActor__PostUpdate(this);
     CActor* other = CAvatar__GetNoCollideActor(this);
     if (other) {
         if (!other->collision) {

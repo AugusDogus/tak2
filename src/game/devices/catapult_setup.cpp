@@ -219,7 +219,7 @@ void CCatapult__Setup(CCatapult* self, int unused, const char* prefix, InputDevi
     self->platform = 0;
     self->fireBackwards = 0;
     self->category |= kLayer01000000.Plus(kLayer02000000);
-    CProtagonist__Init(self, LoadContext__LoadModel(&gDataPath, "replace\\catapult.dbl", 0, 0));
+    CProtagonist__CreateInstance(self, LoadContext__LoadModel(&gDataPath, "replace\\catapult.dbl", 0, 0));
     CActor__LoadMotionFrom(self, "environ\\catapult", "catapult.mdb", "catapult.sdb", 0xffff, 0, 0xffff);
     if (weapons) {
         self->weapons.registry = weapons;

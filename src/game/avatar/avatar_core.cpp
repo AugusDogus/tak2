@@ -119,7 +119,7 @@ extern "C" {
 int CAvatar__Init(CAvatar* self, const char* character, char* directory, ModelRef* model, int onLayer04000000, AvatarInput* input,
     int playerIndex, WeaponRegistry* weapons, CCameraMgr* camera)
 {
-    int result = CProtagonist__Init(self, model);
+    int result = CProtagonist__CreateInstance(self, model);
     strcpy(self->ts->actorInfo.name, "Avatar");
     self->category |= kLayerAvatars.Plus(kLayer01000000).Plus(kLayer02000000);
     int none = 0;                       // the literal in its place gives other code
