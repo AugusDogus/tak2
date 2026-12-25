@@ -25,13 +25,6 @@ const char* gAttractMovies[] = { "Attract1", "Attract2", "Attract3", "Attract4" 
 }
 
 extern "C" {
-extern char AppState__vtable[];                 // vtable of AppState
-extern char lbl_8036E688[];                 // vtables of CWorld: as AppState
-extern char lbl_8036E668[];                 // and as EventHandler
-extern char ActorInterface__vtable[];                 // vtable of ActorInterface
-extern char SurfaceMap__vtable[];                 // vtable of SurfaceMap
-extern char Camera__vtable[];                 // vtable of Camera
-extern char CameraStack__vtable[];                 // vtable of CameraStack
 CWorld* gWorld = 0;
 CWorld* gWorldAlias = 0;                     // the same pointer
 extern S32 gLevelLoading;                    // 1 while a level is loaded or removed, never read
@@ -43,162 +36,95 @@ int RegisterVec3(CConsole* console, char* context, char* name, Vec3f* value, int
 int RegisterFloat(CConsole* console, char* context, char* name, F32* value, int, int, int, int) asm("VarRealUnit__CreateWithUnit");
 }
 
-// CCameraMgr with its destructor, which only destroys the camera stack.
-struct CameraMgrRest {
-    char unk_00[0x7C];
-    void* stackVtable;
-    char unk_80[0x60];
-    ~CameraMgrRest() {
-        stackVtable = CameraStack__vtable;
-        stackVtable = Camera__vtable;
-    }
-};
+inline SurfaceMap::~SurfaceMap() {}
 
-// Constructs or destroys an array member of CWorld with one element for each player. The array has to be reached from the
-// world for the code to come out right.
-template <class T, int Offset> struct PlayerArray {
-    char unk_00[Offset];
-    T items[CWorld::kMaxPlayers];
-    PlayerArray() {}
-    ~PlayerArray() {}
-};
-#define MEMBER_OFFSET(member) ((int)&((CWorld*)0)->member)
-#define CONSTRUCT(T, member) new ((void*)self) PlayerArray<T, MEMBER_OFFSET(member)>
-#define DESTROY(T, member) ((PlayerArray<T, MEMBER_OFFSET(member)>*)(void*)self)->~PlayerArray()
-
-struct PointRow { Vec3f points[20]; };
-
-extern "C" {
-// Constructor. The menus come from the virtual heap.
-CWorld* CWorld__ctor(CWorld* self, CGameMgr* game, GameSetup* setup) {
-    OFF(void*, self, 0) = AppState__vtable;
-    EventHandler__ctor((EventHandler*)((char*)self + 4));
-    OFF(void*, self, 0x1C) = lbl_8036E668;
-    OFF(void*, self, 0) = lbl_8036E688;
-    WeaponRegistry__ctor(&self->weapons);
-    CONSTRUCT(Vec3f, startPos);
-    CONSTRUCT(PointRow, unk_0074);
-    self->game = game;
-    self->setup = setup;
-    SurfaceMap__Construct(&self->surfaceMap);
-    new (&self->collision) CCollisionMgr;
-    SurfaceType__Construct(&self->surfaces);
-    SurfacePairMap__Construct(&self->surfaceMaterials);
-    new (&self->unk_1674) List<LevelObject>;
-    CONSTRUCT(WorldLighting, lighting);
-    LensFlare__Construct(&self->lensFlare);
-    LightGlowSet__Construct(&self->lightGlows);
-    LevelObjectList__Construct(&self->levelObjects);
-    new (&self->banner) ScrollingBanner;
-    CONSTRUCT(CCameraMgr, cameraMgrs);
-    CONSTRUCT(TakFreeCamera, freeCameras);
-    CONSTRUCT(TakTetherCamera, tetherCameras);
-    CONSTRUCT(OrbitCamera, orbitCameras);
-    CONSTRUCT(TakBanjoCamera, banjoCameras);
-    CONSTRUCT(TakFirstPersonCamera, firstPersonCameras);
-    CONSTRUCT(FixedCamera, fixedCameras);
-    CONSTRUCT(GeneralCamera, generalCameras);
-    CONSTRUCT(LinkCamera, linkCameras);
-    CONSTRUCT(AttachedCamera, attachedCameras);
-    CONSTRUCT(SpectatorCamera, spectatorCameras);
-    CONSTRUCT(FollowCamera, followCameras);
-    CONSTRUCT(PathCamera, pathCameras);
-    CONSTRUCT(SidePathCamera, sidePathCameras);
-    CONSTRUCT(UserCamera, userCameras);
-    CONSTRUCT(BoardCamera, boardCameras);
-    CONSTRUCT(FlexibleCamera, flexibleCameras);
-    CONSTRUCT(StickCamera, stickCameras);
-    new (&self->actorLod) CameraLOD;
-
+// The menus come from the virtual heap.
+CWorld::CWorld(CGameMgr* owner, GameSetup* settings) : game(owner), setup(settings) {
     MemHeap* heap = MemPool__SetCurrent(gHeapInfo.virtualHeap);
-    self->hud = new PauseMenu;
-    self->mainMenu = 0;
-    if (gLevelRequest.level == LEVEL_INTRO || gLevelRequest.level == LEVEL_TAK2_END) self->mainMenu = new MainMenu;
-    self->loadMenu = new LoadGameMenu;
-    self->saveMenu = new SaveGameMenu;
+    hud = new PauseMenu;
+    mainMenu = 0;
+    if (gLevelRequest.level == LEVEL_INTRO || gLevelRequest.level == LEVEL_TAK2_END) mainMenu = new MainMenu;
+    loadMenu = new LoadGameMenu;
+    saveMenu = new SaveGameMenu;
     MemPool__SetCurrent(heap);
-    self->paused = 0;
-    self->playerControl = 1;
-    self->controlWasOff = 0;
-    self->hud->messageOpen = 0;
-    self->hud->ignoreSelect = 0;
-    gWorld = self;
-    self->unk_38B8 = 2;
-    self->unk_38CC = 0.7f;
-    self->numPlayers = 0;
-    self->numPlayerModels = 0;
-    self->unk_3898 = 0;
-    self->unk_38B4 = 0;
-    self->logEvents = 0;
-    self->showHeap = 0;
-    self->unk_38C8 = 0;
-    self->numViews = 0;
-    self->pausePending = 0;
-    self->pauseOn = 0;
-    self->pauseShowsMenu = 0;
-    self->pauseStopsSound = 0;
+    paused = 0;
+    playerControl = 1;
+    controlWasOff = 0;
+    hud->messageOpen = 0;
+    hud->ignoreSelect = 0;
+    gWorld = this;
+    unk_38B8 = 2;
+    unk_38CC = 0.7f;
+    numPlayers = 0;
+    numPlayerModels = 0;
+    unk_3898 = 0;
+    unk_38B4 = 0;
+    logEvents = 0;
+    showHeap = 0;
+    unk_38C8 = 0;
+    numViews = 0;
+    pausePending = 0;
+    pauseOn = 0;
+    pauseShowsMenu = 0;
+    pauseStopsSound = 0;
     unsigned i;
-    for (i = 0; i < self->setup->numPlayers; i++) {
-        self->unk_389C[i] = 0.5f;
+    for (i = 0; i < setup->numPlayers; i++) {
+        unk_389C[i] = 0.5f;
         for (int j = 0; j < 20; j++) {
-            self->unk_0074[i][j].Set(0.0f, 0.0f, 0.0f);
-            self->unk_0254[i][j] = 0.0f;
-            self->unk_02F4[i][j] = 0;
+            unk_0074[i][j].Set(0.0f, 0.0f, 0.0f);
+            unk_0254[i][j] = 0.0f;
+            unk_02F4[i][j] = 0;
         }
     }
-    self->done = 0;
-    self->quit = 0;
-    self->backToIntro = 0;
-    self->leaving = 0;
-    self->isNewAdventure = 0;
-    self->inputDisabled = 0;
-    self->volumeFadeOn = 0;
-    self->musicFadeRate = 0.0f;
-    self->sfxFadeRate = 0.0f;
-    self->sfxFadeTarget = 0.0f;
-    self->musicFadeTarget = 0.0f;
-    self->musicVolume = self->setup->musicVolume;
-    self->sfxVolume = self->setup->sfxVolume;
-    self->debugBoxTest = 0;
-    self->currentGameSpeed = 1.0f;
-    self->currentSmoothing = 0.95f;
-    self->debugRayTest = 0;
-    self->gameSpeed = 1.0f;
-    self->smoothing = 0.95f;
+    done = 0;
+    quit = 0;
+    backToIntro = 0;
+    leaving = 0;
+    isNewAdventure = 0;
+    inputDisabled = 0;
+    volumeFadeOn = 0;
+    musicFadeRate = 0.0f;
+    sfxFadeRate = 0.0f;
+    sfxFadeTarget = 0.0f;
+    musicFadeTarget = 0.0f;
+    musicVolume = setup->musicVolume;
+    sfxVolume = setup->sfxVolume;
+    debugBoxTest = 0;
+    currentGameSpeed = 1.0f;
+    currentSmoothing = 0.95f;
+    debugRayTest = 0;
+    gameSpeed = 1.0f;
+    smoothing = 0.95f;
     for (i = 0; i <= 1; i++) {
-        self->players[i] = 0;
-        self->unk_03E8[i] = 3;
+        players[i] = 0;
+        unk_03E8[i] = 3;
     }
     for (i = 0; i <= 1; i++) {
-        self->playerModels[i] = 0;
-        self->startPos[i].Set((float)(i * 3), 0.0f, (float)(i * 3));
-        self->startRot[i] = 0.0f;
+        playerModels[i] = 0;
+        startPos[i].Set((float)(i * 3), 0.0f, (float)(i * 3));
+        startRot[i] = 0.0f;
     }
-    gSurfaceMap = &self->surfaceMap;
-    gCollision = &self->collision;
-    gCollisionPool = &self->collision.pool;
-    gSurfaces = &self->surfaces;
-    gSurfaceMaterials = &self->surfaceMaterials;
-    gCameraMgr = self->cameraMgrs;
-    gActorLod = &self->actorLod;
-    self->showProfiler = 0;
-    self->napalm = 0;
-    self->script = 0;
-    self->environment = 0;
-    self->splashes = 0;
-    gWorldAlias = self;
-    self->unk_3874 = 0;
-    self->duckFlags = 0;
+    gSurfaceMap = &surfaceMap;
+    gCollision = &collision;
+    gCollisionPool = &collision.pool;
+    gSurfaces = &surfaces;
+    gSurfaceMaterials = &surfaceMaterials;
+    gCameraMgr = cameraMgrs;
+    gActorLod = &actorLod;
+    showProfiler = 0;
+    napalm = 0;
+    script = 0;
+    environment = 0;
+    splashes = 0;
+    gWorldAlias = this;
+    unk_3874 = 0;
+    duckFlags = 0;
     Distort__InitializeSystem();
-    return self;
 }
 
-// Destructor. The code needs the const parameter.
-void CWorld__dtor(CWorld* self, const int flags) {
-    OFF(void*, self, 0x1C) = lbl_8036E668;
-    OFF(void*, self, 0) = lbl_8036E688;
-    CWorld__OnDestroy(self);
-    self->hud->levelEnded = 0;
+CWorld::~CWorld() {
+    CWorld__OnDestroy(this);
+    hud->levelEnded = 0;
     Task__KillMatching(0, 0);
     Distort__ShutdownSystem();
     ScreenRipples__Stop();
@@ -206,8 +132,8 @@ void CWorld__dtor(CWorld* self, const int flags) {
     LeafSystem__Clear(gLeafSystem);
     if (gLeafSystem) LeafSystem__Destroy(gLeafSystem, 3);
     gLeafSystem = 0;
-    LevelObjectList__Remove(&self->levelObjects, &self->lightGlows);
-    LevelObjectList__Remove(&self->levelObjects, &self->lensFlare);
+    LevelObjectList__Remove(&levelObjects, &lightGlows);
+    LevelObjectList__Remove(&levelObjects, &lensFlare);
     PathManager__DestroyInstance();
     SurfSurf__FreeNames(&gSurfSurfRecord);
     CollPartRecord__FreeNames(&gCollPartRecord);
@@ -218,31 +144,31 @@ void CWorld__dtor(CWorld* self, const int flags) {
     gSplashes = 0;
     if (gTireTracks) {
         TireTrackMgr__FreeAllPieces(gTireTracks);
-        if (gTireTracks) TireTrackMgr__Destroy(gTireTracks, 3);
+        delete gTireTracks;
     }
     gTireTracks = 0;
-    if (self->script) delete self->script;
+    delete script;
     CmdCon__RemoveAllContexts(gConsole);
     Cast__Clear(gActorMgr);
     if (gActorMgr) CActorMgr__dtor(gActorMgr, 3);
     gActorMgr = 0;
-    if (self->environment) {
-        if (self->environment) Environment__dtor(self->environment, 3);
-        self->environment = 0;
+    if (environment) {
+        delete environment;
+        environment = 0;
     }
-    if (self->splashes) {
-        delete self->splashes;
-        self->splashes = 0;
+    if (splashes) {
+        delete splashes;
+        splashes = 0;
     }
-    self->unk_3900 = 0;
-    if (self->napalm) {
-        delete self->napalm;
-        self->napalm = 0;
+    unk_3900 = 0;
+    if (napalm) {
+        delete napalm;
+        napalm = 0;
     }
-    if (gTuning) TuningTableList__Destroy(gTuning, 3);
+    delete gTuning;
     gTuning = 0;
     GroundShadowMgr__DestroyAll(gShadows);
-    if (gShadows) GroundShadowMgr__dtor(gShadows, 3);
+    delete gShadows;
     gShadows = 0;
     GroundDecalMgr__Clear(gGroundDecals);
     if (gGroundDecals) GroundDecalMgr__Destroy(gGroundDecals, 3);
@@ -251,7 +177,7 @@ void CWorld__dtor(CWorld* self, const int flags) {
     gActorLod = 0;
     Audio__PopAllListeners(gSound);
     MeshLOD__Clear(&gMeshLod);
-    CWorld__ShutdownSound(self);
+    CWorld__ShutdownSound(this);
     gSurfaceMap = 0;
     CCollisionMgr__Unload(gCollision);
     SurfaceType__Clear(gSurfaces);
@@ -260,61 +186,32 @@ void CWorld__dtor(CWorld* self, const int flags) {
     gCollisionPool = 0;
     gSurfaces = 0;
     gSurfaceMaterials = 0;
-    for (unsigned i = 0; i < self->numPlayerModels; i++) {
-        if (self->playerModels[i]) {
-            LoadContext__UnloadObject(&gDataPath, (ModelRef*)self->playerModels[i]);
-            ::operator delete(self->playerModels[i]);
-            self->playerModels[i] = 0;
+    for (unsigned i = 0; i < numPlayerModels; i++) {
+        if (playerModels[i]) {
+            LoadContext__UnloadObject(&gDataPath, playerModels[i]);
+            delete playerModels[i];
+            playerModels[i] = 0;
         }
     }
     LoadContext__Clear(&gDataPath);
     DefaultFont__Release();
     File__DestroyAll(0);
-    if (self->hud) delete self->hud;
-    if (self->mainMenu) delete self->mainMenu;
-    if (self->loadMenu) delete self->loadMenu;
-    if (self->saveMenu) delete self->saveMenu;
+    delete hud;
+    delete mainMenu;
+    delete loadMenu;
+    delete saveMenu;
     fn_802752B8(1);
+    gLevelLoading = 1;
+    gWorld = 0;
+    // The compiler drops these two. The original had something here that left no code: without it the variables of this function
+    // get other places on the stack.
     gLevelLoading = 1;
     gWorld = 0;
     LightMgr__Clear(&gLightMgr);
     SaveGame__EnableSaveLevel(gGame->saveGame);
-
-    DESTROY(StickCamera, stickCameras);
-    DESTROY(FlexibleCamera, flexibleCameras);
-    DESTROY(BoardCamera, boardCameras);
-    DESTROY(UserCamera, userCameras);
-    DESTROY(SidePathCamera, sidePathCameras);
-    DESTROY(PathCamera, pathCameras);
-    DESTROY(FollowCamera, followCameras);
-    DESTROY(SpectatorCamera, spectatorCameras);
-    DESTROY(AttachedCamera, attachedCameras);
-    DESTROY(LinkCamera, linkCameras);
-    DESTROY(GeneralCamera, generalCameras);
-    DESTROY(FixedCamera, fixedCameras);
-    DESTROY(TakFirstPersonCamera, firstPersonCameras);
-    DESTROY(TakBanjoCamera, banjoCameras);
-    DESTROY(OrbitCamera, orbitCameras);
-    DESTROY(TakTetherCamera, tetherCameras);
-    DESTROY(TakFreeCamera, freeCameras);
-    DESTROY(CameraMgrRest, cameraMgrs);
-    ScrollingBanner__dtor(&self->banner, 2);
-    LevelObjectList__Destroy(&self->levelObjects, 2);
-    LightGlowSet__Destroy(&self->lightGlows, 2);
-    LensFlare__Destroy(&self->lensFlare, 2);
-    DESTROY(WorldLighting, lighting);
-    self->unk_1674.~List();
-    SurfacePairMap__Destroy(&self->surfaceMaterials, 2);
-    SurfaceType__Destroy(&self->surfaces, 2);
-    CCollisionMgr__dtor(&self->collision, 2);
-    OFF(void*, &self->surfaceMap, 0) = SurfaceMap__vtable;
-    OFF(void*, &self->surfaceMap, 0) = ActorInterface__vtable;
-    WeaponRegistry__dtor(&self->weapons, 2);
-    EventHandler__dtor((EventHandler*)((char*)self + 4), 0);
-    OFF(void*, self, 0) = AppState__vtable;
-    if (flags & 1) ::operator delete(self);
 }
 
+extern "C" {
 // Gives each of the two views its part of the screen, or all of it to the first one.
 void CWorld__SetSplitScreen(CWorld* self, int split) {
     if (split) {
@@ -336,17 +233,19 @@ void CWorld__SetSplitScreen(CWorld* self, int split) {
     }
 }
 
-// CWorld::Init. Loads the requested level; 0 if a part that it needs cannot be loaded.
-int CWorld__Load(CWorld* self) {
-    if (gSkipTitle && gSkipTitleOnce) self->setup->state = SETUP_LEVEL;
-    if (!self->setup->state) self->setup->state = SETUP_TITLE;
-    self->setup->level = gLevelRequest.level;
-    self->setup->characters[0] = gGame->characters[0];
+}
+
+// Loads the requested level; 0 if a part that it needs cannot be loaded.
+int CWorld::Init() {
+    if (gSkipTitle && gSkipTitleOnce) setup->state = SETUP_LEVEL;
+    if (!setup->state) setup->state = SETUP_TITLE;
+    setup->level = gLevelRequest.level;
+    setup->characters[0] = gGame->characters[0];
     if (gGame->IsTwoPlayerLevel(gWorld->setup->level)) {
-        self->setup->characters[1] = gGame->characters[1];
-        self->setup->numPlayers = 2;
+        setup->characters[1] = gGame->characters[1];
+        setup->numPlayers = 2;
     } else {
-        self->setup->numPlayers = 1;
+        setup->numPlayers = 1;
     }
     gTextureAnimsEnabled = 0;
     Profiler__SetName(PROFILE_GAME_LOGIC, "Game logic", 0);
@@ -358,20 +257,20 @@ int CWorld__Load(CWorld* self) {
     gLevelLoading = 1;
     MainHeap__ResetLowWaterMark();
     ts_Init(&gScriptSystem);
-    CWorld__CreateRenderTargets(self);
+    CWorld__CreateRenderTargets(this);
     if (!ParticleMgr__LoadLibrary("particles\\Tak2Particles.dbl")) return 0;
     DefaultFont__Load("fonts\\karavan");
-    if (gLevels[self->setup->level].flags & LEVEL_DINKY_GAME) CPersistentData__SetInt(&gGame->persistentData, "takanimal", 0);
-    LoadingScreen__Begin(&gGame->loadingScreen, gLevels[self->setup->level].loadTime);
-    CWorld__InitSound(self);
+    if (gLevels[setup->level].flags & LEVEL_DINKY_GAME) CPersistentData__SetInt(&gGame->persistentData, "takanimal", 0);
+    LoadingScreen__Begin(&gGame->loadingScreen, gLevels[setup->level].loadTime);
+    CWorld__InitSound(this);
     Timer__GetMilliseconds();
     LoadIdleCallback();
-    CWorld__ResetVoiceOverCounts(self, kVoiceOverScopeLevel);
+    CWorld__ResetVoiceOverCounts(this, kVoiceOverScopeLevel);
     LoadIdleCallback();
-    LoadingScreen__LoadLevelArchive(&gGame->loadingScreen, CWorld__GetLevelDir(self));
-    VariableContext__LoadWorldDbv(CWorld__GetLevelDir(self));
+    LoadingScreen__LoadLevelArchive(&gGame->loadingScreen, CWorld__GetLevelDir(this));
+    VariableContext__LoadWorldDbv(CWorld__GetLevelDir(this));
     SetMenuScreenSize(640.0f, 480.0f);
-    switch (gLevels[self->setup->level].water) {
+    switch (gLevels[setup->level].water) {
     case 0:
         break;
     case 2:
@@ -382,26 +281,26 @@ int CWorld__Load(CWorld* self) {
         break;
     }
     LoadIdleCallback();
-    self->hud->Setup();
+    hud->Setup();
     LoadIdleCallback();
     gActorMgr = new CActorMgr;
     Profiler__InitStageTimingBars(gActorMgr);
     LoadIdleCallback();
-    self->environment = Environment__ctor((Environment*)::operator new(sizeof(Environment)));
-    self->splashes = new SplashSpawner;
+    environment = Environment__ctor((Environment*)::operator new(sizeof(Environment)));
+    splashes = new SplashSpawner;
     gTuning = TuningTableList__Construct((TuningTableList*)((char*)::operator new(sizeof(TuningTableList))));
     LoadContext__Clear(&gDataPath);
     LoadContext__SetBasePath(&gDataPath, "");
     ItemDisplay__LoadIcons();
-    self->lastResult = 2;
-    self->numSameResults = 0;
-    for (int i = 0; i < 2; i++) self->numResults[i] = 0;
+    lastResult = 2;
+    numSameResults = 0;
+    for (int i = 0; i < 2; i++) numResults[i] = 0;
     LoadIdleCallback();
     MotionBlur__Reset(&gDisplayShake);
-    Gfx__SetClearColorEnabled(gLevels[self->setup->level].unk_14);
+    Gfx__SetClearColorEnabled(gLevels[setup->level].unk_14);
     ControllerMap__ResetAll();
     CEventDispatcher__Init(&gEvents, 0xFFFF0000, (EventHandler* (*)(CActor*))CAvatar__AsEventHandler);
-    CEventDispatcher__Register(&gEvents, (EventHandler*)((char*)self + 4), EVENT_TO_GAME);
+    CEventDispatcher__Register(&gEvents, (EventHandler*)((char*)this + 4), EVENT_TO_GAME);
     EventNameRegistry__Initialize(&gEventNames, -0x101, -2, -1);
     for (int i = 0; gDefaultEventNames[i].name; i++) EventAddName(&gEventNames, gDefaultEventNames[i].name, gDefaultEventNames[i].id);
     LoadIdleCallback();
@@ -416,148 +315,148 @@ int CWorld__Load(CWorld* self) {
     gIgnoredActorEvents = EVENT_TO_ACTORS;
     gEventNumberMask = 0xFFFF;
     gEventRanIntoWall = EVENT_TO_ACTORS | 0x2D;
-    if (!CWorld__InitControllers(self)) return 0;
+    if (!CWorld__InitControllers(this)) return 0;
     LoadIdleCallback();
-    if (!CWorld__LoadLevelData(self, self->setup->level)) return 0;
+    if (!CWorld__LoadLevelData(this, setup->level)) return 0;
     LoadIdleCallback();
-    if (!CWorld__InitViews(self)) return 0;
+    if (!CWorld__InitViews(this)) return 0;
     LoadIdleCallback();
-    if (!CWorld__InitPhysics(self)) return 0;
+    if (!CWorld__InitPhysics(this)) return 0;
     LoadIdleCallback();
-    if (!CWorld__LoadEffects(self)) return 0;
+    if (!CWorld__LoadEffects(this)) return 0;
     LoadIdleCallback();
-    if (!CWorld__LoadWeapons(self)) return 0;
+    if (!CWorld__LoadWeapons(this)) return 0;
     LoadIdleCallback();
-    CWorld__InitSoundOcclusion(self);
+    CWorld__InitSoundOcclusion(this);
     LoadIdleCallback();
     TableSet__Load(gSurfaceMaterials, "tables\\SurfSurf.tbd");
-    self->surfaceHot = CSurfaceTable__FindType(gSurfaces, "Hot", -1);
-    self->surfaceLava = CSurfaceTable__FindType(gSurfaces, "Lava", -1);
-    self->surfaceSlow = CSurfaceTable__FindType(gSurfaces, "Slow", -1);
-    self->surfaceIceSlide = CSurfaceTable__FindType(gSurfaces, "IceSlide", -1);
-    self->surfaceMud = CSurfaceTable__FindType(gSurfaces, "Mud", -1);
+    surfaceHot = CSurfaceTable__FindType(gSurfaces, "Hot", -1);
+    surfaceLava = CSurfaceTable__FindType(gSurfaces, "Lava", -1);
+    surfaceSlow = CSurfaceTable__FindType(gSurfaces, "Slow", -1);
+    surfaceIceSlide = CSurfaceTable__FindType(gSurfaces, "IceSlide", -1);
+    surfaceMud = CSurfaceTable__FindType(gSurfaces, "Mud", -1);
     LoadIdleCallback();
     SurfSurf__CopyNames(&gSurfSurfRecord);
     CollPartRecord__CopyNames(&gCollPartRecord);
     Profiler__Start(PROFILE_WATER_INIT);
     char levelPath[0x100];
-    CWorld__GetLevelPath2(self, levelPath);
+    CWorld__GetLevelPath2(this, levelPath);
     Water__LoadLevelSurfaces(gWater, levelPath);
     LoadIdleCallback();
     Water__LoadPools(gSplashes, levelPath);
     LoadIdleCallback();
     Profiler__Stop(PROFILE_WATER_INIT);
-    if (self->mainMenu && self->setup->level == LEVEL_INTRO) {
-        self->mainMenu->LoadTextures("shell\\frontend.dbl");
-        self->loadMenu->LoadTextures("shell\\gadgets.dbl");
-        self->saveMenu->LoadTextures("shell\\gadgets.dbl");
+    if (mainMenu && setup->level == LEVEL_INTRO) {
+        mainMenu->LoadTextures("shell\\frontend.dbl");
+        loadMenu->LoadTextures("shell\\gadgets.dbl");
+        saveMenu->LoadTextures("shell\\gadgets.dbl");
     }
-    CWorld__LoadStartPositions(self);
-    CWorld__PreloadLevel(self);
+    CWorld__LoadStartPositions(this);
+    CWorld__PreloadLevel(this);
     gGame->moviePlaying = 0;
     gGame->idleTime = 0.0f;
     LoadIdleCallback();
     unsigned i;
-    for (i = 0; i < self->setup->numPlayers; i++) {
-        int dinkyGame = (gLevels[self->setup->level].flags >> 7) & 1;
-        if (!dinkyGame && self->setup->characters[i]) self->setup->characters[i] = 0;
-        CWorld__CreatePlayer(self, self->setup->characters[i], 1);
+    for (i = 0; i < setup->numPlayers; i++) {
+        int dinkyGame = (gLevels[setup->level].flags >> 7) & 1;
+        if (!dinkyGame && setup->characters[i]) setup->characters[i] = 0;
+        CWorld__CreatePlayer(this, setup->characters[i], 1);
     }
-    for (i = self->setup->numPlayers; i < self->setup->numPlayers + self->setup->numExtraActors; i++) {
-        CWorld__CreatePlayer(self, self->setup->characters[i], 0);
+    for (i = setup->numPlayers; i < setup->numPlayers + setup->numExtraActors; i++) {
+        CWorld__CreatePlayer(this, setup->characters[i], 0);
     }
     LoadIdleCallback();
     int ok = 1;
     Profiler__Start(PROFILE_ENV_ACTOR_INIT);
-    self->unk_3900 = 0;
-    Environment__Load(self->environment, CWorld__GetLevelDir(self));
+    unk_3900 = 0;
+    Environment__Load(environment, CWorld__GetLevelDir(this));
     Profiler__Stop(PROFILE_ENV_ACTOR_INIT);
-    PartitionMgr__LoadInitialPartitions(&gDataPath, self->setup->numPlayers + self->setup->numExtraActors, self->startPos,
-                                         self->startRot);
+    PartitionMgr__LoadInitialPartitions(&gDataPath, setup->numPlayers + setup->numExtraActors, startPos,
+                                         startRot);
     LoadIdleCallback();
     char scriptPath[0x100];
-    CWorld__GetLevelPath(self, scriptPath);
-    strcat(scriptPath, CWorld__GetLevelDir(self));
-    LevelScript* script = new LevelScript(scriptPath);
-    self->script = script;
-    if (!script->script.threads[3]) ok = 0;
+    CWorld__GetLevelPath(this, scriptPath);
+    strcat(scriptPath, CWorld__GetLevelDir(this));
+    LevelScript* loaded = new LevelScript(scriptPath);
+    script = loaded;
+    if (!loaded->script.threads[3]) ok = 0;
     if (!ok) {
-        delete script;
-        self->script = 0;
+        delete loaded;
+        script = 0;
     }
     LoadIdleCallback();
-    if (self->setup->level == LEVEL_HOLOJIM || self->setup->level == LEVEL_HOLOCHRIS) self->napalm = new NapalmManager;
-    for (unsigned i = 0; i < self->numPlayers; i++) {
-        CAvatar* player = self->players[i];
+    if (setup->level == LEVEL_HOLOJIM || setup->level == LEVEL_HOLOCHRIS) napalm = new NapalmManager;
+    for (unsigned i = 0; i < numPlayers; i++) {
+        CAvatar* player = players[i];
         if (player) Water__AddInteractingActor(gWater, player, 15.0f, 0.6f);
     }
     LoadIdleCallback();
-    if (!CWorld__InitCameras(self)) return 0;
+    if (!CWorld__InitCameras(this)) return 0;
     LoadIdleCallback();
     LoadIdleCallback();
-    Audio__SetMasterSfxVolume(gSound, self->setup->sfxVolume);
-    Audio__SetMasterMusicVolume(gSound, self->setup->musicVolume);
-    Audio__SetMasterDialogVolume(gSound, self->setup->sfxVolume);
-    CWorld__StartMusic(self, 1);
+    Audio__SetMasterSfxVolume(gSound, setup->sfxVolume);
+    Audio__SetMasterMusicVolume(gSound, setup->musicVolume);
+    Audio__SetMasterDialogVolume(gSound, setup->sfxVolume);
+    CWorld__StartMusic(this, 1);
     gTime.Reset(17);
     LoadIdleCallback();
     Clock__SetSingleStepLength(2);
-    self->unk_1BBC = 0.0f;
+    unk_1BBC = 0.0f;
     LoadIdleCallback();
-    self->frame = 0;
-    AvatarInventory__ClearRiftPieces(self->players[0]->inventory);
+    frame = 0;
+    AvatarInventory__ClearRiftPieces(players[0]->inventory);
     LoadIdleCallback();
-    SaveGame__SaveCheckpoint(gGame->saveGame, self->environment);
+    SaveGame__SaveCheckpoint(gGame->saveGame, environment);
     LoadIdleCallback();
-    self->environment->loaded = 0;
-    VariableContext__CloseWorldDbv(CWorld__GetLevelDir(self));
+    environment->loaded = 0;
+    VariableContext__CloseWorldDbv(CWorld__GetLevelDir(this));
     fn_802752B8(0);
     gLevelLoading = 0;
     LoadIdleCallback();
-    Environment__ClearEntityList(self->environment);
-    CWorld__RespawnPlayers(self);
-    if (gLevelRequest.level == LEVEL_INTRO) CWorld__SetPlayerControl(self, 0);
+    Environment__ClearEntityList(environment);
+    CWorld__RespawnPlayers(this);
+    if (gLevelRequest.level == LEVEL_INTRO) CWorld__SetPlayerControl(this, 0);
     LoadingScreen__End(&gGame->loadingScreen);
-    FrameHook__Set(kFrameHook_BeforeScene, (void (*)(void*))CWorld__SelectViewLighting, self);
-    FrameHook__Set(kFrameHook_AfterSprites, (void (*)(void*))CWorld__AfterSpritesHook, self);
-    for (int i = 0; i < self->numViews; i++) {
-        if (((Scene*)SceneMgr__GetScene(self->views[i]))->type == kSceneTexture) SceneMgr__SetSceneEnabled(self->views[i], 0);
-        else SceneMgr__SetSceneEnabled(self->views[i], 1);
-        SceneMgr__InitSceneBuckets(self->views[i]);
+    FrameHook__Set(kFrameHook_BeforeScene, (void (*)(void*))CWorld__SelectViewLighting, this);
+    FrameHook__Set(kFrameHook_AfterSprites, (void (*)(void*))CWorld__AfterSpritesHook, this);
+    for (int i = 0; i < numViews; i++) {
+        if (((Scene*)SceneMgr__GetScene(views[i]))->type == kSceneTexture) SceneMgr__SetSceneEnabled(views[i], 0);
+        else SceneMgr__SetSceneEnabled(views[i], 1);
+        SceneMgr__InitSceneBuckets(views[i]);
     }
-    WorldLighting__Apply(self->lighting, 1);
-    CWorld__ApplyPendingSave(self);
+    WorldLighting__Apply(lighting, 1);
+    CWorld__ApplyPendingSave(this);
     TextureAnim__SetAllEnabled(1);
     gTextureAnimsEnabled = 1;
     Fade__KillAll();
     Fade__StartOutPreset(2, 0, 0);
-    self->fadeInFrame = self->frame + 3;
-    PersistentData__SetValue(&gGame->persistentData, "visited", "", self->setup->level, 1);
+    fadeInFrame = frame + 3;
+    PersistentData__SetValue(&gGame->persistentData, "visited", "", setup->level, 1);
     CPersistentData__SetInt(&gGame->persistentData, "savegameDisabled", 0);
-    if (self->setup->state == SETUP_LEVEL) {
+    if (setup->state == SETUP_LEVEL) {
         // Shows the title of the level for two seconds, then fades it out in three.
-        CTextItem__Reset(&self->hud->unk_6CF38);
-        CTextItem__SetText(&self->hud->unk_6CF38, gLevels[self->setup->level].title);
-        TextItem* title = &self->hud->unk_6CF38;
+        CTextItem__Reset(&hud->unk_6CF38);
+        CTextItem__SetText(&hud->unk_6CF38, gLevels[setup->level].title);
+        TextItem* title = &hud->unk_6CF38;
         float x = GetScreenWidthF() * 0.5f;
         CMenuItem__SetPos(title, x, GetScreenHeightF() * 0.85f);
-        CTextItem__SetTextStyle(&self->hud->unk_6CF38, 40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
-        CMenuItem__SetPivot(&self->hud->unk_6CF38, 0.5f, 0.5f);
-        CMenuItem__EnableShadow(&self->hud->unk_6CF38);
-        CMenuItem__EnsureAnimSet(&self->hud->unk_6CF38, 0);
-        UiAnimator__SetSmooth(&self->hud->unk_6CF38.anims->treeColor.a, 1);
-        UiAnimator__SetKey(&self->hud->unk_6CF38.anims->treeColor.a, 0.0f, 1.0f);
-        UiAnimator__SetKey(&self->hud->unk_6CF38.anims->treeColor.a, 2.0f, 1.0f);
-        UiAnimator__SetKey(&self->hud->unk_6CF38.anims->treeColor.a, 5.0f, 0.0f);
-        UiAnimator__Restart(&self->hud->unk_6CF38.anims->treeColor.a, 0);
+        CTextItem__SetTextStyle(&hud->unk_6CF38, 40.0f, -2.0f, 0.5f, 0.0f, 0.0f);
+        CMenuItem__SetPivot(&hud->unk_6CF38, 0.5f, 0.5f);
+        CMenuItem__EnableShadow(&hud->unk_6CF38);
+        CMenuItem__EnsureAnimSet(&hud->unk_6CF38, 0);
+        UiAnimator__SetSmooth(&hud->unk_6CF38.anims->treeColor.a, 1);
+        UiAnimator__SetKey(&hud->unk_6CF38.anims->treeColor.a, 0.0f, 1.0f);
+        UiAnimator__SetKey(&hud->unk_6CF38.anims->treeColor.a, 2.0f, 1.0f);
+        UiAnimator__SetKey(&hud->unk_6CF38.anims->treeColor.a, 5.0f, 0.0f);
+        UiAnimator__Restart(&hud->unk_6CF38.anims->treeColor.a, 0);
     }
-    for (i = 0; i < 2; i++) self->updating[i] = 1;
+    for (i = 0; i < 2; i++) updating[i] = 1;
     gLightMgr.enabled = 1;
     LightMgr__Update(&gLightMgr);
     HwLight* light = (HwLight*)SceneLights__GetShadowLight();
     if (light) {
-        for (unsigned i = 0; i < self->numPlayers; i++) {
-            CAvatar* player = self->players[i];
+        for (unsigned i = 0; i < numPlayers; i++) {
+            CAvatar* player = players[i];
             if (player) ShadowMgr__SetFollowsLight(ShadowMgr__CreateShadow(player->ts, light, 1.0f), 1);
         }
     }
@@ -566,6 +465,7 @@ int CWorld__Load(CWorld* self) {
     return 1;
 }
 
+extern "C" {
 // The running level.
 CWorld* CWorld__GetInstance() { return gWorldAlias; }
 

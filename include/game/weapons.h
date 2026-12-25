@@ -360,6 +360,9 @@ OFFSET_CHECK(Weapon, scale, 0x4C);
 struct WeaponRegistry {
     GP(Array<WeaponDef*>) defs;
     S32 ownsDefs;
+
+    WeaponRegistry();
+    ~WeaponRegistry();
 };
 SIZE_CHECK(WeaponRegistry, 0x8);
 

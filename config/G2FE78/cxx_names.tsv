@@ -1367,6 +1367,7 @@ Init__19AvatarSwimSubmerged	AvatarSwimSubmerged__Init
 Init__20AvatarUpdraftChicken	fn_8015632C
 Init__21AvatarFloatKayakState	fn_8016934C
 Init__21AvatarUpdraftSquirrel	AvatarUpdraftSquirrel__Init
+Init__6CWorld	CWorld__Load
 Init__7CEnginePCc	CEngine__Init
 Init__7GameApp	GameApp__Init
 Init__8CGameMgr	CGameMgr__Init
@@ -2788,6 +2789,7 @@ _._13GeneralCamera	GeneralCamera__dtor
 _._13LoadingScreen	fn_80055840
 _._13MenuListEntry	MenuListEntry__dtor
 _._13NapalmManager	NapalmManager__dtor
+_._13PauseMenuList	PauseMenuList__dtor
 _._13ProbeBoxQuery	CQueryAabb__dtor
 _._13RaySpherePair	RaySpherePair__dtor
 _._13ScrollingText	ScrollingText__dtor
@@ -2840,6 +2842,7 @@ _._14SurfacePairMap	SurfacePairMap__Destroy
 _._14TakBanjoCamera	TakBanjoCamera__dtor
 _._14UiByteAnimator	UiByteAnimator__dtor
 _._14UiUIntAnimator	UiUIntAnimator__dtor
+_._14WeaponRegistry	WeaponRegistry__dtor
 _._15AlchemyCardMenu	AlchemyCardMenu__dtor
 _._15AvatarRoamSheep	AvatarRoamSheep__dtor
 _._15AvatarRopeState	AvatarRopeState__dtor
@@ -2852,11 +2855,13 @@ _._15EnvSoundEmitter	EnvSoundEmitter__Destroy
 _._15EnvSoundSpawner	EnvSoundSpawner__dtor
 _._15GroundShadowMgr	GroundShadowMgr__dtor
 _._15ImpactListeners	ImpactListeners__dtor
+_._15LevelObjectList	LevelObjectList__Destroy
 _._15MenuItemAnimSet	MenuItemAnimSet__Destroy
 _._15PooledListChunk	PooledListChunk__dtor
 _._15PooledTireTrack	PooledTireTrack__Destroy
 _._15ProtagonistList	ProtagonistList__Destroy
 _._15ProtagonistNode	Attachment__Destroy
+_._15ScrollingBanner	ScrollingBanner__dtor
 _._15SoundSampleData	SoundSampleData__Destroy
 _._15SpectatorCamera	SpectatorCamera__dtor
 _._15SwooshGenerator	SwooshGenerator__Destroy
@@ -2929,6 +2934,7 @@ _._6CActor	CActor__dtor
 _._6CEnemy	CEnemy__dtor
 _._6CMover	CMover__dtor
 _._6CPlant	CPlant__dtor
+_._6CWorld	CWorld__dtor
 _._6Camera	Camera__dtor
 _._6EzNode	EzNode__dtor
 _._6Stream	Stream__Destroy
@@ -3201,6 +3207,7 @@ __14SoundOcclusion	SoundOcclusion__Construct
 __14SurfSurfRecord	SurfSurf__Construct
 __14SurfacePairMap	SurfacePairMap__Construct
 __14TakBanjoCamera	TakBanjoCamera__ctor
+__14WeaponRegistry	WeaponRegistry__ctor
 __15AlchemyCardMenu	AlchemyCardMenu__ctor
 __15AvatarDeadStateP7CAvatar	AvatarDeadState__ctor
 __15AvatarInventory	AvatarInventory__ctor
@@ -3218,6 +3225,7 @@ __15CutsceneCommand	CutsceneCommand__ctor
 __15EnvSoundEmitteriPCcPC5Vec3ffffffii	EnvSoundEmitter__Construct
 __15GroundShadowMgr	GroundShadowMgr__ctor
 __15ImpactListeners	ImpactListeners__ctor
+__15LevelObjectList	LevelObjectList__Construct
 __15MenuItemAnimSet	MenuItemAnimSet__ctor
 __15ProtagonistNodeP6CActorP9ActorList	Attachment__Construct
 __15ScrollingBanner	ScrollingBanner__ctor
@@ -3529,6 +3537,7 @@ _vt.13GeneralCamera	GeneralCamera__vtable
 _vt.13LazyValueBase	lbl_8036D610
 _vt.13MenuListEntry	lbl_80386770
 _vt.13NapalmManager	NapalmManager__vtable
+_vt.13PauseMenuList	PauseMenuList__vtable
 _vt.13ProbeBoxQuery	lbl_80368728
 _vt.13RaySpherePair	RaySpherePair__vtable
 _vt.13ScrollingText	lbl_80388958
@@ -3720,6 +3729,8 @@ _vt.6CPlant	CPlant__vtable
 _vt.6CPlant.12EventHandler	lbl_803694F8
 _vt.6CPlant.14ActorInterface	lbl_80369518
 _vt.6CQuery	CQuery__vtable
+_vt.6CWorld	lbl_8036E688
+_vt.6CWorld.12EventHandler	lbl_8036E668
 _vt.6Camera	Camera__vtable
 _vt.6EzNode	EzNode__vtable
 _vt.6Stream	lbl_803826B8

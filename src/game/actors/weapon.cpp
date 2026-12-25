@@ -471,26 +471,19 @@ static inline void Init(WeaponRegistry* self, int n, int owns)
     self->ownsDefs = owns;
 }
 
-// Constructor of WeaponRegistry.
-extern "C" WeaponRegistry* WeaponRegistry__ctor(WeaponRegistry* self)
-{
-    Init(self, 8, 1);
-    return self;
-}
+WeaponRegistry::WeaponRegistry() { Init(this, 8, 1); }
 
-// Destructor of WeaponRegistry.
-extern "C" void WeaponRegistry__dtor(WeaponRegistry* self, int flags)
+WeaponRegistry::~WeaponRegistry()
 {
-    if (self->ownsDefs) {
-        unsigned n = self->defs->count;
+    if (ownsDefs) {
+        unsigned n = defs->count;
         for (unsigned i = 0; i < n; i++) {
-            WeaponDef* def = self->defs->At(i);
+            WeaponDef* def = defs->At(i);
             delete def;
         }
     }
-    self->defs->Clear();
-    delete self->defs;
-    if (flags & 1) delete self;
+    defs->Clear();
+    delete defs;
 }
 
 static inline void Sort(Array<WeaponDef*>* defs, int (*compare)(const void*, const void*))

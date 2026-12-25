@@ -40,7 +40,8 @@ struct ScrollingBanner {
     F32 height;                   // 0x10
     GP(TextItem) text;            // 0x14
 
-    ScrollingBanner();            // 0x80057EF0, the destructor is ScrollingBanner__dtor
+    ScrollingBanner();            // 0x80057EF0
+    ~ScrollingBanner();           // 0x80057F20
 };
 SIZE_CHECK(ScrollingBanner, 0x18);
 
@@ -82,6 +83,12 @@ enum WorldPart {
 };
 
 // A running level with its players, cameras, menus and managers (name from the recovered functions). gWorld points to it.
+// Objects that are drawn each frame (LevelObjectList__Add and so on). It does not own them.
+struct LevelObjectList : List<LevelObject> {
+    LevelObjectList();
+    ~LevelObjectList();
+};
+
 class CWorld : public AppState, public EventHandler {
 public:
     enum { kMaxPlayers = 2 };
@@ -140,7 +147,7 @@ public:
     S32 currentLighting;                      // 0x1ADC
     LensFlare lensFlare;                      // 0x1AE0
     LightGlowSet lightGlows;                  // 0x1B58
-    List<LevelObject> levelObjects;           // 0x1BAC
+    LevelObjectList levelObjects;             // 0x1BAC
     F32 unk_1BBC;
     F32 effectSpeedX;                         // 0x1BC0, the next seven are for CWorld__ApplyScreenTint; per second
     F32 effectSpeedY;                         // 0x1BC4

@@ -98,7 +98,7 @@ public:
     GP(Camera) cur;                       // 0x10
 
     CameraStack() { cur = 0; }
-    virtual ~CameraStack() {}             // 0x80218DFC
+    // The destructor is the one of the compiler, 0x80218DFC: the code of CWorld::~CWorld shows that.
     virtual void ComputeMatrix(Mtx44* out)  // 0x80218E30
     {
         if (cur) cur->ComputeMatrix(out);

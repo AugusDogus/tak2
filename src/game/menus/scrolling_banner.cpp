@@ -13,11 +13,7 @@ ScrollingBanner::ScrollingBanner() {
     height = 0.0f;
 }
 
-// Destructor of ScrollingBanner, which the class does not declare.
-extern "C" void ScrollingBanner__dtor(ScrollingBanner* self, int flags) {
-    ScrollingBanner__Stop(self);
-    if (flags & 1) delete (void*)self;
-}
+ScrollingBanner::~ScrollingBanner() { ScrollingBanner__Stop(this); }
 
 // Starts the banner: it appears after 40 seconds and goes down again 13 seconds later.
 extern "C" void ScrollingBanner__Start(ScrollingBanner* self) {
