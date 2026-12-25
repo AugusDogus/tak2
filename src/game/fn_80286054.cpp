@@ -1,74 +1,123 @@
 #include "port/types.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M4;
+extern "C" M4* fn_8000FBA0(M4*, const M4*);   // out-of-line copy of operator=
+extern "C" int fn_8020E6CC(const M4*, M4*);     // inverse
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    M4& operator=(const M4& o)
+    {
+        m[0][0] = o.m[0][0];
+        m[0][1] = o.m[0][1];
+        m[0][2] = o.m[0][2];
+        m[0][3] = o.m[0][3];
+        m[1][0] = o.m[1][0];
+        m[1][1] = o.m[1][1];
+        m[1][2] = o.m[1][2];
+        m[1][3] = o.m[1][3];
+        m[2][0] = o.m[2][0];
+        m[2][1] = o.m[2][1];
+        m[2][2] = o.m[2][2];
+        m[2][3] = o.m[2][3];
+        m[3][0] = o.m[3][0];
+        m[3][1] = o.m[3][1];
+        m[3][2] = o.m[3][2];
+        m[3][3] = o.m[3][3];
+        return *this;
+    }
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+    void Invert()
+    {
+        PORT_TEMP0(M4, t);
+        if (fn_8020E6CC(this, &t)) *this = t;
+    }
+};
+struct Model { char pad[0x10]; M4 m; };
+struct Obj { char pad[0x64]; char name[0x1c]; GP(Model) model; };
+struct Node { M4 world; char pad[0xde - 0x40]; U8 index; };
+struct Emit {
+    S32 id; char pad4[4]; GP(Obj) obj; F32 fc; Vec3f pos; Vec3f local; char pad28[0xc]; GP(Node) node; S16 kind; char pad3a[0x12]; S32 fx;
+};
 extern "C" {
-extern const F32 lbl_80383968[];
-extern const F32 lbl_8038396C[];
-char* fn_8028435C(void*);
-Vec3f fn_8023BF5C(void*, int);
-Vec3f fn_8023BE98(void*, int);
-void fn_8000FBA0(F32*, F32*);
-int fn_8020E6CC(F32*, F32*);  // in a1=16 out a2=16
-int fn_80293088(void*, void*, void*, int, int, int, int, int, int);
-void fn_8028734C(void*);
+Emit* fn_8028435C(void);
+Vec3f fn_8023BF5C(Obj*, int);
+Vec3f fn_8023BE98(Obj*, int);
+int fn_80293088(void*, Vec3f*, const char*, int, int, int, int, int, int);
+void fn_8028734C(Emit*);
 }
-extern "C" int fn_80286054(void* o, char* obj, char* b, float f, float t)
+extern "C" int fn_80286054(void* o, Obj* obj, Node* b, float f, float t)
 {
-    char* n = fn_8028435C(o);
-    if (!n)
-        return 0;
-    Vec3f p0 = fn_8023BF5C(obj, F(unsigned char, b, 0xde));
-    Vec3f p1 = fn_8023BE98(obj, F(unsigned char, b, 0xde));
-    Vec3f d(p1.x - p0.x, p1.y - p0.y, p1.z - p0.z);
-    Vec3f s(d.x * t, d.y * t, d.z * t);
-    Vec3f L(p0.x + s.x, p0.y + s.y, p0.z + s.z);
-    F(Vec3f, n, 0x10) = L;
-    F(char*, n, 0x34) = b;
-    const F32* M = (const F32*)(F(char*, obj, 0x80) + 0x10);
-    const F32* B = (const F32*)b;
-    float C[16];
-    float D1[16];
-    for (int r = 0; r < 3; r++)
-        for (int c = 0; c < 3; c++) {
-            float x = B[r * 4 + 1] * M[4 + c];
-            x = B[r * 4] * M[c] + x;
-            C[r * 4 + c] = B[r * 4 + 2] * M[8 + c] + x;
+    Emit* n = fn_8028435C();
+    if (n) {
+        Vec3f p0 = fn_8023BF5C(obj, b->index);
+        Vec3f p1 = fn_8023BE98(obj, b->index);
+        n->pos = p0 + (p1 - p0) * t;
+        n->node = b;
+        PORT_TEMP0(M4, w);
+        w.Mul(b->world, obj->model->m);
+        w.Invert();
+        n->local = w.Transform(n->pos);
+        n->fx = fn_80293088(o, &n->pos, obj->name, 0, 0, 0, 0, 0, -1);
+        if (n->fx) {
+            n->obj = obj;
+            n->kind = 2;
+            n->fc = f;
+            return n->id;
         }
-    float zero = lbl_80383968[0];
-    float one = lbl_8038396C[0];
-    C[3] = zero; C[7] = zero; C[11] = zero;
-    for (int c = 0; c < 3; c++) {
-        float x = B[13] * M[4 + c];
-        x = B[12] * M[c] + x;
-        x = B[14] * M[8 + c] + x;
-        C[12 + c] = x + M[12 + c];
+        fn_8028734C(n);
     }
-    C[15] = one;
-    fn_8000FBA0(D1, C);
-    if (fn_8020E6CC(D1, C)) {
-        for (int i = 0; i < 16; i++)
-            D1[i] = C[i];
-    }
-    Vec3f v = F(Vec3f, n, 0x10);
-    volatile float wxt = v.y * D1[4];
-    float wx = v.x * D1[0] + wxt;
-    wx = v.z * D1[8] + wx;
-    volatile float wyt = v.y * D1[5];
-    float wy = v.x * D1[1] + wyt;
-    wy = v.z * D1[9] + wy;
-    volatile float wzt = v.y * D1[6];
-    float wz = v.x * D1[2] + wzt;
-    wz = v.z * D1[10] + wz;
-    Vec3f W(wx + D1[12], wy + D1[13], wz + D1[14]);
-    F(Vec3f, n, 0x1c) = W;
-    int r = fn_80293088(o, n + 0x10, obj + 0x64, 0, 0, 0, 0, 0, -1);
-    F(int, n, 0x4c) = r;
-    if (r) {
-        F(char*, n, 8) = obj;
-        F(short, n, 0x38) = 2;
-        F(float, n, 0xc) = f;
-        return F(int, n, 0);
-    }
-    fn_8028734C(n);
     return 0;
 }

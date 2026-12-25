@@ -8,142 +8,218 @@
 // ppcdiff-run: PPC_RET=fn_801CD9DC=0x91400000,fn_802AF19C=1 PPC_POKE=a1+8=2,a1+0x3c=0x91410000,0x91400028=0x91420000
 // ppcdiff-run: PPC_FEWVALS=3 PPC_RET=fn_801CD9DC=0x91400000,fn_802AF19C=1 PPC_POKE=a1+8=2,a1+0x3c=0x91410000,0x91400028=0x91420000
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
+struct M4;
 extern "C" {
-extern S32 lbl_804056D4;
-extern char lbl_80381028[];
-extern char lbl_803808EC[];
-extern const F32 lbl_803808F0[];
-extern const F32 lbl_803808F4[];
-char* fn_801CD9DC(int, int, int);
-void fn_801CDA94(char*);
-void fn_801CDB30(char*, int, char*);
-void fn_801CDA84(int, char*);
-char* fn_80190DEC(char* d, const char* s);
-int fn_802AF19C(void* a, void* out, void* name);  // out a2=2
-int fn_802AD9D8(void* a, int b);
-float fn_8018D424(float);  // sinf
-float fn_8018D25C(float);  // cosf
-void fn_8000FBA0(F32*, F32*);  // out a1=16 in a2=16
-int fn_8020E6CC(F32*, F32*);  // out a2=16
+int fn_8000FBA0(M4*, M4*);
+float fn_8018D424(float);   // sinf
+float fn_8018D25C(float);   // cosf
+int fn_8020E6CC(M4*, M4*);  // inverse
 }
-struct Node { char b[0x7c]; };
-static inline void Mul4(F32* C, const F32* X, const F32* Y, float zero, float one)
-{
-    for (int r = 0; r < 3; r++) {
-        for (int c = 0; c < 3; c++) {
-            volatile float m = X[r * 4 + 1] * Y[4 + c];
-            float t = m;
-            t = X[r * 4] * Y[c] + t;
-            C[r * 4 + c] = X[r * 4 + 2] * Y[8 + c] + t;
-        }
-        C[r * 4 + 3] = zero;
+struct M4 {
+    F32 m[4][4];
+    M4() {}
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = c; m[1][2] = s; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = -s; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
     }
-    for (int c = 0; c < 3; c++) {
-        volatile float m = X[13] * Y[4 + c];
-        float t = m;
-        t = X[12] * Y[c] + t;
-        t = X[14] * Y[8 + c] + t;
-        C[12 + c] = t + Y[12 + c];
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = s; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = -s; m[1][1] = c; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
     }
-    C[15] = one;
+    // *this = a * b for affine matrices
+    void Mul(const M4& a, const M4& b)
+    {
+        PORT_TEMP0(M4, t);
+        float b00 = b.m[0][0];
+        float b10 = b.m[1][0];
+        float b20 = b.m[2][0];
+        float b30 = b.m[3][0];
+        float b01 = b.m[0][1];
+        float b11 = b.m[1][1];
+        float b21 = b.m[2][1];
+        float b31 = b.m[3][1];
+        float b02 = b.m[0][2];
+        float b12 = b.m[1][2];
+        float b22 = b.m[2][2];
+        float b32 = b.m[3][2];
+        float x, y, z;
+        x = a.m[0][0];
+        y = a.m[0][1];
+        z = a.m[0][2];
+        t.m[0][0] = x * b00 + y * b10 + z * b20;
+        t.m[0][1] = x * b01 + y * b11 + z * b21;
+        t.m[0][2] = x * b02 + y * b12 + z * b22;
+        t.m[0][3] = 0.0f;
+        x = a.m[1][0];
+        y = a.m[1][1];
+        z = a.m[1][2];
+        t.m[1][0] = x * b00 + y * b10 + z * b20;
+        t.m[1][1] = x * b01 + y * b11 + z * b21;
+        t.m[1][2] = x * b02 + y * b12 + z * b22;
+        t.m[1][3] = 0.0f;
+        x = a.m[2][0];
+        y = a.m[2][1];
+        z = a.m[2][2];
+        t.m[2][0] = x * b00 + y * b10 + z * b20;
+        t.m[2][1] = x * b01 + y * b11 + z * b21;
+        t.m[2][2] = x * b02 + y * b12 + z * b22;
+        t.m[2][3] = 0.0f;
+        x = a.m[3][0];
+        y = a.m[3][1];
+        z = a.m[3][2];
+        t.m[3][0] = x * b00 + y * b10 + z * b20 + b30;
+        t.m[3][1] = x * b01 + y * b11 + z * b21 + b31;
+        t.m[3][2] = x * b02 + y * b12 + z * b22 + b32;
+        t.m[3][3] = 1.0f;
+        fn_8000FBA0(this, &t);
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0][0] = c; m[0][1] = 0.0f; m[0][2] = -s; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = s; m[2][1] = 0.0f; m[2][2] = c; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    // rotation by Euler angles: Z * (X * Y)
+    void SetEuler(const Vec3f& a)
+    {
+        PORT_TEMP0(M4, tx);
+        M4& x = tx;
+        PORT_TEMP0(M4, y);
+        PORT_TEMP0(M4, z);
+        PORT_TEMP0(M4, t);
+        x.SetRotX(a.x);
+        y.SetRotY(a.y);
+        z.SetRotZ(a.z);
+        t.Mul(x, y);
+        Mul(z, t);
+    }
+    void SetPos(const Vec3f& p) { m[3][0] = p.x; m[3][1] = p.y; m[3][2] = p.z; }
+};
+struct Skel { char pad[0xd0]; GP(char) names; };
+struct Model { GP(Skel) skel; };
+struct Joint { F32 f0; S32 i4; char pad[0x54 - 8]; F32 f54, f58, f5c, f60, f64, len; };
+struct O {
+    S32 i0;
+    GP(const char) name;
+    S32 n;
+    GP(Model) model;
+    char pad10[0x3c - 0x10];
+    GP(Joint) j;
+    F32 f40, f44;
+    Vec3f v48;
+    char pad54[0x78 - 0x54];
+    S32 i78;
+    char bone[16];
+    Vec3f pos, rot;
+    S32 boneId;
+    M4 local;
+    Vec3f scale;
+    S32 if4;
+    M4 frame, inv;
+    F32 f178;
+};
+// What the parameter database keeps of a chain.
+struct JointVars { S32 i4; F32 f54, f5c, f60, f64; };
+struct ChainVars {
+    S32 n;
+    GP(JointVars) j;
+    F32 f40, f44;
+    Vec3f v48;
+    S32 i78;
+    char bone[16];
+    Vec3f pos, rot, scale;
+    F32 f178;
+    ChainVars() { n = 0; j = 0; }
+};
+extern "C" {
+extern GP(char) lbl_804056D4;  // parameter database
+extern char lbl_80381028[];    // vtable of ChainSet
+struct ChainSet;
+ChainSet* fn_801CD9DC(char*, const char*, int);   // find
+void fn_801CDA94(void*);                         // base constructor
+void fn_801CDB30(void*, const char*, const char*);
+void fn_801CDA84(char*, void*);                    // add
+char* fn_80190DEC(char*, const char*);
+int fn_802AF19C(char*, U8*, const char*);
+int fn_802AD9D8(char*, int);
 }
-// Saves/restores the transform state (cached per id in a registry), then rebuilds the rotation matrix from the Euler angles.
-extern "C" void fn_8024929C(char* o)
+struct SetBase { char p0[0x18]; GP(void) vt; char p1c[8]; SetBase() { fn_801CDA94(this); } };
+struct ChainSet0 : SetBase { ChainSet0() { vt = lbl_80381028; } };
+struct ChainSet : ChainSet0 {
+#ifdef TAK2_HOST
+    void* operator new(size_t n) { return port_alloc(n, 0); }
+#endif
+    ChainVars v;   // built after the vtable store
+};
+// Saves the chain's settings in the parameter database, or restores them; then rebuilds the root matrix from the Euler angles.
+extern "C" void fn_8024929C(O* o)
 {
-    char* snap = fn_801CD9DC(lbl_804056D4, F(int, o, 4), 0x58);
-    if (!snap) {
-        char* n = (char*)new Node;
-        fn_801CDA94(n);
-        F(int, n, 0x24) = 0;
-        F(char*, n, 0x18) = lbl_80381028;
-        F(int, n, 0x28) = 0;
-        F(char*, n, 0x24) = o;
-        fn_801CDB30(n, F(int, o, 4), lbl_803808EC);
-        fn_801CDA84(lbl_804056D4, n);
-        F(int, n, 0x24) = F(int, o, 8);
-        char* arr = new char[F(int, o, 8) * 0x14];
-        F(char*, n, 0x28) = arr;
-        for (int i = 0; i < F(int, o, 8); i++) {
-            char* e = F(char*, o, 0x3c) + i * 0x6c;
-            F(int, arr, i * 0x14) = F(int, e, 4);
-            F(float, arr, i * 0x14 + 4) = F(float, e, 0x54);
-            F(float, arr, i * 0x14 + 8) = F(float, e, 0x5c);
-            F(float, arr, i * 0x14 + 0xc) = F(float, e, 0x60);
-            F(float, arr, i * 0x14 + 0x10) = F(float, e, 0x64);
+    ChainSet* s = fn_801CD9DC(lbl_804056D4, o->name, 0x58);
+    if (!s) {
+        s = new ChainSet;
+        PORT_F(GP(O), &s->v, 0) = o;
+        fn_801CDB30(s, o->name, "var");
+        fn_801CDA84(lbl_804056D4, s);
+        ChainVars& v = s->v;
+        v.n = o->n;
+        v.j = (JointVars*)PORT_NEW_ARR(char, o->n * sizeof(JointVars));
+        for (int i = 0; i < o->n; i++) {
+            v.j[i].i4 = o->j[i].i4;
+            v.j[i].f54 = o->j[i].f54;
+            v.j[i].f5c = o->j[i].f5c;
+            v.j[i].f60 = o->j[i].f60;
+            v.j[i].f64 = o->j[i].f64;
         }
-        F(float, n, 0x2c) = F(float, o, 0x40);
-        F(float, n, 0x30) = F(float, o, 0x44);
-        F(Vec3f, n, 0x38 - 4) = F(Vec3f, o, 0x48);
-        F(int, n, 0x40) = F(int, o, 0x78);
-        fn_80190DEC(n + 0x44, o + 0x7c);
-        F(Vec3f, n, 0x54) = F(Vec3f, o, 0x8c);
-        F(Vec3f, n, 0x60) = F(Vec3f, o, 0x98);
-        F(Vec3f, n, 0x6c) = F(Vec3f, o, 0xe8);
-        F(float, n, 0x78) = F(float, o, 0x178);
+        v.f40 = o->f40;
+        v.f44 = o->f44;
+        v.v48 = o->v48;
+        v.i78 = o->i78;
+        fn_80190DEC(v.bone, o->bone);
+        v.pos = o->pos;
+        v.rot = o->rot;
+        v.scale = o->scale;
+        v.f178 = o->f178;
     } else {
-        char* s = snap + 0x24;
-        char* arr = F(char*, s, 4);
-        for (int i = 0; i < F(int, o, 8); i++) {
-            char* e = F(char*, o, 0x3c) + i * 0x6c;
-            F(int, e, 4) = F(int, arr, i * 0x14);
-            F(float, e, 0x54) = F(float, arr, i * 0x14 + 4);
-            F(float, e, 0x5c) = F(float, arr, i * 0x14 + 8);
-            F(float, e, 0x60) = F(float, arr, i * 0x14 + 0xc);
-            F(float, e, 0x64) = F(float, arr, i * 0x14 + 0x10);
+        ChainVars& v = s->v;
+        for (int i = 0; i < o->n; i++) {
+            o->j[i].i4 = v.j[i].i4;
+            o->j[i].f54 = v.j[i].f54;
+            o->j[i].f5c = v.j[i].f5c;
+            o->j[i].f60 = v.j[i].f60;
+            o->j[i].f64 = v.j[i].f64;
         }
-        F(float, o, 0x40) = F(float, s, 8);
-        F(float, o, 0x44) = F(float, s, 0xc);
-        F(Vec3f, o, 0x48) = F(Vec3f, s, 0x10);
-        F(int, o, 0x78) = F(int, s, 0x1c);
-        fn_80190DEC(o + 0x7c, s + 0x20);
-        F(Vec3f, o, 0x8c) = F(Vec3f, s, 0x30);
-        F(Vec3f, o, 0x98) = F(Vec3f, s, 0x3c);
-        F(Vec3f, o, 0xe8) = F(Vec3f, s, 0x48);
-        F(float, o, 0x178) = F(float, s, 0x54);
+        o->f40 = v.f40;
+        o->f44 = v.f44;
+        o->v48 = v.v48;
+        o->i78 = v.i78;
+        fn_80190DEC(o->bone, v.bone);
+        o->pos = v.pos;
+        o->rot = v.rot;
+        o->scale = v.scale;
+        o->f178 = v.f178;
     }
-    float tmp[2];
-    char* host = F(char*, F(char*, o, 0xc), 0);
-    int found = fn_802AF19C(F(char*, host, 0xd0), tmp, o + 0x7c);
-    F32* dst;
-    if (found) {
-        dst = (F32*)(o + 0xa8);
-        F(int, o, 0xa4) = fn_802AD9D8(F(char*, F(char*, F(char*, o, 0xc), 0), 0xd0), ((unsigned char*)tmp)[0]);
+    PORT_TEMP0(U8, id);
+    if (fn_802AF19C(o->model->skel->names, &id, o->bone)) {
+        o->boneId = fn_802AD9D8(o->model->skel->names, id);
+        o->local.SetEuler(o->rot);
+        o->local.SetPos(o->pos);
     } else {
-        dst = (F32*)(o + 0xf8);
-        F(int, o, 0xa4) = found;
+        o->boneId = 0;
+        o->frame.SetEuler(o->rot);
+        o->frame.SetPos(o->pos);
+        fn_8020E6CC(&o->frame, &o->inv);
     }
-    float zero = lbl_803808F4[0], one = lbl_803808F0[0];
-    float a1 = F(float, o, 0x98), a2 = F(float, o, 0x9c), a3 = F(float, o, 0xa0);
-    float s1 = fn_8018D424(a1);
-    float c1 = fn_8018D25C(a1);
-    float A[16];
-    A[0] = one; A[1] = zero; A[2] = zero; A[3] = zero;
-    A[4] = zero; A[5] = c1; A[6] = s1; A[7] = zero;
-    A[8] = zero; A[9] = -s1; A[10] = c1; A[11] = zero;
-    A[12] = zero; A[13] = zero; A[14] = zero; A[15] = one;
-    float s2 = fn_8018D424(a2);
-    float c2 = fn_8018D25C(a2);
-    float B[16];
-    B[0] = c2; B[1] = zero; B[2] = -s2; B[3] = zero;
-    B[4] = zero; B[5] = one; B[6] = zero; B[7] = zero;
-    B[8] = s2; B[9] = zero; B[10] = c2; B[11] = zero;
-    B[12] = zero; B[13] = zero; B[14] = zero; B[15] = one;
-    float s3 = fn_8018D424(a3);
-    float c3 = fn_8018D25C(a3);
-    float C[16];
-    C[0] = c3; C[1] = s3; C[2] = zero; C[3] = zero;
-    C[4] = -s3; C[5] = c3; C[6] = zero; C[7] = zero;
-    C[8] = zero; C[9] = zero; C[10] = one; C[11] = zero;
-    C[12] = zero; C[13] = zero; C[14] = zero; C[15] = one;
-    float M1[16];
-    Mul4(M1, A, B, zero, one);
-    float E[16];
-    fn_8000FBA0(E, M1);
-    float M2[16];
-    Mul4(M2, C, E, zero, one);
-    fn_8000FBA0(dst, M2);
-    F(Vec3f, dst, 0x30) = F(Vec3f, o, 0x8c);
-    if (!found)
-        fn_8020E6CC(dst, (F32*)(o + 0x138));
 }

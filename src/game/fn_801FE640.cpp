@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff: vfill=3
 // ppcdiff-run: PPC_VRET=1 PPC_ARGS=a1=0x92000000,f1=0.016 PPC_POKE=0x9200008c=0,0x9200002c=0x41a00000,0x92000034=0x3f4ccccd,0x9200001c=0x40000000,0x92000004=0x92100000,0x92000038=0x00000000,0x9200003c=0x00000000,0x92000040=0x3f800000,0x92000044=0x40a00000,0x92000048=0x00000000,0x9200004c=0x40a00000
 // ppcdiff-run: PPC_VRET=1 PPC_SANE=1 PPC_ARGS=a1=0x92000000,f1=0.5 PPC_POKE=0x9200008c=0,0x9200002c=0x41a00000,0x92000034=0x3f4ccccd,0x9200001c=0x40000000,0x92000004=0x92100000,0x92000038=0x00000000,0x9200003c=0x00000000,0x92000040=0x3f800000,0x92000044=0x40a00000,0x92000048=0x00000000,0x9200004c=0x40a00000
@@ -10,45 +9,51 @@
 // ppcdiff-run: PPC_ARGS=a1=0x92000000 PPC_POKE=0x9200008c=1
 // ppcdiff-run: PPC_RANDDATA=1 PPC_SEEDSTUB=1
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
+#include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Path { char pad[0x14]; VS1(a) virtual Vec3f At1(float); virtual Vec3f At2(float); };
-extern "C" {
-extern const F32 lbl_8037D0E0[], lbl_8037D0E4[], lbl_8037D0E8[], lbl_8037D0EC[], lbl_8037D0F0[];
-float fn_8018BDD4(float);
-float fn_8018CF54(float);
-}
-extern "C" int fn_801FE640(char* o, float dt)
+struct Curve { char pad[0x14]; VS1(a) virtual Vec3f Pos(float t); virtual Vec3f Dir(float t); };   // slots 1, 2
+struct Mover {
+    char pad[4];
+    GP(Curve) curve;
+    char pad8[0x1c - 8];
+    F32 t;
+    char pad20[4];
+    F32 top, target, speed, rate, decel;
+    Vec3f dir, pos;
+    char pad50[0x8c - 0x50];
+    S32 constant;
+};
+extern "C" float fn_8018BDD4(float);   // acosf
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline float Dot(const Vec3f& a, const Vec3f& b) { return (a * b).Ref().Sum(); }
+static inline float ACos(float c)
 {
-    if (F(int, o, 0x8c) || !(F(float, o, 0x2c) >= lbl_8037D0E0[0]))
-        return 1;
-    float s = F(float, o, 0x2c);
-    float lim = s * s / (F(float, o, 0x34) * lbl_8037D0E8[0]);
-    Vec3f A = F(Vec3f, o, 0x38);
-    Vec3f B = F(Vec3f, o, 0x44);
-    float f30 = lim * dt;
-    float t = dt * s + F(float, o, 0x1c);
-    Path* p = F(Path*, o, 4);
-    Vec3f c0 = p->At1(t);
-    Vec3f C = c0;
-    Vec3f d0 = p->At2(t);
-    Vec3f D = d0;
-    Vec3f prod(D.x * A.x, D.y * A.y, D.z * A.z);
-    float dot = prod.x + prod.y + prod.z;
-    float hi = lbl_8037D0EC[0];
-    float lo = lbl_8037D0F0[0];
-    if (dot > hi)
-        dot = hi;
-    else if (dot < lo)
-        dot = lo;
-    if (dot < lo)
-        dot = lo;
-    if (dot > hi)
-        dot = hi;
-    float th = fn_8018BDD4(dot);
-    Vec3f dv(B.x - C.x, B.y - C.y, B.z - C.z);
-    Vec3f sq(dv.x * dv.x, dv.y * dv.y, dv.z * dv.z);
-    float len = fn_8018CF54(sq.x + sq.y + sq.z);
-    return len / th >= f30;
+    if (!(c >= -1.0f)) c = -1.0f;
+    if (!(c <= 1.0f)) c = 1.0f;
+    return fn_8018BDD4(c);
+}
+struct Seg { Vec3f a, b; };
+static inline float Dist(const Vec3f& a, const Vec3f& b) { Vec3f d = b.Ref() - a; return d.Ref().Length(); }
+// Turn test: 1 when the bend over the next step is wide enough (distance over angle) for the lateral grip at this speed.
+extern "C" int fn_801FE640(Mover* o, float dt)
+{
+    if (o->constant || o->speed < 13.41f) return 1;
+    Vec3f dir, newDir, pos, newPos;
+    Seg seg;
+    float stop = o->speed * o->speed / (o->decel * 9.8f);
+    Zero(dir);
+    dir = o->dir;
+    pos = o->pos;
+    float lim = stop * dt;
+    float t = dt * o->speed + o->t;
+    newPos = o->curve->Pos(t);
+    newDir = o->curve->Dir(t);
+    seg.a = newPos;
+    seg.b = pos;
+    float dot = Dot(newDir, dir);
+    if (dot > 1.0f) dot = 1.0f;
+    else if (dot < -1.0f) dot = -1.0f;
+    float ang = ACos(dot);
+    return Dist(seg.a, seg.b) / ang >= lim;
 }

@@ -1,4 +1,3 @@
-#include "port/types.h"
 // ppcdiff-run: PPC_FEWVALS=2
 // ppcdiff-run: PPC_FEWVALS=2 PPC_CMPVALS=1
 // ppcdiff-run: PPC_POKE=a1+0x74=0
@@ -9,74 +8,82 @@
 // ppcdiff-run: PPC_POKE=a1+0x74=3 PPC_CMPVALS=1
 // ppcdiff-run: PPC_CMPVALS=1
 // ppcdiff-run: PPC_FEWVALS=3 PPC_SEEDSTUB=1
+#include "port/types.h"
 #include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Prov { char pad[0x14]; VS1(a) virtual Vec3f At1(float); virtual Vec3f At2(float); };
-struct Obj {
-    char pad[0xa0];
-    VS7(a) virtual void Fin();
-    VS8(b) VS3(c) virtual void S19(float);
-    virtual void S20(float);
-    virtual void S21(float);
+struct Curve { char pad[0x14]; VS1(a) virtual Vec3f Pos(float t); virtual Vec3f Dir(float t); };   // slots 1, 2
+struct Mover {
+    char pad[4];
+    GP(Curve) curve;
+    char pad8[0x1c - 8];
+    F32 t;
+    char pad20[4];
+    F32 top, target, speed, rate, decel;
+    Vec3f dir, pos;
+    char pad50[0x70 - 0x50];
+    F32 delay;
+    U32 state;
+    S32 wrapped, done, fixed, pingPong, face, constant;
+    char pad90[0xa0 - 0x90];
+    VS7(a)
+    virtual void Update();             // 7
+    VS8(b) VS3(c)
+    virtual void Accelerate(float dt); // 19
+    virtual void Stop(float dt);       // 20
+    virtual void Reverse(float dt);    // 21
 };
 extern "C" {
-extern const F32 lbl_8037D0D8[], lbl_8037D0DC[];
-float fn_8026BB1C(void*);
-int fn_8026BB24(void*);
-Vec3f fn_8026CE50(void*, float);
-Vec3f fn_8026CF70(void*, float);
+float fn_8026BB1C(Curve* c);
+int fn_8026BB24(Curve* c);
+Vec3f fn_8026CE50(Curve* c, float t);
+Vec3f fn_8026CF70(Curve* c, float t);
 }
-static inline Vec3f Neg(const Vec3f& w) { return Vec3f(-w.x, -w.y, -w.z); }
-extern "C" int fn_801FE1C4(char* o, float dt)
+static inline Vec3f Neg(const Vec3f& v) { return Vec3f(-v.x, -v.y, -v.z); }
+// Path follower update: 0 start delay, 1 run (wrap at the end or start braking), 2 stop, 3 reverse, 4 stop again. Then samples position and direction.
+extern "C" int fn_801FE1C4(Mover* o, float dt)
 {
-    int st = F(int, o, 0x74);
-    Obj* ob = (Obj*)o;
-    if (st == 2) {
-        ob->S20(dt);
-        F(float, o, 0x1c) = F(float, o, 0x2c) * dt + F(float, o, 0x1c);
-        if (F(float, o, 0x2c) == lbl_8037D0D8[0])
-            F(int, o, 0x74) = 3;
-    } else if (st == 0) {
-        F(float, o, 0x70) = F(float, o, 0x70) + dt;
-        if (F(float, o, 0x70) > lbl_8037D0D8[0])
-            F(int, o, 0x74) = 1;
-    } else if (st == 1) {
-        ob->S19(dt);
-        F(float, o, 0x1c) = F(float, o, 0x2c) * dt + F(float, o, 0x1c);
-        float lim = fn_8026BB1C(F(void*, o, 4)) - lbl_8037D0DC[0];
-        if (F(float, o, 0x1c) > lim) {
-            if (fn_8026BB24(F(void*, o, 4))) {
-                F(int, o, 0x78) = st;
-                F(float, o, 0x1c) = F(float, o, 0x1c) - fn_8026BB1C(F(void*, o, 4));
-            } else
-                F(int, o, 0x74) = 2;
+    switch (o->state) {
+    case 0:
+        o->delay += dt;
+        if (o->delay > 0.0f) o->state = 1;
+        break;
+    case 1:
+        o->Accelerate(dt);
+        o->t += o->speed * dt;
+        if (o->t > fn_8026BB1C(o->curve) - 0.5f) {
+            if (fn_8026BB24(o->curve)) {
+                o->t -= fn_8026BB1C(o->curve);
+                o->wrapped = 1;
+            } else {
+                o->state = 2;
+            }
         }
-    } else if (st == 3) {
-        ob->S21(dt);
-        F(float, o, 0x1c) = F(float, o, 0x2c) * dt + F(float, o, 0x1c);
-        if (F(float, o, 0x1c) < lbl_8037D0DC[0])      // cror un,eq,gt + bso: state 4 when the value is BELOW the threshold
-            F(int, o, 0x74) = 4;
-    } else if (st == 4) {
-        ob->S20(dt);
-        F(float, o, 0x1c) = F(float, o, 0x2c) * dt + F(float, o, 0x1c);
-        if (F(float, o, 0x2c) == lbl_8037D0D8[0])
-            F(int, o, 0x74) = 1;
+        break;
+    case 2:
+        o->Stop(dt);
+        o->t += o->speed * dt;
+        if (o->speed == 0.0f) o->state = 3;
+        break;
+    case 3:
+        o->Reverse(dt);
+        o->t += o->speed * dt;
+        if (o->t < 0.5f) o->state = 4;
+        break;
+    case 4:
+        o->Stop(dt);
+        o->t += o->speed * dt;
+        if (o->speed == 0.0f) o->state = 1;
+        break;
     }
-    if (F(int, o, 0x8c) != 0) {
-        F(Vec3f, o, 0x44) = fn_8026CE50(F(void*, o, 4), F(float, o, 0x1c));
-        if (F(float, o, 0x2c) < lbl_8037D0D8[0]) {
-            F(Vec3f, o, 0x38) = Neg(fn_8026CF70(F(void*, o, 4), F(float, o, 0x1c)));
-        } else
-            F(Vec3f, o, 0x38) = fn_8026CF70(F(void*, o, 4), F(float, o, 0x1c));
+    if (o->constant) {
+        o->pos = fn_8026CE50(o->curve, o->t);
+        if (o->speed < 0.0f) o->dir = Neg(fn_8026CF70(o->curve, o->t));
+        else o->dir = fn_8026CF70(o->curve, o->t);
     } else {
-        Prov* p = F(Prov*, o, 4);
-        F(Vec3f, o, 0x44) = p->At1(F(float, o, 0x1c));
-        if (F(float, o, 0x2c) < lbl_8037D0D8[0]) {
-            F(Vec3f, o, 0x38) = Neg(F(Prov*, o, 4)->At2(F(float, o, 0x1c)));
-        } else
-            F(Vec3f, o, 0x38) = F(Prov*, o, 4)->At2(F(float, o, 0x1c));
+        o->pos = o->curve->Pos(o->t);
+        if (o->speed < 0.0f) o->dir = Neg(o->curve->Dir(o->t));
+        else o->dir = o->curve->Dir(o->t);
     }
-    ob->Fin();
+    o->Update();
     return 1;
 }

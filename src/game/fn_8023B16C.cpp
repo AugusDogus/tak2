@@ -1,55 +1,98 @@
 #include "port/types.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
 #include "math/vec.h"
 #include "game/vtab.h"
-extern "C" {
-extern F32 lbl_80406F88;               // degrees -> radians
-float fn_8018D424(float);                // sinf
-float fn_8018D25C(float);                // cosf
-}
-
-// out = a * b (row-major 3x3).
-#define E(i, j) (a[(i) * 3] * b[j] + a[(i) * 3 + 1] * b[3 + (j)] + a[(i) * 3 + 2] * b[6 + (j)])
-static inline void Mul(F32* o, const F32* a, const F32* b) {
-    float t0 = E(0, 0), t1 = E(0, 1), t2 = E(0, 2), t3 = E(1, 0), t4 = E(1, 1), t5 = E(1, 2),
-          t6 = E(2, 0), t7 = E(2, 1), t8 = E(2, 2);
-    o[0] = t0; o[1] = t1; o[2] = t2; o[3] = t3; o[4] = t4; o[5] = t5; o[6] = t6; o[7] = t7; o[8] = t8;
-}
-
-struct Obj {
-    char pad[0x30];
-    VS8(a) VS8(b) VS1(c) virtual void U1();
-    VS2(d) virtual void U2();
+extern "C" F32 lbl_80406F88;   // degrees -> radians
+// 3x3 rotation: Set(M4), SetRotX/Y/Z, Mul, RotateY/RotateZ on a member matrix (s->obj->rot.RotateY(a)), proved by fn_80284508.
+// Needs port/types.h, struct M4 { F32 m[4][4]; }, fn_8018D424 (sinf), fn_8018D25C (cosf).
+extern "C" float fn_8018D424(float);   // sinf
+extern "C" float fn_8018D25C(float);   // cosf
+struct M33 {
+    F32 m[9];
+    M33() {}
+    M33& operator=(const M33& b)
+    {
+        m[0] = b.m[0]; m[1] = b.m[1]; m[2] = b.m[2];
+        m[3] = b.m[3]; m[4] = b.m[4]; m[5] = b.m[5];
+        m[6] = b.m[6]; m[7] = b.m[7]; m[8] = b.m[8];
+        return *this;
+    }
+    void SetRotX(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = 1.0f; m[1] = 0.0f; m[2] = 0.0f;
+        m[3] = 0.0f; m[4] = c; m[5] = s;
+        m[6] = 0.0f; m[7] = -s; m[8] = c;
+    }
+    void SetRotY(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = 0.0f; m[2] = -s;
+        m[3] = 0.0f; m[4] = 1.0f; m[5] = 0.0f;
+        m[6] = s; m[7] = 0.0f; m[8] = c;
+    }
+    void SetRotZ(float a)
+    {
+        float s = fn_8018D424(a);
+        float c = fn_8018D25C(a);
+        m[0] = c; m[1] = s; m[2] = 0.0f;
+        m[3] = -s; m[4] = c; m[5] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f; m[8] = 1.0f;
+    }
+    // *this = *this * r
+    void Mul(const M33& r)
+    {
+        PORT_TEMP0(M33, t);
+        t.m[0] = m[0] * r.m[0] + m[1] * r.m[3] + m[2] * r.m[6];
+        t.m[1] = m[0] * r.m[1] + m[1] * r.m[4] + m[2] * r.m[7];
+        t.m[2] = m[0] * r.m[2] + m[1] * r.m[5] + m[2] * r.m[8];
+        t.m[3] = m[3] * r.m[0] + m[4] * r.m[3] + m[5] * r.m[6];
+        t.m[4] = m[3] * r.m[1] + m[4] * r.m[4] + m[5] * r.m[7];
+        t.m[5] = m[3] * r.m[2] + m[4] * r.m[5] + m[5] * r.m[8];
+        t.m[6] = m[6] * r.m[0] + m[7] * r.m[3] + m[8] * r.m[6];
+        t.m[7] = m[6] * r.m[1] + m[7] * r.m[4] + m[8] * r.m[7];
+        t.m[8] = m[6] * r.m[2] + m[7] * r.m[5] + m[8] * r.m[8];
+        *this = t;
+    }
+    M33& Ref() { return *this; }   // writes the rotation through a pointer, as the original does
+    // *this = *this * rotation about Y / Z
+    void RotateX(float a)
+    {
+        M33 t;
+        t.Ref().SetRotX(a);
+        Mul(t);
+    }
+    void RotateY(float a)
+    {
+        M33 t;
+        t.Ref().SetRotY(a);
+        Mul(t);
+    }
+    void RotateZ(float a)
+    {
+        M33 t;
+        t.Ref().SetRotZ(a);
+        Mul(t);
+    }
 };
-
-// Object: pos at +0x34, orientation matrix at +0x40 (Z, then X, then Y rotation from the Euler
-// angles in degrees at e), velocities at +0x64/+0x70 cleared, then two vtable updates (+0x30).
-extern "C" void fn_8023B16C(char* o, Vec3f* pos, Vec3f* e) {
-    F(Vec3f, o, 0x34) = *pos;
-    F32* M = (F32*)(o + 0x40);
-    float a = e->z * lbl_80406F88;
-    float s = fn_8018D424(a);
-    float c = fn_8018D25C(a);
-    M[0] = c; M[1] = s; M[2] = 0.0f;
-    M[3] = -s; M[4] = c; M[5] = 0.0f;
-    M[6] = 0.0f; M[7] = 0.0f; M[8] = 1.0f;
-    float T[9];
-    a = -e->x * lbl_80406F88;
-    s = fn_8018D424(a);
-    c = fn_8018D25C(a);
-    T[0] = 1.0f; T[1] = 0.0f; T[2] = 0.0f;
-    T[3] = 0.0f; T[4] = c; T[5] = s;
-    T[6] = 0.0f; T[7] = -s; T[8] = c;
-    Mul(M, M, T);
-    a = e->y * lbl_80406F88;
-    s = fn_8018D424(a);
-    c = fn_8018D25C(a);
-    T[0] = c; T[1] = 0.0f; T[2] = -s;
-    T[3] = 0.0f; T[4] = 1.0f; T[5] = 0.0f;
-    T[6] = s; T[7] = 0.0f; T[8] = c;
-    Mul(M, M, T);
-    F(float, o, 0x64) = 0.0f; F(float, o, 0x68) = 0.0f; F(float, o, 0x6c) = 0.0f;
-    F(float, o, 0x70) = 0.0f; F(float, o, 0x74) = 0.0f; F(float, o, 0x78) = 0.0f;
-    ((Obj*)o)->U1();
-    ((Obj*)o)->U2();
+struct Base { char pad[0x30]; VS8(a) VS8(b) VS1(c) virtual void Moved(); VS2(d) virtual void Stopped(); };
+struct Obj : Base {
+    Vec3f pos;
+    M33 rot;
+    Vec3f vel, spin;
+};
+static inline void Zero(Vec3f& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+static inline float Rad(float deg) { return deg * lbl_80406F88; }
+// Places the object: position, rotation Z, X, Y from Euler angles in degrees, no motion.
+extern "C" void fn_8023B16C(Obj* o, const Vec3f* pos, const Vec3f* e)
+{
+    o->pos = *pos;
+    o->rot.SetRotZ(Rad(e->z));
+    o->rot.RotateX(Rad(-e->x));
+    o->rot.RotateY(Rad(e->y));
+    Zero(o->vel);
+    Zero(o->spin);
+    o->Moved();
+    o->Stopped();
 }

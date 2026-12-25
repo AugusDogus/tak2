@@ -47,124 +47,144 @@
 // ppcdiff-run: PPC_ARGS=a2=0x92000000,a3=0x92600000,a4=0x92700000 PPC_RET=fn_80259998=0 PPC_POKE=0x9200003c=0x0,0x92000000=0x92100000,0x92100174=0x0,0x92100178=0x0,0x9210017c=0x40000000,0x92100180=0x40000000,0x92100010=0xff,0x92100014=0xff,0x92100018=0x0,0x9210001c=0x0,0x92100020=0x0,0x92000034=0x92200000,0x92200000=0x92300000,0x92200034=0x0,0x9220003c=0x1,0x9220002c=0x0,0x92200030=0x0,0x92200038=0x0,0x92300174=0x3f800000,0x92300178=0x3f800000,0x9230017c=0x40400000,0x92300180=0x40400000,0x92300010=0xff,0x92300014=0x0,0x92300018=0x0,0x9230001c=0x0,0x92300020=0x0,0x92000038=0x92201000,0x92201000=0x92301000,0x92201038=0x0,0x9220103c=0x1,0x9220102c=0x0,0x92201030=0x0,0x92201034=0x0,0x92301174=0x3f800000,0x92301178=0x3f800000,0x9230117c=0x40400000,0x92301180=0x40400000,0x92301010=0xff,0x92301014=0x0,0x92301018=0x0,0x9230101c=0x0,0x92301020=0x0,0x9200002c=0x92202000,0x92202000=0x92302000,0x9220202c=0x0,0x9220203c=0x1,0x92202030=0x0,0x92202034=0x0,0x92202038=0x0,0x92302174=0x3f800000,0x92302178=0x3f800000,0x9230217c=0x40400000,0x92302180=0x40400000,0x92302010=0xff,0x92302014=0x0,0x92302018=0x0,0x9230201c=0x0,0x92302020=0x0,0x92000030=0x92203000,0x92203000=0x92303000,0x92203030=0x0,0x9220303c=0x1,0x9220302c=0x0,0x92203034=0x0,0x92203038=0x0,0x92303174=0x3f800000,0x92303178=0x3f800000,0x9230317c=0x40400000,0x92303180=0x40400000,0x92303010=0xff,0x92303014=0x0,0x92303018=0x0,0x9230301c=0x0,0x92303020=0x0,0x92600000=0x92000000,0x92600004=0x92000000,0x92700000=0x0,0x92700004=0x92710000
 // ppcdiff-run: PPC_ARGS=a2=0x92000000,a3=0x92600000,a4=0x92700000 PPC_RET=fn_80259998=0 PPC_POKE=0x9200003c=0x0,0x92000000=0x92100000,0x92100174=0x0,0x92100178=0x0,0x9210017c=0x40000000,0x92100180=0x40000000,0x92100010=0xff,0x92100014=0xff,0x92100018=0x0,0x9210001c=0x0,0x92100020=0x0,0x92000034=0x92200000,0x92200000=0x92300000,0x92200034=0x0,0x9220003c=0x0,0x9220002c=0x0,0x92200030=0x0,0x92200038=0x0,0x92300174=0x3f800000,0x92300178=0x3f800000,0x9230017c=0x40400000,0x92300180=0x40400000,0x92300010=0xff,0x92300014=0xff,0x92300018=0x0,0x9230001c=0x0,0x92300020=0x0,0x92000038=0x92201000,0x92201000=0x92301000,0x92201038=0x0,0x9220103c=0x0,0x9220102c=0x0,0x92201030=0x0,0x92201034=0x0,0x92301174=0x3f800000,0x92301178=0x3f800000,0x9230117c=0x40400000,0x92301180=0x40400000,0x92301010=0xff,0x92301014=0xff,0x92301018=0x0,0x9230101c=0x0,0x92301020=0x0,0x9200002c=0x92202000,0x92202000=0x92302000,0x9220202c=0x0,0x9220203c=0x0,0x92202030=0x0,0x92202034=0x0,0x92202038=0x0,0x92302174=0x3f800000,0x92302178=0x3f800000,0x9230217c=0x40400000,0x92302180=0x40400000,0x92302010=0xff,0x92302014=0xff,0x92302018=0x0,0x9230201c=0x0,0x92302020=0x0,0x92000030=0x92203000,0x92203000=0x92303000,0x92203030=0x0,0x9220303c=0x0,0x9220302c=0x0,0x92203034=0x0,0x92203038=0x0,0x92303174=0x3f800000,0x92303178=0x3f800000,0x9230317c=0x40400000,0x92303180=0x40400000,0x92303010=0xff,0x92303014=0xff,0x92303018=0x0,0x9230301c=0x0,0x92303020=0x0,0x92600000=0x92000000,0x92600004=0x92000000,0x92700000=0x0,0x92700004=0x92710000
 #include "port/types.h"
-#include "game/fcmp.h"
-#define F(T, p, off) PORT_F(T, p, off)
+struct Rect { F32 x0, z0, x1, z1; };
+struct Draw;
+// Which kinds a body belongs to and which it touches.
+struct Body {
+    char pad[0x10];
+    U32 own, hit, hitNot, skip, skipNot;
+    char pad1[0x174 - 0x24];
+    Rect rect;
+    GP(Draw) draw;
+};
+struct Draw {
+    GP(Body) body;
+    char pad0[0x24 - 4];
+    GP(Body) parent;
+    GP(Body) child;
+    GP(Draw) prv[2];
+    GP(Draw) nxt[2];
+    S32 state;
+    S32 mode;
+    GP(Draw) next;
+    GP(Draw) prev;
+};
+struct List;
+struct World;
 extern "C" {
-int fn_80259998(char*);
-int fn_80247A38(char* t, char* n, char* l, char* p);
+int fn_80259998(List*);   // empty
+int fn_80247A38(World*, Draw*, List*, List*);
 }
-
-// Collision-layer test of object a against object b (masks at +0x10 own layer, +0x14/+0x18 collide-with, +0x1c/+0x20 exclude).
-static inline bool Coll(char* a, char* b) {
-    unsigned bl = F(unsigned, b, 0x10);
-    bool c = (F(unsigned, a, 0x14) & bl) != 0;
-    if (!c) c = (F(unsigned, a, 0x18) & ~bl) != 0;
-    if (!c) return false;
-    if ((F(unsigned, a, 0x1c) & bl) != 0) return false;
-    if ((F(unsigned, a, 0x20) & ~bl) != 0) return false;
-    unsigned al = F(unsigned, a, 0x10);
-    bool d = (F(unsigned, b, 0x14) & al) != 0;
-    if (!d) d = (F(unsigned, b, 0x18) & ~al) != 0;
-    if (!d) return false;
-    if ((F(unsigned, b, 0x1c) & al) != 0) return false;
-    if ((F(unsigned, b, 0x20) & ~al) != 0) return false;
-    return true;
+struct List {
+    GP(Draw) head;
+    GP(Draw) tail;
+    void Add(Draw* d)
+    {
+        if (d) {
+            if (fn_80259998(this)) {
+                tail = d;
+                head = d;
+                d->next = 0;
+                d->prev = 0;
+            } else {
+                d->next = 0;
+                d->prev = tail;
+                tail->next = d;
+                tail = d;
+            }
+        }
+    }
+    void Remove(Draw* d)
+    {
+        if (d) {
+            if (head == d) head = d->next;
+            else d->prev->next = d->next;
+            if (tail == d) tail = d->prev;
+            else d->next->prev = d->prev;
+            d->prev = 0;
+            d->next = 0;
+        }
+    }
+};
+static inline int Test(unsigned a, unsigned b) { int f = 1; if (!(a & b)) f = 0; return f; }
+static inline int Accept(Body* a, Body* b)
+{
+    int ok = 0;
+    if ((Test(a->hit, b->own) || Test(a->hitNot, ~b->own)) && !Test(a->skip, b->own) && !Test(a->skipNot, ~b->own)
+        && (Test(b->hit, a->own) || Test(b->hitNot, ~a->own)) && !Test(b->skip, a->own) && !Test(b->skipNot, ~a->own)) ok = 1;
+    return ok;
 }
-// Interval overlap on one axis: a [lo, hi] vs b [lo, hi] given as the box words at +0x174.. (x: 0x174/0x17c, y: 0x178/0x180).
-static inline bool Ovl(float ahi, float blo, float alo, float bhi) {
-    if (OLt(ahi, blo)) return false;
-    return OLe(alo, bhi);
+static inline int Overlap(const Rect& a, const Rect& b, int k)
+{
+    if (k == 0) return a.z1 >= b.z0 && a.z0 <= b.z1;
+    else return a.x1 >= b.x0 && a.x0 <= b.x1;
 }
-
-// Sweep-and-prune link maintenance for scene node n (object n[0], 4 neighbour lists +0x2c/+0x30/+0x34/+0x38): a pending move
-// (n[0x3c] == 1) re-queues the parent chain, otherwise n is unlinked from list l and appended to list p; every overlapping neighbour
-// that is still pending is processed recursively. Returns 1 if anything was reprocessed.
-extern "C" int fn_80247A38(char* t, char* n, char* l, char* p) {
-    int ret = 0;
-    if (F(int, n, 0x3c) == 1) {
-        char* par = F(char*, n, 0x24);
-        if (par) {
-            char* q = F(char*, par, 0x184);
-            if (F(int, q, 0x3c) != 0) {
-                F(int, n, 0x3c) = 0;
-                ret = 1;
-                fn_80247A38(t, q, l, p);
-            }
-        }
-    } else if (n != 0) {
-        if (F(char*, l, 0) == n) F(char*, l, 0) = F(char*, n, 0x44);
-        else F(char*, F(char*, n, 0x48), 0x44) = F(char*, n, 0x44);
-        if (F(char*, l, 4) == n) F(char*, l, 4) = F(char*, n, 0x48);
-        else F(char*, F(char*, n, 0x44), 0x48) = F(char*, n, 0x48);
-        F(int, n, 0x48) = 0;
-        F(int, n, 0x44) = 0;
-        int e = fn_80259998(p);
-        if (e != 0) {
-            F(char*, p, 4) = n;
-            F(char*, p, 0) = n;
-            F(int, n, 0x48) = 0;
-            F(int, n, 0x44) = 0;
-        } else {
-            F(int, n, 0x44) = e;
-            F(char*, n, 0x48) = F(char*, p, 4);
-            F(char*, F(char*, p, 4), 0x44) = n;
-            F(char*, p, 4) = n;
-        }
-    }
-    char* par2 = F(char*, n, 0x28);
-    F(int, n, 0x3c) = 0;
-    if (par2) {
-        char* q = F(char*, par2, 0x184);
-        if (F(int, q, 0x3c) != 0) {
-            ret = 1;
-            fn_80247A38(t, q, l, p);
-        }
-    }
-    char* a0 = F(char*, n, 0);
-    char* c;
-    for (c = F(char*, n, 0x34); c; c = F(char*, c, 0x34)) {
-        char* A = F(char*, n, 0);
-        char* B = F(char*, c, 0);
-        if (OLe(F(float, A, 0x17c), F(float, B, 0x174))) break;
-        if (F(int, c, 0x3c) != 0 && Coll(a0, B)) {
-            if (Ovl(F(float, A, 0x180), F(float, B, 0x178), F(float, A, 0x178), F(float, B, 0x180))) {
-                ret = 1;
-                fn_80247A38(t, c, l, p);
+static inline int Touch(Draw* d, Draw* n, int k)
+{
+    if (!n) return 0;
+    return Overlap(d->body->rect, n->body->rect, k);
+}
+extern "C" int fn_80247A38(World* w, Draw* d, List* from, List* to)
+{
+    int found = 0;
+    Draw* n;
+    if (d->state != 1) {
+        from->Remove(d);
+        to->Add(d);
+    } else {
+        if (d->parent) {
+            n = d->parent->draw;
+            if (n->state) {
+                d->state = 0;
+                found = 1;
+                fn_80247A38(w, n, from, to);
             }
         }
     }
-    for (c = F(char*, n, 0x38); c; c = F(char*, c, 0x38)) {
-        char* A = F(char*, n, 0);
-        char* B = F(char*, c, 0);
-        if (OLe(F(float, A, 0x180), F(float, B, 0x178))) break;
-        if (F(int, c, 0x3c) != 0 && Coll(a0, B)) {
-            if (Ovl(F(float, A, 0x17c), F(float, B, 0x174), F(float, A, 0x174), F(float, B, 0x17c))) {
-                ret = 1;
-                fn_80247A38(t, c, l, p);
-            }
+    d->state = 0;
+    if (d->child) {
+        n = d->child->draw;
+        if (n->state) {
+            found = 1;
+            fn_80247A38(w, n, from, to);
         }
     }
-    for (c = F(char*, n, 0x2c); c; c = F(char*, c, 0x2c)) {
-        char* A = F(char*, n, 0);
-        char* B = F(char*, c, 0);
-        if (OGe(F(float, A, 0x174), F(float, B, 0x17c))) break;
-        if (F(int, c, 0x3c) != 0 && Coll(a0, B)) {
-            if (Ovl(F(float, A, 0x180), F(float, B, 0x178), F(float, A, 0x178), F(float, B, 0x180))) {
-                ret = 1;
-                fn_80247A38(t, c, l, p);
-            }
+    Body* b = d->body;
+    n = d->nxt[0];
+    if (n) do {
+        if (d->body->rect.x1 <= n->body->rect.x0) break;
+        if (n->state && Accept(b, n->body) && Touch(d, n, 0)) {
+            found = 1;
+            fn_80247A38(w, n, from, to);
         }
-    }
-    for (c = F(char*, n, 0x30); c; c = F(char*, c, 0x30)) {
-        char* A = F(char*, n, 0);
-        char* B = F(char*, c, 0);
-        if (OGe(F(float, A, 0x178), F(float, B, 0x180))) break;
-        if (F(int, c, 0x3c) != 0 && Coll(a0, B)) {
-            if (Ovl(F(float, A, 0x17c), F(float, B, 0x174), F(float, A, 0x174), F(float, B, 0x17c))) {
-                ret = 1;
-                fn_80247A38(t, c, l, p);
-            }
+        n = n->nxt[0];
+    } while (n);
+    n = d->nxt[1];
+    if (n) do {
+        if (d->body->rect.z1 <= n->body->rect.z0) break;
+        if (n->state && Accept(b, n->body) && Touch(d, n, 1)) {
+            found = 1;
+            fn_80247A38(w, n, from, to);
         }
-    }
-    return ret;
+        n = n->nxt[1];
+    } while (n);
+    n = d->prv[0];
+    if (n) do {
+        if (d->body->rect.x0 >= n->body->rect.x1) break;
+        if (n->state && Accept(b, n->body) && Touch(d, n, 0)) {
+            found = 1;
+            fn_80247A38(w, n, from, to);
+        }
+        n = n->prv[0];
+    } while (n);
+    n = d->prv[1];
+    if (n) do {
+        if (d->body->rect.z0 >= n->body->rect.z1) break;
+        if (n->state && Accept(b, n->body) && Touch(d, n, 1)) {
+            found = 1;
+            fn_80247A38(w, n, from, to);
+        }
+        n = n->prv[1];
+    } while (n);
+    return found;
 }

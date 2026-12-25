@@ -1,59 +1,40 @@
 #include "port/types.h"
 // ppcdiff-run: PPC_CMPVALS=1
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-extern "C" {
-void fn_802595E4(void*, Vec3f*, Vec3f*, int);  // in a2=3 a3=3
-}
-static inline void Union(Vec3f* bmin, Vec3f* bmax, char* n)
+struct Box { Vec3f lo, hi; };
+struct Node {
+    GP(void) mesh;
+    char pad[0x1c - 4];
+    Box box;
+    char pad2[0x17c - 0x34];
+    GP(Node) next;
+};
+struct Owner { GP(Node) first; };
+extern "C" void fn_802595E4(void*, Vec3f*, Vec3f*, int);
+static inline float Min(float a, float b) { if (a < b) return a; return b; }
+static inline float Max(float a, float b) { if (a > b) return a; return b; }
+
+static inline Vec3f Min(const Vec3f& a, const Vec3f& b) { return Vec3f(Min(a.x, b.x), Min(a.y, b.y), Min(a.z, b.z)); }
+static inline Vec3f Max(const Vec3f& a, const Vec3f& b) { return Vec3f(Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z)); }
+// Grows the box by one node, or starts it when `grow` is 0.
+static inline void Add(Node* n, Vec3f* lo, Vec3f* hi, int grow)
 {
-    float lx = F(float, n, 0x1c);
-    float x = lx;
-    if (!(bmin->x >= lx))
-        x = bmin->x;
-    float ly = F(float, n, 0x20);
-    float y = ly;
-    if (!(bmin->y >= ly))
-        y = bmin->y;
-    float lz = F(float, n, 0x24);
-    float z = lz;
-    if (!(bmin->z >= lz))
-        z = bmin->z;
-    Vec3f a(x, y, z);
-    *bmin = a;
-    float hx = F(float, n, 0x28);
-    float x2 = hx;
-    if (!(bmax->x <= hx))
-        x2 = bmax->x;
-    float hy = F(float, n, 0x2c);
-    float y2 = hy;
-    if (!(bmax->y <= hy))
-        y2 = bmax->y;
-    float hz = F(float, n, 0x30);
-    float z2 = hz;
-    if (!(bmax->z <= hz))
-        z2 = bmax->z;
-    Vec3f b(x2, y2, z2);
-    *bmax = b;
+    if (n->mesh) {
+        fn_802595E4(n->mesh, lo, hi, grow);
+        grow = 1;
+    }
+    if (grow) {
+        *lo = Min(*lo, n->box.lo);
+        *hi = Max(*hi, n->box.hi);
+    } else {
+        *lo = n->box.lo;
+        *hi = n->box.hi;
+    }
 }
-extern "C" void fn_80239E6C(char* o, Vec3f* bmin, Vec3f* bmax, int flag)
+extern "C" void fn_80239E6C(Owner* o, Vec3f* lo, Vec3f* hi, int grow)
 {
-    char* n = F(char*, o, 0);
-    if (!n)
-        return;
-    if (F(void*, n, 0)) {
-        fn_802595E4(F(void*, n, 0), bmin, bmax, flag);
-        flag = 1;
-    }
-    if (flag)
-        Union(bmin, bmax, n);
-    else {
-        *bmin = F(Vec3f, n, 0x1c);
-        *bmax = F(Vec3f, n, 0x28);
-    }
-    for (char* p = F(char*, F(char*, o, 0), 0x17c); p; p = F(char*, p, 0x17c)) {
-        if (F(void*, p, 0))
-            fn_802595E4(F(void*, p, 0), bmin, bmax, 1);
-        Union(bmin, bmax, p);
-    }
+    Node* n = o->first;
+    if (!n) return;
+    Add(n, lo, hi, grow);
+    for (n = o->first->next; n; n = n->next) Add(n, lo, hi, 1);
 }

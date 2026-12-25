@@ -1,97 +1,121 @@
 #include "port/types.h"
-#include "game/vtab.h"
 #include "math/vec.h"
-#define F(T, p, off) (*(T*)((char*)(p) + (off)))
-struct Anim { VS3(a) virtual void Go(void*); };
+#include "game/vtab.h"
+struct M4 {
+    F32 m[4][4];
+    void SetIdentity()
+    {
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = 0.0f; m[3][1] = 0.0f; m[3][2] = 0.0f; m[3][3] = 1.0f;
+    }
+    void SetTranslation(const Vec3f& p)
+    {
+        float x = p.x, y = p.y, z = p.z;
+        m[0][0] = 1.0f; m[0][1] = 0.0f; m[0][2] = 0.0f; m[0][3] = 0.0f;
+        m[1][0] = 0.0f; m[1][1] = 1.0f; m[1][2] = 0.0f; m[1][3] = 0.0f;
+        m[2][0] = 0.0f; m[2][1] = 0.0f; m[2][2] = 1.0f; m[2][3] = 0.0f;
+        m[3][0] = x; m[3][1] = y; m[3][2] = z; m[3][3] = 1.0f;
+    }
+    Vec3f Transform(const Vec3f& v) const
+    {
+        return Vec3f(v.x * m[0][0] + v.y * m[1][0] + v.z * m[2][0] + m[3][0],
+                     v.x * m[0][1] + v.y * m[1][1] + v.z * m[2][1] + m[3][1],
+                     v.x * m[0][2] + v.y * m[1][2] + v.z * m[2][2] + m[3][2]);
+    }
+};
+static inline Vec3f Sub(const Vec3f& v, float r) { return Vec3f(v.x - r, v.y - r, v.z - r); }
+static inline Vec3f Add(const Vec3f& v, float r) { return Vec3f(v.x + r, v.y + r, v.z + r); }
+struct Inst;
+struct Sphere { S32 pad; Vec3f c; F32 r; };
+struct LodSet { GP(Sphere) s0; GP(Sphere) s1; union { GP(Sphere) s2; F32 d0; }; F32 d1; };
+struct Bounder { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Update(Inst* i); };
+struct Inst {
+    U8 b0, flags; U16 h2; char pad4[0xc]; M4 m; Vec3f center; F32 radius; Vec3f lo; Vec3f hi;
+    union { GP(Bounder) bounder; GP(Sphere) sphere; GP(LodSet) lods; };
+    Sphere* Lod(float d)
+    {
+        if (!(h2 & 4)) return sphere;
+        if (!(d >= lods->d0)) return lods->s0;
+        if (!(d >= lods->d1)) return lods->s1;
+        return lods->s2;
+    }
+    void Bounds()
+    {
+        if (flags & 0x20) {
+            bounder->Update(this);
+        } else {
+            Sphere* s = Lod(0.0f);
+            if (s) {
+                center = m.Transform(s->c);
+                lo = Sub(center, radius);
+                hi = Add(center, radius);
+            }
+        }
+    }
+};
+struct Slot { char pad[0xc]; S32 active; };
+struct Skel { char pad[0xc]; S32 frame; };
+struct Render : Inst {
+    char pad7c[0x94 - 0x7c];
+    GP(Skel) skel;
+    char pad98[0xf0 - 0x98];
+    GP(Slot) slots[3];
+    char padfc[0x174 - 0xfc];
+    GP(void) anim;
+};
+struct Actor {
+    char pad[0x80];
+    GP(Render) inst;
+    char pad84[0x94 - 0x84];
+    S32 visible;
+    S32 f98;
+    S32 dirty;
+    GP(void) tree;
+    GP(void) extra;
+};
+struct Clock { U32 ms; char pad[0xc]; F32 dt; };
 extern "C" {
-extern U32 lbl_803D5268;
-extern const F32 lbl_803D5278[];
-extern S32 lbl_803D6A94;
-extern const F32 lbl_80380498[];
-extern const F32 lbl_8038049C[];
-extern const F32 lbl_803804A0[];
-extern const F32 lbl_803804B0[];
-extern const F32 lbl_803804B4[];
+extern Clock lbl_803D5268;
+extern S32 lbl_803D6A94[];
 void fn_801BCD70(int);
 void fn_801BCE44(int);
 void fn_80239DD0(void*, float);
 int fn_80289EA8(int, int);
-void fn_80289F10(int, int);
-void fn_802A5A0C(void*, int, unsigned);
+int fn_80289F10(int, int);
+void fn_802A5A0C(Render*, int, U16);
 void fn_802B0D6C(void*, int, int);
-void fn_8023CE74(void*, float);
+void fn_8023CE74(Actor*, float);
 }
-extern "C" void fn_8023CA50(char* o, int a, int b)
+static inline float FrameTime() { return (float)lbl_803D5268.ms * 0.001f; }
+static inline int IsSet(int v) { int r = 1; if (v == 0) r = 0; return r; }
+static inline void Step(void* a, int t, int f, int same) { fn_802B0D6C(a, t, IsSet(f) | IsSet(same)); }
+// Advances the animation of an actor by one frame (300 ticks per second) and refreshes its bounds.
+extern "C" void fn_8023CA50(Actor* o, int force, int fixed)
 {
     short ticks;
-    if (b)
-        ticks = (short)(int)((float)lbl_803D5268 * lbl_80380498[0] * lbl_8038049C[0] + lbl_803804A0[0]);
-    else
-        ticks = (short)(int)(lbl_803D5278[0] * lbl_8038049C[0] + lbl_803804A0[0]);
+    if (fixed) ticks = (int)(FrameTime() * 300.0f + 0.5f);
+    else ticks = (int)(lbl_803D5268.dt * 300.0f + 0.5f);
     fn_801BCD70(0x1c);
-    if (F(int, o, 0x9c)) {
-        F(int, o, 0x9c) = 0;
-        a = 1;
+    if (o->dirty) {
+        o->dirty = 0;
+        force = 1;
     }
-    if (F(int, o, 0x94) == 0 && a == 0)
-        return;
-    if (F(int, o, 0xa0))
-        fn_80239DD0(F(void*, o, 0xa0), (float)(int)ticks * lbl_803804B0[0]);
-    if (F(int, o, 0xa0) || F(int, o, 0xa4)) {
-        if (fn_80289EA8(0, 0x10))
-            fn_80289F10(0, 0);
+    if (!o->visible && !force) return;
+    if (o->tree) fn_80239DD0(o->tree, (float)ticks * (1.0f / 300.0f));
+    if (o->tree || o->extra) {
+        if (fn_80289EA8(0, 0x10)) fn_80289F10(0, 0);
     }
     fn_801BCE44(0x1c);
     fn_801BCD70(0x1d);
     for (int i = 0; i <= 2; i++) {
-        char* P = F(char*, o, 0x80);
-        char* slot = F(char*, P + 0xf0, i * 4);
-        if (slot && F(int, slot, 0xc))
-            fn_802A5A0C(P, i, (unsigned short)ticks);
+        if (o->inst->slots[i] && o->inst->slots[i]->active) fn_802A5A0C(o->inst, i, ticks);
     }
-    if (ticks != 0 || a != 0) {
-        char* P = F(char*, o, 0x80);
-        char* q = F(char*, P, 0x174);
-        if (q) {
-            int eq = F(int, F(char*, P, 0x94), 0xc) == lbl_803D6A94;
-            int r5 = a != 0;
-            fn_802B0D6C(q, ticks, r5 | eq);
-        }
+    if (ticks || force) {
+        if (o->inst->anim) Step(o->inst->anim, ticks, force, o->inst->skel->frame == lbl_803D6A94[0]);
     }
-    fn_8023CE74(o, (float)(int)ticks * lbl_803804B0[0]);
-    char* P = F(char*, o, 0x80);
-    if (F(unsigned char, P, 1) & 0x20) {
-        F(Anim*, P, 0x78)->Go(P);
-    } else {
-        float K = lbl_803804B4[0];
-        char* t;
-        if (!(F(unsigned short, P, 2) & 4))
-            t = F(char*, P, 0x78);
-        else {
-            char* mm = F(char*, P, 0x78);
-            if (!(K >= F(float, mm, 8)))
-                t = F(char*, mm, 0);
-            else if (!(K >= F(float, mm, 0xc)))
-                t = F(char*, mm, 4);
-            else
-                t = F(char*, mm, 8);
-        }
-        if (t) {
-            Vec3f v(F(float, t, 4), F(float, t, 8), F(float, t, 0xc));
-            F32* M = (F32*)(P + 0x10);
-            Vec3f r(v.x * M[0] + v.y * M[4] + v.z * M[8] + M[12],
-                    v.x * M[1] + v.y * M[5] + v.z * M[9] + M[13],
-                    v.x * M[2] + v.y * M[6] + v.z * M[10] + M[14]);
-            F(Vec3f, P, 0x50) = r;
-            float rad = F(float, P, 0x5c);
-            Vec3f c = F(Vec3f, P, 0x50);
-            Vec3f lo(c.x - rad, c.y - rad, c.z - rad);
-            F(Vec3f, P, 0x60) = lo;
-            float rad2 = F(float, P, 0x5c);
-            Vec3f c2 = F(Vec3f, P, 0x50);
-            Vec3f hi(c2.x + rad2, c2.y + rad2, c2.z + rad2);
-            F(Vec3f, P, 0x6c) = hi;
-        }
-    }
+    fn_8023CE74(o, (float)ticks * (1.0f / 300.0f));
+    o->inst->Bounds();
     fn_801BCE44(0x1d);
 }
