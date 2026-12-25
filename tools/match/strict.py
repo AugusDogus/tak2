@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 VERSION = "G2FE78"
 DOL = ROOT / "orig" / VERSION / "sys" / "main.dol"
 SYMBOLS = ROOT / "config" / VERSION / "symbols.txt"
+LINKER_SCRIPT = ROOT / "config" / VERSION / "ldscript.lcf"
 OBJDUMP = ROOT / "build" / "binutils" / "powerpc-eabi-objdump"
 
 DEFAULT_COMPILER = "3.9.3"
@@ -203,6 +204,10 @@ class Retail:
                 symbol = RetailSymbol(found[1], int(found[2], 16), found[3], int(found[4] or "0", 16))
                 self.by_name.setdefault(symbol.name, []).append(symbol)
                 self.by_address.setdefault(symbol.address, []).append(symbol)
+        # Second names that the linker script gives to a symbol: __builtin_new = fn_801BB8D8;
+        for alias, name in re.findall(r"(?m)^\s*(\w+) = (\w+);", LINKER_SCRIPT.read_text()):
+            if name in self.by_name:
+                self.by_name.setdefault(alias, []).extend(self.by_name[name])
         self.named = [s for symbols in self.by_name.values() for s in symbols if not AUTO_NAME.match(s.name)]
 
     def read(self, address: int, size: int) -> Optional[bytes]:

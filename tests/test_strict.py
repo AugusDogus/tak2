@@ -117,8 +117,9 @@ class MatchTest(unittest.TestCase):
     def address(self, name):
         return self.symbols[name][0]
 
-    def match(self, source, *pairs, named=(), sizes=None, extra=""):
+    def match(self, source, *pairs, named=(), sizes=None, extra="", aliases=""):
         """Run strict.py; NAME or NAME=RETAIL_NAME selects a function, `named` is in symbols.txt."""
+        (self.root / "config" / GAME / "ldscript.lcf").write_text(aliases)
         lines = []
         for name, (address, size, kind) in self.symbols.items():
             shown = name if name in named else f"{'fn' if kind == 'function' else 'lbl'}_{address:08X}"
@@ -193,6 +194,12 @@ class MatchTest(unittest.TestCase):
     def test_float(self):
         self.assertMatch("float scale(float x) { return x * 1.5f; }", "scale__Ff")
         self.assertDiffers(r"retail 3fc00000 \(1.5\)", "float scale(float x) { return x * 2.5f; }", "scale__Ff")
+
+    def test_linker_script_alias(self):
+        source = 'extern "C" int other(int); int call(int a) { return other(a) + 5; }'
+        self.assertDiffers("the source uses other", source, "call__Fi", named=("first", "second"), aliases="    other = second;\n")
+        output = self.assertMatch(source, "call__Fi", named=("first", "second"), aliases="    other = first;\n")
+        self.assertNotIn("assumed", output)
 
     def test_double(self):
         self.assertMatch("double scale_double(double x) { return x * 1.1; }", "scale_double__Fd")
