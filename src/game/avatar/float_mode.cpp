@@ -193,7 +193,7 @@ void AvatarModeFloat::Hit(const Vec3f& pos, const Vec3f& dir, float up, float po
 }
 
 static inline const Vec3f& Velocity(const AvatarModeFloat* mode) { return mode->body.velocity; }
-static inline int IsHard_FloatMode(const AvatarFloatTuning* tuning) { return tuning->HardSurface ? 1 : 0; }
+static inline int IsHardSurface(const AvatarFloatTuning* tuning) { return tuning->HardSurface ? 1 : 0; }
 
 extern "C" {
 // What the mode itself does before a step of the body: nothing.
@@ -207,7 +207,7 @@ void AvatarModeFloat__Crash(AvatarModeFloat* self, int surface, const Vec3f* pos
     if (surface == CSurfaceTable__FindType(gSurfaces, "Feather", -1) || surface == CSurfaceTable__FindType(gSurfaces, "pickup", -1)) return;
     float strength = Min(Abs(Dot(normal, Velocity(self))) / self->tuning->MaxCrashDamageSpeed, 1.0f);
     int kick = 1;
-    if (!IsHard_FloatMode(self->tuning)) {
+    if (!IsHardSurface(self->tuning)) {
         if (ts_GetCurrentScript((ts_Actor*)self->avatar->ts, TS_THREAD_ANIM) == ANIM_CRASH) return;
         const char* name = "Float_Crash";
         float damage = self->tuning->CrashDamage;

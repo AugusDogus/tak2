@@ -6,8 +6,8 @@
 
 // Animations of the avatar.
 enum {
-    ANIM_ATTACK_RoamBoar = 0x6B00,
-    ANIM_ATTACK_2 = 0x6C00
+    ANIM_BOAR_ATTACK = 0x6B00,
+    ANIM_BOAR_ATTACK_2 = 0x6C00
 };
 
 AvatarRoamBoar::AvatarRoamBoar(CAvatar* avatar, AvatarModeRoam* mode)
@@ -42,7 +42,7 @@ void AvatarRoamBoar::Jump()
 // B: attacks.
 void AvatarRoamBoar::Attack()
 {
-    if (mode->onGround) CAvatar__StartAnimation(avatar, ANIM_ATTACK_RoamBoar, 0, 0, 0, 1);
+    if (mode->onGround) CAvatar__StartAnimation(avatar, ANIM_BOAR_ATTACK, 0, 0, 0, 1);
 }
 
 // The next three are handlers without a button: the end of the attack, and another attack with its end.
@@ -50,7 +50,7 @@ void AvatarRoamBoar::EndAttack() { CAvatar__StartAnimation(avatar, AVATAR_ANIM_S
 
 void AvatarRoamBoar::Attack2()
 {
-    if (mode->onGround) CAvatar__StartAnimation(avatar, ANIM_ATTACK_2, 0, 0, 0, 1);
+    if (mode->onGround) CAvatar__StartAnimation(avatar, ANIM_BOAR_ATTACK_2, 0, 0, 0, 1);
 }
 
 void AvatarRoamBoar::EndAttack2() { CAvatar__StartAnimation(avatar, AVATAR_ANIM_STAND, 0, 0, 0, 1); }

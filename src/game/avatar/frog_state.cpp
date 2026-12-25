@@ -20,7 +20,7 @@ enum {
     TONGUE_RELEASE = 5                      // goes back into the mouth
 };
 
-// TonguePoint::kind
+// AvatarTonguePoint::kind
 enum {
     TONGUE_POINT_SWING = 0,
     TONGUE_POINT_SWING_ALONG = 1,           // swings in the plane of the direction
@@ -34,20 +34,6 @@ enum {
     ANIM_TONGUE_THROW = 0x4300,
     ANIM_TONGUE_PULL = 0x4304
 };
-
-// Element of AvatarRoamFrog::marks.
-struct TonguePoint {
-    Vec3f pos;
-    Vec3f direction;                        // 0x0C
-    S32 kind;                               // 0x18
-    F32 rangeSq;                            // 0x1C, the swing begins closer than this, squared
-
-    Vec3f Pos() const { return pos; }
-    Vec3f Direction() const { return direction; }
-};
-SIZE_CHECK(TonguePoint, sizeof(AvatarTonguePoint));
-
-static inline Array<TonguePoint>& Points(AvatarRoamFrog* self) { return (Array<TonguePoint>&)self->marks; }
 
 // The avatar stands, and the ground is too steep.
 static inline bool OnSteepGround(AvatarModeRoam* mode)
@@ -121,10 +107,10 @@ void AvatarRoamFrog::OnTonguePressed()
     tip = AvatarRoamFrog__GetTongueRoot(this);
     int i = AvatarRoamFrog__FindTonguePoint(this);
     if (i >= 0) {
-        target = Points(this)[i].Pos();
-        targetKind = Points(this)[i].kind;
-        rangeSq = Points(this)[i].rangeSq;
-        direction = Points(this)[i].Direction();
+        target = marks[i].Pos();
+        targetKind = marks[i].kind;
+        rangeSq = marks[i].rangeSq;
+        direction = marks[i].Direction();
         locked = 1;
     } else {
         targetKind = TONGUE_POINT_NONE;
@@ -354,14 +340,14 @@ void AvatarRoamFrog__CollectTonguePoints(AvatarRoamFrog* self)
     for (int i = 0; i < n; i++) {
         NamedPoint* point = NamedPoint__GetByIndex(&gDataPath, i, 0);
         if (strncasecmp(point->name, "FrogTongueGrapnel", 17) == 0) {
-            TonguePoint mark;
+            AvatarTonguePoint mark;
             mark.pos = point->pos;
             mark.kind = TONGUE_POINT_GRAPNEL;
             ZeroVec(mark.direction);
-            ((Array<TonguePoint>&)self->marks).Add(mark);
+            self->marks.Add(mark);
         } else if (strncasecmp(point->name, "FrogTongueSwing", 15) == 0 && strncasecmp(point->name, "FrogTongueSwingDir", 18) != 0 &&
                    strncasecmp(point->name, "FrogTongueSwingGnd", 18) != 0) {
-            TonguePoint mark;
+            AvatarTonguePoint mark;
             mark.pos = point->pos;
             mark.kind = TONGUE_POINT_SWING;
             mark.rangeSq = 3.39e38f;
@@ -375,7 +361,7 @@ void AvatarRoamFrog__CollectTonguePoints(AvatarRoamFrog* self)
                     break;
                 }
             }
-            Array<TonguePoint>* marks = &Points(self);
+            Array<AvatarTonguePoint>* marks = &self->marks;
             for (int j = 0; j < n; j++) {
                 NamedPoint* other = NamedPoint__GetByIndex(&gDataPath, j, 0);
                 if (strncasecmp(other->name, "FrogTongueSwingGnd", 18) == 0 && strcasecmp(point->name + 15, other->name + 18) == 0) {
@@ -393,15 +379,15 @@ void AvatarRoamFrog__CollectTonguePoints(AvatarRoamFrog* self)
 // least sum of squared distance and angle.
 int AvatarRoamFrog__FindTonguePoint(AvatarRoamFrog* self)
 {
-    int n = Points(self).count;
+    int n = self->marks.count;
     float heading = WrapPi(self->avatar->yaw);
     float best = 3.39e38f;
     int found = -1;
     for (int i = 0; i < n; i++) {
-        float distanceSq = LenSq(Points(self)[i].pos - self->avatar->pos);
+        float distanceSq = LenSq(self->marks[i].pos - self->avatar->pos);
         if (distanceSq < 225.0f) {
             F32 angle;
-            Camera__TryComputeHeadingBetweenXZPoints(&self->avatar->pos, Points(self)[i].pos.x, Points(self)[i].pos.z, &angle);
+            Camera__TryComputeHeadingBetweenXZPoints(&self->avatar->pos, self->marks[i].pos.x, self->marks[i].pos.z, &angle);
             angle = Rad(angle);
             float off = Abs(WrapPi(angle - heading));
             if (off < kQuarterPi) {

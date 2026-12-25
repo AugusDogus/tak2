@@ -1246,7 +1246,7 @@ public:
     FunctorA<AvatarRoamBear> onPushTreeOver; // 0x160
     FunctorA<AvatarRoamBear> onStartShakeTree; // 0x170
     FunctorA<AvatarRoamBear> onStopShakeTree; // 0x180
-    F32 unk_190;
+    F32 unk_190;                        // 0x190, this and the next one are only saved and loaded
     F32 unk_194;
     U8 footBones[4];                    // 0x198, left and right, for the foot effects
     S32 pushing;                        // 0x19C
@@ -1299,7 +1299,7 @@ public:
     FunctorA<AvatarRoamBoar> onAttack2; // 0x150
     FunctorA<AvatarRoamBoar> onEndAttack; // 0x160
     FunctorA<AvatarRoamBoar> onEndAttack2; // 0x170
-    F32 unk_180;
+    F32 unk_180;                        // 0x180, this and the next one are only saved and loaded
     F32 unk_184;
     U8 footBones[4];                    // 0x188, left and right, for the foot effects
 
@@ -1328,6 +1328,9 @@ struct AvatarTonguePoint {
     Vec3f direction;                        // 0xC, of the swing
     S32 kind;                               // 0x18, 0 swing, 1 swing along direction, 2 pull the avatar to it
     F32 rangeSq;                            // 0x1C, the swing begins closer than this, squared
+
+    Vec3f Pos() const { return pos; }
+    Vec3f Direction() const { return direction; }
 };
 SIZE_CHECK(AvatarTonguePoint, 0x20);
 
@@ -1339,7 +1342,7 @@ public:
     FunctorA<AvatarRoamFrog> onJumpPressed; // 0x130
     FunctorA<AvatarRoamFrog> onTonguePressed; // 0x140
     FunctorA<AvatarRoamFrog> onTongueReleased; // 0x150
-    F32 unk_160;
+    F32 unk_160;                        // 0x160, this and the next one are only saved and loaded
     F32 unk_164;
     U8 footBones[4];                    // 0x168, left and right, for the foot effects
     S32 tonguePhase;                    // 0x16C, 1 thrown, 2 reeled in, 3 attached, 4 swing, 5 release
@@ -1355,7 +1358,7 @@ public:
     char unk_1BD[0x3];
     F32 length;                         // 0x1C0
     F32 reach;                          // 0x1C4
-    F32 unk_1C8;
+    F32 unk_1C8;                        // 0x1C8, 0 when the tongue takes hold, never read
     Vec3f axis;                         // 0x1CC
     F32 angle;                          // 0x1D8
     Vec3f arm;                          // 0x1DC
@@ -1392,7 +1395,7 @@ public:
     FunctorA<AvatarRoamGuardian> onThrow; // 0x120
     FunctorA<AvatarRoamGuardian> onCatch; // 0x130
     FunctorA<AvatarRoamGuardian> onEndCatch; // 0x140
-    F32 unk_150;
+    F32 unk_150;                        // 0x150, this and the next one are only saved and loaded
     F32 unk_154;
     U8 footBones[2];                    // 0x158
     U8 handleBones[2];                  // 0x15A
@@ -1405,7 +1408,7 @@ public:
     U32 fireEmitter;                    // 0x174, id of an Emitter
     Vec3f firePos;                      // 0x178, of the fireball
     S32 savedCameraMode;                // 0x184
-    F32 unk_188;
+    F32 unk_188;                        // 0x188, 4 when the first fireball is caught, never read
     S32 fireball;                       // 0x18C, weapon type of the one that is held, -1 for none
     S32 throwing;                       // 0x190
     S32 hand;                           // 0x194, AvatarWeapons::hand for the throw
@@ -1455,7 +1458,7 @@ public:
     F32 flapTimer;                      // 0x1BC
     F32 eggCooldown;                    // 0x1C0
     U32 flags;                          // 0x1C4
-    S32 unk_1C8;
+    S32 unk_1C8;                        // 0x1C8, 0, only saved and loaded
     GP(char) effect;                    // 0x1CC
     U8 footBones[4];                    // 0x1D0, left and right, for the foot effects
 
@@ -1784,7 +1787,7 @@ public:
     F32 harmfulSurfaceTime;             // 0x2970, until it hurts
     S32 footFireEffects[2];             // 0x2974, ids of attached emitters
     S32 slideSound;                     // 0x297C, loop
-    S32 unk_2980;
+    S32 unk_2980;                       // 0x2980, 0 in Init, never read
     EventFunctor<AvatarModeRoam> onTrackFeet; // 0x2984
     EventFunctor<AvatarModeRoam> onGetProneOrientation; // 0x2994
     EventFunctor<AvatarModeRoam> onGetWallOrientation; // 0x29A4
@@ -2603,7 +2606,7 @@ public:
     S32 unk_190;
     Vec3f push;                         // 0x194
     S32 savedCameraMode;                // 0x1A0
-    S32 unk_1A4;
+    S32 unk_1A4;                        // 0x1A4, 0, never read
 
     AvatarFloatKayakState(CAvatar* avatar, AvatarModeFloat* mode); // 0x801691C0
     virtual void Init();                                                    // slot 0, 0x8016934C
@@ -2755,7 +2758,7 @@ extern "C" inline void ScriptThunk_SetLedgeCriteriaGround(ts_Actor* ts, int thre
 class AvatarModeLedge : public AvatarMode {
 public:
     AvatarLedgeState hang;              // 0x8
-    S32 unk_188;
+    S32 unk_188;                        // 0x188, 0 in Begin, never read
     GP(AvatarState) state;              // 0x18C
     GP(AvatarState) next;               // 0x190
 

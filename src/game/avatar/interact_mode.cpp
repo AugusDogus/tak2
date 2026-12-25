@@ -587,7 +587,7 @@ void AvatarInteractState::ShowPlaceObject(int thread)
 void AvatarInteractState::DoActionPickup(int thread) { AvatarPopInt(avatar, thread); }
 
 static inline int HandItemFlagsOf(AvatarInventory* inventory) { return inventory->defs[inventory->handItem].flags; }
-static inline void SetShotDirection_InteractMode(CAvatar* avatar, Vec3f v) { avatar->weapons.shotDirection = v; }
+static inline void AimShot(CAvatar* avatar, Vec3f v) { avatar->weapons.shotDirection = v; }
 
 // The pickup does not collide with an actor.
 static inline void IgnoreActor(CPickup* pickup, ActorInterface* other)
@@ -637,7 +637,7 @@ void AvatarInteractState::PickupObject(int thread)
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
             int flags = HandItemFlagsOf(avatar->inventory);
             if (flags & AVATAR_ITEM_THROWN) {
-                { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection_InteractMode(avatar, zero); }
+                { Vec3f zero(0.0f, 0.0f, 0.0f); AimShot(avatar, zero); }
                 avatar->weapons.hasTarget = 0;
                 AvatarWeapons__LaunchNow(&avatar->weapons);
             } else if (flags & AVATAR_ITEM_RELEASED) {
@@ -688,7 +688,7 @@ void AvatarInteractState::PickupObject(int thread)
             HintTable__Show(&gGame->hints, 0, 0.0f, 0);
             int flags = HandItemFlagsOf(avatar->inventory);
             if (flags & AVATAR_ITEM_THROWN) {
-                { Vec3f zero(0.0f, 0.0f, 0.0f); SetShotDirection_InteractMode(avatar, zero); }
+                { Vec3f zero(0.0f, 0.0f, 0.0f); AimShot(avatar, zero); }
                 avatar->weapons.hasTarget = 0;
                 AvatarWeapons__LaunchNow(&avatar->weapons);
             } else if (flags & AVATAR_ITEM_RELEASED) {

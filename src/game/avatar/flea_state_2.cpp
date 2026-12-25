@@ -90,7 +90,7 @@ static inline void SendEvent(int id, CActor* sender, CActor* to)
 {
     CEventDispatcher__Send(&gEvents, EVENT_TO_ACTORS | id, 0, sender, Receiver(to));
 }
-// A macro, because an inline function gives other code in AvatarRoamFlea__Cancel.
+// A macro, because an inline function changes Think, Cancel and ThrowOrBite.
 #define ShowHint(hint, seconds) HintTable__Show(&gGame->hints, hint, seconds, 0)
 // Takes back one showing of a hint.
 static inline void Uncount(HintTable& table, int hint)

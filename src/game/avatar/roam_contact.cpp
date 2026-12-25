@@ -13,14 +13,7 @@
 #include "game/inline/avatar_helpers.h"
 #include "game/weapons.h"
 
-// Weapons with a hit of their own.
-enum {
-    kWeapon_1C = 0x1C,
-    kWeapon_37 = 0x37,
-    kWeapon_66 = 0x66
-};
-
-static inline int IsSet_RoamContact(int x) { int r = 0; if (x) r = 1; return r; }
+static inline int ScriptBool(int x) { int r = 0; if (x) r = 1; return r; }
 static inline int IsTrue(int x) { int r = 1; if (!x) r = 0; return r; }
 static inline int Both(int a, int b) { return IsTrue(a) & IsTrue(b); }
 static inline int HasGuise(AvatarInventory* inventory) { int r = 1; if (inventory->guise == AVATAR_ITEM_NONE) r = 0; return r; }
@@ -34,7 +27,7 @@ static inline bool HasLayer(CStageEntity* entity, const Flags& layer)
 }
 static inline bool IsDying(CActor* actor) { return actor->dying != 0 && actor->holdCount <= 0; }
 static inline const char* ModelName(CActor* actor) { return actor->ts->info->name; }
-static inline void Limit_RoamContact(float& v, float lo, float hi)
+static inline void LimitVolume(float& v, float lo, float hi)
 {
     if (!(v >= lo)) v = lo;
     else if (!(v <= hi)) v = hi;
@@ -66,8 +59,8 @@ void AvatarModeRoam__EndStep(AvatarModeRoam* self, float dt)
     if (self->onGround) SetFloorHeight(self->avatar, self->groundPos.y);
     S32 control;
     self->avatar->control->Get(&control);
-    CActor__SetAnimScriptVarInt(self->avatar, "onGround", IsSet_RoamContact(self->onGround), 0);
-    CActor__SetAnimScriptVarInt(self->avatar, "underControl", IsSet_RoamContact(control), 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "onGround", ScriptBool(self->onGround), 0);
+    CActor__SetAnimScriptVarInt(self->avatar, "underControl", ScriptBool(control), 0);
     AvatarSetScriptVarFloat(self->avatar, "turnRate", self->avatar->angVel.y, 0);
     AvatarSetScriptVarFloat(self->avatar, "longitudinalSpeed", self->forwardSpeed, 0);
     AvatarSetScriptVarFloat(self->avatar, "verticalSpeed", self->avatar->vel.y, 0);
@@ -130,7 +123,7 @@ void AvatarModeRoam__AfterSteps(AvatarModeRoam* self)
         float volume = -self->avatar->stepVel.y;
         if (!(volume <= 2.0f)) {
             volume = volume * 0.1f + 0.2f;
-            Limit_RoamContact(volume, 0.0f, 1.0f);
+            LimitVolume(volume, 0.0f, 1.0f);
             AvatarModeRoam__PlayLandSound(self, AvatarRoamTuning__GetFootEffect(&self->tuning, self->surface), volume);
         }
     }
@@ -434,14 +427,14 @@ void AvatarModeRoam__Hit(AvatarModeRoam* self, const Vec3f* pos, const Vec3f* di
         return;
     }
     damage = -damage;
-    if (kind == kWeapon_66) CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | 0xDB, (void*)(int)damage, (CActor*)self);
+    if (kind == kWeaponGroundLightning) CEventDispatcher__SendToAll(&gEvents, EVENT_TO_ACTORS | 0xDB, (void*)(int)damage, (CActor*)self);
     CAvatar__AdjustHealth(self->avatar, damage);
     self->avatar->invulnerableTime = 0.5f;
     Vec3f v = -*dir;
     v *= speed;
     Vec3f& back = v;
     if (self->onGround != 0) {
-        if (kind == kWeapon_1C || kind == kWeapon_37) back.y = 0.0f;
+        if (kind == kWeaponClub || kind == kWeaponSideways) back.y = 0.0f;
         else back.y = Max(back.y, speed * 0.3f);
     }
     int turned = 0;

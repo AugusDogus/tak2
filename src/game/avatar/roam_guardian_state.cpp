@@ -27,12 +27,12 @@ enum {
     HOLDS_FIREBALL_D = 5
 };
 
-static inline int CurrentAnimation_RoamGuardianState(CAvatar* avatar) { return ts_GetCurrentScript((ts_Actor*)avatar->ts, 0); }
+static inline int GuardianAnimation(CAvatar* avatar) { return ts_GetCurrentScript((ts_Actor*)avatar->ts, 0); }
 
 // B or X released, also called when the time of the catch is over: ends the catch.
 void AvatarRoamGuardian::EndCatch()
 {
-    int animation = CurrentAnimation_RoamGuardianState(avatar);
+    int animation = GuardianAnimation(avatar);
     catching = 0;
     if ((animation & ANIM_CLASS_MASK) == ANIM_CATCH) {
         if (holding) CAvatar__StartAnimation(avatar, ANIM_CATCH_END_HOLDING, 1, 1, 0, 1);
@@ -102,7 +102,7 @@ static inline void SetShotDirection(AvatarWeapons* weapons, Vec3f direction) { w
 // Throws the fireball straight ahead when the animation gets to that point, and ends a catch after its time.
 void AvatarRoamGuardian::EndStep(F32 dt)
 {
-    if (holding && throwing && (S16)CurrentAnimation_RoamGuardianState(avatar) == ANIM_THROW_RELEASE) {
+    if (holding && throwing && (S16)GuardianAnimation(avatar) == ANIM_THROW_RELEASE) {
         WeaponInventory__Add(&avatar->weapons.inventory, fireball);
         SelectWeapon(&avatar->weapons, fireball, hand);
         avatar->weapons.scale = 5.0f;
@@ -236,7 +236,7 @@ extern "C" {
 // Can a fireball be caught now?
 int AvatarRoamGuardian__CanCatch(AvatarRoamGuardian* self)
 {
-    S16 animation = CurrentAnimation_RoamGuardianState(self->avatar);
+    S16 animation = GuardianAnimation(self->avatar);
     if (self->catching && (animation & ANIM_CLASS_MASK) == ANIM_CATCH)
         return (U8)animation == (ANIM_CATCH_READY & 0xFF);
     return 0;

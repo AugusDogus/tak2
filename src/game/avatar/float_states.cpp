@@ -19,7 +19,7 @@ enum { EMITTER_JUJU_HOVER = 0, EMITTER_JUJU_HOVER2 = 1, EMITTER_WAKE = 2 };
 // Animations of the ride. Left is a stick position below 0.
 enum FloatAnimation {
     ANIM_WAKE_UP = 0x3700,
-    ANIM_JUMP_FloatStates = 0x4A00,
+    ANIM_FLOAT_JUMP = 0x4A00,
     ANIM_LAND = 0x4B00,
     ANIM_DUCK = 0x4C00,
     ANIM_DUCK_END = 0x4D00,
@@ -38,7 +38,7 @@ F32 gLastIgnoredTouch = 0.0f;           // game time of the last ignored contact
 
 static inline int HasHardSurface(AvatarModeFloat* mode) { int r = 1; if (mode->tuning->HardSurface == 0) r = 0; return r; }
 static inline FloatEmitter* Emitter(AvatarFloatKayakState* s, int i) { return &s->emitters[i]; }
-static inline int CurrentAnimation_FloatStates(CAvatar* avatar) { return ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
+static inline int RideAnimation(CAvatar* avatar) { return ts_GetCurrentScript(avatar->ts, TS_THREAD_ANIM); }
 static inline void SetJump(AvatarFloatKayakState* s, int jumping, float time) { s->jumping = jumping; s->jumpTime = time; }
 static inline void SetDuck(AvatarFloatKayakState* s, int ducking, float time) { s->ducking = ducking; s->duckTime = time; }
 static inline void AddForce(AvatarModeFloat* mode, const Vec3f& v) { mode->body.force += v; }
@@ -339,14 +339,14 @@ void AvatarFloatKayakState::JumpPressed()
         body->riding = 1;
         mode->Push(mode->body.surface.ToLocal(Vec3f(0.0f, up, 0.0f)), gTime.dt);
         CActor__SetAnimScriptVarInt(avatar, "jumpType", 1, 0);
-        AvatarModeFloat__PlayEvent(mode, "Float_JumpTrigger", ANIM_JUMP_FloatStates, 0.0f);
+        AvatarModeFloat__PlayEvent(mode, "Float_JumpTrigger", ANIM_FLOAT_JUMP, 0.0f);
         jumpTime = 0.0f;
     } else {
-        CurrentAnimation_FloatStates(avatar);
+        RideAnimation(avatar);
         jumpTime = 0.0f;
         jumping = 1;
         CActor__SetAnimScriptVarInt(avatar, "jumpType", 0, 0);
-        AvatarModeFloat__PlayEvent(mode, "Float_JumpCharge", ANIM_JUMP_FloatStates, 0.0f);
+        AvatarModeFloat__PlayEvent(mode, "Float_JumpCharge", ANIM_FLOAT_JUMP, 0.0f);
     }
 }
 
@@ -359,7 +359,7 @@ void AvatarFloatKayakState::JumpReleased()
     mode->body.riding = 1;
     mode->Push(Vec3f(0.0f, up, 0.0f), gTime.dt);
     CActor__SetAnimScriptVarInt(avatar, "jumpType", 1, 0);
-    AvatarModeFloat__PlayEvent(mode, "Float_JumpTrigger", ANIM_JUMP_FloatStates, 0.0f);
+    AvatarModeFloat__PlayEvent(mode, "Float_JumpTrigger", ANIM_FLOAT_JUMP, 0.0f);
     jumpTime = 0.0f;
     jumping = 0;
 }
@@ -371,7 +371,7 @@ void AvatarFloatKayakState::DuckPressed()
     if (duckTime < mode->tuning->MinTimeBetweenDucks) return;
     if (ducking || jumping) return;
     if (!(mode->body.submersion > 0.0f)) return;
-    CurrentAnimation_FloatStates(avatar);
+    RideAnimation(avatar);
     duckTime = 0.0f;
     ducking = 1;
     AvatarModeFloat__PlayEvent(this->mode, "Float_DuckStart", ANIM_DUCK, 0.0f);
@@ -465,7 +465,7 @@ void AvatarFloatKayakState::Steer(float x, float y)
 void AvatarFloatKayakState__SetPaddleRate(AvatarFloatKayakState* self, float rate)
 {
     AvatarSetScriptVarFloat(self->avatar, "paddleRate", rate, 0);
-    S16 animation = CurrentAnimation_FloatStates(self->avatar);
+    S16 animation = RideAnimation(self->avatar);
     if (animation == ANIM_LEAN_LEFT || animation == ANIM_LEAN_RIGHT) AnimPlayer__SetRate(&self->avatar->ts->players[0], rate);
 }
 

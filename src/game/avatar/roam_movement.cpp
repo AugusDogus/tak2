@@ -12,7 +12,7 @@
 
 static inline void Read(CAvatar* a, AvatarGoal& goal) { a->goal->Get(&goal); }
 static inline void Store(CAvatar* a, AvatarGoal& goal) { a->goal->Set(&goal); }
-static inline void SetControl_RoamMovement(CAvatar* a, int on) { S32 v = on; a->control->Set(&v); }
+static inline void SetUnderControl(CAvatar* a, int on) { S32 v = on; a->control->Set(&v); }
 // The avatar does not collide with this actor, and is told when it is removed.
 static inline void IgnoreActor(CAvatar* a, CActor* other)
 {
@@ -119,7 +119,7 @@ void AvatarModeRoam::End()
     avatar->tripFlags &= ~AVATAR_TRIP_ROPE;
     state->End();
     AvatarModeRoam__SetGround(this, 0);
-    SetControl_RoamMovement(avatar, 1);
+    SetUnderControl(avatar, 1);
     CAvatar__SetNoCollideActor(avatar, 0);
     avatar->ignoreActor = 0;
     Avatar__SetThwarkState(avatar, 0);
@@ -141,7 +141,7 @@ AvatarState* AvatarModeRoam::Continue()
     Read(avatar, target);
     if (target.kind) {
         if (AvatarRoamGoTo__Launch(&goTo, &target)) {
-            SetControl_RoamMovement(avatar, 0);
+            SetUnderControl(avatar, 0);
             onGround = 0;
             AvatarModeRoam__SetGround(this, 0);
             heightAboveGround = 0.0f;

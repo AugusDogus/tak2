@@ -59,7 +59,7 @@ static inline const Vec2f& NthSample(const AvatarModeRoam* mode, unsigned n)
     const Vec2f* p = mode->sampleDirections - 1;
     return p[n];
 }
-static inline unsigned NumSamples_RoamSaveAndGroundProbe(const AvatarRoamTuning& tuning) { return tuning.NumSurfaceSamples; }
+static inline unsigned NumCirclePoints(const AvatarRoamTuning& tuning) { return tuning.NumSurfaceSamples; }
 
 extern "C" {
 // Debug drawing: the smallest box of the avatar as 12 lines, and the points where the ground is sampled as a prism.
@@ -84,10 +84,10 @@ void AvatarModeRoam__DrawDebug(AvatarModeRoam* self)
     low[1].y = low[0].y = Y(self->groundPos);
     high[1].y = high[0].y = Y(self->groundPos) - self->footLift + self->groundHeight;
     high[0].x = low[0].x = X(self->avatar->CActor::pos) +
-        self->tuning.form->SurfaceSampleRadius * NthSample(self, NumSamples_RoamSaveAndGroundProbe(self->tuning)).y;
+        self->tuning.form->SurfaceSampleRadius * NthSample(self, NumCirclePoints(self->tuning)).y;
     high[0].z = low[0].z = Z(self->avatar->CActor::pos) +
-        self->tuning.form->SurfaceSampleRadius * NthSample(self, NumSamples_RoamSaveAndGroundProbe(self->tuning)).x;
-    for (unsigned k = 0; k < NumSamples_RoamSaveAndGroundProbe(self->tuning); k++) {
+        self->tuning.form->SurfaceSampleRadius * NthSample(self, NumCirclePoints(self->tuning)).x;
+    for (unsigned k = 0; k < NumCirclePoints(self->tuning); k++) {
         high[1].x = low[1].x = X(self->avatar->CActor::pos) + self->tuning.form->SurfaceSampleRadius * SampleX(self, k);
         high[1].z = low[1].z = Z(self->avatar->CActor::pos) + self->tuning.form->SurfaceSampleRadius * SampleZ(self, k);
         DebugDraw__Line(low[0], low[1], 2);
