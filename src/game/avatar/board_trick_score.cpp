@@ -9,12 +9,28 @@
 #include "game/inline/helpers.h"
 
 extern "C" {
-extern char gTrickText[0x400];        // text of the combo
-extern S32 gTrickTextTooLong;                // the combo is too long for the screen
-extern char gTrickTextPiece[0x98];         // buffer for a piece of the text
-extern char* kTrickRemarks[];            // 14 remarks on a combo that is too long
-extern char* kTrickRemarkRunning;              // "Sweet Juju!"
-extern S32 gRandomSeed;                // random seed
+char gTrickText[0x400];                 // text of the combo
+S32 gTrickTextTooLong;                  // the combo is too long for the screen
+char gTrickTextPiece[0x80];             // buffer for a piece of the text
+
+// Remarks in place of the text of a combo that is too long.
+const char* kTrickRemarks[14] = {
+    "I don't even have the words to describe\nthat combo, it was so big.",
+    "YOU, yes YOU, YOU are the man.\nEr...the boy.  Er...the Tak.",
+    "Could you go bigger next time?\nA million trick combo just isn't enough.",
+    "Sorry, I lost count",
+    "That should be illegal!",
+    "You landed that?",
+    "You've got to be kidding...",
+    "and they said it couldn't be done...",
+    "Chairman of the Board!",
+    "Feeling dizzy?",
+    "Do not try that at home",
+    "spec-Tak-ular!",
+    "Where's my camera?",
+    "Can I have your autograph?"
+};
+const char* kTrickRemarkRunning = "Sweet Juju!";  // while the combo still runs
 
 float TrickScore__Difference(float from, float to) { return to - from; }
 
@@ -54,7 +70,7 @@ void TrickText__Append(const char* s)
 }
 
 // A random remark in place of a text that is too long.
-char* TrickText__GetRandomRemark() { return kTrickRemarks[Rand__RangeInt((int*)&gRandomSeed, 1, 14) - 1]; }
+const char* TrickText__GetRandomRemark() { return kTrickRemarks[Rand__RangeInt((int*)&gRandomSeed, 1, 14) - 1]; }
 
 // The text of the combo. The parameter is not used.
 char* TrickText__Get(int final) { return gTrickText; }

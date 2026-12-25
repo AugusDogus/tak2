@@ -50,8 +50,6 @@ struct BoardSave {
 SIZE_CHECK(BoardSave, 0x7C);
 
 extern "C" {
-extern GP(BoardTrick) gNormalTricks[];   // tricks without turbo, ends with a null
-
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");
 void GetStick(AvatarInput* input, F32* x, F32* y) asm("AvatarInput__GetStick");

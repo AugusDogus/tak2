@@ -10115,6 +10115,17 @@ address	name	origin	evidence
 803A3030	kRollEffects	descriptive	used by RollParticle
 803A3084	kLandEffects	descriptive	used by LandParticle
 803A30D8	kSlideEffects	descriptive	used by SlideParticle
+803A3180	gTrickMethod	descriptive	The trick "Method", a BoardTrick
+803A31F4	gTrickIndy	descriptive	The trick "Indy"
+803A3268	gTrickNoseGrab	descriptive	The trick "NoseGrab"
+803A32DC	gTrickTailGrab	descriptive	The trick "TailGrab"
+803A3350	gTrickFlyingHigh	descriptive	The trick "Flying High"
+803A33C4	gTrickJudo	descriptive	The trick "Judo"
+803A3438	gTrickSuperman	descriptive	The trick "Superman"
+803A34AC	gTrickFreakyTweeky	descriptive	The trick "Freaky-Tweeky"
+803A3520	gTrickBoardSlide	descriptive	The trick "BoardSlide", on a rail
+803A3594	gTrickSpin	descriptive	The trick "Spin", stick x
+803A3608	gTrickFlip	descriptive	The trick "Flip", stick y
 803A367C	gNormalTricks	descriptive	Null-terminated table of BoardTrick pointers used without turbo
 803A369C	gTurboTricks	descriptive	The same during a turbo
 803A36BC	gTrickButtons	descriptive	buttons that the trick history records, ends with 20
@@ -10320,6 +10331,18 @@ address	name	origin	evidence
 803C63DC	kFleaAimEye	descriptive	Eye of the camera while aiming the flea, in the space of the avatar
 803C63E8	kFleaStart	descriptive	Where the flea starts, in the space of the avatar
 803C63F4	kFleaScale	descriptive	(0.2, 0.2, 0.2), scale of the flea
+803C6400	gDebugLine1Start	descriptive	Lines of the debug display of the board ride, never set
+803C640C	gDebugLine1End	descriptive	see gDebugLine1Start
+803C6418	gDebugLine2Start	descriptive	see gDebugLine1Start
+803C6424	gDebugLine2End	descriptive	see gDebugLine1Start
+803C6430	gDebugLine3Start	descriptive	see gDebugLine1Start
+803C643C	gDebugLine3End	descriptive	see gDebugLine1Start
+803C6448	gDebugLine4Start	descriptive	see gDebugLine1Start
+803C6454	gDebugLine4End	descriptive	see gDebugLine1Start
+803C6460	gDebugLine5Start	descriptive	no code uses it; by its place another of these lines
+803C646C	gDebugLine5End	descriptive	see gDebugLine5Start
+803C6478	gDebugLine6Start	descriptive	see gDebugLine5Start
+803C6484	gDebugLine6End	descriptive	see gDebugLine5Start
 803C6490	gLandingDownhill	descriptive	direction down the slope, written in AvatarTrickTracker__Land
 803C649C	gLandingBoardUp	descriptive	up vector of the board, written there
 803C64A8	gLandingBoardRight	descriptive	right vector of the board, written there
@@ -10641,8 +10664,10 @@ address	name	origin	evidence
 80405144	gLastTouchedSurface	descriptive	Surface type of the last accepted contact of the float; alias in float_states.cpp
 80405148	gLastIgnoredTouch	descriptive	Game time of the last ignored contact of the float; alias in float_states.cpp
 8040514C	gBoardDebug	descriptive	debug switch: board and camera stand still, the path of the rail is shown (also in avatar/board_update.cpp)
+80405150	gBoardDebugUnused	descriptive	no code uses it; between gBoardDebug and gRailDebugDistance
 80405154	gRailDebugDistance	descriptive	Distance along the rail in the debug display
 80405158	gRailDebugSpeed	descriptive	Speed of the point on the rail in the debug display
+8040515C	gRailDebugToggle	descriptive	Switched by Up in the debug display of the rail; nothing reads it
 80405160	gTrickSpinRate	descriptive	Turn rate about y; alias in board_update.cpp
 80405164	gTrickRollRate	descriptive	Turn rate about x; alias in board_update.cpp
 80405168	gTrickFlipRate	descriptive	Turn rate about z; alias in board_update.cpp

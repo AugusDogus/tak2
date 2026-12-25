@@ -16,16 +16,33 @@ enum TrickKind {
     TRICK_RAIL = 5                      // slide on a rail
 };
 
+// TrickKey::state. A key of a trick can match a button that is held or already released.
+enum TrickKeyState {
+    KEY_NONE = 0,                       // end of the list
+    KEY_DOWN = 1,                       // in the history: held
+    KEY_DOWN_OR_RELEASED = 2,
+    KEY_HOLD = 3,                       // the trick ends when it is released
+    KEY_RELEASED = 4
+};
+enum { NO_BUTTON = 20 };                // rows of AvatarInputMap::handlers are 0 to 18
+
 struct TrickKey {
     S32 button;
     S32 state;
 };
 
-// A trick, in the tables 0x803A367C and 0x803A369C.
+// BoardTrick::axis
+enum TrickAxis {
+    TRICK_STICK_X = 0,
+    TRICK_STICK_Y = 1,
+    TRICK_NO_AXIS = 3
+};
+
+// A trick, in the tables gNormalTricks and gTurboTricks.
 struct BoardTrick {
     char name[20];
     S32 kind;                           // 0x14, TrickKind
-    S32 axis;                           // 0x18, 0 stick x, 1 stick y
+    S32 axis;                           // 0x18, TrickAxis
     TrickKey keys[8];                   // 0x1C
     S32 startAnimation;                 // 0x5C
     S32 unk_60;
@@ -63,6 +80,7 @@ enum BoardInput {
     BOARD_INPUT_10 = 10,
     BOARD_INPUT_UP = 12,
     BOARD_INPUT_RIGHT = 13,
+    BOARD_INPUT_DOWN = 14,
     BOARD_INPUT_LEFT = 15,
     BOARD_INPUT_L = 17,
     BOARD_INPUT_R = 18
@@ -81,6 +99,7 @@ enum BoardAnimationKind {
     BOARD_KIND_STAND = 1,
     BOARD_KIND_GLIDE = 2,
     BOARD_KIND_CROUCH = 3,
+    BOARD_KIND_GRAB = 5,                // the tricks of gNormalTricks and gTurboTricks
     BOARD_KIND_CRASH = 6,
     BOARD_KIND_SLOPE = 7,
     BOARD_KIND_HOP = 8,
@@ -110,6 +129,24 @@ enum BoardAnimation {
     BOARD_ANIM_LEAVE_RAIL = 0x2009,
     BOARD_ANIM_WALL_SPLAT = 0x2500
 };
+
+// Tricks of the ride; both tables end with a null.
+extern "C" {
+extern GP(BoardTrick) gNormalTricks[];  // without turbo
+extern GP(BoardTrick) gTurboTricks[];   // during a turbo
+
+// Bits of TrickResult::flags. The first six turn the rider about an axis.
+extern U32 kTrickRollLeft;
+extern U32 kTrickSpinLeft;
+extern U32 kTrickFlipLeft;
+extern U32 kTrickRollRight;
+extern U32 kTrickSpinRight;
+extern U32 kTrickFlipRight;
+extern U32 kTrickAnimation;
+extern U32 kTrickCrash;
+extern U32 kTrickHalfTurn;
+extern U32 kTrickLanded;
+}
 
 // Indices of AvatarBoardState::sounds
 enum BoardLoop {

@@ -39,8 +39,8 @@ extern template struct FunctorB<AvatarFloatKayakState>;
 #endif
 
 extern "C" {
-extern F32 gLastIgnoredTouch;   // game time of the last ignored contact
-extern U8 gLastTouchedSurface; // surface type of the last accepted contact
+U8 gLastTouchedSurface = 0;             // surface type of the last accepted contact
+F32 gLastIgnoredTouch = 0.0f;           // game time of the last ignored contact
 
 int StartAnimation(CAvatar* avatar, U16 animation, int, int, int, int) asm("CAvatar__StartAnimation");
 void SendEventToAll(CEventDispatcher* events, int id, int data, void* sender) asm("CEventDispatcher__SendToAll");

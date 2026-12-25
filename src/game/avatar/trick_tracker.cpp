@@ -8,18 +8,7 @@
 #include "math/geom.h"
 #include "math/quat.h"
 
-// TrickKey::state. A key of a trick can match a button that is held or already released.
-enum TrickKeyState {
-    KEY_NONE = 0,                       // end of the list
-    KEY_DOWN = 1,                       // in the history: held
-    KEY_DOWN_OR_RELEASED = 2,
-    KEY_HOLD = 3,                       // the trick ends when it is released
-    KEY_RELEASED = 4
-};
-enum {
-    NO_BUTTON = 20,                     // rows of AvatarInputMap::handlers are 0 to 18
-    HISTORY_SIZE = 32
-};
+enum { HISTORY_SIZE = 32 };             // of AvatarTrickTracker::keys
 
 // AvatarTrickTracker with the angles as arrays: 0 roll, 1 spin, 2 flip, in degrees.
 struct TrickChannels {
@@ -38,23 +27,20 @@ enum {
 };
 
 extern "C" {
-extern S32 gTrickButtons[];              // buttons of the tricks, ends with NO_BUTTON
+// Buttons that the history records.
+S32 gTrickButtons[] = {
+    BOARD_INPUT_LEFT, BOARD_INPUT_DOWN, BOARD_INPUT_RIGHT, BOARD_INPUT_UP, AVATAR_INPUT_B, AVATAR_INPUT_Y, NO_BUTTON
+};
+
 // Written at each landing and not read.
-extern S32 gLandingWasUpright;                // the board was upright
-extern Vec3f gLandingDownhill;              // direction down the slope
-extern Vec3f gLandingBoardUp;              // up vector of the board
-extern Vec3f gLandingBoardRight;              // right vector of the board
-// Bits of TrickResult::flags
-extern U32 kTrickRollLeft;
-extern U32 kTrickSpinLeft;
-extern U32 kTrickFlipLeft;
-extern U32 kTrickRollRight;
-extern U32 kTrickSpinRight;
-extern U32 kTrickFlipRight;
-extern U32 kTrickAnimation;
-extern U32 kTrickCrash;
-extern U32 kTrickHalfTurn;
-extern U32 kTrickLanded;
+S32 gLandingWasUpright = 1;             // the board was upright
+#ifdef WHOLE_UNIT
+Vec3f gLandingDownhill;                 // direction down the slope
+Vec3f gLandingBoardUp;                  // up vector of the board
+Vec3f gLandingBoardRight;               // right vector of the board
+#else
+extern Vec3f gLandingDownhill, gLandingBoardUp, gLandingBoardRight;
+#endif
 
 int IsHeld(AvatarInput* input, int button) asm("AvatarInput__IsHeld");
 int IsPressed(AvatarInput* input, int button) asm("AvatarInput__IsPressed");

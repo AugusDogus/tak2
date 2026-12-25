@@ -4717,7 +4717,7 @@ int TrickScore__DegreesToTurns(int degrees);
 int TrickScore__DegreesToHalfTurns(int degrees);
 void TrickText__Clear();
 void TrickText__Append(const char* s);
-char* TrickText__GetRandomRemark();
+const char* TrickText__GetRandomRemark();
 char* TrickText__Get(int final);
 float TrickScore__GetFactor(float tricks);
 int AvatarTrickTracker__ScoreCombo(AvatarTrickTracker* self, int landed, int final, TrickResult* out);

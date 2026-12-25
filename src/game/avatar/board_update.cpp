@@ -31,29 +31,83 @@ int SpawnEffect_BoardUpdate(const char* name, Vec3f* pos, Vec3f* dir, F32* speed
 int SayLine(CAvatar*, const char* line, float chance) asm("CAvatar__Say");
 
 extern S32 gRandomSeed;                // random seed
-extern GP(BoardTrick) gTurboTricks[];   // the tricks during a turbo, ends with a null
-extern S32 gBoardDebug;                // debug switch, 1: the board stands still and the path of the rail is shown
 
-// Only the debug display of Step uses these.
-extern Vec3f lbl_803C6400, lbl_803C640C, lbl_803C6418, lbl_803C6424, lbl_803C6430, lbl_803C643C, lbl_803C6448, lbl_803C6454;
-extern F32 gRailDebugDistance, gRailDebugSpeed;  // distance along the rail and speed
-extern S32 lbl_8040515C;
+S32 gBoardDebug = 0;                    // debug switch, 1: the board stands still and the path of the rail is shown
+S32 gBoardDebugUnused = 0;              // no code uses it
+F32 gRailDebugDistance = 0.0f;          // of the debug display: distance along the rail, and speed
+F32 gRailDebugSpeed = 1.0f;
+S32 gRailDebugToggle = 0;               // Up switches it, but nothing reads it
 
-// Turn rates of the tricks, 225 degrees per second each.
-extern F32 gTrickSpinRate;
-extern F32 gTrickRollRate;
-extern F32 gTrickFlipRate;
+// Turn rates of the tricks, degrees per second.
+F32 gTrickSpinRate = 225.0f;
+F32 gTrickRollRate = 225.0f;
+F32 gTrickFlipRate = 225.0f;
 
-// Bits of TrickResult::flags. The first six turn the rider about an axis.
-extern U32 kTrickRollLeft;
-extern U32 kTrickSpinLeft;
-extern U32 kTrickFlipLeft;
-extern U32 kTrickRollRight;
-extern U32 kTrickSpinRight;
-extern U32 kTrickFlipRight;
-extern U32 kTrickCrash;
-extern U32 kTrickHalfTurn;
-extern U32 kTrickLanded;
+U32 kTrickRollLeft = 0x1;
+U32 kTrickSpinLeft = 0x2;
+U32 kTrickFlipLeft = 0x4;
+U32 kTrickRollRight = 0x8;
+U32 kTrickSpinRight = 0x10;
+U32 kTrickFlipRight = 0x20;
+U32 kTrickAnimation = 0x40;
+U32 kTrickCrash = 0x80;
+U32 kTrickHalfTurn = 0x100;
+U32 kTrickLanded = 0x200;
+
+// The tricks. A grab is started by a direction and held with B.
+BoardTrick gTrickMethod = {
+    "Method", TRICK_GRAB, TRICK_NO_AXIS, { { BOARD_INPUT_LEFT, KEY_DOWN_OR_RELEASED }, { AVATAR_INPUT_B, KEY_HOLD }, { NO_BUTTON, KEY_NONE } },
+    0xD05, -1, 0xE05, 500
+};
+BoardTrick gTrickIndy = {
+    "Indy", TRICK_GRAB, TRICK_NO_AXIS, { { BOARD_INPUT_RIGHT, KEY_DOWN_OR_RELEASED }, { AVATAR_INPUT_B, KEY_HOLD }, { NO_BUTTON, KEY_NONE } },
+    0x1105, -1, 0x1205, 500
+};
+BoardTrick gTrickNoseGrab = {
+    "NoseGrab", TRICK_GRAB, TRICK_NO_AXIS, { { BOARD_INPUT_UP, KEY_DOWN_OR_RELEASED }, { AVATAR_INPUT_B, KEY_HOLD }, { NO_BUTTON, KEY_NONE } },
+    0x1305, -1, 0x1405, 500
+};
+BoardTrick gTrickTailGrab = {
+    "TailGrab", TRICK_GRAB, TRICK_NO_AXIS, { { BOARD_INPUT_DOWN, KEY_DOWN_OR_RELEASED }, { AVATAR_INPUT_B, KEY_HOLD }, { NO_BUTTON, KEY_NONE } },
+    0x1705, -1, 0x1805, 500
+};
+BoardTrick gTrickFlyingHigh = {
+    "Flying High", TRICK_GRAB, TRICK_NO_AXIS, { { BOARD_INPUT_UP, KEY_DOWN_OR_RELEASED }, { AVATAR_INPUT_B, KEY_HOLD }, { NO_BUTTON, KEY_NONE } },
+    0x2305, -1, 0x2405, 600
+};
+BoardTrick gTrickJudo = {
+    "Judo", TRICK_GRAB, TRICK_NO_AXIS, { { BOARD_INPUT_DOWN, KEY_DOWN_OR_RELEASED }, { AVATAR_INPUT_B, KEY_HOLD }, { NO_BUTTON, KEY_NONE } },
+    0x2605, -1, 0x2705, 600
+};
+BoardTrick gTrickSuperman = {
+    "Superman", TRICK_GRAB, TRICK_NO_AXIS, { { BOARD_INPUT_LEFT, KEY_DOWN_OR_RELEASED }, { AVATAR_INPUT_B, KEY_HOLD }, { NO_BUTTON, KEY_NONE } },
+    0x2805, -1, 0x2905, 600
+};
+BoardTrick gTrickFreakyTweeky = {
+    "Freaky-Tweeky", TRICK_GRAB, TRICK_NO_AXIS, { { BOARD_INPUT_RIGHT, KEY_DOWN_OR_RELEASED }, { AVATAR_INPUT_B, KEY_HOLD }, { NO_BUTTON, KEY_NONE } },
+    0x2A05, -1, 0x2B05, 600
+};
+BoardTrick gTrickBoardSlide = {
+    "BoardSlide", TRICK_RAIL, TRICK_NO_AXIS, { { AVATAR_INPUT_Y, KEY_HOLD }, { NO_BUTTON, KEY_NONE } },
+    BOARD_ANIM_GRIND_SIDE_1, -1, BOARD_ANIM_LEAVE_RAIL, 900
+};
+BoardTrick gTrickSpin = { "Spin", TRICK_SPIN, TRICK_STICK_X };
+BoardTrick gTrickFlip = { "Flip", TRICK_FLIP, TRICK_STICK_Y };
+
+BoardTrick* gNormalTricks[] = {
+    &gTrickMethod, &gTrickNoseGrab, &gTrickIndy, &gTrickTailGrab, &gTrickBoardSlide, &gTrickSpin, &gTrickFlip, 0
+};
+BoardTrick* gTurboTricks[] = {
+    &gTrickSuperman, &gTrickFlyingHigh, &gTrickFreakyTweeky, &gTrickJudo, &gTrickBoardSlide, &gTrickSpin, &gTrickFlip, 0
+};
+
+// Lines that the debug display of Step draws. Nothing sets them, and nothing draws the last two.
+#ifdef WHOLE_UNIT
+Vec3f gDebugLine1Start, gDebugLine1End, gDebugLine2Start, gDebugLine2End, gDebugLine3Start, gDebugLine3End, gDebugLine4Start, gDebugLine4End;
+Vec3f gDebugLine5Start, gDebugLine5End, gDebugLine6Start, gDebugLine6End;
+#else
+extern Vec3f gDebugLine1Start, gDebugLine1End, gDebugLine2Start, gDebugLine2End, gDebugLine3Start, gDebugLine3End, gDebugLine4Start, gDebugLine4End;
+#endif
 }
 
 static inline float AddDot(float c, float k, const Vec3f& a, const Vec3f& b) { return c + k * Dot(a, b); }
@@ -371,22 +425,22 @@ void AvatarBoardState::Step(F32 dt)
     AvatarBoardState__ProbeGroundPoints(this);
     if (gBoardDebug == 1) {
         Vec3f x(1.0f, 0.0f, 0.0f), y(0.0f, 1.0f, 0.0f), z(0.0f, 0.0f, 1.0f);
-        DrawDebugLine(lbl_803C6400, lbl_803C640C, 1);
-        DrawDebugLine(Minus(lbl_803C6400, Times(x, 0.25f)), Plus(lbl_803C6400, Times(x, 0.25f)), 2);
-        DrawDebugLine(Minus(lbl_803C6400, Times(y, 0.25f)), Plus(lbl_803C6400, Times(y, 0.25f)), 2);
-        DrawDebugLine(Minus(lbl_803C6400, Times(z, 0.25f)), Plus(lbl_803C6400, Times(z, 0.25f)), 2);
-        DrawDebugLine(lbl_803C6418, lbl_803C6424, 0);
-        DrawDebugLine(Minus(lbl_803C6418, Times(x, 0.25f)), Plus(lbl_803C6418, Times(x, 0.25f)), 2);
-        DrawDebugLine(Minus(lbl_803C6418, Times(y, 0.25f)), Plus(lbl_803C6418, Times(y, 0.25f)), 2);
-        DrawDebugLine(Minus(lbl_803C6418, Times(z, 0.25f)), Plus(lbl_803C6418, Times(z, 0.25f)), 2);
-        DrawDebugLine(lbl_803C6430, lbl_803C643C, 2);
-        DrawDebugLine(Minus(lbl_803C6430, Times(x, 0.25f)), Plus(lbl_803C6430, Times(x, 0.25f)), 2);
-        DrawDebugLine(Minus(lbl_803C6430, Times(y, 0.25f)), Plus(lbl_803C6430, Times(y, 0.25f)), 2);
-        DrawDebugLine(Minus(lbl_803C6430, Times(z, 0.25f)), Plus(lbl_803C6430, Times(z, 0.25f)), 2);
-        DrawDebugLine(lbl_803C6448, lbl_803C6454, 2);
-        DrawDebugLine(Minus(lbl_803C6448, Times(x, 0.25f)), Plus(lbl_803C6448, Times(x, 0.25f)), 2);
-        DrawDebugLine(Minus(lbl_803C6448, Times(y, 0.25f)), Plus(lbl_803C6448, Times(y, 0.25f)), 2);
-        DrawDebugLine(Minus(lbl_803C6448, Times(z, 0.25f)), Plus(lbl_803C6448, Times(z, 0.25f)), 2);
+        DrawDebugLine(gDebugLine1Start, gDebugLine1End, 1);
+        DrawDebugLine(Minus(gDebugLine1Start, Times(x, 0.25f)), Plus(gDebugLine1Start, Times(x, 0.25f)), 2);
+        DrawDebugLine(Minus(gDebugLine1Start, Times(y, 0.25f)), Plus(gDebugLine1Start, Times(y, 0.25f)), 2);
+        DrawDebugLine(Minus(gDebugLine1Start, Times(z, 0.25f)), Plus(gDebugLine1Start, Times(z, 0.25f)), 2);
+        DrawDebugLine(gDebugLine2Start, gDebugLine2End, 0);
+        DrawDebugLine(Minus(gDebugLine2Start, Times(x, 0.25f)), Plus(gDebugLine2Start, Times(x, 0.25f)), 2);
+        DrawDebugLine(Minus(gDebugLine2Start, Times(y, 0.25f)), Plus(gDebugLine2Start, Times(y, 0.25f)), 2);
+        DrawDebugLine(Minus(gDebugLine2Start, Times(z, 0.25f)), Plus(gDebugLine2Start, Times(z, 0.25f)), 2);
+        DrawDebugLine(gDebugLine3Start, gDebugLine3End, 2);
+        DrawDebugLine(Minus(gDebugLine3Start, Times(x, 0.25f)), Plus(gDebugLine3Start, Times(x, 0.25f)), 2);
+        DrawDebugLine(Minus(gDebugLine3Start, Times(y, 0.25f)), Plus(gDebugLine3Start, Times(y, 0.25f)), 2);
+        DrawDebugLine(Minus(gDebugLine3Start, Times(z, 0.25f)), Plus(gDebugLine3Start, Times(z, 0.25f)), 2);
+        DrawDebugLine(gDebugLine4Start, gDebugLine4End, 2);
+        DrawDebugLine(Minus(gDebugLine4Start, Times(x, 0.25f)), Plus(gDebugLine4Start, Times(x, 0.25f)), 2);
+        DrawDebugLine(Minus(gDebugLine4Start, Times(y, 0.25f)), Plus(gDebugLine4Start, Times(y, 0.25f)), 2);
+        DrawDebugLine(Minus(gDebugLine4Start, Times(z, 0.25f)), Plus(gDebugLine4Start, Times(z, 0.25f)), 2);
         SplinePath* rail = Rail(&tracker);
         if (!rail) return;
         SplinePath* path = rail;        // the rail, then the other one of the pair
@@ -412,7 +466,7 @@ void AvatarBoardState::Step(F32 dt)
         }
         if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_LEFT)) gRailDebugSpeed *= 0.95f;
         if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_RIGHT)) gRailDebugSpeed *= 1.05f;
-        if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_UP)) lbl_8040515C ^= 1;
+        if (AvatarInput__IsHeld(avatar->input, BOARD_INPUT_UP)) gRailDebugToggle ^= 1;
         if (gRailDebugSpeed < 0.0f) gRailDebugSpeed = 0.0f;
         if (gRailDebugSpeed > 20.0f) gRailDebugSpeed = 20.0f;
         return;
