@@ -12,11 +12,6 @@ S32 gNumAvatarTunings = 0;                    // number of AvatarTuning, they sh
 GP(SurfaceTypeTable) gAvatarSurfaceTypes = 0;
 extern GP(AvatarSurfaceTable) gAvatarSurfaceTable;
 extern GP(AvatarSurfaceRecord) gAvatarSurfaceTableRecord;    // its properties, the same as gAvatarSurfaces
-
-int AddFloat(CConsole* console, const char* context, const char* name, F32* target, int, int, int changeEvent, EventHandler* listener,
-    float value, float min, float max) asm("VarRealUnit__CreateWithUnit");
-int AddVector(CConsole* console, const char* context, const char* name, Vec3f* target, int, int, int changeEvent, EventHandler* listener,
-    float x, float y, float z, float minX, float minY, float minZ, float maxX, float maxY) asm("VarVector__Create");
 }
 
 // Sent when the console changes a setting with `notify`.
@@ -136,14 +131,14 @@ void AvatarTuning__Load(AvatarTuning* self)
     self->surfaceId = &self->collisionSurfaceId;
 }
 
-// The Register functions set the default and, if there is a variable file, add the setting to it.
+// The Register functions set the default and, if there is a variable file, add the setting to it. They do not use the minimum and
+// the maximum.
 void AvatarConfig__RegisterFloatSetting(AvatarTuning* self, F32* target, const char* name, float value, float min, float max, int notify)
 {
     *target = value;
-    if (self->fileName) AddFloat(gConsole, self->fileName, name, target, 0, 0, notify ? kSettingChanged : -1, 0, value, min, max);
+    if (self->fileName) VarRealUnit__CreateWithUnit(gConsole, self->fileName, name, target, UNIT_REAL, 0, notify ? kSettingChanged : -1, 0);
 }
 
-// The minimum and the maximum are not used.
 void AvatarConfig__RegisterIntSetting(AvatarTuning* self, S32* target, const char* name, int value, int min, int max, int notify)
 {
     *target = value;
@@ -164,7 +159,7 @@ void TunableVec3(AvatarTuning* self, Vec3f* target, const char* name, int notify
     target->y = y;
     target->z = z;
     if (self->fileName)
-        AddVector(gConsole, self->fileName, name, target, 0, 0, notify ? kSettingChanged : -1, 0, x, y, z, minX, minY, minZ, maxX, maxY);
+        VarVector__Create(gConsole, self->fileName, name, target, 0, 0, notify ? kSettingChanged : -1, 0);
 }
 
 // After a change of the settings: chooses the box again and looks up the surface of the body.
