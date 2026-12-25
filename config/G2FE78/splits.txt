@@ -2091,53 +2091,13 @@ game/models/anim_mixer.cpp:
 game/graphics/renderer_globals.cpp:
 	.text       start:0x802B1210 end:0x802B18E0
 
-game/graphics/render_state.cpp:
-	.text       start:0x802B18E0 end:0x802B2148
-
-game/graphics/texture_stage_state.cpp:
-	.text       start:0x802B2148 end:0x802B25C8
-
-game/graphics/video.cpp:
-	.text       start:0x802B25C8 end:0x802B3FBC
-
-game/graphics/view.cpp:
-	.text       start:0x802B3FBC end:0x802B7190
-
-game/graphics/texture_mgr.cpp:
-	.text       start:0x802B7190 end:0x802B81D8
-
-game/graphics/materials.cpp:
-	.text       start:0x802B81D8 end:0x802B85E0
-
-game/graphics/texture_render_targets.cpp:
-	.text       start:0x802B85E0 end:0x802B8D50
-
-game/graphics/vertex_stream.cpp:
-	.text       start:0x802B8D50 end:0x802B95F0
-
-game/graphics/matrix_stack_init.cpp:
-	.text       start:0x802B95F0 end:0x802B96B4
-
-game/graphics/matrix_stack.cpp:
-	.text       start:0x802B96B4 end:0x802BA6FC
-
-game/graphics/hw_lights.cpp:
-	.text       start:0x802BA6FC end:0x802BB37C
-
-game/graphics/render_states.cpp:
-	.text       start:0x802BB37C end:0x802BBDE4
-
-game/graphics/tev_material.cpp:
-	.text       start:0x802BBDE4 end:0x802BD850
-
-game/graphics/proc_model.cpp:
-	.text       start:0x802BD850 end:0x802BED14
-
-game/graphics/texture_binds.cpp:
-	.text       start:0x802BED14 end:0x802C0BCC
-
-game/graphics/vertex_buffer.cpp:
-	.text       start:0x802C0BCC end:0x802C1648
+game/units/renderer.cpp:
+	.text       start:0x802B18E0 end:0x802C1648
+	.rodata     start:0x80384560 end:0x80384A38
+	.data       start:0x803A92F0 end:0x803A96CC
+	.sdata      start:0x80405848 end:0x80405900
+	.sbss       start:0x80406090 end:0x804060C8
+	.bss        start:0x803DA4B4 end:0x803DAFC0
 
 game/units/zones.cpp:
 	.text       start:0x802C1648 end:0x802C5638
