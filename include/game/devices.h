@@ -15,6 +15,7 @@
 #include "game/weapons.h"
 
 // In this order
+#include "game/fighter.h"
 #include "game/trigger_box.h"
 #include "game/vol_trigger.h"
 #include "game/plant.h"
