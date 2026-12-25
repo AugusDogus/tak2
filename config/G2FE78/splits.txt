@@ -28397,3 +28397,10 @@ bink/src/sdk/decode/yuv.cpp:
 	.text       start:0x8032DC20 end:0x80334BF4
 	.data       start:0x803B3B60 end:0x803BE440
 	.bss        start:0x80403708 end:0x80404730
+bink/src/sdk/fft.c:
+	.text       start:0x8033D08C end:0x80341370
+	.rodata     start:0x8038C1A0 end:0x8038C1F8
+
+bink/src/sdk/dct.c:
+	.text       start:0x80341370 end:0x80341FB8
+	.rodata     start:0x8038C200 end:0x80390700

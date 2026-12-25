@@ -1021,3 +1021,9 @@ S	lbl_803BD120
 YUVTables	lbl_803BD160
 RGBshift	lbl_803BE160
 rgb_layout	lbl_803BE194
+rdft	fn_8033D08C
+ddct	fn_8033D208
+FastIDCT8x8	fn_80341B28
+FastIDCT8x8d	fn_80341B58
+FastmIDCT8x8WithMotion	fn_80341B88
+patterns	lbl_80390300
