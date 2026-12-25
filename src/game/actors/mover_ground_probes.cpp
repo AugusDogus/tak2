@@ -3,7 +3,6 @@
 #include "game/box.h"
 #include "game/actor_mgr.h"
 #include "game/floater.h"
-#include "game/offset.h"
 #include "game/query.h"
 #include "game/query_aabb.h"
 #include "game/water.h"

@@ -4,7 +4,6 @@
 #include "game/chain.h"
 #include "game/files.h"
 #include "game/floater.h"
-#include "game/offset.h"
 #include "game/path.h"
 #include "game/query.h"
 #include "game/rope.h"

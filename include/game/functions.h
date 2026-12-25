@@ -6681,13 +6681,8 @@ void PathFollower__SetSpeed(PathFollower* self, F32 speed);
 void PathFollower__DebugDrawPath(PathFollower* self);
 int CFloater__IsStationary(CFloater* self);
 int CMover__GetIgnoreGroundCol(CMover* self);
-void RopeChain__dtor(RopeChain* self, int flags);
 int CRope__GetCollisionParticipation(CRope* self);
 CActor* ts_GetActor(ts_Actor* ts);
-int CQueryObbChildList__GetBounds(CQueryObbChildList* self, StageVolume* out);
-CollisionInterface* CQueryObbChildList__GetShapeTree(CQueryObbChildList* self, CStageEntity* other);
-const char* CQueryObbChildList__GetTypeName(CQueryObbChildList* self);
-int HasReachedValue(float goal, float from, float now);
 void fn_8020C67C();
 void fn_8020C6A8();
 #endif

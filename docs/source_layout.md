@@ -52,6 +52,9 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/world.h`, `engine.h`, `level.h`, `save.h` | `CWorld`, `CGameMgr`; `Clock`, input, `CEngine`; `LevelInfo`, hints, `CutscenePlayer`; the memory card |
 | `game/cutscene.h` | the commands of a cutscene script |
 
+`game/inline/script_args.h` pops and pushes the arguments of script functions; `mover.h`, `simple.h` and `texture_anim.h` beside it are the small helpers of `CMover`, `CSimple`
+and `TextureAnim`. Members that a unit calls although they are inline (`CMover::GetIgnoreGroundCol`, `CSimple::HasTarget`) are called by their C names from `functions.h`.
+
 `game/inline/*.h` hold the inline functions with strings, and those that only some units have: the compiler writes the strings of an inline function into
 every file that sees it. Include them in the units and where a file needs one, never in the headers above.
 
