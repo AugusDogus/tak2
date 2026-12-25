@@ -13,11 +13,11 @@
 # then resolves it against r13 and emits the same offset SN's linker did. Addresses come
 # from symbols.txt, which is exact for a matching build.
 #
-# With --retail it also lends retail's literals to a one-function unit. SN's compiler pools
+# With --retail it also lends retail's data to a one-function unit. SN's compiler pools
 # strings and constants per source file, and retail's files hold many functions, so a
-# single function cannot own its literals: others use the same copies. Each literal the
-# unit defines is located through the retail code that loads it, compared byte for byte,
-# and then dropped in favour of the retail copy.
+# single function cannot own its literals: others use the same copies. The same goes for
+# its static variables. Each object the unit defines is located through the retail code
+# that uses it, compared byte for byte, and then dropped in favour of the retail copy.
 #
 # Usage:
 #   python3 tools/sn_sda.py --symbols config/G2FE78/symbols.txt --sda-base 0x8040CCE0
@@ -198,18 +198,28 @@ class Dol:
         sys.exit(f"sn_sda: {address:#x} is not in the retail DOL")
 
 
-def borrow_literals(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: Dol, obj_name: str) -> bytes:
+BORROWED = (".rodata", ".data", ".sdata", ".bss", ".sbss")
+Place = Tuple[int, int]  # section index, offset in it
+
+
+def borrow_data(
+    data: bytes, symbols: Dict[str, Tuple[str, int]], sda_base: int, retail: Dol, obj_name: str
+) -> bytes:
     elf = Elf(data)
     names = [elf.name(i) if i else "" for i in range(elf.shnum)]
-    if ".rodata" not in names or not elf.contents[names.index(".rodata")]:
+    owned = {i for i, h in enumerate(elf.sections) if names[i] in BORROWED and h[5]}
+    if not owned:
         return data
-    rodata, text = names.index(".rodata"), names.index(".text")
+    text = names.index(".text")
     symtab_index = next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)
     strtab_index = elf.sections[symtab_index][6]
     symtab, strtab = bytearray(elf.contents[symtab_index]), bytearray(elf.contents[strtab_index])
 
     def fail(message: str) -> None:
         sys.exit(f"sn_sda: {obj_name}: {message}")
+
+    def where(place: Place) -> str:
+        return f"{names[place[0]]}+{place[1]:#x}"
 
     # Retail address of offset 0 of this object's .text
     bases = set()
@@ -222,89 +232,114 @@ def borrow_literals(data: bytes, symbols: Dict[str, Tuple[str, int]], retail: Do
         fail(f"needs exactly one retail position for .text, found {len(bases)}")
     text_base = bases.pop()
 
-    # (relocation table, offset in it, relocation type, place, offset of the literal)
-    uses: List[Tuple[int, int, int, int, int]] = []
-    fields: Dict[Tuple[int, int], set] = {}
-    # Pointers inside the literals: (place, target symbol or "" for another literal, value)
-    pointers: List[Tuple[int, str, int]] = []
+    # Uses in the code: (relocation table, offset in it, type, offset in .text, object, retail field)
+    uses: List[Tuple[int, int, int, int, Place, int]] = []
+    # Pointers inside the data: (where, target symbol or "" for an own object, target section, value)
+    pointers: List[Tuple[Place, str, int, int]] = []
     for index, hdr in enumerate(elf.sections):
         if hdr[1] != SHT_RELA:
             continue
         for off in range(0, len(elf.contents[index]), 12):
-            place, info, addend = struct.unpack_from(">IIi", elf.contents[index], off)
+            offset, info, addend = struct.unpack_from(">IIi", elf.contents[index], off)
             st_name, value, shndx = struct.unpack_from(">II4x2xH", symtab, (info >> 8) * 16)
-            if hdr[7] == rodata:
-                if info & 0xFF != R_PPC_ADDR32:
-                    fail(f"a literal contains relocation type {info & 0xFF}")
+            kind = info & 0xFF
+            if hdr[7] in owned:
+                if kind != R_PPC_ADDR32:
+                    fail(f"{names[hdr[7]]} contains relocation type {kind}")
                 name = strtab[st_name : strtab.index(b"\0", st_name)].decode()
-                if shndx != rodata and name not in symbols:
-                    fail(f"a literal points to {name}, which is not in symbols.txt")
-                pointers.append((place, "" if shndx == rodata else name, value + addend if shndx == rodata else addend))
-                continue
-            if shndx != rodata:
-                continue
-            kind, literal = info & 0xFF, value + addend
-            if hdr[7] != text or kind not in (R_PPC_ADDR16_HA, R_PPC_ADDR16_LO):
-                fail(f"a literal is used by relocation type {kind} in {names[hdr[7]]}")
-            uses.append((index, off, kind, place, literal))
-            fields.setdefault((literal, kind), set()).add(retail.read(text_base + (place & ~3) + 2, 2))
+                if shndx in owned:
+                    pointers.append(((hdr[7], offset), "", shndx, value + addend))
+                elif name in symbols:
+                    pointers.append(((hdr[7], offset), name, 0, addend))
+                else:
+                    fail(f"{names[hdr[7]]} points to {name}, which is not in symbols.txt")
+            elif shndx in owned:
+                if hdr[7] != text or kind not in (R_PPC_ADDR16_HA, R_PPC_ADDR16_LO, R_PPC_EMB_SDA21):
+                    fail(f"{names[shndx]} is used by relocation type {kind} in {names[hdr[7]]}")
+                field = struct.unpack(">h", retail.read(text_base + (offset & ~3) + 2, 2))[0]
+                uses.append((index, off, kind, offset, (shndx, value + addend), field))
 
-    addresses: Dict[int, int] = {}
-    for literal in sorted({use[4] for use in uses}):
-        high = fields.get((literal, R_PPC_ADDR16_HA), set())
-        low = fields.get((literal, R_PPC_ADDR16_LO), set())
-        if len(high) != 1 or len(low) != 1:
-            fail(f"retail does not load the literal at .rodata+{literal:#x} from one address")
-        addresses[literal] = (struct.unpack(">H", high.pop())[0] << 16) + struct.unpack(">h", low.pop())[0]
+    # Retail addresses of each object. Retail can hold several copies of an equal literal, as
+    # long as they share the upper half, so that it is clear which copy each use means.
+    addresses: Dict[Place, List[int]] = {}
+    high = {place: {use[5] & 0xFFFF for use in uses if use[4] == place and use[2] == R_PPC_ADDR16_HA} for place in {use[4] for use in uses}}
 
-    # Follow pointers inside located literals; they may lead to literals no code loads.
-    contents = bytearray(elf.contents[rodata])
+    def address_of(kind: int, place: Place, field: int) -> int:
+        if kind == R_PPC_EMB_SDA21:
+            return sda_base + field
+        if len(high[place]) != 1:
+            fail(f"retail uses {len(high[place])} upper halves for {where(place)}")
+        return (min(high[place]) << 16) + field
+
+    for _, _, kind, _, place, field in uses:
+        known = addresses.setdefault(place, [])
+        if kind != R_PPC_ADDR16_HA and address_of(kind, place, field) not in known:
+            known.append(address_of(kind, place, field))
+    for place, known in addresses.items():
+        if not known:
+            fail(f"retail never completes the address of {where(place)}")
+
+    # Follow pointers inside located objects; they may lead to objects no code uses.
+    contents = {i: bytearray(elf.contents[i]) for i in owned}
     pending = sorted(pointers)
     while pending:
         remaining = []
-        for place, name, value in pending:
-            known = [literal for literal in addresses if literal <= place]
-            if not known:
-                remaining.append((place, name, value))
+        for place, name, section, value in pending:
+            holders = [known for known in addresses if known[0] == place[0] and known[1] <= place[1]]
+            if not holders:
+                remaining.append((place, name, section, value))
                 continue
-            found = struct.unpack(">I", retail.read(addresses[max(known)] + place - max(known), 4))[0]
+            holder = max(holders)
+            found = struct.unpack(">I", retail.read(addresses[holder][0] + place[1] - holder[1], 4))[0]
             if name and found != symbols[name][1] + value:
-                fail(f"a literal points to {name}+{value:#x}, but retail has {found:#x}")
-            if not name and addresses.setdefault(value, found) != found:
-                fail(f"the literal at .rodata+{value:#x} is at two retail addresses")
-            struct.pack_into(">I", contents, place, found)
+                fail(f"{where(place)} points to {name}+{value:#x}, but retail has {found:#x}")
+            if not name and found not in addresses.setdefault((section, value), [found]):
+                addresses[(section, value)].append(found)
+            struct.pack_into(">I", contents[place[0]], place[1], found)
         if len(remaining) == len(pending):
-            fail("a literal contains a pointer but nothing loads that literal")
+            fail("a pointer is in an object that nothing uses")
         pending = remaining
 
     ordered = sorted(addresses)
-    for literal, end in zip(ordered, [*ordered[1:], len(contents)]):
-        address, ours = addresses[literal], contents[literal:end]
+    for place, following in zip(ordered, [*ordered[1:], (-1, 0)]):
+        section, start = place
+        if elf.sections[section][1] == SHT_NOBITS:
+            for address in addresses[place]:
+                if not any(name == names[section] and at <= address for name, at in symbols.values()):
+                    fail(f"{where(place)} is not in {names[section]} in retail ({address:#x})")
+            continue
+        ours = contents[section][start : following[1] if following[0] == section else None]
         # Trailing zeros may be padding that retail does not have here.
         size = max(len(ours.rstrip(b"\0")), min(len(ours), 4 if not any(ours) else 0))
-        if retail.read(address, size) != ours[:size]:
-            fail(f"the literal at .rodata+{literal:#x} differs from retail at {address:#x}")
+        for address in addresses[place]:
+            if retail.read(address, size) != ours[:size]:
+                fail(f"{where(place)} differs from retail at {address:#x}")
 
-    labels = sorted((address, name) for name, (section, address) in symbols.items()
-                    if section == ".rodata" and name.startswith("lbl_"))
+    labels = {i: sorted((address, name) for name, (section, address) in symbols.items()
+                        if section == names[i] and name.startswith("lbl_")) for i in owned}
     indices: Dict[str, int] = {}
     tables = {use[0]: bytearray(elf.contents[use[0]]) for use in uses}
-    for table, off, kind, place, literal in uses:
-        at = bisect.bisect_right(labels, (addresses[literal], "~")) - 1
-        address, name = labels[at]
+    for table, off, kind, offset, place, field in uses:
+        # Any copy serves the upper half; they share it.
+        target = addresses[place][0] if kind == R_PPC_ADDR16_HA else address_of(kind, place, field)
+        at = bisect.bisect_right(labels[place[0]], (target, "~")) - 1
+        if at < 0:
+            fail(f"{where(place)} is at {target:#x}, before every label of {names[place[0]]}")
+        address, name = labels[place[0]][at]
         if name not in indices:
             indices[name] = len(symtab) // 16
             symtab += struct.pack(">IIIBBH", len(strtab), 0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0)
             strtab += name.encode() + b"\0"
-        struct.pack_into(">IIi", tables[table], off, place, (indices[name] << 8) | kind, addresses[literal] - address)
+        struct.pack_into(">IIi", tables[table], off, offset, (indices[name] << 8) | kind, target - address)
     for table, relocations in tables.items():
         elf.contents[table] = bytes(relocations)
     elf.contents[symtab_index], elf.contents[strtab_index] = bytes(symtab), bytes(strtab)
-    elf.contents[rodata] = b""
     for index, hdr in enumerate(elf.sections):
-        if hdr[1] == SHT_RELA and hdr[7] == rodata:
+        if index in owned:
             elf.contents[index] = b""
-    elf.sections[rodata][8] = 1  # an empty section must not align its neighbours
+            hdr[5], hdr[8] = 0, 1  # an empty section must not align its neighbours
+        elif hdr[1] == SHT_RELA and hdr[7] in owned:
+            elf.contents[index] = b""
     return elf.write()
 
 
@@ -312,7 +347,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--symbols", required=True, help="symbols.txt")
     parser.add_argument("--sda-base", required=True, type=lambda s: int(s, 0))
-    parser.add_argument("--retail", help="retail DOL: use its copies of the unit's literals")
+    parser.add_argument("--retail", help="retail DOL: use its copies of the unit's data")
     parser.add_argument("input")
     parser.add_argument("output")
     args = parser.parse_args()
@@ -321,7 +356,7 @@ def main() -> None:
     with open(args.input, "rb") as f:
         data = original = f.read()
     if args.retail:
-        data = borrow_literals(data, symbols, Dol(args.retail), args.input)
+        data = borrow_data(data, symbols, args.sda_base, Dol(args.retail), args.input)
     out, _ = fix_object(data, symbols, args.sda_base, pick_anchor(symbols), args.input)
     if out is original:
         shutil.copyfile(args.input, args.output)

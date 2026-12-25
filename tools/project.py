@@ -910,11 +910,11 @@ def generate_build_ninja(
     def map_path(path: Path) -> Path:
         return path.parent / (path.name + ".MAP")
 
-    owns_rodata = set()
+    owns_data = set()
     if config.sn_sda is not None:
         splits = Path(config.sn_sda["splits"]).read_text(encoding="utf-8")
-        owns_rodata = {
-            match[1] for match in re.finditer(r"(?m)^(\S+):\n(?:\t.*\n)*?\t\.rodata\s", splits)
+        owns_data = {
+            match[1] for match in re.finditer(r"(?m)^(\S+):\n(?:\t.*\n)*?\t\.(?!text)", splits)
         }
 
     class LinkStep:
@@ -928,9 +928,9 @@ def generate_build_ninja(
         def add(self, obj: Path) -> None:
             if config.sn_sda is not None:
                 fixed = build_path / "sda" / obj.relative_to(build_path) if obj.is_relative_to(build_path) else build_path / "sda" / obj
-                # One-function units borrow retail's literals unless a split says they own them
+                # One-function units borrow retail's data unless a split says they own some
                 unit = f"game/{obj.stem}.cpp"
-                borrows = obj.parent == build_path / "src" / "game" and unit not in owns_rodata
+                borrows = obj.parent == build_path / "src" / "game" and unit not in owns_data
                 n.build(
                     outputs=fixed,
                     rule="sn_sda",
