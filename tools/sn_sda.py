@@ -352,6 +352,11 @@ def borrow_data(
 
     labels = {i: sorted((address, name) for name, (section, address) in symbols.items()
                         if section == names[i] and name.startswith("lbl_")) for i in owned}
+    # A static that is named like its retail counterpart would confuse mwld, which looks names up.
+    for off in range(0, len(symtab), 16):
+        if struct.unpack_from(">H", symtab, off + 14)[0] in owned and symtab[off + 12] >> 4 == 0:
+            struct.pack_into(">I", symtab, off, 0)
+
     indices: Dict[str, int] = {}
     tables = {use[0]: bytearray(elf.contents[use[0]]) for use in uses}
     for table, off, kind, offset, place, field in uses:

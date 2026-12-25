@@ -26,6 +26,7 @@ SECTIONS
     __builtin_vec_new = fn_801BB95C;
     __builtin_delete = fn_801BB9E0;
     __builtin_vec_delete = fn_801BBA44;
+    fn_80190B8C = memset;
     /* Write-gather pipe, a fixed hardware address */
     GXWGFifo = 0xCC008000;
 }
