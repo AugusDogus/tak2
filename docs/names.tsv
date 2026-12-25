@@ -11480,7 +11480,7 @@ address	name	origin	evidence
 80404ED4	gDiscErrorShown	descriptive	the disc error thread has drawn a message
 80404ED8	gGameStatic	descriptive	
 80404EDC	gGame	descriptive	
-80404EE0	gGameAppValue	descriptive	value of CGameMgr::GameApp_v03, 1 at the start; its meaning is not known
+80404EE0	gGameAppValue	descriptive	value of CGameMgr::SetAppValue, 1 at the start; its meaning is not known
 80404EE4	gSkipTitleOnce	descriptive	skips the title screen, cleared when a level is requested from the menus
 80404EE8	gSkipTitle	descriptive	skips the title screen, never cleared
 80404EF0	gControllerMapList	descriptive	points to the four gControllerMaps, for ControllerMap__Get
