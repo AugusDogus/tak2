@@ -1,6 +1,5 @@
 // Swimming at the surface: the settings of the three forms, the handlers for the stick and the buttons, the choice between
 // stroke, kick and glide, the jump, and the splashes.
-#define OWNS_8014A7C4
 #include "math/plain_calls.h"
 #include "game/functions.h"
 #include "game/avatar.h"
@@ -358,7 +357,7 @@ void AvatarSwimSurface__ChoosePropulsion(AvatarSwimSurface* self)
 // Runs the item use of the animal forms and makes a splash each time unk_108 has run out.
 void AvatarSwimSurface::AfterSteps()
 {
-    AvatarItemUse__AfterSteps(unk_F4, 1.0f);
+    AvatarItemUse__AfterSteps((AvatarItemUse*)unk_F4, 1.0f);
     if (unk_108 > 0.0f) return;
     S32 pool;
     avatar->waterMaterial->Get(&pool);

@@ -1,5 +1,4 @@
 // The avatar on a rope: takes a rope or pulls it in, climbs, swings and jumps off. The mode with its only state.
-#define OWNS_801411A0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

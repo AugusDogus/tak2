@@ -1,5 +1,4 @@
 // The controls of an avatar on a rope: climbing, turning around the rope, and swinging.
-#define OWNS_80145D70
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

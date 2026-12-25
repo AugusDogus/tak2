@@ -1,5 +1,4 @@
 // The roam state in which the avatar looks through a telescope: first person camera, turned and zoomed with the sticks.
-#define OWNS_8000435C
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

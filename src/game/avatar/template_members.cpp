@@ -1,6 +1,5 @@
 // Members of templates that were compiled for one type each: the functors with which the avatar states are called
 // back, and the destructor of a list of actors.
-#define OWNS_8018770C
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

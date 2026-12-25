@@ -171,7 +171,7 @@ void AvatarRoamFrog__OnTonguePressed(AvatarRoamFrog* self)
 
 void AvatarRoamFrog::Begin()
 {
-    AvatarItemUse__Begin((char*)&item, "AnmlBoundFr");
+    AvatarItemUse__Begin(&item, "AnmlBoundFr");
     CAvatar* owner = avatar;
     footBones[1] = owner->rightFootBone;
     footBones[0] = owner->leftFootBone;
@@ -227,7 +227,7 @@ static inline void SetGoalSpeed(AvatarModeRoam* mode, int speedMode, float speed
 void AvatarRoamFrog::AfterSteps()
 {
     AvatarModeRoam__AfterSteps(mode);
-    AvatarItemUse__AfterSteps((char*)&item, 1.0f);
+    AvatarItemUse__AfterSteps(&item, 1.0f);
     fn_8015FEE8(this);
     if (tonguePhase == TONGUE_IDLE) return;
     float speed, limit;
@@ -340,7 +340,7 @@ void AvatarRoamFrog::AfterSteps()
 
 void AvatarRoamFrog::End()
 {
-    AvatarItemUse__End((char*)&item);
+    AvatarItemUse__End(&item);
     avatar->rightFootBone = footBones[1];
     avatar->leftFootBone = footBones[0];
     U8 left = footBones[2];

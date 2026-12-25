@@ -1,5 +1,4 @@
 // The roam state in which the avatar picks up a sheep, carries it and throws it away, with its script functions.
-#define OWNS_801411A0
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"

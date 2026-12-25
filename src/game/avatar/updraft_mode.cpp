@@ -1,5 +1,4 @@
 // Flying: the mode of an avatar in an updraft with the flight model that its four states share, and the base of these states.
-#define OWNS_80151720
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

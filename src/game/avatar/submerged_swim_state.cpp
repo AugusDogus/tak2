@@ -1,5 +1,4 @@
 // Swimming under water: constructor, tuning and start of the state, and its handlers for the stick and the stroke button.
-#define OWNS_8011F7F0
 #include "game/functions.h"
 #include "game/avatar.h"
 

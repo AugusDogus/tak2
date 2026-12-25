@@ -1,6 +1,5 @@
 // Functions and variables of the avatar's scripts: registration, access, and the functions that move it, the camera target
 // and the weapons on its bones.
-#define OWNS_801133F0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/camera.h"

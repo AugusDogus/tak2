@@ -1,5 +1,4 @@
 // The updraft state of an avatar in the squirrel form: a glide with lift and drag, steered by pitch.
-#define OWNS_80154C30
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -23,11 +22,6 @@ extern F32 lbl_80406F8C;                // 180 / pi
 extern F32 lbl_80405C54;                // forward acceleration of the last step
 void SetAnimVar(CActor* actor, const char* name, int value, int) asm("CActor__SetAnimScriptVarInt");
 
-void AvatarItemUse__Begin(AvatarItemUse* self, const char* name);
-void AvatarItemUse__BeginStep(AvatarItemUse* self);
-void AvatarItemUse__AfterSteps(AvatarItemUse* self, float costScale);
-void AvatarItemUse__End(AvatarItemUse* self);
-void AvatarUpdraftSquirrel__EndUpdraft(AvatarUpdraftSquirrel* self);
 }
 
 inline void* operator new(unsigned, void* p) { return p; }

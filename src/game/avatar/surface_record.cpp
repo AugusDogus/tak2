@@ -1,5 +1,4 @@
 // How the avatar moves on each type of surface: the property set of the avatar's surface table (tables\AvaSurf.tbd).
-#define OWNS_80145D70
 #include "game/functions.h"
 #include "game/collision.h"
 #include "game/offset.h"

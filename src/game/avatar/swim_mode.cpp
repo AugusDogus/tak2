@@ -1,6 +1,5 @@
 // AvatarModeSwim, the avatar in the water: start and end, the search for the water surface, the movement, the saved state and
 // the settings. Also AvatarSwimState, the base of its two states.
-#define OWNS_8014C7B8
 #include "game/functions.h"
 #include "math/geom.h"
 #include "game/avatar.h"
@@ -98,7 +97,7 @@ static inline int Cast(CQueryXZ& query, RayHit& hit) { return hit.Fill(query.Get
 
 // Is the water at pos deep enough? The ground is searched from pos down, or from the height 20 down if nothing is below pos, and the
 // ceiling from pos up.
-int AvatarModeSwim::AcceptsStart(Vec3f* pos, float)
+int AvatarModeSwim::AcceptsStart(Vec3f* pos, float heading)
 {
     F32 height = pos->y;
     S32 pool;
@@ -424,7 +423,7 @@ void AvatarModeSwim__EndStep(AvatarModeSwim* self, float dt)
 }
 
 // Loses health, cries out and plays the pain animation, unless the avatar is dead or was just put back.
-void AvatarModeSwim::Hit(const Vec3f&, const Vec3f&, int, int, int, float, float power)
+void AvatarModeSwim::Hit(const Vec3f& pos, const Vec3f& dir, int kind, int a, int b, float up, float power)
 {
     enum { HEALTH_LOW = 2, ANIM_RESPAWNED = 0x3700, SWIM_COMMAND_HURT = 3 };
     if (avatar->healthState <= HEALTH_LOW && avatar->ts->threads[0]->label != ANIM_RESPAWNED) {
@@ -626,13 +625,13 @@ void AvatarModeSwim__SetStateIndex(AvatarModeSwim* self, int state)
 }
 }
 
-AvatarSwimState::AvatarSwimState(CAvatar* avatar, AvatarModeSwim* m) : AvatarState(avatar) { mode = m; }
+AvatarSwimState::AvatarSwimState(CAvatar* avatar, AvatarModeSwim* mode) : AvatarState(avatar) { this->mode = mode; }
 
 void AvatarSwimState::Begin() { CAvatar__SetInputMap(avatar, &inputs); }
 
 void AvatarSwimState::Think() { AvatarModeSwim__TrackWaterLevel(mode); }
 
-void AvatarSwimState::BeginStep(F32) { AvatarModeSwim__BeginStep(mode); }
+void AvatarSwimState::BeginStep(F32 dt) { AvatarModeSwim__BeginStep(mode); }
 
 void AvatarSwimState::Step(F32 dt) { AvatarModeSwim__Step(mode, dt); }
 

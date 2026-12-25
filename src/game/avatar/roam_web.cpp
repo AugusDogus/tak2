@@ -1,5 +1,4 @@
 // AvatarRoamWeb, the avatar on a spider web: it bounces on the web like on a trampoline, higher while the jump button is held.
-#define OWNS_8014C7B8
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -68,7 +67,7 @@ void AvatarRoamWeb::Think()
     AvatarRoamWeb__UpdateJumpScale(this);
 }
 
-void AvatarRoamWeb::BeginStep(F32)
+void AvatarRoamWeb::BeginStep(F32 dt)
 {
     FindWeb(this);
     AvatarRoamWeb__UpdateJumpScale(this);

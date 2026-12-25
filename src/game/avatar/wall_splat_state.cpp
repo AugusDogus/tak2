@@ -1,5 +1,4 @@
 // The roam state of an avatar that ran into a wall and drops to the ground: it sticks to the wall, is pushed off and gets up.
-#define OWNS_801258C4
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

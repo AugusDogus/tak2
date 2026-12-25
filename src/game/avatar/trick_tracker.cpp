@@ -1,6 +1,5 @@
 // The trick tracker of the snowboard ride: the rotation of the rider in the air, the history of the buttons, the tricks that they start,
 // and what happens to the score when the board lands.
-#define OWNS_80176290
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -183,9 +182,9 @@ static inline void SetRailState(AvatarTrickTracker* self, int state)
     self->state = state;
 }
 
-AvatarTrickTracker::AvatarTrickTracker(AvatarBoardState* o)
+AvatarTrickTracker::AvatarTrickTracker(AvatarBoardState* owner)
 {
-    owner = o;
+    this->owner = owner;
     state = RAIL_NONE;
     rail = 0;
     combos = 0;

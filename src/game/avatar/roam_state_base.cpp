@@ -1,6 +1,5 @@
 // AvatarRoamState, the base of the states of the roam mode: passes the steps of a frame on to the mode, and turns the
 // stick into a heading and a speed.
-#define OWNS_8013C9B0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -25,8 +24,8 @@ float AvatarRoamTuning__GetMaxSpeed(AvatarRoamTuning* self, int surface, int onG
 
 extern template struct FunctorB<AvatarRoamState>;
 
-AvatarRoamState::AvatarRoamState(CAvatar* avatar, AvatarModeRoam* m)
-    : AvatarState(avatar), mode(m), on_F4(this, &AvatarRoamState::On_8013DE5C)
+AvatarRoamState::AvatarRoamState(CAvatar* avatar, AvatarModeRoam* mode)
+    : AvatarState(avatar), mode(mode), on_F4(this, &AvatarRoamState::On_8013DE5C)
 {
     unk_10C = 0.0f;
 }

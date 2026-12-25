@@ -1,5 +1,4 @@
 // The roam state of an avatar that a trampoline or a catapult throws: how it begins and ends.
-#define OWNS_80154C30
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

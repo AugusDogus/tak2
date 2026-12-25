@@ -1,5 +1,4 @@
 // The state in which the avatar rides the throne CNutcracker down its path.
-#define OWNS_801795D8
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

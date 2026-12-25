@@ -1,5 +1,4 @@
 // AvatarRoamTrampoline, thrown by a trampoline or a catapult: the movement in each step, and the events of the pad.
-#define OWNS_8015810C
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

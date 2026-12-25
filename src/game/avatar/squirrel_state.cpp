@@ -1,5 +1,4 @@
 // The squirrel form of the avatar: jumps, glides and flaps, climbs along the paths of the group "squirrel" and throws acorns.
-#define OWNS_8015E00C
 #include "game/functions.h"
 #include "game/actor_types.h"
 #include "game/avatar.h"
@@ -235,7 +234,7 @@ void AvatarRoamSquirrel__EndAcornThrow(AvatarRoamSquirrel* self)
 
 void AvatarRoamSquirrel::Begin()
 {
-    AvatarItemUse__Begin((char*)&item, "AnmlBoundSq");
+    AvatarItemUse__Begin(&item, "AnmlBoundSq");
     CAvatar* owner = avatar;
     footBones[1] = owner->rightFootBone;
     footBones[0] = owner->leftFootBone;
@@ -288,7 +287,7 @@ void AvatarRoamSquirrel::BeginStep(F32 dt)
 {
     mode->unk_2800 = 0.0f;
     AvatarModeRoam__BeginStep((char*)mode);
-    AvatarItemUse__BeginStep((char*)&item);
+    AvatarItemUse__BeginStep(&item);
 }
 
 static inline Vec3f EndOf(Path* path) { return path->EvaluateAtDistance(CPath__GetLength(path)); }
@@ -301,7 +300,7 @@ void AvatarRoamSquirrel::AfterSteps()
 {
     float dt = gTime.dt;
     AvatarModeRoam__AfterSteps(mode);
-    AvatarItemUse__AfterSteps((char*)&item, 1.0f);
+    AvatarItemUse__AfterSteps(&item, 1.0f);
     AvatarRoamSquirrel__UpdateUseAction(this);
     if (onPath) {
         DrawCurve(path);
@@ -391,7 +390,7 @@ static inline void SetToes(AvatarModeRoam* mode, U8 left, U8 right)
 // The lift is kept for the next state. The camera goes back to its normal distance if there is no updraft.
 void AvatarRoamSquirrel::End()
 {
-    AvatarItemUse__End((char*)&item);
+    AvatarItemUse__End(&item);
     avatar->rightFootBone = footBones[1];
     avatar->leftFootBone = footBones[0];
     SetToes(mode, footBones[2], footBones[3]);

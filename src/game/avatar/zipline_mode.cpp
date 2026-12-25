@@ -1,5 +1,4 @@
 // Sliding on a zipline: the mode that grabs the rope, moves the avatar along it and lets go, and its only state.
-#define OWNS_80151720
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

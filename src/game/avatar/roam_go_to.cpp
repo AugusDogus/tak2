@@ -116,7 +116,7 @@ extern "C" void fn_80109888(AvatarRoam_36D4E0* self) {}
 // On the ground the state ends: in the standard state, or lying down if the player has no control.
 void AvatarRoam_36D4E0::AfterSteps()
 {
-    AvatarItemUse__AfterSteps(unk_14C, 1.0f);
+    AvatarItemUse__AfterSteps((AvatarItemUse*)unk_14C, 1.0f);
     if (mode->onGround) {
         S32 control;
         avatar->control->Get(&control);

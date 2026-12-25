@@ -1,6 +1,5 @@
 // AvatarModeSwim, the avatar in the water: constructor, destructor, start, the constants that follow from the settings, and the
 // pitch of the body.
-#define OWNS_8014A7C4
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
@@ -13,7 +12,6 @@ extern template struct LazyValue<AvatarModeSwim, Vec3f>;
 
 extern "C" {
 extern char lbl_8036BE68[];     // vtable of AvatarModeSwim
-AvatarSwimSurface* AvatarSwimSurface__Construct(AvatarSwimSurface* self, CAvatar* avatar, AvatarModeSwim* mode);
 }
 
 inline void* operator new(unsigned, void* p) { return p; }
@@ -24,7 +22,7 @@ extern "C" AvatarModeSwim* AvatarModeSwim__Construct(AvatarModeSwim* self, CAvat
     self->avatar = avatar;
     OFF(void*, self, 0x4) = lbl_8036BE68;
     AvatarSwimSurface__Construct(&self->surface, avatar, self);
-    AvatarSwimSubmerged__ctor((char*)&self->submerged, (int)avatar, self);
+    AvatarSwimSubmerged__ctor(&self->submerged, avatar, self);
     new (&self->inWater) LazyValue<AvatarModeSwim, S32>;
     new (&self->waterHeight) LazyValue<AvatarModeSwim, F32>;
     new (&self->waterMaterial) LazyValue<AvatarModeSwim, U32>;

@@ -1,5 +1,4 @@
 // The end of AvatarRoamWallSplat, the state after hitting a wall: getting up, and its save record, which is empty.
-#define OWNS_80129B1C
 #include "game/functions.h"
 #include "game/avatar_modes.h"
 

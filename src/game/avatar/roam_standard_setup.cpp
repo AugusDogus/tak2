@@ -1,5 +1,4 @@
 // AvatarRoamStandard, walking, jumping and fighting on foot: constructor, destructor and Init.
-#define OWNS_80129B1C
 #include "game/functions.h"
 #include "game/avatar_modes.h"
 

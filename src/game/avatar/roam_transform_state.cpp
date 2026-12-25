@@ -1,5 +1,4 @@
 // AvatarRoamTransform, the state in which the avatar changes into another form, and the animation ids of the animal models.
-#define OWNS_8013C9B0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

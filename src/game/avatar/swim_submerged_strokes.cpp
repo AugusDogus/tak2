@@ -1,5 +1,4 @@
 // Swimming under water, second part: the glide, the kick, the stroke and the dive, and the velocity that each of them wants.
-#define OWNS_80123F04
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"

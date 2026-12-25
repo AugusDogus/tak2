@@ -1,5 +1,4 @@
 // The settings of the roam mode: their names, defaults and limits, the set in use, and how the avatar moves on a surface.
-#define OWNS_8013C9B0
 #include "game/functions.h"
 #include "game/avatar.h"
 #include "game/avatar_modes.h"
