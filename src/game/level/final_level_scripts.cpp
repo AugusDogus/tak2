@@ -26,12 +26,6 @@ struct TgaiEntry {
 };
 typedef Array<TgaiEntry> TgaiList;
 
-// Weapon numbers
-enum {
-    kWeaponGroundLightning = 0x66,
-    kWeaponGroundPound = 0x67
-};
-
 extern "C" {
 S32 gFinalFightRunning = 0;            // the final fight runs, set by Tlaloc__FinalFightParams
 }

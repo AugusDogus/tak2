@@ -83,30 +83,6 @@ enum EnemyPhasing {
     ENEMY_TO_OPAQUE = 5
 };
 
-// WeaponDef::type, the rows of the weapon table that enemies have or react to. EnemyHit::kind is one of them.
-enum EnemyWeapon {
-    kWeaponClaws = 0x19,
-    kWeaponSpawner = 0x1B,
-    kWeaponClub = 0x1C,
-    kWeaponGunkShot = 0x1D,
-    kWeaponHappyShot = 0x1E,
-    kWeaponBola = 0x24,
-    kWeaponBindBola = 0x26,             // the juju bola
-    kWeaponGrapnelBola = 0x27,
-    kWeaponMervBola = 0x28,
-    kWeaponThwarkThrow = 0x29,
-    kWeaponThwarkShot = 0x2A,
-    kWeaponThwarkCharged = 0x2B,
-    kWeaponThwarkThrow2 = 0x2C,
-    kWeaponGroundBlow = 0x32,           // only as AreaAttackEvent::kind
-    kWeaponOctopus = 0x4A,
-    kWeaponSpiderShot = 0x4B,
-    kWeaponSpiderAnglerShot = 0x4C,
-    kWeaponJaguar = 0x54,               // of the avatar, kills at once
-    kWeaponPiranha = 0x55,
-    kWeaponSkull = 0x62                 // kills at once
-};
-
 // Animations of an avatar that hits something, CEnemy::targetAnim. What comes off the victim flies to the side that fits the blow.
 enum AvatarSwing {
     AVATAR_SWING_RIGHT = 0x3E01,

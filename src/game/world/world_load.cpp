@@ -20,12 +20,6 @@ extern "C" {
 const char* gAttractMovies[] = { "Attract1", "Attract2", "Attract3", "Attract4" };     // run when nobody touches the main menu
 }
 
-// Name of an event for the scripts.
-struct EventNameEntry {
-    GP(char) name;
-    S32 id;
-};
-
 extern "C" {
 extern char AppState__vtable[];                 // vtable of AppState
 extern char lbl_8036E688[];                 // vtables of CWorld: as AppState
@@ -34,7 +28,6 @@ extern char ActorInterface__vtable[];                 // vtable of ActorInterfac
 extern char lbl_80381108[];                 // vtable of SurfaceMap
 extern char Camera__vtable[];                 // vtable of Camera
 extern char CameraStack__vtable[];                 // vtable of CameraStack
-extern EventNameEntry gDefaultEventNames[];       // SpawnGremlin, Go, Stop, NewState, Activate, Deactivate; ends with a null name
 CWorld* gWorld = 0;
 CWorld* gWorldAlias = 0;                     // the same pointer
 extern S32 gLevelLoading;                    // 1 while a level is loaded or removed, never read

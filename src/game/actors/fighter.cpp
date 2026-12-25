@@ -12,12 +12,6 @@
 #include "math/geom.h"
 #include "game/inline/helpers.h"
 
-// Weapon types with a special treatment here (WeaponDef::type).
-enum {
-    kWeaponGremlinSwim = 0x08,
-    kWeaponSideways = 0x37     // its hits have a normal 225 degrees from the fighter's heading
-};
-
 // What a fighter saves in front of the data of CMover.
 struct FighterRecord {
     enum { kMagic = 0x12345678 };

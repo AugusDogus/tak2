@@ -9,6 +9,10 @@
 #include "game/script.h"
 #include "game/world.h"
 
+#ifdef WHOLE_UNIT
+const char* kSaveFileNames[kNumSaveSlots] = { "Tak2a.sav", "Tak2b.sav", "Tak2c.sav" };
+#endif
+
 // A pointer, not the member itself, so that the calls stay virtual.
 static inline PersistentData* GetPersistentData(CGameMgr* game)
 {

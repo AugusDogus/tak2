@@ -232,6 +232,14 @@ struct EventNameRegistry {
 };
 SIZE_CHECK(EventNameRegistry, 0x18);
 
+// Name of an event for the level data.
+struct EventNameEntry {
+    GP(const char) name;
+    S32 id;
+};
+
+extern "C" EventNameEntry gDefaultEventNames[];     // the first names of the registry, ends with a null name
+
 extern "C" {
 extern CEventDispatcher gEvents;
 extern EventNameRegistry gEventNames;

@@ -44,6 +44,25 @@ public:
 SIZE_CHECK(PersistentData, 0x5010);
 OFFSET_CHECK(PersistentData, entries, 0xC);
 
+// What happens when a value reaches a goal.
+struct PersistentGoal {
+    GP(const char) name;
+    S32 level;                  // 0x04, -1: the sum over all levels counts
+    char unk_08;
+    U8 kind;                    // 0x09, 1 and 2 also accept an entry without a level
+    char unk_0A[2];
+    GP(const char) unk_0C;
+    GP(const char) unk_10;
+    GP(const char) unk_14;
+    S32 value;                  // 0x18
+    S32 unk_1C;
+    S32 unk_20;
+    GP(const char) voiceOver;   // 0x24
+};
+SIZE_CHECK(PersistentGoal, 0x28);
+
+extern "C" PersistentGoal kPersistentGoals[];   // ends with the name "-1"
+
 // DateTime::dateOrder, how the date is printed.
 enum DateOrder {
     kYearMonthDay = 0,
@@ -395,8 +414,11 @@ OFFSET_CHECK(SaveGame, records, 0x30);
 OFFSET_CHECK(SaveGame, slotErrors, 0x60);
 OFFSET_CHECK(SaveGame, fileNames, 0xAC);
 
+enum { kNumSaveSlots = 3 };
+
 extern "C" {
 extern GP(MemoryCard) gMemoryCard;
+extern const char* kSaveFileNames[kNumSaveSlots];
 }
 
 #endif

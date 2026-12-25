@@ -917,13 +917,6 @@ OFFSET_CHECK(CNutcracker, startPosition, 0x648);
 OFFSET_CHECK(CNutcracker, rideSpeed, 0x694);
 OFFSET_CHECK(CNutcracker, startRotation, 0x6E0);
 
-// Weapon types of the stones that a catapult throws.
-enum CatapultWeapon {
-    kWeaponCatapultStone = 0x3D,
-    kWeaponChaosStone = 0x4F,           // the two of the mini game Catapult Chaos
-    kWeaponChaosStoneBackwards = 0x50   // thrown to the rear
-};
-
 // Labels in the animation script of the arm.
 enum CatapultAnimation {
     kCatapultAnimIdle = 0,

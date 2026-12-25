@@ -38,12 +38,6 @@ static inline int LevelDataSize(SaveGame* self, CActor* actor)
     return size;
 }
 
-static inline void DeleteEnvActor(SaveGame* self, CActor* actor)
-{
-    CActor__MarkForDeath(actor, 0.0f);
-    SaveGame__PrintActor(self, "- Deleting Env Actor -", actor);
-}
-
 // Size of the pickup section of a record.
 extern "C" int SaveGame__GetPickupsSize(SaveGame* self)
 {
@@ -207,6 +201,12 @@ extern "C" char* SaveGame__SerializeActor(SaveGame* self, char* data, CActor* ac
         data += saved->dataSize;
     }
     return data;
+}
+
+static inline void DeleteEnvActor(SaveGame* self, CActor* actor)
+{
+    CActor__MarkForDeath(actor, 0.0f);
+    SaveGame__PrintActor(self, "- Deleting Env Actor -", actor);
 }
 
 // Restores the actors that exist. Removes those that should be in the record of this phase but are not, simple actors that

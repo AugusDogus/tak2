@@ -7,22 +7,6 @@
 #include "game/simple.h"
 #include "game/world.h"
 
-// What happens when a value reaches a goal.
-struct PersistentGoal {
-    GP(const char) name;
-    S32 level;                  // 0x04, -1: the sum over all levels counts
-    char unk_08;
-    U8 kind;                    // 0x09, 1 and 2 also accept an entry without a level
-    char unk_0A[0xE];
-    S32 value;                  // 0x18
-    char unk_1C[8];
-    GP(const char) voiceOver;   // 0x24
-};
-
-extern "C" {
-extern PersistentGoal kPersistentGoals[];   // ends with the name "-1", which is the only row in the game
-}
-
 enum { MATCH_ENTRY = MATCH_NAME | MATCH_KEY | MATCH_LEVEL };
 
 PersistentData::PersistentData() { PersistentData__Clear(this); }

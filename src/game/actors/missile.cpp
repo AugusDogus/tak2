@@ -15,34 +15,6 @@
 #include "game/inline/helpers.h"
 #include "game/inline/missile.h"
 
-// WeaponDef::type, the types that this file tests, named after their models where they have one.
-enum MissileType {
-    kMissileDart0 = 0x0F,               // five darts, each with a second type 5 numbers higher
-    kMissileDart1 = 0x10,
-    kMissileDart2 = 0x11,
-    kMissileDart3 = 0x12,
-    kMissileDart4 = 0x13,
-    kMissileDart0B = 0x14,
-    kMissileDart1B = 0x15,
-    kMissileDart2B = 0x16,
-    kMissileDart3B = 0x17,
-    kMissileDart4B = 0x18,
-    kMissileMagicSphere = 0x35,
-    kMissileShot41 = 0x41,              // the rest have no model, only light and particles
-    kMissileShot45 = 0x45,
-    kMissileShot49 = 0x49,
-    kMissileShot57 = 0x57,
-    kMissileShot59 = 0x59,
-    kMissileShot5B = 0x5B,
-    kMissileShot5C = 0x5C,
-    kMissileShot5D = 0x5D,
-    kMissileShot5E = 0x5E,
-    kMissileShot5F = 0x5F,
-    kMissileShot60 = 0x60,
-    kMissileShot61 = 0x61,
-    kMissileShot62 = 0x62
-};
-
 // CEnemy::phasingState
 enum {
     kPhasingTransparent = 2,
@@ -192,12 +164,12 @@ void CMissile__HitTarget(CMissile* self, ActorInterface* target, Vec3f* point, V
     if (target) actor = target->GetActor();
     if (actor) {
         if (actor == self->owner) return;
-        if (WeaponType(self) == kMissileShot59 && IsType(actor, kClass_Missile) && HasType(actor, kMissileShot59)) return;
-        if (WeaponType(self) == kMissileShot62 && IsType(actor, kClass_Missile) && HasType(actor, kMissileShot62)) return;
+        if (WeaponType(self) == kWeaponShot59 && IsType(actor, kClass_Missile) && HasType(actor, kWeaponShot59)) return;
+        if (WeaponType(self) == kWeaponSkull && IsType(actor, kClass_Missile) && HasType(actor, kWeaponSkull)) return;
         if (IsType(actor, kClass_Enemy) &&
             (((CEnemy*)actor)->phasingState == kPhasingInvisible || ((CEnemy*)actor)->phasingState == kPhasingTransparent))
             return;
-        if (WeaponType(self) == kMissileMagicSphere && !IsType(actor, kClass_Avatar) && !IsType(actor, kClass_Fighter)) return;
+        if (WeaponType(self) == kWeaponMagicSphere && !IsType(actor, kClass_Avatar) && !IsType(actor, kClass_Fighter)) return;
         if (IsType(actor, kClass_Mover)) {
             if (((CMover*)actor)->rider == self->owner) return;
         } else if (IsType(actor, kClass_Catapult)) {
@@ -231,8 +203,8 @@ void CMissile__HitTarget(CMissile* self, ActorInterface* target, Vec3f* point, V
         Vec3f pointVel = body.GetPointVelocity(*point);
         Vec3f spinVel = pointVel - Velocity(self);
         float speed = Abs(Dot(*normal, spinVel));
-        float loudSpeed = 1.5f;
-        if (speed > 0.2f) {
+        float audibleSpeed = 0.2f, loudSpeed = 1.5f;
+        if (speed > audibleSpeed) {
             if (speed > loudSpeed) speed = loudSpeed;
             Actor__PlaySound3D(self, self->def->bounceSound, speed / loudSpeed);
         }
@@ -355,7 +327,7 @@ ActorInterface* CMissile::GetIgnoredInterface()
 }
 
 // Impact of weapon 0x1D, whose owner is an enemy: brings the partner of the enemy back if it is hidden.
-void Missile__ImpactRestorePartner(CMissile* self)
+void Missile__ImpactRestorePartner(CMissile* self, Vec3f*, Vec3f*, CActor*)
 {
     CActor* partner = (CActor*)CEnemy__GetPartner((CEnemy*)(CActor*)self->owner);
     if (partner->ts->flags & kInstanceHidden) {
@@ -471,8 +443,8 @@ static inline void AddLight(CMissile* self, Light* light)
 void Missile__LaunchWithLight(CMissile* self)
 {
     int type = WeaponType(self);
-    if (type == kMissileDart3 || type == kMissileDart0 || type == kMissileDart2 || type == kMissileDart1 || type == kMissileDart4 ||
-        type == kMissileDart4B || type == kMissileDart3B || type == kMissileDart0B || type == kMissileDart2B || type == kMissileDart1B) {
+    if (type == kWeaponDartYellow || type == kWeaponDartGreen || type == kWeaponDartBlue || type == kWeaponDartPurple || type == kWeaponDartRed ||
+        type == kWeaponDartRedB || type == kWeaponDartYellowB || type == kWeaponDartGreenB || type == kWeaponDartBlueB || type == kWeaponDartPurpleB) {
         if (ts_GetVarInt(self->owner->ts, TS_THREAD_AI, "missileHasLight") == 1) {
             float r = ts_GetVarInt(self->owner->ts, TS_THREAD_AI, "lightRGBRed") * 0.003921569f;
             float g = ts_GetVarInt(self->owner->ts, TS_THREAD_AI, "lightRGBGreen") * 0.003921569f;
@@ -494,13 +466,13 @@ void Missile__LaunchWithLight(CMissile* self)
         self->hasOwnDamage = 1;
         return;
     }
-    if ((type >= kMissileShot5E && type <= kMissileShot61) || type == kMissileShot41) {
+    if ((type >= kWeaponPhoenixFireBall && type <= kWeaponPhoenixMissile) || type == kWeaponGuardianFireball) {
         ColorF color;
         switch (type) {
-        case kMissileShot5E: color.Set(1.0f, 1.0f, 0.0f, 1.0f); break;
-        case kMissileShot5F: color.Set(0.0f, 1.0f, 0.0f, 1.0f); break;
-        case kMissileShot60: color.Set(1.0f, 0.0f, 0.0f, 1.0f); break;
-        case kMissileShot61: color.Set(0.75f, 0.75f, 1.0f, 1.0f); break;
+        case kWeaponPhoenixFireBall: color.Set(1.0f, 1.0f, 0.0f, 1.0f); break;
+        case kWeaponPhoenixGrenade: color.Set(0.0f, 1.0f, 0.0f, 1.0f); break;
+        case kWeaponPhoenixFlameThrower: color.Set(1.0f, 0.0f, 0.0f, 1.0f); break;
+        case kWeaponPhoenixMissile: color.Set(0.75f, 0.75f, 1.0f, 1.0f); break;
         default: color.Set(1.0f, 1.0f, 1.0f, 1.0f); break;
         }
         Vec3f pos = self->pos;
@@ -509,17 +481,17 @@ void Missile__LaunchWithLight(CMissile* self)
         AddLight(self, light);
         return;
     }
-    if (type == kMissileShot45 || type == kMissileShot57 || type == kMissileShot59 || type == kMissileShot49 || type == kMissileShot5B ||
-        type == kMissileShot5C || type == kMissileShot5D) {
+    if (type == kWeaponFireballA || type == kWeaponShot57 || type == kWeaponShot59 || type == kWeaponFireballB || type == kWeaponFireball5B ||
+        type == kWeaponFireballC || type == kWeaponFireballD) {
         ColorF color;
         switch (type) {
-        case kMissileShot45:
-        case kMissileShot49:
-        case kMissileShot5B: color.Set(0.59f, 0.92f, 0.99f, 1.0f); break;
-        case kMissileShot57:
-        case kMissileShot59: color.Set(0.51f, 0.86f, 0.1f, 1.0f); break;
-        case kMissileShot5C: color.Set(0.93f, 0.39f, 0.97f, 1.0f); break;
-        case kMissileShot5D: color.Set(1.0f, 0.65f, 0.18f, 1.0f); break;
+        case kWeaponFireballA:
+        case kWeaponFireballB:
+        case kWeaponFireball5B: color.Set(0.59f, 0.92f, 0.99f, 1.0f); break;
+        case kWeaponShot57:
+        case kWeaponShot59: color.Set(0.51f, 0.86f, 0.1f, 1.0f); break;
+        case kWeaponFireballC: color.Set(0.93f, 0.39f, 0.97f, 1.0f); break;
+        case kWeaponFireballD: color.Set(1.0f, 0.65f, 0.18f, 1.0f); break;
         default: color.Set(1.0f, 1.0f, 1.0f, 1.0f); break;
         }
         Vec3f pos = self->pos;

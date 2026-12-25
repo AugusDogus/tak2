@@ -17,18 +17,6 @@
 #include "game/world.h"
 #include "game/inline/helpers.h"
 
-// Rows of the weapon table with a special case here (WeaponDef::type). The names are descriptive.
-enum MissileType_MissileBehaviors {
-    kMissileAcorn = 6,
-    kMissileBolas = 0x24,
-    kMissileMervShot = 0x25,
-    kMissileJujuBolas = 0x26,
-    kMissileJujuBolas2 = 0x28,
-    kMissileReturnedAcorn = 0x3E,
-    kMissileDreamMana = 0x42,
-    kMissileDreamManaGift = 0x43
-};
-
 SIZE_CHECK(GatherTargets, 0x28);
 
 extern "C" {
@@ -121,8 +109,8 @@ extern "C" void Merv__FireTripleShot(CAvatar* owner, Vec3f* pos, CActor* bomb)
     Vec3f places[3];
     spin.x = 0.0f; spin.y = 0.0f; spin.z = 0.0f;
     rot.SetIdentity();
-    WeaponInventory__Add(inventory, kMissileMervShot);
-    Weapon* weapon = WeaponInventory__Select(inventory, kMissileMervShot);
+    WeaponInventory__Add(inventory, kWeaponMervShot);
+    Weapon* weapon = WeaponInventory__Select(inventory, kWeaponMervShot);
     WeaponDef* def = weapon->def;
     for (i = 0; i < 3; i++) targets[i] = 0;
     float firstYaw;
@@ -210,7 +198,7 @@ extern "C" void Merv__FireTripleShot(CAvatar* owner, Vec3f* pos, CActor* bomb)
 }
 
 // onImpact of darts and fireballs: removes the light.
-extern "C" void CMissile__ImpactRemoveLight(CMissile* self)
+extern "C" void CMissile__ImpactRemoveLight(CMissile* self, Vec3f*, Vec3f*, CActor*)
 {
     RemoveLight(self);
 }
@@ -227,9 +215,9 @@ extern "C" void CMissile__ImpactReportMiss(CMissile* self, Vec3f* point, Vec3f* 
 extern "C" void CMissile__ImpactDreamMana(CMissile* self, Vec3f* point, Vec3f* normal, CActor* hit)
 {
     int type = self->weapon->def->type;
-    if (type == kMissileDreamManaGift) {
+    if (type == kWeaponDreamManaGift) {
         if (hit && IsType(hit, kClass_Avatar)) AvatarInventory__AddJuju(((CAvatar*)hit)->inventory, 1, 100.0f);
-    } else if (type == kMissileDreamMana && !self->dead) {
+    } else if (type == kWeaponDreamMana && !self->dead) {
         CPickup* pickup = self->carried;
         if (!pickup) {
             CPickup__SetStationary(new CPickup(PICKUP_DREAM_MANA, *point, -2), 1);
@@ -244,14 +232,14 @@ extern "C" void CMissile__ImpactDreamMana(CMissile* self, Vec3f* point, Vec3f* n
 }
 
 // onImpact: a nightmare imp appears.
-extern "C" void CMissile__ImpactSpawnImp(CMissile* self, Vec3f* point)
+extern "C" void CMissile__ImpactSpawnImp(CMissile* self, Vec3f* point, Vec3f*, CActor*)
 {
     SendToTlaloc(self, CreateActor("nightmareimp", "nightmareimp", "", "", point, -1, 0.0f));
     CMissile__Remove(self);
 }
 
 // onImpact: a nightmare stalker appears.
-extern "C" void CMissile__ImpactSpawnStalker(CMissile* self, Vec3f* point)
+extern "C" void CMissile__ImpactSpawnStalker(CMissile* self, Vec3f* point, Vec3f*, CActor*)
 {
     SendToTlaloc(self, CreateActor("nightmarestalker", "nightmarestalker", "", "", point, -1, 0.0f));
     CMissile__Remove(self);
@@ -266,8 +254,8 @@ extern "C" void CMissile__ThrowBackAcorn(CMissile* self, Vec3f* point, Vec3f* no
     Vec3f spin;
     if (!IsType(hit, kClass_Avatar)) return;
     WeaponInventory* inventory = &((CAvatar*)hit)->weapons.inventory;
-    WeaponInventory__Add(inventory, kMissileReturnedAcorn);
-    Weapon* weapon = WeaponInventory__Select(inventory, kMissileReturnedAcorn);
+    WeaponInventory__Add(inventory, kWeaponReturnedAcorn);
+    Weapon* weapon = WeaponInventory__Select(inventory, kWeaponReturnedAcorn);
     WeaponDef* def = weapon->def;
     Vec3f aim = self->owner->pos;
     aim.y += 0.6f;
@@ -287,10 +275,10 @@ extern "C" void CMissile__TestBlocked(CMissile* self, Vec3f* point, CActor* hit)
     int type = self->weapon->def->type;
     if (((CFighter*)hit)->actorType == ACTOR_TIKIMENWARRIOR) {
         switch (type) {
-        case kMissileBolas:
-        case kMissileMervShot:
-        case kMissileJujuBolas:
-        case kMissileJujuBolas2: {
+        case kWeaponBola:
+        case kWeaponMervShot:
+        case kWeaponBindBola:
+        case kWeaponMervBola: {
             Vec3f fwd;
             Vec3f dir;
             dir = -self->vel;
@@ -353,7 +341,7 @@ extern "C" void CMissile__ImpactTether(CMissile* self, Vec3f* point, Vec3f* norm
 }
 
 // The missile becomes the pickup that it looks like, the carried one if there is one.
-extern "C" void CMissile__BecomePickup(CMissile* self, Vec3f* point)
+extern "C" void CMissile__BecomePickup(CMissile* self, Vec3f* point, Vec3f*, CActor*)
 {
     if (self->dead) return;
     CPickup* pickup = self->carried;
@@ -371,7 +359,7 @@ extern "C" void CMissile__BecomePickup(CMissile* self, Vec3f* point)
 // onThink of homing missiles, from 0.3 seconds after the launch. If the first player controls the cannon, the target is a
 // random Pinz or Needlz, or else the second player; all other missiles follow the first player. Only in the Dream Fortress
 // they also move up and down, at half the force.
-extern "C" void CMissile__ThinkHoming(CMissile* self)
+extern "C" void CMissile__ThinkHoming(CMissile* self, F32*)
 {
     if (self->dead) return;
     if (self->startTime + 0.3f > gTime.time) return;
@@ -414,7 +402,7 @@ extern "C" void CMissile__ThinkHoming(CMissile* self)
 
 // onThink of bolas: looks for the nearest target within 20 units, 15 degrees to each side and 10 degrees up and down, and
 // flies to it from 0.15 seconds after the launch. Enemies answer event 0xE2 if they can be caught.
-extern "C" void CMissile__ThinkBolas(CMissile* self)
+extern "C" void CMissile__ThinkBolas(CMissile* self, F32*)
 {
     TargetSearch search;
     if (self->dead) return;
@@ -470,7 +458,7 @@ extern "C" void CMissile__ThinkBolas(CMissile* self)
 }
 
 // onThink of missile type 0x62: drifts to its target without changing its height.
-extern "C" void CMissile__ThinkDriftToTarget(CMissile* self)
+extern "C" void CMissile__ThinkDriftToTarget(CMissile* self, F32*)
 {
     if (!self->target) return;
     if (!CMissile__IsTargetAlive(self)) {
@@ -512,7 +500,7 @@ extern "C" void TargetSearch__Consider(TargetSearch* search, CActor* actor)
 }
 
 // onThink of missile type 0x56: stays 4 units in front of its owner and sends event 0x12F to the enemies.
-extern "C" void CMissile__ThinkHoverBeforeOwner(CMissile* self)
+extern "C" void CMissile__ThinkHoverBeforeOwner(CMissile* self, F32*)
 {
     float push = 50.0f, damp = -40.0f;
     Vec3f offset(0.0f, 0.0f, 4.0f);
@@ -535,7 +523,7 @@ extern "C" void CMissile__ThinkHoverBeforeOwner(CMissile* self)
 // onThink of a piranha. For 0.75 seconds it is pushed in the direction of the launch. Then it hunts its prey and bites it once a
 // second when it is within 2 units; without a living prey it looks for one and swarms above its owner, to another point
 // every quarter second. The model is turned to the flight direction.
-extern "C" void CMissile__ThinkPiranha(CMissile* self)
+extern "C" void CMissile__ThinkPiranha(CMissile* self, F32*)
 {
     Clock* clock = &gTime;
     self->wanderTime += clock->dt;
@@ -598,7 +586,7 @@ extern "C" void CMissile__ThinkPiranha(CMissile* self)
 }
 
 // onThink of darts and fireballs: the light follows.
-extern "C" void CMissile__ThinkMoveLight(CMissile* self)
+extern "C" void CMissile__ThinkMoveLight(CMissile* self, F32*)
 {
     if (self->trailLight) self->trailLight->pos = self->pos;
 }
@@ -669,14 +657,14 @@ extern "C" int CMissile__Deflect(CMissile* self, Vec3f* point, Vec3f* normal, CA
 {
     if (!hit) return 0;
     switch (type) {
-    case kMissileAcorn:
+    case kWeaponAcorn:
         CMissile__ThrowBackAcorn(self, point, normal, hit);
         self->weapon->deflected = 0;
         return 0;
-    case kMissileBolas:
-    case kMissileMervShot:
-    case kMissileJujuBolas:
-    case kMissileJujuBolas2:
+    case kWeaponBola:
+    case kWeaponMervShot:
+    case kWeaponBindBola:
+    case kWeaponMervBola:
         CMissile__BounceOff(self, point, normal, hit);
         self->weapon->deflected = 0;
         return 1;
@@ -720,7 +708,7 @@ extern "C" void CMissile__FindPrey(CMissile* self)
 }
 
 // onImpact of a piranha: it lets go of its prey.
-extern "C" void CMissile__ImpactPiranha(CMissile* self)
+extern "C" void CMissile__ImpactPiranha(CMissile* self, Vec3f*, Vec3f*, CActor*)
 {
     if (self->target) CFighter__RemoveChaser((CFighter*)self->target);
 }

@@ -53,6 +53,8 @@
 #include "game/files/save_actors.cpp"
 #include "game/files/save_storage.cpp"
 #include "game/files/save_slots.cpp"
+#include "game/world/world_tables.cpp"
+#include "game/actors/weapon_table.cpp"
 #include "game/actors/melee_weapon.cpp"
 #include "game/actors/missile.cpp"
 #include "game/actors/missile_behaviors.cpp"

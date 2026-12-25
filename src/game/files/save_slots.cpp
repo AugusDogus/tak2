@@ -8,12 +8,6 @@
 #include "game/simple.h"
 #include "game/world.h"
 
-extern "C" {
-extern const char* kSaveFileNames[];      // "Tak2a.sav", "Tak2b.sav", "Tak2c.sav"
-}
-
-enum { kNumSaveSlots = 3 };
-
 // The class itself, not one derived from it.
 static inline int IsExactly(U32 type, const TypeId* id)
 {

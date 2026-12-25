@@ -19,19 +19,6 @@ enum {
     ANIM_THROW_RELEASE = 0x6A01
 };
 
-// Types of weapons (WeaponDef::type). Each catch while a fireball is held gives the next one, B to D.
-enum {
-    kWeaponFireballA = 0x45,
-    kWeaponFireballB = 0x49,                // held after the first catch
-    kWeaponShot57 = 0x57,
-    kWeaponShot58 = 0x58,
-    kWeaponShot59 = 0x59,
-    kWeaponFireball5A = 0x5A,
-    kWeaponFireball5B = 0x5B,
-    kWeaponFireballC = 0x5C,
-    kWeaponFireballD = 0x5D
-};
-
 // CAvatar::heldWeapon in this state; Final__AvatarGetHeldWeapon reads it.
 enum {
     HOLDS_NOTHING = -1,

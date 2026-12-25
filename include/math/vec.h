@@ -164,4 +164,11 @@ struct Vec3f {
 
 inline bool operator==(const Vec3f& a, const Vec3f& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
 
+// A vector without a constructor, for tables: the compiler writes them into .data, those with a Vec3f are filled at the start of the program.
+struct Vec3Data {
+    F32 x, y, z;
+
+    operator const Vec3f&() const { return *(const Vec3f*)this; }
+};
+
 #endif

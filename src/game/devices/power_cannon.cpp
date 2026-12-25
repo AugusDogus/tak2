@@ -23,11 +23,6 @@ enum {
     kEventReplaced = EVENT_TO_ACTORS | 0x0F1        // to a watcher whose place another one takes
 };
 
-// Weapon types of the shot (WeaponDef::type), kept in CPowerCannon::shotWeapon.
-enum {
-    kWeaponCannonLarge = 0x3C
-};
-
 // What a cannon saves in front of the data of CFighter.
 struct PowerCannonRecord {
     S32 manned;

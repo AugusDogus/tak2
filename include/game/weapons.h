@@ -24,13 +24,95 @@ enum {
     kWeaponNone = 0x6A              // the empty slot of an inventory, also the number of slots
 };
 
-// WeaponDef::type of the weapons that code treats in a special way; more in game/enemy.h and game/devices.h.
-enum {
-    kWeaponAcorn = 0x06,            // thrown by a squirrel, hurts no enemy but the shaman
-    kWeaponShamanFire = 0x1A,       // its model is null.dbl
+// WeaponDef::type, the rows of the weapon table (actors/weapon_table.cpp). The names are descriptive; a row without one is only
+// known by its number. EnemyHit::kind and AreaAttackEvent::kind are of this type as well.
+enum WeaponId {
+    kWeaponAvatarClub = 0x00,
+    kWeaponAvatarClub2 = 0x01,
+    kWeaponBlowgunClub = 0x02,          // a blow with the blowgun
+    kWeaponRattle = 0x03,
+    kWeaponTiki = 0x04,
+    kWeaponBolaHead = 0x05,
+    kWeaponAcorn = 0x06,                // thrown by a squirrel, hurts no enemy but the shaman
+    kWeaponGremlinSwim = 0x08,
+    kWeaponCoconut = 0x0B,
+    kWeaponGremlinSpit = 0x0C,
+    kWeaponDartGreen = 0x0F,            // five darts, each with a second type 5 numbers higher
+    kWeaponDartPurple = 0x10,
+    kWeaponDartBlue = 0x11,
+    kWeaponDartYellow = 0x12,
+    kWeaponDartRed = 0x13,
+    kWeaponDartGreenB = 0x14,
+    kWeaponDartPurpleB = 0x15,
+    kWeaponDartBlueB = 0x16,
+    kWeaponDartYellowB = 0x17,
+    kWeaponDartRedB = 0x18,
+    kWeaponClaws = 0x19,
+    kWeaponShamanFire = 0x1A,           // its model is null.dbl
+    kWeaponSpawner = 0x1B,
+    kWeaponClub = 0x1C,
+    kWeaponGunkShot = 0x1D,
+    kWeaponHappyShot = 0x1E,
+    kWeaponFireBall = 0x1F,
+    kWeaponFlameThrower = 0x20,
+    kWeaponGrenade = 0x21,
+    kWeaponHomingMissile = 0x22,
+    kWeaponPea = 0x23,
+    kWeaponBola = 0x24,
+    kWeaponMervShot = 0x25,             // three of them come out of a MERV bola
+    kWeaponBindBola = 0x26,             // the juju bola
+    kWeaponGrapnelBola = 0x27,
+    kWeaponMervBola = 0x28,
+    kWeaponThwarkThrow = 0x29,
+    kWeaponThwarkShot = 0x2A,
+    kWeaponThwarkCharged = 0x2B,
+    kWeaponThwarkThrow2 = 0x2C,
+    kWeaponGroundBlow = 0x32,           // only as AreaAttackEvent::kind
     kWeaponMagicSphere = 0x35,
-    kWeaponEgg = 0x36,              // the enemies' code also uses it for every blast
-    kWeaponCannonSmall = 0x3B       // of a power cannon
+    kWeaponEgg = 0x36,                  // the enemies' code also uses it for every blast
+    kWeaponSideways = 0x37,             // its hits have a normal 225 degrees from the fighter's heading
+    kWeaponCannonSmall = 0x3B,          // of a power cannon
+    kWeaponCannonLarge = 0x3C,
+    kWeaponCatapultStone = 0x3D,
+    kWeaponReturnedAcorn = 0x3E,
+    kWeaponGuardianFlame = 0x40,        // the shots of the dream guardian have no model, only light and particles
+    kWeaponGuardianFireball = 0x41,
+    kWeaponDreamMana = 0x42,
+    kWeaponDreamManaGift = 0x43,
+    kWeaponFireballA = 0x45,            // caught and thrown back in the fight against the guardian
+    kWeaponTlalocShot = 0x46,
+    kWeaponImpSpawner = 0x47,
+    kWeaponStalkerSpawner = 0x48,
+    kWeaponFireballB = 0x49,            // held after the first catch
+    kWeaponOctopus = 0x4A,
+    kWeaponSpiderShot = 0x4B,
+    kWeaponSpiderAnglerShot = 0x4C,
+    kWeaponSpiderAnglerShot2 = 0x4D,
+    kWeaponChaosStone = 0x4F,           // the two of the mini game Catapult Chaos
+    kWeaponChaosStoneBackwards = 0x50,  // thrown to the rear
+    kWeaponGuardianFlame2 = 0x51,
+    kWeaponGuardianFireball4 = 0x52,
+    kWeaponGuardianRapidFireball = 0x53,
+    kWeaponJaguar = 0x54,               // of the avatar, kills at once
+    kWeaponPiranha = 0x55,
+    kWeaponPest = 0x56,                 // hovers before its owner
+    kWeaponShot57 = 0x57,
+    kWeaponShot58 = 0x58,
+    kWeaponShot59 = 0x59,
+    kWeaponFireball5A = 0x5A,
+    kWeaponFireball5B = 0x5B,
+    kWeaponFireballC = 0x5C,
+    kWeaponFireballD = 0x5D,
+    kWeaponPhoenixFireBall = 0x5E,
+    kWeaponPhoenixGrenade = 0x5F,
+    kWeaponPhoenixFlameThrower = 0x60,
+    kWeaponPhoenixMissile = 0x61,
+    kWeaponSkull = 0x62,                // kills at once
+    kWeaponSarlac = 0x63,
+    kWeaponSlakShot = 0x64,
+    kWeaponSlakShot2 = 0x65,
+    kWeaponGroundLightning = 0x66,
+    kWeaponGroundPound = 0x67
 };
 
 // Where the holder has the weapon: the bone that Weapon__GetBone looks up.
@@ -71,10 +153,12 @@ enum WeaponKind {
     kWeaponProjectile = 1
 };
 
-// WeaponDef::flags, the ones that the code tests.
+// WeaponDef::flags. No code tests the ones with a number.
 enum WeaponFlags {
+    kWeaponFlag1 = 1,
     kWeaponAnimateWithOwner = 2,    // the model follows the owner's animation time
     kWeaponAtBoneStart = 4,         // held at the start of the bone, not at its end
+    kWeaponFlags38 = 0x38,
     kWeaponLaunchLevel = 0x40,      // the launch direction loses its height
     kWeaponKeepGrowing = 0x80,      // the scale may pass 1
     kWeaponGrowByFactor = 0x100,    // growRate is relative to the scale
@@ -90,8 +174,8 @@ enum WeaponFlags {
 struct MeleeRecord {
     F32 damage;
     F32 force;
-    Vec3f start;                    // 0x08, ends of the blade in the weapon's frame
-    Vec3f end;                      // 0x14
+    Vec3Data start;                 // 0x08, ends of the blade in the weapon's frame
+    Vec3Data end;                   // 0x14
     GP(char) hitEffect;             // 0x20
     GP(char) hitSound;              // 0x24
 };
@@ -106,14 +190,14 @@ typedef void (*MissileHitFn)(CMissile*, Vec3f* point, Vec3f* normal, CActor* hit
 struct ProjectileRecord {
     U16 launchFrame;                // the shot waits until the animation of the holder is past this frame
     U16 unk_02;
-    Vec3f launchOffset;             // 0x04, added to the launch direction
+    Vec3Data launchOffset;             // 0x04, added to the launch direction
     F32 speed;                      // 0x10
     S32 addOwnerVelocity;           // 0x14
-    Vec3f unk_18;
+    Vec3Data unk_18;
     F32 shadowRadius;               // 0x24, 0: no shadow
     F32 unk_28;
     S32 unk_2C;
-    Vec3f spinRate;                 // 0x30
+    Vec3Data spinRate;                 // 0x30
     GP(char) spinBone;              // 0x3C
     F32 density;                    // 0x40
     GP(char) surface;               // 0x44, surface type of the body
@@ -131,7 +215,7 @@ struct ProjectileRecord {
     GP(char) flySound;              // 0x74
     GP(char) bounceSound;           // 0x78
     GP(char) hitSound;              // 0x7C
-    S32 unk_80;
+    GP(char) unk_80;                // a sound, only the gunk shot has it
     S32 unk_84;
     MissileFn onLaunch;             // 0x88
     MissileHitFn onImpact;          // 0x8C
@@ -149,10 +233,10 @@ struct WeaponParams {
     S32 type;
     U32 flags;                      // WeaponFlags
     S32 modelId;                    // 0x08, filled in from the row's model name
-    Flags excludeLayers;            // 0x0C, layers that a melee weapon does not hit
-    Vec3f offset;                   // 0x10
-    Vec3f angles;                   // 0x1C
-    Vec3f size;                     // 0x28
+    U32 excludeLayers;              // 0x0C, layers that a melee weapon does not hit
+    Vec3Data offset;                // 0x10
+    Vec3Data angles;                // 0x1C
+    Vec3Data size;                  // 0x28
     F32 startScale;                 // 0x34
     F32 growRate;                   // 0x38
     F32 unk_3C;
@@ -245,7 +329,7 @@ struct MissileDef {
     GP(char) flySound;              // 0x38
     GP(char) bounceSound;           // 0x3C
     GP(char) hitSound;              // 0x40
-    S32 unk_44;
+    GP(char) unk_44;
     S32 unk_48;
     MissileFn onLaunch;             // 0x4C
     MissileHitFn onImpact;          // 0x50

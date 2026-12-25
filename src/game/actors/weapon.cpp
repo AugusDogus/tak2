@@ -66,7 +66,7 @@ void WeaponDef::Init(const WeaponParams* params)
     maxCount = params->maxCount;
     gravity = params->gravity;
     flags = params->flags;
-    excludeLayers = params->excludeLayers;
+    excludeLayers.v = params->excludeLayers;
     InitRecord(params->record);
 }
 
