@@ -1015,3 +1015,4 @@ _ctype_	lbl_803780A4
 XmlParse	fn_803443CC
 XmlFree	fn_80344718
 __OSFpscrEnableBits	lbl_80405480
+__OSCurrHeap	lbl_80405B38

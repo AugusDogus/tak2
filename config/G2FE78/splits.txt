@@ -13119,6 +13119,12 @@ dolphin/os/OSThread.c:
 	.bss        start:0x803D1398 end:0x803D1D90
 	.sdata      start:0x80405490 end:0x80405498
 	.sbss       start:0x80405D00 end:0x80405D10
+dolphin/os/OSTime.c:
+	.text       start:0x8019D7F8 end:0x8019DC74
+	.data       start:0x803A55F0 end:0x803A5650
+
+dolphin/os/OSMutex.c:
+	.text       start:0x8019DD28 end:0x8019DF74
 
 game/fn_801AA348.cpp:
 	.text       start:0x801AA348 end:0x801AA34C
@@ -28567,3 +28573,21 @@ xml/xml.c:
 	.data       start:0x803BE5E0 end:0x803BE5F0
 	.sdata      start:0x80405B28 end:0x80405B38
 	.sbss       start:0x80406364 end:0x80406370
+dolphin/os/OSFatal.c:
+	.text       start:0x8030C904 end:0x8030D5CC
+	.bss        start:0x803E75F8 end:0x803E78D0
+	.sdata      start:0x80405A18 end:0x80405A20
+	.sdata2     start:0x80407160 end:0x804071A0
+
+dolphin/os/OSFont.c:
+	.text       start:0x8030D5CC end:0x8030DFF8
+	.data       start:0x803A9870 end:0x803AA380
+	.sdata      start:0x80405A20 end:0x80405A28
+	.sbss       start:0x80406120 end:0x80406130
+	.sdata2     start:0x804071A0 end:0x804071A8
+
+dolphin/os/OSAlloc.c:
+	.text       start:0x80344828 end:0x80344A4C
+	.data       start:0x803BE5F0 end:0x803BE988
+	.sdata      start:0x80405B38 end:0x80405B40
+	.sbss       start:0x80406370 end:0x80406380
