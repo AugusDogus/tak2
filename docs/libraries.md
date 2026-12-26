@@ -23,4 +23,4 @@ original multi-function source files. zlib has no entry of its own: `src/game/un
 - **DSP programs:** `axDspSlave`, `DSPInitCode` and `CardData` are machine code of the audio processor. They are arrays of numbers, as in the
   projects that the files come from; nobody has turned them back into source.
 - **Origin:** start each file with a comment naming the project and licence it was adapted from. `include/sdk` comes from
-  doldecomp/dolsdk2004, which has no licence file: check before publishing.
+  doldecomp/dolsdk2004, which has no licence file (see THIRD_PARTY.md).
