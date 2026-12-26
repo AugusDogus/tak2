@@ -26,9 +26,12 @@ State of the runtime (`runtime/`) per platform. Everything OS-specific lives in 
   update would break the app. Dawn is Aurora's prebuilt static package (x86_64 and aarch64).
 * **Wayland**: without vsync, on purpose (`shell::init`): with it the game would hang while the window is out of sight.
 * **Pacing**: the render thread hands each picture to the screen at the end of its retrace (`aurora_set_present_time`), not when it is ready. Where a picture takes longer than a retrace the emulation starts the next one
-  earlier, by as much as the last seconds needed (`lead` in `main_aurora.cpp`). Measured at `vkQueuePresentKHR` in a virtual KWin, title / ST1D1 / ST1N2: of the refreshes of a 60 Hz screen 98 / 97 to 99 / 99 % would show
-  a new picture; before, 71 to 76 / 62 to 71 / 60 to 72 %.
-* **Exit**: `_Exit` after everything is closed. The renderer's last references are static objects and go after the Vulkan layers have put away theirs, which crashed in gamescope's layer. A window destroyed from outside ends the game with a message and code 1 (Xlib calls `exit`).
+  earlier, by as much as the last seconds needed and at most 16 ms (`lead` in `main_aurora.cpp`; `aurora_render_time` tells the share of the render thread). Measured between the calls of `vkQueuePresentKHR` in a virtual KWin,
+  60 s each on a quiet computer: 98.9 % of the gaps at the title and 97.6 to 99.0 % in ST1D1 lie within 14 to 19 ms (before the pacing 0.7 %). With other programs on all cores it is 65 to 91 % in ST1D1: a game tick,
+  its picture in between and the hand-over then take 20 to 30 ms.
+* **First start**: the renderer compiles about 40 pipelines, 30 to 40 ms each, when a level first needs them, and waits for them. They stay in `~/.cache/tak2`.
+* **Exit**: `_Exit` after everything is closed. The renderer's last references are static objects and go after the Vulkan layers have put away theirs, which crashed in gamescope's layer. A window destroyed from outside or a display
+  server that died ends the game with a message and code 1 (Xlib calls `exit`; on Wayland the graphics driver may wait for the dead server for ever). Closing takes at most 3 seconds, whatever hangs.
 * **SDK list**: `tools/port/data/sdk_stubs.txt` says which SDK functions the runtime replaces. It used to follow `config/G2FE78/symbols.txt`; the SDK functions named there since then
   (OSGetCurrentContext, VIGetRetraceCount, the real VISetPostRetraceCallback ...) would have become stubs.
 
