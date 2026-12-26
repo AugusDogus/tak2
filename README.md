@@ -90,7 +90,8 @@ file with your disc and looks for personal paths and secrets. Its known findings
 - The build system is [dtk-template](https://github.com/encounter/dtk-template) with [decomp-toolkit](https://github.com/encounter/decomp-toolkit).
 - Library code comes from [doldecomp/dolsdk2004](https://github.com/doldecomp/dolsdk2004), [projectPiki/pikmin2](https://github.com/projectPiki/pikmin2),
   [doldecomp/mkdd](https://github.com/doldecomp/mkdd), [bfbbdecomp/bfbb](https://github.com/bfbbdecomp/bfbb), [karamzov123/fzero-gx-decomp](https://github.com/karamzov123/fzero-gx-decomp),
-  [dbalatoni13/nfsmw](https://github.com/dbalatoni13/nfsmw), [emoose/re4](https://github.com/emoose/re4), [mitsevox/n100f](https://github.com/mitsevox/n100f) and
+  [dbalatoni13/nfsmw](https://github.com/dbalatoni13/nfsmw), [emoose/re4](https://github.com/emoose/re4), [mitsevox/n100f](https://github.com/mitsevox/n100f),
+  [mitsevox/mvp2005](https://github.com/mitsevox/mvp2005) and
   [thebabyhippo303/dbzsagas-decomp](https://github.com/thebabyhippo303/dbzsagas-decomp). `THIRD_PARTY.md` says what is from where, with the licences.
 
 ## Legal
