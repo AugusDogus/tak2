@@ -1,0 +1,9 @@
+# The tools of the build. "uv run" installs them, and Python if needed, into .venv.
+[project]
+name = "tak2"
+version = "0"
+requires-python = ">=3.12"
+dependencies = ["ninja>=1.12"]
+
+[tool.uv]
+package = false

@@ -6,7 +6,7 @@ licenses; the GPL-3.0 is compatible with each license named here.
 | Component | Where | License |
 |---|---|---|
 | [liam02k/tak2](https://github.com/liam02k/tak2), on whose code the present source was started in December 2026 (the project itself began in March 2026) | repository | GNU GPL 3.0 (`LICENSE`) |
-| decomp-toolkit project template (`configure.py`, `tools/project.py`, `tools/download_tool.py`, `tools/decompctx.py`, `tools/changes_fmt.py`, `tools/transform_dep.py`, `docs/{dependencies,getting_started,symbols,splits,common_bss,comment_section,github_actions}.md`, `docs/images/`) | repository | CC0 1.0 (https://github.com/encounter/dtk-template) |
+| decomp-toolkit project template (`configure.py`, `tools/project.py`, `tools/download_tool.py`, `tools/decompctx.py`, `tools/changes_fmt.py`, `tools/transform_dep.py`, `docs/{dependencies,getting_started,symbols,splits,common_bss,comment_section}.md`) | repository | CC0 1.0 (https://github.com/encounter/dtk-template) |
 | `tools/ninja_syntax.py` | tools/ | Apache License 2.0 (Google Inc., from the Ninja project) |
 | zlib 1.1.4 sources | `src/zlib/` | zlib license (Jean-loup Gailly and Mark Adler), see the headers |
 | Nintendo's Dolphin SDK, decompiled | `include/sdk/`, `src/dolphin/` | mostly from [doldecomp/dolsdk2004](https://github.com/doldecomp/dolsdk2004), which states **no licence**; parts from [projectPiki/pikmin2](https://github.com/projectPiki/pikmin2), [doldecomp/mkdd](https://github.com/doldecomp/mkdd), [bfbbdecomp/bfbb](https://github.com/bfbbdecomp/bfbb), [karamzov123/fzero-gx-decomp](https://github.com/karamzov123/fzero-gx-decomp), [mitsevox/mvp2005](https://github.com/mitsevox/mvp2005) and [dbalatoni13/nfsmw](https://github.com/dbalatoni13/nfsmw) (the VM library), all CC0 1.0. The SDK itself is Nintendo's; each file in `src/dolphin/` names its origin |
@@ -17,4 +17,5 @@ licenses; the GPL-3.0 is compatible with each license named here.
 | Bink video, decompiled | `src/bink/`, `include/bink/` | from [mitsevox/n100f](https://github.com/mitsevox/n100f) (CC0 1.0). Contains Takuya Ooura's FFT package and parts of the Independent JPEG Group's software (`src/bink/src/sdk/IJG-README`) |
 | Hash function lookup2 | in `src/game/math/hash.cpp` | public domain (Bob Jenkins) |
 | XML reader | `src/xml/` | written for this project, partly after [thebabyhippo303/dbzsagas-decomp](https://github.com/thebabyhippo303/dbzsagas-decomp) (CC0 1.0) |
+| Lettering of the banner | `assets/banner.svg`, as outlines | made with the fonts Skranji (Font Diner) and JetBrains Mono (JetBrains), SIL Open Font License 1.1 |
 | Build tools downloaded by `configure.py` (decomp-toolkit, objdiff, wibo, binutils, compilers) | `build/` | their own licenses; the SN ProDG and Metrowerks compilers are proprietary and fetched from the usual decomp mirrors, not redistributed here |

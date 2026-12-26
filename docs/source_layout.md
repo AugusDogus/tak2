@@ -97,16 +97,16 @@ The names of the units and the division into parts are ours.
   Do not define a variable for up to 7 zero bytes behind the `.sdata` of a unit: that is alignment.
 - Static members of classes without an initial value are common variables. SN's linker put those of all units behind the other data: `src/libsn/commons.cpp`.
 
-`python3 tools/match/unit.py NAME` compares a unit with retail without a link, converted or not: the functions that differ, then for each section what is missing and which function
+`uv run tools/match/unit.py NAME` compares a unit with retail without a link, converted or not: the functions that differ, then for each section what is missing and which function
 uses it. `--diff FUNCTION` shows instructions, `--uses START END` who uses a stretch of data, `--convert` writes a changed set of sections or names into the configuration.
-Tests: `python3 -m unittest tests.test_units`.
+Tests: `uv run python -m unittest tests.test_units`.
 
 ### Working on a unit
 
 1. Edit a part, a header or the unit file.
 2. `unit.py NAME`: every function and every section must be equal. A new or changed constant, string, inline function or `static` moves other things of the unit,
    so look at all of the output. After a change to a shared header look at every unit that includes it, or go to step 3.
-3. `python3 configure.py && ninja` ends with the SHA-1 check of the whole program.
+3. `uv run configure.py && uv run ninja` ends with the SHA-1 check of the whole program.
 4. For a new name change the sources, the headers, `symbols.txt`, `cxx_names.tsv` (the compiler's name of a method, left column) and `docs/names.tsv`. The spelling
    of a global can change the order in which addresses are loaded: build after each few renames, and take another spelling if the code changes.
 
@@ -126,7 +126,7 @@ Tests: `python3 -m unittest tests.test_units`.
 
 ## Checking an edit
 
-    python3 tools/match/strict.py FILE [NAME=ADDRESS ...] --quiet --flags="-O2 -ffast-math -I include"
+    uv run tools/match/strict.py FILE [NAME=ADDRESS ...] --quiet --flags="-O2 -ffast-math -I include"
 
 A real class makes g++ names (`__10LinkCamera`, `_._10LinkCamera`, `_vt.10LinkCamera`). strict.py prints them as "assumed" where it cannot
 look them up; `config/G2FE78/cxx_names.tsv` maps such a name to the one in symbols.txt.

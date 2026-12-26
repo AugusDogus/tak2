@@ -6,23 +6,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install ninja
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Compiler, wibo and binutils
         # ninja itself would first read main.dol, so only its download commands are run
         run: |
-          python3 configure.py
+          uv run configure.py
           mkdir -p build/tools
-          ninja -t commands build/tools/wibo build/compilers build/binutils | sh -e
+          uv run ninja -t commands build/tools/wibo build/compilers build/binutils | sh -e
       - name: Tests
-        run: python3 -m unittest discover -s tests
+        run: uv run python -m unittest discover -s tests
       - name: Compile the units
         run: |
           # the files inside main.dol are replaced by empty ones
           mkdir -p build/G2FE78/include/game/data
           for f in karavan_dbl karavan_fnt jjgcn_ico; do echo 0 > build/G2FE78/include/game/data/$f.inc; done
-          flags=$(python3 -c 'from tools.units import UNIT_CFLAGS; print(*UNIT_CFLAGS)')
-          ls src/game/units | xargs -P "$(nproc)" -I{} python3 tools/prodg_cc.py --dir build/compilers/ProDG/3.9.3 --wrapper build/tools/wibo \
+          flags=$(uv run python -c 'from tools.units import UNIT_CFLAGS; print(*UNIT_CFLAGS)')
+          ls src/game/units | xargs -P "$(nproc)" -I{} uv run tools/prodg_cc.py --dir build/compilers/ProDG/3.9.3 --wrapper build/tools/wibo \
             -o build/units/{}.o -- $flags -I build/G2FE78/include -DBUILD_VERSION=0 -DVERSION_G2FE78 src/game/units/{}

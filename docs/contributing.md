@@ -10,17 +10,28 @@
 4. Compare the unit. Everything in it depends on what stands before it, so look at all of the output, not only at the function you changed:
 
    ```sh
-   python3 tools/match/unit.py NAME                  # functions, then each data section
-   python3 tools/match/unit.py NAME --diff FUNCTION  # the instructions of one function
-   python3 tools/match/unit.py --all                 # all 35 units, about a minute
+   uv run tools/match/unit.py NAME                  # functions, then each data section
+   uv run tools/match/unit.py NAME --diff FUNCTION  # the instructions of one function
+   uv run tools/match/unit.py --all                 # all 35 units, about 15 seconds
    ```
 
-5. Run `ninja`. A header can change every unit that includes it. The build must end with `build/G2FE78/main.dol: OK`.
-6. After a change to the tools, run their tests: `python3 -m unittest discover -s tests`.
+5. Run `uv run ninja`. A header can change every unit that includes it. The build must end with `build/G2FE78/main.dol: OK`.
+6. After a change to the tools, run their tests: `uv run python -m unittest discover -s tests`.
 
 GitHub Actions runs the tests and compiles the 35 units. It has no `main.dol`, so it cannot link or compare: a green check does not mean that the build still matches. Say in a pull request that yours did.
 
-If a unit was renamed or its borders changed, draw the picture of the README again: `python3 assets/progress.py`.
+If a unit was renamed or its borders changed, draw the picture of the README again: `uv run assets/progress.py`.
+
+## Building a modified game
+
+The code can also be changed freely: functions and data may grow, because the linker places everything anew. Turn off the comparison with the original first:
+
+```sh
+uv run configure.py --non-matching
+uv run ninja
+```
+
+The result is `build/G2FE78/main.dol`. We have checked that a longer program links, not yet that it runs. `uv run configure.py` without the option turns the comparison on again.
 
 ## Names
 
@@ -57,7 +68,7 @@ build/tools/objdiff-cli diff -u main/dolphin/os/OS OSInit
 9,241 functions without a partner. The link step translates the names, so compare its objects in `build/G2FE78/sda/` instead; there only 27 have no partner:
 
 ```sh
-ninja build/G2FE78/sda/src/game/units/dead_mode.o
+uv run ninja build/G2FE78/sda/src/game/units/dead_mode.o
 build/tools/objdiff-cli diff -c functionRelocDiffs=none \
     -1 build/G2FE78/obj/game/units/dead_mode.o \
     -2 build/G2FE78/sda/src/game/units/dead_mode.o AvatarDeadMode__Begin
@@ -73,8 +84,8 @@ of the objects differ before they are linked. In the other direction, it counts 
 Never commit files from the disc or made from them. Check your copy with
 
 ```sh
-python3 tools/setup/audit.py /path/to/Tak2.iso
+uv run tools/setup/audit.py /path/to/Tak2.iso
 ```
 
-It compares every tracked file with your disc and looks for personal paths and secrets. It ends with an error because of 37 known findings: number tables in the library code (`src/bink`, `src/dolphin`, `src/libm`).
-Any other finding is a real one.
+It compares every tracked file with your disc and looks for personal paths and secrets. It ends with an error because of 37 known problems: number tables in the library code (`src/bink`, `src/dolphin`, `src/libm`).
+It also lists two large text files to review. Any other line needs a look.

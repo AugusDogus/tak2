@@ -1,16 +1,13 @@
 # Dependencies
 
-You install git, Python and ninja. `configure.py` and `ninja` download the rest into `build/`: the compilers, binutils,
-[decomp-toolkit](https://github.com/encounter/decomp-toolkit), [objdiff](https://github.com/encounter/objdiff) and [wibo](https://github.com/decompals/wibo), which runs the Windows compilers.
+You install [git](https://git-scm.com) and [uv](https://docs.astral.sh/uv/getting-started/installation/). uv puts ninja, and Python 3.12 or newer if you do not have it, into place for this project alone; `pyproject.toml` names them.
+`configure.py` and `ninja` download the rest into `build/`: the compilers, binutils, [decomp-toolkit](https://github.com/encounter/decomp-toolkit), [objdiff](https://github.com/encounter/objdiff) and
+[wibo](https://github.com/decompals/wibo), which runs the Windows compilers. All together takes about 350 MB.
 
-- **Python:** 3.12 or newer. The build itself also ran with 3.10, but `tools/match/unit.py` does not.
-- **ninja:** from your package manager, or without installing it system-wide:
+Without uv, install Python 3.12 or newer and [ninja](https://ninja-build.org), and leave out `uv run` (`python3 configure.py`, `ninja`).
 
-  ```sh
-  python3 -m venv .venv
-  .venv/bin/pip install ninja
-  export PATH="$PWD/.venv/bin:$PATH"
-  ```
+The disc image has to be an `.iso` (NKit `.iso` works too). Convert `.rvz`, `.ciso` or `.gcz` first, for example with *Convert File…* in [Dolphin](https://dolphin-emu.org).
+`check_disc.py` copies `main.dol`, the only file the build needs, to `orig/G2FE78/sys/`, and links `orig/G2FE78/game.iso` to your image. If you move or delete the image later, delete that link or run the command again.
 
 ## Linux
 
@@ -21,7 +18,7 @@ On ARM the build stops at the download of wibo: version 1.0.3 has no ARM build. 
 
 ## macOS
 
-Untested. Every tool that the build downloads exists for macOS. wibo is a program for Intel processors, so a Mac with Apple silicon needs Rosetta 2. ninja is available as `brew install ninja`.
+Untested. Every tool that the build downloads exists for macOS. wibo is a program for Intel processors, so a Mac with Apple silicon needs Rosetta 2.
 
 ## Windows
 
