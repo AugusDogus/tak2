@@ -5,8 +5,8 @@ licenses; the GPL-3.0 is compatible with each license named here.
 
 | Component | Where | License |
 |---|---|---|
-| [liam02k/tak2](https://github.com/liam02k/tak2), the project from which this one began | repository | GNU GPL 3.0 (`LICENSE`) |
-| decomp-toolkit project template (`configure.py`, `tools/project.py`, `tools/download_tool.py`, `tools/decompctx.py`, `tools/changes_fmt.py`, `tools/transform_dep.py`, `docs/{dependencies,getting_started,symbols,splits,common_bss,comment_section,github_actions}.md`, `docs/images/`, `assets/objdiff.png`) | repository | CC0 1.0 (https://github.com/encounter/dtk-template) |
+| [liam02k/tak2](https://github.com/liam02k/tak2), on whose code the present source was started in December 2026 (the project itself began in March 2026) | repository | GNU GPL 3.0 (`LICENSE`) |
+| decomp-toolkit project template (`configure.py`, `tools/project.py`, `tools/download_tool.py`, `tools/decompctx.py`, `tools/changes_fmt.py`, `tools/transform_dep.py`, `docs/{dependencies,getting_started,symbols,splits,common_bss,comment_section,github_actions}.md`, `docs/images/`) | repository | CC0 1.0 (https://github.com/encounter/dtk-template) |
 | `tools/ninja_syntax.py` | tools/ | Apache License 2.0 (Google Inc., from the Ninja project) |
 | zlib 1.1.4 sources | `src/zlib/` | zlib license (Jean-loup Gailly and Mark Adler), see the headers |
 | Nintendo's Dolphin SDK, decompiled | `include/sdk/`, `src/dolphin/` | mostly from [doldecomp/dolsdk2004](https://github.com/doldecomp/dolsdk2004), which states **no licence**; parts from [projectPiki/pikmin2](https://github.com/projectPiki/pikmin2), [doldecomp/mkdd](https://github.com/doldecomp/mkdd), [bfbbdecomp/bfbb](https://github.com/bfbbdecomp/bfbb), [karamzov123/fzero-gx-decomp](https://github.com/karamzov123/fzero-gx-decomp), [mitsevox/mvp2005](https://github.com/mitsevox/mvp2005) and [dbalatoni13/nfsmw](https://github.com/dbalatoni13/nfsmw) (the VM library), all CC0 1.0. The SDK itself is Nintendo's; each file in `src/dolphin/` names its origin |

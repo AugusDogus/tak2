@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 576" width="1024" height="576" role="img" font-family="-apple-system, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title>The 3,414,368 bytes of code in main.dol by unit and library; all of it is built from source</title>
+<rect width="1024" height="576" fill="#ffffff"/>
+<rect x="2" y="10" width="14" height="14" rx="2" fill="#2e67b1"/>
+<text x="22" y="22" font-size="14" fill="#1f2328">Gameplay and menus <tspan fill="#59636e">49%</tspan></text>
+<rect x="218" y="10" width="14" height="14" rx="2" fill="#c39630"/>
+<text x="238" y="22" font-size="14" fill="#1f2328">Graphics <tspan fill="#59636e">16%</tspan></text>
+<rect x="354" y="10" width="14" height="14" rx="2" fill="#22a086"/>
+<text x="374" y="22" font-size="14" fill="#1f2328">Scripts <tspan fill="#59636e">12%</tspan></text>
+<rect x="482" y="10" width="14" height="14" rx="2" fill="#b2521e"/>
+<text x="502" y="22" font-size="14" fill="#1f2328">Engine <tspan fill="#59636e">11%</tspan></text>
+<rect x="602" y="10" width="14" height="14" rx="2" fill="#66707c"/>
+<text x="622" y="22" font-size="14" fill="#1f2328">Libraries <tspan fill="#59636e">12%</tspan></text>
+<text x="1022" y="22" font-size="14" text-anchor="end" fill="#59636e">3,334 KB of code, 100% from source</text>
+<g fill="#ffffff"><rect x="3.0" y="43.0" width="493.9" height="442.9" rx="2" fill="#2e67b1"><title>game: 1,393,936 bytes of code</title></rect><text x="9.0" y="62.0" font-size="16" font-weight="600">game</text><text x="9.0" y="78.0" font-size="11">1,361 KB</text></g>
+<g fill="#ffffff"><rect x="3.0" y="487.9" width="244.2" height="85.1" rx="2" fill="#2e67b1"><title>actors: 135,520 bytes of code</title></rect><text x="9.0" y="506.9" font-size="16" font-weight="600">actors</text><text x="9.0" y="522.9" font-size="11">132 KB</text></g>
+<g fill="#ffffff"><rect x="249.2" y="487.9" width="160.8" height="85.1" rx="2" fill="#2e67b1"><title>menus: 89,584 bytes of code</title></rect><text x="255.2" y="506.9" font-size="16" font-weight="600">menus</text><text x="255.2" y="522.9" font-size="11">87 KB</text></g>
+<g fill="#ffffff"><rect x="412.0" y="487.9" width="84.9" height="64.8" rx="2" fill="#2e67b1"><title>cameras: 36,676 bytes of code</title></rect><text x="418.0" y="506.9" font-size="16" font-weight="600">cameras</text><text x="418.0" y="522.9" font-size="11">36 KB</text></g>
+<g fill="#ffffff"><rect x="412.0" y="554.7" width="27.4" height="18.3" rx="2" fill="#2e67b1"><title>dead_mode: 3,772 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="441.4" y="554.7" width="25.6" height="18.3" rx="2" fill="#2e67b1"><title>telescope_state: 3,536 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="469.0" y="554.7" width="17.2" height="18.3" rx="2" fill="#2e67b1"><title>actor_search: 2,468 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="488.2" y="554.7" width="8.7" height="18.3" rx="2" fill="#2e67b1"><title>stick_camera: 1,376 bytes of code</title></rect></g>
+<g fill="#14181d"><rect x="502.9" y="43.0" width="143.8" height="288.5" rx="2" fill="#c39630"><title>models: 270,812 bytes of code</title></rect><text x="508.9" y="62.0" font-size="16" font-weight="600">models</text><text x="508.9" y="78.0" font-size="11">264 KB</text></g>
+<g fill="#14181d"><rect x="648.7" y="43.0" width="149.1" height="187.6" rx="2" fill="#c39630"><title>world_effects: 183,112 bytes of code</title></rect><text x="654.7" y="62.0" font-size="16" font-weight="600">world_effects</text><text x="654.7" y="78.0" font-size="11">179 KB</text></g>
+<g fill="#14181d"><rect x="648.7" y="232.6" width="98.6" height="98.9" rx="2" fill="#c39630"><title>renderer: 64,872 bytes of code</title></rect><text x="654.7" y="251.6" font-size="16" font-weight="600">renderer</text><text x="654.7" y="267.6" font-size="11">63 KB</text></g>
+<g fill="#14181d"><rect x="749.3" y="232.6" width="48.5" height="51.3" rx="2" fill="#c39630"><title>debug_draw: 17,188 bytes of code</title></rect><text x="755.3" y="246.1" font-size="10.5" font-weight="600">debug_</text><text x="755.3" y="259.6" font-size="10.5" font-weight="600">draw</text><text x="755.3" y="275.6" font-size="11">17 KB</text></g>
+<g fill="#14181d"><rect x="749.3" y="285.9" width="31.5" height="45.6" rx="2" fill="#c39630"><title>distortion: 10,208 bytes of code</title></rect></g>
+<g fill="#14181d"><rect x="782.9" y="285.9" width="14.9" height="28.6" rx="2" fill="#c39630"><title>movie_player: 3,316 bytes of code</title></rect></g>
+<g fill="#14181d"><rect x="782.9" y="316.5" width="14.9" height="15.0" rx="2" fill="#c39630"><title>fmv_queue: 1,840 bytes of code</title></rect></g>
+<g fill="#14181d"><rect x="803.8" y="43.0" width="217.2" height="157.6" rx="2" fill="#22a086"><title>script_natives: 224,608 bytes of code</title></rect><text x="809.8" y="62.0" font-size="16" font-weight="600">script_natives</text><text x="809.8" y="78.0" font-size="11">219 KB</text></g>
+<g fill="#14181d"><rect x="803.8" y="202.6" width="149.7" height="129.0" rx="2" fill="#22a086"><title>actor_scripts: 127,540 bytes of code</title></rect><text x="809.8" y="221.6" font-size="16" font-weight="600">actor_scripts</text><text x="809.8" y="237.6" font-size="11">125 KB</text></g>
+<g fill="#14181d"><rect x="955.5" y="202.6" width="65.5" height="83.8" rx="2" fill="#22a086"><title>creature_scripts: 37,192 bytes of code</title></rect><text x="961.5" y="216.1" font-size="10.5" font-weight="600">creature_</text><text x="961.5" y="229.6" font-size="10.5" font-weight="600">scripts</text><text x="961.5" y="245.6" font-size="11">36 KB</text></g>
+<g fill="#14181d"><rect x="955.5" y="288.4" width="45.9" height="43.2" rx="2" fill="#22a086"><title>register_natives: 13,900 bytes of code</title></rect></g>
+<g fill="#14181d"><rect x="1003.4" y="288.4" width="17.6" height="43.2" rx="2" fill="#22a086"><title>level_scripts: 5,688 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="502.9" y="337.5" width="128.5" height="235.5" rx="2" fill="#66707c"><title>Dolphin SDK: 198,924 bytes of code</title></rect><text x="508.9" y="356.5" font-size="16" font-weight="600">Dolphin SDK</text><text x="508.9" y="372.5" font-size="11">194 KB</text></g>
+<g fill="#ffffff"><rect x="633.4" y="337.5" width="132.3" height="125.1" rx="2" fill="#66707c"><title>Bink: 109,556 bytes of code</title></rect><text x="639.4" y="356.5" font-size="16" font-weight="600">Bink</text><text x="639.4" y="372.5" font-size="11">107 KB</text></g>
+<g fill="#ffffff"><rect x="633.4" y="464.6" width="79.3" height="58.2" rx="2" fill="#66707c"><title>libc: 31,396 bytes of code</title></rect><text x="639.4" y="483.6" font-size="16" font-weight="600">libc</text><text x="639.4" y="499.6" font-size="11">31 KB</text></g>
+<g fill="#ffffff"><rect x="633.4" y="524.8" width="79.3" height="48.2" rx="2" fill="#66707c"><title>zlib: 26,212 bytes of code</title></rect><text x="639.4" y="543.8" font-size="16" font-weight="600">zlib</text><text x="639.4" y="559.8" font-size="11">26 KB</text></g>
+<g fill="#ffffff"><rect x="714.6" y="464.6" width="51.0" height="48.2" rx="2" fill="#66707c"><title>libsn: 17,088 bytes of code</title></rect><text x="720.6" y="479.6" font-size="12" font-weight="600">libsn</text><text x="720.6" y="495.6" font-size="11">17 KB</text></g>
+<g fill="#ffffff"><rect x="714.6" y="514.8" width="51.0" height="31.7" rx="2" fill="#66707c"><title>libm: 11,468 bytes of code</title></rect><text x="720.6" y="533.8" font-size="16" font-weight="600">libm</text></g>
+<g fill="#ffffff"><rect x="714.6" y="548.5" width="32.2" height="24.5" rx="2" fill="#66707c"><title>libgcc: 5,816 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="748.8" y="548.5" width="16.8" height="24.5" rx="2" fill="#66707c"><title>XML: 3,208 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="771.6" y="337.5" width="127.4" height="151.5" rx="2" fill="#b2521e"><title>collision: 127,696 bytes of code</title></rect><text x="777.6" y="356.5" font-size="16" font-weight="600">collision</text><text x="777.6" y="372.5" font-size="11">125 KB</text></g>
+<g fill="#ffffff"><rect x="771.6" y="491.1" width="127.4" height="81.9" rx="2" fill="#b2521e"><title>sound: 69,820 bytes of code</title></rect><text x="777.6" y="510.1" font-size="16" font-weight="600">sound</text><text x="777.6" y="526.1" font-size="11">68 KB</text></g>
+<g fill="#ffffff"><rect x="901.1" y="337.5" width="64.7" height="65.5" rx="2" fill="#b2521e"><title>rigid_body: 28,944 bytes of code</title></rect><text x="907.1" y="352.5" font-size="12" font-weight="600">rigid_</text><text x="907.1" y="367.5" font-size="12" font-weight="600">body</text><text x="907.1" y="383.5" font-size="11">28 KB</text></g>
+<g fill="#ffffff"><rect x="967.8" y="337.5" width="53.2" height="65.5" rx="2" fill="#b2521e"><title>runtime: 23,932 bytes of code</title></rect><text x="973.8" y="351.0" font-size="10.5" font-weight="600">runtime</text><text x="973.8" y="367.0" font-size="11">23 KB</text></g>
+<g fill="#ffffff"><rect x="901.1" y="405.0" width="60.0" height="54.5" rx="2" fill="#b2521e"><title>console: 22,504 bytes of code</title></rect><text x="907.1" y="420.0" font-size="12" font-weight="600">console</text><text x="907.1" y="436.0" font-size="11">22 KB</text></g>
+<g fill="#ffffff"><rect x="963.1" y="405.0" width="57.9" height="54.5" rx="2" fill="#b2521e"><title>resources: 21,760 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="901.1" y="461.5" width="43.2" height="55.1" rx="2" fill="#b2521e"><title>engine: 16,580 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="901.1" y="518.6" width="43.2" height="54.4" rx="2" fill="#b2521e"><title>zones: 16,368 bytes of code</title></rect><text x="907.1" y="532.1" font-size="10.5" font-weight="600">zones</text><text x="907.1" y="548.1" font-size="11">16 KB</text></g>
+<g fill="#ffffff"><rect x="946.3" y="461.5" width="36.9" height="58.6" rx="2" fill="#b2521e"><title>matrix: 15,124 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="985.1" y="461.5" width="35.9" height="58.6" rx="2" fill="#b2521e"><title>paths: 14,740 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="946.3" y="522.1" width="33.1" height="50.9" rx="2" fill="#b2521e"><title>geometry: 11,924 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="981.3" y="522.1" width="39.7" height="20.2" rx="2" fill="#b2521e"><title>math_util: 5,936 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="981.3" y="544.3" width="21.3" height="28.7" rx="2" fill="#b2521e"><title>debug_windows: 4,608 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="1004.7" y="544.3" width="16.3" height="21.8" rx="2" fill="#b2521e"><title>voice_over_db: 2,800 bytes of code</title></rect></g>
+<g fill="#ffffff"><rect x="1004.7" y="568.0" width="16.3" height="5.0" rx="2" fill="#b2521e"><title>copied_bezier_path: 820 bytes of code</title></rect></g>
+</svg>

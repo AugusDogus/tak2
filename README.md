@@ -1,103 +1,237 @@
-# Tak 2: The Staff of Dreams, decompiled
+# Tak 2: The Staff of Dreams
 
-C++ source for the GameCube game *Tak 2: The Staff of Dreams* (USA, game ID **G2FE78**). The compiler of the original, SN Systems ProDG 3.9.3 (GCC 2.95),
-turns it back into the same machine code: the build ends with a `main.dol` that is byte-identical to the one on the disc.
+[![Check]][actions] [![Matching]](#status) [![License]](LICENSE) [![Discord Badge]][discord]
 
-**No game data is included.** You need your own copy of the game to build it.
+[Check]: https://github.com/AugusDogus/tak2/actions/workflows/check.yml/badge.svg
+[actions]: https://github.com/AugusDogus/tak2/actions/workflows/check.yml
+[Matching]: https://img.shields.io/badge/main.dol-100%25%20matching-brightgreen
+[License]: https://img.shields.io/badge/license-GPL--3.0-blue
+[Discord Badge]: https://img.shields.io/discord/727908905392275526?color=%237289DA&logo=discord&logoColor=%23FFFFFF
+[discord]: https://discord.gg/hKx3FJJgrV
 
-## State
+A complete matching decompilation of *Tak 2: The Staff of Dreams* for the Nintendo GameCube.
 
-Complete: every function has source, and `main.dol` has the SHA-1 `ef623a8ce7bbc1e320bacae8ea62be4664ec92c6`, which every build checks.
+The whole program is built from source, the game itself from readable C++. The result is a `main.dol` that is identical, byte for byte, to the one on the disc:
 
-| Code | Source | Files |
-|---|---|---:|
-| The game, 0x800034A0–0x80188030 and 0x801AADF0–0x8030B950 (9,178 functions) | `src/game/`: 35 units, and their parts in 20 folders by subject | 597 |
-| zlib 1.1.4, included in the unit `resources` | `src/zlib/` | 13 |
-| Nintendo's Dolphin SDK | `src/dolphin/`, `src/Runtime/` | 103 |
-| C library and maths (newlib 1.8.2), GCC support library | `src/libc/`, `src/libm/`, `src/libgcc/` | 97 |
-| SN Systems' runtime | `src/libsn/` | 12 |
-| Bink video | `src/bink/` | 16 |
-| XML reader | `src/xml/` | 1 |
+| Version | Game ID | SHA-1 of `main.dol` |
+|---|---|---|
+| USA | `G2FE78` | `ef623a8ce7bbc1e320bacae8ea62be4664ec92c6` |
 
-The game was compiled from 35 large source files. Each is rebuilt as one object, `src/game/units/NAME.cpp`, with all of its code and data;
-the smaller files that it includes are ours, and so are the names of the 35. `config/G2FE78/units.tsv` says where they lie in the program and how sure that is.
+> [!IMPORTANT]
+> This repository contains no game assets: no disc image, executable, models, textures, sounds or movies. You need your own copy of the game to build it.
+> As in every matching decompilation, the source does include the text and the number tables that are part of the program's code.
 
-What is not certain:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/progress-dark.svg">
+  <img src="assets/progress.svg" width="1024" alt="Treemap of the code in main.dol: 35 units of the game and the libraries, all built from source">
+</picture>
 
-- The names of script functions are original; most other names describe what the code does. `docs/names.tsv` lists the origin of every recovered name.
-- A few variables and tables that no code uses have a guessed owner or type; a comment says so.
-- The code of the functions called `...Dropped...` is a guess: the original linker removed them and left only their constants.
+<sub>Each rectangle is one source file of the game or one library; its area is the size of its code. The colours are our grouping.</sub>
 
-Four files that are embedded in the program are not in this repository: Bink's logo movie, the texture and the glyphs of the font Karavan, and the banner of
-the save file. The build takes them from your `main.dol` (`extract` in `config/G2FE78/config.yml`).
+- [Status](#status)
+- [Requirements](#requirements)
+- [Building](#building)
+- [Checking a change](#checking-a-change)
+- [How the code is organised](#how-the-code-is-organised)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [Credits](#credits)
+- [License](#license)
 
-## Build
+## Status
 
-You need
+The decompilation is complete: all of the code and data is linked from source, and every build checks the SHA-1. What is left is making the source easier to read.
 
-- a disc image of the USA version as `.iso` or NKit `.iso`; convert other formats (`.rvz`, `.ciso`, `.gcz`) first, for example with Dolphin's *Convert File…*
-- Python 3.10 or newer, git and [ninja](https://ninja-build.org)
-- an internet connection for the first build, which downloads the compilers, [decomp-toolkit](https://github.com/encounter/decomp-toolkit),
-  [objdiff](https://github.com/encounter/objdiff) and [wibo](https://github.com/decompals/wibo), and about 300 MB of disk space
+Matching proves that the source does the same as the original. It does not prove that the original looked like this:
 
-```sh
-python3 tools/setup/check_disc.py /path/to/Tak2.iso   # checks the image and writes orig/G2FE78/sys/main.dol
-python3 configure.py
-ninja                                                 # ends with the SHA-1 check of build/G2FE78/main.dol
+- **Names.** The 1,172 names under which the game registers its script functions are original, and the library functions have the names from their sources. Most others are ours and
+  describe what the code does. [`docs/names.tsv`](docs/names.tsv) gives the origin of each.
+- **Files.** The game was compiled from 35 large source files. Their borders come from the program; their names and the smaller files they include are ours.
+  [`units.tsv`](config/G2FE78/units.tsv) says how sure each border is.
+- **Unused variables.** A few variables and tables that no code uses have a guessed owner or type. A comment says so.
+- **Lost functions.** The original linker removed some functions and left only their constants. Functions with `Dropped` in their name stand in for them; their code is a guess.
+
+Four files embedded in the program are not in this repository: Bink's logo movie, the texture and the glyphs of the font Karavan, and the banner of the save file.
+The build takes them from your own `main.dol`.
+
+## Requirements
+
+- git, [Python](https://www.python.org/downloads/) 3.12 or newer, and [ninja](https://ninja-build.org)
+- a disc image of the USA version as `.iso`. Convert other formats (`.rvz`, `.ciso`, `.gcz`) first, for example with *Convert File…* in [Dolphin](https://dolphin-emu.org)
+- about 350 MB of disk space, and an internet connection for the first build, which downloads the compilers and tools
+
+| System | State |
+|---|---|
+| Linux, x86-64 | Works. The only system on which the build was run |
+| macOS | Untested. All the tools exist for it |
+| Windows | Untested, and some of our scripts cannot work there. Try WSL 2 first |
+| Linux, ARM | Does not work as it is: there is no ARM build of the wibo version we use |
+
+[`docs/dependencies.md`](docs/dependencies.md) has the details, and how to get ninja without installing it system-wide.
+
+## Building
+
+1. Clone the repository:
+
+   ```sh
+   git clone https://github.com/AugusDogus/tak2.git
+   cd tak2
+   ```
+
+2. Check your disc image. This also copies `main.dol` out of it, to `orig/G2FE78/sys/`, the only file the build needs from the disc:
+
+   ```sh
+   python3 tools/setup/check_disc.py /path/to/Tak2.iso
+   ```
+
+3. Configure and build:
+
+   ```sh
+   python3 configure.py
+   ninja
+   ```
+
+The build is right if it says
+
+```
+build/G2FE78/main.dol: OK
 ```
 
-If your system has no ninja: `python3 -m venv .venv && .venv/bin/pip install ninja && export PATH="$PWD/.venv/bin:$PATH"`.
-A full build compiles 264 objects, the 35 units of the game and 229 library files, in less than half a minute with 12 jobs on a Ryzen 9 5950X. It is tested on Linux (x86_64) only.
+The first build, with the downloads, took 20 seconds with 12 jobs on a Ryzen 9 5950X. The progress report printed at the end shows less than 100% "matched";
+that is about how objdiff compares, not about the result ([explanation](docs/contributing.md#objdiff)).
 
-## Layout
+## Checking a change
+
+The one rule: `main.dol` must stay identical. `unit.py` compares a source file with the game, function by function and then its data, without linking:
+
+```sh
+python3 tools/match/unit.py dead_mode                               # one unit, about a second
+python3 tools/match/unit.py dead_mode --diff AvatarDeadMode__Begin  # the instructions of one function
+python3 tools/match/unit.py --all                                   # all 35, about a minute
+```
+
+Look at the whole unit, not only at the function you changed: a new constant or string moves everything behind it. After a change to a shared header, run `ninja`.
+
+[objdiff](https://github.com/encounter/objdiff) works well for the libraries, but only in part for the game's own units.
+[`docs/contributing.md`](docs/contributing.md#objdiff) says why, and how to get a side by side view of a game function.
+
+## How the code is organised
+
+`src/game/units/` has one file for each of the 35 source files of the original. A unit contains almost no code of its own: it includes its parts, which lie in 20 folders by subject.
+
+| Folder in `src/game/` | What it is about |
+|---|---|
+| `actors` | Everything that moves or can be used in a level: the actor classes and their manager, movers, fighters, weapons and missiles, pickups, breakable objects |
+| `avatar` | The player characters: input, movement, swimming, ropes and ziplines, animal guises, the snowboard, inventory |
+| `camera` | The cameras: following, cinematic, on paths, on the snowboard |
+| `collision` | Shapes, terrain, queries and zones |
+| `creatures` | Enemies and their states, animals, bees, and the scripts of single creatures |
+| `devices` | Catapults, trampolines, bridges, ropes, ziplines, plants, triggers, wheels |
+| `dinky` | The Dinky games, the mini games for one or two players |
+| `effects` | Particles, decals, shadows on the ground, leaves, splashes, trails, distortion |
+| `engine` | `main`, the main loop, memory, tasks, controllers, events, the console and its variables |
+| `files` | Disc files, level databases and partitions, the memory card, saved games |
+| `graphics` | Renderer, textures, materials, lights, shadows, the scene, movies |
+| `level` | Cutscenes, hints, the loading screen, persistent data, scripts of single levels |
+| `math` | Vectors, matrices, geometry, noise, random numbers |
+| `menus` | Main menu, pause menu, options, the display during play, text and fonts |
+| `models` | Skeletons, animation, attachments |
+| `paths` | Splines and what follows them |
+| `physics` | Rigid bodies, contacts, wheel forces, bone chains, cloth |
+| `script` | The interpreter of the animation scripts and the functions that scripts call |
+| `sound` | Sound effects, music, voices, streams, occlusion |
+| `world` | The level as a whole: loading, updating, lighting, water |
+
+<details>
+<summary><b>The 35 units</b>, with the size of their code</summary>
+
+| Unit | KB | Contents |
+|---|---:|---|
+| **Gameplay and menus** | | |
+| `game` | 1,361 | More than a third of the program: avatar, creatures, devices, weapons, cameras, main and pause menus, cutscenes, the world |
+| `actors` | 132 | Actor models and sounds, protagonists and how they are grouped, bone chains |
+| `menus` | 87 | Building blocks of the menus: fonts, text, lists, panels, the debug menu |
+| `cameras` | 36 | Camera manager, engine cameras, cinematic camera, camera shake |
+| `dead_mode` | 4 | The state of a dead avatar |
+| `telescope_state` | 3 | Looking through a telescope |
+| `actor_search` | 2 | Searches for the nearest actor |
+| `stick_camera` | 1 | A camera that looks at the player from the place of another actor |
+| **Graphics** | | |
+| `models` | 264 | Models, skeletons and animation, level databases, scene, shadows, particles, the script interpreter |
+| `world_effects` | 179 | Water, decals, leaves, lens flares, tire tracks, screen ripples |
+| `renderer` | 63 | Render state, textures, materials, video |
+| `debug_draw` | 17 | Drawing for debugging, and small things beside it: task switch, hash function, sound effects |
+| `distortion` | 10 | Discs that distort the picture |
+| `movie_player` | 3 | Plays movies |
+| `fmv_queue` | 2 | The queue of full screen movies |
+| **Scripts** | | |
+| `script_natives` | 219 | Functions that scripts call, with the actor classes `CFloater`, `CMover` and `CSimple` |
+| `actor_scripts` | 125 | Functions that scripts call: avatar, cameras, cutscenes, fighters, pickups, levels |
+| `creature_scripts` | 36 | Animals, frog and squirrel, bridges and cages |
+| `register_natives` | 14 | Registers all of these functions under their names |
+| `level_scripts` | 6 | Scripts of single levels |
+| **Engine** | | |
+| `collision` | 125 | Pairs of shapes, terrain, queries |
+| `sound` | 68 | Sound manager and driver, streams, voices |
+| `rigid_body` | 28 | Rigid bodies and their contacts |
+| `runtime` | 23 | Heaps, files, tasks, profiler |
+| `console` | 22 | Console and variables |
+| `resources` | 21 | Events, partitions, tuning tables, random numbers. It also contains zlib (another 26 KB) |
+| `engine` | 16 | `main`, main loop, controllers, memory card |
+| `zones` | 16 | Zones, contact points, ray queries |
+| `matrix` | 15 | Matrices and quaternions |
+| `paths` | 14 | Splines, Bezier paths, their manager |
+| `geometry` | 12 | Curves, clipping, fitting planes |
+| `math_util` | 6 | Polynomials, linear equations, ballistic paths |
+| `debug_windows` | 5 | Text windows with debug output |
+| `voice_over_db` | 3 | The table of voice-over lines |
+| `copied_bezier_path` | 1 | A path that keeps its original points |
+
+</details>
+
+The rest of the repository:
 
 | Path | Contents |
 |---|---|
-| `src/`, `include/` | the sources; `include/game` and `include/math` have the classes of the game, `include/sdk` those of the SDK |
-| `config/G2FE78/` | `splits.txt`: the address ranges of each file. `symbols.txt`: the names. `cxx_names.tsv`: what the compiler calls methods, constructors and vtables. `libs/`: the flags of the libraries |
-| `configure.py`, `tools/` | the build. The linker is mwld; `tools/sn_sda.py` prepares the objects so that the result is that of SN's linker |
-| `tools/match/` | `unit.py` compares a unit with the game, `strict.py` a single file; `cstr.py`, `fconst.py` and `ab_str.py` print data of `main.dol`; `litcheck.py` looks for wrong float constants |
-| `tests/` | tests of these tools |
-| `docs/` | see below |
+| `src/dolphin/`, `src/Runtime/` | Nintendo's Dolphin SDK and two functions of CodeWarrior's runtime |
+| `src/bink/` | Bink video |
+| `src/zlib/` | zlib 1.1.4 |
+| `src/libc/`, `src/libm/`, `src/libgcc/` | C library and maths (newlib 1.8.2), GCC's support library |
+| `src/libsn/` | SN Systems' runtime; five of its files are assembly |
+| `src/xml/` | XML reader |
+| `include/` | Headers: `game` and `math` for the game, `sdk` for the SDK |
+| `config/G2FE78/` | Address ranges of the files (`splits.txt`), names (`symbols.txt`, `cxx_names.tsv`), library flags (`libs/`) |
+| `configure.py`, `tools/`, `tests/` | The build, the tools that compare with the game, and their tests |
 
-- `docs/source_layout.md`: the headers, the units, the naming and the traps of the compiler. Read it before you change something.
-- `docs/how_the_game_runs.md`: start, threads, frames, sound, levels.
-- `docs/libraries.md`: how the libraries are set up.
-- `docs/names.tsv`: where each name comes from.
-- The other files are the general guides of [dtk-template](https://github.com/encounter/dtk-template).
+The compiler is SN Systems' ProDG, a GCC 2.95. We use version 3.9.3; the versions from 3.5 on gave the same code wherever we compared them, so the game's exact version is not known.
 
-## Changing the sources
+## Documentation
 
-`main.dol` must stay byte-identical.
+- [How the game runs](docs/how_the_game_runs.md): start, threads, frames, sound, levels. A good first read.
+- [Source layout](docs/source_layout.md): the headers, the units, the names and the traps of the compiler. Read it before you change something.
+- [Contributing](docs/contributing.md): the tools for comparing, objdiff, new names, the audit.
+- [Dependencies](docs/dependencies.md): the systems in detail.
+- [Libraries](docs/libraries.md): how the library code is set up.
+- The other files in `docs/` are general guides from [dtk-template](https://github.com/encounter/dtk-template).
 
-```sh
-python3 tools/match/unit.py NAME                  # compares src/game/units/NAME.cpp with the game: functions, then each data section
-python3 tools/match/unit.py NAME --diff FUNCTION  # the instructions of one function
-python3 tools/match/unit.py --all                 # all 35 units
-python3 -m unittest discover -s tests             # after a change to the tools
-```
+## Contributing
 
-`unit.py` takes a few seconds and needs no link, but the tools that the first `ninja` downloads. Everything in a unit depends on what stands before it, so check the
-whole unit after each change, not only the function. A header can change every unit that includes it: then run `ninja`.
-A new name goes into `symbols.txt`, the sources and `docs/names.tsv`.
+Better names, clearer code and corrected comments are welcome, as long as `main.dol` stays identical. [`docs/contributing.md`](docs/contributing.md) has the steps.
+Never commit files from the disc or made from them.
 
-Never commit files from the disc or made from them. Before you publish a fork, run `python3 tools/setup/audit.py /path/to/Tak2.iso`: it compares every tracked
-file with your disc and looks for personal paths and secrets. Its known findings are the number tables in the library code (`src/bink`, `src/dolphin`, `src/libm`).
+Found a mistake, or have a question about this project? [Open an issue](https://github.com/AugusDogus/tak2/issues). For decompilation in general there is the
+[GC/Wii Decompilation Discord][discord]. It belongs to the community, not to this project.
 
 ## Credits
 
-- The project began from [liam02k/tak2](https://github.com/liam02k/tak2) (GPL-3.0).
-- The build system is [dtk-template](https://github.com/encounter/dtk-template) with [decomp-toolkit](https://github.com/encounter/decomp-toolkit).
-- Library code comes from [doldecomp/dolsdk2004](https://github.com/doldecomp/dolsdk2004), [projectPiki/pikmin2](https://github.com/projectPiki/pikmin2),
-  [doldecomp/mkdd](https://github.com/doldecomp/mkdd), [bfbbdecomp/bfbb](https://github.com/bfbbdecomp/bfbb), [karamzov123/fzero-gx-decomp](https://github.com/karamzov123/fzero-gx-decomp),
-  [dbalatoni13/nfsmw](https://github.com/dbalatoni13/nfsmw), [emoose/re4](https://github.com/emoose/re4), [mitsevox/n100f](https://github.com/mitsevox/n100f),
-  [mitsevox/mvp2005](https://github.com/mitsevox/mvp2005) and
-  [thebabyhippo303/dbzsagas-decomp](https://github.com/thebabyhippo303/dbzsagas-decomp). `THIRD_PARTY.md` says what is from where, with the licences.
+- This project started in March 2026. In December it was rebuilt on the code of [liam02k/tak2](https://github.com/liam02k/tak2), about 9,200 files with one function each,
+  which were then completed, merged into the original 35 units and named. That code is under the GPL-3.0, and so is this project.
+- Tools: [dtk-template](https://github.com/encounter/dtk-template), [decomp-toolkit](https://github.com/encounter/decomp-toolkit), [objdiff](https://github.com/encounter/objdiff) and [wibo](https://github.com/decompals/wibo).
+- Much of the library source comes from other decompilation projects. [`THIRD_PARTY.md`](THIRD_PARTY.md) lists what is from where.
 
-## Legal
+## License
 
-This project is for interoperability and preservation. It ships no game assets and no disc files. The library code in it (Nintendo's SDK, SN Systems' runtime,
-Bink) is decompiled, comes from the projects credited in `THIRD_PARTY.md` and belongs to its owners. *Tak 2: The Staff of Dreams* belongs to its rights holders;
-this project is not affiliated with or endorsed by them.
+This project's own code is under the [GNU General Public License v3.0](LICENSE). Third-party components keep their own licenses, see [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
-License: this project's own code is under the GNU General Public License v3.0 (`LICENSE`); third-party components keep their own licenses (`THIRD_PARTY.md`).
+This project is for interoperability and preservation. The decompiled library code in it (Nintendo's SDK, SN Systems' runtime, Bink) belongs to its owners.
+*Tak 2: The Staff of Dreams* belongs to its rights holders; this project is not affiliated with or endorsed by them.
