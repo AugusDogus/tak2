@@ -823,16 +823,17 @@ int main(int argc, char** argv) {
             if (shot_exit && shot_done_at >= 0 && frame >= shot_done_at + 4) { std::this_thread::sleep_for(std::chrono::milliseconds(500)); break; }   // --shot-exit: a screenshot run ends after its last shot
             if (done || !alive) break;
         }
+        // Closing takes 0.3 s. It would take for ever if the emulation hung where it does not look at quit_request, or if the display server died while the graphics driver waits for it
+        // (a card write is one SDK call and long over by then)
+        static std::atomic<bool> closed{false};
+        std::thread([] { std::this_thread::sleep_for(std::chrono::seconds(3)); if (closed) return;
+            fprintf(stderr, "tak2: The game did not close within 3 seconds and was stopped. What was saved to the memory card or a save state is kept.\n"); fflush(nullptr); _Exit(1); }).detach();
         { std::lock_guard<std::mutex> lk(m); quit = true; cv.notify_all(); }
         g.os.quit_request = true; g_in_loop = false;
         { std::lock_guard<std::mutex> lk(g_movie_m); movies_over = true; g_movie_cv.notify_all(); }   // the emulation thread may be waiting for the next movie
-        {   // the emulation ends at its next poll point. Should it hang where there is none, the player still gets rid of the window (a card write is one SDK call and long over by then)
-            std::unique_lock<std::mutex> lk(m);
-            if (!cv.wait_for(lk, std::chrono::seconds(3), [&] { return emu_done; })) {
-                fprintf(stderr, "tak2: The game did not answer for 3 seconds and was stopped. What was saved to the memory card or a save state is kept.\n"); fflush(nullptr); _Exit(1); }
-        }
         emu.join();
         shell::shutdown();
+        closed = true;
     }
     wd_stop = true; if (wd.joinable()) wd.join();
     for (auto& kv : axcalls) fprintf(stderr, "[axcall] %08X %llu\n", kv.first, (unsigned long long)kv.second);

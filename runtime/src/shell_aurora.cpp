@@ -51,6 +51,8 @@ void log_cb(AuroraLogLevel level, const char* module, const char* message, unsig
         fflush(stdout); _Exit(1);
     }
 #endif
+    if (level == LOG_FATAL && message && (strstr(message, "Device lost") || strstr(message, "SURFACE_LOST"))) {   // nothing in the game is wrong: no core dump
+        fprintf(stderr, "tak2: The window or the graphics driver went away, so the game ended. What was saved to the memory card or a save state is kept.\n"); fflush(nullptr); _Exit(1); }
     if (level == LOG_FATAL) { fprintf(stderr, "tak2: The renderer stopped the game: %s What was saved to the memory card or a save state is kept.\n", message); fflush(stdout); abort(); }
 }
 bool g_paused = false, g_quit = false;
