@@ -77,6 +77,7 @@ private:
     bool texdbg_on() const { static const int f = getenv("TAK2_TEXDBG") ? atoi(getenv("TAK2_TEXDBG")) : -1; return f >= 0 && dbg_frame_ >= f && dbg_frame_ < f + 16; }
     std::map<std::tuple<u32, u16, int>, std::vector<float>> texdbg_prev_tm_; std::map<u32, u64> texdbg_arr_, texdbg_prev_arr_; std::vector<u32> texdbg_bp_, texdbg_prev_bp_;
     bool interp_on_ = false; std::vector<interp::MtxRec> recs_, frame_recs_; std::vector<interp::ArrRec> arrs_, frame_arrs_; std::vector<interp::DrawRec> draws_, frame_draws_; long seg_start_ = 0, best_lo_ = -1, best_hi_ = -1;
+    bool split_ = false, split_frame_ = false;   // split screen: a player's half is being drawn / the finished frame had them
     bool look_on_ = false; long look_off_ = -1, seg_cand_ = -1, best_off_ = -1; int seg_persp_ = 0, best_persp_ = 0; float seg_proj_[6] = {}, best_proj_[6] = {}, look_proj_[6] = {};
     bool xlate_ = false; std::vector<u8> out_; bool frame_done_ = false; bool display_keep_ = false; u32 texdirty_ = 0; u32 tlut_addr_ = 0;
     struct TlutSlot { u32 off; u32 addr; int count; };

@@ -131,7 +131,19 @@ size_t GxFifo::parse(const u8* p, size_t n, GuestMem* mem, int depth) {
             if (sink_) sink_->bp(r, v);
             if (xlate_) {
                 if (r >= 0x80 && r <= 0xBF) bp_texture_reg(r, v);
-                if (r == 0x52 && (v & 0x4000)) { if ((look_on_ || interp_on_) && seg_persp_ > best_persp_) { best_persp_ = seg_persp_; best_off_ = seg_cand_ >= 0 ? seg_cand_ : (long)out_.size(); memcpy(best_proj_, seg_proj_, sizeof best_proj_); best_lo_ = seg_start_; best_hi_ = (long)out_.size(); } seg_persp_ = 0; seg_cand_ = -1; seg_start_ = (long)out_.size(); frame_done_ = true; static const bool keep_on = !getenv("TAK2_EFB_KEEP") || atoi(getenv("TAK2_EFB_KEEP")) != 0; display_keep_ = keep_on && (v & 0x800) == 0; if (keep_on && (v & 0x800)) emit(p + i, 5); }   // the display copy itself is not needed by Aurora, but its clear bit clears the EFB in-stream (Aurora display_copy_clear): without it a kept EFB is never cleared (the smear)   // TAK2_EFB_KEEP=0: clear every frame (the behaviour before 2026-10-05)   // the clear bit of the display copy decides whether the next frame starts from a cleared EFB   // display copy: the frame is complete (Aurora presents at end_frame)
+                if (r == 0x52 && (v & 0x4000)) {   // display copy: the frame is complete (Aurora presents at end_frame), or the game clears before it draws
+                    const u32 src = bpv_[0x49], sz = bpv_[0x4A], h = (sz >> 10 & 0x3ff) + 1; const bool view = (sz & 0x3ff) + 1 == 640 && h < 480;   // the half of one player in a split screen
+                    if (!view) split_frame_ = split_; else if (split_) { frame_done_ = true; }   // the second half goes on with the picture of the first
+                    if (!(view && split_)) {
+                        if ((look_on_ || interp_on_) && seg_persp_ > best_persp_) { best_persp_ = seg_persp_; best_off_ = seg_cand_ >= 0 ? seg_cand_ : (long)out_.size(); memcpy(best_proj_, seg_proj_, sizeof best_proj_); best_lo_ = seg_start_; best_hi_ = (long)out_.size(); }
+                        seg_persp_ = 0; seg_cand_ = -1; seg_start_ = (long)out_.size(); frame_done_ = true;
+                    }
+                    split_ = view;
+                    // the clear bit clears the EFB in-stream (Aurora display_copy_clear) and decides whether the next frame starts from a cleared EFB; the copy itself is not needed.
+                    // Without it a kept EFB is never cleared (the smear). TAK2_EFB_KEEP=0: clear every frame (the behaviour before 2026-10-05)
+                    static const bool keep_on = !getenv("TAK2_EFB_KEEP") || atoi(getenv("TAK2_EFB_KEEP")) != 0; display_keep_ = keep_on && (v & 0x800) == 0;
+                    if (keep_on && (v & 0x800)) { emit_aurora(0x0035); w32(0); w32(view ? src >> 10 & 0x3ff : 0); w32(view ? (u32)wide_w : 0); w32(view ? h : 0); emit(p + i, 5); }   // the rectangle to clear; empty = everything
+                }
                 else if (r == 0x52) {   // texture copy (render to texture): hand Aurora the source rectangle, destination format and host destination
                     u32 src = bpv_[0x49], sz = bpv_[0x4A];
                     if (wide_w > 640) { src = patch_wide_bp(0x49, src) & 0xffffff; sz = patch_wide_bp(0x4A, sz) & 0xffffff; }   // the copy covers the widened view too
@@ -243,6 +255,7 @@ bool GxFifo::take_frame(std::vector<u8>& out) {
         auto lt = last.find(recs_[i].xa); if (lt != last.end()) add(lt->second, recs_[i].group); last[recs_[i].xa] = i; }
       for (auto& kv : last) recs_[kv.second].verts = upto.back() - before(recs_[kv.second].group); }
     dsigs_.clear(); dsig0_ = (u32)total_.draws;
+    if (split_frame_) { recs_.clear(); arrs_.clear(); draws_.clear(); }   // two cameras in one picture: the in-between pictures know only one, so a split screen has none
     frame_recs_.swap(recs_); recs_.clear(); for (auto& r : frame_recs_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_;
     frame_arrs_.swap(arrs_); arrs_.clear(); for (auto& r : frame_arrs_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_;
     frame_draws_.swap(draws_); draws_.clear(); for (auto& r : frame_draws_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_; best_lo_ = best_hi_ = -1; seg_start_ = 0;

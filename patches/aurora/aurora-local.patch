@@ -338,10 +338,10 @@ index c416f8a..a9b3f3e 100644
  
    rebuildFST();
 diff --git a/lib/dolphin/gx/GXFrameBuffer.cpp b/lib/dolphin/gx/GXFrameBuffer.cpp
-index 8a3d428..7b7a991 100644
+index 8a3d428..f6052a1 100644
 --- a/lib/dolphin/gx/GXFrameBuffer.cpp
 +++ b/lib/dolphin/gx/GXFrameBuffer.cpp
-@@ -65,6 +65,17 @@ void copy_tex(const void* dest, GXBool clear) noexcept {
+@@ -65,6 +65,18 @@ void copy_tex(const void* dest, GXBool clear) noexcept {
    g_gxState.copyTextures[dest] = handle;
    texture::invalidate_bindings();
  }
@@ -352,9 +352,10 @@ index 8a3d428..7b7a991 100644
 +  static gfx::TextureHandle scratch = gfx::new_render_texture(64, 64, GX_TF_RGBA8, "Display copy scratch");
 +  // the whole target, colour+alpha+depth: that makes the new pass start with LoadOp::Clear instead of a clear *draw* bounded by the game's current
 +  // scissor/viewport (which left trails outside the scissor: the smear of 2026-10-06)
-+  const auto& fb = webgpu::g_frameBuffer.size;
-+  const gfx::ClipRect full{0, 0, static_cast<int32_t>(fb.width), static_cast<int32_t>(fb.height)};
-+  gfx::resolve_pass_into(scratch, full, true, true, true, g_gxState.clearColor, clear_depth_value(), GX_TF_RGBA8, g_gxState.pixelFmt);
++  // A copy source set before it (one player's half of a split screen) limits the clear to that part.
++  const auto& fb = webgpu::g_frameBuffer.size; const auto& part = g_gxState.texCopySrc;
++  const gfx::ClipRect area = part.width > 0 && part.height > 0 ? map_logical_scissor(part) : gfx::ClipRect{0, 0, static_cast<int32_t>(fb.width), static_cast<int32_t>(fb.height)};
++  gfx::resolve_pass_into(scratch, area, true, true, true, g_gxState.clearColor, clear_depth_value(), GX_TF_RGBA8, g_gxState.pixelFmt);
 +}
  } // namespace aurora::gx
  
