@@ -15,6 +15,13 @@ std::string Disc::problem(const std::string& path, const std::string& dol) {
     std::vector<u8> a(1 << 16), b(1 << 16); fseeko(img.f, be32(h + 0x420), SEEK_SET);
     for (size_t n; (n = fread(a.data(), 1, a.size(), d.f)) > 0;)
         if (fread(b.data(), 1, n, img.f) != n || !std::equal(a.begin(), a.begin() + (long)n, b.begin())) return path + " is damaged, or a revision of the game that this app was not built from.";
+    // the end of the last file in the disc's table: a copy that was cut short has the game's program (it lies at the front) but not its levels
+    const u32 fst = be32(h + 0x424), fsz = be32(h + 0x428); std::vector<u8> t(fsz < 0x20 || fsz > (1u << 24) ? 0 : fsz);
+    fseeko(img.f, fst, SEEK_SET); const std::string cut = path + " is not complete";
+    if (t.empty() || fread(t.data(), 1, t.size(), img.f) != t.size() || be32(&t[8]) > t.size() / 12) return cut + ". Copy it again.";
+    u64 end = 0; for (u32 i = 0, n = be32(&t[8]); i < n; i++) if (t[12 * i] == 0) end = std::max(end, (u64)be32(&t[12 * i + 4]) + be32(&t[12 * i + 8]));
+    fseeko(img.f, 0, SEEK_END); const u64 size = (u64)ftello(img.f);
+    if (size < end) return cut + ": it has " + std::to_string(size >> 20) + " MB, the files on the disc reach to " + std::to_string((end + (1 << 20) - 1) >> 20) + " MB. Copy it again.";
     return "";
 }
 

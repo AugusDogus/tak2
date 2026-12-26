@@ -51,6 +51,17 @@ def main():
             head = f.read(0x100)
             f.seek(dol_off)
             dol = f.read(dol_size(head))
+        # the end of the last file in the disc's table: a copy that was cut short still has main.dol, which lies at the front
+        fst_off, fst_size = struct.unpack('>2I', hdr[0x424:0x42C])
+        f.seek(fst_off)
+        fst = f.read(fst_size)
+        if len(fst) < 12 or len(fst) != fst_size:
+            die('%s is not complete; copy it again' % iso)
+        entries = [struct.unpack_from('>3I', fst, 12 * i) for i in range(min(struct.unpack_from('>I', fst, 8)[0], len(fst) // 12))]
+        end = max((off + size for name, off, size in entries if name >> 24 == 0), default=0)
+        have = os.path.getsize(iso)
+        if have < end:
+            die('%s is not complete: it has %d bytes, the files on the disc reach to %d; copy it again' % (iso, have, end))
     sha = hashlib.sha1(dol).hexdigest()
     if sha != DOL_SHA1 or len(dol) != DOL_SIZE:
         die('main.dol SHA-1 %s (%d bytes) does not match the USA release (%s, %d bytes); a modified or different revision is not supported'
