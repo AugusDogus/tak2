@@ -416,6 +416,7 @@ void OsHle::install(const std::map<u32, std::string>& stubs) {
         return R(0);
     };
     S["GXReadDrawSync"] = [this, R](Cpu&) {
+        if (on_draw_sync) on_draw_sync();
         if (sync_pending_) { sync_reads_++; if (sync_reads_ > 2) { drawsync_ = sync_pending_val_; sync_pending_ = false; } }
         return R((u32)drawsync_);
     };

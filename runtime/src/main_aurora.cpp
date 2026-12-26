@@ -82,12 +82,11 @@ static std::string find_ffmpeg() {
     }
     return "ffmpeg";
 }
-// TAK2_PACELOG=FILE: one line per retrace (ms): when the emulation began and ended it, its CPU time, when the window thread took it and was done with it, its CPU time, what
-// the in-between picture cost, the render thread's time for the last picture and the lead. CPU time below wall time: the thread waited or had no core
-static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+// TAK2_PACELOG=FILE: one line per retrace (ms): when the emulation began and ended it, its CPU time, when the window thread took it and had recorded its pictures, its CPU time, what
+// the in-between picture cost, the render thread's time for a picture, the lead, when it was due and what it had (0 nothing new, 1 a frame of the game, 2 with a picture in between).
+// CPU time below wall time: the thread waited or had no core
 static double cpu_ms() { struct timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return t.tv_sec * 1000.0 + t.tv_nsec / 1e6; }
-struct PaceRow { double emu0 = 0, emu1 = 0, emu_cpu = 0; };
-static PaceRow g_pace[64]; static FILE* g_pacelog = nullptr;
+static FILE* g_pacelog = nullptr;
 static std::mutex g_movie_m; static std::condition_variable g_movie_cv;
 
 void install_crash_backtrace();
@@ -380,8 +379,18 @@ int main(int argc, char** argv) {
 #endif
     if (!no_card && !headless && (visible || force_card)) { extern void install_card_hle(Cpu&, GuestMem&, const std::string&); install_card_hle(g.cpu, g.mem, card_dir); }   // --no-card: the game sees an empty slot
     std::unique_ptr<ScreenWatch> screen; if (screen_log || !settings.active()) screen.reset(new ScreenWatch(g.cpu, screen_log, [&] { return g.os.frames(); }));   // a hook on every call of the game: not for the player's runs
-    std::mutex m; std::condition_variable cv; std::vector<unsigned char> cmds; bool have_cmds = false, cmds_keep = false; long cmds_look = -1; float cmds_proj[6] = {}; std::vector<interp::MtxRec> cmds_recs; std::vector<interp::ArrRec> cmds_arrs; std::vector<interp::DrawRec> cmds_draws;
-    interp::View cmds_view;   // 60 fps: the game's view matrix when the frame was finished (0x803D5FB8, see below)
+    // What the emulation hands to the window thread, one for every retrace; `got`: it ended a frame of the game, with the rest of the members
+    using Clock = std::chrono::steady_clock; using ms = std::chrono::duration<double, std::milli>;
+    struct Retrace { int frame = 0; Clock::time_point began, ended; double cpu = 0; bool got = false; std::vector<unsigned char> cmds; bool keep = false; long look = -1; float proj[6] = {};
+        std::vector<interp::MtxRec> recs; std::vector<interp::ArrRec> arrs; std::vector<interp::DrawRec> draws; interp::View view; };   // view (60 fps): the game's view matrix when the frame was finished (0x803D5FB8, see below)
+    std::mutex m; std::condition_variable cv; std::deque<Retrace> retraces;   // m guards all of this
+    // In a paced run the emulation works ahead of the window thread, as the console's processor works ahead of its graphics chip: it starts on the next retrace when that one is due
+    // (due = when the picture of a retrace is shown; lead = how much earlier the emulation has to start), at most kAhead retraces before the pictures are recorded. The renderer
+    // reads vertices and textures from the game's memory while it records. The game keeps them until the chip has drawn the frame, which it asks with GXReadDrawSync: on_draw_sync.
+    // Unpaced runs (tests) go in lockstep, which gives the same pictures every time
+    constexpr int kAhead = 2; const auto period = std::chrono::nanoseconds(16683333);   // 59.94 Hz (NTSC). Vsync alone follows the display (120 Hz on ProMotion Macs), which would double game speed
+    const bool paced = !headless && (visible || getenv("TAK2_PLAY_AUDIO")) && !fast;
+    Clock::time_point due = Clock::now(); int due_frame = 0, last_got = 0; ms lead{0}; bool held = false;   // held: the pause menu is open or the window is out of use
     int requested = 0, presented = 0; bool quit = false, emu_done = false; double fps_c = 0, fps_w = 0, fps_max = 0, fps_hz = 0;
     auto t0 = std::chrono::steady_clock::now();
     static const bool gate = getenv("TAK2_GATELOG") != nullptr;
@@ -559,11 +568,12 @@ int main(int argc, char** argv) {
                 q = e + 1; } }
         if (gx_log) { std::string s = g.gx.end_frame(frame); if (frame % 30 < 2 || frame < 14) { fprintf(stderr, "%s\n", s.c_str()); fprintf(stderr, "  gx calls: %zu distinct, %d total\n", gxcalls.size(), [&] { int t = 0; for (auto& kv : gxcalls) t += kv.second; return t; }()); } gxcalls.clear(); }
         else if (native_gx) g.gx.end_frame(frame);
-        if (native_gx && !headless) { std::vector<unsigned char> out; if (g.gx.take_frame(out)) { std::lock_guard<std::mutex> lk(m); cmds.swap(out); have_cmds = true; cmds_keep = g.gx.display_keep(); cmds_look = g.gx.look_offset(); memcpy(cmds_proj, g.gx.look_proj(), sizeof cmds_proj); cmds_recs.swap(g.gx.frame_mtx());
+        Retrace now_ended; now_ended.frame = frame;
+        if (native_gx && !headless) { auto& cmds_recs = now_ended.recs; if (g.gx.take_frame(now_ended.cmds)) { now_ended.got = true; now_ended.keep = g.gx.display_keep(); now_ended.look = g.gx.look_offset(); memcpy(now_ended.proj, g.gx.look_proj(), sizeof now_ended.proj); cmds_recs.swap(g.gx.frame_mtx());
                     {   // the game's own view matrix: 4x4, column-major, at 0x803D5FB8 (found 2026-10-12 by RAM search: its rotation = the level chunks', its translation =
                         // the chunk drawn without offset; 0x803D5FF8 holds the inverse, a static pointer at 0x804172FC points here). Row-major 3x4: m[i*4+j] = word[j*4+i]
                         interp::View v; bool fin = true; for (int i2 = 0; i2 < 3; i2++) for (int j2 = 0; j2 < 4; j2++) { u32 wv = g.mem.rd32(0x803D5FB8u + 4u * (j2 * 4 + i2)); float fl; memcpy(&fl, &wv, 4); fin &= std::isfinite(fl) && std::fabs(fl) < 1e6f; v.m.m[i2 * 4 + j2] = fl; }
-                        v.ok = fin && interp::rigid(v.m); cmds_view = v; } cmds_arrs.swap(g.gx.frame_arrs()); cmds_draws.swap(g.gx.frame_draws()); }
+                        v.ok = fin && interp::rigid(v.m); now_ended.view = v; } now_ended.arrs.swap(g.gx.frame_arrs()); now_ended.draws.swap(g.gx.frame_draws()); }
             if (const char* vf2 = getenv("TAK2_VIEWFIND2")) if (frame >= atoi(vf2) && frame < atoi(vf2) + 3 && !cmds_recs.empty()) {   // test: where the game keeps its view
                 // the matrix that draws the most vertices (the level geometry: modelview = the view), then RAM is searched for its rotation and the transpose
                 // (row strides 3 and 4: the view, its inverse = the camera's world matrix, either storage order) and for pointers to the hits from static data
@@ -590,16 +600,21 @@ int main(int argc, char** argv) {
                     for (u32 a2 = 0x80000000u; a2 + 48 < 0x81800000u; a2 += 4) { if (g.mem.rd32(a2) != best[0]) continue; bool eq = true; for (int q = 1; q < 12 && eq; q++) eq = g.mem.rd32(a2 + 4 * q) == best[q]; if (eq) fprintf(stderr, "[viewfind]   at %08X\n", a2); } } }   g.gx.set_look(shell::look_active()); g.gx.set_interp(shell::fps60() && !shell::picture_original()); }
         { static int s0 = -1, s1 = -1, sms = 0; static bool si = false; if (!si) { si = true; if (const char* st = getenv("TAK2_STALL")) sscanf(st, "%d:%d:%d", &s0, &s1, &sms); }
           if (sms > 0 && frame >= s0 && frame <= s1) std::this_thread::sleep_for(std::chrono::milliseconds(sms)); }   // test: TAK2_STALL=F0:F1:MS stalls the emulation MS ms per retrace (a cold pipeline cache's first frames of a level)
-        static thread_local double emu_cpu0 = 0; static double emu_t0 = 0;
-        if (g_pacelog) g_pace[frame & 63] = {emu_t0, now_ms(), cpu_ms() - emu_cpu0};
         if (max_frames && frame >= max_frames) return false;
         if (max_seconds > 0 && std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() > max_seconds) return false;
         if (headless) return true;
+        static Clock::time_point began = Clock::now(); static thread_local double cpu0 = 0;
+        now_ended.began = began; now_ended.ended = Clock::now(); now_ended.cpu = cpu_ms() - cpu0;
         std::unique_lock<std::mutex> lk(m);
-        requested = frame; cv.notify_all();
-        auto tw0 = std::chrono::steady_clock::now();
-        while (!(presented >= frame || quit)) { cv.wait_for(lk, std::chrono::milliseconds(3)); if (!(presented >= frame || quit)) { lk.unlock(); g.os.audio_service(); lk.lock(); } }   // keep the AX mix on the clock while the renderer is busy (movie teardown, texture uploads)
-        auto tw1 = std::chrono::steady_clock::now(); if (g_pacelog) { emu_t0 = now_ms(); emu_cpu0 = cpu_ms(); }
+        if (now_ended.got) last_got = frame;
+        retraces.push_back(std::move(now_ended)); requested = frame; cv.notify_all();
+        auto tw0 = Clock::now();
+        for (;;) {
+            const auto start = !paced ? tw0 : due + (frame - due_frame) * period - std::chrono::duration_cast<std::chrono::nanoseconds>(lead), now = Clock::now();
+            if (quit || (presented >= frame - (paced ? kAhead : 0) && !held && now >= start)) break;
+            const auto nap = now + std::chrono::milliseconds(3); cv.wait_until(lk, start > now ? std::min(start, nap) : nap);
+            lk.unlock(); g.os.audio_service(); lk.lock(); }   // keep the AX mix on the clock while the renderer is busy (movie teardown, texture uploads)
+        auto tw1 = Clock::now(); began = tw1; cpu0 = cpu_ms();
         {   // frame-time statistics: compute = emulation time between two retraces (guest code, native overrides, GX translation); wait = time spent waiting for the renderer / frame pacing
             static auto last_end = tw1; static double sc = 0, sw = 0, mx = 0; static int n = 0;
             double c = std::chrono::duration<double, std::milli>(tw0 - last_end).count(), w2 = std::chrono::duration<double, std::milli>(tw1 - tw0).count(); last_end = tw1;
@@ -615,6 +630,10 @@ int main(int argc, char** argv) {
         }
         return !quit;
     };
+
+    if (paced) g.os.on_draw_sync = [&] {   // "has the graphics chip drawn the last frame?"
+        std::unique_lock<std::mutex> lk(m);
+        while (!quit && presented < last_got) { cv.wait_for(lk, std::chrono::milliseconds(3)); lk.unlock(); g.os.audio_service(); lk.lock(); } };
 
     // TAK2_WATCHDOG=SECONDS: report frame/pc/steps periodically (finds guest spins that never reach a retrace)
     std::atomic<bool> wd_stop{false}; std::thread wd;
@@ -637,7 +656,8 @@ int main(int argc, char** argv) {
             if (const auto why = g.os.reset_request; why != OsHle::Reset::None) {   // X + B + START, as on the console: the game starts again
                 fprintf(stderr, "[reset] the game asked for a reset at f%d\n", g.os.frames());
                 shell::set_motors(0); if (!headless) { shell::audio_hold(true); std::this_thread::sleep_for(std::chrono::milliseconds(20)); }   // the 5 ms fade-out
-                { std::lock_guard<std::mutex> lk(m); have_cmds = false; cmds.clear(); forget_last = true; }
+                { std::unique_lock<std::mutex> lk(m); cv.wait_for(lk, std::chrono::milliseconds(300), [&] { return presented >= g.os.frames() || held || quit; });   // the window thread may still be reading the memory
+                  retraces.clear(); requested = presented = last_got = g.os.frames(); forget_last = true; }
                 { std::lock_guard<std::mutex> lk(g_movie_m); movie_queue.clear(); }
                 g.reset(); reload_path.clear();
                 if (!headless) { shell::audio_hold(false); shell::set_blackout(false); shell::set_hud_timed(why == OsHle::Reset::ConsoleMenu ? "The console's memory card menu does not exist here: the game was restarted" : "The game was reset (X + B + START)", 4.0); }
@@ -661,7 +681,7 @@ int main(int argc, char** argv) {
             // the frame counter now holds the SAVED frame, usually lower than the one on screen: the presenter only shows frames above `presented`
             // and the emulation paces itself on `presented >= frame`, so without this the picture froze (and the game ran unpaced) until the counter
             // passed the pre-load frame again: the "30 s load" and the frozen main menu after a load (2026-10-06)
-            { std::lock_guard<std::mutex> lk(m); requested = presented = g.os.frames(); have_cmds = false; cmds.clear(); }
+            { std::lock_guard<std::mutex> lk(m); requested = presented = last_got = g.os.frames(); retraces.clear(); due = Clock::now(); due_frame = presented; }
             g.gx.resync(); fprintf(stderr, "[loadtime] GX resynced +%.0f ms\n", lms()); g.os.audio_resync(); fprintf(stderr, "[loadtime] audio resynced +%.0f ms\n", lms()); first_frame_pending = true; present_after_load = true; if (!headless) hide_frames = kLoadHide;   // audio is released and "State loaded" shown by the main thread at the first visible frame
         }
         std::lock_guard<std::mutex> lk(m); emu_done = true; cv.notify_all();
@@ -674,13 +694,7 @@ int main(int argc, char** argv) {
         struct KeyJoin { std::thread& t; std::atomic<bool>& s; ~KeyJoin() { s = true; if (t.joinable()) t.join(); } } key_join{key_thr, key_stop};
         std::vector<unsigned char> last_cmds; bool last_keep = false; long last_look = -1; float last_proj[6] = {};   // the last presented frame (repainted with the HUD at a state load)
         int last_title = 0; size_t next_shot = 0; int shot_done_at = -1; int shot_wait = 0;
-        // The game's retrace is 59.94 Hz (NTSC). Vsync alone follows the display (120 Hz on ProMotion Macs), which would double game speed.
-        const auto period = std::chrono::nanoseconds(16683333);
-        auto deadline = std::chrono::steady_clock::now();
-        // The emulation starts on the next retrace when this one is over, or by `lead` earlier where the last seconds had retraces whose picture took longer than a retrace.
-        // Only as much as needed: the controller is read at that start, so the lead delays what the player sees of it.
-        auto released = deadline; std::chrono::duration<double, std::milli> lead{0}, render{0};
-        double pres_over = 0;   // how far the previous retrace ENDED past its deadline (ms; <= 0 = on time): emulation + render of a retrace did not fit in 16.7 ms
+        ms render{0};   // the render thread's time for a picture: the most that the last seconds needed
         auto tl = std::chrono::steady_clock::now();
 #ifdef __linux__
         // Xlib ends the process by exit() when the window is destroyed from outside or the X server goes away: the static destructors would run beside the other threads and crash
@@ -689,45 +703,45 @@ int main(int argc, char** argv) {
         for (;;) {
             bool alive = shell::pump();
             if (int s = new_sound.exchange(-1); s >= 0 && settings.active()) { settings.set("sound", s ? "stereo" : "mono"); settings.save_if_changed(); }
+            { std::lock_guard<std::mutex> lk(m); if (forget_last) { forget_last = false; last_cmds.clear(); }
+              if (const bool h = shell::paused() || shell::menu_open(); h != held) { held = h; cv.notify_all(); } }
             { static bool was_paused = false; bool p = shell::paused(); if (p != was_paused) { shell::audio_pause(p); was_paused = p; }
               if (p && alive) { std::this_thread::sleep_for(std::chrono::milliseconds(50)); continue; } }
-            { std::lock_guard<std::mutex> lk(m); if (forget_last) { forget_last = false; last_cmds.clear(); } }
             if (shell::menu_open() && alive) {   // pause menu: the emulation stops at its next retrace (`presented` does not advance); the last frame is shown again under the menu
                 if (native_gx && !last_cmds.empty()) shell::present(0, &last_cmds, last_keep, last_look, last_proj);
                 std::this_thread::sleep_for(std::chrono::milliseconds(16)); continue; }   // backgrounded: hold the frame, the emulation thread waits for it
             { std::unique_lock<std::mutex> lk(g_movie_m);
-              if (movie_pending) { std::string f = movie_req; const bool any_button = movie_any_button; lk.unlock(); shell::play_movie(f, find_ffmpeg(), visible || getenv("TAK2_PLAY_AUDIO"), presented, any_button); lk.lock(); movie_pending = false; g_movie_cv.notify_all(); } }
+              if (movie_pending && [&] { std::lock_guard<std::mutex> l2(m); return retraces.empty(); }()) { std::string f = movie_req; const bool any_button = movie_any_button; lk.unlock(); shell::play_movie(f, find_ffmpeg(), visible || getenv("TAK2_PLAY_AUDIO"), presented, any_button); lk.lock(); movie_pending = false; g_movie_cv.notify_all(); } }
             { static int spins = 0; static bool played = false; const char* pm = getenv("TAK2_PLAYMOVIE"); static const int at = getenv("TAK2_PLAYMOVIE_AT") ? atoi(getenv("TAK2_PLAYMOVIE_AT")) : -1; if (pm && !played && (at >= 0 ? presented >= at : ++spins > 120)) { played = true; shell::play_movie(pm, find_ffmpeg(), visible || getenv("TAK2_PLAY_AUDIO")); } }   // debug: play one .bik through the movie path (checks the display layout without the game asking for it)
-            int frame = 0; bool need = false, done = false;
+            int frame = 0; bool need = false, done = false; Retrace now;
             {
                 std::unique_lock<std::mutex> lk(m);
                 if (!alive) { quit = true; cv.notify_all(); }
-                else cv.wait_for(lk, std::chrono::milliseconds(4), [&] { return requested > presented || emu_done || repaint_req.load(); });
-                need = alive && requested > presented; frame = requested; done = emu_done;
+                else cv.wait_for(lk, std::chrono::milliseconds(4), [&] { return !retraces.empty() || emu_done || repaint_req.load(); });
+                need = alive && !retraces.empty(); done = emu_done && retraces.empty();
+                if (need) { now = std::move(retraces.front()); retraces.pop_front(); frame = now.frame;
+                    if (due + (frame - due_frame) * period < Clock::now() - 4 * period) { due = Clock::now(); due_frame = frame; } }   // fell far behind (menu, movie, window drag, debugger): do not burst to catch up
+                else frame = presented;
             }
-            if (repaint_req.load()) {   // state load: the pre-load picture once more, with "Loading slot N..." (set at the key press)
+            if (!need && repaint_req.load()) {   // state load: the pre-load picture once more, with "Loading slot N..." (set at the key press)
                 if (native_gx && !last_cmds.empty()) shell::present(0, &last_cmds, last_keep, last_look, last_proj);   // frame 0: a deliberate re-present, not counted as a double present
                 std::lock_guard<std::mutex> lk(m); repaint_req = 0; cv.notify_all();
             }
             if (need) {
-                const double pl0 = g_pacelog ? now_ms() : 0, plc0 = g_pacelog ? cpu_ms() : 0; double pl_prep = 0;
-                std::vector<unsigned char> mine; bool got = false, mine_keep = false; long mine_look = -1; float mine_proj[6] = {}; static int last_png_frame = -1; std::vector<interp::MtxRec> mine_recs; std::vector<interp::ArrRec> mine_arrs; std::vector<interp::DrawRec> mine_draws; interp::View mine_view;
-                { std::lock_guard<std::mutex> lk(m); if (have_cmds) { mine.swap(cmds); have_cmds = false; got = true; mine_keep = cmds_keep; mine_look = cmds_look; memcpy(mine_proj, cmds_proj, sizeof mine_proj); mine_recs.swap(cmds_recs); mine_arrs.swap(cmds_arrs); mine_draws.swap(cmds_draws); mine_view = cmds_view; } }
+                const auto taken = Clock::now(); const double cpu_taken = cpu_ms(); Clock::time_point show; { std::lock_guard<std::mutex> lk(m); show = due + (frame - due_frame) * period; }
+                const bool got = now.got, mine_keep = now.keep; const long mine_look = now.look; const float* mine_proj = now.proj; static int last_png_frame = -1;
+                auto& mine = now.cmds; auto& mine_recs = now.recs; auto& mine_arrs = now.arrs; auto& mine_draws = now.draws; const interp::View& mine_view = now.view;
                 const bool hidden = hide_frames.load() > 0;   // rendered but not shown (first frames after a state load)
                 // 60 fps (interp.h): a new game frame is first shown as the in-between picture (camera halfway from the previous frame), the real frame one
-                // retrace later. Screenshots and the per-frame mean samples always come from the real frames.
-                static std::map<interp::Key, interp::Affine> ip_prev; static bool ip_pending = false; static std::vector<unsigned char> ip_cmds; static bool ip_keep = false; static long ip_look = -1; static float ip_proj[6] = {};
+                // retrace later. Both are recorded now, while the game keeps the frame's vertices and textures. Screenshots and the per-frame mean samples always come from the real frames.
+                static std::map<interp::Key, interp::Affine> ip_prev;
                 static int ip_done = 0, ip_skipped = 0, ip_n = 0, ip_late = 0; static double ip_ms = 0; static double ip_emu = 0, ip_emu_max = 0; static int ip_emu_n = 0; static interp::SigPrev ip_prev_sig; static double ip_jd = 0, ip_ju = 0, ip_jdmax = 0, ip_jumax = 0; static int ip_jn = 0, ip_vn = 0, ip_vseen = 0; static long ip_tb = 0, ip_ts = 0, ip_th = 0; static long ip_obj = 0, ip_cam = 0, ip_arrays = 0, ip_verts = 0; static std::map<interp::AKey, interp::ArrRec> ip_prev_arrs; static std::vector<unsigned char> ip_prev_buf; static std::vector<interp::DrawRec> ip_prev_draws; static long ip_ddraws = 0, ip_dverts = 0; static std::deque<std::vector<std::shared_ptr<std::vector<uint8_t>>>> ip_bufs; static std::map<std::string, int> ip_why; static std::vector<std::string> ip_shots;
                 std::vector<unsigned char> between; long between_look = mine_look;
                 if (got && native_gx) {
                     { static const bool dbg = getenv("TAK2_INTERPDBG") != nullptr; if (dbg && frame % 60 < 2) fprintf(stderr, "[interpdbg] f%d keep %d hidden %d orig %d menu %d recs %zu\n", frame, (int)mine_keep, (int)hidden, (int)shell::picture_original(), (int)shell::menu_open(), mine_recs.size()); }
-                    // never slow the game for the extra picture: when the presenter is really behind its retrace schedule (the previous retrace ended more than
-                    // 8 ms after its deadline: emulation + both renders did not fit), this tick shows only its real frame. NOT `now > deadline + 8 ms` here: the
-                    // emulation runs in lockstep (it starts a retrace only once the previous one is presented), so at the arrival of a game frame that difference
-                    // is the emulation's own compute time for the tick (9-20 ms with the game's logic), not lateness: it flagged every tick and the in-between
-                    // pictures never ran (2026-10-12 evening: 30 of 30 ticks 'late' at 1.00x game speed, 30 fps on screen).
-                    { double em = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - deadline).count(); ip_emu += em; ip_emu_max = std::max(ip_emu_max, em); ip_emu_n++; }
-                    const bool ip_behind = pres_over > 8.0 && !getenv("TAK2_INTERP_NOLATE");
+                    // never slow the game for the extra picture: where it would be ready more than half a retrace late, this tick shows only its real frame
+                    { const double em = ms(now.ended - now.began).count(); ip_emu += em; ip_emu_max = std::max(ip_emu_max, em); ip_emu_n++; }
+                    static double prep = 0; const bool ip_behind = paced && ms(taken - show).count() + prep + render.count() > 8.0 && !getenv("TAK2_INTERP_NOLATE");
                     if (ip_behind && shell::fps60()) ip_late++;
                     if (shell::fps60() && !ip_behind && !hidden && !shell::picture_original() && !shell::menu_open()) {   // (EFB keep is on in every frame of this game: not a loading-screen sign)
                         auto cur = interp::keyed(mine_recs);
@@ -752,11 +766,11 @@ int main(int argc, char** argv) {
                                 if (!cam_only && !no_vtx && !ident && !getenv("TAK2_INTERP_FULL") && !getenv("TAK2_INTERP_YAW")) { std::vector<std::shared_ptr<std::vector<uint8_t>>> kb; int na = 0, nv = 0; interp::patch_arrays(between, mine, ip_edits, mine_arrs, ip_prev_arrs, kb, &na, &nv); ip_arrays += na; ip_verts += nv; int nd = 0, ndv = 0; interp::blend_direct(between, ip_prev_buf, ip_prev_draws, mine, mine_draws, ip_edits, &nd, &ndv); ip_ddraws += nd; ip_dverts += ndv; ip_bufs.push_back(std::move(kb)); while (ip_bufs.size() > 4) ip_bufs.pop_front(); } /* TAK2_INTERP_IDENTITY: test, in-between = the real frame */ } else { ip_skipped++; ip_why[e.why]++; } }
                         if (getenv("TAK2_INTERPDBG") && frame % 30 < 2) { auto ak = interp::akeyed(mine_arrs); int ch = 0, same = 0, miss = 0, szd = 0; for (auto& kv : ak) { auto it = ip_prev_arrs.find(kv.first); if (it == ip_prev_arrs.end()) { miss++; if (getenv("TAK2_INTERPDBG")[0] == '3') fprintf(stderr, "[interpdbg]   unmatched array %08X size %u stride %u fmt %u comps %u\n", kv.first.first, kv.second.size, kv.second.stride, kv.second.fmt, kv.second.comps); continue; } if (it->second.size != kv.second.size) { szd++; continue; } if (*it->second.data == *kv.second.data) same++; else ch++; }
                             fprintf(stderr, "[interpdbg] f%d arrays recorded %zu main %zu: changed %d same %d size differs %d unmatched %d\n", frame, mine_arrs.size(), ak.size(), ch, same, szd, miss); }
-                        ip_ms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - ip_t0).count(); ip_n++;
+                        { const double t = ms(Clock::now() - ip_t0).count(); ip_ms += t; ip_n++; prep += (t - prep) * 0.1; }
                         ip_prev.swap(cur); ip_vprev = vcur; vpass_prev = vpass; ip_prev_arrs = interp::akeyed(mine_arrs); ip_prev_buf = mine; ip_prev_draws = mine_draws; ip_prev_sig = interp::sig_prev(mine_recs);
                     } else { ip_prev.clear(); ip_prev_arrs.clear(); ip_prev_buf.clear(); ip_prev_draws.clear(); ip_prev_sig = interp::SigPrev{}; }
                 }
-                if (g_pacelog) pl_prep = now_ms() - pl0;
+                const auto prepared = Clock::now();
                 std::vector<std::string> shots_now;
                 if (got && !shot_pat.empty() && next_shot < shot_frames.size() && frame >= shot_frames[next_shot]) {
                     char fn[512]; snprintf(fn, sizeof fn, shot_pat.c_str(), shot_frames[next_shot]);
@@ -765,32 +779,22 @@ int main(int argc, char** argv) {
                 { static const char* fm = getenv("TAK2_FRAMEMEAN"); if (got && fm && frame != last_png_frame && !hidden) { char fn[700]; snprintf(fn, sizeof fn, "mean:%s|%d", fm, frame); shots_now.push_back(fn); } }
                 if (!between.empty()) ip_shots = shots_now; else for (auto& f : shots_now) shell::request_screenshot(f);   // per-frame mean colour + magenta fraction of the presented picture (appended to FILE), for flash detection
                 if (hidden) shell::set_present_skip(true);
-                std::function<void(int)> seq_second;
+                std::function<void(int)> seq_second; Clock::time_point ready = taken;   // ready: the first picture was handed to the render thread
                 { static int seq_left = -1; static std::string seq_dir; static int seq_from = 0, seq_n = 0;   // TAK2_INTERP_SEQ=DIR:FRAME: capture the next 8 presented pictures from FRAME (real and in-between alternate)
                   if (seq_left < 0) { seq_left = 0; if (const char* q = getenv("TAK2_INTERP_SEQ")) { std::string v = q; size_t c = v.rfind(':'); seq_dir = v.substr(0, c); seq_from = atoi(v.c_str() + c + 1); seq_left = getenv("TAK2_INTERP_SEQ_N") ? atoi(getenv("TAK2_INTERP_SEQ_N")) : 8; } }
-                  bool will = native_gx && (got || ip_pending);
+                  bool will = native_gx && got;
                   if (seq_left > 0 && will && frame >= seq_from) { char fn[700]; snprintf(fn, sizeof fn, "%s/seq%d_f%d_%s.png", seq_dir.c_str(), seq_n++, frame, got && !between.empty() ? "between" : "real"); shell::request_screenshot(fn); seq_left--; }
                   seq_second = [&](int fr) { if (seq_left > 0 && fr >= seq_from) { char fn[700]; snprintf(fn, sizeof fn, "%s/seq%d_f%d_real.png", seq_dir.c_str(), seq_n++, fr); shell::request_screenshot(fn); seq_left--; } }; }
-                const bool paced = (visible || getenv("TAK2_PLAY_AUDIO")) && !fast;   // hidden test runs go as fast as the renderer allows
                 // shown at the end of its retrace, not when it is ready: the emulation takes 3 ms for one retrace and 15 for the next, and the pictures would come as unevenly
-                if (paced) shell::set_present_time(deadline + period);
+                if (paced) shell::set_present_time(show);
                 if (native_gx) {
-                    static const bool ip_sync = getenv("TAK2_INTERP_SYNC") != nullptr;   // test option (no effect on A-B-A, costs emulation time): see below
-                    if (got && !between.empty() && ip_sync) {
-                        // both pictures of a tick are drawn while the emulation waits (it continues only when `presented` reaches this retrace): the renderer reads
-                        // vertex arrays, indexed matrices and textures from LIVE guest memory, and with the real frame drawn one retrace later the next tick had
-                        // already rewritten some of them (2026-10-12: the same command list presented twice gave different pictures, 0.7 % A-B-A pixels)
-                        shell::picture_kind(1); alive = shell::present(frame, &between, mine_keep, between_look, mine_proj); shell::picture_kind(0);
-                        std::this_thread::sleep_until(deadline + period); deadline += period;
+                    if (got && !between.empty()) {
+                        shell::picture_kind(1); alive = shell::present(frame, &between, mine_keep, between_look, mine_proj); shell::picture_kind(0); ready = Clock::now();
+                        if (paced) shell::set_present_time(show + period);
                         for (auto& f : ip_shots) shell::request_screenshot(f); ip_shots.clear(); if (seq_second) seq_second(frame);
                         if (alive) alive = shell::present(frame + 100000000, &mine, mine_keep, mine_look, mine_proj);   // (a distinct frame id: not a double present)
-                        ip_pending = false; last_cmds = mine; last_keep = mine_keep; last_look = mine_look; memcpy(last_proj, mine_proj, sizeof last_proj);
-                    } else if (got && !between.empty()) {   // TAK2_INTERP_ASYNC: the in-between picture now, the real frame at the next retrace (the emulation runs meanwhile)
-                        shell::picture_kind(1); alive = shell::present(frame, &between, mine_keep, between_look, mine_proj); shell::picture_kind(0);
-                        ip_pending = true; ip_cmds = mine; ip_keep = mine_keep; ip_look = mine_look; memcpy(ip_proj, mine_proj, sizeof ip_proj);
-                        last_cmds = mine; last_keep = mine_keep; last_look = mine_look; memcpy(last_proj, mine_proj, sizeof last_proj);
-                    } else if (got) { ip_pending = false; alive = shell::present(frame, &mine, mine_keep, mine_look, mine_proj); last_cmds = mine; last_keep = mine_keep; last_look = mine_look; memcpy(last_proj, mine_proj, sizeof last_proj); }
-                    else if (ip_pending) { for (auto& f : ip_shots) shell::request_screenshot(f); ip_shots.clear(); alive = shell::present(frame, &ip_cmds, ip_keep, ip_look, ip_proj); ip_pending = false; }
+                    } else if (got) { alive = shell::present(frame, &mine, mine_keep, mine_look, mine_proj); ready = Clock::now(); }
+                    if (got) { last_cmds.swap(mine); last_keep = mine_keep; last_look = mine_look; memcpy(last_proj, mine_proj, sizeof last_proj); }
                     if (shell::fps60()) { static auto ti = std::chrono::steady_clock::now(); if (std::chrono::steady_clock::now() - ti >= std::chrono::seconds(1)) { ti = std::chrono::steady_clock::now();
                         std::string w; for (auto& kv : ip_why) w += " " + kv.first + " " + std::to_string(kv.second) + ";";
                         fprintf(stderr, "[interp] f%d prep %.1f ms/tick; late (no in-between, game speed kept) %d; in-between pictures %d, skipped %d%s; matrices with their own motion %ld, camera only %ld; blended vertex arrays %ld (%ld vertices), inline-vertex draws %ld (%ld vertices); texture matrices blended %ld, unchanged %ld, held as the next real frame %ld; view from RAM %d ticks, in the frame's matrices %d; camera vs the view: %d ticks, off by %.3f deg (max %.3f) %.4f units (max %.4f); emulation ms/tick %.1f (max %.1f)\n", frame, ip_n ? ip_ms / ip_n : 0.0, ip_late, ip_done, ip_skipped, w.c_str(), ip_obj, ip_cam, ip_arrays, ip_verts, ip_ddraws, ip_dverts, ip_tb, ip_ts, ip_th, ip_vn, ip_vseen, ip_jn, ip_jn ? ip_jd / ip_jn : 0.0, ip_jdmax, ip_jn ? ip_ju / ip_jn : 0.0, ip_jumax, ip_emu_n ? ip_emu / ip_emu_n : 0.0, ip_emu_max);
@@ -817,17 +821,15 @@ int main(int argc, char** argv) {
                 { static const bool tdp = getenv("TAK2_TEST_DOUBLE_PRESENT") != nullptr; if (tdp && native_gx && got) shell::present(frame, nullptr); }   // self-test of the gate's flicker check: re-creates the 13:40 bug
                 if (start_hold > 0 && got && --start_hold == 0) shell::audio_hold(false);   // see start_hold
                 if (hidden) { shell::set_present_skip(false); if (--hide_frames == 0) { shell::audio_hold(false); shell::set_hud_timed("State loaded: slot " + std::to_string(reload_slot), 2.0); } }
-                const double pl1 = g_pacelog ? now_ms() : 0, plc1 = g_pacelog ? cpu_ms() : 0;
-                deadline += period;
-                auto now = std::chrono::steady_clock::now();
-                pres_over = std::chrono::duration<double, std::milli>(now - deadline).count();
-                if (deadline < now - 4 * period) deadline = now;   // fell far behind (window drag, debugger): do not burst to catch up
                 if (paced) {
-                    using ms = std::chrono::duration<double, std::milli>; constexpr ms kMaxLead{16}, kSpare{1};
-                    render = std::max(render * 0.997, ms(shell::render_time()));   // the render thread's share, after `now`
-                    lead = std::clamp(std::max(lead * 0.997, ms(now - released) + render + kSpare - ms(period)), ms{0}, kMaxLead);
-                    std::this_thread::sleep_until(deadline - std::chrono::duration_cast<std::chrono::nanoseconds>(lead)); released = std::chrono::steady_clock::now();
-                    if (g_pacelog) { const PaceRow& e = g_pace[frame & 63]; fprintf(g_pacelog, "%d %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %d\n", frame, e.emu0, e.emu1, e.emu_cpu, pl0, pl1, plc1 - plc0, pl_prep, render.count(), lead.count(), std::chrono::duration<double, std::milli>(deadline.time_since_epoch()).count(), between.empty() ? (got ? 1 : 0) : 2); }
+                    const auto recorded = Clock::now();
+                    if (got) {   // the lead: from the start of the emulation until the render thread is done, for the first picture and for the second. Only as much as the last seconds needed: the controller is read at that start, so the lead delays what the player sees of it
+                        constexpr ms kMaxLead{28}, kMaxRender{20}, kSpare{1};
+                        render = std::max(render * 0.994, std::min(kMaxRender, ms(shell::render_time())));   // kMaxRender: a pipeline that had to be compiled says nothing about the next pictures
+                        const ms need = std::max(ms(ready - now.began), ms(recorded - now.began - period)) + render + kSpare - ms(period);
+                        std::lock_guard<std::mutex> lk(m); lead = std::clamp(std::max(lead * 0.994, need), ms{0}, kMaxLead); }
+                    if (g_pacelog) fprintf(g_pacelog, "%d %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %d\n", frame, ms(now.began.time_since_epoch()).count(), ms(now.ended.time_since_epoch()).count(), now.cpu, ms(taken.time_since_epoch()).count(), ms(recorded.time_since_epoch()).count(),
+                        cpu_ms() - cpu_taken, ms(prepared - taken).count(), render.count(), lead.count(), ms(show.time_since_epoch()).count(), between.empty() ? (got ? 1 : 0) : 2);
                     shell::set_present_time({});   // movies, the menu and repaints keep their own time
                 }
                 if (!hidden && present_after_load.exchange(false)) fprintf(stderr, "[statekey] first presented frame after the load f%d t=%.0f ms\n", frame, shell::ms_since_start());
