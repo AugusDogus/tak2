@@ -5,7 +5,7 @@ State of the runtime (`runtime/`) per platform. Everything OS-specific lives in 
 | piece | macOS | Linux | Windows | iOS | Android |
 |---|---|---|---|---|---|
 | guest address space (`platform::reserve_guest`) | mmap (tested) | mmap (tested) | VirtualAlloc, 56 MB committed (written, untested) | mmap; ordinary VM, no JIT needed | mmap |
-| interpreter, HLE OS, GX bridge, AX mixer | tested | tested (x86_64, clang 23 and gcc 16) | needs clang/clang-cl or MinGW (uses `__builtin_bswap32`, GCC-style attributes); MSVC proper is not supported | same | same |
+| interpreter, HLE OS, GX bridge, AX mixer | tested | tested (x86_64, clang 23; gcc 16 needs up to 12 GB and 6 minutes for one file of the translated code) | needs clang/clang-cl or MinGW (uses `__builtin_bswap32`, GCC-style attributes); MSVC proper is not supported | same | same |
 | host overrides (decompiled code run natively; branch `matching` only, the app has none) | tested | builds, not verified | the generated code is C++17, no platform calls; verifier crash guard is POSIX-only (`VERIFY_SIGSAFE` off on Windows) | same, AOT only (no JIT) | same |
 | crash backtrace (`TAK2_CRASHBT`) | execinfo | execinfo | SetUnhandledExceptionFilter + CaptureStackBackTrace (untested) | no-op | no-op |
 | window / GPU | Aurora (Metal) tested | Aurora (Vulkan) tested: X11 and Wayland windows, NVIDIA | Aurora (D3D12/Vulkan) untested | needs a UIKit/SDL3 app shell | needs an SDL3 activity |

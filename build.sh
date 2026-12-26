@@ -16,7 +16,7 @@
 # Options (environment):  TAK2_JOBS=N (parallel compiles)
 #   macOS:  TAK2_APP=PATH (default ~/Applications/Tak 2.app)   TAK2_NO_APP=1 (stop after building build/port/app_stage)
 #           TAK2_FFMPEG=FILE (an ffmpeg with the Bink decoder to bundle for the movies; default: ffmpeg on the PATH)
-#   Linux:  TAK2_PREFIX=DIR (where --install puts the app; default ~/.local)   CC, CXX (default: clang if there is one, else gcc)
+#   Linux:  TAK2_PREFIX=DIR (where --install puts the app; default ~/.local)   CC, CXX (default: clang, clang++)
 set -euo pipefail
 cd "$(dirname "$0")"
 R="$PWD"
@@ -47,18 +47,16 @@ python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' || die "Python 3.1
 JOBS="${TAK2_JOBS:-$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.ncpu)}"
 echo "macOS $(sw_vers -productVersion) arm64, $(python3 --version), $JOBS jobs"
 elif [ "$OS" = Linux ]; then
-  echo "needed: Python 3.10 or newer with venv, git, a C++20 compiler (clang or gcc), SDL3 or what it takes to build it, a Vulkan driver,"
-  echo "        the internet for the first build, 4 GB of memory and 4 GB of disk space; for the movies an ffmpeg with the Bink decoder"
+  echo "needed: Python 3.10 or newer with venv, git, clang with C++20, SDL3 or what it takes to build it, a Vulkan driver,"
+  echo "        the internet for the first build, 4 GB of memory and 1 GB of disk space; for the movies an ffmpeg with the Bink decoder"
   MISSING=()
   python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null || MISSING+=("Python 3.10 or newer (package python3 or python)")
   python3 -c 'import venv, ensurepip' 2>/dev/null || MISSING+=("Python's venv and ensurepip modules (Debian, Ubuntu: python3-venv)")
   command -v git >/dev/null || MISSING+=("git")
-  if [ -z "${CXX:-}" ]; then
-    if command -v clang++ >/dev/null && command -v clang >/dev/null; then export CC=clang CXX=clang++
-    elif command -v g++ >/dev/null && command -v gcc >/dev/null; then export CC=gcc CXX=g++; fi
-  fi
-  if [ -z "${CXX:-}" ] || ! command -v "$CXX" >/dev/null; then MISSING+=("a C++ compiler (clang, or gcc with g++)")
-  elif ! printf '#include <concepts>\n#include <span>\nint main() { return 0; }\n' | "$CXX" -std=c++20 -x c++ -fsyntax-only - 2>/dev/null; then MISSING+=("a compiler with C++20 (found $("$CXX" --version | head -1))"); fi
+  # clang only: gcc takes up to 12 GB of memory and 6 minutes for a single file of the translated code, clang 0.2 GB and 7 seconds
+  export CC="${CC:-clang}" CXX="${CXX:-clang++}"
+  if ! command -v "$CC" >/dev/null || ! command -v "$CXX" >/dev/null; then MISSING+=("clang with clang++ (gcc cannot compile the translated game in reasonable time and memory)")
+  elif ! printf '#include <concepts>\n#include <span>\nint main() { return 0; }\n' | "$CXX" -std=c++20 -x c++ -fsyntax-only - 2>/dev/null; then MISSING+=("a clang that can compile C++20, and the headers of libstdc++ (found $("$CXX" --version | head -1))"); fi
   if ! command -v pkg-config >/dev/null; then MISSING+=("pkg-config")
   elif pkg-config --atleast-version=3.4 sdl3; then SDL="SDL $(pkg-config --modversion sdl3) of the system"; CMAKE_ARGS+=(-DAURORA_SDL3_PROVIDER=system)
   else   # Aurora builds SDL itself; without these headers that SDL could open no window or play no sound
@@ -71,7 +69,7 @@ elif [ "$OS" = Linux ]; then
   { ldconfig -p 2>/dev/null || /sbin/ldconfig -p 2>/dev/null || echo libvulkan.so.1; } | grep 'libvulkan\.so\.1' >/dev/null || echo "note: no Vulkan loader found (libvulkan.so.1); the app builds without it but needs it to start"
   FF="$(command -v ffmpeg || true)"
   if [ -n "$FF" ] && "$FF" -hide_banner -decoders 2>/dev/null < /dev/null | grep binkvideo >/dev/null; then MOVIES="$FF"; else MOVIES="none: no ffmpeg with the Bink decoder on the PATH; the game skips its movies until there is one"; fi
-  RAM=$(awk '/MemAvailable/ {print int($2 / 1048576)}' /proc/meminfo)   # one compile per GB of free memory at most
+  RAM=$(awk '/MemAvailable/ {print int($2 / 524288)}' /proc/meminfo)   # one compile per half GB of free memory at most
   JOBS=$(nproc); [ "$JOBS" -le "$RAM" ] || JOBS=$RAM; [ "$JOBS" -ge 1 ] || JOBS=1
   JOBS="${TAK2_JOBS:-$JOBS}"
   # abseil and fmt change their library names with almost every release: linked from the system, the app would stop to start after an update
@@ -112,7 +110,7 @@ step "6/6 runtime and app (cmake target tak2_aot; this is the long step)"
 cmake -S runtime -B build/port/rt -G Ninja -DCMAKE_BUILD_TYPE=Release -DTAK2_AURORA=ON -DAURORA_DIR="$R/$A" ${CMAKE_ARGS[@]+"${CMAKE_ARGS[@]}"} > build/port/cmake.log 2>&1 || { tail -30 build/port/cmake.log; die "cmake configure failed"; }
 echo "compiling (progress: tail -f build/port/build.log)"
 if ! cmake --build build/port/rt --target tak2_aot -j "$JOBS" > build/port/build.log 2>&1 || [ ! -x build/port/rt/tak2_aot_new ]; then
-  grep -E "error|FAILED" -A3 build/port/build.log | head -40; die "runtime build failed (build/port/build.log)"
+  grep -E "error|FAILED|Killed" -A3 build/port/build.log | head -40 || tail -5 build/port/build.log; die "runtime build failed (build/port/build.log)"
 fi
 
 if [ "$OS" = Linux ]; then
