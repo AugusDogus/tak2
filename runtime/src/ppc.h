@@ -38,6 +38,7 @@ struct Cpu {
 
     std::unordered_map<u32, HleFn> hle;
     std::vector<u8> hle_mask;           // bit per instruction slot of .text for a cheap "is this a hooked address" test
+    std::vector<u8> hle_set;            // the same for the slots that ever had an entry in `hle` (hle_mask also marks the translated functions)
     u32 mask_lo = 0, mask_hi = 0;
     bool switch_pending = false; u32 switch_pc = 0; u32 hle_skip = 0;   // hle_skip: the next dispatch at this pc interprets the original instead of calling the hook (once)   // set by an HLE handler that replaced the running context
     u32 sentinel_stop = 0xffffffffu;

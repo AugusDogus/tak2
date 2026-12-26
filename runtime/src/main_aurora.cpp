@@ -343,7 +343,7 @@ int main(int argc, char** argv) {
     if (!no_aot) { extern void install_aot(Cpu&); extern int aot_count(); install_aot(g.cpu); fprintf(stderr, "ahead-of-time translated functions: %d\n", aot_count()); }
 #endif
     if (!no_card && !headless && (visible || force_card)) { extern void install_card_hle(Cpu&, GuestMem&, const std::string&); install_card_hle(g.cpu, g.mem, card_dir); }   // --no-card: the game sees an empty slot
-    ScreenWatch screen(g.cpu, screen_log, [&] { return g.os.frames(); });
+    std::unique_ptr<ScreenWatch> screen; if (screen_log || !settings.active()) screen.reset(new ScreenWatch(g.cpu, screen_log, [&] { return g.os.frames(); }));   // a hook on every call of the game: not for the player's runs
     std::mutex m; std::condition_variable cv; std::vector<unsigned char> cmds; bool have_cmds = false, cmds_keep = false; long cmds_look = -1; float cmds_proj[6] = {}; std::vector<interp::MtxRec> cmds_recs; std::vector<interp::ArrRec> cmds_arrs; std::vector<interp::DrawRec> cmds_draws;
     interp::View cmds_view;   // 60 fps: the game's view matrix when the frame was finished (0x803D5FB8, see below)
     int requested = 0, presented = 0; bool quit = false, emu_done = false; double fps_c = 0, fps_w = 0, fps_max = 0, fps_hz = 0;
@@ -796,7 +796,7 @@ int main(int argc, char** argv) {
     fprintf(stderr, "audio: DSP command lists processed %llu (ticks %llu, %llu at poll points inside long frames, %llu dropped after stalls, wall clock %s)\n", (unsigned long long)g.os.axdsp_frames(), (unsigned long long)g.os.audio_ticks, (unsigned long long)g.os.audio_poll_ticks, (unsigned long long)g.os.audio_dropped_ticks, g.os.opt.audio_wall ? "on" : "off");
     fprintf(stderr, "audio: %llu AX frames played, %llu audible, peak %d, max voices %d\n", (unsigned long long)g.os.audio_ticks, (unsigned long long)g.os.audio_loud, g.os.audio_peak, g.os.audio_maxvoices);
     if (play_audio) { unsigned uu, oo; double mm; shell::audio_stats(&uu, &oo, &mm); double pr, cr, se; shell::audio_rates(&pr, &cr, &se); fprintf(stderr, "[audio] ring: %u underruns, %u overruns, max backlog %.0f ms; producer %.1f frames/s, consumer %.1f frames/s over %.1f s wall (32 kHz frames; the game should push 32000.3/s at 59.94 Hz pacing)\n", uu, oo, mm, pr, cr, se); shell::audio_close(); }
-    fprintf(stderr, "last screen: %s\n", screen.describe().c_str());
+    if (screen) fprintf(stderr, "last screen: %s\n", screen->describe().c_str());
     if (!headless) fprintf(stderr, "[present] double presents %u\n", shell::double_presents());
     if (status.rfind("HALT", 0) == 0 && g_ov_ringn) print_ov_ring(stderr);
     fprintf(stderr, "result: %s steps %llu pc %08X frames %d\n", status.c_str(), (unsigned long long)g.cpu.steps, g.cpu.pc, g.os.frames());

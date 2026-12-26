@@ -5,7 +5,8 @@
 void Cpu::set_hle(u32 addr, HleFn fn) {
     hle[addr] = std::move(fn);
     if (mask_hi == 0) { mask_lo = 0x80000000u; mask_hi = 0x80000000u + 0x03a00000u; hle_mask.assign((mask_hi - mask_lo) / 4 / 8 + 1, 0); }
-    if (addr >= mask_lo && addr < mask_hi) { u32 s = (addr - mask_lo) >> 2; hle_mask[s >> 3] |= 1u << (s & 7); }
+    if (hle_set.empty()) hle_set.assign(hle_mask.size(), 0);
+    if (addr >= mask_lo && addr < mask_hi) { u32 s = (addr - mask_lo) >> 2; hle_mask[s >> 3] |= 1u << (s & 7); hle_set[s >> 3] |= 1u << (s & 7); }
 }
 
 void Cpu::set_aot(u32 addr, AotFn fn) {
@@ -27,7 +28,7 @@ bool Cpu::aot_tail(u32 target, u32 site) {
     u32 ret = lr & ~3u;
     if (target - mask_lo < mask_hi - mask_lo) {
         u32 s = (target - mask_lo) >> 2;
-        if (!(hle_mask[s >> 3] & (1u << (s & 7))) || !hle.count(target)) {
+        if (hle_set.empty() || !(hle_set[s >> 3] & (1u << (s & 7))) || !hle.count(target)) {
             if (AotFn fn = aot_tab.empty() ? nullptr : aot_tab[s]) { aot_div = false; ModeGuard mg(2); fn(*this); return aot_div; }
         }
     }

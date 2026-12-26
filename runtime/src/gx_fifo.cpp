@@ -70,7 +70,7 @@ size_t GxFifo::parse(const u8* p, size_t n, GuestMem* mem, int depth) {
         if (op == 0x10) {
             if (i + 5 > n) break;
             u32 h = be32(i + 1); int cnt = (h >> 16) + 1; if (i + 5 + (size_t)4 * cnt > n) break;
-            std::vector<u32> w(cnt); for (int k = 0; k < cnt; k++) w[k] = be32(i + 5 + 4 * k);
+            std::vector<u32>& w = xfw_; w.resize(cnt); for (int k = 0; k < cnt; k++) w[k] = be32(i + 5 + 4 * k);
             for (int k = 0; k < cnt; k++) { u32 xa = (h & 0xffff) + k; if (xa < xf_.size()) xf_[xa] = w[k]; }
             frame_.xf++; total_.xf++; frame_.cmds++; if (sink_) sink_->xf(h & 0xffff, w.data(), cnt);
             { static const bool hist = getenv("TAK2_XFHIST") != nullptr; if (hist) { u32 xa = h & 0xffff; if (xa < 0x78 || (xa >= 0x400 && xa < 0x460)) xfhist_[(xa >= 0x400 ? "nrm" : "pos") + std::string(" direct xa%") + std::to_string(xa >= 0x400 ? (xa - 0x400) % 9 : xa % 12) + " cnt " + std::to_string(cnt)]++; } }
@@ -123,7 +123,7 @@ size_t GxFifo::parse(const u8* p, size_t n, GuestMem* mem, int depth) {
             static const bool noz = getenv("TAK2_NOZ") != nullptr;   // debug: disable the depth test (hidden-geometry check)
             if (noz && p[i + 1] == 0x40) const_cast<u8*>(p)[i + 4] &= ~1;
             u32 v = be32(i + 1), r = v >> 24; bpv_[r] = v;
-            if (r == 0xFE) bpmask_ = v & 0xffffff; else { u32 eff = (bps_[r] & ~bpmask_) | ((v & 0xffffff) & bpmask_); bps_[r] = eff & 0xffffff; bpmask_ = 0xffffff; } frame_.bp++; total_.bp++; frame_.bpregs[r]++; frame_.cmds++;
+            if (r == 0xFE) bpmask_ = v & 0xffffff; else { u32 eff = (bps_[r] & ~bpmask_) | ((v & 0xffffff) & bpmask_); bps_[r] = eff & 0xffffff; bpmask_ = 0xffffff; } frame_.bp++; total_.bp++; frame_.cmds++;
             if (r == 0x52) { frame_.copies++; total_.copies++; }
             if (r >= 0x06 && r <= 0x0E && texdbg_on()) texdbg_bp_.push_back(v);   // TAK2_TEXDBG: indirect texture matrices
             if (r == 0x52 && getenv("TAK2_SEQDBG")) { char c = (v & 0x4000) ? 'D' : 'C'; seq_.push_back({c, 1}); }
@@ -183,8 +183,8 @@ size_t GxFifo::parse(const u8* p, size_t n, GuestMem* mem, int depth) {
                 // matched to the previous tick's matrices of draws with the same signature (interp::SigPrev), not by load order (CPU-stream loads vary in number)
                 u64 hs = 1469598103934665603ull; auto mix = [&](u64 v) { for (int b = 0; b < 8; b++) { hs = (hs ^ (v & 0xff)) * 1099511628211ull; v >>= 8; } };
                 mix(cur_dl_); mix(op & 0xf8); mix(vat); mix(cnt); mix(cp_reg(0x50)); mix(cp_reg(0x60)); mix(arr_[0].addr); mix(arr_[4].addr); mix(bps_[0x94]);
-                sigs_[(u32)total_.draws] = hs; dverts_[(u32)total_.draws] = (u32)cnt; }
-            frame_.draws++; total_.draws++; frame_.verts += cnt; total_.verts += cnt; frame_.prims[op & 0xf8] += cnt; frame_.cmds++;
+                const u32 di = (u32)total_.draws - dsig0_; if (di >= dsigs_.size()) dsigs_.resize(di + 1); dsigs_[di] = {hs, (u32)cnt}; }
+            frame_.draws++; total_.draws++; frame_.verts += cnt; total_.verts += cnt; frame_.prims[(op - 0x80) >> 3] += cnt; frame_.cmds++;
             if (sink_) sink_->draw(op & 0xf8, vat, cnt, p + i + 3, vs);
             i += 3 + (size_t)cnt * vs; continue;
         }
@@ -206,7 +206,7 @@ std::string GxFifo::end_frame(int frame) {
     char b[256];
     static const char* pn[] = {"quads", "?", "tris", "strip", "fan", "lines", "lstrip", "points"};
     std::string pr;
-    for (auto& kv : frame_.prims) { int k = (kv.first - 0x80) >> 3; snprintf(b, sizeof b, " %s=%llu", k >= 0 && k < 8 ? pn[k] : "?", (unsigned long long)kv.second); pr += b; }
+    for (int k = 0; k < 8; k++) if (frame_.prims[k]) { snprintf(b, sizeof b, " %s=%llu", pn[k], (unsigned long long)frame_.prims[k]); pr += b; }
     snprintf(b, sizeof b, "gx frame %d: %llu bytes, %llu cmds, bp %llu xf %llu cp %llu dl %llu, draws %llu verts %llu copies %llu bad %llu;%s", frame,
              (unsigned long long)frame_.bytes, (unsigned long long)frame_.cmds, (unsigned long long)frame_.bp, (unsigned long long)frame_.xf, (unsigned long long)frame_.cp,
              (unsigned long long)frame_.dlcalls, (unsigned long long)frame_.draws, (unsigned long long)frame_.verts, (unsigned long long)frame_.copies, (unsigned long long)frame_.bad, pr.c_str());
@@ -235,16 +235,18 @@ bool GxFifo::take_frame(std::vector<u8>& out) {
         if (recs_.size() || texdbg_arr_.size()) fprintf(stderr, "[texdbg] f%d texture matrices %zu (main %d): changed %d same %d new %d; texcoord arrays %zu: changed %d same %d new %d; indirect matrix writes %zu changed %d;%s\n",
                 dbg_frame_, tm.size(), tmain, tch, tsame, tnew, texdbg_arr_.size(), ach, asame, anew, texdbg_bp_.size(), bch, ex.c_str());
         texdbg_prev_tm_.swap(tm); texdbg_prev_arr_.swap(texdbg_arr_); texdbg_arr_.clear(); texdbg_prev_bp_.swap(texdbg_bp_); texdbg_bp_.clear(); }
-    for (auto& r : recs_) { auto it = sigs_.find(r.group); r.sig = it != sigs_.end() ? it->second : 0; }
-    { std::map<u16, size_t> last; for (size_t i = 0; i < recs_.size(); i++) { if (recs_[i].kind != 0) continue;   // vertex weight of each position load
-        auto add = [&](size_t j, u32 g_end) { u32 v = 0; for (auto it = dverts_.lower_bound(recs_[j].group); it != dverts_.end() && it->first < g_end; ++it) v += it->second; recs_[j].verts = v; };
+    for (auto& r : recs_) { const u32 di = r.group - dsig0_; r.sig = di < dsigs_.size() ? dsigs_[di].sig : 0; }
+    { std::vector<u32> upto(dsigs_.size() + 1, 0); for (size_t k = 0; k < dsigs_.size(); k++) upto[k + 1] = upto[k] + dsigs_[k].verts;   // vertices of the draws before draw k
+      auto before = [&](u32 g) { return upto[std::min<size_t>(g - dsig0_, dsigs_.size())]; };
+      auto add = [&](size_t j, u32 g_end) { recs_[j].verts = before(g_end) - before(recs_[j].group); };
+      std::map<u16, size_t> last; for (size_t i = 0; i < recs_.size(); i++) { if (recs_[i].kind != 0) continue;   // vertex weight of each position load
         auto lt = last.find(recs_[i].xa); if (lt != last.end()) add(lt->second, recs_[i].group); last[recs_[i].xa] = i; }
-      for (auto& kv : last) { u32 v = 0; for (auto it = dverts_.lower_bound(recs_[kv.second].group); it != dverts_.end(); ++it) v += it->second; recs_[kv.second].verts = v; } }
-    sigs_.clear(); dverts_.clear();
+      for (auto& kv : last) recs_[kv.second].verts = upto.back() - before(recs_[kv.second].group); }
+    dsigs_.clear(); dsig0_ = (u32)total_.draws;
     frame_recs_.swap(recs_); recs_.clear(); for (auto& r : frame_recs_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_;
     frame_arrs_.swap(arrs_); arrs_.clear(); for (auto& r : frame_arrs_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_;
     frame_draws_.swap(draws_); draws_.clear(); for (auto& r : frame_draws_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_; best_lo_ = best_hi_ = -1; seg_start_ = 0;
-    frame_done_ = false; out.swap(out_); out_.clear(); return true;
+    frame_done_ = false; out.swap(out_); out_.clear(); out_.reserve(out.size() + out.size() / 4); return true;
 }
 int GxFifo::tlut_slot(u32 off) {
     for (size_t k = 0; k < tlut_offs_.size(); k++) if (tlut_offs_[k] == off) return (int)k;

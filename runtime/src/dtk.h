@@ -37,9 +37,12 @@ struct Dtk {
             double P = pos + (double)i * step; long i0 = (long)std::floor(P); double fr = P - (double)i0;
             if ((size_t)(i0 + 9) >= q.size() / 2) break;
             double l = 0, r = 0, wsum = 0;
+            // 48 -> 32 kHz is a step of 1.5: the fraction is always one of two, and so is the kernel
+            Kernel& kn = kernels_[fr >= 0.25 && fr < 0.75]; const bool known = kn.fr == fr; kn.fr = fr; double* kern = kn.h;
             for (int k = -7; k <= 8; k++) {
                 double t = (double)k - fr, x = 2.0 * kFc * t;
-                double h = (t == 0 ? 1.0 : std::sin(M_PI * x) / (M_PI * x)) * 2.0 * kFc * (0.5 + 0.5 * std::cos(M_PI * t / 8.5));
+                double& h = kern[k + 7];
+                if (!known) h = (t == 0 ? 1.0 : std::sin(M_PI * x) / (M_PI * x)) * 2.0 * kFc * (0.5 + 0.5 * std::cos(M_PI * t / 8.5));
                 long idx = i0 + k; if (idx < 0) continue;
                 l += h * q[idx * 2]; r += h * q[idx * 2 + 1]; wsum += h;
             }
@@ -55,6 +58,7 @@ struct Dtk {
 
 private:
     static constexpr double kFc = 15500.0 / 48000.0;   // low-pass cut-off for the 48 -> 32 kHz conversion (cycles/sample)
+    struct Kernel { double fr = -1, h[16]; } kernels_[2];
     std::vector<s16> q;                                // decoded 48 kHz stereo frames (interleaved), q[0] is frame index 'drop'
     double pos = 0;
     int s1[2] = {0, 0}, s2[2] = {0, 0};

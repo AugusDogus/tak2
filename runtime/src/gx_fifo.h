@@ -26,8 +26,7 @@ public:
     };
     struct Stats {
         u64 bytes = 0, cmds = 0, bp = 0, xf = 0, cp = 0, dlcalls = 0, draws = 0, verts = 0, bad = 0, copies = 0;
-        std::map<int, u64> prims;     // opcode -> vertex count
-        std::map<u32, u64> bpregs;    // BP register id -> writes
+        u64 prims[8] = {};            // (opcode - 0x80) >> 3 -> vertex count
     };
     void attach(GuestMem& mem);
     void set_sink(Sink* s) { sink_ = s; }
@@ -71,7 +70,9 @@ private:
     int dbg_frame_ = 0;
     std::map<std::string, int> xfhist_;   // TAK2_XFHIST
     u32 cur_dl_ = 0;   // display list being expanded (interpolation keys)
-    std::map<u32, u64> sigs_; std::map<u32, u32> dverts_;   // draw index -> vertex count (matrix weights)   // 60 fps: draw index -> draw signature (see the draw opcode)
+    struct DrawSig { u64 sig = 0; u32 verts = 0; };   // 60 fps: signature (see the draw opcode) and vertex count (matrix weights) of a draw
+    std::vector<DrawSig> dsigs_; u32 dsig0_ = 0;      // of the draws since the last taken frame; dsig0_ = draw index of the first
+    std::vector<u32> xfw_;                            // the words of the XF load being parsed
     // TAK2_TEXDBG=FRAME (diagnostic): texture matrices / texcoord arrays / indirect matrices compared between consecutive frames from FRAME
     bool texdbg_on() const { static const int f = getenv("TAK2_TEXDBG") ? atoi(getenv("TAK2_TEXDBG")) : -1; return f >= 0 && dbg_frame_ >= f && dbg_frame_ < f + 16; }
     std::map<std::tuple<u32, u16, int>, std::vector<float>> texdbg_prev_tm_; std::map<u32, u64> texdbg_arr_, texdbg_prev_arr_; std::vector<u32> texdbg_bp_, texdbg_prev_bp_;
