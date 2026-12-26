@@ -100,7 +100,7 @@ int main(int argc, char** argv) {
     argv_all.insert(argv_all.end(), argv + 1, argv + argc);
     std::vector<char*> argv_ptr; for (auto& a : argv_all) argv_ptr.push_back(a.data()); argv_ptr.push_back(nullptr);
     argc = (int)argv_all.size(); argv = argv_ptr.data();
-    std::string new_disc; int win_w = 0, win_h = 0;
+    std::string new_disc; int win_w = 0, win_h = 0; bool stereo = true;
     std::vector<std::pair<int, std::string>> key_at, key_after;
     bool light_pp = false, light_spec = false, wide_proj_only = false;   // --fps60 (shell::fps60): 60 fps by interpolation (interp.h), enhanced picture only
     std::string look_spec;   // --look "ssao=0.6,bloom=0.4,grade=vivid:0.7,sharpen=0.3" (enhanced Look post-process; strengths 0..1, absent = off)
@@ -112,6 +112,8 @@ int main(int argc, char** argv) {
         else if (a == "--disc" && i + 1 < argc) isop = new_disc = argv[++i];   // --iso, and the settings file remembers it
         else if (a == "--window-size" && i + 1 < argc) sscanf(argv[++i], "%dx%d", &win_w, &win_h);
         else if (a == "--fullscreen") shell::preset_fullscreen(true);
+        else if (a == "--sound" && i + 1 < argc) stereo = std::string(argv[++i]) != "mono";
+        else if (a == "--keyboard-player" && i + 1 < argc) shell::preset_keyboard_player(atoi(argv[++i]));
         else if (a == "--record" && i + 1 < argc) rec_path = argv[++i]; else if (a == "--replay" && i + 1 < argc) replay_path = argv[++i]; else if (a == "--hash-every" && i + 1 < argc) hash_every = atoi(argv[++i]); else if (a == "--hash-from" && i + 1 < argc) hash_from = atoi(argv[++i]);
         else if (a == "--save-state" && i + 1 < argc) { std::string v = argv[++i]; size_t c = v.rfind(':'); if (c == std::string::npos) { fprintf(stderr, "--save-state FILE:FRAME\n"); return 2; } save_state_path = v.substr(0, c); save_state_frame = atoi(v.c_str() + c + 1); } else if (a == "--load-state" && i + 1 < argc) load_state_path = argv[++i];
         else if (a == "--lighting" && i + 1 < argc) light_pp = std::string(argv[++i]) == "pixel"; else if (a == "--look" && i + 1 < argc) look_spec = argv[++i]; else if (a == "--fps60") shell::set_fps60(true); else if (a == "--wide-projection-only") wide_proj_only = true; else if (a == "--specular") light_spec = true; else if (a == "--wide-effects") wide_effects = true; else if (a == "--no-wide-effects") wide_effects = false; else if (a == "--fps") show_fps = true; else if (a == "--dump-textures") { dump_tex_dir = (i + 1 < argc && argv[i + 1][0] != '-') ? argv[++i] : "textures/dump"; } else if (a == "--textures" && i + 1 < argc) repl_tex_dir = argv[++i]; else if (a == "--aspect" && i + 1 < argc) { std::string v = argv[++i]; int an = 0, ad = 0; if (sscanf(v.c_str(), "%d:%d", &an, &ad) == 2 && ad > 0 && an > ad * 4 / 3) aspect_w = 480 * an / ad; else if (v != "4:3") fprintf(stderr, "--aspect: use 4:3 (default) or a wider ratio such as 16:9, 16:10, 21:9\n"); } else if (a == "--scale" && i + 1 < argc) scale_n = (float)atof(argv[++i]); else if (a == "--msaa" && i + 1 < argc) msaa_n = atoi(argv[++i]); else if (a == "--aniso" && i + 1 < argc) aniso_n = atoi(argv[++i]);
@@ -127,10 +129,16 @@ int main(int argc, char** argv) {
             unsigned mask = 0; size_t p = 0; while (p <= names.size()) { size_t q = names.find('+', p); if (q == std::string::npos) q = names.size(); std::string t = names.substr(p, q - p); for (auto& b : bn) if (t == b.first) mask |= b.second; p = q + 1; }
             presses.push_back({f, hold, mask});
         }
-        else if (a == "--window") visible = true; else if (a == "--no-aot") no_aot = true; else if (a == "--fast-clock") fast_clock = true; else if (a == "--touch") touch = true; else if (a == "--no-card") no_card = true; else if (a == "--card") force_card = true; else if (a == "--card-dir" && i + 1 < argc) card_dir = argv[++i]; else if (a == "--wav" && i + 1 < argc) wav_path = argv[++i]; else if (a == "--tele" && i + 4 < argc) { tele_frame = atoi(argv[++i]); tele_x = (float)atof(argv[++i]); tele_y = (float)atof(argv[++i]); tele_z = (float)atof(argv[++i]); } else if (a == "--goto-level" && i + 2 < argc) { goto_name = argv[++i]; goto_frame = atoi(argv[++i]); } else if (a == "--mute") mute = true; else if (a == "--fast") fast = true; else if (a == "--verify-overrides") { verify_ov = true; overrides = true; } else if (a == "--stub-gx") native_gx = false; else if (a == "--stub-ax") native_ax = false; else if (a == "--fmv") fmv = true; else if (a == "--no-fmv") { fmv = false; fmv_off = true; } else if (a == "--shot-exit") shot_exit = true; else if (a == "--state-at" && i + 1 < argc) { int f = 0, sl = 1; char kind[8] = {0}; if (sscanf(argv[++i], "%d:%7[a-z]:%d", &f, kind, &sl) >= 2) state_at.push_back({f, kind[0] == 's', sl}); }   // --state-at FRAME:save|load:SLOT (scripted save states, what F5/F8 do) else if (a == "--native-ax") native_ax = true; else if (a == "--trace-tail") tail = true;
+        else if (a == "--window") visible = true; else if (a == "--no-aot") no_aot = true; else if (a == "--fast-clock") fast_clock = true; else if (a == "--touch") touch = true; else if (a == "--no-card") no_card = true; else if (a == "--card") force_card = true; else if (a == "--card-dir" && i + 1 < argc) card_dir = argv[++i]; else if (a == "--wav" && i + 1 < argc) wav_path = argv[++i]; else if (a == "--tele" && i + 4 < argc) { tele_frame = atoi(argv[++i]); tele_x = (float)atof(argv[++i]); tele_y = (float)atof(argv[++i]); tele_z = (float)atof(argv[++i]); } else if (a == "--goto-level" && i + 2 < argc) { goto_name = argv[++i]; goto_frame = atoi(argv[++i]); } else if (a == "--mute") mute = true; else if (a == "--fast") fast = true; else if (a == "--verify-overrides") { verify_ov = true; overrides = true; } else if (a == "--stub-gx") native_gx = false; else if (a == "--stub-ax") native_ax = false; else if (a == "--fmv") fmv = true; else if (a == "--no-fmv") { fmv = false; fmv_off = true; } else if (a == "--shot-exit") shot_exit = true; else if (a == "--state-at" && i + 1 < argc) { int f = 0, sl = 1; char kind[8] = {0}; if (sscanf(argv[++i], "%d:%7[a-z]:%d", &f, kind, &sl) >= 2) state_at.push_back({f, kind[0] == 's', sl}); }   // --state-at FRAME:save|load:SLOT (scripted save states, what F5/F8 do)
+        else if (a == "--native-ax") native_ax = true; else if (a == "--trace-tail") tail = true;
         else if (a == "--native-gx") native_gx = true; else if (a == "--gx-log") gx_log = native_gx = true; else if (a == "--screen-log") screen_log = true; else if (a == "--headless") headless = true; else if (a == "--overrides") overrides = true;
         else if (a == "--frames" && i + 1 < argc) max_frames = atoi(argv[++i]); else if (a == "--seconds" && i + 1 < argc) max_seconds = atof(argv[++i]);
         else if (a == "--steps" && i + 1 < argc) steps = strtoull(argv[++i], 0, 10);
+        else {
+            static const std::set<std::string> with_value = {"--dol", "--env", "--iso", "--config", "--disc", "--window-size", "--sound", "--keyboard-player", "--record", "--replay", "--hash-every", "--hash-from", "--save-state", "--load-state", "--lighting", "--look", "--textures", "--aspect", "--scale", "--msaa", "--aniso",
+                "--screenshot", "--shot-frames", "--key-at", "--key-movie", "--key-after", "--press", "--card-dir", "--wav", "--tele", "--goto-level", "--state-at", "--frames", "--seconds", "--steps"};
+            fprintf(stderr, with_value.count(a) ? "tak2: the option %s needs a value after it.\n" : "tak2: unknown option %s. The options are in runtime/README.md; tak2 --help lists those of the player.\n", a.c_str()); return 2;
+        }
     }
     if (card_dir == "tak2_saves") { const char* home = getenv("HOME"); if (home && *home) {   // default: a per-user folder that survives rebuilding or moving the launcher (--card-dir overrides)
 #ifdef __APPLE__
@@ -179,6 +187,8 @@ int main(int argc, char** argv) {
     if (!wav_path.empty()) { wavf = fopen(wav_path.c_str(), "wb"); if (wavf) { unsigned char h[44] = {}; fwrite(h, 1, 44, wavf); } }
     bool play_audio = (visible || getenv("TAK2_PLAY_AUDIO")) && !mute && shell::audio_open();   // TAK2_PLAY_AUDIO=1: open the audio device (SDL_AUDIODRIVER=dummy in tests) without a window, so the whole windowed audio path runs offscreen
     if (wavf || play_audio) g.os.audio_out = [&](const s16* lr, size_t n) { if (wavf) { fwrite(lr, 4, n, wavf); wav_bytes += (unsigned)(n * 4); } if (play_audio) shell::audio_push(lr, n); };
+    static std::atomic<int> new_sound{-1};   // the player chose mono (0) or stereo (1) in the game's options: noted by the emulation thread, written to the settings by the window thread
+    g.os.stereo = stereo; g.os.on_sound_mode = [](bool s) { new_sound = s; };
     g.os.opt.aram = g.os.opt.alarms = g.os.opt.pad = true; g.os.opt.ax = native_ax; g.os.opt.dvd_delay = true; g.os.opt.fast_clock = fast_clock || getenv("TAK2_FAST_CLOCK") != nullptr;
     { bool paced = (visible || getenv("TAK2_PLAY_AUDIO")) && !fast; g.os.opt.audio_wall = paced && replay_path.empty() && !hash_every && !verify_ov; if (const char* aw = getenv("TAK2_AUDIO_WALL")) g.os.opt.audio_wall = atoi(aw) != 0; }   // paced runs: AX on the wall clock (the console's AI DMA); replays/hashes keep the frame cadence (deterministic)
     InputTape tape_rec, tape_play; bool replaying = false;
@@ -192,9 +202,8 @@ int main(int argc, char** argv) {
         if (a1.size() >= b1.size() && a1.compare(a1.size() - b1.size(), b1.size(), b1) == 0) { anc_seen = true; anc_shift = f - anc_nom; fprintf(stderr, "[anchor] %s opened at f%d (scheduled f%d): later steps shifted by %+d frames\n", nm.c_str(), f, anc_nom, anc_shift); } };
     auto sched = [&](int f) -> int { if (anc_nom < 0 || f <= anc_nom) return f; return anc_seen ? f + anc_shift : INT_MAX / 2; };
     g_sched = sched;
-    g.os.pad_source = [&](const u8* stc) {
-        u8* st = const_cast<u8*>(stc);
-        if (!headless) shell::read_pad(st);
+    g.os.pad_source = [&](u8* st) {   // st[0..11]: port 1, which the scripted input below plays too
+        if (!headless) shell::read_pads(st);
         int fr = g.os.frames(); unsigned mask = 0;
         for (auto& p : presses) { int pf = sched(p.frame); if (fr >= pf && fr < pf + p.hold) mask |= p.mask; }
         // TAK2_BOT="F0:X:Z[:TOL[:EVERY[:BUTTONS]]];F1:X:Z..." closed-loop input driver (reads Tak's position from guest memory). The stage with the largest F <= current frame is active: steer Tak (analog stick;
@@ -227,7 +236,7 @@ int main(int argc, char** argv) {
               if (cur_btn && fr % 20 < 5) { unsigned b3 = (st[0] << 8 | st[1]) | cur_btn; st[0] = b3 >> 8; st[1] = b3 & 0xff; } } }
         if (mask) { unsigned b = (st[0] << 8 | st[1]) | (mask & 0xffff); st[0] = b >> 8; st[1] = b & 0xff;
             if (mask & 0x10000) st[2] = 100; if (mask & 0x20000) st[2] = (u8)-100; if (mask & 0x40000) st[3] = 100; if (mask & 0x80000) st[3] = (u8)-100; }
-        if (replaying) { if (!(tape_play.v2 ? tape_play.get2(fr, st) : tape_play.get(fr, st))) memset(st, 0, 12); }   // the tape is the whole truth: keyboard, bots and presses are ignored
+        if (replaying) { for (int port = 1; port < 4; port++) { memset(st + 12 * port, 0, 12); st[12 * port + 10] = 0xff; } if (!(tape_play.v2 ? tape_play.get2(fr, st) : tape_play.get(fr, st))) memset(st, 0, 12); }   // the tape is the whole truth: keyboard, bots and presses are ignored
         else if (!rec_path.empty()) { tape_rec.put(fr, st); tape_rec.put2(fr, st); }
     };
     install_textwatch(g.mem, g.cpu);   // any mode (TAK2_TEXTWATCH)
@@ -282,15 +291,17 @@ int main(int argc, char** argv) {
     if (overrides) fprintf(stderr, "this build has no host overrides; running interpreted\n");
 #endif
 
-    // Bink intro videos are skipped by default (plan step 7): the movie player's "play step" (fn_802386CC, called in a loop by the mode-4
-    // and mode-3 branches of fn_80053388 until it reports done) is replaced by "done, nothing to play". --fmv keeps the original.
-    std::vector<std::string> movie_names; std::string movie_req; bool movie_pending = false, movies_over = false;   // guarded by g_movie_m; movies_over: the window loop has ended and plays no more movies
-    if (!fmv || headless) g.cpu.set_hle(0x802386CCu, [&g](Cpu& e) -> HleRet { g.mem.wr32(e.r[4], 1); return HleRet{true, 0}; });
+    // The movies: the game queues them with FmvQueue__AddMovie(queue, name, skippable) and plays them with FmvQueue__PlayNext(queue, done), in the idle title screen with
+    // its twin FmvQueue__PlayNextIdle. Both are replaced: without movies (--no-fmv, no ffmpeg) by "done, nothing to play", else the window thread plays them (ffmpeg decodes).
+    struct Movie { std::string name; bool any_button; }; std::vector<Movie> movie_queue;
+    std::string movie_req; bool movie_any_button = false, movie_pending = false, movies_over = false;   // guarded by g_movie_m; movies_over: the window loop has ended and plays no more movies
+    constexpr u32 kAddMovie = 0x8023857Cu, kPlayNext = 0x802386CCu, kPlayNextIdle = 0x802387BCu;
+    const bool movies = fmv && !headless;
+    if (!movies) for (u32 play : {kPlayNext, kPlayNextIdle}) g.cpu.set_hle(play, [&g](Cpu& e) -> HleRet { g.mem.wr32(e.r[4], 1); return HleRet{true, 0}; });
     else {
-        // --fmv: the game queues movie names through fn_8023857C(movie, name, flag); the play step then hands each to the window thread (ffmpeg decodes)
-        g.cpu.set_hle(0x8023857Cu, [&](Cpu& e) -> HleRet { movie_names.push_back(g.mem.cstr(e.r[4])); if (getenv("TAK2_MOVIEDBG")) fprintf(stderr, "[movie] queued %s\n", movie_names.back().c_str()); return HleRet{true, 0}; });
-        g.cpu.set_hle(0x802386CCu, [&](Cpu& e) -> HleRet {
-            for (auto& nm : movie_names) {
+        g.cpu.set_hle(kAddMovie, [&](Cpu& e) -> HleRet { movie_queue.push_back({g.mem.cstr(e.r[4]), e.r[5] != 0}); if (getenv("TAK2_MOVIEDBG")) fprintf(stderr, "[movie] queued %s\n", movie_queue.back().name.c_str()); return HleRet{true, 0}; });
+        for (u32 play : {kPlayNext, kPlayNextIdle}) g.cpu.set_hle(play, [&](Cpu& e) -> HleRet {
+            for (auto& [nm, any_button] : movie_queue) {
                 std::string full = nm;
                 if (nm.find('.') == std::string::npos && !nm.empty()) full = std::string("data_gcn/fmv/") + (char)tolower(nm[0]) + "/" + nm + ".bik";   // the game's own naming (see the DVD log: data_gcn/fmv/t/thq.bik)
                 int ent = g.disc.entry(full);
@@ -301,12 +312,12 @@ int main(int argc, char** argv) {
                   auto data = g.disc.read(ent, 0, g.disc.ents()[ent].b); fwrite(data.data(), 1, data.size(), f); fclose(f); }
                 std::unique_lock<std::mutex> lk(g_movie_m);
                 shell::audio_hold(true);   // before this thread blocks: otherwise the ring drains while the renderer thread is still getting to the movie (a counted underrun)
-                movie_req = out; movie_pending = true; g_movie_cv.notify_all();
+                movie_req = out; movie_any_button = any_button; movie_pending = true; g_movie_cv.notify_all();
                 g_movie_cv.wait(lk, [&] { return !movie_pending || movies_over; }); g.os.audio_resync();
                 { std::error_code ec; std::filesystem::remove(out, ec); std::filesystem::remove(dir, ec); }
                 lk.unlock(); g.gx.resync(); lk.lock();   // the player drew through the renderer directly: re-establish the game's GX state
             }
-            movie_names.clear();
+            movie_queue.clear();
             g.mem.wr32(e.r[4], 1); return HleRet{true, 0};
         });
     }
@@ -417,6 +428,7 @@ int main(int argc, char** argv) {
             if (req == 1) { snap_path = slot_path(slot); snap_slot = slot; g.os.request_snapshot(); }
             else if (req == 2) { std::string pth = slot_path(slot); struct stat sb; if (stat(pth.c_str(), &sb) == 0) { reload_path = pth; reload_slot = slot; load_t0 = std::chrono::steady_clock::now(); fprintf(stderr, "[loadtime] request at f%d\n", frame); if (!headless) shell::set_hud_timed("Loading slot " + std::to_string(slot) + "...", 30.0); return false; } else { fprintf(stderr, "[state] slot %d is empty\n", slot); if (!headless) shell::set_hud_timed("Slot " + std::to_string(slot) + " is empty", 2.0); } }
         }
+        if (!movies) if (const u32 game = g.mem.rd32(0x80404EDCu); g.mem.is_ram(game)) g.mem.wr32(game + 0xE4, 0);   // gGame->idleTime: after 30 s without input the title stops its music for a demo movie; without movies it just goes on
         if (gate) {   // emulation-thread CPU time per retrace (immune to other processes on the machine): the frame-time budget the gate checks
             { static thread_local struct timespec last = {0, 0}; struct timespec now; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &now);   // per guest host thread: each thread measures its own CPU between its own retraces; the gate reads the thread with the most frames
             if (frame > 300 && (last.tv_sec || last.tv_nsec)) { double ms = (now.tv_sec - last.tv_sec) * 1000.0 + (now.tv_nsec - last.tv_nsec) / 1e6; static thread_local int tot = 0, o33 = 0, lastf = 0; static thread_local double mx = 0; int span = frame - lastf; lastf = frame; double per_game_frame = span > 0 ? ms * 2.0 / span : ms; tot++; if (per_game_frame > 33.4) o33++; mx = std::max(mx, per_game_frame);   // 30 Hz game: budget 33.3 ms of this thread's CPU per two retraces
@@ -631,17 +643,21 @@ int main(int argc, char** argv) {
         // The game's retrace is 59.94 Hz (NTSC). Vsync alone follows the display (120 Hz on ProMotion Macs), which would double game speed.
         const auto period = std::chrono::nanoseconds(16683333);
         auto deadline = std::chrono::steady_clock::now();
+        // The emulation starts on the next retrace when this one is over, or by `lead` earlier where the last seconds had retraces whose picture took longer than a retrace.
+        // Only as much as needed: the controller is read at that start, so the lead delays what the player sees of it.
+        auto released = deadline; std::chrono::duration<double, std::milli> lead{0};
         double pres_over = 0;   // how far the previous retrace ENDED past its deadline (ms; <= 0 = on time): emulation + render of a retrace did not fit in 16.7 ms
         auto tl = std::chrono::steady_clock::now();
         for (;;) {
             bool alive = shell::pump();
+            if (int s = new_sound.exchange(-1); s >= 0 && settings.active()) { settings.set("sound", s ? "stereo" : "mono"); settings.save_if_changed(); }
             { static bool was_paused = false; bool p = shell::paused(); if (p != was_paused) { shell::audio_pause(p); was_paused = p; }
               if (p && alive) { std::this_thread::sleep_for(std::chrono::milliseconds(50)); continue; } }
             if (shell::menu_open() && alive) {   // pause menu: the emulation stops at its next retrace (`presented` does not advance); the last frame is shown again under the menu
                 if (native_gx && !last_cmds.empty()) shell::present(0, &last_cmds, last_keep, last_look, last_proj);
                 std::this_thread::sleep_for(std::chrono::milliseconds(16)); continue; }   // backgrounded: hold the frame, the emulation thread waits for it
             { std::unique_lock<std::mutex> lk(g_movie_m);
-              if (movie_pending) { std::string f = movie_req; lk.unlock(); shell::play_movie(f, find_ffmpeg(), visible || getenv("TAK2_PLAY_AUDIO"), presented); lk.lock(); movie_pending = false; g_movie_cv.notify_all(); } }
+              if (movie_pending) { std::string f = movie_req; const bool any_button = movie_any_button; lk.unlock(); shell::play_movie(f, find_ffmpeg(), visible || getenv("TAK2_PLAY_AUDIO"), presented, any_button); lk.lock(); movie_pending = false; g_movie_cv.notify_all(); } }
             { static int spins = 0; static bool played = false; const char* pm = getenv("TAK2_PLAYMOVIE"); static const int at = getenv("TAK2_PLAYMOVIE_AT") ? atoi(getenv("TAK2_PLAYMOVIE_AT")) : -1; if (pm && !played && (at >= 0 ? presented >= at : ++spins > 120)) { played = true; shell::play_movie(pm, find_ffmpeg(), visible || getenv("TAK2_PLAY_AUDIO")); } }   // debug: play one .bik through the movie path (checks the display layout without the game asking for it)
             int frame = 0; bool need = false, done = false;
             {
@@ -714,6 +730,9 @@ int main(int argc, char** argv) {
                   bool will = native_gx && (got || ip_pending);
                   if (seq_left > 0 && will && frame >= seq_from) { char fn[700]; snprintf(fn, sizeof fn, "%s/seq%d_f%d_%s.png", seq_dir.c_str(), seq_n++, frame, got && !between.empty() ? "between" : "real"); shell::request_screenshot(fn); seq_left--; }
                   seq_second = [&](int fr) { if (seq_left > 0 && fr >= seq_from) { char fn[700]; snprintf(fn, sizeof fn, "%s/seq%d_f%d_real.png", seq_dir.c_str(), seq_n++, fr); shell::request_screenshot(fn); seq_left--; } }; }
+                const bool paced = (visible || getenv("TAK2_PLAY_AUDIO")) && !fast;   // hidden test runs go as fast as the renderer allows
+                // shown at the end of its retrace, not when it is ready: the emulation takes 3 ms for one retrace and 15 for the next, and the pictures would come as unevenly
+                if (paced) shell::set_present_time(deadline + period);
                 if (native_gx) {
                     static const bool ip_sync = getenv("TAK2_INTERP_SYNC") != nullptr;   // test option (no effect on A-B-A, costs emulation time): see below
                     if (got && !between.empty() && ip_sync) {
@@ -761,7 +780,12 @@ int main(int argc, char** argv) {
                 auto now = std::chrono::steady_clock::now();
                 pres_over = std::chrono::duration<double, std::milli>(now - deadline).count();
                 if (deadline < now - 4 * period) deadline = now;   // fell far behind (window drag, debugger): do not burst to catch up
-                if ((visible || getenv("TAK2_PLAY_AUDIO")) && !fast) std::this_thread::sleep_until(deadline);   // hidden test runs go as fast as the renderer allows
+                if (paced) {
+                    using ms = std::chrono::duration<double, std::milli>; constexpr ms kRender{5}, kMaxLead{12};   // kRender: the render thread's share, after `now`
+                    lead = std::clamp(std::max(lead * 0.997, ms(now - released) + kRender - ms(period)), ms{0}, kMaxLead);
+                    std::this_thread::sleep_until(deadline - std::chrono::duration_cast<std::chrono::nanoseconds>(lead)); released = std::chrono::steady_clock::now();
+                    shell::set_present_time({});   // movies, the menu and repaints keep their own time
+                }
                 if (!hidden && present_after_load.exchange(false)) fprintf(stderr, "[statekey] first presented frame after the load f%d t=%.0f ms\n", frame, shell::ms_since_start());
                 for (auto& ka : key_at) if (ka.first >= 0 && frame >= ka.first) { shell::inject_key(ka.second); ka.first = -1; }
                 std::lock_guard<std::mutex> lk(m); presented = frame; if (!alive) quit = true; cv.notify_all();
@@ -780,6 +804,7 @@ int main(int argc, char** argv) {
             if (done || !alive) break;
         }
         { std::lock_guard<std::mutex> lk(m); quit = true; cv.notify_all(); }
+        g.os.quit_request = true;
         { std::lock_guard<std::mutex> lk(g_movie_m); movies_over = true; g_movie_cv.notify_all(); }   // the emulation thread may be waiting for the next movie
         emu.join();
         shell::shutdown();
@@ -809,7 +834,7 @@ int main(int argc, char** argv) {
     if (getenv("TAK2_DVDLOG")) { auto& d = g.os.dvdlog(); fprintf(stderr, "dvd log (%zu entries, last 60):\n", d.size()); for (size_t i = d.size() > 60 ? d.size() - 60 : 0; i < d.size(); i++) fprintf(stderr, "  %s %s %d %X\n", d[i].kind.c_str(), d[i].name.c_str(), d[i].a, d[i].b); }
     if (!g.os.console.empty()) fprintf(stderr, "guest console:\n%s", g.os.console.c_str());
     if (status.rfind("HALT", 0) == 0) {
-        const char* log = getenv("TAK2_LOG_FILE"); std::string t = "The game stopped because of an error: " + status + ". What was saved to the memory card or a save state is kept." + (log ? std::string(" Details: ") + log : "");
+        const char* log = getenv("TAK2_LOG_FILE"); std::string t = "The game stopped because of an error: " + status.substr(6) + ". What was saved to the memory card or a save state is kept." + (log ? std::string(" Details: ") + log : "");
         fprintf(stderr, "tak2: %s\n", t.c_str()); if (visible) shell::error_box(t); }
     const int code = status.rfind("HALT", 0) == 0 ? 1 : 0;
 #ifdef __linux__

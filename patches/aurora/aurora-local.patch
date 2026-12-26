@@ -1,11 +1,12 @@
 diff --git a/include/aurora/aurora.h b/include/aurora/aurora.h
-index 92b734f..d4b99fd 100644
+index 92b734f..20408af 100644
 --- a/include/aurora/aurora.h
 +++ b/include/aurora/aurora.h
-@@ -131,6 +131,20 @@ void aurora_shutdown();
+@@ -131,6 +131,21 @@ void aurora_shutdown();
  const AuroraEvent* aurora_update();
  bool aurora_begin_frame();
  void aurora_end_frame();
++void aurora_set_present_time(long long steadyNs);   // tak2 port: the frames ended from now on are handed to the screen at this time of std::chrono::steady_clock (0 = as soon as they are ready), so the time that a picture took does not show
 +void aurora_set_present_skip(bool skip);   // tak2 port: frames are rendered but not shown while set (state loads)
 +void aurora_set_lighting(bool perPixel, bool specular);   // tak2 port: GX lighting per pixel (enhanced) / optional specular; both false = the original per-vertex shaders
 +void aurora_picture_counts(int* total, int* distinct);   // tak2 port: presented pictures read back / of those, changed from the previous one
@@ -36,7 +37,7 @@ index 2770b44..133e78f 100644
  void GXCmd1u32(const u32 x);
  void GXCmd1u64(const u64 x);
 diff --git a/lib/aurora.cpp b/lib/aurora.cpp
-index 122262c..4a3f2fc 100644
+index 122262c..12f7d9c 100644
 --- a/lib/aurora.cpp
 +++ b/lib/aurora.cpp
 @@ -1,8 +1,10 @@
@@ -50,11 +51,12 @@ index 122262c..4a3f2fc 100644
  #include "gfx/frame.hpp"
  #include "gfx/recording.hpp"
  #include "gfx/render_worker.hpp"
-@@ -26,6 +28,14 @@
+@@ -26,6 +28,15 @@
  #include "window.hpp"
  
  #include <SDL3/SDL_filesystem.h>
 +#include <algorithm>
++#include <chrono>
 +#include <deque>
 +#include <mutex>
 +#include <thread>
@@ -65,7 +67,7 @@ index 122262c..4a3f2fc 100644
  #include <magic_enum.hpp>
  
  #include "system_info.hpp"
-@@ -244,7 +254,7 @@ bool begin_frame() noexcept {
+@@ -244,7 +255,7 @@ bool begin_frame() noexcept {
      if (window::is_paused()) {
        return false;
      }
@@ -74,7 +76,7 @@ index 122262c..4a3f2fc 100644
        webgpu::refresh_surface(true);
        if (!g_surface) {
          return false;
-@@ -261,6 +271,65 @@ bool begin_frame() noexcept {
+@@ -261,6 +272,66 @@ bool begin_frame() noexcept {
    return true;
  }
  
@@ -137,20 +139,22 @@ index 122262c..4a3f2fc 100644
 +}
 +}
 +static std::atomic<bool> g_skipPresent{false};
++static std::atomic<long long> g_presentTime{0};   // aurora_set_present_time
  void end_frame() noexcept {
    ZoneScoped;
  #ifdef AURORA_ENABLE_GX
-@@ -285,7 +354,8 @@ void end_frame() noexcept {
+@@ -285,7 +356,9 @@ void end_frame() noexcept {
    }
  #endif
  
 -  gfx::end_frame([rmlBindGroup = std::move(rmlBindGroup), rmlOverlay, viewport,
++  const auto presentTime = std::chrono::steady_clock::time_point(std::chrono::nanoseconds(g_presentTime.load()));   // tak2 port
 +  const uint64_t picSeq = g_picSeq++; const int picKind = g_picKind.load();   // tak2 port: read now (the callback runs later, on the render thread)
-+  gfx::end_frame([rmlBindGroup = std::move(rmlBindGroup), rmlOverlay, viewport, picSeq, picKind,
++  gfx::end_frame([rmlBindGroup = std::move(rmlBindGroup), rmlOverlay, viewport, picSeq, picKind, presentTime,
                    imguiDrawData = std::move(imguiDrawData)](
                       wgpu::CommandEncoder& encoder, std::vector<gfx::AfterSubmitCallback> afterSubmitCallbacks) {
      wgpu::Texture currentTexture;
-@@ -293,7 +363,10 @@ void end_frame() noexcept {
+@@ -293,7 +366,10 @@ void end_frame() noexcept {
      auto surfaceStatus = wgpu::SurfaceGetCurrentTextureStatus::Error;
      {
        window::SurfaceLock surfaceLock;
@@ -162,7 +166,7 @@ index 122262c..4a3f2fc 100644
          ZoneScopedN("Acquire texture");
          wgpu::SurfaceTexture surfaceTexture;
          g_surface.GetCurrentTexture(&surfaceTexture);
-@@ -335,7 +408,7 @@ void end_frame() noexcept {
+@@ -335,7 +411,7 @@ void end_frame() noexcept {
          set_present_viewport(pass, viewport, webgpu::g_graphicsConfig.surfaceConfiguration.width,
                               webgpu::g_graphicsConfig.surfaceConfiguration.height);
  
@@ -171,7 +175,7 @@ index 122262c..4a3f2fc 100644
          if (rmlBindGroup && rmlOverlay) {
            pass.SetPipeline(webgpu::g_CopyPremultipliedAlphaPipeline);
            pass.SetBindGroup(0, rmlBindGroup, 0, nullptr);
-@@ -366,6 +439,40 @@ void end_frame() noexcept {
+@@ -366,6 +442,40 @@ void end_frame() noexcept {
      } else {
        Log.info("Skipping present; window not presentable");
      }
@@ -212,7 +216,7 @@ index 122262c..4a3f2fc 100644
      webgpu::gpu_prof::frame_end(encoder);
      const wgpu::CommandBufferDescriptor cmdBufDescriptor{.label = "Redraw command buffer"};
      const auto buffer = encoder.Finish(&cmdBufDescriptor);
-@@ -374,7 +481,62 @@ void end_frame() noexcept {
+@@ -374,8 +484,64 @@ void end_frame() noexcept {
        g_queue.Submit(1, &buffer);
      }
      webgpu::gpu_prof::after_submit();
@@ -274,12 +278,15 @@ index 122262c..4a3f2fc 100644
 +      gfx::after_present();
 +    } else if (canPresent && g_surface) {
        ZoneScopedN("Present");
++      std::this_thread::sleep_until(presentTime);
        wgpu::ConvertibleStatus status = wgpu::Status::Error;
        {
-@@ -454,6 +616,23 @@ void aurora_shutdown() { aurora::shutdown(); }
+         window::SurfaceLock surfaceLock;
+@@ -454,6 +620,24 @@ void aurora_shutdown() { aurora::shutdown(); }
  const AuroraEvent* aurora_update() { return aurora::update(); }
  bool aurora_begin_frame() { return aurora::begin_frame(); }
  void aurora_end_frame() { aurora::end_frame(); }
++void aurora_set_present_time(long long steadyNs) { aurora::g_presentTime = steadyNs; }
 +void aurora_set_present_skip(bool skip) { aurora::g_skipPresent = skip; }
 +void aurora_set_picture_kind(int kind) { aurora::g_picKind = kind; }
 +void aurora_artifact_stats(AuroraArtifacts* out) { std::lock_guard lk(aurora::g_artMutex); if (out) { *out = aurora::g_art; out->last_seq = aurora::g_artHist.empty() ? 0 : aurora::g_artHist.back().seq; } aurora::g_art = AuroraArtifacts{}; }

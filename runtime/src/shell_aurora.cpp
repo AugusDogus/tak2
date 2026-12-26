@@ -96,7 +96,8 @@ void draw_touch_overlay() {   // ImGui foreground draw list (Aurora runs the ImG
     dl->AddCircleFilled(P(sx, sy), 34 * sc, C(0xD0D0D0, 130), 24);
     for (auto& t : kTouchBtns) { dl->AddCircleFilled(P(t.cx, t.cy), t.r * sc, C(t.col, 120), 24); ImVec2 tp = P(t.cx, t.cy); ImVec2 ts = ImGui::CalcTextSize(t.name); dl->AddText(ImVec2(tp.x - ts.x * 0.5f, tp.y - ts.y * 0.5f), IM_COL32(255, 255, 255, 220), t.name); }
 }
-std::mutex g_padm; unsigned char g_pad[12] = {0};
+constexpr int kPads = PAD_MAX_CONTROLLERS;
+std::mutex g_padm; unsigned char g_pad[kPads][12] = {};   // the PADStatus of the four ports
 std::mutex g_hudm; std::string g_hud; std::chrono::steady_clock::time_point g_hud_until; bool g_hud_timed = false;
 std::atomic<int> g_state_req{0}; std::atomic<int> g_state_slot{1};   // F5 save / F8 load the current slot, F6/F7 previous/next slot (8 slots)
 static void slot_step(int d) { int v = g_state_slot.load() + d; if (v < 1) v = 8; if (v > 8) v = 1; g_state_slot = v; ::shell::set_hud_timed("Save slot " + std::to_string(v), 1.5); }
@@ -148,6 +149,7 @@ void mac_count_drawables(); int mac_drawables_shown(); int mac_drawables_never_s
 #endif
 namespace shell {
 void set_present_skip(bool skip) { aurora_set_present_skip(skip); }
+void set_present_time(std::chrono::steady_clock::time_point t) { aurora_set_present_time(std::chrono::duration_cast<std::chrono::nanoseconds>(t.time_since_epoch()).count()); }
 double ms_since_start() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - g_shell_t0).count(); }
 void inject_key(const std::string& name) {
     SDL_Scancode sc = SDL_SCANCODE_UNKNOWN; SDL_Keymod mod = SDL_KMOD_NONE; std::string k = name;
@@ -165,6 +167,8 @@ int take_state_request(int* slot) { int r = g_state_req.exchange(0); if (slot) *
 void set_hud_timed(const std::string& text, double seconds) { std::lock_guard<std::mutex> lk(g_hudm); g_hud = text; g_hud_timed = true; g_hud_until = std::chrono::steady_clock::now() + std::chrono::milliseconds((long)(seconds * 1000)); }
 static int g_efb_w = 640;   // logical frame buffer width (set_display)
 static SDL_Window* g_sdl_window = nullptr;
+static int g_key_port = 0;   // the port (player - 1) that the keyboard plays
+void preset_keyboard_player(int player) { g_key_port = std::clamp(player, 1, kPads) - 1; }
 static bool g_pre_fullscreen = false; static std::function<void(const std::string&, const std::string&)> g_on_setting;
 void preset_fullscreen(bool on) { g_pre_fullscreen = on; }
 void on_setting(std::function<void(const std::string&, const std::string&)> fn) { g_on_setting = std::move(fn); }
@@ -212,20 +216,20 @@ bool init(int argc, char** argv, const char* title) {
     if (const char* wp = getenv("TAK2_WINDOW_POS")) { int x = 0, y = 0; if (sscanf(wp, "%d,%d", &x, &y) == 2) SDL_SetWindowPosition((SDL_Window*)info.window, x, y); }   // test runs: a small window in a corner (TAK2_WINDOW_SIZE=WxH)
     AuroraSetViewportPolicy(AURORA_VIEWPORT_FIT);   // bars beside or above the picture in a window (or a screen) of another shape; without this call Aurora stretches it
     GXInit(nullptr, 0);   // Aurora's GX API keeps shadow registers that only GXInit fills with their ids: without it every API-side BP write (the movie player's TEV/texture/scissor state) lands in register 0 and the movies render with whatever state the game left
-    // Keyboard layout (port 0). Gamepads are picked up by Aurora automatically with its default mapping.
+    // Keyboard layout. Gamepads are picked up by Aurora automatically with its default mapping, the first one on port 0.
     // arrows = D-pad, WASD = left stick, I/J/K/L = right stick, Return = A, Backspace = B, X = X, C = Y, Space = Start, V = Z, Q = L, E = R
     if (g_pre_aniso > 1) aurora_set_force_anisotropy((uint16_t)g_pre_aniso);
     PADInit();
-    PADSetKeyboardActive(0, TRUE);
+    PADSetKeyboardActive((u32)g_key_port, TRUE);
     struct { s32 sc; PADButton b; } kb[] = {
         {SDL_SCANCODE_RETURN, PAD_BUTTON_A}, {SDL_SCANCODE_BACKSPACE, PAD_BUTTON_B}, {SDL_SCANCODE_X, PAD_BUTTON_X}, {SDL_SCANCODE_C, PAD_BUTTON_Y},
         {SDL_SCANCODE_SPACE, PAD_BUTTON_START}, {SDL_SCANCODE_V, PAD_TRIGGER_Z}, {SDL_SCANCODE_Q, PAD_TRIGGER_L}, {SDL_SCANCODE_E, PAD_TRIGGER_R},
         {SDL_SCANCODE_UP, PAD_BUTTON_UP}, {SDL_SCANCODE_DOWN, PAD_BUTTON_DOWN}, {SDL_SCANCODE_LEFT, PAD_BUTTON_LEFT}, {SDL_SCANCODE_RIGHT, PAD_BUTTON_RIGHT}};
-    for (auto& k : kb) PADSetKeyButtonBinding(0, {k.sc, k.b});
+    for (auto& k : kb) PADSetKeyButtonBinding((u32)g_key_port, {k.sc, k.b});
     struct { s32 sc; PADAxis a; } ax[] = {
         {SDL_SCANCODE_D, PAD_AXIS_LEFT_X_POS}, {SDL_SCANCODE_A, PAD_AXIS_LEFT_X_NEG}, {SDL_SCANCODE_W, PAD_AXIS_LEFT_Y_POS}, {SDL_SCANCODE_S, PAD_AXIS_LEFT_Y_NEG},
         {SDL_SCANCODE_L, PAD_AXIS_RIGHT_X_POS}, {SDL_SCANCODE_J, PAD_AXIS_RIGHT_X_NEG}, {SDL_SCANCODE_I, PAD_AXIS_RIGHT_Y_POS}, {SDL_SCANCODE_K, PAD_AXIS_RIGHT_Y_NEG}};
-    for (auto& k : ax) PADSetKeyAxisBinding(0, {k.sc, k.a, 100});
+    for (auto& k : ax) PADSetKeyAxisBinding((u32)g_key_port, {k.sc, k.a, 100});
     return true;
 }
 
@@ -237,27 +241,32 @@ bool pump() {
         else if (e->type == AURORA_SDL_EVENT) { touch_event(e->sdl); key_event(e->sdl); }
     }
     {   // a real controller appeared / changed: log it and give the left shoulder button the digital L (Aurora leaves L/R on the analog triggers only)
-        static std::string last_pad; const char* nm = PADGetName(0); std::string cur = nm ? nm : "";
-        if (cur != last_pad) { last_pad = cur; fprintf(stderr, "[pad] port 0: %s\n", cur.empty() ? "(none; keyboard active)" : cur.c_str());
-            u32 n = 0; PADButtonMapping* m = PADGetButtonMappings(0, &n);
-            if (m && !cur.empty()) for (u32 i = 0; i < n; i++) if (m[i].padButton == PAD_TRIGGER_L && m[i].nativeButton == PAD_NATIVE_BUTTON_INVALID) { PADButtonMapping lm = {(u32)SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, PAD_TRIGGER_L}; PADSetButtonMapping(0, lm); } }
+        static std::string last_pad[kPads];
+        for (int port = 0; port < kPads; port++) {
+            const char* nm = PADGetName((u32)port); std::string cur = nm ? nm : ""; if (cur == last_pad[port]) continue;
+            last_pad[port] = cur; fprintf(stderr, "[pad] port %d: %s\n", port, !cur.empty() ? cur.c_str() : port == g_key_port ? "(none; keyboard active)" : "(none)");
+            u32 n = 0; PADButtonMapping* m = PADGetButtonMappings((u32)port, &n);
+            if (m && !cur.empty()) for (u32 i = 0; i < n; i++) if (m[i].padButton == PAD_TRIGGER_L && m[i].nativeButton == PAD_NATIVE_BUTTON_INVALID) { PADButtonMapping lm = {(u32)SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, PAD_TRIGGER_L}; PADSetButtonMapping((u32)port, lm); } }
     }
-    PADStatus st[PAD_MAX_CONTROLLERS] = {};
+    PADStatus st[kPads] = {};
     PADRead(st);
-    unsigned char b[12] = {0};
-    if (st[0].err == PAD_ERR_NONE) {
-        b[0] = st[0].button >> 8 & 0x1f; b[1] = st[0].button & 0xff;
-        b[2] = st[0].stickX; b[3] = st[0].stickY; b[4] = st[0].substickX; b[5] = st[0].substickY;
-        b[6] = st[0].triggerLeft; b[7] = st[0].triggerRight; b[8] = st[0].analogA; b[9] = st[0].analogB;
+    unsigned char b[kPads][12] = {}; bool any = false;
+    for (int port = 0; port < kPads; port++) {
+        unsigned char* o = b[port]; const PADStatus& s = st[port];
+        if (s.err != PAD_ERR_NONE) { if (port > 0) o[10] = (unsigned char)PAD_ERR_NO_CONTROLLER; continue; }   // port 0 stays connected: without a controller the game would stop and ask for one
+        o[0] = s.button >> 8 & 0x1f; o[1] = s.button & 0xff;
+        o[2] = s.stickX; o[3] = s.stickY; o[4] = s.substickX; o[5] = s.substickY;
+        o[6] = s.triggerLeft; o[7] = s.triggerRight; o[8] = s.analogA; o[9] = s.analogB;
+        any |= o[0] || o[1] || o[6] > 40 || o[7] > 40;
     }
-    if (g_touch) touch_apply(b);
-    if (::shell::menu_open()) memset(b, 0, 12);   // pause menu: the game sees a neutral controller
-    else if (::shell::menu_pad_hold()) { bool any = b[0] || b[1] || b[6] > 40 || b[7] > 40; if (any) memset(b, 0, 12); else ::shell::menu_pad_release(); }
-    { std::lock_guard<std::mutex> lk(g_padm); memcpy(g_pad, b, 12); }
+    if (g_touch) touch_apply(b[0]);
+    if (!any) ::shell::menu_pad_release();
+    if (::shell::menu_open() || ::shell::menu_pad_hold()) for (auto& o : b) memset(o, 0, 10);   // pause menu, and until its last button is let go: the game sees neutral controllers
+    { std::lock_guard<std::mutex> lk(g_padm); memcpy(g_pad, b, sizeof g_pad); }
     return !g_quit;
 }
 
-void read_pad(unsigned char out[12]) { std::lock_guard<std::mutex> lk(g_padm); memcpy(out, g_pad, 12); }
+void read_pads(unsigned char out[4 * 12]) { static_assert(sizeof g_pad == 4 * 12); std::lock_guard<std::mutex> lk(g_padm); memcpy(out, g_pad, sizeof g_pad); }
 
 void request_screenshot(const std::string& path) { aurora_request_screenshot(path.c_str()); }
 
@@ -324,7 +333,7 @@ bool read_full(FILE* f, unsigned char* d, size_t n) { size_t got = 0; while (got
 }
 
 void audio_hold(bool on);
-bool play_movie(const std::string& file, const std::string& ffmpeg, bool realtime, int frame_id) {
+bool play_movie(const std::string& file, const std::string& ffmpeg, bool realtime, int frame_id, bool any_button) {
     struct Hold { Hold() { audio_hold(true); } ~Hold() { audio_hold(false); } } hold_guard;
     // dimensions and frame rate from ffmpeg's banner
     int w = 0, h = 0; double fps = 30;
@@ -342,7 +351,7 @@ bool play_movie(const std::string& file, const std::string& ffmpeg, bool realtim
         if (as && ap) { SDL_ResumeAudioStreamDevice(as); at = std::thread([&] { std::vector<unsigned char> buf(16384); size_t n; while (!stop_audio && (n = fread(buf.data(), 1, buf.size(), ap)) > 0) { audio_bytes += n; SDL_PutAudioStreamData(as, buf.data(), (int)n); while (!stop_audio && SDL_GetAudioStreamQueued(as) > 48000 * 4) SDL_Delay(5); } }); }
     }
     std::vector<unsigned char> rgba((size_t)w * h * 4), gc;
-    auto t0 = std::chrono::steady_clock::now(); long frame = 0; bool ok = true; bool skipped = false; bool start_armed = false; const char* reason = "end of file"; long expect_frames = 0; double expect_fps = fps;
+    auto t0 = std::chrono::steady_clock::now(); long frame = 0; bool ok = true; bool skipped = false; bool skip_armed = false; const char* reason = "end of file"; long expect_frames = 0; double expect_fps = fps;
     { FILE* hf = fopen(file.c_str(), "rb"); if (hf) { unsigned char h[40] = {0}; if (fread(h, 1, 40, hf) == 40) { expect_frames = h[8] | h[9] << 8 | h[10] << 16 | (long)h[11] << 24; unsigned num = h[28] | h[29] << 8 | h[30] << 16 | (unsigned)h[31] << 24, den = h[32] | h[33] << 8 | h[34] << 16 | (unsigned)h[35] << 24; if (den) expect_fps = (double)num / den; } fclose(hf); } }   // Bink header: frame count, frame rate
     const float vw = (float)g_efb_w, vh = 480.f, sc = std::min(640.f / w, vh / h), qw = w * sc, qh = h * sc, x0 = (vw - qw) / 2, y0 = (vh - qh) / 2;   // widescreen: the logical frame buffer is wider than 640, the movie stays a centred 4:3 box
     while (read_full(vp, rgba.data(), rgba.size())) {
@@ -351,7 +360,9 @@ bool play_movie(const std::string& file, const std::string& ffmpeg, bool realtim
             size_t p0 = 0; bool hit = false; while (p0 <= mk.movie.size()) { size_t p1 = mk.movie.find('|', p0); if (p1 == std::string::npos) p1 = mk.movie.size(); std::string nm = mk.movie.substr(p0, p1 - p0); if (!nm.empty() && file.find(nm) != std::string::npos) hit = true; p0 = p1 + 1; }
             if (hit) { mk.done = true; inject_key(mk.key); } }
         if (g_state_req.load() == 2) { skipped = true; reason = "state load requested"; break; }   // F8 during a movie: stop it now (the intro is 105 s), the load runs at the next retrace
-        { std::lock_guard<std::mutex> lk(g_padm); bool st = (g_pad[0] & 0x10) != 0; if (!st) start_armed = true; else if (start_armed) { skipped = true; reason = "START pressed"; break; } }   // START skips, but only a fresh press: a START still held from the title screen / menu must not end the movie at its first frame   // START (0x1000 in the big-endian word's high byte)
+        {   // START skips a movie; where the game lets any button do it, any button of the first controller. Only a fresh press: one still held from the menu must not end the movie at its first frame
+            std::lock_guard<std::mutex> lk(g_padm); const bool st = (g_pad[0][0] & 0x10) != 0, dn = st || (any_button && (g_pad[0][0] || g_pad[0][1]));
+            if (!dn) skip_armed = true; else if (skip_armed) { skipped = true; reason = st ? "START pressed" : "button pressed"; break; } }
         if (getenv("TAK2_MOVIEDBG") && frame % 100 == 0) { unsigned long long s = 0; for (size_t i = 0; i < rgba.size(); i += 4) s += rgba[i] + rgba[i + 1] + rgba[i + 2]; fprintf(stderr, "[movie] frame %ld decoded mean %.1f (%dx%d)\n", frame, (double)s / (rgba.size() / 4 * 3), w, h); }
         to_gc_rgba8(rgba.data(), w, h, gc);
         if (realtime) std::this_thread::sleep_until(t0 + std::chrono::microseconds((long long)(frame * 1e6 / fps)));

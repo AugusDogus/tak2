@@ -59,6 +59,8 @@ public:
             else if (k == "lighting") { if (v == "pixel") add({"--lighting", "pixel"}); ok = v == "pixel" || v == "original"; }
             else if (k == "specular") { if (on) add({"--specular"}); ok = on || off; }
             else if (k == "movies") { add({off ? "--no-fmv" : "--fmv"}); ok = on || off; }
+            else if (k == "sound") { if ((ok = v == "stereo" || v == "mono")) add({"--sound", v.c_str()}); }
+            else if (k == "keyboard") { if ((ok = v.size() == 1 && v[0] >= '1' && v[0] <= '4')) add({"--keyboard-player", v.c_str()}); }
             else if (k == "show_fps") { if (on) add({"--fps"}); ok = on || off; }
             else if (k == "occlusion" || k == "bloom" || k == "sharpening") { if (off) continue; if ((ok = strength(v))) look += (k == "occlusion" ? "ssao=" : k == "bloom" ? "bloom=" : "sharpen=") + v + ","; }
             else if (k == "colour") { if (off) continue; size_t c = v.find(':'); std::string m = v.substr(0, c); if ((ok = (m == "natural" || m == "vivid" || m == "warm") && c != std::string::npos && strength(v.substr(c + 1)))) look += "grade=" + v + ","; }
@@ -86,6 +88,8 @@ private:
         "colour = natural:0.6    # off, or natural, vivid, warm with a strength from 0.1 to 1.0",
         "sharpening = 0.3        # off, 0.1 to 1.0",
         "movies = on             # on, off (they need an ffmpeg that can decode Bink video)",
+        "sound = stereo          # stereo, mono (the game's options change it too)",
+        "keyboard = 1            # the player on the keyboard, together with that player's gamepad; 2: two players with one gamepad and the keyboard",
         "show_fps = off          # on, off",
     };
     std::string path_; std::vector<std::string> lines_; bool changed_ = false;

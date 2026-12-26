@@ -1,6 +1,7 @@
 // shell.h - the window. Deliberately free of Aurora/SDL types: the Aurora SDK headers define their own u32/BOOL/etc. that clash with the
 // guest-memory typedefs, so everything that touches Aurora lives in shell_aurora.cpp behind this interface.
 #pragma once
+#include <chrono>
 #include <cstddef>
 #include <functional>
 #include <string>
@@ -30,11 +31,12 @@ bool pump();                                          // process window events; 
 unsigned double_presents();   // frames presented twice (should be 0)
 bool present(int frame, const std::vector<unsigned char>* gx, bool keep_efb = false, long look_off = -1, const float* look_proj = nullptr);   // look_off: the enhanced Look post-process runs after that many command bytes (the 3D scene), before the 2D   // render one frame; `gx` = translated GX command stream of a finished game frame (null: clear colour only); false if the window is gone
 void request_screenshot(const std::string& path);   // the next presented frame is saved to a PNG (GX framebuffer, before window scaling)
-// the current controller state of port 0 in the game's 12-byte PADStatus layout (big-endian button word); keyboard and gamepad via Aurora
-void read_pad(unsigned char out[12]);
+// the current state of the four controller ports in the game's 12-byte PADStatus layout (big-endian button word, byte 10 = 0xff: no controller); keyboard and gamepads via Aurora
+void read_pads(unsigned char out[4 * 12]);
+void preset_keyboard_player(int player);   // before init: the player (1 to 4) that the keyboard plays; default 1, together with the first gamepad
 // Plays a Bink (or any ffmpeg-readable) movie full screen on the calling (main) thread: video through Aurora GX, audio through SDL.
-// `ffmpeg` is the executable. Returns when the movie ends or START is pressed. realtime=false (hidden test runs) decodes unpaced and silent.
-bool play_movie(const std::string& file, const std::string& ffmpeg, bool realtime, int frame_id = -1);   // frame_id: retrace frame the movie plays at (its frames are logged under it in TAK2_FRAMEMEAN)
+// `ffmpeg` is the executable. Returns when the movie ends or START (any_button: any button of the first controller) is pressed. realtime=false (hidden test runs) decodes unpaced and silent.
+bool play_movie(const std::string& file, const std::string& ffmpeg, bool realtime, int frame_id = -1, bool any_button = false);   // frame_id: retrace frame the movie plays at (its frames are logged under it in TAK2_FRAMEMEAN)
 // Game audio: 32 kHz signed 16-bit stereo, pushed from the emulation thread (SDL resamples/mixes). audio_open is a no-op when no device exists.
 bool audio_open();
 void audio_push(const short* lr, size_t frames);
@@ -63,6 +65,7 @@ void set_hud(const std::string& text);
 void set_hud_timed(const std::string& text, double seconds);   // overlay message that disappears by itself
 double ms_since_start();            // steady clock since the shell started (load timing)
 void inject_key(const std::string& name);
+void set_present_time(std::chrono::steady_clock::time_point t);   // when the pictures presented from now on reach the screen ({}: at once)
 void set_present_skip(bool skip);   // render frames without showing them (state loads)
 void movie_key(const std::string& movie, int ms, const std::string& key);   // press KEY MS milliseconds into the movie whose file name contains MOVIE (gate)   // push a real SDL key event (F5, F8, CMD_S, CMD_L, ...) into the queue pump() reads: the gate's key path
 int take_state_request(int* slot);   // 0 none, 1 save, 2 load (F5 / F8); *slot = the current slot 1..8 (F6/F7)   // one line of overlay text in the corner (--fps); empty = off

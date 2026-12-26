@@ -9,7 +9,7 @@ static const std::map<u32, const char*> kExtraNames = {
     {0x8019AA28, "OSInitMessageQueue"}, {0x8019CB9C, "OSCreateThread"}, {0x8019E38C, "DVDFastOpen"}, {0x8019AA88, "OSSendMessage"},
     {0x8019AB50, "OSReceiveMessage"}, {0x8019DD28, "OSInitMutex"}, {0x8019DD60, "OSLockMutex"}, {0x8019DE3C, "OSUnlockMutex"},
     {0x8019C594, "OSGetCurrentThread"}, {0x801A2AF0, "VISetPostRetraceCallback"}, {0x801A3790, "VIConfigure"},
-    {0x80320474, "GXSetDrawSync"}, {0x80320528, "GXReadDrawSync"},
+    {0x80320474, "GXSetDrawSync"}, {0x80320528, "GXReadDrawSync"}, {0x8019BFBC, "OSGetSoundMode"}, {0x8019C03C, "OSSetSoundMode"},
     {0x8030E528, "ARGetBaseAddress"}, {0x8030E530, "ARGetSize"}, {0x80315C0C, "DSPSendMailToDSP"},
     // DVD audio stream (the music) and the AI stream controls; 0x801A9B48 is AIResetStreamSampleCount (it used to be mapped to AIStopDMA, which silenced all audio whenever a track started)
     {0x801A44E8, "VISetBlack"}, {0x8019E800, "DVDPrepareStreamAsync"}, {0x801A07CC, "DVDCancelStreamAsync"}, {0x801A0888, "DVDStopStreamAtEndAsync"}, {0x801A0944, "DVDGetStreamErrorStatusAsync"},
@@ -249,6 +249,9 @@ s32 OsHle::do_read(u32 fi, u32 buf, u32 n, s32 off) {
     }
     if (ent < 0) return 0;
     auto data = disc_->read(ent, (u32)off, n);
+    // the game would wait forever for data that never comes
+    if (const u32 size = disc_->ents()[ent].b, want = (u32)off >= size ? 0 : std::min(n, size - (u32)off); data.size() != want)
+        throw Halt("the disc image cannot be read (file " + disc_->ents()[ent].name + ", " + std::to_string(want) + " bytes from " + std::to_string(off) + "). Is its drive still there?");
     if (!data.empty()) mem_.write_bytes(buf, data.data(), data.size());
     { DvdLog e{"read", disc_->ents()[ent].name, off, n}; if (getenv("TAK2_DVDLIVE")) fprintf(stderr, "[dvd] f%d %s %s %x %x\n", frames_, e.kind.c_str(), e.name.c_str(), (unsigned)e.a, (unsigned)e.b); dvdlog_.push_back(e); }
     mem_.wr32(fi + 0x0c, 0);
@@ -257,7 +260,8 @@ s32 OsHle::do_read(u32 fi, u32 buf, u32 n, s32 off) {
 
 void OsHle::install(const std::map<u32, std::string>& stubs) {
     Cpu& e0 = cpu_;
-    cpu_.poll = [this] { if (opt.dvd_delay && !pending_cbs_.empty() && !in_cb_) drain(true);
+    cpu_.poll = [this] { if (quit_request.load(std::memory_order_relaxed)) { cpu_.stop_flag = true; return; }
+        if (opt.dvd_delay && !pending_cbs_.empty() && !in_cb_) drain(true);
         if (opt.ax && opt.audio_wall && ints_ && !in_cb_ && !pumping_) { pumping_ = true; audio_pump(true); pumping_ = false; } };   // the AI DMA interrupt inside a long frame (level loads): the mix keeps flowing
     threads_.clear();
     auto mt = std::make_unique<Thread>();
@@ -281,6 +285,8 @@ void OsHle::install(const std::map<u32, std::string>& stubs) {
     S["OSSetArenaLo"] = [this, NONE](Cpu& e) { arenalo_ = e.r[3]; return NONE; };
     S["OSSetArenaHi"] = [this, NONE](Cpu& e) { arenahi_ = e.r[3]; return NONE; };
     S["OSAllocFromArenaLo"] = [this, R](Cpu& e) { u32 sz = (e.r[3] + 31) & ~31u; u32 a = (arenalo_ + 31) & ~31u; arenalo_ = a + sz; return R(a); };
+    S["OSGetSoundMode"] = [this, R](Cpu&) { return R(stereo ? 1 : 0); };
+    S["OSSetSoundMode"] = [this, NONE](Cpu& e) { const bool s = e.r[3] != 0; if (s != stereo) { stereo = s; if (on_sound_mode) on_sound_mode(s); } return NONE; };
     S["OSGetConsoleType"] = [R](Cpu&) { return R(0x10000002u); };
     S["OSInitMessageQueue"] = [this, NONE](Cpu& e) {
         u32 q = e.r[3];
@@ -469,15 +475,11 @@ void OsHle::install(const std::map<u32, std::string>& stubs) {
     };
     S["PADRead"] = [this, R](Cpu& e) {
         if (!opt.pad) return R(0);
-        u8 st[12] = {0};
+        u8 st[4 * 12] = {0};
+        for (int ch = 1; ch < 4; ch++) st[12 * ch + 10] = 0xff;   // err = PAD_ERR_NO_CONTROLLER (-1)
         if (pad_source) pad_source(st);
-        for (int ch = 0; ch < 4; ch++) {
-            u32 p = e.r[3] + 12 * ch;
-            u8 buf[12] = {0};
-            if (ch == 0) memcpy(buf, st, 12); else buf[10] = 0xff;   // err = PAD_ERR_NO_CONTROLLER (-1)
-            mem_.write_bytes(p, buf, 12);
-        }
-        return R(1);   // bit mask of channels that were read (channel 0)
+        mem_.write_bytes(e.r[3], st, sizeof st);
+        return R(1);   // the ports whose controller has a motor
     };
     S["DVDConvertPathToEntrynum"] = [this, R](Cpu& e) {
         std::string p = mem_.cstr(e.r[3]);

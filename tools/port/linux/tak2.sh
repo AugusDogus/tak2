@@ -2,6 +2,7 @@
 # tak2 [OPTIONS]: starts Tak 2 (installed or staged by build.sh; the game's files lie beside this script).
 #   --disc PATH/TO/Tak2.iso   use this disc image from now on (when the old one was moved or deleted)
 #   --verbose                 write the log to the terminal instead of the log file
+#   --fullscreen, --no-fmv    start in full screen; skip the movies
 # Other options go to the game (runtime/README.md). Settings: ~/.config/tak2/tak2.conf. Memory card, save states and the log: ~/.local/share/tak2.
 app=$(dirname "$(readlink -f "$0")")
 data=${XDG_DATA_HOME:-$HOME/.local/share}/tak2
@@ -9,10 +10,14 @@ conf=${XDG_CONFIG_HOME:-$HOME/.config}/tak2/tak2.conf
 say() { echo "tak2: $*" >&2; }
 
 verbose=
-case "$1" in
-    -h|--help) sed -n '2,5s/^# \{0,1\}//p' "$0"; exit 0;;
-    --verbose) verbose=1; shift;;
-esac
+for o in "$@"; do   # --verbose is this script's own option, the others go on to the game
+    shift
+    case "$o" in
+        -h|--help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0;;
+        --verbose) verbose=1;;
+        *) set -- "$@" "$o";;
+    esac
+done
 for f in tak2-game main.dol env/funcs.tsv; do
     [ -e "$app/$f" ] || { say "$app/$f is missing. Run build.sh again."; exit 1; }
 done

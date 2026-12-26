@@ -8,6 +8,7 @@
 #include "disc.h"
 #include "ppc.h"
 #include "replay.h"
+#include <atomic>
 #include <condition_variable>
 #include <deque>
 #include <mutex>
@@ -97,7 +98,9 @@ public:
     } opt;
     // called at every retrace before the post-retrace callback; return false to end the run (window closed)
     std::function<bool(int frame)> on_retrace;
-    std::function<void(const u8* status12)> pad_source;   // optional: fill channel-0 PADStatus (12 bytes, host order fields as in the SDK struct)
+    std::function<void(u8* status)> pad_source;   // optional: fills the PADStatus of the four ports (12 bytes each, big-endian button word; byte 10 = 0xff: no controller)
+    bool stereo = true; std::function<void(bool)> on_sound_mode;   // the console's sound setting (OSGetSoundMode / OSSetSoundMode); on_sound_mode: the player chose another one in the game's options
+    std::atomic<bool> quit_request{false};   // set by the window thread: the run ends at the next poll point, also when the game waits for something without a retrace
     std::vector<u8>& aram() { return aram_; }
     // audio: with opt.ax the AI DMA is modelled (a callback every 5 ms of emulated time) and the AX DSP is emulated (AxDsp); the samples the "DMA" plays go here
     // (32 kHz stereo s16, `frames` pairs); null = discard
