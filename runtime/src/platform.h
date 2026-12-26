@@ -23,6 +23,9 @@ inline void make_dirs(const std::string& path) { std::string cur; for (size_t i 
 #else
 #include <sys/mman.h>
 #include <sys/stat.h>
+#ifdef __linux__
+#include <malloc.h>
+#endif
 namespace platform {
 inline void* reserve_guest(size_t n) {
     void* p = mmap(nullptr, n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON
@@ -37,6 +40,12 @@ inline void set_env(const char* k, const char* v) { setenv(k, v, 1); }
 inline FILE* pipe_open(const char* cmd, const char* mode) { return popen(cmd, mode); }
 inline void pipe_close(FILE* f) { pclose(f); }
 #ifdef __linux__
+// keep freed memory: a frame allocates and frees megabytes (command stream, vertex array copies), and glibc would map and clear fresh pages for each block
+inline void tune_malloc() {
+#ifdef __GLIBC__
+    mallopt(M_MMAP_THRESHOLD, 32 << 20); mallopt(M_TRIM_THRESHOLD, 512 << 20); mallopt(M_TOP_PAD, 64 << 20);
+#endif
+}
 // the player's folder for the app's files of one kind (XDG base directories): var "XDG_DATA_HOME" with fallback ".local/share", and so on; "" without a home
 inline std::string xdg_dir(const char* var, const char* fallback) {
     if (const char* x = getenv(var)) if (*x == '/') return std::string(x) + "/tak2";

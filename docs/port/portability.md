@@ -32,8 +32,10 @@ State of the runtime (`runtime/`) per platform. Everything OS-specific lives in 
 **Checked** without a window on a desktop: headless gamescope (X11) and a virtual KWin (Wayland), SDL's dummy audio driver, `--wav` and `TAK2_DEVICE_WAV` files. Boot, the logo and intro movies, title, menus, the
 first dream level and a warp into each of the 20 levels; saving on the memory card in one run and loading it in the next; save states; window sizes, full screen, both ways to quit.
 
-**Speed**: the game draws 30 pictures a second, as on the console; with `framerate = 60` a picture in between is computed. On a Ryzen 9 5950X with a GeForce RTX 3070 Ti both held 60 retraces a second
-from the logos to the first level. In the levels the emulation takes about 10 ms of CPU time per retrace (16.7 ms are there); on a machine busy with other work it falls behind and the game runs slower.
+**Speed**: the game draws 30 pictures a second, as on the console; with `framerate = 60` a picture in between is computed for each. On a Ryzen 9 5950X with a GeForce RTX 3070 Ti the title, the first dream
+level, ST1D1 and ST1N2 ran at 59 to 60 different pictures a second and normal game speed, with 4 to 8 ms of emulation per retrace (16.7 ms are there) and up to 20 ms in single ones. The seconds while a level loads
+are slower. What limits it is the one emulation thread: on the same computer, overloaded by other programs, the levels fell to 15 to 40 pictures a second, because pictures in between are left out first
+(`framerate = 30` still held its 30).
 
 ## Mobile groundwork (what exists, what is missing)
 * No run-time code generation anywhere: the interpreter is a plain C++ loop, overrides are compiled ahead of time (`tools/port/gen_overrides.py`), trampolines are table entries.

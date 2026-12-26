@@ -90,6 +90,9 @@ extern void (*g_crash_extra)(FILE*);
 static void print_ov_ring(FILE* f) { unsigned n = g_ov_ringn; fprintf(f, "[ovring] last native functions entered (oldest first):"); for (unsigned k = n > 64 ? n - 64 : 0; k < n; k++) fprintf(f, " %08X", g_ov_ring[k % 64]); fprintf(f, "\n"); }   // --fps HUD: decompiled (native) functions running
 static std::function<int(int)> g_sched;   // TAK2_ANCHOR schedule shift (frame -> effective frame)
 int main(int argc, char** argv) {
+#ifdef __linux__
+    platform::tune_malloc();
+#endif
     install_crash_backtrace();
     static Settings settings;   // --config FILE: its options come first, those of the command line win
     std::vector<std::string> argv_all(argv, argv + 1);
