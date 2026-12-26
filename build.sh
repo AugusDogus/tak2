@@ -18,6 +18,7 @@
 #           TAK2_FFMPEG=FILE (an ffmpeg with the Bink decoder to bundle for the movies; default: ffmpeg on the PATH)
 #   Linux:  TAK2_PREFIX=DIR (where --install puts the app; default ~/.local)   CC, CXX (default: clang, clang++)
 set -euo pipefail
+HERE="$PWD"   # relative paths of the caller count from here
 cd "$(dirname "$0")"
 R="$PWD"
 AURORA_URL=https://github.com/encounter/aurora.git
@@ -30,8 +31,9 @@ ISO=""; INSTALL=""
 for a in "$@"; do case "$a" in
   --install) INSTALL=1;;
   -*) die "unknown option $a (usage: ./build.sh PATH/TO/Tak2.iso [--install])";;
-  *) [ -z "$ISO" ] || die "one disc image, please (got \"$ISO\" and \"$a\"; a path with spaces needs quotes)"; ISO="$a";;
+  *) [ -z "$ISO" ] || die "one disc image, please (got \"$ISO\" and \"$a\"; a path with spaces needs quotes)"; ISO="$a"; [ "${ISO#/}" != "$ISO" ] || ISO="$HERE/$ISO";;
 esac; done
+if [ -n "${TAK2_PREFIX:-}" ] && [ "${TAK2_PREFIX#/}" = "$TAK2_PREFIX" ]; then export TAK2_PREFIX="$HERE/$TAK2_PREFIX"; fi
 OS="$(uname -s)"
 [ -z "$INSTALL" ] || [ "$OS" = Linux ] || die "--install is for Linux; on macOS the app goes to ~/Applications by itself (TAK2_APP=PATH changes that)"
 [ -z "$INSTALL" ] || [ -n "$ISO" ] || exec tools/port/linux/install.sh
