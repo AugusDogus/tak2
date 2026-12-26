@@ -58,6 +58,8 @@ static void verify_fault(int sig, siginfo_t* si, void* uc_) {
     if (g_verify_armed && sig != SIGALRM) { g_fault_sig = sig; g_fault_addr = si ? si->si_addr : nullptr;
 #if defined(__APPLE__) && defined(__aarch64__)
         if (uc_) g_fault_pc = (void*)((ucontext_t*)uc_)->uc_mcontext->__ss.__pc;
+#elif defined(__APPLE__) && defined(__x86_64__)
+        if (uc_) g_fault_pc = (void*)((ucontext_t*)uc_)->uc_mcontext->__ss.__rip;
 #endif
     }
     if (sig == SIGALRM && g_verify_armed && !g_cpu_abort) { g_cpu_abort = 1; alarm(5); return; }   // first ask the interpreter to throw (unwinds cleanly); the second alarm jumps

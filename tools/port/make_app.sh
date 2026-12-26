@@ -26,7 +26,7 @@ mkdir -p "$(dirname "$APP")"
 TMP="$APP.building"; rm -rf "$TMP"; mkdir -p "$TMP/Contents/MacOS" "$TMP/Contents/Resources/game" "$TMP/Contents/Resources/runtime"
 C="$TMP/Contents"; RS="$C/Resources"
 cp "$SRC/tak2" "$RS/tak2"; cp -R "$SRC/env" "$RS/env"
-[ -x "$SRC/ffmpeg" ] && cp "$SRC/ffmpeg" "$RS/ffmpeg"
+[ -x "$SRC/ffmpeg" ] && { cp "$SRC/ffmpeg" "$RS/ffmpeg"; python3 "$R/tools/port/bundle_libs.py" "$RS/ffmpeg" "$RS/lib"; }   # Homebrew's ffmpeg needs Homebrew's libraries
 cp "$SRC/runtime/overrides_enabled.txt" "$RS/runtime/" 2>/dev/null || : > "$RS/runtime/overrides_enabled.txt"
 cp "$R/runtime/overrides_disabled.txt" "$RS/runtime/"
 ISO_REAL="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$ISO")"
@@ -40,10 +40,10 @@ LB="$R/build/port/launcher_build"; mkdir -p "$LB"
 if [ -n "$TAK2_LAUNCHER_BIN" ]; then cp "$TAK2_LAUNCHER_BIN" "$LB/TakLauncher" || { echo "missing launcher: $TAK2_LAUNCHER_BIN"; exit 1; }
 else
   LSRC="$R/tools/port/launcher/Launcher.swift"; LOUT="$LB/TakLauncher"
-  if ! swiftc -O -parse-as-library -target arm64-apple-macos13.0 "$LSRC" -o "$LOUT" 2> "$LOUT.err"; then
+  if ! swiftc -O -parse-as-library -target "$(uname -m)-apple-macos13.0" "$LSRC" -o "$LOUT" 2> "$LOUT.err"; then
     ok=""
     for sdk in $(ls -d /Library/Developer/CommandLineTools/SDKs/MacOSX[0-9]*.sdk 2>/dev/null | sort -rV); do
-      swiftc -O -parse-as-library -sdk "$sdk" -target arm64-apple-macos13.0 "$LSRC" -o "$LOUT" 2>> "$LOUT.err" && { ok=1; break; }
+      swiftc -O -parse-as-library -sdk "$sdk" -target "$(uname -m)-apple-macos13.0" "$LSRC" -o "$LOUT" 2>> "$LOUT.err" && { ok=1; break; }
     done
     [ -n "$ok" ] || { cat "$LOUT.err"; echo "launcher build failed"; exit 1; }
   fi

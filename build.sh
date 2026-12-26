@@ -42,12 +42,18 @@ OS="$(uname -s)"
 step "checking the machine"
 CMAKE_ARGS=()
 if [ "$OS" = Darwin ]; then
-[ "$(uname -m)" = arm64 ] || die "on macOS: Apple Silicon (arm64) only"
+[ "$(sysctl -in sysctl.proc_translated)" != 1 ] || die "this terminal runs under Rosetta, and the app would become a slow Intel program. Start it like this: arch -arm64 ./build.sh PATH/TO/Tak2.iso"
 MAJ=$(sw_vers -productVersion | cut -d. -f1); [ "$MAJ" -ge 13 ] || die "macOS 13 or newer needed (found $(sw_vers -productVersion))"
-for t in python3 git clang++ swiftc codesign sips iconutil; do command -v $t >/dev/null || die "missing $t (install the Xcode Command Line Tools: xcode-select --install; Python 3.10+ from python.org or Homebrew)"; done
-python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' || die "Python 3.10 or newer needed (found $(python3 --version))"
-JOBS="${TAK2_JOBS:-$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.ncpu)}"
-echo "macOS $(sw_vers -productVersion) arm64, $(python3 --version), $JOBS jobs"
+for t in git clang++ swiftc codesign sips iconutil otool install_name_tool; do command -v $t >/dev/null || die "missing $t (install the Xcode Command Line Tools: xcode-select --install)"; done
+export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:/Library/Frameworks/Python.framework/Versions/Current/bin"   # Python and ffmpeg may be installed there without being on the PATH
+PY=""   # macOS's own python3 is 3.9: take the first that is new enough
+while read -r p; do if "$p" -c 'import sys, venv, ensurepip; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then PY="$p"; break; fi; done < <(type -ap python3 python3.14 python3.13 python3.12 python3.11 python3.10)
+[ -n "$PY" ] || die "Python 3.10 or newer needed, from python.org or Homebrew (found only: $(python3 --version 2>&1))"
+JOBS="${TAK2_JOBS:-$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || sysctl -n hw.physicalcpu)}"
+# Homebrew's and MacPorts' libraries are left alone: an update of them would break the app
+CMAKE_ARGS+=(-DAURORA_SDL3_PROVIDER=vendor "-DCMAKE_IGNORE_PREFIX_PATH=/usr/local;/opt/homebrew;/opt/local" -DCMAKE_DISABLE_FIND_PACKAGE_PkgConfig=ON)
+[ "$(uname -m)" != x86_64 ] || CMAKE_ARGS+=(-DTAK2_NATIVE=ON)   # Intel: the app is for this computer, use what its processor can do
+echo "found:  macOS $(sw_vers -productVersion), $(uname -m) ($(sysctl -n machdep.cpu.brand_string)), $("$PY" --version) ($PY), $(clang++ --version | head -1); $JOBS jobs"
 elif [ "$OS" = Linux ]; then
   echo "needed: Python 3.10 or newer with venv, git, clang with C++20, SDL3 or what it takes to build it, a Vulkan driver,"
   echo "        the internet for the first build, 4 GB of memory and 1 GB of disk space; for the movies an ffmpeg with the Bink decoder"
@@ -73,7 +79,7 @@ elif [ "$OS" = Linux ]; then
   if [ -n "$FF" ] && "$FF" -hide_banner -decoders 2>/dev/null < /dev/null | grep binkvideo >/dev/null; then MOVIES="$FF"; else MOVIES="none: no ffmpeg with the Bink decoder on the PATH; the game skips its movies until there is one"; fi
   RAM=$(awk '/MemAvailable/ {print int($2 / 524288)}' /proc/meminfo)   # one compile per half GB of free memory at most
   JOBS=$(nproc); [ "$JOBS" -le "$RAM" ] || JOBS=$RAM; [ "$JOBS" -ge 1 ] || JOBS=1
-  JOBS="${TAK2_JOBS:-$JOBS}"
+  JOBS="${TAK2_JOBS:-$JOBS}"; PY=python3
   # abseil and fmt change their library names with almost every release: linked from the system, the app would stop to start after an update
   CMAKE_ARGS+=(-DCMAKE_DISABLE_FIND_PACKAGE_absl=ON -DCMAKE_DISABLE_FIND_PACKAGE_fmt=ON)
   [ "$(uname -m)" != x86_64 ] || CMAKE_ARGS+=(-DTAK2_NATIVE=ON)   # the app is for this computer: use what its processor can do
@@ -82,10 +88,10 @@ elif [ "$OS" = Linux ]; then
 else die "macOS or Linux only (this is $OS)"; fi
 
 step "1/6 checking your disc"
-python3 tools/setup/check_disc.py "$ISO" --out orig/G2FE78
+"$PY" tools/setup/check_disc.py "$ISO" --out orig/G2FE78
 
 step "2/6 Python tools (.venv: ninja, cmake)"
-[ -x .venv/bin/python ] || python3 -m venv .venv
+[ -x .venv/bin/python ] || "$PY" -m venv .venv
 .venv/bin/python -m pip install -q --disable-pip-version-check ninja cmake
 export PATH="$R/.venv/bin:$PATH"
 

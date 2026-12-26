@@ -6,7 +6,7 @@
 #include <csignal>
 #include <pthread.h>
 #include <time.h>
-#ifdef __linux__
+#ifndef _WIN32
 #include <unistd.h>
 #endif
 #include <filesystem>
