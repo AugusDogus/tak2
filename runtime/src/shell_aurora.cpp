@@ -169,7 +169,7 @@ static bool g_pre_fullscreen = false; static std::function<void(const std::strin
 void preset_fullscreen(bool on) { g_pre_fullscreen = on; }
 void on_setting(std::function<void(const std::string&, const std::string&)> fn) { g_on_setting = std::move(fn); }
 static void setting(const char* key, const std::string& value) { if (g_on_setting) g_on_setting(key, value); }
-void error_box(const std::string& text) { if (!getenv("AURORA_HIDDEN") && !getenv("TAK2_NO_BOX")) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Tak 2", text.c_str(), nullptr); }
+void error_box(const std::string& text) { if (!getenv("AURORA_HIDDEN") && !getenv("AURORA_OFFSCREEN") && !getenv("TAK2_NO_BOX")) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Tak 2", text.c_str(), nullptr); }
 static int g_pre_w = 0, g_pre_h = 0, g_pre_msaa = 1, g_pre_aniso = 0;
 void preset_quality(int msaa, int aniso) { g_pre_msaa = msaa; g_pre_aniso = aniso; }
 // enhanced lighting (2026-10-12): the game's GX lights, colours, attenuation, material and ambient evaluated per pixel instead of per vertex (Aurora shader

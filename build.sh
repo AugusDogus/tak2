@@ -89,11 +89,12 @@ export PATH="$R/.venv/bin:$PATH"
 step "3/6 Aurora $AURORA_REV + patches/aurora"
 A=deps/aurora
 if [ ! -d "$A/.git" ]; then mkdir -p deps; git clone -q "$AURORA_URL" "$A"; fi
-if [ "$(git -C "$A" rev-parse HEAD)" != "$AURORA_REV" ] || [ ! -f "$A/.tak2_patched" ]; then
+PATCHES="$(cat patches/aurora/*.patch | git hash-object --stdin)"   # changed patches: start from the clean commit again
+if [ "$(git -C "$A" rev-parse HEAD)" != "$AURORA_REV" ] || [ "$(cat "$A/.tak2_patched" 2>/dev/null)" != "$PATCHES" ]; then
   git -C "$A" fetch -q origin "$AURORA_REV" 2>/dev/null || true
   git -C "$A" checkout -q -f "$AURORA_REV"; git -C "$A" clean -qfd
   for p in patches/aurora/*.patch; do git -C "$A" apply "$R/$p"; done
-  touch "$A/.tak2_patched"
+  echo "$PATCHES" > "$A/.tak2_patched"
 fi
 
 step "4/6 runtime tables (build/port/env)"

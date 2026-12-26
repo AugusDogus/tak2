@@ -72,7 +72,8 @@ from the SDK's own GX code and re-emits it for Aurora with only the differences 
 - NOP and metrics (0x44) are dropped.
 
 **Hacks to Aurora (docs/port/aurora-local.patch, regenerate with `git diff` in the Aurora checkout):** `aurora_request_screenshot` (copies the GX framebuffer before
-window scaling to a PNG), `AURORA_HIDDEN` (the window is never shown and never takes focus; used by default), larger per-frame buffers (vertex 64 MB, index 32 MB,
+window scaling to a PNG), `AURORA_HIDDEN` (the window is never shown and never takes focus; used by default), `AURORA_OFFSCREEN` (no window and no
+surface, software renderer only), larger per-frame buffers (vertex 64 MB, index 32 MB,
 storage 64 MB, uniform 48 MB; the originals overflowed in the first level), and the viewport origin 342 (Aurora used 340, the newer SDK value; the 2004 SDK this game
 was built with uses 342: the symptom was a 2-pixel strip of clear colour on the left and top edges).
 
