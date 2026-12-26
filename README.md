@@ -73,7 +73,8 @@ once with `tak2 --disc /new/place/Tak2.iso`. The installer prints the command th
 | settings (`tak2.conf`, every key is explained in the file) | `~/.config/tak2` (`$XDG_CONFIG_HOME/tak2`) |
 | compiled graphics pipelines | `~/.cache/tak2` (`$XDG_CACHE_HOME/tak2`) |
 
-Keys: Return = A, Backspace = B, X, C = Y, Space = Start, WASD = stick, arrows = D-pad; any gamepad SDL knows works too (`docs/port/controls.md`).
+Keys (player 1): Return = A, Backspace = B, X, C = Y, Space = Start, WASD = stick, arrows = D-pad; any gamepad SDL knows works too (`docs/port/controls.md`).
+Two players: two gamepads, or `keyboard = 2` in the settings and one gamepad. The split screen shows the game's own 30 pictures a second.
 Esc or the pad's Back button opens a menu with save states, settings and Quit. F5 / F8 save and load a state, F6 / F7 choose the slot, F9 compares with the
 original picture, F11 switches full screen.
 

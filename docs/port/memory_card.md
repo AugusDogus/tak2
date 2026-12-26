@@ -31,4 +31,7 @@ Not identified: fn_8031D2B0 (called from fn_802B2708, 0x798 bytes).
 Save data location: `--card-dir DIR` (the Linux app passes `~/.local/share/tak2/card`, the macOS app `~/Library/Application Support/Tak2 Port/card`; the app must pass its private data directory on iOS/Android). The card is active in windowed runs (`--card` enables it offscreen too, `--no-card` disables it); offscreen test runs default to NO card so the scripted routes see the "No Memory Card" prompt and the live verifier (which runs each function twice) never repeats a side effect. `--no-card` leaves the slot empty (the game then shows its
 "No Memory Card found" prompt, which the scripted test routes answer with "Continue Without Save").
 
-Known: the game dates every save 01/01/2000. Its clock is the time since the start of the game (`OsHle::now`), not the time of day, on purpose: replays and save states depend on it.
+Dates: the game's own clock is the time since its start (`OsHle::now`), on purpose, because replays and save states depend on it. Only the date of a save comes from the computer: `OSTicksToCalendarTime`, which nothing
+else calls, is replaced and answers with the local time (until 2026-12-26 every save was dated 01/01/2000).
+
+A card file with damaged contents makes the game offer to format it. One that cannot be opened looks to the game like an empty slot ("No Memory Card found"); the app names the file and the reason before it starts.

@@ -98,3 +98,8 @@ Debug aids: `--screen-log`, `--gx-log`, `--trace-tail`, `TAK2_WATCHDOG=SECS` (+`
 the Extras menu, the intro cut-scene (Tak, letterboxed) and the first level (Tak standing in the dream world).
 
 **Not accounted for yet:** see plan.md.
+
+## Split screen (2026-12-26)
+With two players the game draws one half of the picture after the other and clears each before with a display copy of 640x240 (BP 0x49 / 0x4A). The bridge took every display copy with the clear bit as a clear of the whole
+picture, which wiped the first half. It now sends the rectangle along (`GX_AURORA_LOAD_COPY_SRC` before the copy; empty = everything), and both halves count as one segment for the Look. In-between pictures are left out
+(`split_frame_`): they are computed from one camera.

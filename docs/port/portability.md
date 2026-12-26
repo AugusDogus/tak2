@@ -20,17 +20,20 @@ State of the runtime (`runtime/`) per platform. Everything OS-specific lives in 
   an ffmpeg with the Bink decoder and writes the game's output to `tak2.log`. `tak2-game` is the runtime (cmake target `tak2_aot`), `main.dol` and `env/` its data, `game.iso` a link to the disc image.
 * **Settings** (`runtime/src/settings.h`): `--config FILE` reads `~/.config/tak2/tak2.conf`, turns each line into a game option and writes back what the player changes in the menu (Esc).
   The macOS launcher does the same job with its own file.
-* **Disc image**: `Disc::problem` checks the game ID and compares main.dol with the app's before a window opens. The message goes to the terminal, or to a message window without one.
+* **Disc image**: `Disc::problem` checks the game ID and compares main.dol with the app's and the length of the image with the disc's file table before a window opens. If the image goes away during the game, the game ends with a message instead of waiting for its data. The message goes to the terminal, or to a message window without one.
 * **Folders** follow the XDG variables (`platform::xdg_dir`). Aurora's controller and keyboard bindings go with the settings, its pipeline cache to `~/.cache/tak2`.
 * **Libraries**: SDL3, freetype, libpng, sqlite, zstd and zlib come from the system. abseil and fmt are always built in, because their library names change with almost every release and a system
   update would break the app. Dawn is Aurora's prebuilt static package (x86_64 and aarch64).
 * **Wayland**: without vsync, on purpose (`shell::init`): with it the game would hang while the window is out of sight.
-* **Exit**: `_Exit` after everything is closed. The renderer's last references are static objects and go after the Vulkan layers have put away theirs, which crashed in gamescope's layer.
+* **Pacing**: the render thread hands each picture to the screen at the end of its retrace (`aurora_set_present_time`), not when it is ready. Where a picture takes longer than a retrace the emulation starts the next one
+  earlier, by as much as the last seconds needed (`lead` in `main_aurora.cpp`). Measured at `vkQueuePresentKHR` in a virtual KWin, title / ST1D1 / ST1N2: of the refreshes of a 60 Hz screen 98 / 97 to 99 / 99 % would show
+  a new picture; before, 71 to 76 / 62 to 71 / 60 to 72 %.
+* **Exit**: `_Exit` after everything is closed. The renderer's last references are static objects and go after the Vulkan layers have put away theirs, which crashed in gamescope's layer. A window destroyed from outside ends the game with a message and code 1 (Xlib calls `exit`).
 * **SDK list**: `tools/port/data/sdk_stubs.txt` says which SDK functions the runtime replaces. It used to follow `config/G2FE78/symbols.txt`; the SDK functions named there since then
   (OSGetCurrentContext, VIGetRetraceCount, the real VISetPostRetraceCallback ...) would have become stubs.
 
 **Checked** without a window on a desktop: headless gamescope (X11) and a virtual KWin (Wayland), SDL's dummy audio driver, `--wav` and `TAK2_DEVICE_WAV` files. Boot, the logo and intro movies, title, menus, the
-first dream level and a warp into each of the 20 levels; saving on the memory card in one run and loading it in the next; save states; window sizes, full screen, both ways to quit, also in the middle of a movie.
+first dream level and a warp into each of the 20 levels; saving on the memory card (games 1 and 2) in one run and loading it in the next; two players in three of the Dinky Games; save states; window sizes, full screen, both ways to quit, also in the middle of a movie.
 
 **Speed**: the game draws 30 pictures a second, as on the console; with `framerate = 60` a picture in between is computed for each. On a Ryzen 9 5950X with a GeForce RTX 3070 Ti the title, the first dream
 level, ST1D1 and ST1N2 ran at 59 to 60 different pictures a second and normal game speed, with 4 to 8 ms of emulation per retrace (16.7 ms are there) and up to 20 ms in single ones. The seconds while a level loads

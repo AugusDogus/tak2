@@ -25,3 +25,8 @@ Traced end to end: `dr1_450c.dsp` (and 450b/450d/450e, `Hello.dsp` for the cutsc
 This is the game's own mix, not a fault of the port: the game turns the compressor of the DSP program off (`AXSetCompressor`: command 0x12 is in the first command list only, see `TAK2_AXCMDLOG`), so nothing but the saturation
 to 16 bits is left there. The logo and intro movies reach full scale too. They have their own SDL stream, which `TAK2_DEVICE_WAV` does not record; `SDL_AUDIO_DRIVER=disk` with `SDL_AUDIO_DISK_OUTPUT_FILE=FILE` records everything (float32 stereo).
 SDL's dummy driver runs about 1 % fast (it waits whole milliseconds), so it reports an underrun every 15 to 20 s; with `TAK2_AUDIO_CLOCK=1` they are gone.
+
+## Stereo (2026-12-26)
+The game asks the console for its sound setting (`OSGetSoundMode`). That function was a stub that said mono, so effects and voices had no left and right and the options showed Mono at every start. It now answers with the setting
+`sound` of the app (`--sound stereo|mono`, default stereo), and `OSSetSoundMode` (the game's options) writes it back. Without the music stream (`TAK2_NODTK=1`) the rms of left minus right is 0.0002 to 0.030 in the menus, the
+tutorial and ST1D1, and 0 with mono.
