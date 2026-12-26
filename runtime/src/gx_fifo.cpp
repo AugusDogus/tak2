@@ -256,7 +256,8 @@ bool GxFifo::take_frame(std::vector<u8>& out) {
     frame_recs_.swap(recs_); recs_.clear(); for (auto& r : frame_recs_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_;
     frame_arrs_.swap(arrs_); arrs_.clear(); for (auto& r : frame_arrs_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_;
     frame_draws_.swap(draws_); draws_.clear(); for (auto& r : frame_draws_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_; best_lo_ = best_hi_ = -1; seg_start_ = 0;
-    sum_frame_++; frame_done_ = false; out.swap(out_); out_.clear(); out_.reserve(out.size() + out.size() / 4); return true;
+    sum_frame_++; if (sum_frame_ % 256 == 0) for (auto it = snaps_.begin(); it != snaps_.end();) if (sum_frame_ - it->second.frame > 256) it = snaps_.erase(it); else ++it;
+    frame_done_ = false; out.swap(out_); out_.clear(); out_.reserve(out.size() + out.size() / 4); return true;
 }
 int GxFifo::tlut_slot(u32 off) {
     for (size_t k = 0; k < tlut_offs_.size(); k++) if (tlut_offs_[k] == off) return (int)k;
@@ -378,7 +379,11 @@ void GxFifo::sync_arrays(const u8* vdata, int count, int vat, int vs) {
             arr_[k].emitted = need;
             if (interp_on_ && k == 0 && need <= (size_t)(getenv("TAK2_INTERP_ARRMAX") ? atoi(getenv("TAK2_INTERP_ARRMAX")) : 0x40000) && mem_) {   // 60 fps step 3: snapshot small position arrays (skinned characters, particles); level geometry is larger and static
                 u32 va = cp_reg(0x70 + vat); interp::ArrRec ar; ar.off = (u32)out_.size(); ar.group = (u32)total_.draws; ar.addr = arr_[k].addr; ar.size = (u32)need; ar.stride = stride; ar.fmt = (u8)(va >> 1 & 7); ar.comps = (va & 1) ? 3 : 2;
-                ar.data = std::make_shared<std::vector<u8>>(need); mem_->read_bytes(arr_[k].addr, ar.data->data(), need); arrs_.push_back(ar); }
+                
+                // most of them are the same as in the frame before: then its copy serves again, which also tells the interpolation that nothing moved
+                auto& last = snaps_[{arr_[k].addr, (u32)need}]; const u8* now = mem_->host(GuestMem::canon(arr_[k].addr)); last.frame = sum_frame_;
+                if (!last.data || memcmp(last.data->data(), now, need) != 0) last.data = std::make_shared<std::vector<u8>>(now, now + need);
+                ar.data = last.data; arrs_.push_back(ar); }
             emit_aurora(0x0010 + k); w64((u64)(uintptr_t)host_ptr(arr_[k].addr, 4)); w32((u32)need); w8(0);
         }
     }

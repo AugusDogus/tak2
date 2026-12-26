@@ -100,6 +100,7 @@ private:
     mutable Layout layouts_[8];
     struct Sum { u32 addr = 0; size_t n = 0; u32 ver = 0; int frame = -1; } sums_[4096];   // checksums of textures and palettes, made once per frame of the game
     int sum_frame_ = 0;
+    struct Snap { std::shared_ptr<std::vector<u8>> data; int frame = 0; }; std::map<std::pair<u32, u32>, Snap> snaps_;   // the last copy of each small position array (address, size)
     template <class F> u32 sum(u32 addr, size_t n, F&& make) {
         Sum& s = sums_[((addr >> 5) * 2654435761u ^ (u32)n * 40503u) >> 20]; if (s.addr != addr || s.n != n || s.frame != sum_frame_) s = {addr, n, make(), sum_frame_}; return s.ver; }
     void sync_arrays(const u8* vdata, int count, int vat, int vs);

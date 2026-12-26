@@ -119,48 +119,51 @@ inline Estimate estimate(const std::map<Key, Affine>& prev, const std::map<Key, 
     e.half = halfway(d);
     e.ok = true; return e; }
 
-inline void put_be32(std::vector<uint8_t>& o, uint32_t v) { o.push_back(v >> 24); o.push_back(v >> 16); o.push_back(v >> 8); o.push_back(v); }
+inline void put_xf(std::vector<uint8_t>& o, uint32_t xa, const float* v, int n) {   // an immediate XF load
+    uint8_t b[5 + 4 * 16]; b[0] = 0x10; uint32_t w = __builtin_bswap32((uint32_t)(n - 1) << 16 | xa); memcpy(b + 1, &w, 4);
+    for (int k = 0; k < n; k++) { memcpy(&w, &v[k], 4); w = __builtin_bswap32(w); memcpy(b + 5 + 4 * k, &w, 4); }
+    o.insert(o.end(), b, b + 5 + 4 * n); }
 // the in-between command list: `buf` with every main-segment perspective matrix load re-emitted as an immediate XF write of Dh x M (normals: Rh x N).
 // *look_off is moved by the size changes before it.
 // step 2 (objects, `prev` given): each matched position matrix gets half of ITS OWN delta Mprev x Mcur^-1 (camera and object motion together; for
 // the static world that is the camera delta); unmatched, non-rigid (scaling) or too-far deltas fall back to the camera's half delta. A normal matrix
 // takes the rotation of the position matrix last loaded into the same slot (pos XF address / 4 == (normal XF address - 0x400) / 3).
 struct BuildStats { int objects = 0, camera = 0, unmatched = 0, nonrigid = 0, toofar = 0, tex_blend = 0, tex_same = 0, tex_held = 0; };
-// texture matrices (scrolling water, animated UVs). The game loads them from the CPU stream into the same slot for many draws, and the number of loads
-// changes from tick to tick, so a plain (dl, slot, order) key pairs different draws (seen 2026-10-12: 0.00 -> 0.15). Key = the position matrix load the
-// texture load follows (its draw: that load's own key), the slot, the order among the texture loads after that position load, and how many there are:
-// when that number differs between ticks the keys do not match and the draw is held as in the next real frame.
-struct TKey { Key a; uint16_t xa; int k, total; bool operator<(const TKey& o) const {
-    if (a < o.a || o.a < a) return a < o.a; if (xa != o.xa) return xa < o.xa; if (k != o.k) return k < o.k; return total < o.total; } };
-inline std::vector<TKey> tex_keys(const std::vector<MtxRec>& recs) {
-    std::vector<TKey> out(recs.size()); std::vector<int> anchor_of(recs.size(), -1); std::vector<Key> akey; Keyer ky; int cur = -1;
-    std::vector<std::map<uint16_t, int>> cnt;
-    for (size_t i = 0; i < recs.size(); i++) { const auto& r = recs[i];
-        if (counted(r)) { akey.push_back(ky.next(r)); cnt.emplace_back(); cur = (int)akey.size() - 1; continue; }
-        if (r.kind != 2 || !r.main) continue;
-        if (cur < 0) { akey.push_back(Key{0xffffffffu, 0xffff, -1}); cnt.emplace_back(); cur = (int)akey.size() - 1; }
-        anchor_of[i] = cur; out[i].a = akey[cur]; out[i].xa = r.xa; out[i].k = cnt[cur][r.xa]++; }
-    for (size_t i = 0; i < recs.size(); i++) if (anchor_of[i] >= 0) out[i].total = cnt[anchor_of[i]][recs[i].xa];
-    return out; }
 // the previous tick's matrices by (draw signature, XF slot): a matrix is paired with the NEAREST one of draws that draw the same thing (same display list /
 // arrays / texture / count), so neither a changing number of loads nor two instances of one plant model swap partners between ticks
-struct SigPrev { std::map<std::pair<uint64_t, uint16_t>, std::vector<Affine>> pos; std::map<std::pair<uint64_t, uint16_t>, std::vector<std::vector<float>>> tex; };
-inline SigPrev sig_prev(const std::vector<MtxRec>& recs) { SigPrev sp;
+// (a hash table: the items of one signature and slot are chained in the order they came)
+template <class T> struct SigTable {
+    struct Item { uint64_t sig; uint16_t xa; int next; T v; };
+    std::vector<Item> items; std::vector<std::pair<int, int>> heads;   // heads: first and last item of a chain, -1 = free
+    size_t slot(uint64_t sig, uint16_t xa) const { return (size_t)((sig ^ xa * 0x9E3779B97F4A7C15ull) * 0xD6E8FEB86659FD93ull >> 32) & (heads.size() - 1); }
+    void reserve(size_t n) { size_t c = 64; while (c < 2 * n) c *= 2; heads.assign(c, {-1, -1}); items.clear(); items.reserve(n); }
+    void add(uint64_t sig, uint16_t xa, const T& v) {
+        const int me = (int)items.size(); items.push_back({sig, xa, -1, v});
+        for (size_t h = slot(sig, xa);; h = (h + 1) & (heads.size() - 1)) { auto& [first, last] = heads[h];
+            if (first < 0) { first = last = me; return; }
+            if (items[first].sig == sig && items[first].xa == xa) { items[last].next = me; last = me; return; } } }
+    int find(uint64_t sig, uint16_t xa) const {   // the first item of the chain, -1 = none
+        if (heads.empty()) return -1;
+        for (size_t h = slot(sig, xa);; h = (h + 1) & (heads.size() - 1)) { const int f = heads[h].first; if (f < 0 || (items[f].sig == sig && items[f].xa == xa)) return f; } }
+};
+struct TexMtx { int n = 0; float v[12] = {}; };
+struct SigPrev { SigTable<Affine> pos; SigTable<TexMtx> tex; };
+inline SigPrev sig_prev(const std::vector<MtxRec>& recs) { SigPrev sp; size_t np = 0, nt = 0;
+    for (const auto& r : recs) if (r.main && r.sig) { np += counted(r); nt += r.kind == 2; }
+    sp.pos.reserve(np); sp.tex.reserve(nt);
     for (const auto& r : recs) { if (!r.main || !r.sig) continue;
-        if (counted(r)) { Affine m; memcpy(m.m, r.v, sizeof m.m); sp.pos[{r.sig, r.xa}].push_back(m); }
-        else if (r.kind == 2) sp.tex[{r.sig, r.xa}].push_back(std::vector<float>(r.v, r.v + r.n)); }
+        if (counted(r)) { Affine m; memcpy(m.m, r.v, sizeof m.m); sp.pos.add(r.sig, r.xa, m); }
+        else if (r.kind == 2) { TexMtx t; t.n = r.n; memcpy(t.v, r.v, sizeof(float) * std::min<int>(r.n, 12)); sp.tex.add(r.sig, r.xa, t); } }
     return sp; }
-inline float tex_dist(const std::vector<float>& p, const float* c, int n) {   // texture offsets modulo 1
-    if ((int)p.size() != n) return 1e30f; float d = 0; for (int i = 0; i < n; i++) { float e = c[i] - p[i]; if (i == 3 || i == 7) e -= std::nearbyint(e); d += std::fabs(e); } return d; }
-inline std::map<TKey, std::vector<float>> tkeyed(const std::vector<MtxRec>& recs) { std::map<TKey, std::vector<float>> k; auto keys = tex_keys(recs);
-    for (size_t i = 0; i < recs.size(); i++) if (recs[i].kind == 2 && recs[i].main) k[keys[i]] = std::vector<float>(recs[i].v, recs[i].v + recs[i].n); return k; }
+inline float tex_dist(const TexMtx& p, const float* c, int n) {   // texture offsets modulo 1
+    if (p.n != n) return 1e30f; float d = 0; for (int i = 0; i < n; i++) { float e = c[i] - p.v[i]; if (i == 3 || i == 7) e -= std::nearbyint(e); d += std::fabs(e); } return d; }
 // halfway between the previous tick's texture matrix p and this tick's c, written to out; false = cannot be blended (draw it as in the next real frame).
 // A scrolling offset wraps (the game keeps it in 0..1, or resets it by a whole repeat): the translation difference is taken modulo 1 (a whole repeat
 // shows the same texture with repeat wrapping), and an offset that jumps by more than a tenth of a repeat even modulo 1 is a reset, not a scroll
 // (the water at Wetstone Lake scrolls 0.0003-0.017 per tick).
 // Projective 3x4 matrices (third row not 0 0 0 1: projected / environment textures, whose translation is not a texture offset) are lerped without wrap.
-inline bool tex_half(const std::vector<float>& p, const float* c, int n, float* out) {
-    if ((int)p.size() != n) return false;
+inline bool tex_half(const TexMtx& prev, const float* c, int n, float* out) {
+    const float* p = prev.v; if (prev.n != n) return false;
     const bool affine2d = n == 8 || (std::fabs(c[8]) < 1e-6f && std::fabs(c[9]) < 1e-6f && std::fabs(c[10]) < 1e-6f && std::fabs(c[11] - 1.f) < 1e-6f &&
                                      std::fabs(p[8]) < 1e-6f && std::fabs(p[9]) < 1e-6f && std::fabs(p[10]) < 1e-6f && std::fabs(p[11] - 1.f) < 1e-6f);
     for (int i = 0; i < n; i++) {
@@ -174,14 +177,18 @@ inline std::vector<uint8_t> build(const std::vector<uint8_t>& buf, const std::ve
     std::vector<uint8_t> o; o.reserve(buf.size() + recs.size() * 48); size_t at = 0; long shift = 0; const long lo = look_off ? *look_off : -1;
     // pass 1: which position matrices can follow their own motion; a draw's matrices (same `group`: loaded before the same draw, e.g. one body part's
     // bones) are all-or-nothing, so a skeleton is never half interpolated (Tak's attack spin: a few bones over the limit gave a broken in-between pose)
-    std::map<uint32_t, bool> group_bad; std::vector<int> own_ok(recs.size(), 0);
+    const uint32_t g0 = recs.empty() ? 0 : recs.front().group; auto group = [&](const MtxRec& r) { return (size_t)(r.group - g0); };   // the groups count up through the frame
+    size_t groups = 1; for (const auto& r : recs) groups = std::max(groups, group(r) + 1);
+    std::vector<uint8_t> group_bad(groups, 0), group_frozen(groups, 0); if (frozen) for (uint32_t g : *frozen) if ((size_t)(g - g0) < groups) group_frozen[g - g0] = 1;
+    static const bool keymatch = getenv("TAK2_INTERP_KEYMATCH") != nullptr; const bool by_key = keymatch || !sp;   // the old matching, for comparisons
+    std::vector<int> own_ok(recs.size(), 0);
     std::vector<const Affine*> pmatch(recs.size(), nullptr);   // the previous tick's matrix of the same thing
-    if (prev) { static const bool keymatch = getenv("TAK2_INTERP_KEYMATCH") != nullptr; const Affine camf = mul(half, half); Keyer k0;
-        for (size_t i = 0; i < recs.size(); i++) { const auto& r = recs[i]; if (!counted(r)) continue; Key key = k0.next(r); if (!r.main || !r.persp) continue;
-            if (keymatch || !sp) { auto it = prev->find(key); if (it != prev->end()) pmatch[i] = &it->second; continue; }
-            auto it = sp->pos.find({r.sig, r.xa}); if (!r.sig || it == sp->pos.end()) continue;
+    if (prev) { const Affine camf = mul(half, half); Keyer k0;
+        for (size_t i = 0; i < recs.size(); i++) { const auto& r = recs[i]; if (!counted(r)) continue;
+            if (by_key) { auto it = prev->find(k0.next(r)); if (it != prev->end()) pmatch[i] = &it->second; continue; }
+            int at_item = r.sig ? sp->pos.find(r.sig, r.xa) : -1; if (at_item < 0) continue;
             Affine m; memcpy(m.m, r.v, sizeof m.m); const Affine pred = mul(camf, m); float bd = 1e30f, bd2 = 1e30f; const Affine* best = nullptr;
-            for (const auto& c : it->second) { float dt = std::sqrt((c.m[3] - pred.m[3]) * (c.m[3] - pred.m[3]) + (c.m[7] - pred.m[7]) * (c.m[7] - pred.m[7]) + (c.m[11] - pred.m[11]) * (c.m[11] - pred.m[11])), dr = 0;
+            for (; at_item >= 0; at_item = sp->pos.items[at_item].next) { const Affine& c = sp->pos.items[at_item].v; float dt = std::sqrt((c.m[3] - pred.m[3]) * (c.m[3] - pred.m[3]) + (c.m[7] - pred.m[7]) * (c.m[7] - pred.m[7]) + (c.m[11] - pred.m[11]) * (c.m[11] - pred.m[11])), dr = 0;
                 for (int q : {0, 1, 2, 4, 5, 6, 8, 9, 10}) dr += std::fabs(c.m[q] - pred.m[q]);
                 const float d = dt + 2.f * dr;
                 if (best && d == bd && memcmp(c.m, best->m, sizeof c.m) == 0) continue;   // an identical matrix (the same thing drawn twice) is no rival
@@ -190,29 +197,30 @@ inline std::vector<uint8_t> build(const std::vector<uint8_t>& buf, const std::ve
             // neighbour (an in-between at the midpoint of two unrelated sprites = a picture of its own = A-B-A). Ambiguous = unmatched: the current
             // position with the camera's half step, consistent with the next real frame.
             if (best && bd < kObjMaxMove && (bd2 >= 1e29f || bd2 > 2.f * bd + 0.02f)) pmatch[i] = best; } }
-    if (prev) { Keyer k1; for (size_t i = 0; i < recs.size(); i++) { const auto& r = recs[i]; if (!counted(r)) continue; Key key = k1.next(r);
-        if (!r.main || !r.persp) continue; (void)key; Affine m; memcpy(m.m, r.v, sizeof m.m); Affine inv; bool ok = false;
+    if (prev) { for (size_t i = 0; i < recs.size(); i++) { const auto& r = recs[i]; if (!counted(r)) continue;
+        Affine m; memcpy(m.m, r.v, sizeof m.m); Affine inv; bool ok = false;
         if (pmatch[i] && inverse(m, inv)) { const Affine& mp = *pmatch[i]; Affine d = mul(mp, inv); Affine cam = mul(half, half), ci;
             float ox = mp.m[3] - (cam.m[0] * m.m[3] + cam.m[1] * m.m[7] + cam.m[2] * m.m[11] + cam.m[3]), oy = mp.m[7] - (cam.m[4] * m.m[3] + cam.m[5] * m.m[7] + cam.m[6] * m.m[11] + cam.m[7]),
                   oz = mp.m[11] - (cam.m[8] * m.m[3] + cam.m[9] * m.m[7] + cam.m[10] * m.m[11] + cam.m[11]);
             const float omove = std::sqrt(ox * ox + oy * oy + oz * oz); const float orot = inverse(cam, ci) ? angle_deg(mul(d, ci)) : angle_deg(d);
             ok = omove <= kObjMaxMove && orot <= obj_max_deg() && (rigid(d) || orot <= 20.f); }
-        own_ok[i] = ok ? 1 : 0; if (!ok) group_bad[r.group] = true; } }
+        own_ok[i] = ok ? 1 : 0; if (!ok) group_bad[group(r)] = 1; } }
     // texture matrices: a draw's texture matrices are blended together or not at all (two scrolling layers of one water surface stay in step)
-    std::map<uint32_t, bool> tgroup_bad; std::vector<std::array<float, 12>> tout(recs.size()); std::vector<int> tstate(recs.size(), 0);   // 1 blended, 2 unchanged, 0 held
+    std::vector<uint8_t> tgroup_bad(groups, 0); std::vector<std::array<float, 12>> tout(recs.size()); std::vector<int> tstate(recs.size(), 0);   // 1 blended, 2 unchanged, 0 held
     const bool tprev = sp && tex_on;
     if (tprev) { for (size_t i = 0; i < recs.size(); i++) { const auto& r = recs[i]; if (r.kind != 2 || !r.main) continue;
-        auto cs = r.sig ? sp->tex.find({r.sig, r.xa}) : sp->tex.end(); const std::vector<float>* bestp = nullptr; float bd = 1e30f;
-        if (cs != sp->tex.end()) for (const auto& c : cs->second) { float d = tex_dist(c, r.v, r.n); if (d < bd) { bd = d; bestp = &c; } }
+        int c = r.sig ? sp->tex.find(r.sig, r.xa) : -1; const TexMtx* bestp = nullptr; float bd = 1e30f;
+        for (; c >= 0; c = sp->tex.items[c].next) { const TexMtx& t = sp->tex.items[c].v; float d = tex_dist(t, r.v, r.n); if (d < bd) { bd = d; bestp = &t; } }
         bool ok = bestp && tex_half(*bestp, r.v, r.n, tout[i].data());
         { static const bool dbg = getenv("TAK2_TEXWHY") != nullptr; static int shown = 0; if (dbg && !ok && shown < 400) { shown++;   // why a texture matrix is held
             if (!bestp) fprintf(stderr, "[texwhy] no draw with this signature last tick: group %u xa %02X sig %016llX t %.4f %.4f\n", r.group, r.xa, (unsigned long long)r.sig, r.v[3], r.v[7]);
-            else fprintf(stderr, "[texwhy] jump: group %u xa %02X n %d prev t %.4f %.4f m %.4f %.4f %.4f %.4f -> t %.4f %.4f m %.4f %.4f %.4f %.4f\n", r.group, r.xa, r.n, (*bestp)[3], (*bestp)[7], (*bestp)[0], (*bestp)[1], (*bestp)[4], (*bestp)[5], r.v[3], r.v[7], r.v[0], r.v[1], r.v[4], r.v[5]); } }
-        if (ok) { bool same = true; for (int q = 0; q < r.n; q++) same &= (*bestp)[q] == r.v[q]; tstate[i] = same ? 2 : 1; }
-        if (!ok) tgroup_bad[r.group] = true; } }
-    Keyer ky; std::map<int, Affine> slot_rot; size_t ri = 0;
+            else fprintf(stderr, "[texwhy] jump: group %u xa %02X n %d prev t %.4f %.4f m %.4f %.4f %.4f %.4f -> t %.4f %.4f m %.4f %.4f %.4f %.4f\n", r.group, r.xa, r.n, bestp->v[3], bestp->v[7], bestp->v[0], bestp->v[1], bestp->v[4], bestp->v[5], r.v[3], r.v[7], r.v[0], r.v[1], r.v[4], r.v[5]); } }
+        if (ok) { bool same = true; for (int q = 0; q < r.n; q++) same &= bestp->v[q] == r.v[q]; tstate[i] = same ? 2 : 1; }
+        if (!ok) tgroup_bad[group(r)] = 1; } }
+    Keyer ky; Affine slot_rot[64]; bool slot_set[64] = {}; size_t ri = 0;   // by position matrix slot (XF address / 4)
+    auto set_slot = [&](uint32_t xa, const Affine& a) { slot_rot[xa / 4 & 63] = a; slot_set[xa / 4 & 63] = true; };
     for (const auto& r : recs) { const size_t idx = ri++;
-        Key key{}; bool has_key = false; if (counted(r)) { key = ky.next(r); has_key = true; }
+        Key key{}; bool has_key = false; if (counted(r)) { if (by_key) key = ky.next(r); has_key = true; }
         if (r.kind == 3) {   // light words (view space): positions as points, directions as vectors, moved by the camera's half step like the static world
             // (2026-10-12: lit surfaces flashed in the in-between pictures of camera swings: the lights stayed in the next real frame's view space)
             static const bool nolight = getenv("TAK2_INTERP_NOLIGHT") != nullptr;
@@ -223,28 +231,28 @@ inline std::vector<uint8_t> build(const std::vector<uint8_t>& buf, const std::ve
                 const float x = r.v[w0], y = r.v[w0 + 1], z = r.v[w0 + 2]; const float tr = li == 10 ? 1.f : 0.f;
                 out[w0] = half.m[0] * x + half.m[1] * y + half.m[2] * z + tr * half.m[3]; out[w0 + 1] = half.m[4] * x + half.m[5] * y + half.m[6] * z + tr * half.m[7];
                 out[w0 + 2] = half.m[8] * x + half.m[9] * y + half.m[10] * z + tr * half.m[11]; }
-            o.push_back(0x10); put_be32(o, (uint32_t)(r.n - 1) << 16 | r.xa); for (int k = 0; k < r.n; k++) { uint32_t w; memcpy(&w, &out[k], 4); put_be32(o, w); }
+            put_xf(o, r.xa, out, r.n);
             long d = (long)(5 + 4 * r.n) - (long)r.len; if (lo >= 0 && (long)r.off < lo) shift += d; if (edits) edits->push_back({r.off, d});
             at = r.off + r.len; continue; }
         if (r.kind == 2) {   // texture matrix: halfway (tex_half), or exactly as in the next real frame (the command list's own load, left as it is)
             if (!tprev || !r.main || r.off < at || r.off + r.len > buf.size()) continue;
-            const bool frz = frozen && frozen->count(r.group), bad = tgroup_bad.count(r.group) > 0;
+            const bool frz = group_frozen[group(r)], bad = tgroup_bad[group(r)];
             { static const bool dbg = getenv("TAK2_TEXWHY") != nullptr; static int shown = 0; if (dbg && tstate[idx] == 1 && (frz || bad) && shown < 200) { shown++; fprintf(stderr, "[texwhy] held (%s): group %u xa %02X\n", frz ? "frozen draw: vertex data not blendable" : "another matrix of the draw", r.group, r.xa); } }
             if (frz || bad || tstate[idx] != 1) { if (st) (tstate[idx] == 2 && !frz && !bad ? st->tex_same : st->tex_held)++; continue; }
             if (st) st->tex_blend++;
             o.insert(o.end(), buf.begin() + at, buf.begin() + r.off);
-            o.push_back(0x10); put_be32(o, (uint32_t)(r.n - 1) << 16 | r.xa); for (int k = 0; k < r.n; k++) { uint32_t w; memcpy(&w, &tout[idx][k], 4); put_be32(o, w); }
+            put_xf(o, r.xa, tout[idx].data(), r.n);
             long d = (long)(5 + 4 * r.n) - (long)r.len; if (lo >= 0 && (long)r.off < lo) shift += d; if (edits) edits->push_back({r.off, d});
             at = r.off + r.len; continue; }
         if (!r.main || !r.persp || r.off < at || r.off + r.len > buf.size()) continue;
         o.insert(o.end(), buf.begin() + at, buf.begin() + r.off);
         float out[12]; int cnt = r.kind == 0 ? 12 : 9;
-        if (r.kind == 0 && frozen && frozen->count(r.group)) {   // a draw whose vertex data could not be blended (reused particle slots): exactly as in the real frame
-            memcpy(out, r.v, 48); Affine id{}; id.m[0] = id.m[5] = id.m[10] = 1.f; slot_rot[r.xa / 4] = id; }
+        if (r.kind == 0 && group_frozen[group(r)]) {   // a draw whose vertex data could not be blended (reused particle slots): exactly as in the real frame
+            memcpy(out, r.v, 48); Affine id{}; id.m[0] = id.m[5] = id.m[10] = 1.f; set_slot(r.xa, id); }
         else if (r.kind == 0) {
             Affine m; memcpy(m.m, r.v, sizeof m.m); Affine h = half; bool own = false;
             bool lerped = false; Affine t{};
-            if (prev && has_key && own_ok[idx] && !group_bad.count(r.group)) { Affine inv;
+            if (prev && has_key && own_ok[idx] && !group_bad[group(r)]) { Affine inv;
                 if (pmatch[idx] && inverse(m, inv)) {
                     const Affine& mp = *pmatch[idx]; Affine d = mul(mp, inv); Affine cam = mul(half, half), ci;   // cam ~ the camera's full delta
                     // the object's own motion: its origin (view space) against where the camera alone would have put it, and its rotation relative to the camera
@@ -257,10 +265,10 @@ inline std::vector<uint8_t> build(const std::vector<uint8_t>& buf, const std::ve
                     else if (st) st->nonrigid++;
                 } else if (st) st->unmatched++; }
             if (st) (own ? st->objects : st->camera)++;
-            slot_rot[r.xa / 4] = h; if (!lerped) t = mul(h, m); memcpy(out, t.m, sizeof out); }
-        else { auto it = slot_rot.find((r.xa - 0x400) / 3); const Affine& h = it != slot_rot.end() ? it->second : half;
+            set_slot(r.xa, h); if (!lerped) t = mul(h, m); memcpy(out, t.m, sizeof out); }
+        else { const int sl = (r.xa - 0x400) / 3 & 63; const Affine& h = slot_set[sl] ? slot_rot[sl] : half;
             for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) out[i * 3 + j] = h.m[i * 4] * r.v[j] + h.m[i * 4 + 1] * r.v[3 + j] + h.m[i * 4 + 2] * r.v[6 + j]; }
-        o.push_back(0x10); put_be32(o, (uint32_t)(cnt - 1) << 16 | r.xa); for (int k = 0; k < cnt; k++) { uint32_t w; memcpy(&w, &out[k], 4); put_be32(o, w); }
+        put_xf(o, r.xa, out, cnt);
         long d = (long)(5 + 4 * cnt) - (long)r.len; if (lo >= 0 && (long)r.off < lo) shift += d; if (edits) edits->push_back({r.off, d});
         at = r.off + r.len;
     }
@@ -277,7 +285,7 @@ constexpr float kVtxMaxMove = 2.f, kArrMaxMove = 0.5f;   // a vertex moving more
 // f32, s16, u16, s8, u8 components (GX POS formats 4, 3, 2, 1, 0). Returns null when nothing changed (static data: the original pointer stays).
 inline std::shared_ptr<std::vector<uint8_t>> blend(const ArrRec& prev, const ArrRec& cur, int* moved = nullptr) {
     if (!prev.data || !cur.data || prev.size != cur.size || prev.stride != cur.stride || prev.fmt != cur.fmt || prev.comps != cur.comps || !cur.stride) return nullptr;
-    const auto& a = *prev.data; const auto& b = *cur.data; if (a.size() != b.size() || memcmp(a.data(), b.data(), a.size()) == 0) return nullptr;
+    const auto& a = *prev.data; const auto& b = *cur.data; if (prev.data == cur.data || a.size() != b.size() || memcmp(a.data(), b.data(), a.size()) == 0) return nullptr;
     const int cs = cur.fmt == 4 ? 4 : (cur.fmt >= 2 ? 2 : 1);
     auto rd = [&](const uint8_t* q) -> float { switch (cur.fmt) { case 4: return rdf(q); case 3: return (float)(int16_t)(q[0] << 8 | q[1]); case 2: return (float)(uint16_t)(q[0] << 8 | q[1]); case 1: return (float)(int8_t)q[0]; default: return (float)q[0]; } };
     // the array must move as one smooth field (an animated mesh): every changed vertex < kArrMaxMove and the largest move <= 3x the median + 0.05.
@@ -331,44 +339,42 @@ inline void blend_direct(std::vector<uint8_t>& between, const std::vector<uint8_
 }
 using AKey = std::pair<uint32_t, int>;   // (guest address, order of emissions of that address in the main segment)
 inline std::map<AKey, ArrRec> akeyed(const std::vector<ArrRec>& recs) { std::map<AKey, ArrRec> k; std::map<uint32_t, int> ord; for (const auto& r : recs) if (r.main) k[{r.addr, ord[r.addr]++}] = r; return k; }
+// draws (groups) whose position data changed between the ticks but cannot be blended: they are drawn in the in-between picture exactly as in the
+// following real frame (current data AND current matrices), so a particle effect updates at 30 Hz without jumping back and forth
+// `blends`: the arrays that changed, blended (or null) with how many vertices moved, for patch_arrays
+using Blends = std::map<const ArrRec*, std::pair<std::shared_ptr<std::vector<uint8_t>>, int>>;
+inline std::set<uint32_t> frozen_groups(const std::vector<ArrRec>& arecs, const std::map<AKey, ArrRec>& prev, Blends& blends) {
+    std::set<uint32_t> g; std::map<uint32_t, int> ord;
+    for (const auto& r : arecs) { if (!r.main) continue; AKey key{r.addr, ord[r.addr]++}; auto it = prev.find(key);
+        const ArrRec* pr = it != prev.end() ? &it->second : nullptr;
+        bool changed = !pr || !pr->data || !r.data || (pr->data != r.data && (pr->data->size() != r.data->size() || memcmp(pr->data->data(), r.data->data(), r.data->size()) != 0));
+        if (!changed) continue;
+        if (pr) { auto& b = blends[&r]; b.first = blend(*pr, r, &b.second); if (b.first) continue; }   // blendable: interpolated
+        g.insert(r.group); }
+    return g; }
 // point the in-between list (built from the same frame: array commands sit at the same offsets plus the matrix rewrites' growth) at blended arrays
 // `edits`: build()'s replacements (offset in the real frame's list, size change), in list order: offsets of the real list map into the in-between one
 // by the sum of the changes before them. (2026-10-12: these passes assumed every main perspective record was re-emitted as a 12 / 9 word write; with
 // texture / light records in the list that put the array pointer patch at wrong offsets, over other commands: draw overruns and bad texture pointers)
 inline void patch_arrays(std::vector<uint8_t>& between, const std::vector<uint8_t>& curbuf, const std::vector<std::pair<uint32_t, long>>& edits, const std::vector<ArrRec>& arecs, const std::map<AKey, ArrRec>& prev,
-                         std::vector<std::shared_ptr<std::vector<uint8_t>>>& keep, int* arrays = nullptr, int* verts = nullptr) {
-    std::map<uint32_t, int> ord; size_t mi = 0; long grow = 0; std::vector<const ArrRec*> byorder;
+                         std::vector<std::shared_ptr<std::vector<uint8_t>>>& keep, const Blends& blends, int* arrays = nullptr, int* verts = nullptr) {
+    std::map<uint32_t, int> ord; size_t mi = 0; long grow = 0; std::vector<const ArrRec*> po; int count = 0;   // po: the previous tick's arrays in list order
     for (const auto& r : arecs) {
-        if (!r.main) continue; AKey key{r.addr, ord[r.addr]++};
+        if (!r.main) continue; AKey key{r.addr, ord[r.addr]++}; const int idx = count++;
         while (mi < edits.size() && edits[mi].first < r.off) grow += edits[mi++].second;
         const ArrRec* pr = nullptr; auto it = prev.find(key); if (it != prev.end()) pr = &it->second;
         else {   // double-buffered data (a skinned mesh written to buffer A on even ticks, B on odd ones): the same position in the frame's array order
-            if (byorder.empty()) for (const auto& kv : prev) byorder.push_back(&kv.second);
-            int idx = -1, n = 0; for (const auto& q : arecs) { if (!q.main) continue; if (&q == &r) { idx = n; break; } n++; }
-            std::vector<const ArrRec*> po; for (const auto* q : byorder) po.push_back(q);
-            std::sort(po.begin(), po.end(), [](const ArrRec* x, const ArrRec* y) { return x->off < y->off; });
-            if (idx >= 0 && idx < (int)po.size() && po[idx]->size == r.size && po[idx]->stride == r.stride && po[idx]->fmt == r.fmt && po[idx]->addr != r.addr) pr = po[idx];
+            if (po.empty()) { for (const auto& kv : prev) po.push_back(&kv.second); std::sort(po.begin(), po.end(), [](const ArrRec* x, const ArrRec* y) { return x->off < y->off; }); }
+            if (idx < (int)po.size() && po[idx]->size == r.size && po[idx]->stride == r.stride && po[idx]->fmt == r.fmt && po[idx]->addr != r.addr) pr = po[idx];
         }
         if (!pr) continue;
-        int nm = 0; auto bl = blend(*pr, r, &nm); if (!bl) continue;
+        if (pr->data == r.data) continue;
+        int nm = 0; std::shared_ptr<std::vector<uint8_t>> bl; if (auto b = blends.find(&r); it != prev.end() && b != blends.end()) { bl = b->second.first; nm = b->second.second; } else bl = blend(*pr, r, &nm);
+        if (!bl) continue;
         size_t at = (size_t)((long)r.off + grow) + 3; if (at + 8 > between.size() || between[at - 3] != 0x50) continue;
         if ((size_t)r.off + 11 > curbuf.size() || memcmp(&between[at - 3], &curbuf[r.off], 11) != 0) continue;   // exactly the real frame's array command, or no patch
         uint64_t ptr = (uint64_t)(uintptr_t)bl->data(); for (int b = 0; b < 8; b++) between[at + b] = (uint8_t)(ptr >> (56 - 8 * b));   // the command's host pointer, big-endian as GxFifo::w64 writes it
         keep.push_back(bl); if (arrays) (*arrays)++; if (verts) *verts += nm;
     }
 }
-}
-
-namespace interp {
-// draws (groups) whose position data changed between the ticks but cannot be blended: they are drawn in the in-between picture exactly as in the
-// following real frame (current data AND current matrices), so a particle effect updates at 30 Hz without jumping back and forth
-inline std::set<uint32_t> frozen_groups(const std::vector<ArrRec>& arecs, const std::map<AKey, ArrRec>& prev) {
-    std::set<uint32_t> g; std::map<uint32_t, int> ord;
-    for (const auto& r : arecs) { if (!r.main) continue; AKey key{r.addr, ord[r.addr]++}; auto it = prev.find(key);
-        const ArrRec* pr = it != prev.end() ? &it->second : nullptr;
-        bool changed = !pr || !pr->data || !r.data || pr->data->size() != r.data->size() || memcmp(pr->data->data(), r.data->data(), r.data->size()) != 0;
-        if (!changed) continue;
-        if (pr && blend(*pr, r)) continue;   // blendable: interpolated
-        g.insert(r.group); }
-    return g; }
 }
