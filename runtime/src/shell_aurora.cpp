@@ -233,6 +233,15 @@ bool init(int argc, char** argv, const char* title) {
     return true;
 }
 
+static std::atomic<unsigned> g_motors{0}; static bool g_in_movie = false;
+void set_motors(unsigned ports) { g_motors = ports; }
+static void drive_motors() {
+    static unsigned running = 0;
+    const unsigned want = g_paused || g_quit || g_in_movie || ::shell::menu_open() ? 0 : g_motors.load();
+    for (int port = 0; port < kPads; port++) if ((want ^ running) >> port & 1) PADControlMotor((u32)port, want >> port & 1 ? PAD_MOTOR_RUMBLE : PAD_MOTOR_STOP_HARD);
+    running = want;
+}
+
 bool pump() {
     for (const AuroraEvent* e = aurora_update(); e && e->type != AURORA_NONE; ++e) {
         if (e->type == AURORA_EXIT) g_quit = true;
@@ -261,6 +270,7 @@ bool pump() {
     }
     if (g_touch) touch_apply(b[0]);
     if (!any) ::shell::menu_pad_release();
+    drive_motors();
     if (::shell::menu_open() || ::shell::menu_pad_hold()) for (auto& o : b) memset(o, 0, 10);   // pause menu, and until its last button is let go: the game sees neutral controllers
     { std::lock_guard<std::mutex> lk(g_padm); memcpy(g_pad, b, sizeof g_pad); }
     return !g_quit;
@@ -334,7 +344,7 @@ bool read_full(FILE* f, unsigned char* d, size_t n) { size_t got = 0; while (got
 
 void audio_hold(bool on);
 bool play_movie(const std::string& file, const std::string& ffmpeg, bool realtime, int frame_id, bool any_button) {
-    struct Hold { Hold() { audio_hold(true); } ~Hold() { audio_hold(false); } } hold_guard;
+    struct Hold { Hold() { audio_hold(true); g_in_movie = true; } ~Hold() { audio_hold(false); g_in_movie = false; } } hold_guard;
     // dimensions and frame rate from ffmpeg's banner
     int w = 0, h = 0; double fps = 30;
     { std::string cmd = "\"" + ffmpeg + "\" -nostdin -hide_banner -i \"" + file + "\" 2>&1"; FILE* p = platform::pipe_open(cmd.c_str(), "r"); if (!p) return false; std::string all; char b[512]; while (fgets(b, sizeof b, p)) all += b; platform::pipe_close(p);

@@ -99,6 +99,7 @@ public:
     // called at every retrace before the post-retrace callback; return false to end the run (window closed)
     std::function<bool(int frame)> on_retrace;
     std::function<void(u8* status)> pad_source;   // optional: fills the PADStatus of the four ports (12 bytes each, big-endian button word; byte 10 = 0xff: no controller)
+    std::function<void(unsigned ports)> on_motors;   // the rumble motors that shall run (bit 0: port 1); the game calls it in every frame
     bool stereo = true; std::function<void(bool)> on_sound_mode;   // the console's sound setting (OSGetSoundMode / OSSetSoundMode); on_sound_mode: the player chose another one in the game's options
     std::atomic<bool> quit_request{false};   // set by the window thread: the run ends at the next poll point, also when the game waits for something without a retrace
     std::vector<u8>& aram() { return aram_; }

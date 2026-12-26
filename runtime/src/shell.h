@@ -49,6 +49,7 @@ void touch_enable(bool on);
 // App lifecycle (Aurora reports AURORA_PAUSED/UNPAUSED when the window is hidden / the app goes to the background): while paused the main loop stops releasing frames, so the
 // emulation thread blocks, and the game audio stream is paused too.
 bool paused();
+void set_motors(unsigned ports);   // rumble motors on (bit 0: port 1); any thread. They rest while the game does: menu, movie, state load, hidden window
 void toggle_picture();   // F9 / Cmd+G: original (640x480 internal, game texture filtering) <-> enhanced (launch settings)
 bool picture_original();
 void toggle_fullscreen();

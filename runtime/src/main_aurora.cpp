@@ -200,6 +200,7 @@ int main(int argc, char** argv) {
     bool play_audio = (visible || getenv("TAK2_PLAY_AUDIO")) && !mute && shell::audio_open();   // TAK2_PLAY_AUDIO=1: open the audio device (SDL_AUDIODRIVER=dummy in tests) without a window, so the whole windowed audio path runs offscreen
     if (wavf || play_audio) g.os.audio_out = [&](const s16* lr, size_t n) { if (wavf) { fwrite(lr, 4, n, wavf); wav_bytes += (unsigned)(n * 4); } if (play_audio) shell::audio_push(lr, n); };
     static std::atomic<int> new_sound{-1};   // the player chose mono (0) or stereo (1) in the game's options: noted by the emulation thread, written to the settings by the window thread
+    if (!headless) g.os.on_motors = [](unsigned ports) { shell::set_motors(ports); };
     g.os.stereo = stereo; g.os.on_sound_mode = [](bool s) { new_sound = s; };
     g.os.opt.aram = g.os.opt.alarms = g.os.opt.pad = true; g.os.opt.ax = native_ax; g.os.opt.dvd_delay = true; g.os.opt.fast_clock = fast_clock || getenv("TAK2_FAST_CLOCK") != nullptr;
     { bool paced = (visible || getenv("TAK2_PLAY_AUDIO")) && !fast; g.os.opt.audio_wall = paced && replay_path.empty() && !hash_every && !verify_ov; if (const char* aw = getenv("TAK2_AUDIO_WALL")) g.os.opt.audio_wall = atoi(aw) != 0; }   // paced runs: AX on the wall clock (the console's AI DMA); replays/hashes keep the frame cadence (deterministic)
@@ -631,7 +632,7 @@ int main(int argc, char** argv) {
                 cv.wait_for(lk, std::chrono::milliseconds(300), [&] { return repaint_req.load() == 0 || quit; });
                 fprintf(stderr, "[loadtime] pre-load frame repainted with the HUD +%.0f ms\n", lms());
             }
-            if (!headless) shell::audio_hold(true);   // 5 ms fade-out, then silence; the ring is not fed during the reload
+            shell::set_motors(0); if (!headless) shell::audio_hold(true);   // 5 ms fade-out, then silence; the ring is not fed during the reload
             g.os.shutdown(); fprintf(stderr, "[loadtime] guest threads shut down +%.0f ms\n", lms());
             g.os.reopen(); fprintf(stderr, "[loadtime] OS reopened +%.0f ms\n", lms());   // the guest threads are gone; the state file brings its own
             std::string pth = reload_path; reload_path.clear();
@@ -824,6 +825,11 @@ int main(int argc, char** argv) {
         { std::lock_guard<std::mutex> lk(m); quit = true; cv.notify_all(); }
         g.os.quit_request = true; g_in_loop = false;
         { std::lock_guard<std::mutex> lk(g_movie_m); movies_over = true; g_movie_cv.notify_all(); }   // the emulation thread may be waiting for the next movie
+        {   // the emulation ends at its next poll point. Should it hang where there is none, the player still gets rid of the window (a card write is one SDK call and long over by then)
+            std::unique_lock<std::mutex> lk(m);
+            if (!cv.wait_for(lk, std::chrono::seconds(3), [&] { return emu_done; })) {
+                fprintf(stderr, "tak2: The game did not answer for 3 seconds and was stopped. What was saved to the memory card or a save state is kept.\n"); fflush(nullptr); _Exit(1); }
+        }
         emu.join();
         shell::shutdown();
     }

@@ -10,7 +10,7 @@ static const std::map<u32, const char*> kExtraNames = {
     {0x8019AA28, "OSInitMessageQueue"}, {0x8019CB9C, "OSCreateThread"}, {0x8019E38C, "DVDFastOpen"}, {0x8019AA88, "OSSendMessage"},
     {0x8019AB50, "OSReceiveMessage"}, {0x8019DD28, "OSInitMutex"}, {0x8019DD60, "OSLockMutex"}, {0x8019DE3C, "OSUnlockMutex"},
     {0x8019C594, "OSGetCurrentThread"}, {0x801A2AF0, "VISetPostRetraceCallback"}, {0x801A3790, "VIConfigure"},
-    {0x80320474, "GXSetDrawSync"}, {0x80320528, "GXReadDrawSync"}, {0x8019BFBC, "OSGetSoundMode"}, {0x8019C03C, "OSSetSoundMode"}, {0x8019DA70, "OSTicksToCalendarTime"},
+    {0x80320474, "GXSetDrawSync"}, {0x80320528, "GXReadDrawSync"}, {0x8019BFBC, "OSGetSoundMode"}, {0x8019C03C, "OSSetSoundMode"}, {0x8019DA70, "OSTicksToCalendarTime"}, {0x801A8FE4, "PADControlAllMotors"},
     {0x8030E528, "ARGetBaseAddress"}, {0x8030E530, "ARGetSize"}, {0x80315C0C, "DSPSendMailToDSP"},
     // DVD audio stream (the music) and the AI stream controls; 0x801A9B48 is AIResetStreamSampleCount (it used to be mapped to AIStopDMA, which silenced all audio whenever a track started)
     {0x801A44E8, "VISetBlack"}, {0x8019E800, "DVDPrepareStreamAsync"}, {0x801A07CC, "DVDCancelStreamAsync"}, {0x801A0888, "DVDStopStreamAtEndAsync"}, {0x801A0944, "DVDGetStreamErrorStatusAsync"},
@@ -350,7 +350,7 @@ void OsHle::install(const std::map<u32, std::string>& stubs) {
         u32 ptr = th->ptr;
         // Python dict semantics: re-creating an existing thread replaces it in place
         bool done = false;
-        for (auto& t : threads_) if (t->ptr == ptr) { if (!t->started) { t = std::move(th); } done = true; break; }
+        for (auto& t : threads_) if (t->ptr == ptr) { if (t->state == DONE) { t->ptr = 0; break; } if (!t->started) { t = std::move(th); } done = true; break; }
         if (!done) threads_.push_back(std::move(th));
         mem_.wr32(ptr + 0x2cc, e.r[8]);
         return R(1);
@@ -370,6 +370,15 @@ void OsHle::install(const std::map<u32, std::string>& stubs) {
         if (!t) return R(0);
         t->suspend_count++; t->state = SUSPENDED;
         if (t == cur_) block_current();
+        return R(0);
+    };
+    S["OSCancelThread"] = [this, R](Cpu& e) {   // the game ends its disc error thread so, whose stack the loading screen's thread then uses
+        Thread* t = find_thread(e.r[3]);
+        if (!t || t->state == DONE) return R(0);
+        if (t == cur_) { thread_exit(); return R(0); }
+        auto drop = [t](std::vector<Thread*>& v) { v.erase(std::remove(v.begin(), v.end(), t), v.end()); };
+        drop(vi_waiters_); for (auto& kv : waitq_) drop(kv.second); for (auto& kv : sleepq_) drop(kv.second);
+        t->state = DONE;
         return R(0);
     };
     S["OSSleepThread"] = [this, R](Cpu& e) {
@@ -477,8 +486,8 @@ void OsHle::install(const std::map<u32, std::string>& stubs) {
     S["ARGetDMAStatus"] = [R](Cpu&) { return R(0); };
     S["OSCreateAlarm"] = [this, R](Cpu& e) { mem_.wr32(e.r[3], 0); mem_.wr32(e.r[3] + 4, 0); alarms_.erase(e.r[3]); return R(0); };
     S["OSCancelAlarm"] = [this, R](Cpu& e) { alarms_.erase(e.r[3]); return R(0); };
-    S["OSSetAlarm"] = [this, R](Cpu& e) {   // (alarm, tick hi:lo in r4:r5, handler r6); relative to the virtual clock
-        if (opt.alarms) alarms_[e.r[3]] = {e.r[6], tick_ + (((u64)e.r[4] << 32) | e.r[5]), 0};
+    S["OSSetAlarm"] = [this, R](Cpu& e) {   // (alarm r3, ticks r5:r6, handler r7); relative to the virtual clock
+        if (opt.alarms) alarms_[e.r[3]] = {e.r[7], tick_ + (((u64)e.r[5] << 32) | e.r[6]), 0};
         return R(0);
     };
     S["PADRead"] = [this, R](Cpu& e) {
@@ -488,6 +497,11 @@ void OsHle::install(const std::map<u32, std::string>& stubs) {
         if (pad_source) pad_source(st);
         mem_.write_bytes(e.r[3], st, sizeof st);
         return R(1);   // the ports whose controller has a motor
+    };
+    S["PADControlAllMotors"] = [this, R](Cpu& e) {   // four commands: 0 stop, 1 rumble, 2 stop at once
+        unsigned on = 0; for (int ch = 0; ch < 4; ch++) if (mem_.rd32(e.r[3] + 4 * ch) == 1) on |= 1u << ch;
+        if (on_motors) on_motors(on);
+        return R(0);
     };
     S["DVDConvertPathToEntrynum"] = [this, R](Cpu& e) {
         std::string p = mem_.cstr(e.r[3]);
