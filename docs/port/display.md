@@ -24,6 +24,17 @@ Health bar, portrait icon, hint band and subtitles draw inside the centred 4:3 b
 * Game logic does **not** use wall-clock or `OSGetTime` (no game code between 0x800034A0 and 0x80188000 reads the time base): every update advances a fixed step per frame. Experiment (`TAK2_VSYNCS=1` pokes the byte after frame 600, L_ST1D1, stick held up): Tak covers the same distance in half as many retraces, i.e. **60 fps by lowering `vsyncs` makes the game run at twice the speed.**
 * So 60 fps output at the original speed is only possible by interpolating between two logic frames in the renderer (object transforms/animation poses are not available in the GX stream in a reusable form: every draw carries its own matrices) or by scaling every per-frame constant in the game logic. Neither is done; the output stays 30 Hz game frames presented on the 60 Hz retrace (each frame shown twice, which is what the console does).
 
+* Since then the in-between pictures exist (`--fps60`, `runtime/src/interp.h`): the game keeps its 30 Hz, and a picture halfway between two frames is computed from the command stream.
+
+## Who works when (2026-12-26)
+* The emulation thread runs the game; at every retrace it queues what the game drew (`Retrace` in `main_aurora.cpp`). The window thread records the pictures: for a new frame of the game the one in between and the real one at once,
+  with the times at which the render thread shall show them (`aurora_set_present_time`).
+* **The emulation works ahead**, as the console's processor works ahead of its graphics chip: it starts on a retrace when that one is due and does not wait for the window thread, up to two retraces. The renderer reads vertices and textures
+  from the game's memory while it records. The game itself protects them: it frees a frame's memory only after `GXReadDrawSync` said that the chip has drawn it, and that call now returns when the last frame has been recorded.
+* `lead`: how much earlier the emulation starts than the retrace before its picture, from the measured times, at most 33 ms. The controller is read at that start.
+* Unpaced runs (`--fast`, no window) go in lockstep and give the same pictures every time.
+* `TAK2_PACELOG=FILE` writes the times of every retrace, `TAK2_STALLS=1` logs every wait for a pipeline.
+
 ## Widescreen audit (2026-10-05)
 Checked at `--aspect 16:9` against 4:3 (contact sheets `contact_4x3_vs_16x9_six_levels.png`, `..._twelve_more_levels.png`, `widescreen_boot_screens_16x9.png`, `widescreen_first_world_dream_16x9.png`):
 * **Levels** (18 level states, 4:3 left / 16:9 right): the 3D view is Hor+ widened, the HUD jar stays at the left edge of the 4:3 block, hints/subtitles/"Press B to attack" stay in the centred block. Nothing stretched or cropped.

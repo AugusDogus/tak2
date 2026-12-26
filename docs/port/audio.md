@@ -30,3 +30,7 @@ SDL's dummy driver runs about 1 % fast (it waits whole milliseconds), so it repo
 The game asks the console for its sound setting (`OSGetSoundMode`). That function was a stub that said mono, so effects and voices had no left and right and the options showed Mono at every start. It now answers with the setting
 `sound` of the app (`--sound stereo|mono`, default stereo), and `OSSetSoundMode` (the game's options) writes it back. Without the music stream (`TAK2_NODTK=1`) the rms of left minus right is 0.0002 to 0.030 in the menus, the
 tutorial and ST1D1, and 0 with mono.
+
+## The clocks of the computer and of the sound card (2026-12-26)
+The game makes sound by the computer's clock (one AX frame per 5 ms), the card plays it by its own. SDL's disk driver runs about 1 % fast, and the ring ran dry every 20 to 30 s (93 ms of silence each time). `AudioRing::follow` now
+changes the resampling step so that the ring stays at 100 ms: a slow controller (4 s) with the learnt difference of the clocks, at most 1.5 %. The same test over 337 s: no silence except where the game loads a level.

@@ -21,6 +21,11 @@ Four things did not build out of the box on Command Line Tools 15; `docs/port/au
 4. Link: the prebuilt Dawn references the macOS 15 Metal class `MTLLogStateDescriptor`, absent from this SDK (macOS 14.4). `-Wl,-undefined,dynamic_lookup` lets it link; it is only reached behind an OS-version check, so it is dead on 14.x.
    (A cleaner fix is a current Xcode.) This flag must not stay in a shipping build.
 
+### Pipelines and picture slots (2026-12-26)
+* GX pipelines are created with `CreateRenderPipelineAsync`: Dawn compiles them on its own two threads while the pipeline thread prepares the next. More callers would need Dawn's implicit synchronization, and the prebuilt package lacks the header for a
+  larger thread pool. With an empty cache the longest stop fell from 647 to 290 ms; with a filled one there is no wait at all.
+* `FrameSlotCount` 3 instead of 2: two pictures can wait for their time while the next is recorded.
+
 ### Later fixes of Aurora in the patch (2026-12-26)
 The pin stays at 77997d4; six small commits of upstream are part of `patches/aurora/aurora-local.patch`:
 

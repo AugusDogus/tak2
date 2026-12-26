@@ -76,6 +76,7 @@ elif [ "$OS" = Linux ]; then
   JOBS="${TAK2_JOBS:-$JOBS}"
   # abseil and fmt change their library names with almost every release: linked from the system, the app would stop to start after an update
   CMAKE_ARGS+=(-DCMAKE_DISABLE_FIND_PACKAGE_absl=ON -DCMAKE_DISABLE_FIND_PACKAGE_fmt=ON)
+  [ "$(uname -m)" != x86_64 ] || CMAKE_ARGS+=(-DTAK2_NATIVE=ON)   # the app is for this computer: use what its processor can do
   echo "found:  $(uname -m), $(python3 --version), $("$CXX" --version | head -1), $SDL; $JOBS jobs"
   echo "movies: $MOVIES"
 else die "macOS or Linux only (this is $OS)"; fi
