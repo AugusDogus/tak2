@@ -169,7 +169,7 @@ static bool g_pre_fullscreen = false; static std::function<void(const std::strin
 void preset_fullscreen(bool on) { g_pre_fullscreen = on; }
 void on_setting(std::function<void(const std::string&, const std::string&)> fn) { g_on_setting = std::move(fn); }
 static void setting(const char* key, const std::string& value) { if (g_on_setting) g_on_setting(key, value); }
-void error_box(const std::string& text) { if (!getenv("AURORA_HIDDEN")) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Tak 2", text.c_str(), nullptr); }
+void error_box(const std::string& text) { if (!getenv("AURORA_HIDDEN") && !getenv("TAK2_NO_BOX")) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Tak 2", text.c_str(), nullptr); }
 static int g_pre_w = 0, g_pre_h = 0, g_pre_msaa = 1, g_pre_aniso = 0;
 void preset_quality(int msaa, int aniso) { g_pre_msaa = msaa; g_pre_aniso = aniso; }
 // enhanced lighting (2026-10-12): the game's GX lights, colours, attenuation, material and ambient evaluated per pixel instead of per vertex (Aurora shader
@@ -210,6 +210,7 @@ bool init(int argc, char** argv, const char* title) {
     if (const char* am = getenv("TAK2_APP_MENU")) if (*am) mac_install_menu(am);   // the one-click app's menu (runtime/src/mac_menu.mm); test runs never set it
 #endif
     if (const char* wp = getenv("TAK2_WINDOW_POS")) { int x = 0, y = 0; if (sscanf(wp, "%d,%d", &x, &y) == 2) SDL_SetWindowPosition((SDL_Window*)info.window, x, y); }   // test runs: a small window in a corner (TAK2_WINDOW_SIZE=WxH)
+    AuroraSetViewportPolicy(AURORA_VIEWPORT_FIT);   // bars beside or above the picture in a window (or a screen) of another shape; without this call Aurora stretches it
     GXInit(nullptr, 0);   // Aurora's GX API keeps shadow registers that only GXInit fills with their ids: without it every API-side BP write (the movie player's TEV/texture/scissor state) lands in register 0 and the movies render with whatever state the game left
     // Keyboard layout (port 0). Gamepads are picked up by Aurora automatically with its default mapping.
     // arrows = D-pad, WASD = left stick, I/J/K/L = right stick, Return = A, Backspace = B, X = X, C = Y, Space = Start, V = Z, Q = L, E = R

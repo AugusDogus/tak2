@@ -2,6 +2,7 @@
 // settings and passes game options instead. Every key stands for a game option, so the file is read by turning it into options that come before those of
 // the command line. The in-game menu (Esc, Settings) changes single values; everything else in the file, comments included, stays as the player wrote it.
 #pragma once
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -27,7 +28,9 @@ public:
     void set(const std::string& key, const std::string& value) {
         for (auto& l : lines_) { std::string k, v; if (!split(l, k, v) || k != key) continue;
             if (v == value) return;
-            size_t c = l.find('#'); l = key + " = " + value + (c == std::string::npos ? "" : "   " + l.substr(c)); changed_ = true; return; }
+            const size_t c = l.find('#'); std::string n = key + " = " + value;   // a comment behind the value stays in its column
+            if (c != std::string::npos) { n.resize(std::max(n.size() + 1, c), ' '); n += l.substr(c); }
+            l = n; changed_ = true; return; }
         lines_.push_back(key + " = " + value); changed_ = true;
     }
     // writes a changed file: first beside it, then in its place, so a full disk or a crash never leaves half a file

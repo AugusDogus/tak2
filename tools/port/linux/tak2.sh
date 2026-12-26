@@ -29,6 +29,7 @@ if [ -z "$ff" ] || ! "$ff" -hide_banner -decoders 2> /dev/null < /dev/null | gre
     say "no ffmpeg with the Bink decoder found: the movies are skipped."; movies=--no-fmv
 fi
 
+[ -t 2 ] && export TAK2_NO_BOX=1   # started from a terminal: errors are shown there, not in a message window
 export TAK2_STATE_DIR="$data/states" TAK2_LOG_FILE="$data/tak2.log"
 set -- --config "$conf" --dol "$app/main.dol" --env "$app/env" --iso "$app/game.iso" --window --card --card-dir "$data/card" $movies "$@"
 [ -n "$verbose" ] && exec "$app/tak2-game" "$@"

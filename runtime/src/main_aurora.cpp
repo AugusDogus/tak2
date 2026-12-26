@@ -806,6 +806,12 @@ int main(int argc, char** argv) {
     if (!g.os.console.empty()) fprintf(stderr, "guest console:\n%s", g.os.console.c_str());
     if (status.rfind("HALT", 0) == 0) {
         const char* log = getenv("TAK2_LOG_FILE"); std::string t = "The game stopped because of an error: " + status + ". What was saved to the memory card or a save state is kept." + (log ? std::string(" Details: ") + log : "");
-        fprintf(stderr, "tak2: %s\n", t.c_str()); if (visible) shell::error_box(t); return 1; }
-    return 0;
+        fprintf(stderr, "tak2: %s\n", t.c_str()); if (visible) shell::error_box(t); }
+    const int code = status.rfind("HALT", 0) == 0 ? 1 : 0;
+#ifdef __linux__
+    // everything is closed and written. The renderer's last references would go with the static objects, after the Vulkan layers have put away theirs: that crashed
+    // inside gamescope's layer at every exit
+    if (!headless) { fflush(nullptr); _Exit(code); }
+#endif
+    return code;
 }
