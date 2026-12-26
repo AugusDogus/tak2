@@ -5,7 +5,7 @@
 set -euo pipefail
 R="$(cd "$(dirname "$0")/../../.." && pwd)"
 SRC="$R/build/port/linux"
-PREFIX="${TAK2_PREFIX:-$HOME/.local}"; APP="$PREFIX/lib/tak2"; SHARE="$PREFIX/share"
+PREFIX="$(realpath -m "${TAK2_PREFIX:-$HOME/.local}")"; APP="$PREFIX/lib/tak2"; SHARE="$PREFIX/share"
 [ -x "$SRC/tak2-game" ] || { echo "build.sh: nothing to install yet. Run ./build.sh PATH/TO/Tak2.iso first." >&2; exit 1; }
 if [ -e "$APP" ] && [ ! -e "$APP/tak2-game" ]; then echo "build.sh: $APP exists and is not this app; nothing was changed." >&2; exit 1; fi
 if [ -e "$PREFIX/bin/tak2" ] && [ "$(readlink "$PREFIX/bin/tak2")" != ../lib/tak2/tak2 ]; then echo "build.sh: $PREFIX/bin/tak2 exists and is not this app's; nothing was changed." >&2; exit 1; fi
@@ -25,4 +25,4 @@ if command -v update-desktop-database > /dev/null; then update-desktop-database 
 echo "installed: $APP"
 echo "  uses $DISC"
 echo "  start: Tak 2 in the desktop's menu, or $PREFIX/bin/tak2"
-echo "  remove: rm -r $APP $PREFIX/bin/tak2 $SHARE/applications/tak2.desktop $SHARE/icons/hicolor/scalable/apps/tak2.svg"
+printf '  remove: rm -r'; printf ' %q' "$APP" "$PREFIX/bin/tak2" "$SHARE/applications/tak2.desktop" "$SHARE/icons/hicolor/scalable/apps/tak2.svg"; echo
