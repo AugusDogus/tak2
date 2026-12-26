@@ -20,7 +20,7 @@ Nothing here has been built or run on a phone. This lists the groundwork in the 
 ## To do for Android
 1. Gradle module with the NDK CMake build (`-DANDROID_ABI=arm64-v8a`), SDL3's Java activity, `AAudio` through SDL.
 2. Storage: Storage Access Framework for the disc image (a content URI must be opened with a file descriptor; the disc reader currently takes a path: add an fd-based `Disc` constructor), `getFilesDir()` for saves.
-3. Vulkan via Aurora/Dawn; shader and pipeline caches (`pipeline_cache.db`, `dawn_cache.db`) go to the app cache directory. If they ever get corrupted the symptom is `[FATAL: aurora::gfx::gx;unhandled tcg src N]` at start: delete them.
+3. Vulkan via Aurora/Dawn; shader and pipeline caches (`pipeline_cache.db`, `dawn_cache.db`) go to the app cache directory. Damaged ones are made anew.
 
 ## Movies
 Bink videos are skipped by default. `--fmv` pipes them through an external `ffmpeg`, which is impossible on both phones: link libavcodec/libavformat (LGPL, dynamic) into the app and decode in-process (the interface in `runtime/src/shell_aurora.cpp` `play_movie` is one function).

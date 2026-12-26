@@ -25,6 +25,9 @@ Four things did not build out of the box on Command Line Tools 15; `docs/port/au
 * GX pipelines are created with `CreateRenderPipelineAsync`: Dawn compiles them on its own two threads while the pipeline thread prepares the next. More callers would need Dawn's implicit synchronization, and the prebuilt package lacks the header for a
   larger thread pool. With an empty cache the longest stop fell from 647 to 290 ms; with a filled one there is no wait at all.
 * `FrameSlotCount` 3 instead of 2: two pictures can wait for their time while the next is recorded.
+* The caches (`dawn_cache.db`, `pipeline_cache.db`) sync to disk only before the first picture and at the end. SQLite's automatic checkpoint did it on Dawn's compile thread, and with a busy disk the picture stopped until it was done
+  (with every sync delayed by 0.7 s: 1.5 s; now nothing). The write-ahead log grows during a run (8 MB for the first two levels with an empty cache) and is moved into the database at the end, or at the next start after a crash.
+* A damaged cache is made anew; single entries have a checksum and are skipped, because the graphics driver crashes on garbage.
 
 ### Later fixes of Aurora in the patch (2026-12-26)
 The pin stays at 77997d4; six small commits of upstream are part of `patches/aurora/aurora-local.patch`:
