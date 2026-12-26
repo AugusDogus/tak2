@@ -825,7 +825,7 @@ int main(int argc, char** argv) {
                 const auto recorded = Clock::now();
                 if (paced) {
                     if (got) {   // the lead: from the start of the emulation until the render thread is done, for the first picture and for the second. Only as much as the last seconds needed: the controller is read at that start, so the lead delays what the player sees of it
-                        constexpr ms kMaxLead{28}, kMaxRender{20}, kSpare{1};
+                        constexpr ms kMaxLead{33}, kMaxRender{20}, kSpare{1};
                         render = std::max(render * 0.994, std::min(kMaxRender, ms(shell::render_time())));   // kMaxRender: a pipeline that had to be compiled says nothing about the next pictures
                         const ms need = std::max(ms(ready - now.began), ms(recorded - now.began - period)) + render + kSpare - ms(period);
                         std::lock_guard<std::mutex> lk(m); lead = std::clamp(std::max(lead * 0.994, need), ms{0}, kMaxLead); }

@@ -411,11 +411,144 @@ index 789ed14..957783a 100644
  void GXCmd1u16(const u16 x) { aurora::gx::fifo::write_u16(x); }
  void GXCmd1u32(const u32 x) { aurora::gx::fifo::write_u32(x); }
  void GXCmd1u64(const u64 x) { aurora::gx::fifo::write_u64(x); }
+diff --git a/lib/gfx/frame.hpp b/lib/gfx/frame.hpp
+index 0b86ffe..bd8f7e9 100644
+--- a/lib/gfx/frame.hpp
++++ b/lib/gfx/frame.hpp
+@@ -7,8 +7,8 @@
+ 
+ namespace aurora::gfx::detail {
+ 
+-inline constexpr size_t FrameSlotCount = 2;
+-inline constexpr size_t StagingBufferCount = FrameSlotCount + 3;
++inline constexpr size_t FrameSlotCount = 3;   // tak2 port: two pictures wait for their time while the next is recorded
++inline constexpr size_t StagingBufferCount = FrameSlotCount + 2;
+ inline constexpr uint64_t StagingBufferSize = UniformBufferSize + VertexBufferSize + IndexBufferSize +
+                                               StorageBufferSize + (UseTextureBuffer ? TextureUploadSize : 0);
+ 
 diff --git a/lib/gfx/pipeline_cache.cpp b/lib/gfx/pipeline_cache.cpp
-index 4dc6337..8c28986 100644
+index 4dc6337..f90bf96 100644
 --- a/lib/gfx/pipeline_cache.cpp
 +++ b/lib/gfx/pipeline_cache.cpp
-@@ -1199,7 +1199,12 @@ void end_pipeline_frame() {
+@@ -14,6 +14,7 @@
+ 
+ #include <algorithm>
+ #include <atomic>
++#include <chrono>
+ #include <condition_variable>
+ #include <deque>
+ #include <filesystem>
+@@ -40,11 +41,18 @@ constexpr const char* SdlVfsName = "aurora_pipeline_cache_sdl_vfs";
+ 
+ using NewPipelineCallback = std::function<CompiledPipeline()>;
+ 
++using PipelineReadyCallback = std::function<void(CompiledPipeline)>;
++
+ struct PendingPipeline {
+   PipelineRef hash;
+   NewPipelineCallback create;
++  std::function<void(PipelineReadyCallback)> start;   // tak2 port: compiles on Dawn's threads (GX pipelines; the others are quick)
+ };
+ 
++// tak2 port: how many pipelines Dawn's threads may have at a time. More would only wait there, where an urgent one cannot overtake them
++constexpr size_t MaxPipelinesStarted = 4;
++static size_t g_pipelinesStarted = 0;
++
+ struct PipelineCacheWrite {
+   ShaderType type;
+   PipelineRef hash;
+@@ -451,7 +459,8 @@ static void remember_pipeline_config(ShaderType type, const Config& config, uint
+ }
+ 
+ static PipelineRef find_pipeline_impl(PipelineRef runtimeKey, NewPipelineCallback&& cb,
+-                                      PipelinePriority priority = PipelinePriority::Normal) {
++                                      PipelinePriority priority = PipelinePriority::Normal,
++                                      std::function<void(PipelineReadyCallback)> start = {}) {
+   ZoneScoped;
+ 
+   const bool blocking = priority == PipelinePriority::Blocking;
+@@ -492,6 +501,7 @@ static PipelineRef find_pipeline_impl(PipelineRef runtimeKey, NewPipelineCallbac
+       PendingPipeline pending{
+           .hash = runtimeKey,
+           .create = std::move(cb),
++          .start = std::move(start),
+       };
+       switch (priority) {
+       case PipelinePriority::Background:
+@@ -528,7 +538,8 @@ static PipelineRef find_pipeline_impl(PipelineRef runtimeKey, NewPipelineCallbac
+ static PipelineRef resolve_pipeline(ShaderType type, const gx::PipelineConfig& config, const RenderTargetLayout& layout,
+                                     PipelinePriority priority) {
+   const auto runtimeKey = xxh3_hash(layout.key, xxh3_hash(config, static_cast<HashType>(type)));
+-  return find_pipeline_impl(runtimeKey, [config, layout] { return create_pipeline(config, layout); }, priority);
++  return find_pipeline_impl(runtimeKey, [config, layout] { return create_pipeline(config, layout); }, priority,
++                            [config, layout](PipelineReadyCallback done) { create_pipeline(config, layout, std::move(done)); });
+ }
+ 
+ static PipelineRef resolve_pipeline(ShaderType type, const clear::PipelineConfig& config,
+@@ -960,17 +971,15 @@ static void pipeline_worker() {
+   tracy::SetThreadName("Pipeline compilation thread");
+ #endif
+ 
+-  bool hasMore = false;
+   while (g_hasPipelineThread || g_pipelinesPerFrame < BuildPipelinesPerFrame) {
+     PendingPipeline pending;
+     {
+       std::unique_lock lock{g_pipelineMutex};
+       if (g_hasPipelineThread) {
+-        if (!hasMore) {
+-          g_pipelineQueueCv.wait(lock, [] {
+-            return !g_pipelineQueue.empty() || !g_backgroundPipelineQueue.empty() || g_pipelineThreadEnd;
+-          });
+-        }
++        g_pipelineQueueCv.wait(lock, [] {
++          return ((!g_pipelineQueue.empty() || !g_backgroundPipelineQueue.empty()) && g_pipelinesStarted < MaxPipelinesStarted) ||
++                 g_pipelineThreadEnd;
++        });
+       } else if (g_pipelineQueue.empty() && g_backgroundPipelineQueue.empty()) {
+         return;
+       }
+@@ -980,6 +989,23 @@ static void pipeline_worker() {
+       auto& source = !g_pipelineQueue.empty() ? g_pipelineQueue : g_backgroundPipelineQueue;
+       pending = std::move(source.front());
+       source.pop_front();
++      if (g_hasPipelineThread && pending.start) {
++        ++g_pipelinesStarted;
++      }
++    }
++    if (g_hasPipelineThread && pending.start) {
++      pending.start([hash = pending.hash](CompiledPipeline result) {
++        const auto pipelineCount = result.pipeline_count();
++        {
++          std::lock_guard lock{g_pipelineMutex};
++          g_pipelines.try_emplace(hash, std::move(result));
++          g_pendingPipelines.erase(hash);
++          --g_pipelinesStarted;
++        }
++        g_pipelineQueueCv.notify_one();
++        notify_pipeline_ready(true, pipelineCount);
++      });
++      continue;
+     }
+     auto result = pending.create();
+     const auto pipelineCount = result.pipeline_count();
+@@ -987,7 +1013,6 @@ static void pipeline_worker() {
+       std::lock_guard lock{g_pipelineMutex};
+       g_pipelines.try_emplace(pending.hash, std::move(result));
+       g_pendingPipelines.erase(pending.hash);
+-      hasMore = !g_pipelineQueue.empty() || !g_backgroundPipelineQueue.empty();
+     }
+     if (!g_hasPipelineThread) {
+       g_pipelinesPerFrame += std::max(1u, pipelineCount);
+@@ -1164,6 +1189,8 @@ void shutdown_pipeline_cache() {
+     g_pipelineQueueCv.notify_all();
+     g_pipelineReadyCv.notify_all();
+     g_pipelineThread.join();
++    std::unique_lock lock{g_pipelineMutex};
++    g_pipelineReadyCv.wait(lock, [] { return g_pipelinesStarted == 0; });
+   }
+   g_hasPipelineThread = false;
+ 
+@@ -1199,7 +1226,14 @@ void end_pipeline_frame() {
  }
  
  bool get_pipeline(PipelineRef ref, CompiledPipeline& pipeline) {
@@ -424,7 +557,9 @@ index 4dc6337..8c28986 100644
 +  // tak2 port: wait for a pipeline that is still being compiled. Without the wait its draws are left out: with a cold cache levels started without their waterfalls
 +  if (g_hasPipelineThread && g_pendingPipelines.contains(ref)) {
 +    promote_pending_pipeline(ref, PipelinePriority::Blocking);
++    static const bool logWaits = getenv("TAK2_STALLS") != nullptr; const auto t0 = std::chrono::steady_clock::now();
 +    g_pipelineReadyCv.wait(guard, [=] { return !g_pendingPipelines.contains(ref) || g_pipelineThreadEnd; });
++    if (logWaits) fprintf(stderr, "[stall] %.1f waited %.1f ms for a pipeline, %zu more to compile\n", std::chrono::duration<double, std::milli>(t0.time_since_epoch()).count(), std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(), g_pendingPipelines.size());
 +  }
    const auto it = g_pipelines.find(ref);
    if (it == g_pipelines.end() || !it->second.main) {
@@ -619,10 +754,32 @@ index 9c6ffa1..2e2b0cc 100644
    // Try to merge with previous draw call
    if (canMerge) {
 diff --git a/lib/gx/gx.cpp b/lib/gx/gx.cpp
-index 1fec701..cd2a8ae 100644
+index 1fec701..e3a0912 100644
 --- a/lib/gx/gx.cpp
 +++ b/lib/gx/gx.cpp
-@@ -379,6 +379,7 @@ wgpu::RenderPipeline build_pipeline(const PipelineConfig& config, const gfx::Ren
+@@ -328,7 +328,8 @@ const gfx::TextureBind& get_texture(GXTexMapID id) noexcept { return g_gxState.t
+ 
+ wgpu::RenderPipeline build_pipeline(const PipelineConfig& config, const gfx::RenderTargetLayout& layout,
+                                     const PipelineOptions& options, ArrayRef<wgpu::VertexBufferLayout> vtxBuffers,
+-                                    wgpu::ShaderModule shader, const char* label) noexcept {
++                                    wgpu::ShaderModule shader, const char* label,
++                                    std::function<void(wgpu::RenderPipeline)> done) noexcept {
+   ZoneScoped;
+   const float depthBias = (UseReversedZ ? -1.0f : 1.0f) * std::bit_cast<float>(config.polygonOffsetBits);
+   const float depthBiasSlopeScale = (UseReversedZ ? -1.0f : 1.0f) * std::bit_cast<float>(config.polygonOffsetScaleBits);
+@@ -376,9 +377,19 @@ wgpu::RenderPipeline build_pipeline(const PipelineConfig& config, const gfx::Ren
+       .multisample = wgpu::MultisampleState{.count = layout.sampleCount},
+       .fragment = &fragmentState,
+   };
++  if (done) {
++    g_device.CreateRenderPipelineAsync(&descriptor, wgpu::CallbackMode::AllowSpontaneous,
++        [done = std::move(done)](wgpu::CreatePipelineAsyncStatus status, wgpu::RenderPipeline pipeline, wgpu::StringView message) {
++          if (status != wgpu::CreatePipelineAsyncStatus::Success && status != wgpu::CreatePipelineAsyncStatus::CallbackCancelled) {
++            Log.error("Pipeline creation failed: {}", message);
++          }
++          done(std::move(pipeline)); });
++    return {};
++  }
    return g_device.CreateRenderPipeline(&descriptor);
  }
  
@@ -630,7 +787,7 @@ index 1fec701..cd2a8ae 100644
  void populate_pipeline_config(PipelineConfig& config, GXPrimitive primitive, GXVtxFmt fmt) noexcept {
    ZoneScoped;
  
-@@ -457,6 +458,16 @@ void populate_pipeline_config(PipelineConfig& config, GXPrimitive primitive, GXV
+@@ -457,6 +468,16 @@ void populate_pipeline_config(PipelineConfig& config, GXPrimitive primitive, GXV
        };
      }
    }
@@ -648,10 +805,16 @@ index 1fec701..cd2a8ae 100644
      config.shaderConfig.tcgs[i] = g_gxState.tcgs[i];
    }
 diff --git a/lib/gx/gx.hpp b/lib/gx/gx.hpp
-index 9e85609..346c9a6 100644
+index 9e85609..12c6dd5 100644
 --- a/lib/gx/gx.hpp
 +++ b/lib/gx/gx.hpp
-@@ -10,6 +10,7 @@
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <functional>
+ #include <dolphin/gx.h>
+ #include <aurora/math.hpp>
+ 
+@@ -10,6 +11,7 @@
  #include <type_traits>
  #include <cstring>
  #include <bitset>
@@ -659,7 +822,7 @@ index 9e85609..346c9a6 100644
  #include <memory>
  #include <array>
  #include <cfloat>
-@@ -47,7 +48,7 @@ constexpr float GX_LARGE_NUMBER = -1048576.0f;
+@@ -47,7 +49,7 @@ constexpr float GX_LARGE_NUMBER = -1048576.0f;
  namespace aurora::gx {
  constexpr bool EnableNormalVisualization = false;
  constexpr bool EnableDebugPrints = false;
@@ -668,7 +831,7 @@ index 9e85609..346c9a6 100644
  constexpr bool UseReversedZ = true;
  
  constexpr u32 MaxTextures = GX_MAX_TEXMAP;
-@@ -449,6 +450,7 @@ void set_render_viewport(const gfx::Viewport& viewport) noexcept;
+@@ -449,6 +451,7 @@ void set_render_viewport(const gfx::Viewport& viewport) noexcept;
  void set_logical_scissor(const gfx::ClipRect& scissor) noexcept;
  void set_render_scissor(const gfx::ClipRect& scissor) noexcept;
  void copy_tex(const void* dest, GXBool clear) noexcept;
@@ -676,7 +839,7 @@ index 9e85609..346c9a6 100644
  const gfx::TextureBind& get_texture(GXTexMapID id) noexcept;
  void resolve_sampled_textures(const ShaderInfo& info) noexcept;
  
-@@ -494,7 +496,9 @@ struct ShaderConfig {
+@@ -494,7 +497,9 @@ struct ShaderConfig {
    u8 vtxStride = 0;
    u8 lineMode : 2 = 0; // 1 = GX_LINES, 2 = GX_LINESTRIP, 3 = GX_POINTS
    u8 fogRangeEnabled : 1 = false;
@@ -687,6 +850,111 @@ index 9e85609..346c9a6 100644
    u8 pad2 = 0;
    std::array<AttrConfig, MaxVtxAttr> attrs;
    std::array<TevSwap, MaxTevSwap> tevSwapTable;
+@@ -540,7 +545,8 @@ struct BindGroupRanges {
+ void populate_pipeline_config(PipelineConfig& config, GXPrimitive primitive, GXVtxFmt fmt) noexcept;
+ wgpu::RenderPipeline build_pipeline(const PipelineConfig& config, const gfx::RenderTargetLayout& layout,
+                                     const PipelineOptions& options, ArrayRef<wgpu::VertexBufferLayout> vtxBuffers,
+-                                    wgpu::ShaderModule shader, const char* label) noexcept;
++                                    wgpu::ShaderModule shader, const char* label,
++                                    std::function<void(wgpu::RenderPipeline)> done = {}) noexcept;   // tak2 port: with `done` it is compiled on Dawn's threads and handed over there; null = failed or shut down
+ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlphaMode,
+                                 uint32_t normalAttachment = UINT32_MAX) noexcept;
+ wgpu::ShaderModule build_shader(const ShaderConfig& config, const gfx::RenderTargetLayout& layout,
+diff --git a/lib/gx/pipeline.cpp b/lib/gx/pipeline.cpp
+index aaf7c60..19046eb 100644
+--- a/lib/gx/pipeline.cpp
++++ b/lib/gx/pipeline.cpp
+@@ -8,16 +8,46 @@
+ #include "gx_fmt.hpp"
+ #include "shader_info.hpp"
+ 
++#include <functional>
++#include <memory>
++#include <mutex>
++
+ #include <tracy/Tracy.hpp>
+ 
+ namespace aurora::gx {
+ 
+-gfx::CompiledPipeline create_pipeline(const PipelineConfig& config, const gfx::RenderTargetLayout& layout) {
++gfx::CompiledPipeline create_pipeline(const PipelineConfig& config, const gfx::RenderTargetLayout& layout,
++                                      std::function<void(gfx::CompiledPipeline)> done) {
+   ZoneScoped;
++  // tak2 port: with `done` the one or two pipelines are compiled on Dawn's threads; the last one that is ready hands both over
++  struct Pair {
++    std::mutex mutex;
++    gfx::CompiledPipeline pipeline;
++    int left = 1;
++    bool failed = false;
++    std::function<void(gfx::CompiledPipeline)> done;
++  };
++  std::shared_ptr<Pair> pair;
++  if (done) {
++    pair = std::make_shared<Pair>();
++    pair->done = std::move(done);
++  }
+   const auto hash = xxh3_hash(layout.key, xxh3_hash(config, static_cast<HashType>(gfx::ShaderType::GX)));
+-  const auto create = [&](const PipelineOptions& options, const char* passName) {
++  const auto create = [&](const PipelineOptions& options, const char* passName, wgpu::RenderPipeline gfx::CompiledPipeline::* member) {
+     const auto shader = build_shader(config.shaderConfig, layout, options.dstAlphaMode);
+     const auto label = fmt::format("GX Pipeline {:x} {}", hash, passName);
++    if (pair) {
++      build_pipeline(config, layout, options, {}, shader, label.c_str(), [pair, member](wgpu::RenderPipeline ready) {
++        std::unique_lock lock{pair->mutex};
++        pair->failed |= !ready;
++        pair->pipeline.*member = std::move(ready);
++        if (--pair->left == 0) {
++          lock.unlock();
++          pair->done(pair->failed ? gfx::CompiledPipeline{} : std::move(pair->pipeline));
++        }
++      });
++      return wgpu::RenderPipeline{};
++    }
+     return build_pipeline(config, layout, options, {}, shader, label.c_str());
+   };
+ 
+@@ -43,14 +73,17 @@ gfx::CompiledPipeline create_pipeline(const PipelineConfig& config, const gfx::R
+       alpha.dstAlphaMode = DstAlphaMode::Replace;
+       alpha.colorUpdate = false;
+       alpha.depthUpdate = false;
+-      pipeline.prepass = create(alpha, "alpha");
+-      if (!pipeline.prepass) {
++      if (pair) {
++        pair->left = 2;
++      }
++      pipeline.prepass = create(alpha, "alpha", &gfx::CompiledPipeline::prepass);
++      if (!pair && !pipeline.prepass) {
+         return {};
+       }
+       options.alphaUpdate = false;
+     }
+   }
+-  pipeline.main = create(options, "main");
++  pipeline.main = create(options, "main", &gfx::CompiledPipeline::main);
+   if (!pipeline.main) {
+     return {};
+   }
+diff --git a/lib/gx/pipeline.hpp b/lib/gx/pipeline.hpp
+index 54456ed..449b686 100644
+--- a/lib/gx/pipeline.hpp
++++ b/lib/gx/pipeline.hpp
+@@ -1,5 +1,6 @@
+ #pragma once
+ 
++#include <functional>
+ #include "../gfx/pipeline_cache.hpp"
+ #include "gx.hpp"
+ 
+@@ -42,7 +43,8 @@ struct PipelineOptions {
+   bool depthUpdate = false;
+ };
+ 
+-gfx::CompiledPipeline create_pipeline(const PipelineConfig& config, const gfx::RenderTargetLayout& layout);
++gfx::CompiledPipeline create_pipeline(const PipelineConfig& config, const gfx::RenderTargetLayout& layout,
++                                      std::function<void(gfx::CompiledPipeline)> done = {});
+ void render(const DrawData& data, const wgpu::RenderPassEncoder& pass);
+ 
+ void queue_surface(const u8* dlStart, uint32_t dlSize, bool bigEndian) noexcept;
 diff --git a/lib/gx/regs.cpp b/lib/gx/regs.cpp
 index dcec16d..b8c2f20 100644
 --- a/lib/gx/regs.cpp
