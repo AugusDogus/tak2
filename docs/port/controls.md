@@ -21,7 +21,7 @@ The keyboard plays player 1 together with that player's pad; `--keyboard-player 
 
 So with an Xbox pad the game's B (attack) is the **left face button (X)**, and on a PlayStation pad it is **Circle**: Xbox pads are laid out to match the physical GameCube positions, the others follow the south=A, east=B pattern.
 The shell prints `[pad] port 0: <name>` when a controller connects. Custom mappings: `SDL_GAMECONTROLLERCONFIG` (SDL3 mapping strings); Aurora can persist its own mapping file (`PADSerializeMappings`); a rebinding UI is not implemented.
-With a pad connected the keyboard stays active on the same port (both work). START skips a movie; where the game allows it (all of its own movies), any button does.
+With a pad connected the keyboard stays active on the same port (both work). START skips a movie; where the game allows it (the logos, the intro, the title's demo movies), any button does.
 
 **Save states** (any windowed session): **F5** saves the current slot, **F8** loads it, **F6 / F7** select the previous / next slot (8 slots); a message in the corner confirms ("State saved: slot 3"). The macOS app keeps them in `~/Library/Application Support/Tak2 Port/states`, the Linux app in `~/.local/share/tak2/states` (`TAK2_STATE_DIR` overrides). Scripted form for tests: `--state-at FRAME:save|load:SLOT`.
 
