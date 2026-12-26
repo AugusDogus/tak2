@@ -20,5 +20,5 @@ licenses; the GPL-3.0 is compatible with each of them.
 | SDL3 | downloaded by Aurora's CMake at build time | zlib license (Sam Lantinga and contributors) |
 | Dawn (WebGPU) | downloaded by Aurora's CMake at build time | BSD 3-Clause (The Dawn & Tint Authors) |
 | abseil, xxHash, fmt, nod | downloaded by Aurora's CMake at build time | their own licenses (abseil Apache 2.0, xxHash BSD 2-Clause, fmt MIT, nod MIT or Apache 2.0) |
-| FFmpeg (optional, for the game's movies) | not in this repository: `build.sh` copies an `ffmpeg` executable you already have into your own app bundle | LGPL 2.1 or later; a build with GPL parts enabled (e.g. Homebrew's) is GPL 2.0 or later. Its source: https://ffmpeg.org |
+| FFmpeg (optional, for the game's movies) | not in this repository: `build.sh` copies an `ffmpeg` executable you already have into your own app bundle on macOS; the Linux app calls the one of the system | LGPL 2.1 or later; a build with GPL parts enabled (e.g. Homebrew's) is GPL 2.0 or later. Its source: https://ffmpeg.org |
 | Build tools downloaded by `configure.py` (decomp-toolkit, objdiff, wibo, binutils, compilers) | `build/` | their own licenses; the SN ProDG and Metrowerks compilers are proprietary and fetched from the usual decomp mirrors, not redistributed here |

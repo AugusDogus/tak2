@@ -42,3 +42,7 @@ The blob shadow is an ordinary textured, blended 3D quad drawn by the game. Repl
 
 ## Full-screen EFB composites (vignette, after-image, cutscene wash) now fit 16:9 (2026-10-05)
 They were dropped because the widened EFB copy did not line up. Cause: the texture-copy command was handed the *unpatched* 640-wide source rectangle (so the copy held only the left 640 columns of the wide scene), and the texture the game then binds for the copy still said 640 wide. Fixed in `gx_fifo.cpp`: the copy rectangle is widened like the other EFB rectangles, and a texture bound at a copy destination reports the widened width; the composite quad is drawn with the unsqueezed projection (full width). Result: the dream levels' soft vignette / torn-edge frame and the cutscene wash frame the whole wide picture (`shots/widescreen_vignette_fixed.png`). Default now; `--no-wide-effects` drops them again (`--wide-effects` is accepted and a no-op).
+
+## Windows of another shape
+The picture keeps its shape in any window and in full screen, with black bars beside or above it (`AuroraSetViewportPolicy(AURORA_VIEWPORT_FIT)` in `shell::init`). Aurora documents this as its default, but
+before that call it stretched a 4:3 picture over a 16:9 screen.

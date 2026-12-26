@@ -200,7 +200,7 @@ bool init(int argc, char** argv, const char* title) {
 #ifdef __linux__
     // A Wayland compositor stops taking pictures from a window that is out of sight, and with vsync the renderer then waits for it and the game hangs. Without
     // vsync Vulkan's mailbox mode replaces the waiting picture: no waiting and no tearing either; the frame loop keeps the 59.94 Hz itself.
-    if (const char* vd = SDL_GetCurrentVideoDriver()) if (!strcmp(vd, "wayland")) aurora_enable_vsync(false);
+    if (const char* vd = SDL_GetCurrentVideoDriver()) if (!strcmp(vd, "wayland") && !getenv("TAK2_VSYNC")) aurora_enable_vsync(false);   // TAK2_VSYNC=1: keep it (for comparisons)
 #endif
     g_sdl_window = (SDL_Window*)info.window;
 #ifdef __APPLE__

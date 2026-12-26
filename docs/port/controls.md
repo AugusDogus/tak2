@@ -22,11 +22,13 @@ So with an Xbox pad the game's B (attack) is the **left face button (X)**, and o
 The shell prints `[pad] port 0: <name>` when a controller connects. Custom mappings: `SDL_GAMECONTROLLERCONFIG` (SDL3 mapping strings); Aurora can persist its own mapping file (`PADSerializeMappings`); a rebinding UI is not implemented.
 With a pad connected the keyboard stays active on the same port (both work).
 
-**Save states** (any windowed session): **F5** saves the current slot, **F8** loads it, **F6 / F7** select the previous / next slot (8 slots); a message in the corner confirms ("State saved: slot 3"). Files live in `~/Library/Application Support/Tak2/states/slotN.t2s` (macOS) or `~/.local/share/tak2/states` (`TAK2_STATE_DIR` overrides). Scripted form for tests: `--state-at FRAME:save|load:SLOT`.
+**Save states** (any windowed session): **F5** saves the current slot, **F8** loads it, **F6 / F7** select the previous / next slot (8 slots); a message in the corner confirms ("State saved: slot 3"). The macOS app keeps them in `~/Library/Application Support/Tak2 Port/states`, the Linux app in `~/.local/share/tak2/states` (`TAK2_STATE_DIR` overrides). Scripted form for tests: `--state-at FRAME:save|load:SLOT`.
 
 **Recording / replay**: `--record FILE.t2rec` (any run, windowed or not) saves the controller state of every frame; `--replay FILE.t2rec` feeds it back (see docs/port/record_howto.md).
 
 **Scripted input** (offscreen tests): `--press FRAME:BUTTONS[:HOLD]` with names A B X Y START Z L R UP DOWN LEFT RIGHT and SUP/SDOWN/SLEFT/SRIGHT for the left stick, joined with `+`.
 Tip: a hold of 2 frames on a D-pad direction registers twice on menus (use `:1`).
+
+**Other keys**: Esc, or a tap of the pad's Back button, opens the pause menu (save states, settings, Quit). **F9** (Cmd+G / Ctrl+G) switches between the original and the enhanced picture, **F11** full screen on and off.
 
 Not tested with a physical pad in this environment; the mapping tables are Aurora's.

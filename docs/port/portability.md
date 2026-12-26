@@ -4,15 +4,36 @@ State of the runtime (`runtime/`) per platform. Everything OS-specific lives in 
 
 | piece | macOS | Linux | Windows | iOS | Android |
 |---|---|---|---|---|---|
-| guest address space (`platform::reserve_guest`) | mmap (tested) | mmap (same code, untested) | VirtualAlloc, 56 MB committed (written, untested) | mmap; ordinary VM, no JIT needed | mmap |
-| interpreter, HLE OS, GX bridge, AX mixer | tested | should build as is | needs clang/clang-cl or MinGW (uses `__builtin_bswap32`, GCC-style attributes); MSVC proper is not supported | same | same |
-| host overrides (decompiled code run natively) | tested | same | the generated code is C++17, no platform calls; verifier crash guard is POSIX-only (`VERIFY_SIGSAFE` off on Windows) | same, AOT only (no JIT) | same |
+| guest address space (`platform::reserve_guest`) | mmap (tested) | mmap (tested) | VirtualAlloc, 56 MB committed (written, untested) | mmap; ordinary VM, no JIT needed | mmap |
+| interpreter, HLE OS, GX bridge, AX mixer | tested | tested (x86_64, clang 23 and gcc 16) | needs clang/clang-cl or MinGW (uses `__builtin_bswap32`, GCC-style attributes); MSVC proper is not supported | same | same |
+| host overrides (decompiled code run natively; branch `matching` only, the app has none) | tested | builds, not verified | the generated code is C++17, no platform calls; verifier crash guard is POSIX-only (`VERIFY_SIGSAFE` off on Windows) | same, AOT only (no JIT) | same |
 | crash backtrace (`TAK2_CRASHBT`) | execinfo | execinfo | SetUnhandledExceptionFilter + CaptureStackBackTrace (untested) | no-op | no-op |
-| window / GPU | Aurora (Metal) tested | Aurora (Vulkan) untested | Aurora (D3D12/Vulkan) untested | needs a UIKit/SDL3 app shell | needs an SDL3 activity |
-| audio out | SDL3 stream (`shell::audio_open/push`) | same | same | same | same (low-latency AAudio via SDL3) |
-| input | Aurora PAD (keyboard + gamepad) | same | same | **touch overlay needed** (maps to the 12-byte PADStatus in `pad_source`) | **touch overlay needed** |
-| movies (Bink) | ffmpeg pipe (`platform::pipe_open`) | same | `_popen` | **no process spawning**: link libavcodec as a library | same as iOS |
+| window / GPU | Aurora (Metal) tested | Aurora (Vulkan) tested: X11 and Wayland windows, NVIDIA | Aurora (D3D12/Vulkan) untested | needs a UIKit/SDL3 app shell | needs an SDL3 activity |
+| audio out | SDL3 stream (`shell::audio_open/push`) | same (tested with SDL's dummy driver and into files, not through speakers) | same | same | same (low-latency AAudio via SDL3) |
+| input | Aurora PAD (keyboard + gamepad) | same (keyboard, and a virtual SDL gamepad; no physical pad tried) | same | **touch overlay needed** (maps to the 12-byte PADStatus in `pad_source`) | **touch overlay needed** |
+| movies (Bink) | ffmpeg pipe (`platform::pipe_open`), ffmpeg inside the app | same, the system's ffmpeg | `_popen` | **no process spawning**: link libavcodec as a library | same as iOS |
 | disc image | read through `disc.cpp` (plain file) | same | same | file picker / document provider needed | Storage Access Framework needed |
+
+## The Linux app
+`build.sh` puts it into `build/port/linux/`; `tools/port/linux/` has its parts.
+* **`tak2`** (`tak2.sh`) is the command: it finds the app's files beside itself, makes the folders for saves and settings, refuses a second game on the same memory card (`flock`), looks for
+  an ffmpeg with the Bink decoder and writes the game's output to `tak2.log`. `tak2-game` is the runtime (cmake target `tak2_aot`), `main.dol` and `env/` its data, `game.iso` a link to the disc image.
+* **Settings** (`runtime/src/settings.h`): `--config FILE` reads `~/.config/tak2/tak2.conf`, turns each line into a game option and writes back what the player changes in the menu (Esc).
+  The macOS launcher does the same job with its own file.
+* **Disc image**: `Disc::problem` checks the game ID and compares main.dol with the app's before a window opens. The message goes to the terminal, or to a message window without one.
+* **Folders** follow the XDG variables (`platform::xdg_dir`). Aurora's controller and keyboard bindings go with the settings, its pipeline cache to `~/.cache/tak2`.
+* **Libraries**: SDL3, freetype, libpng, sqlite, zstd and zlib come from the system. abseil and fmt are always built in, because their library names change with almost every release and a system
+  update would break the app. Dawn is Aurora's prebuilt static package (x86_64 and aarch64).
+* **Wayland**: without vsync, on purpose (`shell::init`): with it the game would hang while the window is out of sight.
+* **Exit**: `_Exit` after everything is closed. The renderer's last references are static objects and go after the Vulkan layers have put away theirs, which crashed in gamescope's layer.
+* **SDK list**: `tools/port/data/sdk_stubs.txt` says which SDK functions the runtime replaces. It used to follow `config/G2FE78/symbols.txt`; the SDK functions named there since then
+  (OSGetCurrentContext, VIGetRetraceCount, the real VISetPostRetraceCallback ...) would have become stubs.
+
+**Checked** without a window on a desktop: headless gamescope (X11) and a virtual KWin (Wayland), SDL's dummy audio driver, `--wav` and `TAK2_DEVICE_WAV` files. Boot, the logo and intro movies, title, menus, the
+first dream level and a warp into each of the 20 levels; saving on the memory card in one run and loading it in the next; save states; window sizes, full screen, both ways to quit.
+
+**Speed**: the game draws 30 pictures a second, as on the console; with `framerate = 60` a picture in between is computed. On a Ryzen 9 5950X with a GeForce RTX 3070 Ti both held 60 retraces a second
+from the logos to the first level. In the levels the emulation takes about 10 ms of CPU time per retrace (16.7 ms are there); on a machine busy with other work it falls behind and the game runs slower.
 
 ## Mobile groundwork (what exists, what is missing)
 * No run-time code generation anywhere: the interpreter is a plain C++ loop, overrides are compiled ahead of time (`tools/port/gen_overrides.py`), trampolines are table entries.
@@ -20,7 +41,7 @@ State of the runtime (`runtime/`) per platform. Everything OS-specific lives in 
 * Missing: touch controls, app packaging (Xcode project / Gradle module around `tak2`), a document picker for the disc image, lifecycle (suspend/resume must pause the emulation thread and the audio stream), and an in-process Bink decoder.
 
 ## CI
-`.github/workflows/runtime.yml` builds the shell on ubuntu, windows and macos. It has never run; the first red build is expected to be Aurora's dependencies on Linux or the `-ffp-contract=off -fsigned-char` flags on clang-cl.
+`.github/workflows/runtime.yml` builds the shell on macOS without game data. It has never run.
 
 ## Touch controls (groundwork)
 `runtime/src/shell_aurora.cpp`: a virtual gamepad (left stick, A B X Y Z Start) is drawn over the 640x480 picture and driven by SDL finger events (`AURORA_SDL_EVENT` -> `touch_event`), merged into the PAD state in `pump()`.

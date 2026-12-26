@@ -1,28 +1,41 @@
-# Tak 2: The Staff of Dreams — decompilation and native macOS port
+# Tak 2: The Staff of Dreams: decompilation and native port for macOS and Linux
 
 This repository holds two connected projects for the GameCube game *Tak 2: The Staff of Dreams* (USA, game ID **G2FE78**):
 
 1. **A matching decompilation.** C++ source for the game's code that the original compiler (SN Systems ProDG 3.9.3, GCC 2.95)
    turns back into byte-identical machine code. `python3 configure.py && ninja` rebuilds `main.dol` and checks its SHA-1.
-2. **A native port for Apple Silicon Macs.** A runtime that runs the game on macOS: a Gekko (PowerPC) interpreter, an
-   ahead-of-time (AOT) translator that turns every game function into C++ at build time, about 2,700 decompiled functions
-   compiled natively for the host, the Dolphin SDK replaced by high-level emulation, and graphics, audio, pads and memory card
-   on [Aurora](https://github.com/encounter/aurora) (WebGPU/Metal, SDL3). A SwiftUI launcher wraps it all in a normal `.app`.
+2. **A native port for Macs with Apple Silicon and for Linux.** An ahead-of-time (AOT) translator turns the machine code of every game
+   function into C++ at build time. A runtime replaces the Dolphin SDK by its own code, with graphics, pads and memory card on
+   [Aurora](https://github.com/encounter/aurora) (WebGPU on Metal or Vulkan, SDL3).
+
+The two are independent: the app is built from your disc alone and contains no code from `src/`. (On the branch `matching`, which keeps one function
+per file, the port can also run decompiled functions in place of translated ones: `docs/port/hybrid.md`.)
 
 **No game data is included.** No disc image, no `main.dol`, no extracted files, no translated code. You build everything from
 **your own copy** of the game, and the result is for your own use only.
 
 ## Requirements
 
-- A Mac with Apple Silicon (M1 or newer), **macOS 13 Ventura or newer**
-- Xcode Command Line Tools (`xcode-select --install`): clang, swiftc, git, codesign
-- Python 3.10 or newer (python.org or Homebrew)
-- An internet connection for the first build (Aurora, Dawn, SDL3, ninja and cmake are downloaded)
-- About 3 GB of free disk space (the build tree is ~1 GB; the app clones your disc image, which costs no extra space on APFS).
-  The first build took about 10 minutes on an Apple Silicon Mac with 8 parallel jobs (the AOT translation of the whole game is a lot of C++)
 - Your own disc image of **Tak 2: The Staff of Dreams, GameCube, USA (G2FE78)** as `.iso` or NKit `.iso`.
   Other formats (`.rvz`, `.ciso`, `.gcz`) must be converted to ISO first, for example with Dolphin's *Convert File…*.
-- Optional: an `ffmpeg` with the Bink decoder (`brew install ffmpeg`) so the game's movies play; without it they are skipped.
+- Python 3.10 or newer, git, and an internet connection for the first build (Aurora, Dawn, ninja, cmake and some libraries are downloaded)
+- Optional: an `ffmpeg` with the Bink decoder so the game's movies play; without it they are skipped.
+
+**Linux**
+
+- clang or gcc with C++20, `pkg-config`, Python's `venv` module (Debian, Ubuntu: package `python3-venv`)
+- SDL 3.4 or newer with its headers. If the system has none, SDL is built too; `build.sh` then names the development packages it needs
+- A graphics card with a Vulkan driver; a Wayland or X11 desktop
+- About 1 GB of disk space, 4 GB of memory. The first build took about a minute and a half with 16 parallel jobs on a Ryzen 9 5950X
+
+Built and tested on an Arch-based x86_64 system with an NVIDIA card. Other distributions, AMD and Intel graphics and arm64 are untested.
+
+**macOS**
+
+- A Mac with Apple Silicon (M1 or newer), **macOS 13 Ventura or newer**
+- Xcode Command Line Tools (`xcode-select --install`): clang, swiftc, git, codesign
+- About 3 GB of free disk space (the build tree is ~1 GB; the app clones your disc image, which costs no extra space on APFS).
+  The first build took about 10 minutes on an Apple Silicon Mac with 8 parallel jobs
 
 ## Build
 
@@ -31,30 +44,51 @@ git clone <this repository> tak2 && cd tak2
 ./build.sh /path/to/your/Tak2.iso
 ```
 
-That one command:
+That one command says what it needs and what is missing, then:
 
 1. checks the disc is G2FE78 and that its `main.dol` has SHA-1 `ef623a8ce7bbc1e320bacae8ea62be4664ec92c6` (any other
    revision or region is refused), writes `orig/G2FE78/sys/main.dol` and links `orig/G2FE78/game.iso` to your image;
 2. creates `.venv` with ninja and cmake;
 3. clones Aurora at a pinned commit into `deps/aurora` and applies `patches/aurora/`;
 4. writes the runtime's function tables from the DOL (`build/port/env`);
-5. converts the decompiled functions listed in `runtime/overrides_app.txt` into host C++ (`runtime/generated/`);
-6. translates every game function to C++ ahead of time (`runtime/aot/`, `runtime/aot_full/`);
-7. builds the runtime and wraps it with the launcher into **`~/Applications/Tak 2.app`**.
+5. translates every game function to C++ ahead of time (`runtime/aot/`, `runtime/aot_full/`);
+6. builds the runtime and makes the app: **`build/port/linux/tak2`** on Linux, **`~/Applications/Tak 2.app`** on macOS.
 
-Options are environment variables: `TAK2_APP=/other/place/Tak 2.app`, `TAK2_JOBS=N` (parallel compiles),
-`TAK2_FFMPEG=/path/to/ffmpeg`, `TAK2_NO_APP=1` (stop after `build/port/app_stage`). Re-running is safe and incremental.
-All generated files land in gitignored folders; never commit them. The app bundle contains a clone of your disc image:
-don't share it.
+Re-running is safe and incremental. `TAK2_JOBS=N` sets the number of parallel compiles. All generated files land in gitignored folders; never commit
+them. The app contains data from your disc: don't share it.
 
+### Linux: install, play, settings
+
+```sh
+build/port/linux/tak2        # play without installing
+./build.sh --install         # copy the app to ~/.local (TAK2_PREFIX=DIR: elsewhere) with an entry in the desktop's menu
+```
+
+The installed app clones the disc image where the file system can (btrfs, xfs), else it uses your image where it lies. If you move the image, start the game
+once with `tak2 --disc /new/place/Tak2.iso`. The installer prints the command that removes the app again.
+
+| what | where |
+|---|---|
+| memory card, save states, log of the last run | `~/.local/share/tak2` (`$XDG_DATA_HOME/tak2`) |
+| settings (`tak2.conf`, every key is explained in the file) | `~/.config/tak2` (`$XDG_CONFIG_HOME/tak2`) |
+| compiled graphics pipelines | `~/.cache/tak2` (`$XDG_CACHE_HOME/tak2`) |
+
+Keys: Return = A, Backspace = B, X, C = Y, Space = Start, WASD = stick, arrows = D-pad; any gamepad SDL knows works too (`docs/port/controls.md`).
+Esc or the pad's Back button opens a menu with save states, settings and Quit. F5 / F8 save and load a state, F6 / F7 choose the slot, F9 compares with the
+original picture, F11 switches full screen.
+
+### macOS
+
+`TAK2_APP="/other/place/Tak 2.app"`, `TAK2_FFMPEG=/path/to/ffmpeg` (`brew install ffmpeg`) and `TAK2_NO_APP=1` (stop after `build/port/app_stage`) are options
+in the environment. A SwiftUI launcher starts the game and keeps its settings.
 Saves (memory card, save states, settings) live in `~/Library/Application Support/Tak2 Port/`. In game: F5/Cmd+S save
 state, F8/Cmd+L load, Cmd+1..8 slots, F9/Cmd+G original vs enhanced picture, Ctrl+Cmd+F fullscreen.
 Level Select needs per-level save states made from your disc (`tools/port/make_states.sh`, then `./build.sh` again).
 Launcher artwork and an app icon are optional: put your own `logo.png`, `background.jpg`, `box.png`, `icon.png` in
-`build/port/art/` before building.
+`build/port/art/` before building. The macOS app has not been rebuilt since it stopped using decompiled functions.
 
 For working on the runtime without the app, see `runtime/README.md` and `docs/port/` (`runtime.md`, `aot.md`, `shell.md`,
-`audio.md`, `display.md`, `memory-model.md`, `hybrid.md`, `portability.md`).
+`audio.md`, `display.md`, `memory-model.md`, `portability.md`).
 
 ## Progress
 
@@ -84,8 +118,8 @@ Nothing of the program is copied from your `main.dol` except four files that are
 Karavan, and the banner of the save file. The build extracts them (`extract` in `config/G2FE78/config.yml`); they are not in this repository. See
 `docs/libraries.md` for how the libraries are set up and `THIRD_PARTY.md` for where they come from.
 
-**The macOS port does not build from this branch.** Its tools (`build.sh`, `tools/port/`, `runtime/overrides_app.txt`) convert
-decompiled functions by file name, `src/game/fn_ADDRESS.cpp`. Use the branch `matching`, which keeps one function per file.
+The port's tools that compile decompiled functions for the host (`tools/port/gen_overrides.py`, `hybrid_scan.py`, `verify_*`) expect one function per file,
+`src/game/fn_ADDRESS.cpp`. They work on the branch `matching` only; `build.sh` does not need them.
 
 ## Contributing
 

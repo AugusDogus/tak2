@@ -23,3 +23,7 @@ python3 tools/port/boot_trace.py --steps 80000000 --all /tmp/py.tsv && python3 t
 
 Windowed shell (plan steps 3-4, docs/port/shell.md): configure with `-DTAK2_AURORA=ON` (see shell.md for flags) and build target `tak2`;
 `tak2 --dol ... --env ... --iso ... [--headless] [--overrides] [--seconds S]`.
+
+Options of the Linux app (docs/port/portability.md): `--config FILE` (settings file, runtime/src/settings.h), `--disc ISO` (like `--iso`, and the settings file remembers it),
+`--window-size WxH`, `--fullscreen`. Test aids for a run that nobody sees: `--screenshot`/`--shot-frames`, `--press`, `--wav FILE`, `TAK2_DEVICE_WAV=FILE` (what the sound device gets),
+`TAK2_AUDIO_CLOCK=1` (an exact clock instead of a device), `TAK2_WINDOW_SHOTS=DIR` with `--key-after MS:SHOT_NAME` (the window with its overlays), `TAK2_FRAMESTATS=1`.

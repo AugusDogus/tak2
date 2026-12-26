@@ -1,5 +1,5 @@
 # Builds the runtime (interpreter + Aurora shell) WITHOUT any game data: no disc, no generated or translated code.
-# Only macOS arm64 is a supported target; the Linux/Windows rows have never been run (see docs/port/portability.md).
+# macOS only so far; build.sh is what builds on Linux (see docs/port/portability.md).
 name: runtime
 on: [push, pull_request]
 jobs:
