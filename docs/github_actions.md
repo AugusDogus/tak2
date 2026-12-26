@@ -1,6 +1,6 @@
 # GitHub Actions
 
-This repository includes [.github.example/workflows/build.yml](/.github.example/workflows/build.yml) as an example CI workflow. To use it for your project, follow the setup instructions below.
+The workflow of this repository, [.github/workflows/check.yml](/.github/workflows/check.yml), needs no game files: it runs the tests and compiles the units of the game, but cannot link or compare `main.dol`. The guide below comes from [dtk-template](https://github.com/encounter/dtk-template) and describes a full build, for which the template has an example, `.github.example/workflows/build.yml`.
 
 - [Build Repository](#build-repository)
 - [Workflow](#workflow)
@@ -27,7 +27,7 @@ This repository will be used to build and store the CI build container.
 
 ## Workflow
 
-1. Rename `.github.example` to `.github`.
+1. Copy the example of the template to `.github/workflows/build.yml`.
 
 2. In `build.yml`, update the `container:` to point to the new [build image](#build-repository).
 
