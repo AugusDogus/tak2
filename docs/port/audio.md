@@ -19,3 +19,9 @@ Consequences: game logic that waits for audio (dialog end, sound end events) now
 
 ### The tutorial line "Hello? Anybody here?" (dr1_450x)
 Traced end to end: `dr1_450c.dsp` (and 450b/450d/450e, `Hello.dsp` for the cutscene) are DSP-ADPCM files in `Data_GCN/Stream/Dialog/english/` (22,050 Hz, 0x60-byte header with the coefficient table). They are **not** DTK/DVD-stream audio and do not need the music stream: the game's own streamer (`fn_80263xxx`, opened from `fn_801B9340`) reads 0x60 + 16 KB chunks with `DVDReadAsyncPrio`, copies them to a 32 KB ring in ARAM (`ARStartDMA` at 0xF00000/0xF04000) and plays them on one AX ADPCM voice (ratio 0xB066 = 22,050 Hz; coefficients from the header). Everything on that path ran, but at 60 % speed (above); the music DTK path and the dialog path are independent, so one stream at a time is not a limit. Voice lines checked: Hello.dsp (cutscene), dr1_450e (f2928), 450d (f3456), 450c (f3856), 450b (f4230): all opened, read and played on an AX voice with data present.
+
+## Full scale at loud places (checked 2026-12-25)
+`--wav` of 200 s in each of the 20 levels, 130 s of it with random input (`TAK2_FUZZ=7:4400`): in 17 levels some samples reach full scale, 0.02 % of them at most (ST2RWA: 2,440, at most 63 in a row), none in ST1D2, ST2MJINT and DRMTWR.
+This is the game's own mix, not a fault of the port: the game turns the compressor of the DSP program off (`AXSetCompressor`: command 0x12 is in the first command list only, see `TAK2_AXCMDLOG`), so nothing but the saturation
+to 16 bits is left there. The logo and intro movies reach full scale too. They have their own SDL stream, which `TAK2_DEVICE_WAV` does not record; `SDL_AUDIO_DRIVER=disk` with `SDL_AUDIO_DISK_OUTPUT_FILE=FILE` records everything (float32 stereo).
+SDL's dummy driver runs about 1 % fast (it waits whole milliseconds), so it reports an underrun every 15 to 20 s; with `TAK2_AUDIO_CLOCK=1` they are gone.

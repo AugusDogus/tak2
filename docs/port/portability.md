@@ -30,7 +30,7 @@ State of the runtime (`runtime/`) per platform. Everything OS-specific lives in 
   (OSGetCurrentContext, VIGetRetraceCount, the real VISetPostRetraceCallback ...) would have become stubs.
 
 **Checked** without a window on a desktop: headless gamescope (X11) and a virtual KWin (Wayland), SDL's dummy audio driver, `--wav` and `TAK2_DEVICE_WAV` files. Boot, the logo and intro movies, title, menus, the
-first dream level and a warp into each of the 20 levels; saving on the memory card in one run and loading it in the next; save states; window sizes, full screen, both ways to quit.
+first dream level and a warp into each of the 20 levels; saving on the memory card in one run and loading it in the next; save states; window sizes, full screen, both ways to quit, also in the middle of a movie.
 
 **Speed**: the game draws 30 pictures a second, as on the console; with `framerate = 60` a picture in between is computed for each. On a Ryzen 9 5950X with a GeForce RTX 3070 Ti the title, the first dream
 level, ST1D1 and ST1N2 ran at 59 to 60 different pictures a second and normal game speed, with 4 to 8 ms of emulation per retrace (16.7 ms are there) and up to 20 ms in single ones. The seconds while a level loads
