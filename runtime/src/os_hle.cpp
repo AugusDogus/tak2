@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstdio>
+#include <ctime>
 std::function<void(int, const std::string&)> g_on_open;   // file opened (frame, name): schedule anchors (main_aurora TAK2_ANCHOR)
 
 // Names the symbol table leaves as fn_XXXXXXXX but whose behaviour is known (same list as tools/port/hle.py EXTRA_NAMES).
@@ -9,7 +10,7 @@ static const std::map<u32, const char*> kExtraNames = {
     {0x8019AA28, "OSInitMessageQueue"}, {0x8019CB9C, "OSCreateThread"}, {0x8019E38C, "DVDFastOpen"}, {0x8019AA88, "OSSendMessage"},
     {0x8019AB50, "OSReceiveMessage"}, {0x8019DD28, "OSInitMutex"}, {0x8019DD60, "OSLockMutex"}, {0x8019DE3C, "OSUnlockMutex"},
     {0x8019C594, "OSGetCurrentThread"}, {0x801A2AF0, "VISetPostRetraceCallback"}, {0x801A3790, "VIConfigure"},
-    {0x80320474, "GXSetDrawSync"}, {0x80320528, "GXReadDrawSync"}, {0x8019BFBC, "OSGetSoundMode"}, {0x8019C03C, "OSSetSoundMode"},
+    {0x80320474, "GXSetDrawSync"}, {0x80320528, "GXReadDrawSync"}, {0x8019BFBC, "OSGetSoundMode"}, {0x8019C03C, "OSSetSoundMode"}, {0x8019DA70, "OSTicksToCalendarTime"},
     {0x8030E528, "ARGetBaseAddress"}, {0x8030E530, "ARGetSize"}, {0x80315C0C, "DSPSendMailToDSP"},
     // DVD audio stream (the music) and the AI stream controls; 0x801A9B48 is AIResetStreamSampleCount (it used to be mapped to AIStopDMA, which silenced all audio whenever a track started)
     {0x801A44E8, "VISetBlack"}, {0x8019E800, "DVDPrepareStreamAsync"}, {0x801A07CC, "DVDCancelStreamAsync"}, {0x801A0888, "DVDStopStreamAtEndAsync"}, {0x801A0944, "DVDGetStreamErrorStatusAsync"},
@@ -274,6 +275,13 @@ void OsHle::install(const std::map<u32, std::string>& stubs) {
     auto& S = S_;
     S["OSGetTick"] = [this, R](Cpu&) { return R((u32)now()); };
     S["OSGetTime"] = [this, NONE](Cpu& e) { u64 t = now(); e.r[3] = (u32)(t >> 32); e.r[4] = (u32)t; return NONE; };
+    // (ticks r3:r4, calendar r5): the game only asks for the date of a save, with the time of now. Its own clock starts at 0, which is the 1st of January 2000 there
+    S["OSTicksToCalendarTime"] = [this, NONE](Cpu& e) {
+        const auto t = std::chrono::system_clock::now(); const time_t s = std::chrono::system_clock::to_time_t(t); struct tm c {}; if (const tm* l = localtime(&s)) c = *l;
+        const int us = (int)(std::chrono::duration_cast<std::chrono::microseconds>(t.time_since_epoch()).count() % 1000000);
+        const int f[10] = {c.tm_sec, c.tm_min, c.tm_hour, c.tm_mday, c.tm_mon, c.tm_year + 1900, c.tm_wday, c.tm_yday, us / 1000, us % 1000};
+        for (int k = 0; k < 10; k++) mem_.wr32(e.r[5] + 4 * k, (u32)f[k]);
+        return NONE; };
     S["OSReport"] = [this, R](Cpu& e) { report(mem_.cstr(e.r[3]), 4); return R(0); };
     S["DBPrintf"] = S["OSReport"];
     S["OSPanic"] = [this](Cpu& e) -> HleRet {
