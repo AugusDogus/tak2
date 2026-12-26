@@ -6,7 +6,6 @@
 [actions]: https://github.com/AugusDogus/tak2/actions/workflows/check.yml
 [Matching]: https://img.shields.io/badge/main.dol-100%25%20matching-brightgreen
 [License]: https://img.shields.io/badge/license-GPL--3.0-blue
-[discord]: https://discord.gg/hKx3FJJgrV
 
 A complete matching decompilation of *Tak 2: The Staff of Dreams* for the Nintendo GameCube.
 
@@ -218,8 +217,7 @@ The compiler is SN Systems' ProDG, a GCC 2.95. We use version 3.9.3; the version
 Better names, clearer code and corrected comments are welcome, as long as `main.dol` stays identical. [`docs/contributing.md`](docs/contributing.md) has the steps.
 Never commit files from the disc or made from them.
 
-Found a mistake, or have a question about this project? [Open an issue](https://github.com/AugusDogus/tak2/issues). For decompilation in general there is the
-[GC/Wii Decompilation Discord][discord]. It belongs to the community, not to this project.
+Found a mistake, or have a question about this project? [Open an issue](https://github.com/AugusDogus/tak2/issues).
 
 ## Credits
 
