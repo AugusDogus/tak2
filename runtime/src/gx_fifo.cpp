@@ -188,7 +188,7 @@ size_t GxFifo::parse(const u8* p, size_t n, GuestMem* mem, int depth) {
             { static const char* sq = getenv("TAK2_SEQDBG"); if (sq) { char c = xf_[0x1026] == 1u ? 'O' : 'P'; if (((bpv_[0x40] & 1) == 0) && c == 'O') c = 'o'; if (seq_.empty() || seq_.back().first != c) seq_.push_back({c, 1}); else seq_.back().second++; } }   // debug: per-frame draw sequence (P perspective, O ortho with depth test, o ortho without, C texture copy)
             if (interp_on_ && xlate_) {   // 60 fps: what this draw draws (display list, primitive, format, count, position / texcoord arrays, texture 0): matrices are
                 // matched to the previous tick's matrices of draws with the same signature (interp::SigPrev), not by load order (CPU-stream loads vary in number)
-                u64 hs = 1469598103934665603ull; auto mix = [&](u64 v) { for (int b = 0; b < 8; b++) { hs = (hs ^ (v & 0xff)) * 1099511628211ull; v >>= 8; } };
+                u64 hs = 1469598103934665603ull; auto mix = [&](u64 v) { hs = (hs ^ v) * 0x9E3779B97F4A7C15ull; hs ^= hs >> 32; };   // by words: 20,000 draws in a tick
                 mix(cur_dl_); mix(op & 0xf8); mix(vat); mix(cnt); mix(cp_reg(0x50)); mix(cp_reg(0x60)); mix(arr_[0].addr); mix(arr_[4].addr); mix(bps_[0x94]);
                 const u32 di = (u32)total_.draws - dsig0_; if (di >= dsigs_.size()) dsigs_.resize(di + 1); dsigs_[di] = {hs, (u32)cnt}; }
             frame_.draws++; total_.draws++; frame_.verts += cnt; total_.verts += cnt; frame_.prims[(op - 0x80) >> 3] += cnt; frame_.cmds++;
