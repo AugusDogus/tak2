@@ -821,17 +821,17 @@ int main(int argc, char** argv) {
                 { static const bool tdp = getenv("TAK2_TEST_DOUBLE_PRESENT") != nullptr; if (tdp && native_gx && got) shell::present(frame, nullptr); }   // self-test of the gate's flicker check: re-creates the 13:40 bug
                 if (start_hold > 0 && got && --start_hold == 0) shell::audio_hold(false);   // see start_hold
                 if (hidden) { shell::set_present_skip(false); if (--hide_frames == 0) { shell::audio_hold(false); shell::set_hud_timed("State loaded: slot " + std::to_string(reload_slot), 2.0); } }
+                const auto recorded = Clock::now();
                 if (paced) {
-                    const auto recorded = Clock::now();
                     if (got) {   // the lead: from the start of the emulation until the render thread is done, for the first picture and for the second. Only as much as the last seconds needed: the controller is read at that start, so the lead delays what the player sees of it
                         constexpr ms kMaxLead{28}, kMaxRender{20}, kSpare{1};
                         render = std::max(render * 0.994, std::min(kMaxRender, ms(shell::render_time())));   // kMaxRender: a pipeline that had to be compiled says nothing about the next pictures
                         const ms need = std::max(ms(ready - now.began), ms(recorded - now.began - period)) + render + kSpare - ms(period);
                         std::lock_guard<std::mutex> lk(m); lead = std::clamp(std::max(lead * 0.994, need), ms{0}, kMaxLead); }
-                    if (g_pacelog) fprintf(g_pacelog, "%d %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %d\n", frame, ms(now.began.time_since_epoch()).count(), ms(now.ended.time_since_epoch()).count(), now.cpu, ms(taken.time_since_epoch()).count(), ms(recorded.time_since_epoch()).count(),
-                        cpu_ms() - cpu_taken, ms(prepared - taken).count(), render.count(), lead.count(), ms(show.time_since_epoch()).count(), between.empty() ? (got ? 1 : 0) : 2);
                     shell::set_present_time({});   // movies, the menu and repaints keep their own time
                 }
+                if (g_pacelog) fprintf(g_pacelog, "%d %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %d\n", frame, ms(now.began.time_since_epoch()).count(), ms(now.ended.time_since_epoch()).count(), now.cpu, ms(taken.time_since_epoch()).count(), ms(recorded.time_since_epoch()).count(),
+                        cpu_ms() - cpu_taken, ms(prepared - taken).count(), render.count(), lead.count(), ms(show.time_since_epoch()).count(), between.empty() ? (got ? 1 : 0) : 2);
                 if (!hidden && present_after_load.exchange(false)) fprintf(stderr, "[statekey] first presented frame after the load f%d t=%.0f ms\n", frame, shell::ms_since_start());
                 for (auto& ka : key_at) if (ka.first >= 0 && frame >= ka.first) { shell::inject_key(ka.second); ka.first = -1; }
                 std::lock_guard<std::mutex> lk(m); presented = frame; if (!alive) quit = true; cv.notify_all();

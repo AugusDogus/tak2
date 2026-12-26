@@ -6,21 +6,16 @@ static inline unsigned f2u_i(float f);
 
 void GxFifo::attach(GuestMem& mem) {
     mem_ = &mem;
-    mem.mmio_write = [this](u32 a, int n, u32 v) {
-        if (a >= 0xCC008000u && a < 0xCC008010u) {
-            if (mute) return;
-            for (int i = n - 1; i >= 0; i--) pending_.push_back((u8)(v >> (8 * i)));
-            frame_.bytes += n; total_.bytes += n;
-            if (pending_.size() >= 4096) flush_pending();
-        } else hw_[a & ~3u] = v;
-    };
+    mem.pipe.full = [this] { flush_pending(); };
+    mem.mmio_write = [this](u32 a, int, u32 v) { hw_[a & ~3u] = v; };
     mem.mmio_read = [this](u32 a, int n) -> u32 { auto it = hw_.find(a & ~3u); return it == hw_.end() ? 0 : it->second; };
 }
 
 static int fmt_size(int f) { return f == 0 || f == 1 ? 1 : f == 2 || f == 3 ? 2 : 4; }
 static int col_size(int f) { static const int s[] = {2, 3, 4, 2, 3, 4, 4, 4}; return s[f & 7]; }
 
-int GxFifo::vertex_size(int vat) const {
+int GxFifo::vertex_size(int vat) const { Layout& l = layouts_[vat & 7]; if (l.size < 0) l.size = vertex_size_of(vat); return l.size; }
+int GxFifo::vertex_size_of(int vat) const {
     u32 lo = cp_reg(0x50), hi = cp_reg(0x60), a = cp_reg(0x70 + vat), b = cp_reg(0x80 + vat), c = cp_reg(0x90 + vat);
     int sz = 0;
     if (lo & 1) sz += 1;
@@ -56,7 +51,7 @@ size_t GxFifo::parse(const u8* p, size_t n, GuestMem* mem, int depth) {
         if (op == 0x48) { emit(p + i, 1); i++; continue; }
         if (op == 0x08) {
             if (i + 6 > n) break;
-            u32 r = p[i + 1], v = be32(i + 2); cp_[r] = v; frame_.cp++; total_.cp++; if (sink_) sink_->cp(r, v);
+            u32 r = p[i + 1], v = be32(i + 2); if (cp_[r] != v) { cp_[r] = v; if (r >= 0x50 && r < 0xA0) for (auto& l : layouts_) l = Layout{}; } frame_.cp++; total_.cp++; if (sink_) sink_->cp(r, v);
             if (xlate_ && r >= 0xA0 && r <= 0xAF) {
                 u32 a = v & 0x03ffffffu; int k = r - 0xA0;
                 if (k >= 12) {   // matrix arrays (XF indexed loads): small, emit at once
@@ -114,7 +109,7 @@ size_t GxFifo::parse(const u8* p, size_t n, GuestMem* mem, int depth) {
             if (i + 9 > n) break;
             u32 addr = be32(i + 1), len = be32(i + 5); frame_.dlcalls++; total_.dlcalls++; frame_.cmds++;
             if (mem && depth < 4 && len && len < 0x100000 && mem->is_ram(addr) && mem->is_ram(addr + len - 1)) {
-                std::vector<u8> dl(len); mem->read_bytes(addr, dl.data(), len); u32 dl_save = cur_dl_; cur_dl_ = addr; parse(dl.data(), len, mem, depth + 1); cur_dl_ = dl_save;
+                u32 dl_save = cur_dl_; cur_dl_ = addr; parse(mem->host(GuestMem::canon(addr)), len, mem, depth + 1); cur_dl_ = dl_save;
             }
             i += 9; continue;
         }
@@ -207,8 +202,10 @@ size_t GxFifo::parse(const u8* p, size_t n, GuestMem* mem, int depth) {
 }
 
 void GxFifo::flush_pending() {
-    size_t used = parse(pending_.data(), pending_.size(), mem_, 0);
-    pending_.erase(pending_.begin(), pending_.begin() + used);
+    if (!mem_) return;
+    auto& p = mem_->pipe; const size_t used = parse(p.buf.data(), p.n, mem_, 0);
+    frame_.bytes += used; total_.bytes += used;
+    p.n -= used; memmove(p.buf.data(), p.buf.data() + used, p.n); p.limit = p.n + 4096;   // what is left is the start of a command that is not complete yet
 }
 
 std::string GxFifo::end_frame(int frame) {
@@ -259,7 +256,7 @@ bool GxFifo::take_frame(std::vector<u8>& out) {
     frame_recs_.swap(recs_); recs_.clear(); for (auto& r : frame_recs_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_;
     frame_arrs_.swap(arrs_); arrs_.clear(); for (auto& r : frame_arrs_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_;
     frame_draws_.swap(draws_); draws_.clear(); for (auto& r : frame_draws_) r.main = (long)r.off >= best_lo_ && (long)r.off < best_hi_; best_lo_ = best_hi_ = -1; seg_start_ = 0;
-    frame_done_ = false; out.swap(out_); out_.clear(); out_.reserve(out.size() + out.size() / 4); return true;
+    sum_frame_++; frame_done_ = false; out.swap(out_); out_.clear(); out_.reserve(out.size() + out.size() / 4); return true;
 }
 int GxFifo::tlut_slot(u32 off) {
     for (size_t k = 0; k < tlut_offs_.size(); k++) if (tlut_offs_[k] == off) return (int)k;
@@ -309,8 +306,8 @@ void GxFifo::flush_textures() {
         u32 ver = 0;
         { static const int bpp4[16] = {4, 8, 8, 16, 16, 16, 32, 0, 4, 8, 16, 0, 0, 0, 4, 0};   // bits per texel by GX format
           size_t nbytes = (size_t)((w + 7) & ~7u) * ((h + 7) & ~7u) * (bpp4[fmt] ? bpp4[fmt] : 16) / 8; if (nbytes > 0x400000) nbytes = 0x400000;
-          const u32* wp = (const u32*)data; size_t nw = nbytes / 4, step = nw > 192 ? nw / 192 : 1; u32 hsh = 2166136261u;
-          for (size_t k = 0; k < nw; k += step) hsh = (hsh ^ wp[k]) * 16777619u; ver = hsh ? hsh : 1; }
+          ver = sum(addr, nbytes, [&] { const u32* wp = (const u32*)data; size_t nw = nbytes / 4, step = nw > 192 ? nw / 192 : 1; u32 hsh = 2166136261u;
+              for (size_t k = 0; k < nw; k += step) hsh = (hsh ^ wp[k]) * 16777619u; return hsh ? hsh : 1; }); }
         if (tex.active()) {   // texture dump / replacement: the original data is identified by a hash of its base level
             const u8* pal = nullptr; unsigned pcount = 0, pfmt = tl >> 10 & 3;
             if (ci && tlutinfo_[tslot].addr) { pal = (const u8*)host_ptr(tlutinfo_[tslot].addr, 32); pcount = tlutinfo_[tslot].count ? tlutinfo_[tslot].count : 16; }
@@ -325,7 +322,8 @@ void GxFifo::emit_tlut(int slot, u32 fmt) {
     auto& t = tlutinfo_[slot];
     const void* d = host_ptr(t.addr, 32);
     if (!d) return;
-    u32 ver = 2166136261u; { const u16* pw = (const u16*)d; int n = t.count ? t.count : 16; for (int k = 0; k < n; k++) ver = (ver ^ pw[k]) * 16777619u; if (!ver) ver = 1; }   // palettes are rewritten in place: version = content checksum
+    const int n = t.count ? t.count : 16;
+    const u32 ver = sum(t.addr, (size_t)n * 2 + 1, [&] { const u16* pw = (const u16*)d; u32 h = 2166136261u; for (int k = 0; k < n; k++) h = (h ^ pw[k]) * 16777619u; return h ? h : 1; });   // palettes are rewritten in place: version = content checksum
     emit_aurora(0x0031); w8(slot); w64((u64)(uintptr_t)d); w32(fmt); w16(t.count ? t.count : 16); w32(0); w32(ver);
 }
 
@@ -357,15 +355,14 @@ void GxFifo::layout(int vat, int idxw[12], int off[12], int nrm_idx_count[1]) co
 }
 // Make sure Aurora knows every indexed vertex array this draw reads, sized to the largest index in the vertex data.
 void GxFifo::sync_arrays(const u8* vdata, int count, int vat, int vs) {
-    int idxw[12], off[12], nc[1]; layout(vat, idxw, off, nc);
+    Layout& lay = layouts_[vat & 7]; if (!lay.known) { int nc[1]; layout(vat, lay.idxw, lay.off, nc); lay.known = true; }
+    const int *idxw = lay.idxw, *off = lay.off;
     for (int k = 0; k < 12; k++) {
         if (!idxw[k] || !arr_[k].addr) continue;
         u32 mx = 0;
-        for (int v = 0; v < count; v++) {
-            const u8* q = vdata + (size_t)v * vs + off[k];
-            u32 ix = idxw[k] == 1 ? q[0] : (u32)q[0] << 8 | q[1];
-            if (ix > mx) mx = ix;
-        }
+        const u8* q = vdata + off[k];
+        if (idxw[k] == 1) { for (int v = 0; v < count; v++, q += vs) mx = std::max<u32>(mx, *q); }
+        else for (int v = 0; v < count; v++, q += vs) { u16 ix; memcpy(&ix, q, 2); mx = std::max<u32>(mx, bswap16(ix)); }
         u32 stride = cp_reg(0xB0 + k) & 0xff; if (!stride) stride = 4;
         size_t need = ((size_t)(mx + 1) * stride + 0xfff) & ~(size_t)0xfff;
         if (k >= 4 && texdbg_on() && mem_ && mem_->is_ram(arr_[k].addr) && !texdbg_arr_.count(arr_[k].addr)) {   // TAK2_TEXDBG: texture coordinate arrays (CPU-scrolled UVs?)
@@ -397,14 +394,15 @@ void GxFifo::dump(BinW& w) const {
 }
 
 void GxFifo::reset() {
-    pending_.clear(); out_.clear(); recs_.clear(); arrs_.clear(); draws_.clear(); hw_.clear(); frame_done_ = display_keep_ = split_ = split_frame_ = false;
+    drop_pending(); out_.clear(); recs_.clear(); arrs_.clear(); draws_.clear(); hw_.clear(); frame_done_ = display_keep_ = split_ = split_frame_ = false; sum_frame_++;
     seg_start_ = 0; seg_cand_ = best_off_ = best_lo_ = best_hi_ = -1; seg_persp_ = best_persp_ = 0; texdirty_ = tlut_dirty_ = 0xffffffffu; bpmask_ = 0xffffff;
     for (auto& a : arr_) a = Arr{};
 }
 
 void GxFifo::resync() {
+    for (auto& l : layouts_) l = Layout{};
     std::array<u32, 256> cp = cp_; u32 bp[256]; for (int i = 0; i < 256; i++) bp[i] = bps_[i] & 0xffffff; std::vector<u32> xf(xf_.begin(), xf_.end());
-    pending_.clear(); texdirty_ = 0xffffffffu; tlut_dirty_ = 0xffffffffu;
+    drop_pending(); texdirty_ = 0xffffffffu; tlut_dirty_ = 0xffffffffu;
     BinW s;
     auto be32 = [&](u32 v) { s.u8(v >> 24); s.u8(v >> 16); s.u8(v >> 8); s.u8(v); };
     for (int rg = 0; rg < 256; rg++) if (cp[rg]) { s.u8(0x08); s.u8(rg); be32(cp[rg]); }
@@ -422,7 +420,7 @@ bool GxFifo::load(BinR& r) {
     u32 nx = r.u32(); std::vector<u32> xf(nx); for (u32 i = 0; i < nx; i++) xf[i] = r.u32();
     hw_.clear(); for (u32 n = r.u32(), k = 0; k < n; k++) { u32 a = r.u32(); hw_[a] = r.u32(); }
     if (!r.ok) return false;
-    pending_.clear(); out_.clear(); frame_done_ = false; texdirty_ = 0xffffffffu; tlut_dirty_ = 0xffffffffu;
+    drop_pending(); out_.clear(); frame_done_ = false; sum_frame_++; texdirty_ = 0xffffffffu; tlut_dirty_ = 0xffffffffu;
     for (auto& a : arr_) { a.addr = 0; a.emitted = 0; }
     // push the register state to the renderer through the normal parser (which also rebuilds our own shadows and dirty flags)
     BinW s;

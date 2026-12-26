@@ -38,6 +38,7 @@ public:
     // parse a buffer as a command stream (used for FIFO bytes and, later, display lists read from guest memory)
     size_t parse(const u8* p, size_t n, GuestMem* mem, int depth);
     int vertex_size(int vat) const;
+    int vertex_size_of(int vat) const;
 
     // ---- translation to Aurora's command stream (stage 2). Aurora's FIFO processor takes the hardware stream with a few differences:
     // no CALL_DL (lists are expanded inline), array bases / texture objects / TLUTs / copy parameters go through GX_AURORA (0x50) sub-commands
@@ -46,7 +47,7 @@ public:
     bool wide_drop_composites = false;   // widescreen: skip the draws that composite an EFB copy over the whole screen (after-image / blur); --wide-effects keeps them
     int wide_w = 640;     // logical frame buffer width (--aspect 16:9 -> 854): XF viewport, scissor, projection and EFB copy rectangles are widened
     gxtex::Manager tex;   // texture dump / replacement (docs/port/textures.md)
-    bool mute = false;   // while set, FIFO writes are dropped (used when a host override is run only to be compared against the interpreted original)
+    void mute(bool on) { mem_->pipe.mute = on; }   // while on, FIFO writes are dropped (used when a host override is run only to be compared against the interpreted original)
     bool display_keep() const { return display_keep_; }   // the last display copy had no clear bit: the next frame draws over the kept EFB (hardware never clears it otherwise)
     bool take_frame(std::vector<u8>& out);
     // enhanced 'Look' post-process (2026-10-12): where in the taken frame's command bytes the 3D scene is complete (first orthographic draw after
@@ -85,21 +86,28 @@ private:
     std::vector<u32> tlut_offs_;
     void emit(const u8* p, size_t n) { if (xlate_) out_.insert(out_.end(), p, p + n); }
     void emit_aurora(u16 sub);
+    template <class T> void put(T v) { const u8* q = (const u8*)&v; out_.insert(out_.end(), q, q + sizeof v); }
     void w8(u32 v) { out_.push_back((u8)v); }
-    void w16(u32 v) { w8(v >> 8); w8(v); }
-    void w32(u32 v) { w16(v >> 16); w16(v); }
-    void w64(u64 v) { w32((u32)(v >> 32)); w32((u32)v); }
+    void w16(u32 v) { put(bswap16((u16)v)); }
+    void w32(u32 v) { put(bswap32(v)); }
+    void w64(u64 v) { put(__builtin_bswap64(v)); }
     const void* host_ptr(u32 addr, size_t len);
     void flush_textures();
     void bp_texture_reg(u32 reg, u32 val);
     struct Arr { u32 addr = 0; size_t emitted = 0; } arr_[12];
     void layout(int vat, int idxw[12], int off[12], int nrm_idx_count[1]) const;
+    struct Layout { int size = -1; bool known = false; int idxw[12], off[12]; };   // vertex size and where its indices are, for the CP registers as they are
+    mutable Layout layouts_[8];
+    struct Sum { u32 addr = 0; size_t n = 0; u32 ver = 0; int frame = -1; } sums_[4096];   // checksums of textures and palettes, made once per frame of the game
+    int sum_frame_ = 0;
+    template <class F> u32 sum(u32 addr, size_t n, F&& make) {
+        Sum& s = sums_[((addr >> 5) * 2654435761u ^ (u32)n * 40503u) >> 20]; if (s.addr != addr || s.n != n || s.frame != sum_frame_) s = {addr, n, make(), sum_frame_}; return s.ver; }
     void sync_arrays(const u8* vdata, int count, int vat, int vs);
     int tlut_slot(u32 off);
     void tlut_load(u32 v);
     void emit_tlut(int slot, u32 fmt);
     struct TlutInfo { u32 addr = 0; int count = 0; } tlutinfo_[16]; u32 tlut_dirty_ = 0;
-    std::vector<u8> pending_;
+    void drop_pending() { if (mem_) { mem_->pipe.n = 0; mem_->pipe.limit = 4096; } }
     std::map<u32, u32> hw_;           // other memory-mapped registers: reads return the last write
     std::array<u32, 256> cp_{};       // CP registers loaded via 0x08 (8-bit register number)
     u32 bpv_[256] = {};

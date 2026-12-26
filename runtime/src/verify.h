@@ -223,9 +223,9 @@ struct OverrideVerifier {
         struct Freeze { OsHle& o; Freeze(OsHle& x) : o(x) { o.set_clock_freeze(true); } ~Freeze() { o.set_clock_freeze(false); } } freeze{os};   // identical clock for both runs
         g_track = &tB; tB.begin();
         // B: host version
-        if (gx) gx->mute = true;
+        if (gx) gx->mute(true);
         struct ProbeFlag { bool on; ProbeFlag(bool b) : on(b) { if (on) { g_probe_active = 1; g_probe_aborted = 0; } } ~ProbeFlag() { if (on) { g_probe_active = 0; g_probe_aborted = 0; } } } probe_flag{sb};
-        struct MuteOff { GxFifo* g; ~MuteOff() { if (g) g->mute = false; } } mute_off{gx};
+        struct MuteOff { GxFifo* g; ~MuteOff() { if (g) g->mute(false); } } mute_off{gx};
         bool abortB = false;
         std::vector<GmCallRec> recH, recO; if (check_calls) gm_rec_begin(&recH);
         u32 rB = 0; double fB = 0; bool okB = true, blockedB = false;
@@ -252,7 +252,7 @@ struct OverrideVerifier {
 #endif
         gm_rec_begin(nullptr);
         if (sb && g_probe_aborted) abortB = true;
-        if (gx && !sb) gx->mute = false;   // a probe keeps the FIFO muted through the original too
+        if (gx && !sb) gx->mute(false);   // a probe keeps the FIFO muted through the original too
         tB.end(); g_track = nullptr;
         for (u32 i : tB.pages) { u8* ps = tB.page_ptr(i); memcpy(&sBp[(size_t)i * tB.pg], ps, tB.pg); memcpy(ps, &tB.orig[(size_t)i * tB.pg], tB.pg); }   // keep the results of B, put the originals back
         e.load(c0); e.pc = pc0; os.restore(os0);

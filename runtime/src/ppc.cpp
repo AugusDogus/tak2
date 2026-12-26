@@ -4,6 +4,7 @@
 
 void Cpu::set_hle(u32 addr, HleFn fn) {
     hle[addr] = std::move(fn);
+    if (!aot_list.empty()) if (auto it = std::find(aot_addr.begin(), aot_addr.end(), addr); it != aot_addr.end()) aot_list[it - aot_addr.begin()] = nullptr;
     if (mask_hi == 0) { mask_lo = 0x80000000u; mask_hi = 0x80000000u + 0x03a00000u; hle_mask.assign((mask_hi - mask_lo) / 4 / 8 + 1, 0); }
     if (hle_set.empty()) hle_set.assign(hle_mask.size(), 0);
     if (addr >= mask_lo && addr < mask_hi) { u32 s = (addr - mask_lo) >> 2; hle_mask[s >> 3] |= 1u << (s & 7); hle_set[s >> 3] |= 1u << (s & 7); }
@@ -12,8 +13,20 @@ void Cpu::set_hle(u32 addr, HleFn fn) {
 void Cpu::set_aot(u32 addr, AotFn fn) {
     if (mask_hi == 0) { mask_lo = 0x80000000u; mask_hi = 0x80000000u + 0x03a00000u; hle_mask.assign((mask_hi - mask_lo) / 4 / 8 + 1, 0); }
     if (addr < mask_lo || addr >= mask_hi) return;
+    aot_addr.push_back(addr); aot_list.push_back(nullptr); aot_near = aot_list.data();
     if (aot_tab.empty()) aot_tab.assign((mask_hi - mask_lo) / 4, nullptr);
     u32 s = (addr - mask_lo) >> 2; aot_tab[s] = fn; hle_mask[s >> 3] |= 1u << (s & 7);   // the run loop's "hooked address" test also finds translated entries
+}
+
+void Cpu::link_aot() {
+    const bool direct = !call_hook && !record_calls;
+    for (size_t i = 0; i < aot_addr.size(); i++) aot_list[i] = direct && !hle.count(aot_addr[i]) ? aot_tab[(aot_addr[i] - mask_lo) >> 2] : nullptr;
+}
+
+bool Cpu::poll_now(u32 pc_here) {
+    next_poll = (steps | 0xFFFF) + 1; if (poll) poll();
+    if (!stop_flag) return false;
+    pc = pc_here; aot_div = true; return true;
 }
 
 volatile int g_exec_mode = 0;   // profiling: 0 interpreter, 1 HLE / host-native override, 2 ahead-of-time translated code
@@ -29,7 +42,7 @@ bool Cpu::aot_tail(u32 target, u32 site) {
     if (target - mask_lo < mask_hi - mask_lo) {
         u32 s = (target - mask_lo) >> 2;
         if (hle_set.empty() || !(hle_set[s >> 3] & (1u << (s & 7))) || !hle.count(target)) {
-            if (AotFn fn = aot_tab.empty() ? nullptr : aot_tab[s]) { aot_div = false; ModeGuard mg(2); fn(*this); return aot_div; }
+            if (AotFn fn = aot_tab.empty() ? nullptr : aot_tab[s]) { aot_div = false; fn(*this); return aot_div; }
         }
     }
     pc = target;

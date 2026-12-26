@@ -25,15 +25,14 @@ static inline double d_from_bits(u64 b) { double d; memcpy(&d, &b, 8); return d;
 static inline u64 bits_of(double d) { u64 b; memcpy(&b, &d, 8); return b; }
 // lfs/stfs are bit-exact on Gekko: a NaN keeps its payload and stays signalling (the host's float<->double conversion would quiet it;
 // fn_80235618 copies packed bytes through an FPR). Finite values and infinities convert exactly either way.
+[[gnu::cold, gnu::noinline]] static double nan_f32(u32 w) { return d_from_bits(((u64)(w >> 31) << 63) | ((u64)0x7ff << 52) | ((u64)(w & 0x007fffffu) << 29)); }
+[[gnu::cold, gnu::noinline]] static u32 nan_f64(double d) { const u64 b = bits_of(d); return (u32)((b >> 63) << 31) | 0x7f800000u | (u32)((b >> 29) & 0x007fffffu); }
 static inline double rd_f32(u32 w) {
-    if ((w & 0x7f800000u) == 0x7f800000u && (w & 0x007fffffu))
-        return d_from_bits(((u64)(w >> 31) << 63) | ((u64)0x7ff << 52) | ((u64)(w & 0x007fffffu) << 29));
+    if (__builtin_expect((w & 0x7fffffffu) > 0x7f800000u, 0)) return nan_f32(w);
     float x; memcpy(&x, &w, 4); return x;
 }
 static inline u32 wr_f32(double d) {
-    u64 b = bits_of(d);
-    if ((b & 0x7ff0000000000000ull) == 0x7ff0000000000000ull && (b & 0x000fffffffffffffull))
-        return (u32)((b >> 63) << 31) | 0x7f800000u | (u32)((b >> 29) & 0x007fffffu);
+    if (__builtin_expect(d != d, 0)) return nan_f64(d);
     float x = (float)d; u32 w; memcpy(&w, &x, 4); return w;
 }
 

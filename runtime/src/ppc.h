@@ -29,11 +29,16 @@ typedef void (*AotFn)(Cpu&);   // ahead-of-time translated guest function (tools
 
 struct Cpu {
     GuestMem& mem;
-    u32 r[32] = {}; double f[32] = {}; double f1[32] = {};
-    u32 cr = 0, xer = 0, lr = 0, ctr = 0, msr = 0x2000;
-    std::map<u32, u32> spr;
-    u32 pc = 0;
+    // the members that translated code uses all the time come first: near the start of the object they take shorter instructions
     u64 steps = 0;
+    u64 next_poll = 0x10000;         // the interpreter and translated code call poll() when steps reaches this
+    AotFn* aot_near = nullptr;       // the translated functions by their number in the list, for calls whose target is known; null: take the long way (link_aot)
+    u32 cr = 0, xer = 0, lr = 0, ctr = 0;
+    u32 pc = 0;
+    bool aot_div = false;            // set by translated code that handed control back to the interpreter: pc says where to continue
+    u32 r[32] = {}; double f[32] = {}; double f1[32] = {};
+    u32 msr = 0x2000;
+    std::map<u32, u32> spr;
     std::function<u64()> tb_hook;     // guest time base (mftb); null = steps * 4
 
     std::unordered_map<u32, HleFn> hle;
@@ -51,13 +56,17 @@ struct Cpu {
 
     // ---- ahead-of-time translated functions (runtime/aot/*.cpp) ----
     std::vector<AotFn> aot_tab;      // indexed by (addr - mask_lo) / 4
-    u64 next_poll = 0x10000;         // the interpreter and translated code call poll() when steps reaches this
-    bool aot_div = false;            // set by translated code that handed control back to the interpreter: pc says where to continue
+    std::vector<AotFn> aot_list; std::vector<u32> aot_addr;   // behind aot_near, in the order of set_aot
     void set_aot(u32 addr, AotFn fn);
+    void link_aot();                 // before a run: lets aot_near go straight to the functions that nothing replaces; with a call hook every call goes the long way
     // translated-code services: all return true when the caller must unwind (control was diverted to the interpreter at c.pc)
     inline bool aot_tick(u32 pc_here) {
-        if (__builtin_expect(steps >= next_poll, 0)) { next_poll = (steps | 0xFFFF) + 1; if (poll) poll(); if (stop_flag) { pc = pc_here; aot_div = true; return true; } }
-        return false;
+        return __builtin_expect(steps >= next_poll, 0) && poll_now(pc_here);
+    }
+    [[gnu::cold, gnu::noinline]] bool poll_now(u32 pc_here);
+    inline bool aot_bl(u32 number, u32 target, u32 ret, u32 site) {   // bl to the translated function `number`
+        if (AotFn fn = aot_near[number]; __builtin_expect(fn != nullptr, 1)) { lr = ret; fn(*this); return aot_div; }
+        return aot_call(target, ret, site, 0);
     }
     bool aot_call(u32 target, u32 ret, u32 site, int kind);   // bl / blrl / bctrl: sets lr = ret and runs the callee to completion
     bool aot_tail(u32 target, u32 site);                      // tail jump to another function: the callee returns to our caller

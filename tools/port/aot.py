@@ -94,7 +94,8 @@ def gen(fn):
         if op == 18:
             tgt = ((0 if w & 2 else pc) + sx(w & 0x03fffffc, 26)) & 0xffffffff
             n += 1; flush()
-            if lk: emit('    if (c.aot_call(0x%08Xu, 0x%08Xu, 0x%08Xu, 0)) return;' % (tgt, nxt, pc))
+            if lk and tgt in number: emit('    if (c.aot_bl(%d, 0x%08Xu, 0x%08Xu, 0x%08Xu)) return;' % (number[tgt], tgt, nxt, pc))
+            elif lk: emit('    if (c.aot_call(0x%08Xu, 0x%08Xu, 0x%08Xu, 0)) return;' % (tgt, nxt, pc))
             elif fn <= tgt < end:
                 if tgt <= pc: emit('    if (c.aot_tick(0x%08Xu)) return;' % tgt)
                 emit('    goto L_%08X;' % tgt)
@@ -136,6 +137,9 @@ def gen(fn):
     return '\n'.join(L)
 
 fns = [int(l.split()[0], 16) for l in open(lst) if l.strip()]
+number = {}   # the functions that gen() translates, in their order: Cpu::aot_near has them by this number
+for fn in fns:
+    if sizes.get(fn) and sizes[fn] <= MAXSZ and words(fn, sizes[fn]) is not None: number[fn] = len(number)
 done = []; skipped = 0
 files = []
 cur = []
@@ -149,6 +153,7 @@ written = set()
 def write(name, text):   # leaves an unchanged file alone, so a second build compiles nothing
     p = os.path.join(out, name); written.add(name)
     if not os.path.exists(p) or open(p).read() != text: open(p, 'w').write(text)
+assert done == list(number), 'Cpu::aot_bl calls by these numbers'
 hdr = '#define PPC_AOT_TU 1\n#include "ppc_exec.h"\n#define AOT_DIV(a) do { c.pc = (a); c.aot_div = true; return; } while (0)\n#define AOT_RET do { if (c.lr != ret0) { c.pc = c.lr & ~3u; c.aot_div = true; } return; } while (0)\n'
 for i, grp in enumerate(files):
     write('aot_g%04d.cpp' % i, hdr + '\n'.join(g for fn, g in grp) + '\n')

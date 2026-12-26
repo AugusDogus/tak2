@@ -39,6 +39,10 @@ void Game::init(const std::string& dolp, const std::string& envd, const std::str
         bool isset = std::string(nm) == "memset";
         cpu.set_hle(sym[nm], [isset, this](Cpu& e) -> HleRet {
             u32 d = e.r[3], n = e.r[5];
+            if (const u32 to = GuestMem::canon(d), room = GuestMem::kBase + GuestMem::kSpan - to; to && n <= room && !mem.write_hook) {   // straight in the memory
+                if (isset) { memset(mem.host(to), (u8)e.r[4], n); return HleRet{true, d}; }
+                if (const u32 from = GuestMem::canon(e.r[4]); from && n <= GuestMem::kBase + GuestMem::kSpan - from) { memmove(mem.host(to), mem.host(from), n); return HleRet{true, d}; }
+            }
             if (isset) { std::vector<u8> b(n, (u8)e.r[4]); if (n) mem.write_bytes(d, b.data(), n); }
             else { std::vector<u8> b(n); if (n) { mem.read_bytes(e.r[4], b.data(), n); mem.write_bytes(d, b.data(), n); } }
             return HleRet{true, d};
@@ -68,7 +72,7 @@ void Game::reset() {
 
 std::string Game::run(u64 steps) {
     std::string status = "steps";
-    os.set_run_limit(steps);
+    os.set_run_limit(steps); cpu.link_aot();
     try { if (os.restored()) { bool st = false; os.run_restored(steps, st); } else cpu.run(steps); } catch (Halt& h) {
         status = std::string("HALT: ") + h.what();
         // diagnostic: pc, lr and the saved-LR chain of the stack (PowerPC EABI: back chain at sp, saved LR at sp+4)
