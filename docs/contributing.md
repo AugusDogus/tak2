@@ -88,4 +88,4 @@ uv run tools/setup/audit.py /path/to/Tak2.iso
 ```
 
 It compares every tracked file with your disc and looks for personal paths and secrets. It ends with an error because of 37 known problems: number tables in the library code (`src/bink`, `src/dolphin`, `src/libm`).
-It also lists two large text files to review. Any other line needs a look.
+It also lists two large text files and the banner to review. Any other line needs a look.

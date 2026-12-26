@@ -17,5 +17,5 @@ licenses; the GPL-3.0 is compatible with each license named here.
 | Bink video, decompiled | `src/bink/`, `include/bink/` | from [mitsevox/n100f](https://github.com/mitsevox/n100f) (CC0 1.0). Contains Takuya Ooura's FFT package and parts of the Independent JPEG Group's software (`src/bink/src/sdk/IJG-README`) |
 | Hash function lookup2 | in `src/game/math/hash.cpp` | public domain (Bob Jenkins) |
 | XML reader | `src/xml/` | written for this project, partly after [thebabyhippo303/dbzsagas-decomp](https://github.com/thebabyhippo303/dbzsagas-decomp) (CC0 1.0) |
-| Lettering of the banner | `assets/banner.svg`, as outlines | made with the fonts Skranji (Font Diner) and JetBrains Mono (JetBrains), SIL Open Font License 1.1 |
+| Picture at the top of the README | `assets/banner.jpg` | screenshot of the game's title screen; the logo and the art belong to the game's rights holders and are not covered by this project's licence |
 | Build tools downloaded by `configure.py` (decomp-toolkit, objdiff, wibo, binutils, compilers) | `build/` | their own licenses; the SN ProDG and Metrowerks compilers are proprietary and fetched from the usual decomp mirrors, not redistributed here |

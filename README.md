@@ -1,4 +1,6 @@
-<p align="center"><img src="assets/banner.svg" alt="Tak 2: The Staff of Dreams, a complete matching decompilation"></p>
+<p align="center"><img src="assets/banner.jpg" alt="The title screen of Tak 2: The Staff of Dreams"></p>
+
+# Tak 2: The Staff of Dreams
 
 [![Check]][actions] [![Matching]](docs/code_map.md) [![License]](LICENSE)
 
@@ -10,7 +12,7 @@
 The complete source code of *Tak 2: The Staff of Dreams* (GameCube, 2004), reconstructed as readable C++. It builds a `main.dol` that is identical, byte for byte, to the one on the USA disc (`G2FE78`).
 
 > [!IMPORTANT]
-> No game assets are included. You need your own copy of the game to build this.
+> The game itself is not included, and none of its models, textures, sounds or movies. You need your own copy to build this.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/progress-dark.svg">
