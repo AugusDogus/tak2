@@ -62,6 +62,7 @@ public:
     const float* look_proj() const { return look_proj_; }
     // save states: the register files (CP, BP, XF, memory-mapped regs). load() rebuilds the translator state and pushes the whole state to the renderer as a synthetic command stream.
     void dump(BinW& w) const;
+    void reset();    // the console was reset: forget half a command, the frame in the making and the hardware registers; the game sets the rest up again
     void resync();   // push the whole register state to the renderer again (after the movie player used the renderer directly: its state must not leak into the game's next frame)
     bool load(BinR& r);   // true if a display copy (frame end) was seen since the last call; moves the bytes out
 private:

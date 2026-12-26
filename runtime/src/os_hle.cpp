@@ -408,6 +408,8 @@ void OsHle::install(const std::map<u32, std::string>& stubs) {
         return R(0);
     };
     S["VISetPostRetraceCallback"] = [this, R](Cpu& e) { u32 old = post_cb_; post_cb_ = e.r[3]; return R(old); };
+    S["OSResetSystem"] = [this, R](Cpu& e) {   // (restart or hot reset, code, force the console's menu)
+        reset_request = e.r[5] ? Reset::ConsoleMenu : Reset::Restart; e.stop_flag = true; return R(0); };
     S["GXSetDrawSync"] = [this, R](Cpu& e) {
         if (sync_pending_) drawsync_ = sync_pending_val_;
         sync_pending_ = true; sync_pending_val_ = e.r[3] & 0xffff; sync_reads_ = 0;
@@ -611,6 +613,18 @@ void OsHle::restore(const Saved& s) {
     pending_cbs_ = s.pending_cbs; retry_set_ = s.retry_set; retry_pc_ = s.retry_pc; entry_pc_ = s.entry_pc; pending_switch_ = nullptr;
     drawsync_ = s.drawsync; sync_reads_ = s.sync_reads; sync_pending_ = s.sync_pending; sync_pending_val_ = s.sync_pending_val;
     fileinfo_ = s.fileinfo; dvdlog_.resize(s.dvdlog);
+}
+
+void OsHle::reset() {
+    std::unique_ptr<Thread> mainth = std::move(threads_[0]); threads_.clear(); threads_.push_back(std::move(mainth));   // its host thread is the caller
+    Thread* t = threads_[0].get(); static_cast<ThreadCore&>(*t) = ThreadCore{};
+    t->ptr = kMainThread; t->prio = 16; t->state = RUNNING; t->started = true; t->go = false; t->ov_depth = 0; cur_ = t;
+    vi_waiters_.clear(); waitq_.clear(); sleepq_.clear(); pending_cbs_.clear(); fileinfo_.clear(); alarms_.clear(); pending_switch_ = nullptr;
+    arenalo_ = kArenaLo; arenahi_ = kArenaHi; post_cb_ = 0; in_cb_ = false; pumping_ = false; ints_ = true; retry_set_ = false; retry_pc_ = entry_pc_ = 0;
+    drawsync_ = sync_reads_ = sync_pending_val_ = 0; sync_pending_ = false;
+    ai_addr_ = ai_len_ = dsp_task_ = dsp_mail_ = 0; ai_running_ = dsp_expect_cl_ = false; ai_acc_ = 0; ai_t0_set_ = false; dtk_.cancel(); dtk_.playing = false;
+    std::fill(aram_.begin(), aram_.end(), 0);
+    reset_request = Reset::None; reopen();
 }
 
 void OsHle::shutdown() {

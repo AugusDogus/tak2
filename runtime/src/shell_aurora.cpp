@@ -46,9 +46,15 @@ void log_cb(AuroraLogLevel level, const char* module, const char* message, unsig
     if (level == LOG_ERROR && module && strcmp(module, "aurora::card") == 0 && message && strncmp(message, "Failed to open file", 18) == 0) level = LOG_INFO;
     fprintf(level >= LOG_ERROR ? stderr : stdout, "[%s: %s;%s]\n", names[level], module, message);
 #ifndef __APPLE__
-    if (level == LOG_FATAL && g_starting) {
-        ::shell::error_box(std::string("Tak 2 cannot start: ") + message + "\nIt needs a graphics card with a Vulkan driver.");
-        fflush(stdout); _Exit(1);
+    if (g_starting) {   // the reason comes as an error, before the fatal "Error creating window"
+        static std::string reason; if (level == LOG_ERROR) reason = message;
+        if (level == LOG_FATAL) {
+            const bool display = reason.find("initializing SDL") == std::string::npos;
+            const std::string t = display ? "The game cannot start: no usable graphics driver was found (" + (reason.empty() ? std::string(message) : reason) + "). It needs a graphics card with a Vulkan driver; vulkaninfo tells whether there is one."
+                                          : "The game cannot start: there is no desktop to open its window on (" + reason + "). Start it from a Wayland or X11 session.";
+            fprintf(stderr, "tak2: %s\n", t.c_str()); fflush(nullptr); if (display) ::shell::error_box(t);
+            _Exit(1);
+        }
     }
 #endif
     if (level == LOG_FATAL && message && (strstr(message, "Device lost") || strstr(message, "SURFACE_LOST"))) {   // nothing in the game is wrong: no core dump
@@ -245,12 +251,25 @@ static void drive_motors() {
     running = want;
 }
 
+// a fifth controller has no port until one of the first four is pulled out
+static void seat_waiting_pads() {
+    int n = 0; SDL_JoystickID* ids = SDL_GetGamepads(&n); if (!ids) return;
+    for (int i = 0, port = 0; i < n; i++) {
+        SDL_Gamepad* pad = SDL_GetGamepadFromID(ids[i]); if (!pad) continue;
+        if (const int at = SDL_GetGamepadPlayerIndex(pad); at >= 0 && at < kPads) continue;
+        while (port < kPads && PADGetName((u32)port)) port++;
+        if (port == kPads) break;
+        SDL_SetGamepadPlayerIndex(pad, port);
+    }
+    SDL_free(ids);
+}
+
 bool pump() {
     for (const AuroraEvent* e = aurora_update(); e && e->type != AURORA_NONE; ++e) {
         if (e->type == AURORA_EXIT) g_quit = true;
         else if (e->type == AURORA_PAUSED) g_paused = true;
         else if (e->type == AURORA_UNPAUSED) g_paused = false;
-        else if (e->type == AURORA_SDL_EVENT) { touch_event(e->sdl); key_event(e->sdl); }
+        else if (e->type == AURORA_SDL_EVENT) { touch_event(e->sdl); key_event(e->sdl); if (e->sdl.type == SDL_EVENT_GAMEPAD_REMOVED) seat_waiting_pads(); }
     }
     {   // a real controller appeared / changed: log it and give the left shoulder button the digital L (Aurora leaves L/R on the analog triggers only)
         static std::string last_pad[kPads];
@@ -432,6 +451,16 @@ struct AudioRing {
     unsigned underruns = 0, overruns = 0, under_base = 0; size_t max_buffered = 0; uint64_t out_frames = 0;
     uint64_t pushed = 0, consumed = 0, out_base = 0; std::chrono::steady_clock::time_point t_first; bool timed = false;   // rate measurement against the wall clock (32 kHz source frames)
     size_t frames() const { return wr - rd; }
+    // The game makes sound by the computer's clock, the card plays it by its own. The resampling step follows the ring's level, so that neither runs away from the other:
+    // `level` is the smoothed level (seconds), `target` where it shall be, `drift` the learnt difference of the two clocks
+    double level = 0, target = 0, drift = 0;
+    void start_level() { level = target = (double)frames() / 32000; }
+    double follow(double dt) {   // the factor for the step of the next dt seconds, at most 1.5 % off
+        constexpr double kLevel = 0.1, kSettle = 4, kEase = 0.002;   // s, s, s per s: a fuller ring (after a loaded state) empties so slowly that it cannot be heard
+        level += ((double)frames() / 32000 - level) * std::min(1.0, dt / 0.5); if (target > kLevel) target = std::max(kLevel, target - kEase * dt);
+        const double off = level - target; drift = std::clamp(drift + std::clamp(off, -0.04, 0.04) * dt / (4 * kSettle * kSettle), -0.01, 0.01);
+        return 1 + drift + std::clamp(off / kSettle, -0.005, 0.005);
+    }
     uint64_t post_load_at = 0; bool post_load_pending = false;
     bool mark_armed = true; uint64_t mark_end = 0; unsigned mark_base = 0;   // underruns in the first 2 s of playback after the first start and after every hold release ([audio] start: line)
     int prefill_ms = 0;   // after a hold release (state load, movie end) the first restart prefills kPostLoadPrefillMs: the first frames after a load take 80-220 ms of emulation even with overrides off (2026-10-11 main-menu cases)   // one log line 1 s after a hold release: the underruns a state load (and its refill) caused
@@ -451,7 +480,7 @@ void SDLCALL audio_cb(void*, SDL_AudioStream* st, int additional, int) {
     int n = additional / (int)(2 * sizeof(float)); if (n <= 0) return;
     std::vector<float> out((size_t)n * 2);
     std::lock_guard<std::mutex> lk(R.m);
-    const double step = (double)kSrcRate / R.rate;
+    double step = (double)kSrcRate / R.rate;
     static const bool nofade = getenv("TAK2_AUDIO_NOFADE") != nullptr;   // debugging / gate self-test: the old hard cut and full-amplitude restart
     // TAK2_AUDIO_OLDSTART: the start-up behaviour before 2026-10-12 (20 ms fade-in, hard cut at an underrun, no hold for a --load-state launch), for comparisons.
     // Now: every (re)start fades in over 100 ms, and a ring running dry ducks out over the last ~5 ms it still holds instead of cutting to silence (a click).
@@ -474,10 +503,11 @@ void SDLCALL audio_cb(void*, SDL_AudioStream* st, int additional, int) {
         return;
     }
     auto at = [&](size_t i, int ch) -> float { return R.buf[(i % R.cap) * 2 + ch] * (1.0f / 32768.0f); };
+    if (R.playing) step *= R.follow((double)n / R.rate);
     R.out_frames += (uint64_t)n; if (!R.under_base && R.out_frames > (uint64_t)R.rate * 4) R.under_base = R.underruns + 1;   // start-up (first 4 s) excluded from the underrun count the gate checks
     for (int k = 0; k < n; k++) {
         if (!R.playing) {
-            if (R.frames() >= (size_t)kSrcRate * (R.prefill_ms ? R.prefill_ms : kPrefillMs) / 1000) { R.playing = true; R.gain = 0.f; R.prefill_ms = 0;   // every (re)start fades in
+            if (R.frames() >= (size_t)kSrcRate * (R.prefill_ms ? R.prefill_ms : kPrefillMs) / 1000) { R.playing = true; R.gain = 0.f; R.prefill_ms = 0; R.start_level();   // every (re)start fades in
                 if (R.mark_armed) { R.mark_armed = false; R.mark_base = R.underruns; R.mark_end = g_devwav_frames + (uint64_t)k + (uint64_t)R.rate * 2; } }
             else { out[2 * k] = out[2 * k + 1] = 0.f; continue; }
         }

@@ -20,7 +20,7 @@ rm -f "$APP.new/tak2.desktop"
 rm -rf "$APP"; mv "$APP.new" "$APP"      # a running game keeps its open files
 ln -sfn ../lib/tak2/tak2 "$PREFIX/bin/tak2"
 cp "$APP/tak2.svg" "$SHARE/icons/hicolor/scalable/apps/tak2.svg"
-sed -e "s|@APP@|$APP|" -e "s|@ICON@|tak2|" "$R/tools/port/linux/tak2.desktop" > "$SHARE/applications/tak2.desktop"
+"$R/tools/port/linux/desktop_entry.sh" "$APP" tak2 > "$SHARE/applications/tak2.desktop"
 if command -v update-desktop-database > /dev/null; then update-desktop-database -q "$SHARE/applications" || true; fi
 echo "installed: $APP"
 echo "  uses $DISC"

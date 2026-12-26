@@ -121,7 +121,7 @@ if [ "$OS" = Linux ]; then
   cp build/port/rt/tak2_aot_new "$ST/tak2-game"; cp -R build/port/env "$ST/env"; cp orig/G2FE78/sys/main.dol "$ST/main.dol"
   ln -s "$(readlink -f orig/G2FE78/game.iso)" "$ST/game.iso"
   cp tools/port/linux/tak2.sh "$ST/tak2"; cp tools/port/linux/tak2.svg LICENSE THIRD_PARTY.md "$ST/"
-  sed -e "s|@APP@|$R/$ST|" -e "s|@ICON@|$R/$ST/tak2.svg|" tools/port/linux/tak2.desktop > "$ST/tak2.desktop"
+  tools/port/linux/desktop_entry.sh "$R/$ST" "$R/$ST/tak2.svg" > "$ST/tak2.desktop"
   echo "done. Start it: $ST/tak2"
   if [ -n "$INSTALL" ]; then tools/port/linux/install.sh; else echo "Put it into the desktop's menu: ./build.sh --install (copies it to ~/.local)"; fi
   exit 0

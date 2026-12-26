@@ -82,6 +82,12 @@ static std::string find_ffmpeg() {
     }
     return "ffmpeg";
 }
+// TAK2_PACELOG=FILE: one line per retrace (ms): when the emulation began and ended it, its CPU time, when the window thread took it and was done with it, its CPU time, what
+// the in-between picture cost, the render thread's time for the last picture and the lead. CPU time below wall time: the thread waited or had no core
+static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+static double cpu_ms() { struct timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return t.tv_sec * 1000.0 + t.tv_nsec / 1e6; }
+struct PaceRow { double emu0 = 0, emu1 = 0, emu_cpu = 0; };
+static PaceRow g_pace[64]; static FILE* g_pacelog = nullptr;
 static std::mutex g_movie_m; static std::condition_variable g_movie_cv;
 
 void install_crash_backtrace();
@@ -192,6 +198,7 @@ int main(int argc, char** argv) {
     if (!headless && touch) shell::touch_enable(true);
     if (!headless) shell::set_display(aspect_w, scale_n);
 
+    if (const char* p = getenv("TAK2_PACELOG")) g_pacelog = fopen(p, "w");
     Game g; if (!dump_tex_dir.empty()) { platform::make_dirs(dump_tex_dir); g.gx.tex.dump_dir = dump_tex_dir; } if (repl_tex_dir.empty() && getenv("TAK2_TEXTURES")) repl_tex_dir = getenv("TAK2_TEXTURES"); if (!repl_tex_dir.empty()) g.gx.tex.repl_dir = repl_tex_dir; g.native_gx = native_gx; g.gx.wide_w = aspect_w; g.gx.wide_drop_composites = !wide_effects; g.native_ax = native_ax; g.gx.enable_translate(native_gx && !headless);
     try { g.init(dolp, envd, isop); } catch (std::exception& e) { fprintf(stderr, "fatal: %s\n", e.what()); return 1; }
     if (!g.have_disc) { fprintf(stderr, "cannot open disc image %s\n", isop.c_str()); return 1; }
@@ -583,6 +590,8 @@ int main(int argc, char** argv) {
                     for (u32 a2 = 0x80000000u; a2 + 48 < 0x81800000u; a2 += 4) { if (g.mem.rd32(a2) != best[0]) continue; bool eq = true; for (int q = 1; q < 12 && eq; q++) eq = g.mem.rd32(a2 + 4 * q) == best[q]; if (eq) fprintf(stderr, "[viewfind]   at %08X\n", a2); } } }   g.gx.set_look(shell::look_active()); g.gx.set_interp(shell::fps60() && !shell::picture_original()); }
         { static int s0 = -1, s1 = -1, sms = 0; static bool si = false; if (!si) { si = true; if (const char* st = getenv("TAK2_STALL")) sscanf(st, "%d:%d:%d", &s0, &s1, &sms); }
           if (sms > 0 && frame >= s0 && frame <= s1) std::this_thread::sleep_for(std::chrono::milliseconds(sms)); }   // test: TAK2_STALL=F0:F1:MS stalls the emulation MS ms per retrace (a cold pipeline cache's first frames of a level)
+        static thread_local double emu_cpu0 = 0; static double emu_t0 = 0;
+        if (g_pacelog) g_pace[frame & 63] = {emu_t0, now_ms(), cpu_ms() - emu_cpu0};
         if (max_frames && frame >= max_frames) return false;
         if (max_seconds > 0 && std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() > max_seconds) return false;
         if (headless) return true;
@@ -590,7 +599,7 @@ int main(int argc, char** argv) {
         requested = frame; cv.notify_all();
         auto tw0 = std::chrono::steady_clock::now();
         while (!(presented >= frame || quit)) { cv.wait_for(lk, std::chrono::milliseconds(3)); if (!(presented >= frame || quit)) { lk.unlock(); g.os.audio_service(); lk.lock(); } }   // keep the AX mix on the clock while the renderer is busy (movie teardown, texture uploads)
-        auto tw1 = std::chrono::steady_clock::now();
+        auto tw1 = std::chrono::steady_clock::now(); if (g_pacelog) { emu_t0 = now_ms(); emu_cpu0 = cpu_ms(); }
         {   // frame-time statistics: compute = emulation time between two retraces (guest code, native overrides, GX translation); wait = time spent waiting for the renderer / frame pacing
             static auto last_end = tw1; static double sc = 0, sw = 0, mx = 0; static int n = 0;
             double c = std::chrono::duration<double, std::milli>(tw0 - last_end).count(), w2 = std::chrono::duration<double, std::milli>(tw1 - tw0).count(); last_end = tw1;
@@ -620,11 +629,21 @@ int main(int argc, char** argv) {
     if (const char* rl = getenv("TAK2_REGLOG")) { std::vector<u32> tg; for (const char* q = rl; *q;) { tg.push_back(strtoul(q, 0, 16)); const char* c = strchr(q, ','); if (!c) break; q = c + 1; }
         auto cnt = std::make_shared<std::map<u32, int>>(); auto prev = g.cpu.call_hook;
         g.cpu.call_hook = [&, tg, cnt, prev](u32 t, u32 c2, int k) { if (calllog_on) for (u32 x : tg) if (x == t && (*cnt)[t]++ < 6) fprintf(stderr, "[reg] target %08X from %08X r1=%08X r3=%08X r31=%08X lr=%08X *(r3+0x388c)=%08X\n", t, c2, g.cpu.r[1], g.cpu.r[3], g.cpu.r[31], g.cpu.lr, g.mem.is_ram(g.cpu.r[3] + 0x388c) ? g.mem.rd32(g.cpu.r[3] + 0x388c) : 0); if (prev) prev(t, c2, k); }; }
-    std::string status;
+    std::string status; bool forget_last = false;   // forget_last (guarded by m): the picture under the menu was drawn from memory that a reset has cleared
     std::thread emu([&] {
         for (;;) {
             status = g.run(steps);
-            if (reload_path.empty() || quit) break;
+            if (quit) break;
+            if (const auto why = g.os.reset_request; why != OsHle::Reset::None) {   // X + B + START, as on the console: the game starts again
+                fprintf(stderr, "[reset] the game asked for a reset at f%d\n", g.os.frames());
+                shell::set_motors(0); if (!headless) { shell::audio_hold(true); std::this_thread::sleep_for(std::chrono::milliseconds(20)); }   // the 5 ms fade-out
+                { std::lock_guard<std::mutex> lk(m); have_cmds = false; cmds.clear(); forget_last = true; }
+                { std::lock_guard<std::mutex> lk(g_movie_m); movie_queue.clear(); }
+                g.reset(); reload_path.clear();
+                if (!headless) { shell::audio_hold(false); shell::set_blackout(false); shell::set_hud_timed(why == OsHle::Reset::ConsoleMenu ? "The console's memory card menu does not exist here: the game was restarted" : "The game was reset (X + B + START)", 4.0); }
+                continue;
+            }
+            if (reload_path.empty()) break;
             auto lms = [&] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - load_t0).count(); };
             fprintf(stderr, "[loadtime] emulation stopped +%.0f ms\n", lms());
             if (!headless) {   // show the last frame once more, now with the HUD, before guest RAM changes (its GX commands read guest memory)
@@ -672,6 +691,7 @@ int main(int argc, char** argv) {
             if (int s = new_sound.exchange(-1); s >= 0 && settings.active()) { settings.set("sound", s ? "stereo" : "mono"); settings.save_if_changed(); }
             { static bool was_paused = false; bool p = shell::paused(); if (p != was_paused) { shell::audio_pause(p); was_paused = p; }
               if (p && alive) { std::this_thread::sleep_for(std::chrono::milliseconds(50)); continue; } }
+            { std::lock_guard<std::mutex> lk(m); if (forget_last) { forget_last = false; last_cmds.clear(); } }
             if (shell::menu_open() && alive) {   // pause menu: the emulation stops at its next retrace (`presented` does not advance); the last frame is shown again under the menu
                 if (native_gx && !last_cmds.empty()) shell::present(0, &last_cmds, last_keep, last_look, last_proj);
                 std::this_thread::sleep_for(std::chrono::milliseconds(16)); continue; }   // backgrounded: hold the frame, the emulation thread waits for it
@@ -690,6 +710,7 @@ int main(int argc, char** argv) {
                 std::lock_guard<std::mutex> lk(m); repaint_req = 0; cv.notify_all();
             }
             if (need) {
+                const double pl0 = g_pacelog ? now_ms() : 0, plc0 = g_pacelog ? cpu_ms() : 0; double pl_prep = 0;
                 std::vector<unsigned char> mine; bool got = false, mine_keep = false; long mine_look = -1; float mine_proj[6] = {}; static int last_png_frame = -1; std::vector<interp::MtxRec> mine_recs; std::vector<interp::ArrRec> mine_arrs; std::vector<interp::DrawRec> mine_draws; interp::View mine_view;
                 { std::lock_guard<std::mutex> lk(m); if (have_cmds) { mine.swap(cmds); have_cmds = false; got = true; mine_keep = cmds_keep; mine_look = cmds_look; memcpy(mine_proj, cmds_proj, sizeof mine_proj); mine_recs.swap(cmds_recs); mine_arrs.swap(cmds_arrs); mine_draws.swap(cmds_draws); mine_view = cmds_view; } }
                 const bool hidden = hide_frames.load() > 0;   // rendered but not shown (first frames after a state load)
@@ -735,6 +756,7 @@ int main(int argc, char** argv) {
                         ip_prev.swap(cur); ip_vprev = vcur; vpass_prev = vpass; ip_prev_arrs = interp::akeyed(mine_arrs); ip_prev_buf = mine; ip_prev_draws = mine_draws; ip_prev_sig = interp::sig_prev(mine_recs);
                     } else { ip_prev.clear(); ip_prev_arrs.clear(); ip_prev_buf.clear(); ip_prev_draws.clear(); ip_prev_sig = interp::SigPrev{}; }
                 }
+                if (g_pacelog) pl_prep = now_ms() - pl0;
                 std::vector<std::string> shots_now;
                 if (got && !shot_pat.empty() && next_shot < shot_frames.size() && frame >= shot_frames[next_shot]) {
                     char fn[512]; snprintf(fn, sizeof fn, shot_pat.c_str(), shot_frames[next_shot]);
@@ -795,6 +817,7 @@ int main(int argc, char** argv) {
                 { static const bool tdp = getenv("TAK2_TEST_DOUBLE_PRESENT") != nullptr; if (tdp && native_gx && got) shell::present(frame, nullptr); }   // self-test of the gate's flicker check: re-creates the 13:40 bug
                 if (start_hold > 0 && got && --start_hold == 0) shell::audio_hold(false);   // see start_hold
                 if (hidden) { shell::set_present_skip(false); if (--hide_frames == 0) { shell::audio_hold(false); shell::set_hud_timed("State loaded: slot " + std::to_string(reload_slot), 2.0); } }
+                const double pl1 = g_pacelog ? now_ms() : 0, plc1 = g_pacelog ? cpu_ms() : 0;
                 deadline += period;
                 auto now = std::chrono::steady_clock::now();
                 pres_over = std::chrono::duration<double, std::milli>(now - deadline).count();
@@ -804,6 +827,7 @@ int main(int argc, char** argv) {
                     render = std::max(render * 0.997, ms(shell::render_time()));   // the render thread's share, after `now`
                     lead = std::clamp(std::max(lead * 0.997, ms(now - released) + render + kSpare - ms(period)), ms{0}, kMaxLead);
                     std::this_thread::sleep_until(deadline - std::chrono::duration_cast<std::chrono::nanoseconds>(lead)); released = std::chrono::steady_clock::now();
+                    if (g_pacelog) { const PaceRow& e = g_pace[frame & 63]; fprintf(g_pacelog, "%d %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %d\n", frame, e.emu0, e.emu1, e.emu_cpu, pl0, pl1, plc1 - plc0, pl_prep, render.count(), lead.count(), std::chrono::duration<double, std::milli>(deadline.time_since_epoch()).count(), between.empty() ? (got ? 1 : 0) : 2); }
                     shell::set_present_time({});   // movies, the menu and repaints keep their own time
                 }
                 if (!hidden && present_after_load.exchange(false)) fprintf(stderr, "[statekey] first presented frame after the load f%d t=%.0f ms\n", frame, shell::ms_since_start());
@@ -862,7 +886,7 @@ int main(int argc, char** argv) {
     if (status.rfind("HALT", 0) == 0) {
         const char* log = getenv("TAK2_LOG_FILE"); std::string t = "The game stopped because of an error: " + status.substr(6) + ". What was saved to the memory card or a save state is kept." + (log ? std::string(" Details: ") + log : "");
         fprintf(stderr, "tak2: %s\n", t.c_str()); if (visible) shell::error_box(t); }
-    const int code = status.rfind("HALT", 0) == 0 ? 1 : 0;
+    const int code = status.rfind("HALT", 0) == 0 ? 1 : 0; if (g_pacelog) fclose(g_pacelog);
 #ifdef __linux__
     // everything is closed and written. The renderer's last references would go with the static objects, after the Vulkan layers have put away theirs: that crashed
     // inside gamescope's layer at every exit

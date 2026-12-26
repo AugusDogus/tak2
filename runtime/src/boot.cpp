@@ -5,7 +5,7 @@
 #include <sstream>
 
 void Game::init(const std::string& dolp, const std::string& envd, const std::string& isop) {
-    dol.load(dolp, mem);
+    dolp_ = dolp; dol.load(dolp, mem);
     have_disc = !isop.empty() && disc.open(isop);
     { std::ifstream f(envd + "/funcs.tsv"); std::string l;
       while (std::getline(f, l)) { u32 a, s; if (sscanf(l.c_str(), "%x %x", &a, &s) == 2) { cpu.fstarts.push_back(a); cpu.fsize[a] = s; } }
@@ -46,12 +46,24 @@ void Game::init(const std::string& dolp, const std::string& envd, const std::str
     }
     cpu.set_hle(0x80000008u, [this](Cpu&) -> HleRet { os.thread_exit(); return HleRet{false, 0}; });
     cpu.set_hle(0x80196E34u, [](Cpu&) { return HleRet{true, 0}; });
+    cpu.record_calls = false;
+    power_on();
+}
+
+void Game::power_on() {
     for (auto kv : std::vector<std::pair<u32, u32>>{{0x80000028, 0x01800000}, {0x8000002C, 0x10000002}, {0x800000D0, 0x01800000}, {0x800000EC, 0x81800000},
                                                      {0x800000F0, 0x01800000}, {0x800000F8, 162000000}, {0x800000FC, 486000000}, {0x80000034, 0x81700000},
                                                      {0x80000038, 0}, {0x800000CC, 1}})
         mem.wr32(kv.first, kv.second);
-    cpu.record_calls = false;
     cpu.r[1] = 0x804174E0; cpu.pc = dol.entry;
+}
+
+void Game::reset() {
+    os.shutdown(); os.reset(); gx.reset();
+    const std::vector<u8> zero(GuestMem::kSpan, 0); mem.write_bytes(GuestMem::kBase, zero.data(), zero.size()); memset(mem.locked_cache(), 0, 0x4000);
+    dol.load(dolp_, mem);
+    cpu.load(Ctx{}); cpu.msr = 0x2000; cpu.spr.clear(); cpu.switch_pending = cpu.aot_div = false; cpu.hle_skip = 0;
+    power_on();
 }
 
 std::string Game::run(u64 steps) {

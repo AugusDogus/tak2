@@ -71,6 +71,10 @@ public:
     void set_run_limit(u64 steps) { run_limit_ = steps; }
     void shutdown();                       // wake and join all parked host threads
     void reopen() { shutting_ = false; finished_ = false; fatal.clear(); cpu_.stop_flag = false; snapshot_req_ = false; pending_switch_ = nullptr; }   // after shutdown(): ready for load() + run_restored() on a new host thread (live save-state load)
+    // the game asked the console for a reset (X + B + START held, or the memory card menu's way to the console's own menu): the run has ended, reset() makes the OS as it
+    // is at power-on. The clock and the frame count go on
+    enum class Reset { None, Restart, ConsoleMenu } reset_request = Reset::None;
+    void reset();
     std::string fatal;                     // set when a worker thread died with a Halt
     bool has_stopped_ctx = false; Ctx stopped_ctx{}; u32 stopped_pc = 0;   // context of the thread that hit stop_flag
     int frames() const { return frames_; }
@@ -125,7 +129,7 @@ private:
     // slot saved after loading one) keeps that lead as an offset. Without it now() could only creep by kMinStep per query until the frame count caught up
     // (~4 minutes): the game world ran at about 1/4 speed after Level Select / Continue (2026-10-12). Set by load(); the saved tick_ carries it on.
     int64_t tick_off_ = 0;   // negative: states made while a retrace counted 675000 ticks
-    u64 tick_ = 0; u32 arenalo_ = 0x80417500u, arenahi_ = 0x81700000u;
+    u64 tick_ = 0; static constexpr u32 kArenaLo = 0x80417500u, kArenaHi = 0x81700000u; u32 arenalo_ = kArenaLo, arenahi_ = kArenaHi;
     int frames_ = 0; u32 post_cb_ = 0; bool in_cb_ = false;
     std::vector<Thread*> vi_waiters_;
     std::map<std::pair<int, u32>, std::vector<Thread*>> waitq_;   // (kind, addr) for mutex/message waiters

@@ -396,6 +396,12 @@ void GxFifo::dump(BinW& w) const {
     w.u32((u32)hw_.size()); for (auto& kv : hw_) { w.u32(kv.first); w.u32(kv.second); }
 }
 
+void GxFifo::reset() {
+    pending_.clear(); out_.clear(); recs_.clear(); arrs_.clear(); draws_.clear(); hw_.clear(); frame_done_ = display_keep_ = split_ = split_frame_ = false;
+    seg_start_ = 0; seg_cand_ = best_off_ = best_lo_ = best_hi_ = -1; seg_persp_ = best_persp_ = 0; texdirty_ = tlut_dirty_ = 0xffffffffu; bpmask_ = 0xffffff;
+    for (auto& a : arr_) a = Arr{};
+}
+
 void GxFifo::resync() {
     std::array<u32, 256> cp = cp_; u32 bp[256]; for (int i = 0; i < 256; i++) bp[i] = bps_[i] & 0xffffff; std::vector<u32> xf(xf_.begin(), xf_.end());
     pending_.clear(); texdirty_ = 0xffffffffu; tlut_dirty_ = 0xffffffffu;
