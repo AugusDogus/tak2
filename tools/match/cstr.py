@@ -1,4 +1,4 @@
-# usage: cstr.py ADDR...  -> print the C string at each DOL address (agent C helper)
+# usage: cstr.py ADDR...  -> print the C string at each DOL address
 import struct, sys
 dol = open('orig/G2FE78/sys/main.dol', 'rb').read()
 o = struct.unpack('>18I', dol[0:72]); a = struct.unpack('>18I', dol[72:144]); s = struct.unpack('>18I', dol[144:216])
