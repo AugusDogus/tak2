@@ -1,12 +1,11 @@
 # Tak 2: The Staff of Dreams
 
-[![Check]][actions] [![Matching]](#status) [![License]](LICENSE) [![Discord Badge]][discord]
+[![Check]][actions] [![Matching]](#status) [![License]](LICENSE)
 
 [Check]: https://github.com/AugusDogus/tak2/actions/workflows/check.yml/badge.svg
 [actions]: https://github.com/AugusDogus/tak2/actions/workflows/check.yml
 [Matching]: https://img.shields.io/badge/main.dol-100%25%20matching-brightgreen
 [License]: https://img.shields.io/badge/license-GPL--3.0-blue
-[Discord Badge]: https://img.shields.io/discord/727908905392275526?color=%237289DA&logo=discord&logoColor=%23FFFFFF
 [discord]: https://discord.gg/hKx3FJJgrV
 
 A complete matching decompilation of *Tak 2: The Staff of Dreams* for the Nintendo GameCube.
