@@ -67,6 +67,7 @@ void set_hud_timed(const std::string& text, double seconds);   // overlay messag
 double ms_since_start();            // steady clock since the shell started (load timing)
 void inject_key(const std::string& name);
 void set_present_time(std::chrono::steady_clock::time_point t);   // when the pictures presented from now on reach the screen ({}: at once)
+std::chrono::nanoseconds render_time();   // the longest time that the render thread needed for one picture since the last call
 void set_present_skip(bool skip);   // render frames without showing them (state loads)
 void movie_key(const std::string& movie, int ms, const std::string& key);   // press KEY MS milliseconds into the movie whose file name contains MOVIE (gate)   // push a real SDL key event (F5, F8, CMD_S, CMD_L, ...) into the queue pump() reads: the gate's key path
 int take_state_request(int* slot);   // 0 none, 1 save, 2 load (F5 / F8); *slot = the current slot 1..8 (F6/F7)   // one line of overlay text in the corner (--fps); empty = off

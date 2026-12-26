@@ -660,7 +660,7 @@ int main(int argc, char** argv) {
         auto deadline = std::chrono::steady_clock::now();
         // The emulation starts on the next retrace when this one is over, or by `lead` earlier where the last seconds had retraces whose picture took longer than a retrace.
         // Only as much as needed: the controller is read at that start, so the lead delays what the player sees of it.
-        auto released = deadline; std::chrono::duration<double, std::milli> lead{0};
+        auto released = deadline; std::chrono::duration<double, std::milli> lead{0}, render{0};
         double pres_over = 0;   // how far the previous retrace ENDED past its deadline (ms; <= 0 = on time): emulation + render of a retrace did not fit in 16.7 ms
         auto tl = std::chrono::steady_clock::now();
 #ifdef __linux__
@@ -800,8 +800,9 @@ int main(int argc, char** argv) {
                 pres_over = std::chrono::duration<double, std::milli>(now - deadline).count();
                 if (deadline < now - 4 * period) deadline = now;   // fell far behind (window drag, debugger): do not burst to catch up
                 if (paced) {
-                    using ms = std::chrono::duration<double, std::milli>; constexpr ms kRender{5}, kMaxLead{12};   // kRender: the render thread's share, after `now`
-                    lead = std::clamp(std::max(lead * 0.997, ms(now - released) + kRender - ms(period)), ms{0}, kMaxLead);
+                    using ms = std::chrono::duration<double, std::milli>; constexpr ms kMaxLead{16}, kSpare{1};
+                    render = std::max(render * 0.997, ms(shell::render_time()));   // the render thread's share, after `now`
+                    lead = std::clamp(std::max(lead * 0.997, ms(now - released) + render + kSpare - ms(period)), ms{0}, kMaxLead);
                     std::this_thread::sleep_until(deadline - std::chrono::duration_cast<std::chrono::nanoseconds>(lead)); released = std::chrono::steady_clock::now();
                     shell::set_present_time({});   // movies, the menu and repaints keep their own time
                 }

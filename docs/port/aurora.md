@@ -21,6 +21,20 @@ Four things did not build out of the box on Command Line Tools 15; `docs/port/au
 4. Link: the prebuilt Dawn references the macOS 15 Metal class `MTLLogStateDescriptor`, absent from this SDK (macOS 14.4). `-Wl,-undefined,dynamic_lookup` lets it link; it is only reached behind an OS-version check, so it is dead on 14.x.
    (A cleaner fix is a current Xcode.) This flag must not stay in a shipping build.
 
+### Later fixes of Aurora in the patch (2026-12-26)
+The pin stays at 77997d4; six small commits of upstream are part of `patches/aurora/aurora-local.patch`:
+
+| commit | fixes | in this game |
+|---|---|---|
+| 26371ce | minification filter codes 2 and 5 were swapped | code 5 occurs in ST2RAB; seen only without forced anisotropy |
+| f77492f | draws with 0 or an incomplete number of vertices | the game sends quad draws with 0 vertices |
+| 0b39c95 | length of a light's direction | lights have such directions, but attenuation that ignores them: no change |
+| 2bf0825, e938637 | texture coordinates from lit colours | not used in the 20 levels. With lighting per pixel the vertex colour stays the source: the lit one exists in the fragment shader only |
+| 3094e04 | packed alpha compare | not used in the 20 levels |
+
+Own additions of the same day: the render thread waits for a pipeline that is still being compiled (it used to leave its draws out, so levels started without their waterfalls the first time), and a screenshot
+belongs to the frame that asked for it.
+
 ## Sample
 
 `build/examples/simple` (Aurora's own example: opens a window, clears to blue each frame via `GXSetCopyClear`/`aurora_end_frame`).

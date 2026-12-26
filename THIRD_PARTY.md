@@ -16,7 +16,7 @@ licenses; the GPL-3.0 is compatible with each of them.
 | Bink video, decompiled | `src/bink/`, `include/bink/` | from [mitsevox/n100f](https://github.com/mitsevox/n100f) (CC0 1.0). Contains Takuya Ooura's FFT package and parts of the Independent JPEG Group's software (`src/bink/src/sdk/IJG-README`) |
 | XML reader | `src/xml/` | written for this project, partly after [thebabyhippo303/dbzsagas-decomp](https://github.com/thebabyhippo303/dbzsagas-decomp) (CC0 1.0) |
 | stb_image | `runtime/third_party/stb_image.h` | public domain / MIT (Sean Barrett) |
-| Aurora | fetched by `build.sh` into `deps/aurora` (not in this repository); `patches/aurora/` changes it | MIT (Luke Street) |
+| Aurora | fetched by `build.sh` into `deps/aurora` (not in this repository); `patches/aurora/` changes it and contains six later commits of Aurora itself (26371ce, 0b39c95, 2bf0825, 3094e04, f77492f, e938637) | MIT (Luke Street) |
 | SDL3 | downloaded by Aurora's CMake at build time | zlib license (Sam Lantinga and contributors) |
 | Dawn (WebGPU) | downloaded by Aurora's CMake at build time | BSD 3-Clause (The Dawn & Tint Authors) |
 | abseil, xxHash, fmt, nod | downloaded by Aurora's CMake at build time | their own licenses (abseil Apache 2.0, xxHash BSD 2-Clause, fmt MIT, nod MIT or Apache 2.0) |

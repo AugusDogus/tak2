@@ -32,4 +32,7 @@ Tip: a hold of 2 frames on a D-pad direction registers twice on menus (use `:1`)
 
 **Other keys**: Esc, or a tap of the pad's Back button, opens the pause menu (save states, settings, Quit). **F9** (Cmd+G / Ctrl+G) switches between the original and the enhanced picture, **F11** full screen on and off.
 
+**Rumble**: the game's motor commands (`PADControlAllMotors`) go to the pad of the same port, unless rumble is off in the game's options. The motors stop while the pause menu, a movie or a state load holds the game.
+Tested with a virtual SDL gamepad in the tutorial fight.
+
 Not tested with a physical pad in this environment; the mapping tables are Aurora's.

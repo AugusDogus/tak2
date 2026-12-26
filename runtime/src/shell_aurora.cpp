@@ -150,6 +150,7 @@ void mac_count_drawables(); int mac_drawables_shown(); int mac_drawables_never_s
 namespace shell {
 void set_present_skip(bool skip) { aurora_set_present_skip(skip); }
 void set_present_time(std::chrono::steady_clock::time_point t) { aurora_set_present_time(std::chrono::duration_cast<std::chrono::nanoseconds>(t.time_since_epoch()).count()); }
+std::chrono::nanoseconds render_time() { return std::chrono::nanoseconds(aurora_render_time()); }
 double ms_since_start() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - g_shell_t0).count(); }
 void inject_key(const std::string& name) {
     SDL_Scancode sc = SDL_SCANCODE_UNKNOWN; SDL_Keymod mod = SDL_KMOD_NONE; std::string k = name;

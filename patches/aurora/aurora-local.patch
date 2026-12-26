@@ -1,12 +1,13 @@
 diff --git a/include/aurora/aurora.h b/include/aurora/aurora.h
-index 92b734f..20408af 100644
+index 92b734f..e9cc745 100644
 --- a/include/aurora/aurora.h
 +++ b/include/aurora/aurora.h
-@@ -131,6 +131,21 @@ void aurora_shutdown();
+@@ -131,6 +131,22 @@ void aurora_shutdown();
  const AuroraEvent* aurora_update();
  bool aurora_begin_frame();
  void aurora_end_frame();
 +void aurora_set_present_time(long long steadyNs);   // tak2 port: the frames ended from now on are handed to the screen at this time of std::chrono::steady_clock (0 = as soon as they are ready), so the time that a picture took does not show
++long long aurora_render_time();   // tak2 port: the longest time (ns) that the render thread needed for one picture since the last call
 +void aurora_set_present_skip(bool skip);   // tak2 port: frames are rendered but not shown while set (state loads)
 +void aurora_set_lighting(bool perPixel, bool specular);   // tak2 port: GX lighting per pixel (enhanced) / optional specular; both false = the original per-vertex shaders
 +void aurora_picture_counts(int* total, int* distinct);   // tak2 port: presented pictures read back / of those, changed from the previous one
@@ -37,7 +38,7 @@ index 2770b44..133e78f 100644
  void GXCmd1u32(const u32 x);
  void GXCmd1u64(const u64 x);
 diff --git a/lib/aurora.cpp b/lib/aurora.cpp
-index 122262c..12f7d9c 100644
+index 122262c..d23bf2b 100644
 --- a/lib/aurora.cpp
 +++ b/lib/aurora.cpp
 @@ -1,8 +1,10 @@
@@ -76,7 +77,7 @@ index 122262c..12f7d9c 100644
        webgpu::refresh_surface(true);
        if (!g_surface) {
          return false;
-@@ -261,6 +272,66 @@ bool begin_frame() noexcept {
+@@ -261,6 +272,67 @@ bool begin_frame() noexcept {
    return true;
  }
  
@@ -140,21 +141,24 @@ index 122262c..12f7d9c 100644
 +}
 +static std::atomic<bool> g_skipPresent{false};
 +static std::atomic<long long> g_presentTime{0};   // aurora_set_present_time
++static std::atomic<long long> g_renderNs{0};      // aurora_render_time
  void end_frame() noexcept {
    ZoneScoped;
  #ifdef AURORA_ENABLE_GX
-@@ -285,7 +356,9 @@ void end_frame() noexcept {
+@@ -285,7 +357,11 @@ void end_frame() noexcept {
    }
  #endif
  
 -  gfx::end_frame([rmlBindGroup = std::move(rmlBindGroup), rmlOverlay, viewport,
 +  const auto presentTime = std::chrono::steady_clock::time_point(std::chrono::nanoseconds(g_presentTime.load()));   // tak2 port
++  const auto handedOver = std::chrono::steady_clock::now();
 +  const uint64_t picSeq = g_picSeq++; const int picKind = g_picKind.load();   // tak2 port: read now (the callback runs later, on the render thread)
-+  gfx::end_frame([rmlBindGroup = std::move(rmlBindGroup), rmlOverlay, viewport, picSeq, picKind, presentTime,
++  std::string shotRequest; { std::lock_guard lk(g_shotMutex); shotRequest.swap(g_shotPath); }   // tak2 port: this frame, not the one that the render thread has reached
++  gfx::end_frame([rmlBindGroup = std::move(rmlBindGroup), rmlOverlay, viewport, picSeq, picKind, presentTime, handedOver, shotRequest = std::move(shotRequest),
                    imguiDrawData = std::move(imguiDrawData)](
                       wgpu::CommandEncoder& encoder, std::vector<gfx::AfterSubmitCallback> afterSubmitCallbacks) {
      wgpu::Texture currentTexture;
-@@ -293,7 +366,10 @@ void end_frame() noexcept {
+@@ -293,7 +369,10 @@ void end_frame() noexcept {
      auto surfaceStatus = wgpu::SurfaceGetCurrentTextureStatus::Error;
      {
        window::SurfaceLock surfaceLock;
@@ -166,7 +170,7 @@ index 122262c..12f7d9c 100644
          ZoneScopedN("Acquire texture");
          wgpu::SurfaceTexture surfaceTexture;
          g_surface.GetCurrentTexture(&surfaceTexture);
-@@ -335,7 +411,7 @@ void end_frame() noexcept {
+@@ -335,7 +414,7 @@ void end_frame() noexcept {
          set_present_viewport(pass, viewport, webgpu::g_graphicsConfig.surfaceConfiguration.width,
                               webgpu::g_graphicsConfig.surfaceConfiguration.height);
  
@@ -175,19 +179,21 @@ index 122262c..12f7d9c 100644
          if (rmlBindGroup && rmlOverlay) {
            pass.SetPipeline(webgpu::g_CopyPremultipliedAlphaPipeline);
            pass.SetBindGroup(0, rmlBindGroup, 0, nullptr);
-@@ -366,6 +442,40 @@ void end_frame() noexcept {
+@@ -366,6 +445,41 @@ void end_frame() noexcept {
      } else {
        Log.info("Skipping present; window not presentable");
      }
 +    std::string shotPath; wgpu::Buffer shotBuffer; uint32_t shotRow = 0, shotW = 0, shotH = 0; bool shotBgra = false;
-+    if (canPresent) {
-+      std::lock_guard lk(g_shotMutex);
-+      if (!g_shotPath.empty()) {
-+        const bool winShot = g_shotPath.rfind("window:", 0) == 0 && getenv("TAK2_WINDOW_SHOTS");   // tak2 port: the window as shown (game + ImGui overlay)
++    if (!canPresent && !shotRequest.empty()) {   // the next frame that is shown
++      std::lock_guard lk(g_shotMutex); if (g_shotPath.empty()) g_shotPath = shotRequest;
++    } else if (canPresent) {
++      shotPath = shotRequest;
++      if (!shotPath.empty()) {
++        const bool winShot = shotPath.rfind("window:", 0) == 0 && getenv("TAK2_WINDOW_SHOTS");   // tak2 port: the window as shown (game + ImGui overlay)
 +        wgpu::Texture srcTex = winShot ? currentTexture : webgpu::present_source().texture;
 +        const auto srcFmt = winShot ? webgpu::g_graphicsConfig.surfaceConfiguration.format : webgpu::present_source().format;
 +        shotW = winShot ? currentTexture.GetWidth() : webgpu::present_source().size.width; shotH = winShot ? currentTexture.GetHeight() : webgpu::present_source().size.height;
-+        if (winShot) g_shotPath = g_shotPath.substr(7);
++        if (winShot) shotPath = shotPath.substr(7);
 +        shotRow = (shotW * 4 + 255) & ~255u;
 +        shotBgra = srcFmt == wgpu::TextureFormat::BGRA8Unorm || srcFmt == wgpu::TextureFormat::BGRA8UnormSrgb;
 +        const wgpu::BufferDescriptor bd{.label = "screenshot", .usage = wgpu::BufferUsage::CopyDst | wgpu::BufferUsage::MapRead, .size = (uint64_t)shotRow * shotH};
@@ -196,7 +202,6 @@ index 122262c..12f7d9c 100644
 +        const wgpu::TexelCopyBufferInfo bi{.layout = {.bytesPerRow = shotRow, .rowsPerImage = shotH}, .buffer = shotBuffer};
 +        const wgpu::Extent3D ext{shotW, shotH, 1};
 +        encoder.CopyTextureToBuffer(&ti, &bi, &ext);
-+        shotPath = std::move(g_shotPath); g_shotPath.clear();
 +      }
 +    }
 +    PicBuf* picPending = nullptr; const bool picBlack = g_blackout.load(std::memory_order_relaxed);
@@ -216,7 +221,7 @@ index 122262c..12f7d9c 100644
      webgpu::gpu_prof::frame_end(encoder);
      const wgpu::CommandBufferDescriptor cmdBufDescriptor{.label = "Redraw command buffer"};
      const auto buffer = encoder.Finish(&cmdBufDescriptor);
-@@ -374,8 +484,64 @@ void end_frame() noexcept {
+@@ -374,8 +488,67 @@ void end_frame() noexcept {
        g_queue.Submit(1, &buffer);
      }
      webgpu::gpu_prof::after_submit();
@@ -278,14 +283,26 @@ index 122262c..12f7d9c 100644
 +      gfx::after_present();
 +    } else if (canPresent && g_surface) {
        ZoneScopedN("Present");
++      static auto free = handedOver;   // when the render thread was done with the picture before
++      const auto took = std::chrono::nanoseconds(std::chrono::steady_clock::now() - std::max(free, handedOver)).count();
++      if (took > g_renderNs) g_renderNs = took;
 +      std::this_thread::sleep_until(presentTime);
        wgpu::ConvertibleStatus status = wgpu::Status::Error;
        {
          window::SurfaceLock surfaceLock;
-@@ -454,6 +620,24 @@ void aurora_shutdown() { aurora::shutdown(); }
+@@ -383,6 +556,7 @@ void end_frame() noexcept {
+           status = g_surface.Present();
+         }
+       }
++      free = std::chrono::steady_clock::now();
+       if (status) {
+         gfx::after_present();
+       } else {
+@@ -454,6 +628,25 @@ void aurora_shutdown() { aurora::shutdown(); }
  const AuroraEvent* aurora_update() { return aurora::update(); }
  bool aurora_begin_frame() { return aurora::begin_frame(); }
  void aurora_end_frame() { aurora::end_frame(); }
++long long aurora_render_time() { return aurora::g_renderNs.exchange(0); }
 +void aurora_set_present_time(long long steadyNs) { aurora::g_presentTime = steadyNs; }
 +void aurora_set_present_skip(bool skip) { aurora::g_skipPresent = skip; }
 +void aurora_set_picture_kind(int kind) { aurora::g_picKind = kind; }
@@ -360,6 +377,28 @@ index 8a3d428..f6052a1 100644
  } // namespace aurora::gx
  
  extern "C" {
+diff --git a/lib/dolphin/gx/GXTexture.cpp b/lib/dolphin/gx/GXTexture.cpp
+index 04f97f5..00d83a0 100644
+--- a/lib/dolphin/gx/GXTexture.cpp
++++ b/lib/dolphin/gx/GXTexture.cpp
+@@ -120,7 +120,7 @@ void GXInitTexObjLOD(GXTexObj* obj_, GXTexFilter minFilt, GXTexFilter magFilt, f
+                      float lodBias, GXBool biasClamp, GXBool doEdgeLod, GXAnisotropy maxAniso) {
+   auto* obj = reinterpret_cast<GXTexObj_*>(obj_);
+   const float clampedBias = std::clamp(lodBias, -4.0f, 3.99f);
+-  const auto lbias = static_cast<u8>(32.0f * clampedBias);
++  const auto lbias = static_cast<u8>(static_cast<int>(32.0f * clampedBias));
+   SET_REG_FIELD(0, obj->mode0, 8, 9, lbias);
+   SET_REG_FIELD(0, obj->mode0, 1, 4, magFilt == GX_LINEAR ? 1 : 0);
+   SET_REG_FIELD(0, obj->mode0, 3, 5, GX2HWFiltConv[minFilt]);
+@@ -174,7 +174,7 @@ void GXInitTexObjMinLOD(GXTexObj* obj_, float minLod) {
+ void GXInitTexObjLODBias(GXTexObj* obj_, float lodBias) {
+   auto* obj = reinterpret_cast<GXTexObj_*>(obj_);
+   const float clampedBias = std::clamp(lodBias, -4.0f, 3.99f);
+-  const auto lbias = static_cast<u8>(32.0f * clampedBias);
++  const auto lbias = static_cast<u8>(static_cast<int>(32.0f * clampedBias));
+   SET_REG_FIELD(0, obj->mode0, 8, 9, lbias);
+ }
+ 
 diff --git a/lib/dolphin/gx/GXVert.cpp b/lib/dolphin/gx/GXVert.cpp
 index 789ed14..957783a 100644
 --- a/lib/dolphin/gx/GXVert.cpp
@@ -372,6 +411,24 @@ index 789ed14..957783a 100644
  void GXCmd1u16(const u16 x) { aurora::gx::fifo::write_u16(x); }
  void GXCmd1u32(const u32 x) { aurora::gx::fifo::write_u32(x); }
  void GXCmd1u64(const u64 x) { aurora::gx::fifo::write_u64(x); }
+diff --git a/lib/gfx/pipeline_cache.cpp b/lib/gfx/pipeline_cache.cpp
+index 4dc6337..8c28986 100644
+--- a/lib/gfx/pipeline_cache.cpp
++++ b/lib/gfx/pipeline_cache.cpp
+@@ -1199,7 +1199,12 @@ void end_pipeline_frame() {
+ }
+ 
+ bool get_pipeline(PipelineRef ref, CompiledPipeline& pipeline) {
+-  std::lock_guard guard{g_pipelineMutex};
++  std::unique_lock guard{g_pipelineMutex};
++  // tak2 port: wait for a pipeline that is still being compiled. Without the wait its draws are left out: with a cold cache levels started without their waterfalls
++  if (g_hasPipelineThread && g_pendingPipelines.contains(ref)) {
++    promote_pending_pipeline(ref, PipelinePriority::Blocking);
++    g_pipelineReadyCv.wait(guard, [=] { return !g_pendingPipelines.contains(ref) || g_pipelineThreadEnd; });
++  }
+   const auto it = g_pipelines.find(ref);
+   if (it == g_pipelines.end() || !it->second.main) {
+     return false;
 diff --git a/lib/gfx/png_io.cpp b/lib/gfx/png_io.cpp
 index 9fb1379..45fd8d2 100644
 --- a/lib/gfx/png_io.cpp
@@ -489,7 +546,7 @@ index 029a3d0..1f11011 100644
      minFilter = wgpu::FilterMode::Linear;
      mipFilter = wgpu::MipmapFilterMode::Linear;
 diff --git a/lib/gfx/texture.hpp b/lib/gfx/texture.hpp
-index 600a430..123b951 100644
+index 600a430..2a50dcd 100644
 --- a/lib/gfx/texture.hpp
 +++ b/lib/gfx/texture.hpp
 @@ -6,6 +6,7 @@
@@ -500,6 +557,67 @@ index 600a430..123b951 100644
  struct TextureUpload {
    wgpu::TexelCopyBufferLayout layout;
    wgpu::TexelCopyTextureInfo tex;
+@@ -91,7 +92,7 @@ struct GXTexObj_ {
+   GXTexWrapMode wrap_t() const noexcept { return static_cast<GXTexWrapMode>(get_bits(mode0, 2, 2)); }
+   GXTexFilter min_filter() const noexcept {
+     constexpr GXTexFilter kHwToGxFilter[8] = {
+-        GX_NEAR, GX_NEAR_MIP_NEAR, GX_LIN_MIP_NEAR, GX_NEAR, GX_LINEAR, GX_NEAR_MIP_LIN, GX_LIN_MIP_LIN, GX_NEAR,
++        GX_NEAR, GX_NEAR_MIP_NEAR, GX_NEAR_MIP_LIN, GX_NEAR, GX_LINEAR, GX_LIN_MIP_NEAR, GX_LIN_MIP_LIN, GX_NEAR,
+     };
+     return kHwToGxFilter[get_bits(mode0, 3, 5)];
+   }
+diff --git a/lib/gx/command_processor.cpp b/lib/gx/command_processor.cpp
+index 9c6ffa1..2e2b0cc 100644
+--- a/lib/gx/command_processor.cpp
++++ b/lib/gx/command_processor.cpp
+@@ -488,6 +488,25 @@ static void handle_draw_unmerged(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, g
+   push_gx_draw(prim, fmt, vtxCount, vertRange, idxRange, numIndices);
+ }
+ 
++// Truncate vertex count to a valid number for the given primitive type
++static constexpr u16 trunc_vtx_count(GXPrimitive prim, u16 vtxCount) noexcept {
++  switch (prim) {
++  case GX_QUADS:
++    return vtxCount & ~3;
++  case GX_TRIANGLES:
++    return vtxCount - vtxCount % 3;
++  case GX_TRIANGLESTRIP:
++  case GX_TRIANGLEFAN:
++    return vtxCount < 3 ? 0 : vtxCount;
++  case GX_LINES:
++    return vtxCount & ~1;
++  case GX_LINESTRIP:
++    return vtxCount < 2 ? 0 : vtxCount;
++  default:
++    return vtxCount;
++  }
++}
++
+ static void draw_prim(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, ByteReader& reader) noexcept {
+   ZoneScoped;
+   u32 vtxSize;
+@@ -499,6 +518,11 @@ static void draw_prim(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, ByteReader&
+   u32 totalVtxBytes = vtxCount * vtxSize;
+   if (totalVtxBytes > reader.remaining())
+     UNLIKELY { handle_draw_overrun(totalVtxBytes, reader); }
++  const auto vertexData = reader.take(totalVtxBytes);
++
++  vtxCount = trunc_vtx_count(prim, vtxCount);
++  if (vtxCount == 0)
++    UNLIKELY { return; }
+ 
+   const bool cleanState = g_gxState.dirty == 0 && fmt == sDrawCache.lastDrawFmt && sDrawCache.lineMode == 0 &&
+                           prim != GX_LINES && prim != GX_LINESTRIP && prim != GX_POINTS;
+@@ -506,8 +530,7 @@ static void draw_prim(GXPrimitive prim, GXVtxFmt fmt, u16 vtxCount, ByteReader&
+   const bool canMerge = lastDraw != nullptr && lastDraw->instanceCount == 1;
+ 
+   // Push raw vertex data to buffer. Merged draws must remain contiguous with the previous range.
+-  const auto vertexData = reader.take(totalVtxBytes);
+-  gfx::Range vertRange = gfx::push_verts(vertexData.data(), vertexData.size(), canMerge ? 0 : 4);
++  gfx::Range vertRange = gfx::push_verts(vertexData.data(), vtxCount * vtxSize, canMerge ? 0 : 4);
+ 
+   // Try to merge with previous draw call
+   if (canMerge) {
 diff --git a/lib/gx/gx.cpp b/lib/gx/gx.cpp
 index 1fec701..cd2a8ae 100644
 --- a/lib/gx/gx.cpp
@@ -594,7 +712,7 @@ index dcec16d..b8c2f20 100644
        .height = height,
        .znear = (oz - sz) / 1.6777215e7f,
 diff --git a/lib/gx/shader.cpp b/lib/gx/shader.cpp
-index 9dfbdac..a4344ba 100644
+index 9dfbdac..f247215 100644
 --- a/lib/gx/shader.cpp
 +++ b/lib/gx/shader.cpp
 @@ -780,7 +780,7 @@ auto lighting_func(const ShaderConfig& config, const ColorChannelConfig& cc, u8
@@ -688,7 +806,51 @@ index 9dfbdac..a4344ba 100644
      vtxOutAttrs += fmt::format("\n    @location({}) mv_nrm: vec3f,", vtxOutIdx++);
      vtxXfrAttrsPre += "\n    out.mv_nrm = mv_nrm;";
    }
-@@ -1156,7 +1161,7 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
+@@ -1082,14 +1087,21 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
+   std::array<bool, MaxTevRegs> alphaNormalized{};
+   for (u32 idx = 0; idx < config.tevStageCount; ++idx) {
+     const auto& stage = config.tevStages[idx];
++    const auto color_arg = [&](GXTevColorArg arg) {
++      auto value = color_arg_reg(arg, idx, config, stage);
++      if (tev_color_arg_is_normalized(arg, colorNormalized, alphaNormalized)) {
++        return fmt::format("vec3f({})", value);
++      }
++      return fmt::format("tev_overflow_vec3f({})", value);
++    };
++    const bool alphaCompareColor =
++        stage.alphaOp.op >= GX_TEV_COMP_R8_GT && stage.alphaOp.op <= GX_TEV_COMP_BGR24_EQ;
++    // Packed alpha comparisons use color A/B from before this stage writes its color result.
++    if (alphaCompareColor) {
++      fragmentFn += fmt::format("\n    let tev_cmp_a{0} = {1};\n    let tev_cmp_b{0} = {2};", idx,
++                                color_arg(stage.colorPass.a), color_arg(stage.colorPass.b));
++    }
+     {
+-      const auto color_arg = [&](GXTevColorArg arg) {
+-        auto value = color_arg_reg(arg, idx, config, stage);
+-        if (tev_color_arg_is_normalized(arg, colorNormalized, alphaNormalized)) {
+-          return fmt::format("vec3f({})", value);
+-        }
+-        return fmt::format("tev_overflow_vec3f({})", value);
+-      };
+       std::string_view outReg = regName[stage.colorOp.outReg];
+       std::string op = tev_color_op(stage.colorOp.op, tev_bias(stage.colorOp.bias), tev_scale(stage.colorOp.scale),
+                                     stage.colorOp.clamp, color_arg(stage.colorPass.a), color_arg(stage.colorPass.b),
+@@ -1106,9 +1118,11 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
+         return fmt::format("tev_overflow_f32({})", value);
+       };
+       std::string_view outReg = regName[stage.alphaOp.outReg];
+-      std::string op = tev_alpha_op(stage.alphaOp.op, tev_bias(stage.alphaOp.bias), tev_scale(stage.alphaOp.scale),
+-                                    stage.alphaOp.clamp, alpha_arg(stage.alphaPass.a), alpha_arg(stage.alphaPass.b),
+-                                    alpha_arg(stage.alphaPass.c), alpha_arg_reg(stage.alphaPass.d, idx, config, stage));
++      std::string op = tev_alpha_op(
++          stage.alphaOp.op, tev_bias(stage.alphaOp.bias), tev_scale(stage.alphaOp.scale), stage.alphaOp.clamp,
++          alphaCompareColor ? fmt::format("tev_cmp_a{}", idx) : alpha_arg(stage.alphaPass.a),
++          alphaCompareColor ? fmt::format("tev_cmp_b{}", idx) : alpha_arg(stage.alphaPass.b),
++          alpha_arg(stage.alphaPass.c), alpha_arg_reg(stage.alphaPass.d, idx, config, stage));
+       fragmentFn += fmt::format("\n    {0}.a = {1};", outReg, op);
+       alphaNormalized[stage.alphaOp.outReg] = stage.alphaOp.clamp;
+     }
+@@ -1156,7 +1170,7 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
          "    cos_att: vec3f,\n"
          "    dist_att: vec3f,\n"
          "};";
@@ -697,7 +859,7 @@ index 9dfbdac..a4344ba 100644
        vtxOutAttrs += fmt::format("\n    @location({}) mv_pos: vec3f,", vtxOutIdx++);
        vtxOutAttrs += fmt::format("\n    @location({}) mv_nrm: vec3f,", vtxOutIdx++);
        vtxXfrAttrs += fmt::format(FMT_STRING(R"""(
-@@ -1186,7 +1191,7 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
+@@ -1186,7 +1200,7 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
      }
  
      // Output vertex color if necessary
@@ -706,7 +868,7 @@ index 9dfbdac..a4344ba 100644
        if ((cc.lightingEnabled && cc.ambSrc == GX_SRC_VTX) || cc.matSrc == GX_SRC_VTX ||
            (cca.lightingEnabled && cca.ambSrc == GX_SRC_VTX) || cca.matSrc == GX_SRC_VTX) {
          vtxOutAttrs += fmt::format("\n    @location({}) clr{}: vec4f,", vtxOutIdx++, i);
-@@ -1194,7 +1199,9 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
+@@ -1194,7 +1208,9 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
        }
      }
  
@@ -717,6 +879,77 @@ index 9dfbdac..a4344ba 100644
        fragmentFnPre += fmt::format("\n    var rast{}: vec4f;", i);
        fragmentFnPre += lighting_func(config, cc, i, false);
        fragmentFnPre += lighting_func(config, cca, i, true);
+@@ -1241,9 +1257,9 @@ std::string build_shader_source(const ShaderConfig& config, DstAlphaMode dstAlph
+     } else if (tcg.src == GX_TG_NRM) {
+       vtxXfrAttrs += fmt::format("\n    var tc{} = vec4f({}, 1.0);", i, vtx_attr(config, GX_VA_NRM));
+     } else if (tcg.src == GX_TG_COLOR0) {
+-      vtxXfrAttrs += fmt::format("\n    var tc{} = {};", i, vtx_attr(config, GX_VA_CLR0));
++      vtxXfrAttrs += fmt::format("\n    var tc{} = {};", i, config.perPixelLighting ? vtx_attr(config, GX_VA_CLR0) : "out.cc0"s);   // tak2 port: with lighting per pixel the lit colour exists in the fragment shader only
+     } else if (tcg.src == GX_TG_COLOR1) {
+-      vtxXfrAttrs += fmt::format("\n    var tc{} = {};", i, vtx_attr(config, GX_VA_CLR1));
++      vtxXfrAttrs += fmt::format("\n    var tc{} = {};", i, config.perPixelLighting ? vtx_attr(config, GX_VA_CLR1) : "out.cc1"s);   // tak2 port: with lighting per pixel the lit colour exists in the fragment shader only
+     } else if (tcg.src == GX_TG_BINRM) {
+       vtxXfrAttrs += fmt::format("\n    var tc{} = vec4f({}, 1.0);", i, nbt_slice_local(NbtSlice::B));
+     } else if (tcg.src == GX_TG_TANGENT) {
+diff --git a/lib/gx/shader_info.cpp b/lib/gx/shader_info.cpp
+index c74bd6d..826e63e 100644
+--- a/lib/gx/shader_info.cpp
++++ b/lib/gx/shader_info.cpp
+@@ -12,6 +12,19 @@ constexpr Module Log{"aurora::gx"};
+ 
+ bool is_alpha_bump_channel(GXChannelID id) { return id == GX_ALPHA_BUMP || id == GX_ALPHA_BUMPN; }
+ 
++Light normalize_light_dir(Light light) {
++  const double x = light.dir[0];
++  const double y = light.dir[1];
++  const double z = light.dir[2];
++  const double len = std::sqrt(x * x + y * y + z * z);
++  if (!std::isfinite(len)) {
++    light.dir = {0.f, 0.f, 0.f};
++  } else if (len > 0.0) {
++    light.dir = {static_cast<float>(x / len), static_cast<float>(y / len), static_cast<float>(z / len)};
++  }
++  return light;
++}
++
+ Vec4<float> texture_size_bias(const gfx::TextureBind& tex) {
+   auto width = static_cast<float>(tex.texObj.width());
+   auto height = static_cast<float>(tex.texObj.height());
+@@ -307,6 +320,23 @@ ShaderInfo build_shader_info(const ShaderConfig& config) noexcept {
+     }
+   }
+ 
++  // Texgens can consume a color channel even when TEV never reads it directly.
++  // Include these channels before calculating lighting and uniform requirements.
++  for (int i = 0; i < info.sampledTexCoords.size(); ++i) {
++    if (!info.sampledTexCoords.test(i)) {
++      continue;
++    }
++    const auto& tcg = config.tcgs[i];
++    if (tcg.type >= GX_TG_BUMP0 && tcg.type <= GX_TG_BUMP7) {
++      continue;
++    }
++    if (tcg.src == GX_TG_COLOR0) {
++      info.sampledColorChannels.set(0);
++    } else if (tcg.src == GX_TG_COLOR1) {
++      info.sampledColorChannels.set(1);
++    }
++  }
++
+   info.uniformSize += info.loadsTevReg.count() * sizeof(Vec4<float>);
+   for (int i = 0; i < info.sampledColorChannels.size(); ++i) {
+     if (info.sampledColorChannels.test(i)) {
+@@ -417,7 +447,9 @@ static void fill_uniform(ByteBuffer& buf, const ShaderInfo& info) noexcept {
+   if (info.lightingEnabled) {
+     // Lights
+     static_assert(sizeof(g_gxState.lights) == 80 * GX::MaxLights);
+-    buf.append(g_gxState.lights);
++    for (const auto& light : g_gxState.lights) {
++      buf.append(normalize_light_dir(light));
++    }
+     // Light state for all channels
+     for (int i = 0; i < 4; ++i) {
+       buf.append<u32>(g_gxState.colorChannelState[i].lightMask.to_ulong());
 diff --git a/lib/system_info.cpp b/lib/system_info.cpp
 index d004fbf..8fe5050 100644
 --- a/lib/system_info.cpp
