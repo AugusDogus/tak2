@@ -26,4 +26,4 @@ Windowed shell (plan steps 3-4, docs/port/shell.md): configure with `-DTAK2_AURO
 
 Options of the Linux app (docs/port/portability.md): `--config FILE` (settings file, runtime/src/settings.h), `--disc ISO` (like `--iso`, and the settings file remembers it),
 `--window-size WxH`, `--fullscreen`, `--sound stereo|mono`, `--keyboard-player N`. An unknown option, or one without its value, ends the program. Test aids for a run that nobody sees: `AURORA_OFFSCREEN=1` (no window: the picture goes into a texture, drawn by a software Vulkan driver such as SwiftShader or lavapipe; a graphics card is refused, `VK_DRIVER_FILES` names the driver), `--screenshot`/`--shot-frames`, `--press`, `--wav FILE`, `TAK2_DEVICE_WAV=FILE` (what the sound device gets),
-`TAK2_AUDIO_CLOCK=1` (an exact clock instead of a device), `TAK2_WINDOW_SHOTS=DIR` with `--key-after MS:SHOT_NAME` (the window with its overlays), `TAK2_FRAMESTATS=1`.
+`TAK2_AUDIO_CLOCK=1` (an exact clock instead of a device), `TAK2_WINDOW_SHOTS=DIR` with `--key-after MS:SHOT_NAME` (the window with its overlays), `TAK2_FRAMESTATS=1`, `TAK2_PACELOG=FILE` (the times of every retrace), `TAK2_STALLS=1` (waits for pipelines).

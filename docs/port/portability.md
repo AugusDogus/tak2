@@ -25,11 +25,13 @@ State of the runtime (`runtime/`) per platform. Everything OS-specific lives in 
 * **Libraries**: SDL3, freetype, libpng, sqlite, zstd and zlib come from the system. abseil and fmt are always built in, because their library names change with almost every release and a system
   update would break the app. Dawn is Aurora's prebuilt static package (x86_64 and aarch64).
 * **Wayland**: without vsync, on purpose (`shell::init`): with it the game would hang while the window is out of sight.
-* **Pacing**: the render thread hands each picture to the screen at the end of its retrace (`aurora_set_present_time`), not when it is ready. Where a picture takes longer than a retrace the emulation starts the next one
-  earlier, by as much as the last seconds needed and at most 16 ms (`lead` in `main_aurora.cpp`; `aurora_render_time` tells the share of the render thread). Measured between the calls of `vkQueuePresentKHR` in a virtual KWin,
-  60 s each on a quiet computer: 98.9 % of the gaps at the title and 97.6 to 99.0 % in ST1D1 lie within 14 to 19 ms (before the pacing 0.7 %). With other programs on all cores it is 65 to 91 % in ST1D1: a game tick,
-  its picture in between and the hand-over then take 20 to 30 ms.
-* **First start**: the renderer compiles about 40 pipelines, 30 to 40 ms each, when a level first needs them, and waits for them. They stay in `~/.cache/tak2`.
+* **Pacing**: the emulation works up to two retraces ahead of the renderer, and the render thread hands each picture to the screen at its time (`aurora_set_present_time`), not when it is ready; `display.md` ("Who works when") has the details.
+  Measured between the calls of `vkQueuePresentKHR` in a virtual KWin, the last 60 s with random input, share of the gaps within 14 to 19 ms: 99.3 % in ST1D1 (at a load of 13) and 99.5 % in ST2RAA, 99th percentile 16.9 ms.
+  Four games at once in the heaviest levels (ST2RAA, ST2RR3, ST2RAB, ST1RR2): 58 to 60 pictures a second each, 94 to 98 % even, full game speed. How much other programs take from the shared cache and the memory still matters: under
+  heavier load pictures in between are left out first, and the game keeps its speed.
+* **First start**: the renderer compiles its pipelines when something is drawn for the first time, and waits for them: stops of 80 to 290 ms at the title and at the start of a level. They stay in `~/.cache/tak2`; with them there are none.
+  What remains are the game's own loading steps, up to 200 ms while the loading screen shows.
+* **Reset**: X + B + START held (or the memory card menu's way to the console's own menu) starts the game again, as on the console (`Game::reset`): threads, memory and registers as after power-on, the clock goes on.
 * **Exit**: `_Exit` after everything is closed. The renderer's last references are static objects and go after the Vulkan layers have put away theirs, which crashed in gamescope's layer. A window destroyed from outside or a display
   server that died ends the game with a message and code 1 (Xlib calls `exit`; on Wayland the graphics driver may wait for the dead server for ever). Closing takes at most 3 seconds, whatever hangs.
 * **SDK list**: `tools/port/data/sdk_stubs.txt` says which SDK functions the runtime replaces. It used to follow `config/G2FE78/symbols.txt`; the SDK functions named there since then
@@ -38,10 +40,8 @@ State of the runtime (`runtime/`) per platform. Everything OS-specific lives in 
 **Checked** without a window on a desktop: headless gamescope (X11) and a virtual KWin (Wayland), SDL's dummy audio driver, `--wav` and `TAK2_DEVICE_WAV` files. Boot, the logo and intro movies, title, menus, the
 first dream level and a warp into each of the 20 levels; saving on the memory card (games 1 and 2) in one run and loading it in the next; two players in three of the Dinky Games; save states; window sizes, full screen, both ways to quit, also in the middle of a movie.
 
-**Speed**: the game draws 30 pictures a second, as on the console; with `framerate = 60` a picture in between is computed for each. On a Ryzen 9 5950X with a GeForce RTX 3070 Ti the title, the first dream
-level, ST1D1 and ST1N2 ran at 59 to 60 different pictures a second and normal game speed, with 4 to 8 ms of emulation per retrace (16.7 ms are there) and up to 20 ms in single ones. The seconds while a level loads
-are slower. What limits it is the one emulation thread: on the same computer, overloaded by other programs, the levels fell to 15 to 40 pictures a second, because pictures in between are left out first
-(`framerate = 30` still held its 30).
+**Speed**: the game draws 30 pictures a second, as on the console; with `framerate = 60` a picture in between is computed for each. On a Ryzen 9 5950X with a GeForce RTX 3070 Ti a tick of the game (33 ms) takes the emulation thread 8 ms and
+the window thread 5 to 7 ms, at the same time.
 
 ## Mobile groundwork (what exists, what is missing)
 * No run-time code generation anywhere: the interpreter is a plain C++ loop, overrides are compiled ahead of time (`tools/port/gen_overrides.py`), trampolines are table entries.
