@@ -23,7 +23,7 @@ per file, the port can also run decompiled functions in place of translated ones
 
 **Linux**
 
-- clang with C++20 (gcc takes hours and gigabytes for the translated code), `pkg-config`, Python's `venv` module (Debian, Ubuntu: package `python3-venv`)
+- clang with C++20 (gcc needs up to 12 GB of memory and 6 minutes for a single file of the translated code), `pkg-config`, Python's `venv` module (Debian, Ubuntu: package `python3-venv`)
 - SDL 3.4 or newer with its headers. If the system has none, SDL is built too; `build.sh` then names the development packages it needs
 - A graphics card with a Vulkan driver; a Wayland or X11 desktop
 - About 1 GB of disk space, 4 GB of memory. The first build took about a minute and a half with 16 parallel jobs on a Ryzen 9 5950X
