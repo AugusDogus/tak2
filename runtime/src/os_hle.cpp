@@ -629,8 +629,8 @@ void OsHle::dump(BinW& w) {
 bool OsHle::load(BinR& r) {
     if (r.u32() != 0x4F534831) return false;
     frames_ = (int)r.u32(); tick_ = r.u64(); frame_steps_ = r.u64(); arenalo_ = r.u32(); arenahi_ = r.u32(); post_cb_ = r.u32(); in_cb_ = false; r.u32(); hle_n_ = r.u64();
-    { u64 base = (u64)frames_ * kTicksPerFrame; tick_off_ = (!opt.fast_clock && !getenv("TAK2_OLD_CLOCK") && tick_ > base + 2 * kTicksPerFrame) ? tick_ - base : 0;   // see tick_off_ (TAK2_OLD_CLOCK=1: the behaviour before the fix, for comparisons)
-      if (tick_off_) fprintf(stderr, "[state] clock %.1f s ahead of the frame count: kept as an offset (normal game speed)\n", tick_off_ / 40.5e6); }
+    { const int64_t off = (int64_t)(tick_ - (u64)frames_ * kTicksPerFrame); constexpr int64_t kNear = 2 * (int64_t)kTicksPerFrame; tick_off_ = (!opt.fast_clock && !getenv("TAK2_OLD_CLOCK") && (off > kNear || off < -kNear)) ? off : 0;   // see tick_off_ (TAK2_OLD_CLOCK=1: the behaviour before the fix, for comparisons)
+      if (tick_off_) fprintf(stderr, "[state] clock %.1f s off the frame count: kept as an offset (normal game speed)\n", tick_off_ / 40.5e6); }
     retry_set_ = r.u32(); retry_pc_ = r.u32(); entry_pc_ = r.u32(); ai_addr_ = r.u32(); ai_len_ = r.u32(); dsp_task_ = r.u32(); dsp_mail_ = r.u32(); ai_running_ = r.u32(); dsp_expect_cl_ = r.u32(); ai_acc_ = r.f64();
     drawsync_ = (int)r.u32(); sync_reads_ = (int)r.u32(); sync_pending_ = r.u32(); sync_pending_val_ = (int)r.u32(); restore_direct_ = r.u32(); restore_cur_ = (int)r.u32();
     u32 nt = r.u32(); if (!r.ok || nt == 0 || nt > 256) return false;

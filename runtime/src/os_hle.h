@@ -108,7 +108,7 @@ private:
     std::vector<std::unique_ptr<Thread>> threads_;
     Thread* cur_ = nullptr;
     u64 frame_steps_ = 0;   // guest steps at the last retrace (time within a frame)
-    static constexpr u64 kTicksPerFrame = 675000, kMinStep = 5000;   // 40.5 MHz time base / 59.94 Hz
+    static constexpr u64 kTicksPerFrame = 675675, kMinStep = 5000;   // 40.5 MHz time base / 59.94 Hz (675000 = 60.00 Hz: cutscenes ran 1 ms per second behind the console, docs/port/reference_diff.md)
     u64 now() {
         if (opt.fast_clock) return tick_ += 200000;   // legacy test clock (3x too fast game time): the scripted routes in tools/port were tuned against it   // monotonic guest time: whole frames at the retrace rate plus the part of the frame the guest has used (about 0.12 tick per instruction)
         if (clock_freeze_) return tick_ += kMinStep;   // override verification: both runs (native, then the original) must read the same clock sequence; time then depends only on the number of queries
@@ -120,7 +120,7 @@ private:
     // tick_off_: a loaded state whose clock is ahead of its frame count (every state made with --fast-clock: build/port/states/L_*, ~260 s ahead, and any
     // slot saved after loading one) keeps that lead as an offset. Without it now() could only creep by kMinStep per query until the frame count caught up
     // (~4 minutes): the game world ran at about 1/4 speed after Level Select / Continue (2026-10-12). Set by load(); the saved tick_ carries it on.
-    u64 tick_off_ = 0;
+    int64_t tick_off_ = 0;   // negative: states made while a retrace counted 675000 ticks
     u64 tick_ = 0; u32 arenalo_ = 0x80417500u, arenahi_ = 0x81700000u;
     int frames_ = 0; u32 post_cb_ = 0; bool in_cb_ = false;
     std::vector<Thread*> vi_waiters_;
