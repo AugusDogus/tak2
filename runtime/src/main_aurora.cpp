@@ -284,7 +284,7 @@ int main(int argc, char** argv) {
 
     // Bink intro videos are skipped by default (plan step 7): the movie player's "play step" (fn_802386CC, called in a loop by the mode-4
     // and mode-3 branches of fn_80053388 until it reports done) is replaced by "done, nothing to play". --fmv keeps the original.
-    std::vector<std::string> movie_names; std::string movie_req; bool movie_pending = false;   // movie_req/movie_pending are guarded by `m` below
+    std::vector<std::string> movie_names; std::string movie_req; bool movie_pending = false, movies_over = false;   // guarded by g_movie_m; movies_over: the window loop has ended and plays no more movies
     if (!fmv || headless) g.cpu.set_hle(0x802386CCu, [&g](Cpu& e) -> HleRet { g.mem.wr32(e.r[4], 1); return HleRet{true, 0}; });
     else {
         // --fmv: the game queues movie names through fn_8023857C(movie, name, flag); the play step then hands each to the window thread (ffmpeg decodes)
@@ -302,7 +302,7 @@ int main(int argc, char** argv) {
                 std::unique_lock<std::mutex> lk(g_movie_m);
                 shell::audio_hold(true);   // before this thread blocks: otherwise the ring drains while the renderer thread is still getting to the movie (a counted underrun)
                 movie_req = out; movie_pending = true; g_movie_cv.notify_all();
-                g_movie_cv.wait(lk, [&] { return !movie_pending; }); g.os.audio_resync();
+                g_movie_cv.wait(lk, [&] { return !movie_pending || movies_over; }); g.os.audio_resync();
                 { std::error_code ec; std::filesystem::remove(out, ec); std::filesystem::remove(dir, ec); }
                 lk.unlock(); g.gx.resync(); lk.lock();   // the player drew through the renderer directly: re-establish the game's GX state
             }
@@ -780,6 +780,7 @@ int main(int argc, char** argv) {
             if (done || !alive) break;
         }
         { std::lock_guard<std::mutex> lk(m); quit = true; cv.notify_all(); }
+        { std::lock_guard<std::mutex> lk(g_movie_m); movies_over = true; g_movie_cv.notify_all(); }   // the emulation thread may be waiting for the next movie
         emu.join();
         shell::shutdown();
     }
