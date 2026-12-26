@@ -464,7 +464,7 @@ class Slot:
                     handle.close()
             if not told and time.monotonic() - began > 3:
                 told = True
-                print("strict: waiting for a slot (build/slots); score many variants with bulk.py instead", file=sys.stderr)
+                print("strict: waiting for a slot (build/slots)", file=sys.stderr)
             time.sleep(0.05)
 
     def __exit__(self, *_: object) -> None:

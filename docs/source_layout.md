@@ -51,7 +51,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 | `game/model.h`, `lodbounds.h`, `animation.h` | `Instance`, `Model`, `Skeleton`, `RenderEffect`; `Instance::UpdateBounds`; animation players |
 | `game/gfx.h`, `texture.h`, `light.h`, `water.h` | render state and settings, frame hooks, motion blur; textures and materials; lights, shadows, lens flares; water and leaves |
 | `game/gx.h` | constants, display lists and vertex descriptions of the graphics library |
-| `game/signal.h`, `offset.h` | `WaterSignal`, waves over time; `OFF`, for members that their class does not declare yet |
+| `game/signal.h` | `WaterSignal`, waves over time |
 | `game/random.h` | `Random`, a generator, and `gRandom`, the one that most of the game uses |
 | `game/scene.h` | `SceneMgr`, `SceneNode`, `RenderStats`, `PooledFrustum`; needs `camera.h` and `gfx.h` |
 | `game/particle.h`, `effect.h` | particles, emitters, forces; sprites, swooshes, tire tracks, decals, ground shadows |

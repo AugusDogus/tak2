@@ -3,8 +3,8 @@
 
 Checks that ISO is Tak 2: The Staff of Dreams for GameCube, USA (game ID G2FE78), takes main.dol out of it (or checks the
 main.dol given with --dol), verifies its SHA-1 and writes:
-  OUT/sys/main.dol   the game executable (decomp + runtime input)
-  OUT/game.iso       a link to ISO (the runtime reads the game's files straight from the disc image)
+  OUT/sys/main.dol   the game executable, the input of the build
+  OUT/game.iso       a link to ISO, in which decomp-toolkit looks for main.dol first
 Plain .iso and NKit .iso images work. Other formats (.rvz, .ciso, .gcz, .wbfs) must be converted to ISO first, for example
 with Dolphin's "Convert File..." (format ISO).
 """
