@@ -43,6 +43,5 @@ game=$!
 trap 'kill -TERM $game 2> /dev/null' INT TERM HUP
 wait $game; code=$?
 while kill -0 $game 2> /dev/null; do wait $game; code=$?; done   # a signal ends the first wait before the game has closed
-[ $code = 0 ] && exit 0
-grep '^tak2: ' "$TAK2_LOG_FILE" >&2 || say "the game ended with an error (code $code). Log: $TAK2_LOG_FILE"
+grep '^tak2: ' "$TAK2_LOG_FILE" >&2 || [ $code = 0 ] || say "the game ended with an error (code $code). Log: $TAK2_LOG_FILE"
 exit $code

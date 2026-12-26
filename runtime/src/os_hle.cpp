@@ -251,7 +251,7 @@ s32 OsHle::do_read(u32 fi, u32 buf, u32 n, s32 off) {
     auto data = disc_->read(ent, (u32)off, n);
     // the game would wait forever for data that never comes
     if (const u32 size = disc_->ents()[ent].b, want = (u32)off >= size ? 0 : std::min(n, size - (u32)off); data.size() != want)
-        throw Halt("the disc image cannot be read (file " + disc_->ents()[ent].name + ", " + std::to_string(want) + " bytes from " + std::to_string(off) + "). Is its drive still there?");
+        throw Halt("the disc image cannot be read (file " + disc_->ents()[ent].name + ", " + std::to_string(want) + " bytes from " + std::to_string(off) + "); it was changed, or its drive is gone");
     if (!data.empty()) mem_.write_bytes(buf, data.data(), data.size());
     { DvdLog e{"read", disc_->ents()[ent].name, off, n}; if (getenv("TAK2_DVDLIVE")) fprintf(stderr, "[dvd] f%d %s %s %x %x\n", frames_, e.kind.c_str(), e.name.c_str(), (unsigned)e.a, (unsigned)e.b); dvdlog_.push_back(e); }
     mem_.wr32(fi + 0x0c, 0);

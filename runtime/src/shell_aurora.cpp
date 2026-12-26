@@ -51,7 +51,7 @@ void log_cb(AuroraLogLevel level, const char* module, const char* message, unsig
         fflush(stdout); _Exit(1);
     }
 #endif
-    if (level == LOG_FATAL) { fflush(stdout); abort(); }
+    if (level == LOG_FATAL) { fprintf(stderr, "tak2: The renderer stopped the game: %s What was saved to the memory card or a save state is kept.\n", message); fflush(stdout); abort(); }
 }
 bool g_paused = false, g_quit = false;
 

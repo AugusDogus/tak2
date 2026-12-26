@@ -6,6 +6,9 @@
 #include <csignal>
 #include <pthread.h>
 #include <time.h>
+#ifdef __linux__
+#include <unistd.h>
+#endif
 #include <filesystem>
 #include <sys/stat.h>
 // main_aurora - Milestone A: the real game code (DOL on the interpreter, host-built overrides optional) running behind an Aurora window.
@@ -88,6 +91,7 @@ static volatile u32 g_ov_ring[64]; static volatile unsigned g_ov_ringn = 0;   //
 static std::vector<u32> g_ov_active;   // stack of native overrides being executed (entered, not yet returned)
 extern void (*g_crash_extra)(FILE*);
 static void print_ov_ring(FILE* f) { unsigned n = g_ov_ringn; fprintf(f, "[ovring] last native functions entered (oldest first):"); for (unsigned k = n > 64 ? n - 64 : 0; k < n; k++) fprintf(f, " %08X", g_ov_ring[k % 64]); fprintf(f, "\n"); }   // --fps HUD: decompiled (native) functions running
+static bool g_in_loop = false;   // the window loop runs
 static std::function<int(int)> g_sched;   // TAK2_ANCHOR schedule shift (frame -> effective frame)
 int main(int argc, char** argv) {
 #ifdef __linux__
@@ -157,6 +161,14 @@ int main(int argc, char** argv) {
         if (settings.active()) why += " Start the game once with \"tak2 --disc PATH/TO/Tak2.iso\" to tell it where the image is.";
         fprintf(stderr, "tak2: %s\n", why.c_str()); shell::error_box(why); return 1;
     }
+#ifdef __linux__
+    if (!no_card && !headless && (visible || force_card)) {   // the game itself only says that there is no memory card, or offers to format one with damaged contents
+        const std::string card = card_dir + "/MemoryCardA.USA.raw"; std::error_code ec;
+        if (std::filesystem::exists(card, ec) && access(card.c_str(), R_OK | W_OK) != 0) {
+            const std::string t = "The memory card " + card + " cannot be opened (" + strerror(errno) + "). The game starts without it: nothing can be loaded or saved until its permissions are right.";
+            fprintf(stderr, "tak2: %s\n", t.c_str()); shell::error_box(t); }
+    }
+#endif
     if (settings.active()) {
         if (!new_disc.empty()) { settings.set("disc", std::filesystem::absolute(new_disc).string()); settings.save_if_changed(); }
         shell::on_setting([](const std::string& k, const std::string& v) { settings.set(k, v); settings.save_if_changed(); });
@@ -650,6 +662,10 @@ int main(int argc, char** argv) {
         auto released = deadline; std::chrono::duration<double, std::milli> lead{0};
         double pres_over = 0;   // how far the previous retrace ENDED past its deadline (ms; <= 0 = on time): emulation + render of a retrace did not fit in 16.7 ms
         auto tl = std::chrono::steady_clock::now();
+#ifdef __linux__
+        // Xlib ends the process by exit() when the window is destroyed from outside or the X server goes away: the static destructors would run beside the other threads and crash
+        g_in_loop = true; atexit([] { if (!g_in_loop) return; fprintf(stderr, "tak2: The game's window was destroyed from outside, so the game ended. What was saved to the memory card or a save state is kept.\n"); fflush(nullptr); _Exit(1); });
+#endif
         for (;;) {
             bool alive = shell::pump();
             if (int s = new_sound.exchange(-1); s >= 0 && settings.active()) { settings.set("sound", s ? "stereo" : "mono"); settings.save_if_changed(); }
@@ -806,7 +822,7 @@ int main(int argc, char** argv) {
             if (done || !alive) break;
         }
         { std::lock_guard<std::mutex> lk(m); quit = true; cv.notify_all(); }
-        g.os.quit_request = true;
+        g.os.quit_request = true; g_in_loop = false;
         { std::lock_guard<std::mutex> lk(g_movie_m); movies_over = true; g_movie_cv.notify_all(); }   // the emulation thread may be waiting for the next movie
         emu.join();
         shell::shutdown();
