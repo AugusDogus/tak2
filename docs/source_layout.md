@@ -8,6 +8,7 @@ emits code or data. The layout of a class is checked where it is defined with `S
 
 | Header | Contents |
 | --- | --- |
+| `port/types.h` | `S32`, `F32`, `GP(T)` and the like, names for the types of members and globals |
 | `math/vec.h` | `Vec2f`, `Vec3f`, `Vec4f`, `Mtx33` (declarations of its members) |
 | `math/mtx.h`, `math/quat.h`, `math/color.h` | `Mat33`, `Mtx44`, the members of `Mtx33`; `Quat`; `Color`, `ColorArgb`, `ColorF` |
 | `math/geom.h` | the angle constants; scalar and vector helpers, `Aabb`, `RectXZ`, `Sphere`, `Plane`, `Segment` |
