@@ -2,7 +2,6 @@
 #define GAME_LAZY_VALUE_H
 #include "port/types.h"
 #include "game/check.h"
-#ifndef TAK2_HOST
 // Base of the values that are computed on demand (descriptive name).
 struct LazyValueBase {
     S32 valid;
@@ -28,5 +27,4 @@ template <class T, class V> struct LazyValue : LazyValueBase {
     virtual void Set(const void* v);
     virtual void Get(void* out);
 };
-#endif
 #endif

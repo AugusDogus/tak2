@@ -3,7 +3,6 @@
 #include "port/types.h"
 #include "game/check.h"
 
-#ifndef TAK2_HOST
 extern "C" const char _ctype_[];     // character classes of the C library, entry 0 is EOF
 enum { kCtypeUpper = 1, kCtypeLower = 2 };
 
@@ -45,5 +44,4 @@ struct EzString {
     virtual void AssignN(const char* s, int n);            // slot 24, the first n characters
 };
 SIZE_CHECK(EzString, 0xC);
-#endif
 #endif

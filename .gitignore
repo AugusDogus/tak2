@@ -22,29 +22,8 @@ LogoData.inc
 *.gci
 *.sav
 
-# save states, memory cards, input recordings, screenshots of play sessions
-*.t2state
-*.t2s
-*.t2rec
-tak2_saves/
-card/
-!/src/dolphin/card/
-states/
-recordings/
-*.mov
-*.mp4
-
-# ---- Generated from the DOL (translated/converted game code) ----
-runtime/generated/
-runtime/aot/
-runtime/aot_full/
-docs/port/shots/
-docs/port/tapes/
-
-# ---- Builds, dependencies, logs ----
+# ---- Builds, logs ----
 build/
-deps/
-*.app/
 .ninja_*
 build.ninja
 objdiff.json

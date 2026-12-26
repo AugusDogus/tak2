@@ -2,7 +2,6 @@
 #define GAME_DINKY_HUD_H
 // The display of the Dinky games: meters, scores, times and the menu before a game.
 #include "game/menu.h"
-#ifndef TAK2_HOST
 
 // Meter of one side in the fights of the Dinky games.
 struct DinkMeter {
@@ -250,5 +249,4 @@ extern S32 gDinkyModalShown;                    // a modal element is up
 extern F32 gDinkyScores[2];                 // scores by player
 }
 
-#endif
 #endif

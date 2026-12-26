@@ -10,7 +10,6 @@
 
 // Panels, lists and rows of texts of which the menus are built. A class whose destructor is not declared has the one that
 // the compiler generates.
-#ifndef TAK2_HOST
 
 class CActor;
 struct EffectHandle;        // game/effect.h
@@ -426,5 +425,4 @@ struct FullScreenMenu {
 };
 SIZE_CHECK(FullScreenMenu, 0xC);
 
-#endif
 #endif

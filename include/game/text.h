@@ -8,7 +8,6 @@
 
 // The 2D user interface library: value animators, the sprite item that every menu widget derives
 // from, fonts and text items. Menus and the on-screen display built on it are in game/menu.h.
-#ifndef TAK2_HOST
 
 struct TextureSet;      // the image table of a texture database
 struct MenuItem;
@@ -620,5 +619,4 @@ extern F32 gScreenHeightOverride;
 extern Font gDefaultFont;                   // default font
 }
 
-#endif
 #endif

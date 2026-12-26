@@ -4,7 +4,6 @@
 #include "game/menu.h"
 
 // The screens of the main menu, the ids of their entries and the tables behind them. The classes are in game/menu_screens.h.
-#ifndef TAK2_HOST
 
 // Values of CGameMgr::menuScreen.
 enum MainMenuScreen {
@@ -68,5 +67,4 @@ extern SoundTest kSoundTests1[kNumSoundTests1];     // "Tak 2 Sound Effects 1"
 extern SoundTest kSoundTests2[kNumSoundTests2];     // "Tak 2 Sound Effects 2"
 }
 
-#endif
 #endif

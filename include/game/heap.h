@@ -25,11 +25,7 @@ struct MemBlock {
     static unsigned Log2(unsigned a)
     {
         unsigned e = 0;
-#ifdef TAK2_HOST
-        while (a != ((e & 32) ? 0u : 1u << (e & 31))) e++;   // slw: shifts of 32..63 give 0
-#else
         while (a != 1u << e) e++;
-#endif
         return e;
     }
 };
@@ -46,13 +42,8 @@ struct MemHeap {
     U32 base;              // 0x10
     U32 size;              // 0x14
     GP(const char) name;   // 0x18, "MAIN" or "VIRTUAL"
-#ifdef TAK2_HOST
-    GFN(MemBlock*, find, (MemHeap*, int, unsigned));
-    GFN(MemBlock*, take, (MemHeap*, MemBlock*, int, unsigned));
-#else
     FindFunc find;         // 0x1C, chooses a free block
     TakeFunc take;         // 0x20, cuts the allocation out of it
-#endif
     S32 lowWater;          // 0x24, fewest free bytes so far, 0x7FFFFFFF when not tracked
 };
 SIZE_CHECK(MemHeap, 0x28);
@@ -85,9 +76,7 @@ enum RuntimeState {
     kRuntimeStopped = 0x12345678
 };
 
-#ifndef TAK2_HOST
 extern "C" {
 extern RuntimeInfo gRuntimeInfo;
 }
-#endif
 #endif

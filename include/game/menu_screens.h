@@ -3,7 +3,6 @@
 // The main menu, the screens of the memory card, and the states of the game that run them. The original defines the classes in this order.
 #include "game/engine.h"
 #include "game/menu_panels.h"
-#ifndef TAK2_HOST
 
 class CGameMgr;
 struct GameSetup;
@@ -402,5 +401,4 @@ public:
 SIZE_CHECK(CardCheckState, 0x46A08);
 OFFSET_CHECK(CardCheckState, clearColor, 0x46A00);
 
-#endif
 #endif

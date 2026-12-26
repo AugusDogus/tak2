@@ -4,22 +4,18 @@
 #include "game/check.h"
 #include "game/heap.h"
 
-#ifdef TAK2_HOST
-#include <string.h>
-#else
 extern "C" {
 void* memset(void*, int, unsigned int);
 void* memcpy(void*, const void*, ...);   // most files of the original call it without a prototype (crclr cr1eq)
 void* CopyBytes(void* to, const void* from, unsigned size) asm("memcpy");   // the others have one
 void* memmove(void*, const void*, unsigned int);
 }
-#endif
 #define ARR_NEW(T, n) PORT_NEW_ARR(T, n)
 #define ARR_DEL(p) PORT_DELETE(p)
 
 // Growable array (descriptive name). Elements are moved as raw bytes; element constructors and destructors do not run.
 // An index passed to At, Get or Slot wraps around at both ends.
-// Elements that are pointers are written GP(X), so that the host build keeps them in guest memory.
+// Elements that are pointers are written GP(X).
 template <class T> struct Array {
     GP(T) data;
     S32 count;
@@ -28,9 +24,6 @@ template <class T> struct Array {
     S32 clearOnFree;    // unused elements are kept zero
     S32 owns;           // set by some holders, most of which own the elements; never read
 
-#ifdef TAK2_HOST
-    void* operator new(size_t n) { return port_alloc(n, 0); }
-#endif
     Array() {}
     Array(int n)
     {

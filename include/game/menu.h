@@ -3,7 +3,6 @@
 // The menus of a level and the on-screen display.
 #include "game/menu_panels.h"
 #include "game/menu_screens.h"
-#ifndef TAK2_HOST
 
 struct TitleScreen;
 
@@ -460,5 +459,4 @@ extern HudSpriteSet gBoardMeters[2];        // per player
 extern HudBar gCatapultBars[2];
 }
 
-#endif
 #endif

@@ -254,7 +254,7 @@ cflags_rel = [
 # far, including matched game functions; 3.9.3 is the one closest to the game's 2004 date.
 cflags_prodg = [
     "-O2",
-    "-ffast-math",  # game code: no IEEE float-compare idioms in 1351 functions (see CLAUDE.md)
+    "-ffast-math",  # game code: no IEEE float-compare idioms in 1351 functions
     "-fno-implement-inlines",  # no extra copies of inline members beside a class's first virtual function
     "-I include",
     f"-I build/{config.version}/include",

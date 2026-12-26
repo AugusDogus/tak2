@@ -1,7 +1,7 @@
 #ifndef MATH_VEC_H
 #define MATH_VEC_H
 
-#include "port/types.h"   // F32 / GP(): plain typedefs in the matching build, big-endian wrappers in the host build
+#include "port/types.h"
 
 // Shared vector/matrix types reconstructed from matched code. Member shapes matter for codegen
 // (GCC 2.95 inlining): operators build results with the 3-float constructor, and operator*=

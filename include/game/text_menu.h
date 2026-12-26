@@ -7,7 +7,6 @@
 
 // Tree nodes and the text menus built on them. The inline functions with the names of the classes are in
 // game/inline/menu.h.
-#ifndef TAK2_HOST
 
 // Node of a tree (original name, returned by GetTypeName).
 struct EzNode {
@@ -215,5 +214,4 @@ struct DebugMenu : GameMenu {
 SIZE_CHECK(DebugMenu, 0x4A4);
 OFFSET_CHECK(DebugMenu, boolean, 0x464);
 
-#endif
 #endif

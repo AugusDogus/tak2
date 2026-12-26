@@ -18,9 +18,6 @@ template <class T> struct NodePool {
     GP(Array<GP(T)>) blocks;
     S32 unk_0C;
 
-#ifdef TAK2_HOST
-    void* operator new(size_t n) { return port_alloc(n, 0); }
-#endif
     static PoolLink* Link(T* p) { return (PoolLink*)(void*)p; }
     NodePool(int n, int initial)
     {
@@ -93,9 +90,6 @@ SIZE_CHECK(NodePoolLink, 0x10);
 template <class T> struct PoolList : List<T> {
     NodePool<T> pool;
 
-#ifdef TAK2_HOST
-    void* operator new(size_t n) { return port_alloc(n, 0); }
-#endif
     PoolList(int perBlock, int initial) : List<T>(0), pool(perBlock, initial) {}
     ~PoolList() { while (head) Free(head); }
     void Free(T* n)
@@ -105,7 +99,6 @@ template <class T> struct PoolList : List<T> {
     }
 };
 
-#ifndef TAK2_HOST
 struct MarkPool;
 struct PooledObject;
 
@@ -384,7 +377,6 @@ template <class E> struct PooledArray : PooledObject {
         return d;
     }
 };
-#endif
 
 // The same operations on raw memory, for code that does not use the classes yet.
 #define PF(T, p, off) PORT_F(T, p, off)

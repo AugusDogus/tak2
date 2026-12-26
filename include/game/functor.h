@@ -2,7 +2,6 @@
 #define GAME_FUNCTOR_H
 #include "port/types.h"
 #include "game/check.h"
-#ifndef TAK2_HOST
 // Objects that call a member function of their owner. Every owner class has its own vtable for each template.
 // The units that make functors include game/inline/functor.h, which has the bodies of Call, and with them get the vtables.
 
@@ -66,5 +65,4 @@ template <class T> struct EventFunctor : ScriptMethod {
     }
     virtual void Call(int thread);
 };
-#endif
 #endif

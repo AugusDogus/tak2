@@ -27,7 +27,7 @@ extract:
 # SN's linker (ngcld) addressed .sdata2 through r13: it picks the SDA base by address
 # range, and only r13's window (_SDA_BASE_ 0x8040CCE0) covers any data. mwld picks r2 by
 # section name instead; tools/sn_sda.py rewrites those relocations before linking
-# (configure.py: config.sn_sda). See CLAUDE.md.
+# (configure.py: config.sn_sda).
 block_relocations:
 # crt0 loads _SDA2_BASE_ (0x8041CCE0 here; mwld computes a different value)
 - source: .init:0x80003108

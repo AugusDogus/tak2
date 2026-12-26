@@ -1,5 +1,5 @@
 // One declaration for each function of the game, in address order, and for the library functions it calls. GENERATED from
-// the one-function sources (branch matching). Pointers to anything but text and vectors are void*: cast at the call.
+// sources with one function each, an earlier stage of this project. Pointers to anything but text and vectors are void*: cast at the call.
 // Where a note says "declared differently", that caller matched only with another declaration.
 #ifndef GAME_FUNCTIONS_H
 #define GAME_FUNCTIONS_H

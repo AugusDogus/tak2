@@ -8,7 +8,6 @@
 
 // The building blocks of the graphical menus. A class whose destructor is not declared has the one that the compiler
 // generates.
-#ifndef TAK2_HOST
 
 // Rectangle with a border of corner and edge pieces and a title (descriptive name).
 struct WindowFrame : MenuItem {
@@ -137,5 +136,4 @@ struct ButtonHintBar : MenuItem {
 SIZE_CHECK(ButtonHintBar, 0x40A0);
 OFFSET_CHECK(ButtonHintBar, stacked, 0x409C);
 
-#endif
 #endif
