@@ -11,6 +11,8 @@
 
 The complete source code of *Tak 2: The Staff of Dreams* (GameCube, 2004), reconstructed as readable C++. It builds a `main.dol` that is identical, byte for byte, to the one on the USA disc (`G2FE78`).
 
+To play it on your computer, get [Jibolba](https://github.com/AugusDogus/jibolba), the native port for Windows, macOS and Linux that is compiled from this source.
+
 > [!IMPORTANT]
 > The game itself is not included, and none of its models, textures, sounds or movies. You need your own copy to build this.
 
