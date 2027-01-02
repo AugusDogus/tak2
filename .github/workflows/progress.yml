@@ -2,7 +2,7 @@ name: progress
 on:
   push:
     branches: [main]
-    paths: [assets/progress.json]
+    paths: [assets/progress.json, .github/workflows/progress.yml]
 
 jobs:
   report:
@@ -16,11 +16,15 @@ jobs:
         with:
           persist-credentials: false
       # The full comparison runs locally because it requires the owner's disc.
-      - uses: decmp/upload-action@ef3c6d68fd96100709612900f6ec6d26c602feb2 # v1.1.0
-        with:
-          report: assets/progress.json
-          version: G2FE78
-          name: "Tak 2: The Staff of Dreams"
-          short-name: Tak 2
-          platform: gc
-          banner: assets/banner.jpg
+      - name: Upload to decmp.dev
+        run: |
+          curl -fsSL https://api.decmp.dev/action/v1.1.0.mjs -o decmp.mjs
+          echo "10fb0039a067b4ffe67510959356a691efa6efbb0aae16450c04f8c64da0a5f8  decmp.mjs" | sha256sum -c
+          node decmp.mjs
+        env:
+          DECMP_REPORT: assets/progress.json
+          DECMP_VERSION: G2FE78
+          DECMP_NAME: "Tak 2: The Staff of Dreams"
+          DECMP_SHORT_NAME: Tak 2
+          DECMP_PLATFORM: gc
+          DECMP_BANNER: assets/banner.jpg
