@@ -55,29 +55,28 @@ Addresses are hexadecimal, for example `80344CB8`.
 
 ## objdiff
 
-A finished build has all that [objdiff](https://github.com/encounter/objdiff) needs: `objdiff.json`, and for each of the 264 objects the original (`build/G2FE78/obj/`) and ours (`build/G2FE78/src/`).
-We tried it only with the command line version that the build downloads, not with the window.
-
-**Libraries** work as in other projects:
+[objdiff](https://github.com/encounter/objdiff) compares each object split from the disc (`build/G2FE78/obj/`) with the compiled object passed to the linker
+(`build/G2FE78/sda/src/`). After a build, you can compare a single function.
 
 ```sh
+build/tools/objdiff-cli diff -u main/game/units/dead_mode AvatarDeadMode__Begin
 build/tools/objdiff-cli diff -u main/dolphin/os/OS OSInit
 ```
 
-**The game's units** work only in part. objdiff pairs functions by name, and the compiler names a method `Begin__14AvatarDeadMode` where `symbols.txt` has `AvatarDeadMode__Begin`. That leaves 3,724 of the
-9,241 functions without a partner. The link step translates the names, so compare its objects in `build/G2FE78/sda/` instead; there only 27 have no partner:
+The compiler gives several local functions the same name in different files. Use `unit:name` in `cxx_names.tsv` or `library_names.tsv` for a name specific to one file,
+such as `dolphin/os/OSAlarm:OnReset`. The assembler resolves local branches inside a section. The corresponding entries in `block_relocations` keep those displacements
+in the original instructions. objdiff can miss a change of destination outside the current function, so the local branch test checks the bytes against the disc.
 
-```sh
-uv run ninja build/G2FE78/sda/src/game/units/dead_mode.o
-build/tools/objdiff-cli diff -c functionRelocDiffs=none \
-    -1 build/G2FE78/obj/game/units/dead_mode.o \
-    -2 build/G2FE78/sda/src/game/units/dead_mode.o AvatarDeadMode__Begin
-```
+The report measures code by function and data by whole section. ProDG leaves some constant pools unnamed and writes pointer offsets both in the data and in the
+relocation records. Before linking, `tools/sn_sda.py` labels those pools from the compiled object and keeps each offset in the relocation record alone.
+In `symbols.txt`, variable sizes exclude linker padding. The embedded files listed under `extract` are raw bytes, so `noreloc` keeps their contents from being
+mistaken for pointers. These files still come from your own disc.
 
-This shows instructions only. A wrong constant does not show; `unit.py` finds it.
+The data test compares the entire initialized sections, including bytes beyond the last symbol, allowing only zero padding added by the linker.
+Use `tools/match/unit.py` to check the game's constants and references, and the final SHA-1 to verify the complete executable.
 
-**The report** at the end of `ninja` is not a measure of this project. It says that 99.76% of the code and 37.06% of the data match, although the program is identical, because the names and the layout
-of the objects differ before they are linked. In the other direction, it counts functions without a partner as matched, because their unit is marked as complete. What counts is the SHA-1 and `unit.py`.
+GitHub runs without a disc. To update [decmp.dev](https://decmp.dev/AugusDogus/tak2) after a verified local build, copy
+`build/G2FE78/report.json` unchanged to `assets/progress.json`. A change to that report on `main` triggers the upload.
 
 ## Before you publish
 
@@ -88,4 +87,4 @@ uv run tools/setup/audit.py /path/to/Tak2.iso
 ```
 
 It compares every tracked file with your disc and looks for personal paths and secrets. It ends with an error because of 37 known problems: number tables in the library code (`src/bink`, `src/dolphin`, `src/libm`).
-It also lists two large text files and the banner to review. Any other line needs a look.
+It also lists the large text files (including the progress report) and the banner to review. Any other line needs a look.

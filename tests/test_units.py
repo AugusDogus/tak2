@@ -4,9 +4,10 @@
     python3 -m unittest tests.test_units
 
 The sources below are compiled with the game's compiler, and the retail symbols are invented, so that main.dol is only
-needed for the last class.
+needed for the tests against the disc.
 """
 
+import json
 import struct
 import subprocess
 import sys
@@ -177,6 +178,40 @@ class OwnData(unittest.TestCase):
         cls.before = Object(cls.raw)
         cls.after = Object(sn_sda.own_data(cls.raw, SYMBOLS, NAMES, RANGES, "test"))
 
+    def test_local_names_are_specific_to_the_unit(self):
+        helper = "__static_initialization_and_destruction_0"
+        names = {**NAMES, f"one:{helper}": "InitOne", f"two:{helper}": "InitTwo"}
+        renamed = Object(sn_sda.own_data(self.raw, SYMBOLS, names, RANGES, "test", "one"))
+        self.assertEqual(renamed.symbols["InitOne"], self.after.symbols[helper])
+        self.assertNotIn("InitTwo", renamed.symbols)
+        self.assertEqual(renamed.content(".text"), self.after.content(".text"))
+
+    def test_library_local_does_not_take_a_global_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            names = Path(tmp) / "names.tsv"
+            names.write_text("first\tGlobalFirst\none:first\tLocalFirst\n", encoding="utf-8")
+            one = Object(sn_sda.translate_names(self.raw, str(names), "one"))
+            two = Object(sn_sda.translate_names(self.raw, str(names), "two"))
+        self.assertEqual(one.symbols["LocalFirst"], self.before.symbols["first"])
+        self.assertEqual(two.symbols["first"], self.before.symbols["first"])
+
+    def test_pool_labels_preserve_pointer_targets(self):
+        raw = compile_source('extern int f(); const char *words[] = {"first", "second", "third"}; int call() { return f(); }', "-fno-weak")
+        before = Object(raw)
+        after = Object(sn_sda.normalize_data(raw))
+        self.assertEqual(before.content(".data"), struct.pack(">III", 0, 8, 16))
+        self.assertEqual(after.content(".data"), bytes(12))
+        self.assertEqual(after.content(".rela.data"), before.content(".rela.data"))
+        self.assertEqual(after.content(".rodata"), before.content(".rodata"))
+        self.assertEqual(after.targets(".text"), ["f__Fv"])
+        pools = [(value, size, info) for name, value, size, info, _, _ in after.table if name.startswith("__pool_")]
+        self.assertEqual(pools, [(0, 8, 1), (8, 8, 1), (16, 8, 1)])
+
+        # A different word at the relocation is not a redundant addend.
+        before.elf.contents[before.sections.index(".data")] = struct.pack(">III", 0, 7, 16)
+        changed = Object(sn_sda.normalize_data(before.elf.write()))
+        self.assertEqual(changed.content(".data"), struct.pack(">III", 0, 7, 0))
+
     def test_unused_function_goes_and_its_constant_stays(self):
         self.assertEqual(self.before.section_of("dropped__Ff"), ".text")
         self.assertEqual(self.after.symbols["dropped__Ff"][4], 0)
@@ -333,6 +368,42 @@ class ConvertedUnit(unittest.TestCase):
             result = self.run_unit("fmv_queue", "--object", str(output))
         self.assertEqual(result.returncode, 1)
         self.assertRegex(result.stdout, r'retail 0x8037FFCC  "bad_alloc"')
+
+
+@unittest.skipUnless((PROJECT / "objdiff.json").is_file() and (PROJECT / "build/G2FE78/report.json").is_file(), "needs a matching build")
+class LinkedInputs(unittest.TestCase):
+    def test_data_including_anonymous_bytes_and_padding(self):
+        # objdiff stops at the last visible symbol. Also compare the rest of each section.
+        for unit_config in json.loads((PROJECT / "objdiff.json").read_text(encoding="utf-8"))["units"]:
+            original = Object((PROJECT / unit_config["target_path"]).read_bytes())
+            compiled = Object((PROJECT / unit_config["base_path"]).read_bytes())
+            for section in sn_sda.DATA_SECTIONS:
+                with self.subTest(unit=unit_config["name"], section=section):
+                    expected = original.content(section) if section in original.sections else b""
+                    actual = compiled.content(section) if section in compiled.sections else b""
+                    # The linker may add zero alignment bytes between files.
+                    self.assertEqual(actual.ljust(len(expected), b"\0"), expected)
+
+
+@unittest.skipUnless(RETAIL.is_file() and (PROJECT / "build/G2FE78/sda/src/libsn").is_dir(), "needs a matching build")
+class LocalBranches(unittest.TestCase):
+    def test_assembled_branches_match_the_disc(self):
+        # objdiff can treat two destinations outside the current function as equal.
+        disc = sn_sda.Dol(str(RETAIL))
+        for name in ("crt0", "ppcdown", "fileserver", "proview"):
+            section = ".init" if name == "crt0" else ".text"
+            start = sn_sda.split_starts(str(PROJECT / "config/G2FE78/splits.txt"), f"libsn/{name}")[section]
+            obj = Object((PROJECT / f"build/G2FE78/sda/src/libsn/{name}.o").read_bytes())
+            relocated = {
+                offset for i, h in enumerate(obj.elf.sections)
+                if h[1] == sn_sda.SHT_RELA and h[7] == obj.sections.index(section)
+                for offset, _, _ in struct.iter_unpack(">IIi", obj.elf.contents[i])
+            }
+            code = obj.content(section)
+            for offset in range(0, len(code), 4):
+                # PowerPC conditional and unconditional direct branches.
+                if code[offset] >> 2 in (16, 18) and offset not in relocated:
+                    self.assertEqual(code[offset:offset + 4], disc.read(start + offset, 4), f"{name} at {start + offset:#x}")
 
 
 if __name__ == "__main__":

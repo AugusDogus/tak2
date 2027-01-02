@@ -263,6 +263,12 @@ class ProjectConfig:
     def out_path(self) -> Path:
         return self.build_dir / str(self.version)
 
+    def link_input(self, obj: Path) -> Path:
+        if self.sn_sda is None:
+            return obj
+        root = self.out_path()
+        return root / "sda" / (obj.relative_to(root) if obj.is_relative_to(root) else obj)
+
     # Gets the path to the compilers directory.
     # Exits the program if neither `compilers_path` nor `compilers_tag` is provided.
     def compilers(self) -> Path:
@@ -942,7 +948,7 @@ def generate_build_ninja(
 
         def add(self, obj: Path) -> None:
             if config.sn_sda is not None:
-                fixed = build_path / "sda" / obj.relative_to(build_path) if obj.is_relative_to(build_path) else build_path / "sda" / obj
+                fixed = config.link_input(obj)
                 # Whole units of the game own their data; the parts of the others borrow retail's
                 game = obj.is_relative_to(build_path / "src" / "game")
                 whole = obj.is_relative_to(build_path / "src" / "game" / "units")
@@ -1182,7 +1188,7 @@ def generate_build_ninja(
             n.newline()
 
             if obj.options["add_to_all"]:
-                source_inputs.append(obj.src_obj_path)
+                source_inputs.append(config.link_input(obj.src_obj_path) if obj.completed else obj.src_obj_path)
 
             return obj.src_obj_path
 
@@ -1215,7 +1221,7 @@ def generate_build_ninja(
             n.newline()
 
             if obj.options["add_to_all"]:
-                source_inputs.append(obj_path)
+                source_inputs.append(config.link_input(obj_path) if obj.completed else obj_path)
 
             return obj_path
 
@@ -1760,7 +1766,8 @@ def generate_objdiff_config(
 
         src_exists = obj.src_path is not None and obj.src_path.exists()
         if src_exists:
-            unit_config["base_path"] = obj.src_obj_path
+            # Compare the same source objects the linker consumes, after SN name translation.
+            unit_config["base_path"] = config.link_input(obj.src_obj_path) if obj.completed else obj.src_obj_path
             unit_config["metadata"]["source_path"] = obj.src_path
 
         # Filter out include directories

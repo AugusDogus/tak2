@@ -6,3 +6,16 @@ __builtin_delete	Heap_Delete
 __builtin_vec_delete	Heap_DeleteArray
 basefix.3	lbl_80377F08
 _ctors	_ctors_data
+dolphin/card/CARDBlock:EraseCallback	EraseCallback_80317B0C
+dolphin/card/CARDBlock:WriteCallback	WriteCallback_80317A38
+dolphin/card/CARDDir:EraseCallback	EraseCallback_80317F0C
+dolphin/card/CARDDir:WriteCallback	WriteCallback_80317E3C
+dolphin/card/CARDWrite:EraseCallback	EraseCallback_8031B250
+dolphin/card/CARDWrite:WriteCallback	WriteCallback_8031B0E0
+dolphin/dvd/dvdlow:AlarmHandler	AlarmHandler_801A1D20
+dolphin/os/OSAlarm:OnReset	OnReset_80198114
+dolphin/os/OSExec:Callback	Callback_80199A74
+dolphin/os/OSMemory:OnReset	OnReset_8019AC2C
+dolphin/pad/Pad:OnReset	OnReset_801A9868
+libc/vfiprintf:_vfwrite	_vfwrite_80192D74
+libc/vfprintf:_vfwrite	_vfwrite_80191784

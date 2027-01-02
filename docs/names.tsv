@@ -11041,6 +11041,8 @@ address	name	origin	evidence
 803A96D8	gDrawQueueHistory	descriptive	16 numbers that MenuItem__DrawQueued moves on by one each frame; only zeros are stored
 803A9718	kStandardFlare	descriptive	elements of the standard lens flare
 803A9820	kBlurLooks	descriptive	alpha and size per BlurKind
+803A9838	gWaterModeUpdateOff	descriptive	water mode label "Update off"
+803A9844	gWaterModeRenderOff	descriptive	water mode label "Render off"
 803A9858	_ctors_data	descriptive, from emoose/re4	the empty list that __init_cpp walks
 803A9860	_dtors_data	descriptive, from emoose/re4	
 803A986C	_exit_dummy_ref	library source	gcc 2.95.3 libgcc2.c, L__main
@@ -11183,8 +11185,11 @@ address	name	origin	evidence
 803C578C	gBallPos	descriptive	place of the ball
 803C5798	gSparksPos1	descriptive	place of the first trail
 803C57A4	gSparksPos2	descriptive	place of the second trail
+803C57B0	gUnusedLoadingPos	descriptive	unused vector after the loading screen spark positions
 803C57BC	gProgressCorners	descriptive	corners of the progress bar
 803C57EC	gAvatarInventories	descriptive	AvatarInventory of each player
+803C5C34	gUnusedPoint1	descriptive	first unused point after the avatar inventories
+803C5C40	gUnusedPoint2	descriptive	second unused point after the avatar inventories
 803C5C4C	kClass_Root	descriptive	
 803C5C5C	kClass_Terrain	descriptive	already used under this name through a define in entity.h, as the next 19
 803C5C6C	kClass_Static	descriptive	class id of CStageStatic
@@ -11258,8 +11263,10 @@ address	name	origin	evidence
 803C6E88	gBridgeCurveTables	descriptive	curve parameters at equal distances, for two curves
 803C6F28	gTrickText	descriptive	Text of the running combo
 803C7328	gTrickTextPiece	descriptive	Buffer for a piece of the combo text
+803C73C0	snStack	library source	libsn/ppcdown.s
 803C83C0	snStackTop	library source	
 803C83E0	snWork	library source	
+803D0AE8	NOA_ProgramExc	library source	libsn/ppcdown.s
 803D0C00	dvdInquiry	library source	
 803D0C20	linkinfo	library source	
 803D0C48	g_nBlockCnt	library source	
@@ -11276,6 +11283,7 @@ address	name	origin	evidence
 803D0E84	_sn_iobf	library source	
 803D1244	_sn_stat_g	library source	
 803D12D0	__OSRebootParams	library source	
+803D1D90	DBStack	library source	dolphin/db/db.c
 803D2DC0	CurrDiskID	library source	
 803D2E10	ResetAlarm	library source	
 803D2F58	AlarmForBreak	library source	
@@ -11286,6 +11294,7 @@ address	name	origin	evidence
 803D3240	TypeCallback	library source	
 803D3280	RDSTHandler	library source	
 803D33B0	Origin	library source	
+803D33E0	CmdProbeDevice	library source	dolphin/pad/Pad.c
 803D33F0	profile	library source	
 803D3420	gEngineStatic	descriptive	
 803D3C40	gGravityDirection	descriptive	direction of gravity, set by Physics__SetGravity
@@ -11319,6 +11328,7 @@ address	name	origin	evidence
 803D5588	sDummyPoint2	descriptive	the same for "dummy2"
 803D5598	sDummyPoint3	descriptive	the same for "dummy3"
 803D55A8	gSurfaceTypeName	descriptive	static local of CSimple__SetSurfaceTypeByName, name of the last surface type that was set
+803D55E8	sSimpleAim	descriptive	static aim vector in the reconstructed CSimple__Dropped10
 803D55F4	gAttrReader	descriptive	
 803D5604	gNavigateGoal	descriptive	where the navigator that runs now wants to go
 803D5610	gBetweenQuery	descriptive	static query of BanjoCamera__IsLevelBetween; drop the asm alias sBetweenQuery
@@ -11413,6 +11423,7 @@ address	name	origin	evidence
 803E7590	kDistortionMaxColor	descriptive	highest colour, 255
 803E75A0	kDistortionMinColor	descriptive	lowest colour, 0
 803E75B0	kDistortionTextureMatrix	descriptive	identity, texture matrix of the discs
+803E75F0	initialized.6	library source	libgcc/__main.c
 803E75F8	FatalParam	library source	
 803E78D0	__AXStackHead	library source	
 803E7950	__AXStackTail	library source	
@@ -11427,6 +11438,9 @@ address	name	origin	evidence
 804027C0	__CARDBlock	library source	
 804029E0	__CARDDiskNone	library source	
 80402A80	gxData	library source	
+80403030	DisplayListFifo	library source	dolphin/gx/GXDisplayList.c
+80403054	__savedGXdata	library source	dolphin/gx/GXDisplayList.c
+80403708	origYUVTables	library source	bink/src/sdk/decode/yuv.cpp
 80404830	gTireTrackIndices	descriptive	indices of the strip
 80404870	gTireTrackPairV	descriptive	v coordinate of each pair
 804048B0	gLoadingQuads	descriptive	LoadingQuads, the progress bar
@@ -11641,6 +11655,7 @@ address	name	origin	evidence
 80405498	DBStackEnd	library source	
 804054B0	checkOptionalCommand	library source	
 804054BC	DmaCommand	library source	
+804054C0	noMessage$739	library source	dolphin/dvd/dvd.c
 80405500	Japanese	library source	
 80405504	English	library source	
 80405518	FirstRead	library source	
@@ -11891,6 +11906,7 @@ address	name	origin	evidence
 80405B74	gTopBarCornersReady	descriptive	its guard
 80405B78	gGuiseModel	descriptive	result of CGameMgr__GetGuiseModel
 80405B80	gBarCornersReady	descriptive	its guard
+80405B84	numMade	descriptive	two counters in the reconstructed NapalmBlob__Dropped
 80405B8C	gBridgeRailAnchorsSet	descriptive	guard of gBridgeRailAnchors
 80405B90	gBridgeUserRollSet	descriptive	guard of gBridgeUserRoll
 80405B94	gSteppedOnNormalSet	descriptive	guard of gSteppedOnNormal
@@ -11949,6 +11965,7 @@ address	name	origin	evidence
 80405CCC	SaveEnd	library source	
 80405CE0	ResetCallback	library source	
 80405CE4	Down	library source	
+80405CE8	LastState	library source	dolphin/os/OSResetSW.c
 80405CF0	HoldUp	library source	
 80405CF8	HoldDown	library source	
 80405D28	currentDirectory	library source	
@@ -11957,6 +11974,10 @@ address	name	origin	evidence
 80405D5C	CancelCallback	library source	
 80405D68	LastError	library source	
 80405D6C	NumInternalRetry	library source	
+80405D74	CancelAllSyncComplete	library source	dolphin/dvd/dvd.c
+80405D78	ResetCount	library source	dolphin/dvd/dvd.c
+80405D84	immCount$337	library source	dolphin/dvd/dvd.c
+80405D88	dmaCount$339	library source	dolphin/dvd/dvd.c
 80405D98	status	library source	
 80405DAC	LastLength	library source	
 80405DB4	ResetCoverCallback	library source	
@@ -11995,7 +12016,9 @@ address	name	origin	evidence
 80405E94	CheckingBits	library source	
 80405E98	PendingBits	library source	
 80405E9C	BarrelBits	library source	
+80405EA0	CmdTypeAndStatus	library source	dolphin/pad/Pad.c
 80405EA4	SamplingCallback	library source	
+80405EA8	recalibrated$402	library source	dolphin/pad/Pad.c
 80405EB0	__AIS_Callback	library source	
 80405EB4	__AID_Callback	library source	
 80405EB8	__CallbackStack	library source	
@@ -12041,6 +12064,7 @@ address	name	origin	evidence
 80405F98	sDummyPoint1Ready	descriptive	guard of sDummyPoint1
 80405F9C	sDummyPoint2Ready	descriptive	guard of sDummyPoint2
 80405FA0	sDummyPoint3Ready	descriptive	guard of sDummyPoint3
+80405FA4	sSimpleAimReady	descriptive	guard of sSimpleAim
 80405FA8	kInfinity	descriptive	bits 0x7F800000: plus infinity, not the largest float
 80405FAC	kMinusInfinity	descriptive	bits 0xFF800000: minus infinity
 80405FB0	gBetweenQueryReady	descriptive	its guard; drop the asm alias sBetweenQueryReady
@@ -12206,6 +12230,8 @@ address	name	origin	evidence
 8040628C	__DSP_first_task	library source	
 80406290	__DSP_curr_task	library source	
 80406298	__CARDEncode	library source	
+804062B0	peCount$34	library source	dolphin/gx/GXInit.c
+804062B8	time$35	library source	dolphin/gx/GXInit.c
 804062C8	CPUFifo	library source	
 804062CC	GPFifo	library source	
 804062D0	__GXCurrentThread	library source	
@@ -12238,7 +12264,10 @@ address	name	origin	evidence
 80406354	swapPageCallback	library source	
 8040635C	originalSR7	library source	
 80406360	originalSDR1	library source	
-80406370	gDestructorInfo	descriptive	
+80406370	HeapArray	library source	dolphin/os/OSAlloc.c
+80406374	NumHeaps	library source	dolphin/os/OSAlloc.c
+80406378	ArenaStart	library source	dolphin/os/OSAlloc.c
+8040637C	ArenaEnd	library source	dolphin/os/OSAlloc.c
 80406380	gDrawQueueFirst	descriptive	first MenuItem queued for drawing
 80406384	gDrawQueueLast	descriptive	last MenuItem queued for drawing
 80406388	gTireTrackPieceLength	descriptive	length of a piece

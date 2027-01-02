@@ -276,8 +276,8 @@ def load_names(path: str) -> Dict[str, str]:
         return dict(line.rstrip("\n").split("\t") for line in f if line.strip())
 
 
-def translate_names(data: bytes, path: str) -> bytes:
-    """Give global symbols the names symbols.txt has for them."""
+def translate_names(data: bytes, path: str, unit: str) -> bytes:
+    """Local names such as OnReset are qualified by their unit in the name table."""
     names = load_names(path)
     elf = Elf(data)
     index = next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)
@@ -286,7 +286,9 @@ def translate_names(data: bytes, path: str) -> bytes:
     for off in range(0, len(symtab), 16):
         (st_name,) = struct.unpack_from(">I", symtab, off)
         name = strtab[st_name : strtab.index(b"\0", st_name)].decode()
-        if symtab[off + 12] >> 4 != 0 and name in names:  # not a local symbol
+        if symtab[off + 12] >> 4 == 0:
+            name = f"{unit}:{name}"
+        if name in names:
             struct.pack_into(">I", symtab, off, len(strtab))
             strtab += names[name].encode() + b"\0"
     elf.contents[index], elf.contents[strings] = bytes(symtab), bytes(strtab)
@@ -363,10 +365,75 @@ def constants_of_copies(data: bytes) -> Set[Tuple[int, int]]:
     return found
 
 
-STT_FUNC, STT_SECTION = 2, 3
+STT_OBJECT, STT_FUNC, STT_SECTION = 1, 2, 3
 SHN_COMMON = 0xFFF2
 CONSTRUCTORS = ("_GLOBAL_.I.", "_GLOBAL_.D.")
 SDATA_ALIGNMENT = 8
+
+
+def normalize_data(data: bytes) -> bytes:
+    """Give ProDG's unnamed constant pools local symbols and store each pointer addend only in RELA."""
+    elf = Elf(data)
+    names = [elf.name(i) if i else "" for i in range(elf.shnum)]
+    if ".comment" in names:  # CodeWarrior has its own per-symbol records and already names its constants.
+        return data
+    table = next(i for i, h in enumerate(elf.sections) if h[1] == SHT_SYMTAB)
+    symbols = list(struct.iter_unpack(">IIIBBH", elf.contents[table]))
+    references: Dict[int, Set[int]] = {}
+    for i, hdr in enumerate(elf.sections):
+        section = hdr[7]
+        if hdr[1] != SHT_RELA or names[section] not in DATA_SECTIONS:
+            continue
+        contents = bytearray(elf.contents[section])
+        for offset, info, addend in struct.iter_unpack(">IIi", elf.contents[i]):
+            if info & 0xFF != R_PPC_ADDR32:
+                continue
+            _, value, _, kind, _, target = symbols[info >> 8]
+            if kind & 15 == STT_SECTION and names[target] == ".rodata":
+                references.setdefault(target, set()).add(value + addend)
+            # ProDG writes the explicit addend into the pointer too. Leave any other bytes alone.
+            if addend and struct.unpack_from(">i", contents, offset)[0] == addend:
+                struct.pack_into(">I", contents, offset, 0)
+        elf.contents[section] = bytes(contents)
+
+    strings = elf.sections[table][6]
+    strtab = bytearray(elf.contents[strings])
+    labels = bytearray()
+    for section, name in enumerate(names):
+        if name not in (".rodata", ".sdata"):
+            continue
+        contents = elf.contents[section]
+        size = len(contents)
+        spans = sorted((v, v + z) for _, v, z, kind, _, s in symbols if s == section and z and kind & 15 != STT_SECTION)
+        # Section-relative pointers identify distinct literals between named objects.
+        # The remaining tail can be an anonymous pool or just alignment after the last object.
+        starts = sorted(references.get(section, set()))
+        pos = 0
+        for start, end in spans + [(size, size)]:
+            if pos < start:
+                cuts = starts[bisect.bisect_left(starts, pos):bisect.bisect_left(starts, start)]
+                if not cuts and start == size and (pos == 0 or any(contents[pos:])):
+                    cuts = [pos]
+                for lo, hi in zip(cuts, cuts[1:] + [start]):
+                    labels += struct.pack(">IIIBBH", len(strtab), lo, hi - lo, STT_OBJECT, 0, section)
+                    strtab += f"__pool_{name[1:]}_{lo:x}".encode() + b"\0"
+            pos = max(pos, end)
+
+    if labels:
+        # Insert local symbols before the globals. Relocations in code and data use symbol indices.
+        first = elf.sections[table][7]
+        count = len(labels) // 16
+        elf.sections[table][7] += count
+        symtab = elf.contents[table]
+        elf.contents[table] = symtab[:first * 16] + labels + symtab[first * 16:]
+        elf.contents[strings] = bytes(strtab)
+        for i, hdr in enumerate(elf.sections):
+            if hdr[1] == SHT_RELA and hdr[6] == table:
+                elf.contents[i] = b"".join(
+                    struct.pack(">IIi", offset, info + (count << 8) if info >> 8 >= first else info, addend)
+                    for offset, info, addend in struct.iter_unpack(">IIi", elf.contents[i])
+                )
+    return elf.write()
 
 
 def own_data(
@@ -375,6 +442,7 @@ def own_data(
     names: Dict[str, str],
     ranges: Dict[str, Tuple[int, int]],
     obj_name: str,
+    unit: str = "",
 ) -> bytes:
     """Do for a whole source file what SN's linker did. Of each function it kept the first copy, and none that nothing uses.
     It kept all data, also the copies of a vtable, but everything refers to the first one."""
@@ -410,9 +478,12 @@ def own_data(
         if not name:
             continue
         known = next((new for prefix, new in constructors.items() if name.startswith(prefix)), names.get(name, name))
-        if known != name:
+        # Static initializers share a compiler name across files. Give them their
+        # per-unit names for objdiff without changing their linkage or reachability.
+        display_name = names.get(f"{unit}:{name}", known) if info >> 4 == 0 else known
+        if display_name != name:
             symbol[0] = len(strtab)
-            strtab += known.encode() + b"\0"
+            strtab += display_name.encode() + b"\0"
         if shndx == SHN_COMMON and known in symbols:  # its storage is in src/libsn/commons.cpp
             symbol[1:] = [0, 0, (STB_GLOBAL << 4) | STT_NOTYPE, 0, 0]
         if not 0 < shndx < len(sections):
@@ -726,15 +797,15 @@ def main() -> None:
     symbols = load_symbols(args.symbols)
     with open(args.input, "rb") as f:
         data = original = f.read()
+    unit = os.path.splitext(args.input)[0].replace(os.sep, "/").split("/src/", 1)[-1]
     if args.names and not args.unit:
-        data = translate_names(data, args.names)
+        data = translate_names(data, args.names, unit)
     owned = {}
     if args.unit:
-        ranges = split_ranges(args.splits, os.path.splitext(args.input)[0].split("/src/", 1)[-1])
+        ranges = split_ranges(args.splits, unit)
         owned = {section: start for section, (start, _) in ranges.items()}
-        data = own_data(data, symbols, load_names(args.names), ranges, args.input)
+        data = own_data(data, symbols, load_names(args.names), ranges, args.input, unit)
     elif args.splits:
-        unit = os.path.splitext(args.input)[0].split("/src/", 1)[-1]
         owned = split_starts(args.splits, unit)
         data = keep_data(data)
     if args.retail:
@@ -743,6 +814,8 @@ def main() -> None:
             data = adopt_vtables(data, symbols, Dol(args.retail), args.input)
         data = borrow_data(data, symbols, args.sda_base, Dol(args.retail), args.input, unused)
     out, _ = fix_object(data, symbols, args.sda_base, pick_anchor(symbols), args.input, owned)
+    if args.splits and not args.retail:
+        out = normalize_data(out)
     if out is original:
         shutil.copyfile(args.input, args.output)
     else:

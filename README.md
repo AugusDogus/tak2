@@ -2,11 +2,12 @@
 
 # Tak 2: The Staff of Dreams
 
-[![Check]][actions] [![Matching]](docs/code_map.md) [![License]](LICENSE)
+[![Check]][actions] [![Matching]](docs/code_map.md) [![Progress]](https://decmp.dev/AugusDogus/tak2) [![License]](LICENSE)
 
 [Check]: https://github.com/AugusDogus/tak2/actions/workflows/check.yml/badge.svg
 [actions]: https://github.com/AugusDogus/tak2/actions/workflows/check.yml
 [Matching]: https://img.shields.io/badge/main.dol-100%25%20matching-brightgreen
+[Progress]: https://api.decmp.dev/badge/AugusDogus/tak2.svg?label=objdiff
 [License]: https://img.shields.io/badge/license-GPL--3.0-blue
 
 The complete source code of *Tak 2: The Staff of Dreams* (GameCube, 2004), reconstructed as readable C++. It builds a `main.dol` that is identical, byte for byte, to the one on the USA disc (`G2FE78`).
@@ -35,7 +36,7 @@ uv run configure.py
 uv run ninja
 ```
 
-After about half a minute you should see `build/G2FE78/main.dol: OK`. That line is the proof; the percentages printed after it [can be ignored](docs/contributing.md#objdiff).
+After about half a minute you should see `build/G2FE78/main.dol: OK`. This verifies the whole executable. The [progress report](docs/contributing.md#objdiff) compares individual files before linking.
 
 This works on Linux (x86-64). macOS and Windows are untested, see [Dependencies](docs/dependencies.md).
 

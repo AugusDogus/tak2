@@ -35,3 +35,78 @@ block_relocations:
 # Same _SDA2_BASE_ load in the exception/context handler
 - source: .text:0x8018958C
   end: .text:0x80189594
+
+# CWorld__SetScreenEffect loads the color 0x80303030. It happens to fall inside the water code.
+- source: .text:0x8006DD70
+- source: .text:0x8006DD84
+
+# GNU as resolves branches to local labels in the same section. Keep the actual
+# displacements in the split objects too. The local branch test checks them against the disc.
+# crt0.s
+- source: .init:0x80003118 # __init_gqrs
+- source: .init:0x8000311C # __init_fprs
+- source: .init:0x800031A4 # __get_args
+# ppcdown.s
+- source: .text:0x801882D8 # SNMemCpy
+- source: .text:0x8018836C # hookvecs
+- source: .text:0x80188554 # comms
+- source: .text:0x801885E8 # SNMemCpy
+- source: .text:0x8018862C # SNMemCpy
+- source: .text:0x8018864C # commserr
+- source: .text:0x801886B4 # SNMemCpy
+- source: .text:0x80188764 # SNMemCpy
+- source: .text:0x80188794 # SNMemCpy
+- source: .text:0x801887D8 # commserr
+- source: .text:0x80188820 # commserr
+- source: .text:0x801888C0 # commserr
+- source: .text:0x801889E8 # commserr
+- source: .text:0x80188A6C # dvdWaitInterrupt
+- source: .text:0x80188A7C # dvdGetInterrupts
+- source: .text:0x80188AD4 # dvdWaitInterrupt
+- source: .text:0x80188B08 # SNMemCpy
+- source: .text:0x80188B30 # commserr
+- source: .text:0x80188B88 # commserr
+- source: .text:0x80188BE4 # restorespr
+- source: .text:0x80188BE8 # restorefp
+- source: .text:0x80188CFC # proviewttyn
+- source: .text:0x80188D1C # proviewttyn
+- source: .text:0x80188D30 # proviewttyn
+- source: .text:0x80188D5C # proviewttyn
+- source: .text:0x80188DA8 # SNMemCpy
+- source: .text:0x80188FB4 # snSaveFPUContext
+- source: .text:0x80188FD0 # snLoadFPUContext
+- source: .text:0x80189018 # snSaveFPUContext
+- source: .text:0x8018902C # snLoadFPUContext
+- source: .text:0x80189694 # ttyflush
+- source: .text:0x8018969C # ttywrite
+- source: .text:0x80189710 # checkdabr
+- source: .text:0x8018976C # comms
+- source: .text:0x80189788 # comms
+- source: .text:0x80189934 # gotexnum
+- source: .text:0x80189A44 # stashspr
+- source: .text:0x80189A48 # stashfp
+- source: .text:0x80189A60 # excommon
+- source: .text:0x80189E50 # quantmask
+- source: .text:0x80189E68 # quantmask
+- source: .text:0x80189E98 # quantmask
+- source: .text:0x80189EB0 # quantmask
+# fileserver.s
+- source: .text:0x8018A390 # snFSNotAvailable
+- source: .text:0x8018A398 # snFSNotAvailable
+- source: .text:0x8018A3A0 # snFSNotAvailable
+- source: .text:0x8018A3A8 # snFSNotAvailable
+- source: .text:0x8018A3B0 # snFSNotAvailable
+- source: .text:0x8018A3B8 # snFSNotAvailable
+- source: .text:0x8018A3C0 # snFSNotAvailable
+- source: .text:0x8018A3C8 # snFSNotAvailable
+- source: .text:0x8018A3D0 # snFSNotAvailable
+- source: .text:0x8018A3D8 # snFSNotAvailable
+- source: .text:0x8018A3E0 # snFSNotAvailable
+- source: .text:0x8018A3E8 # snFSNotAvailable
+# proview.s
+- source: .text:0x8018A450 # SNSelect
+- source: .text:0x8018A598 # SNSelect
+- source: .text:0x8018A63C # SNSelect
+- source: .text:0x8018A7F8 # SNSelect
+- source: .text:0x8018AB1C # SNSelect
+- source: .text:0x8018AC48 # SNSelect
